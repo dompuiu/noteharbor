@@ -41,11 +41,11 @@ The Editor screen for creating a new note or editing an existing one, including 
 _Avoid_: Add note screen, edit note screen (as separate screens)
 
 **Note slideshow**:
-A full-screen overlay that presents one note at a time — its images, metadata, tags, and scraped details — with previous/next navigation through the current view.
+A full-screen overlay that presents one note at a time — its images, metadata, tags, and scraped details — with previous/next navigation through the current view. In the Viewer, its top bar names the current note's collection beside the note counter.
 _Avoid_: Detail view, presentation mode
 
 **Image popover**:
-The enlarged, single-image view opened from a note's image in the Note slideshow, or from a full scan's **View** action in the Note editor, navigable over the images of the view that opened it — front and back of each note in the slideshow, the note's own two scans in the editor. Shown in fit view by default, or in **Zoom view** on command. Its position pill names the domain — **Image 2 of 7** — so it never reads like the slideshow's note counter; when the sequence spans notes, a second line names the note. Each page's mat carries its face, and the exit reads **Back to note**. The header also carries a **Front | Back** toggle and a scale instrument — **Fit | 1:1** and a minus/level/plus stepper — so the face and the scale are reachable without a gesture. A note keeps its magnification across its two faces; another note opens at fit. Page changes step with the room's 220ms animation unless the reader asked for reduced motion, which swaps them instantly.
+The enlarged, single-image view opened from a note's image in the Note slideshow, or from a full scan's **View** action in the Note editor, navigable over the images of the view that opened it — front and back of each note in the slideshow, the note's own two scans in the editor. Shown in fit view by default, or in **Zoom view** on command. Its position pill names the domain — **Image 2 of 7** — so it never reads like the slideshow's note counter; when the sequence spans notes, a second line names the note. In the Viewer, its header pairs the note's collection and issue date beneath the title. Each page's mat carries its face, and the exit reads **Back to note**. The header also carries a **Front | Back** toggle and a scale instrument — **Fit | 1:1** and a minus/level/plus stepper — so the face and the scale are reachable without a gesture. A note keeps its magnification across its two faces; another note opens at fit. Page changes step with the room's 220ms animation unless the reader asked for reduced motion, which swaps them instantly.
 _Avoid_: Lightbox, 2nd level slideshow
 
 **Zoom view**:

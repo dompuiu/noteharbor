@@ -1893,10 +1893,18 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
     if (_selectedIndex != null) {
       setState(() => _selectedIndex = null);
     }
+    final collections =
+        widget.controller.dataset?.collections ?? const <ViewerCollection>[];
+    final collectionNames = {
+      for (final collection in collections) collection.id: collection.name,
+    };
     final result = await Navigator.of(context).push<NoteSlideshowResult>(
       MaterialPageRoute<NoteSlideshowResult>(
-        builder: (context) =>
-            NoteSlideshowScreen(notes: notes, initialIndex: index),
+        builder: (context) => NoteSlideshowScreen(
+          notes: notes,
+          initialIndex: index,
+          collectionNames: collectionNames,
+        ),
       ),
     );
     if (!mounted) {

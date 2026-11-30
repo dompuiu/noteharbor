@@ -37,6 +37,7 @@ void main() {
   }) {
     return {
       'id': id,
+      'collectionId': 1,
       'displayOrder': id,
       'denomination': denomination,
       'issueDate': issueDate,
@@ -74,6 +75,7 @@ void main() {
     WidgetTester tester,
     Size size, {
     Map<String, dynamic>? json,
+    Map<int, String> collectionNames = const {},
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -83,6 +85,7 @@ void main() {
         home: NoteSlideshowScreen(
           notes: [NoteRecord.fromJson(json ?? slideNote())],
           initialIndex: 0,
+          collectionNames: collectionNames,
         ),
       ),
     );
@@ -238,6 +241,29 @@ void main() {
     expectBothFacesVisible();
     expectDetailsBelowFaces(tester);
     expect(maxSlideScrollExtent(tester), 0);
+  });
+
+  testWidgets('the top bar names the collection of the note on screen', (
+    WidgetTester tester,
+  ) async {
+    await pumpAt(
+      tester,
+      const Size(1440, 900),
+      collectionNames: {1: 'Romania'},
+    );
+
+    expect(
+      find.byKey(const ValueKey('slideshowCollection')),
+      findsOneWidget,
+    );
+    expect(find.text('ROMANIA'), findsOneWidget);
+
+    // A dataset that supplies no name leaves the room's chrome unlabelled.
+    await pumpAt(tester, const Size(1440, 900));
+    expect(
+      find.byKey(const ValueKey('slideshowCollection')),
+      findsNothing,
+    );
   });
 
   testWidgets('empty fields and notes are left out', (

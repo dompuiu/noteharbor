@@ -4,6 +4,10 @@ All notable changes to the Note Harbor Viewer (Flutter app) are documented in th
 
 ## [Unreleased]
 
+### Added
+
+- Note slideshow and Image popover: the current note's collection name is shown in the presentation room — in the slideshow's top bar and beside the issue date in the popover's header — so a note opened from All notes is never separated from its collection.
+
 ## [1.16.1] - 2026-11-21
 
 ### Fixed

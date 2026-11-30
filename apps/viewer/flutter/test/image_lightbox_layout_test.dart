@@ -88,6 +88,7 @@ void main() {
     WidgetTester tester,
     Size size, {
     String file = landscapePath,
+    String collectionName = '',
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -97,13 +98,14 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         // A new window size remounts the popover, so each case starts at fit.
-        key: ValueKey<String>('$size-$file'),
+        key: ValueKey<String>('$size-$file-$collectionName'),
         home: ImageLightbox(
           items: [
             ImageSequenceItem(
               note: note,
               image: note.fullFor('front'),
               face: 'front',
+              collectionName: collectionName,
             ),
           ],
           initialIndex: 0,
@@ -117,9 +119,15 @@ void main() {
     WidgetTester tester,
     Size size, {
     String file = landscapePath,
+    String collectionName = '',
   }) async {
     await seedScans(tester);
-    await pumpLightbox(tester, size, file: file);
+    await pumpLightbox(
+      tester,
+      size,
+      file: file,
+      collectionName: collectionName,
+    );
   }
 
   /// The stage's box for a page: the stage minus the page's own 12px sides and
@@ -458,6 +466,18 @@ void main() {
     expect(style.fontWeight, FontWeight.w800);
     expect(style.letterSpacing, closeTo(-0.192, 1e-9));
     expect(style.height, 1.3);
+  });
+
+  testWidgets('the header names the collection beside the date', (
+    tester,
+  ) async {
+    await pumpPopover(
+      tester,
+      const Size(1200, 800),
+      collectionName: 'Romania',
+    );
+
+    expect(find.text('Romania · 1993'), findsOneWidget);
   });
 
   testWidgets('the room floats on the popover shadow step', (tester) async {

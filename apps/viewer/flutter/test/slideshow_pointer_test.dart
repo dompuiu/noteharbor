@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:note_harbor_viewer/features/slideshow/note_slideshow_screen.dart';
@@ -10,10 +11,15 @@ void main() {
     WidgetTester tester,
     List<NoteRecord> notes, {
     int initialIndex = 0,
+    Map<int, String> collectionNames = const {},
   }) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: NoteSlideshowScreen(notes: notes, initialIndex: initialIndex),
+        home: NoteSlideshowScreen(
+          notes: notes,
+          initialIndex: initialIndex,
+          collectionNames: collectionNames,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -26,6 +32,7 @@ void main() {
   }) {
     return {
       'id': id,
+      'collectionId': id,
       'displayOrder': id,
       'denomination': denomination,
       'issueDate': '',
@@ -165,5 +172,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Image 1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('the collection label follows the note on screen', (
+    WidgetTester tester,
+  ) async {
+    await pumpSlideshow(
+      tester,
+      manyNotes(2),
+      collectionNames: {1: 'Romania', 2: 'Bulgaria'},
+    );
+
+    expect(find.text('ROMANIA'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+
+    expect(find.text('BULGARIA'), findsOneWidget);
+    expect(find.text('ROMANIA'), findsNothing);
+  });
+
+  testWidgets('the image popover carries the note collection name', (
+    WidgetTester tester,
+  ) async {
+    await pumpSlideshow(
+      tester,
+      manyNotes(1),
+      collectionNames: {1: 'Romania'},
+    );
+
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Romania'), findsOneWidget);
   });
 }

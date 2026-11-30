@@ -222,6 +222,28 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('the page label keeps the collection name the header shows', (
+    WidgetTester tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final note = a11yNote(issueDate: '1993');
+    await pumpSequence(tester, [
+      ImageSequenceItem(
+        note: note,
+        image: note.fullFor('front'),
+        face: 'front',
+        collectionName: 'Romania',
+      ),
+    ]);
+
+    expect(
+      pageNode('25 LEI - P-89s, Romania, 1993, Front, Image 1 of 1'),
+      findsOneWidget,
+    );
+    expect(find.text('Romania · 1993'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('the live region is reachable and announces each page change', (
     WidgetTester tester,
   ) async {

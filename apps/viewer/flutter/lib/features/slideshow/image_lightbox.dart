@@ -67,6 +67,7 @@ class ImageSequenceItem {
     required this.note,
     required this.image,
     required this.face,
+    this.collectionName = '',
     this.notePosition = 1,
     this.noteTotal = 1,
   }) : assert(
@@ -76,6 +77,9 @@ class ImageSequenceItem {
 
   final NoteRecord note;
   final NoteImage? image;
+
+  /// The name of the note's collection, when the caller supplied it.
+  final String collectionName;
 
   /// `front` or `back`; the mat chip names the face from it even when [image]
   /// is missing, and it must agree with [image] when one is present.
@@ -243,15 +247,17 @@ class _ImageLightboxState extends State<ImageLightbox> {
   }
 
   /// One label for the page at [index]: the words the visible header and mat
-  /// show — the note's title and date, the face, and the counter's lines — then
-  /// the state of the image when there is none to describe. The page owns these
-  /// words; the header's copy is excluded from semantics so nothing is read
-  /// twice.
+  /// show — the note's title, collection and date, the face, and the counter's
+  /// lines — then the state of the image when there is none to describe. The
+  /// page owns these words; the header's copy is excluded from semantics so
+  /// nothing is read twice.
   String _pageLabel(int index) {
     final item = widget.items[index];
+    final collection = item.collectionName.trim();
     final date = item.note.issueDate.trim();
     return <String>[
       item.label,
+      if (collection.isNotEmpty) collection,
       if (date.isNotEmpty) date,
       item.faceLabel,
       _imagePositionLabel(index + 1, widget.items.length),
@@ -912,8 +918,13 @@ class _ImagePopoverHeader extends StatelessWidget {
   }
 
   Widget _titleBlock() {
-    // The page label owns the title and the date; the header's copy is sight
-    // only so a reader does not hear the same words twice.
+    // The page label owns the title, collection and date; the header's copy is
+    // sight only so a reader does not hear the same words twice.
+    final collection = item.collectionName.trim();
+    final date = item.note.issueDate.trim();
+    final subtitle = [collection, date]
+        .where((part) => part.isNotEmpty)
+        .join(' · ');
     return ExcludeSemantics(
       child: Align(
         alignment: Alignment.centerLeft,
@@ -925,16 +936,17 @@ class _ImagePopoverHeader extends StatelessWidget {
               item.label.toUpperCase(),
               style: kPopoverHeadlineStyle,
             ),
-            if (item.note.issueDate.trim().isNotEmpty) ...[
+            if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
-                item.note.issueDate,
+                subtitle,
                 style: const TextStyle(
                   fontFamily: 'Inter',
                   color: ViewerPalette.roomMuted,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

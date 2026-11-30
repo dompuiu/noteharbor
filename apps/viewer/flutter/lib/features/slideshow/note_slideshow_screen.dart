@@ -153,12 +153,17 @@ class NoteSlideshowScreen extends StatefulWidget {
   const NoteSlideshowScreen({
     required this.notes,
     required this.initialIndex,
+    this.collectionNames = const {},
     this.revealFolder = revealInFolder,
     super.key,
   });
 
   final List<NoteRecord> notes;
   final int initialIndex;
+
+  /// The collection names by id. A note's collection is presentation context,
+  /// so the room names it in its chrome rather than storing it on every record.
+  final Map<int, String> collectionNames;
 
   /// Opens a plate's image file in the OS file manager when it fails to load.
   /// Tests replace this so the suite never opens a real window.
@@ -219,6 +224,11 @@ class _NoteSlideshowScreenState extends State<NoteSlideshowScreen> {
     super.dispose();
   }
 
+  /// The collection name for [note], or an empty string when the dataset did
+  /// not supply one.
+  String _collectionNameFor(NoteRecord note) =>
+      (widget.collectionNames[note.collectionId] ?? '').trim();
+
   /// One page per face that has an image, in the order the notes were opened.
   /// A note missing a face contributes no page, so the sequence never carries a
   /// blank; the note position is then recomputed over the pages that remain, so
@@ -241,6 +251,7 @@ class _NoteSlideshowScreenState extends State<NoteSlideshowScreen> {
               note: note,
               image: image,
               face: face,
+              collectionName: _collectionNameFor(note),
               notePosition: position[note.id]!,
               noteTotal: shown.length,
             ),
@@ -427,6 +438,9 @@ class _NoteSlideshowScreenState extends State<NoteSlideshowScreen> {
     final roomed = roomedFor(size);
     final roomInset = roomed ? kRoomInset : 0.0;
     final roomRadius = roomed ? ViewerPalette.radiusMd : 0.0;
+    final collectionName = widget.notes.isEmpty
+        ? ''
+        : _collectionNameFor(widget.notes[_currentIndex]);
     return Shortcuts(
       // h/j/k/l alias the arrows. The activators stay plain (no modifiers), so
       // any modified arrow or letter is left for the platform and stays inert.
@@ -533,7 +547,22 @@ class _NoteSlideshowScreenState extends State<NoteSlideshowScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                const Spacer(),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: collectionName.isEmpty
+                                        ? const SizedBox.shrink()
+                                        : Text(
+                                            collectionName.toUpperCase(),
+                                            key: const ValueKey(
+                                              'slideshowCollection',
+                                            ),
+                                            style: kPlateLabelStyle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                  ),
+                                ),
                                 Container(
                                   height: kRoomControlHeight,
                                   alignment: Alignment.center,
