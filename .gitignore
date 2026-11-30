@@ -9,3 +9,5 @@ apps/*/*/dist/
 
 # Rust
 /target/
+/.archify/
+/.ua/
