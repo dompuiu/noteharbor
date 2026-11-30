@@ -6,6 +6,7 @@ import {
   getSiblingPreviewItems,
 } from "../lib/showcasePreview.js";
 import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels.js";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 import { ImagePopover } from "./Slideshow.jsx";
 
 // The Compare tray: a bottom sheet with the current Note pinned on the left
@@ -491,151 +492,148 @@ function ShowcaseSiblingTray({
   }
 
   return (
-    <div className="showcase-tray-backdrop" onClick={onClose} role="presentation">
-      <section
-        aria-labelledby={titleId}
-        aria-modal="true"
-        className="showcase-tray"
-        onClick={(event) => event.stopPropagation()}
-        ref={panelRef}
-        role="dialog"
-        tabIndex={-1}
-      >
-        <header className="showcase-tray-head">
-          <div>
-            <p className="showcase-tray-kicker">Siblings</p>
-            <h2 className="showcase-tray-title" id={titleId}>
-              {noteLabel(note)}
-            </h2>
-            <p className="showcase-tray-sub" role="status">
-              {subtitle}
-            </p>
-          </div>
-          <button
-            aria-label="Close compare tray"
-            className="showcase-tray-close"
-            onClick={onClose}
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-            >
-              <path
-                d="m6 6 12 12M18 6 6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2"
-              />
-            </svg>
-          </button>
-        </header>
-
-        <div className="showcase-tray-body">
-          <TrayNoteCard
-            collections={collections}
-            current
-            note={note}
-            onOpenPhoto={() => onOpenCurrentImage?.(node)}
-          />
-
-          <div className="showcase-tray-list">
-            {loading ? (
-              <p className="showcase-tray-state">Loading siblings…</p>
-            ) : null}
-            {!loading && error ? (
-              <div className="showcase-tray-error" role="alert">
-                <p>{error}</p>
-                <button
-                  className="button"
-                  onClick={() => setAttempt((current) => current + 1)}
-                  type="button"
-                >
-                  Try again
-                </button>
-              </div>
-            ) : null}
-            {!loading && !error && siblings.length === 0 ? (
-              <p className="showcase-tray-state">No siblings found.</p>
-            ) : null}
-            {!loading && !error
-              ? siblings.map((sibling) => {
-                  const isHere = inShowcase.has(sibling.id);
-
-                  return (
-                    <TrayNoteCard
-                      collections={collections}
-                      inShowcase={isHere}
-                      key={sibling.id}
-                      note={sibling}
-                      onOpenPhoto={(trigger, image) =>
-                        openPreview(
-                          sibling,
-                          image?.type === "back" ? "back" : "front",
-                          trigger,
-                        )
-                      }
-                      onSelect={selectSibling}
-                      selected={sibling.id === selectedId}
-                    />
-                  );
-                })
-              : null}
-          </div>
+    <ModalBackdrop
+      ariaLabelledBy={titleId}
+      backdropClassName="showcase-tray-backdrop"
+      onClose={onClose}
+      panelAs="section"
+      panelClassName="showcase-tray"
+      panelRef={panelRef}
+    >
+      <header className="showcase-tray-head">
+        <div>
+          <p className="showcase-tray-kicker">Siblings</p>
+          <h2 className="showcase-tray-title" id={titleId}>
+            {noteLabel(note)}
+          </h2>
+          <p className="showcase-tray-sub" role="status">
+            {subtitle}
+          </p>
         </div>
+        <button
+          aria-label="Close compare tray"
+          className="showcase-tray-close"
+          onClick={onClose}
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="m6 6 12 12M18 6 6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
+            />
+          </svg>
+        </button>
+      </header>
 
-        <footer className="showcase-tray-foot">
+      <div className="showcase-tray-body">
+        <TrayNoteCard
+          collections={collections}
+          current
+          note={note}
+          onOpenPhoto={() => onOpenCurrentImage?.(node)}
+        />
+
+        <div className="showcase-tray-list">
+          {loading ? (
+            <p className="showcase-tray-state">Loading siblings…</p>
+          ) : null}
+          {!loading && error ? (
+            <div className="showcase-tray-error" role="alert">
+              <p>{error}</p>
+              <button
+                className="button"
+                onClick={() => setAttempt((current) => current + 1)}
+                type="button"
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {!loading && !error && siblings.length === 0 ? (
+            <p className="showcase-tray-state">No siblings found.</p>
+          ) : null}
+          {!loading && !error
+            ? siblings.map((sibling) => {
+                const isHere = inShowcase.has(sibling.id);
+
+                return (
+                  <TrayNoteCard
+                    collections={collections}
+                    inShowcase={isHere}
+                    key={sibling.id}
+                    note={sibling}
+                    onOpenPhoto={(trigger, image) =>
+                      openPreview(
+                        sibling,
+                        image?.type === "back" ? "back" : "front",
+                        trigger,
+                      )
+                    }
+                    onSelect={selectSibling}
+                    selected={sibling.id === selectedId}
+                  />
+                );
+              })
+            : null}
+        </div>
+      </div>
+
+      <footer className="showcase-tray-foot">
+        <button
+          className="showcase-tray-browse"
+          onClick={() => onBrowseAll?.(node)}
+          type="button"
+        >
+          Browse all notes…
+        </button>
+        <div className="showcase-tray-actions">
+          <button className="button" onClick={onClose} type="button">
+            Cancel
+          </button>
           <button
-            className="showcase-tray-browse"
-            onClick={() => onBrowseAll?.(node)}
+            className="button button-primary"
+            disabled={!selected || replacing}
+            onClick={commitReplace}
+            ref={replaceButtonRef}
             type="button"
           >
-            Browse all notes…
+            {replacing ? "Replacing…" : "Replace note"}
           </button>
-          <div className="showcase-tray-actions">
-            <button className="button" onClick={onClose} type="button">
-              Cancel
-            </button>
-            <button
-              className="button button-primary"
-              disabled={!selected || replacing}
-              onClick={commitReplace}
-              ref={replaceButtonRef}
-              type="button"
-            >
-              {replacing ? "Replacing…" : "Replace note"}
-            </button>
-          </div>
-        </footer>
+        </div>
+      </footer>
 
-        {previewItem ? (
-          <ImagePopover
-            alt={previewItem.alt}
-            availableSides={previewItems
-              .filter((item) => item.nodeId === previewItem.nodeId)
-              .map((item) => item.kind)}
-            canGoNext={previewItems.length > 1}
-            canGoPrevious={previewItems.length > 1}
-            counterPosition={previewIndex + 1}
-            counterTotal={previewItems.length}
-            noteKey={previewItem.noteId}
-            noteLabel={previewItem.noteLabel}
-            onClose={closePreview}
-            onJump={jumpPreview}
-            onNext={() => stepPreview(1)}
-            onPrevious={() => stepPreview(-1)}
-            onSelectSide={selectPreviewSide}
-            side={previewItem.kind}
-            src={previewItem.src}
-            thumb={previewItem.thumb}
-          />
-        ) : null}
-      </section>
-    </div>
+      {previewItem ? (
+        <ImagePopover
+          alt={previewItem.alt}
+          availableSides={previewItems
+            .filter((item) => item.nodeId === previewItem.nodeId)
+            .map((item) => item.kind)}
+          canGoNext={previewItems.length > 1}
+          canGoPrevious={previewItems.length > 1}
+          counterPosition={previewIndex + 1}
+          counterTotal={previewItems.length}
+          noteKey={previewItem.noteId}
+          noteLabel={previewItem.noteLabel}
+          onClose={closePreview}
+          onJump={jumpPreview}
+          onNext={() => stepPreview(1)}
+          onPrevious={() => stepPreview(-1)}
+          onSelectSide={selectPreviewSide}
+          side={previewItem.kind}
+          src={previewItem.src}
+          thumb={previewItem.thumb}
+        />
+      ) : null}
+    </ModalBackdrop>
   );
 }
 

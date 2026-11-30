@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 
 // A small modal shell for the showcase's one-off forms (rename, catalog shell
 // details). The Add dialog has its own richer shell; this one is the plain
@@ -63,27 +64,23 @@ function ShowcaseDialog({
   }, []);
 
   return (
-    <div className="showcase-manager-backdrop" onClick={onClose} role="presentation">
-      <div
-        aria-labelledby={titleId}
-        aria-modal="true"
-        className={`showcase-manager showcase-dialog${className ? ` ${className}` : ""}`}
-        onClick={(event) => event.stopPropagation()}
-        ref={panelRef}
-        role="dialog"
-        tabIndex={-1}
-      >
-        <div className="showcase-manager-head">
-          <h2 className="showcase-manager-title" id={titleId}>
-            {title}
-          </h2>
-          {subtitle ? (
-            <p className="showcase-manager-subtitle">{subtitle}</p>
-          ) : null}
-        </div>
-        {children}
+    <ModalBackdrop
+      ariaLabelledBy={titleId}
+      backdropClassName="showcase-manager-backdrop"
+      onClose={onClose}
+      panelClassName={`showcase-manager showcase-dialog${className ? ` ${className}` : ""}`}
+      panelRef={panelRef}
+    >
+      <div className="showcase-manager-head">
+        <h2 className="showcase-manager-title" id={titleId}>
+          {title}
+        </h2>
+        {subtitle ? (
+          <p className="showcase-manager-subtitle">{subtitle}</p>
+        ) : null}
       </div>
-    </div>
+      {children}
+    </ModalBackdrop>
   );
 }
 

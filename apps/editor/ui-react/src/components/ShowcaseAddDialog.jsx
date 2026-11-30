@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm.jsx";
 import { ShowcaseNotePicker } from "./ShowcaseNotePicker.jsx";
 
@@ -124,106 +125,103 @@ function ShowcaseAddDialog({
   const afterLabel = afterId == null ? "at the end" : "after the chosen item";
 
   return (
-    <div className="showcase-manager-backdrop" onClick={onClose} role="presentation">
-      <div
-        aria-labelledby={titleId}
-        aria-modal="true"
-        className="showcase-manager showcase-add-dialog"
-        onClick={(event) => event.stopPropagation()}
-        ref={panelRef}
-        role="dialog"
-      >
-        <div className="showcase-manager-head">
-          <h2 className="showcase-manager-title" id={titleId}>
-            Add to “{parentLabel}”
-          </h2>
-          <p className="showcase-manager-subtitle">
-            Add a real note from the library or a placeholder to fill in
-            later. New cards land {afterLabel}.
-          </p>
-          <button
-            aria-label="Close add dialog"
-            className="showcase-add-close showcase-add-close--icon"
-            onClick={onClose}
-            title="Close"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-            >
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <div
-          aria-label="What to add"
-          className="showcase-picker-modes showcase-add-modes"
-          role="tablist"
+    <ModalBackdrop
+      ariaLabelledBy={titleId}
+      backdropClassName="showcase-manager-backdrop"
+      onClose={onClose}
+      panelClassName="showcase-manager showcase-add-dialog"
+      panelRef={panelRef}
+    >
+      <div className="showcase-manager-head">
+        <h2 className="showcase-manager-title" id={titleId}>
+          Add to “{parentLabel}”
+        </h2>
+        <p className="showcase-manager-subtitle">
+          Add a real note from the library or a placeholder to fill in later.
+          New cards land {afterLabel}.
+        </p>
+        <button
+          aria-label="Close add dialog"
+          className="showcase-add-close showcase-add-close--icon"
+          onClick={onClose}
+          title="Close"
+          type="button"
         >
-          <button
-            aria-selected={mode === "notes"}
-            className="showcase-picker-mode"
-            onClick={() => setMode("notes")}
-            role="tab"
-            type="button"
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
           >
-            Notes
-          </button>
-          <button
-            aria-selected={mode === "catalog"}
-            className="showcase-picker-mode"
-            onClick={() => setMode("catalog")}
-            role="tab"
-            type="button"
-          >
-            Placeholder
-          </button>
-          <button
-            aria-selected={mode === "grouping"}
-            className="showcase-picker-mode"
-            onClick={() => setMode("grouping")}
-            role="tab"
-            type="button"
-          >
-            Grouping
-          </button>
-        </div>
-
-        <div className="showcase-add-body" role="tabpanel">
-          {mode === "notes" ? (
-            <ShowcaseNotePicker
-              collections={collections}
-              embedded
-              node={parent}
-              onAdd={async (noteIds, allNotes) => {
-                await onAddNotes(noteIds, allNotes);
-                onClose();
-              }}
-              onClose={onClose}
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
             />
-          ) : mode === "catalog" ? (
-            <ShowcaseCatalogShellForm
-              onAdd={onAddShells}
-              onClose={onClose}
-              parentLabel={parentLabel}
-            />
-          ) : (
-            <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />
-          )}
-        </div>
+          </svg>
+        </button>
       </div>
-    </div>
+
+      <div
+        aria-label="What to add"
+        className="showcase-picker-modes showcase-add-modes"
+        role="tablist"
+      >
+        <button
+          aria-selected={mode === "notes"}
+          className="showcase-picker-mode"
+          onClick={() => setMode("notes")}
+          role="tab"
+          type="button"
+        >
+          Notes
+        </button>
+        <button
+          aria-selected={mode === "catalog"}
+          className="showcase-picker-mode"
+          onClick={() => setMode("catalog")}
+          role="tab"
+          type="button"
+        >
+          Placeholder
+        </button>
+        <button
+          aria-selected={mode === "grouping"}
+          className="showcase-picker-mode"
+          onClick={() => setMode("grouping")}
+          role="tab"
+          type="button"
+        >
+          Grouping
+        </button>
+      </div>
+
+      <div className="showcase-add-body" role="tabpanel">
+        {mode === "notes" ? (
+          <ShowcaseNotePicker
+            collections={collections}
+            embedded
+            node={parent}
+            onAdd={async (noteIds, allNotes) => {
+              await onAddNotes(noteIds, allNotes);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        ) : mode === "catalog" ? (
+          <ShowcaseCatalogShellForm
+            onAdd={onAddShells}
+            onClose={onClose}
+            parentLabel={parentLabel}
+          />
+        ) : (
+          <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />
+        )}
+      </div>
+    </ModalBackdrop>
   );
 }
 

@@ -1,0 +1,83 @@
+import { createRef } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
+
+function renderBackdrop(props = {}) {
+  const onClose = vi.fn();
+  const result = render(
+    <ModalBackdrop
+      ariaLabelledBy="modal-title"
+      backdropClassName="test-backdrop"
+      onClose={onClose}
+      panelClassName="test-panel"
+      {...props}
+    >
+      <h2 id="modal-title">Test dialog</h2>
+      <button type="button">Inside</button>
+    </ModalBackdrop>,
+  );
+  return { ...result, onClose };
+}
+
+describe("ModalBackdrop", () => {
+  test("renders a named dialog inside its scrim", () => {
+    const { container } = renderBackdrop();
+
+    const dialog = screen.getByRole("dialog", { name: "Test dialog" });
+
+    expect(dialog).toHaveClass("test-panel");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(container.firstChild).toHaveClass("test-backdrop");
+    expect(container.firstChild).toHaveAttribute("role", "presentation");
+  });
+
+  test("forwards a label and description instead of a labelledby", () => {
+    renderBackdrop({
+      ariaDescribedBy: "modal-description",
+      ariaLabel: "Direct label",
+      ariaLabelledBy: undefined,
+    });
+
+    const dialog = screen.getByRole("dialog", { name: "Direct label" });
+
+    expect(dialog).toHaveAttribute("aria-describedby", "modal-description");
+    expect(dialog).not.toHaveAttribute("aria-labelledby");
+  });
+
+  test("clicking the scrim closes the dialog", () => {
+    const { container, onClose } = renderBackdrop();
+
+    fireEvent.click(container.firstChild);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test("clicking the panel does not close the dialog", () => {
+    const { onClose } = renderBackdrop();
+
+    fireEvent.click(screen.getByRole("button", { name: "Inside" }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("onBackdropClick overrides the close handler", () => {
+    const onBackdropClick = vi.fn();
+    const { container, onClose } = renderBackdrop({ onBackdropClick });
+
+    fireEvent.click(container.firstChild);
+
+    expect(onBackdropClick).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test("can render the panel as a section and exposes its ref", () => {
+    const panelRef = createRef();
+    renderBackdrop({ panelAs: "section", panelRef });
+
+    const dialog = screen.getByRole("dialog", { name: "Test dialog" });
+
+    expect(dialog.tagName).toBe("SECTION");
+    expect(panelRef.current).toBe(dialog);
+  });
+});

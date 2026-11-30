@@ -4650,10 +4650,7 @@ function NotesTable({
 
       {editorOverlayOpen ? (
         <section className="edit-note-overlay" ref={editorOverlayRef}>
-          <div
-            className="edit-note-overlay-frame"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="edit-note-overlay-frame">
             <NoteEditForm
               selectedCollectionId={collectionId}
               cancelLabel="Close"

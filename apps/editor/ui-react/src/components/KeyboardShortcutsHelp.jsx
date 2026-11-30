@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 
 const shortcutGroups = [
   {
@@ -208,55 +209,48 @@ function KeyboardShortcutsHelp({ onClose }) {
   }, [onClose]);
 
   return (
-    <div
-      className="shortcuts-overlay"
-      onClick={onClose}
-      role="presentation"
+    <ModalBackdrop
+      ariaLabel="Keyboard shortcuts"
+      backdropClassName="shortcuts-overlay"
+      onClose={onClose}
+      panelClassName="shortcuts-panel"
     >
-      <div
-        aria-label="Keyboard shortcuts"
-        aria-modal="true"
-        className="shortcuts-panel"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-      >
-        <div className="shortcuts-panel-header">
-          <p className="eyebrow">Keyboard shortcuts</p>
-          <button
-            aria-label="Close keyboard shortcuts"
-            className="icon-link"
-            data-shortcut="Esc"
-            onClick={onClose}
-            type="button"
-          >
-            Close
-          </button>
-        </div>
-        <div className="shortcuts-groups">
-          {shortcutColumns.map((groups, index) => (
-            <div className="shortcuts-column" key={index}>
-              {groups.map((group) => (
-                <div className="shortcuts-group" key={group.title}>
-                  <h3>{group.title}</h3>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={item.description}>
-                        <span className="shortcuts-keys">
-                          {item.keys.map((key) => (
-                            <kbd key={key}>{key}</kbd>
-                          ))}
-                        </span>
-                        <span>{item.description}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
+      <div className="shortcuts-panel-header">
+        <p className="eyebrow">Keyboard shortcuts</p>
+        <button
+          aria-label="Close keyboard shortcuts"
+          className="icon-link"
+          data-shortcut="Esc"
+          onClick={onClose}
+          type="button"
+        >
+          Close
+        </button>
       </div>
-    </div>
+      <div className="shortcuts-groups">
+        {shortcutColumns.map((groups, index) => (
+          <div className="shortcuts-column" key={index}>
+            {groups.map((group) => (
+              <div className="shortcuts-group" key={group.title}>
+                <h3>{group.title}</h3>
+                <ul>
+                  {group.items.map((item) => (
+                    <li key={item.description}>
+                      <span className="shortcuts-keys">
+                        {item.keys.map((key) => (
+                          <kbd key={key}>{key}</kbd>
+                        ))}
+                      </span>
+                      <span>{item.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </ModalBackdrop>
   );
 }
 

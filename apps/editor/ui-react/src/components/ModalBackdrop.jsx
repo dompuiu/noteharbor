@@ -1,0 +1,56 @@
+// The shared modal shell: a dismissible scrim holding one dialog panel. A
+// click only dismisses when it lands on the scrim itself, so panel content
+// never needs its own stopPropagation wrapper. Escape, focus entry, focus
+// traps and roving keys stay with each dialog: their semantics differ (the
+// image popover unwinds zoom first, the sibling tray owns arrow keys, the
+// shortcuts overlay also closes on "?").
+function ModalBackdrop({
+  ariaDescribedBy,
+  ariaLabel,
+  ariaLabelledBy,
+  ariaModal = true,
+  backdropClassName,
+  children,
+  onBackdropClick,
+  onClose,
+  panelAs: Panel = "div",
+  panelClassName,
+  panelRef,
+  panelTabIndex = -1,
+}) {
+  function handleBackdropClick(event) {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    if (onBackdropClick) {
+      onBackdropClick(event);
+      return;
+    }
+
+    onClose?.();
+  }
+
+  return (
+    <div
+      className={backdropClassName}
+      onClick={handleBackdropClick}
+      role="presentation"
+    >
+      <Panel
+        aria-describedby={ariaDescribedBy}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-modal={ariaModal ? "true" : undefined}
+        className={panelClassName}
+        ref={panelRef}
+        role="dialog"
+        tabIndex={panelTabIndex}
+      >
+        {children}
+      </Panel>
+    </div>
+  );
+}
+
+export { ModalBackdrop };

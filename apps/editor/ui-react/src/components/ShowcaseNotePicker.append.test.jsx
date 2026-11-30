@@ -1,5 +1,5 @@
 import { MemoryRouter } from "react-router-dom";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -139,6 +139,32 @@ describe("ShowcaseNotePicker append mode", () => {
     expect(
       await within(region).findByText("Every note is already on this entry."),
     ).toBeInTheDocument();
+  });
+
+  test("the standalone finder closes from the scrim but not from its panel", async () => {
+    getAllNotes.mockResolvedValue({ notes: [note(1)] });
+    const onClose = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          node={{ id: 10, name: "Pick 22a", node_type: "catalog_entry" }}
+          onAdd={vi.fn()}
+          onClose={onClose}
+        />
+      </MemoryRouter>,
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
+    fireEvent.click(
+      within(dialog).getByRole("heading", { name: /Add notes/ }),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(document.querySelector(".showcase-manager-backdrop"));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("the unseen entry's standalone finder also chips and sorts owned first", async () => {

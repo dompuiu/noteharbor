@@ -862,10 +862,7 @@ export function AllNotesScreen() {
 
       {creatingNote ? (
         <section className="edit-note-overlay">
-          <div
-            className="edit-note-overlay-frame"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="edit-note-overlay-frame">
             <NoteEditForm
               cancelLabel="Close"
               noteId={null}

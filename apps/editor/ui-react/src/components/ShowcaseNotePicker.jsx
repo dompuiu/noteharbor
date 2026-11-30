@@ -12,6 +12,7 @@ import {
   firstAvailableNoteImage,
   pickNoteImage,
 } from "../lib/showcaseImages.js";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 import { TableFilterBar } from "./TableFilterBar.jsx";
 
 // One picker surface for every "pick a library note" task: the Add dialog's
@@ -1134,49 +1135,42 @@ function ShowcaseNotePicker({
   }
 
   return (
-    <div
-      className="showcase-manager-backdrop"
-      onClick={onClose}
-      role="presentation"
+    <ModalBackdrop
+      ariaLabel={singleSelect ? "Replace note" : "Add notes"}
+      backdropClassName="showcase-manager-backdrop"
+      onClose={onClose}
+      panelClassName="showcase-manager showcase-add-dialog showcase-picker-dialog"
+      panelRef={panelRef}
     >
-      <div
-        aria-label={singleSelect ? "Replace note" : "Add notes"}
-        aria-modal="true"
-        className="showcase-manager showcase-add-dialog showcase-picker-dialog"
-        onClick={(event) => event.stopPropagation()}
-        ref={panelRef}
-        role="dialog"
-      >
-        <div className="showcase-manager-head">
-          <h2 className="showcase-manager-title">{pickerTitle}</h2>
-          <p className="showcase-manager-subtitle">{pickerSubtitle}</p>
-          <button
-            aria-label="Close note picker"
-            className="showcase-add-close showcase-add-close--icon"
-            onClick={onClose}
-            title="Close"
-            type="button"
+      <div className="showcase-manager-head">
+        <h2 className="showcase-manager-title">{pickerTitle}</h2>
+        <p className="showcase-manager-subtitle">{pickerSubtitle}</p>
+        <button
+          aria-label="Close note picker"
+          className="showcase-add-close showcase-add-close--icon"
+          onClick={onClose}
+          title="Close"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
           >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-            >
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2"
-              />
-            </svg>
-          </button>
-        </div>
-        <div className="showcase-picker-body">{pickerBody}</div>
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
+            />
+          </svg>
+        </button>
       </div>
-    </div>
+      <div className="showcase-picker-body">{pickerBody}</div>
+    </ModalBackdrop>
   );
 }
 

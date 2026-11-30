@@ -2588,10 +2588,7 @@ function ShowcaseScreen() {
 
       {editingNote ? (
         <section className="edit-note-overlay" ref={noteEditorOverlayRef}>
-          <div
-            className="edit-note-overlay-frame"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="edit-note-overlay-frame">
             <NoteEditForm
               cancelLabel="Close"
               noteId={editingNote.id}

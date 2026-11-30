@@ -21,6 +21,7 @@ import {
 import { gradeTier } from "../lib/tableColumns.js";
 import { filterFieldLabel } from "../lib/tableFilters.js";
 import { usePacedMove } from "../lib/usePacedMove.js";
+import { ModalBackdrop } from "./ModalBackdrop.jsx";
 import { NoteCounter } from "./NoteCounter.jsx";
 import { useToastHost } from "./Toast.jsx";
 
@@ -1324,15 +1325,13 @@ function ImagePopover({
     .join(", ");
 
   return (
-    <div
-      aria-describedby={`${escapeHintId} ${statusId}`}
-      aria-labelledby={titleId}
-      aria-modal="true"
-      className="image-popover-overlay"
-      onClick={clickScrim}
-      ref={overlayRef}
-      role="dialog"
-      tabIndex={-1}
+    <ModalBackdrop
+      ariaDescribedBy={`${escapeHintId} ${statusId}`}
+      ariaLabelledBy={titleId}
+      backdropClassName="image-popover-overlay"
+      onBackdropClick={clickScrim}
+      panelClassName="image-popover-content"
+      panelRef={overlayRef}
     >
       {/* The first Escape only steps back to Fit. The Close title says so once
           the button takes focus; the dialog carries the rule from the moment it
@@ -1343,230 +1342,225 @@ function ImagePopover({
       <span className="image-popover-announcer" id={statusId} role="status">
         {announcement}
       </span>
-      <div
-        className="image-popover-content"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="image-popover-topbar">
-          <div className="image-popover-meta">
-            <div className="image-popover-identity">
-              <h2 className="image-popover-note-label" id={titleId}>
-                {noteLabel}
-              </h2>
-              {side ? (
-                <div
-                  aria-label="Image side"
-                  className="image-popover-sides"
-                  role="group"
-                >
-                  {POPOVER_SIDES.map((option) => {
-                    const available = sideAvailable(option.kind);
-
-                    return (
-                      <button
-                        aria-disabled={available ? undefined : true}
-                        aria-pressed={side === option.kind}
-                        className="image-popover-side-button"
-                        key={option.kind}
-                        onClick={() => selectSide(option.kind)}
-                        title={
-                          available
-                            ? `Show the ${option.label.toLowerCase()} image`
-                            : `No ${option.label.toLowerCase()} image for this note`
-                        }
-                        type="button"
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div className="image-popover-actions">
-            {hasSource ? (
+      <div className="image-popover-topbar">
+        <div className="image-popover-meta">
+          <div className="image-popover-identity">
+            <h2 className="image-popover-note-label" id={titleId}>
+              {noteLabel}
+            </h2>
+            {side ? (
               <div
-                aria-label="Image zoom"
-                className="image-popover-zoom"
+                aria-label="Image side"
+                className="image-popover-sides"
                 role="group"
               >
-                <div className="image-popover-zoom-segments">
-                  <button
-                    aria-pressed={!zoomed}
-                    className="image-popover-zoom-button"
-                    onClick={resetZoom}
-                    title="Fit the image to the plate"
-                    type="button"
-                  >
-                    Fit
-                  </button>
-                  <button
-                    aria-disabled={actualSize.inert ? true : undefined}
-                    aria-pressed={actualSize.pressed}
-                    className="image-popover-zoom-button"
-                    onClick={() => {
-                      if (actualSize.inert) {
-                        return;
-                      }
+                {POPOVER_SIDES.map((option) => {
+                  const available = sideAvailable(option.kind);
 
-                      zoomTo(1);
-                    }}
-                    title={actualSize.title}
-                    type="button"
-                  >
-                    1:1
-                  </button>
-                </div>
-                <div className="image-popover-zoom-stepper">
-                  <button
-                    aria-label="Zoom out"
-                    className="image-popover-zoom-button image-popover-zoom-step"
-                    disabled={!canZoomOut}
-                    onClick={zoomOut}
-                    title="Zoom out (-)"
-                    type="button"
-                  >
-                    &minus;
-                  </button>
-                  {/* With no measurable scale the readout prints the table's
-                      muted em dash: the pressed segment already says Fit, so
-                      the readout must not echo the same word beside it. */}
-                  <output
-                    aria-label="Zoom level"
-                    aria-live="polite"
-                    className="image-popover-zoom-level"
-                    title="Current zoom level"
-                  >
-                    {zoomPercent ? `${zoomPercent}%` : "—"}
-                  </output>
-                  <button
-                    aria-label="Zoom in"
-                    className="image-popover-zoom-button image-popover-zoom-step"
-                    disabled={!canZoomIn}
-                    onClick={zoomIn}
-                    title="Zoom in (+)"
-                    type="button"
-                  >
-                    +
-                  </button>
-                </div>
+                  return (
+                    <button
+                      aria-disabled={available ? undefined : true}
+                      aria-pressed={side === option.kind}
+                      className="image-popover-side-button"
+                      key={option.kind}
+                      onClick={() => selectSide(option.kind)}
+                      title={
+                        available
+                          ? `Show the ${option.label.toLowerCase()} image`
+                          : `No ${option.label.toLowerCase()} image for this note`
+                      }
+                      type="button"
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
-            <NoteCounter
-              countNoun="Image"
-              jumpLabel="Image position"
-              onJump={onJump}
-              position={counterPosition}
-              showArrows={false}
-              total={counterTotal}
-              valueRole="spinbutton"
-              variant="dark"
-            />
-            <button
-              aria-label="Close preview"
-              className="button image-popover-close"
-              data-shortcut={zoomed ? "Esc ×2" : "Esc"}
-              onClick={onClose}
-              title="Close preview (Esc twice when zoomed)"
-              type="button"
-            >
-              Close
-            </button>
           </div>
         </div>
+        <div className="image-popover-actions">
+          {hasSource ? (
+            <div
+              aria-label="Image zoom"
+              className="image-popover-zoom"
+              role="group"
+            >
+              <div className="image-popover-zoom-segments">
+                <button
+                  aria-pressed={!zoomed}
+                  className="image-popover-zoom-button"
+                  onClick={resetZoom}
+                  title="Fit the image to the plate"
+                  type="button"
+                >
+                  Fit
+                </button>
+                <button
+                  aria-disabled={actualSize.inert ? true : undefined}
+                  aria-pressed={actualSize.pressed}
+                  className="image-popover-zoom-button"
+                  onClick={() => {
+                    if (actualSize.inert) {
+                      return;
+                    }
 
-        <div className="image-popover-stage">
-          <button
-            aria-label="Show previous image"
-            className="arrow-button image-popover-arrow"
-            disabled={!canGoPrevious}
-            onClick={onPrevious}
-            type="button"
-          >
-            <span aria-hidden="true">&larr;</span>
-          </button>
-
-          <div
-            className={imageWrapClassName}
-            ref={imageWrapRef}
-            style={imageWrapStyle}
-          >
-            {hasImage ? (
-              <>
-                {displayedSrc ? (
-                  <img
-                    alt={alt}
-                    className="image-popover-full"
-                    decoding="sync"
-                    onDoubleClick={toggleZoom}
-                    onDragStart={(e) => e.preventDefault()}
-                    onError={() => failImage(displayedSrc || src)}
-                    onLoad={measureImage}
-                    onPointerCancel={onImagePointerUp}
-                    onPointerDown={onImagePointerDown}
-                    onPointerMove={onImagePointerMove}
-                    onPointerUp={onImagePointerUp}
-                    ref={imageRef}
-                    src={displayedSrc}
-                    style={imageStyle}
-                  />
-                ) : null}
-                {showThumb ? (
-                  <img
-                    alt=""
-                    aria-hidden="true"
-                    className="image-popover-thumb"
-                    onError={() => failImage(thumb)}
-                    src={thumb}
-                  />
-                ) : null}
-              </>
-            ) : (
-              <div className="image-popover-empty-state">
-                {imageFailed ? (
-                  <>
-                    <p className="eyebrow">Image unavailable</p>
-                    <p>This image file could not be loaded.</p>
-                    {fileName ? (
-                      <p className="image-popover-empty-file">{fileName}</p>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <p className="eyebrow">No preview</p>
-                    <p>{placeholderText}</p>
-                  </>
-                )}
-                {onEdit ? (
-                  <button
-                    className="icon-link"
-                    onClick={onEdit}
-                    type="button"
-                  >
-                    Edit note
-                  </button>
-                ) : null}
+                    zoomTo(1);
+                  }}
+                  title={actualSize.title}
+                  type="button"
+                >
+                  1:1
+                </button>
               </div>
-            )}
-          </div>
-
-          {hasImage && !fullLoaded ? (
-            <span aria-hidden="true" className="image-loading-spinner" />
+              <div className="image-popover-zoom-stepper">
+                <button
+                  aria-label="Zoom out"
+                  className="image-popover-zoom-button image-popover-zoom-step"
+                  disabled={!canZoomOut}
+                  onClick={zoomOut}
+                  title="Zoom out (-)"
+                  type="button"
+                >
+                  &minus;
+                </button>
+                {/* With no measurable scale the readout prints the table's
+                    muted em dash: the pressed segment already says Fit, so
+                    the readout must not echo the same word beside it. */}
+                <output
+                  aria-label="Zoom level"
+                  aria-live="polite"
+                  className="image-popover-zoom-level"
+                  title="Current zoom level"
+                >
+                  {zoomPercent ? `${zoomPercent}%` : "—"}
+                </output>
+                <button
+                  aria-label="Zoom in"
+                  className="image-popover-zoom-button image-popover-zoom-step"
+                  disabled={!canZoomIn}
+                  onClick={zoomIn}
+                  title="Zoom in (+)"
+                  type="button"
+                >
+                  +
+                </button>
+              </div>
+            </div>
           ) : null}
-
+          <NoteCounter
+            countNoun="Image"
+            jumpLabel="Image position"
+            onJump={onJump}
+            position={counterPosition}
+            showArrows={false}
+            total={counterTotal}
+            valueRole="spinbutton"
+            variant="dark"
+          />
           <button
-            aria-label="Show next image"
-            className="arrow-button image-popover-arrow"
-            disabled={!canGoNext}
-            onClick={onNext}
+            aria-label="Close preview"
+            className="button image-popover-close"
+            data-shortcut={zoomed ? "Esc ×2" : "Esc"}
+            onClick={onClose}
+            title="Close preview (Esc twice when zoomed)"
             type="button"
           >
-            <span aria-hidden="true">&rarr;</span>
+            Close
           </button>
         </div>
       </div>
-    </div>
+
+      <div className="image-popover-stage">
+        <button
+          aria-label="Show previous image"
+          className="arrow-button image-popover-arrow"
+          disabled={!canGoPrevious}
+          onClick={onPrevious}
+          type="button"
+        >
+          <span aria-hidden="true">&larr;</span>
+        </button>
+
+        <div
+          className={imageWrapClassName}
+          ref={imageWrapRef}
+          style={imageWrapStyle}
+        >
+          {hasImage ? (
+            <>
+              {displayedSrc ? (
+                <img
+                  alt={alt}
+                  className="image-popover-full"
+                  decoding="sync"
+                  onDoubleClick={toggleZoom}
+                  onDragStart={(e) => e.preventDefault()}
+                  onError={() => failImage(displayedSrc || src)}
+                  onLoad={measureImage}
+                  onPointerCancel={onImagePointerUp}
+                  onPointerDown={onImagePointerDown}
+                  onPointerMove={onImagePointerMove}
+                  onPointerUp={onImagePointerUp}
+                  ref={imageRef}
+                  src={displayedSrc}
+                  style={imageStyle}
+                />
+              ) : null}
+              {showThumb ? (
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className="image-popover-thumb"
+                  onError={() => failImage(thumb)}
+                  src={thumb}
+                />
+              ) : null}
+            </>
+          ) : (
+            <div className="image-popover-empty-state">
+              {imageFailed ? (
+                <>
+                  <p className="eyebrow">Image unavailable</p>
+                  <p>This image file could not be loaded.</p>
+                  {fileName ? (
+                    <p className="image-popover-empty-file">{fileName}</p>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <p className="eyebrow">No preview</p>
+                  <p>{placeholderText}</p>
+                </>
+              )}
+              {onEdit ? (
+                <button
+                  className="icon-link"
+                  onClick={onEdit}
+                  type="button"
+                >
+                  Edit note
+                </button>
+              ) : null}
+            </div>
+          )}
+        </div>
+
+        {hasImage && !fullLoaded ? (
+          <span aria-hidden="true" className="image-loading-spinner" />
+        ) : null}
+
+        <button
+          aria-label="Show next image"
+          className="arrow-button image-popover-arrow"
+          disabled={!canGoNext}
+          onClick={onNext}
+          type="button"
+        >
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+    </ModalBackdrop>
   );
 }
 

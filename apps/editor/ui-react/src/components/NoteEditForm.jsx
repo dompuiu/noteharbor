@@ -1779,10 +1779,7 @@ function NoteEditForm({
     <section className={wrapperClassName}>
       {scrapeConflictOverlayOpen ? (
         <section className="edit-note-overlay scrape-conflict-overlay">
-          <div
-            className="edit-note-overlay-frame"
-            onClick={(event) => event.stopPropagation()}
-          >
+          <div className="edit-note-overlay-frame">
             <div className="edit-note-overlay-content">
               <div className="panel scrape-conflict-panel">
                 <div className="panel-heading">
