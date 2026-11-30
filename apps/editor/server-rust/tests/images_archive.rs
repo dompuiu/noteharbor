@@ -324,7 +324,10 @@ fn zip_names(bytes: &[u8]) -> Vec<String> {
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("valid zip");
     (0..archive.len())
-        .map(|index| archive.by_index(index).expect("entry").name().to_owned())
+        .map(|index| {
+            let mut entry = archive.by_index(index).expect("entry");
+            entry.name().expect("entry name").to_string()
+        })
         .collect()
 }
 
@@ -914,10 +917,10 @@ fn zip_with_modified_db(zip_bytes: &[u8], modify: impl FnOnce(&rusqlite::Connect
         writer.write_all(&db_bytes).expect("db writes");
         for index in 0..archive.len() {
             let mut entry = archive.by_index(index).expect("entry");
-            if entry.name() == "banknotes.db" {
+            let name = entry.name().expect("entry name").to_string();
+            if name == "banknotes.db" {
                 continue;
             }
-            let name = entry.name().to_owned();
             if entry.is_dir() {
                 writer.add_directory(name, options).expect("dir starts");
                 continue;

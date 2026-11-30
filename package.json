@@ -14,5 +14,10 @@
     "layout": "tsps --layout layout.yml",
     "prepare": "node scripts/install-hooks.mjs"
   },
-  "devDependencies": {}
+  "devDependencies": {},
+  "pnpm": {
+    "overrides": {
+      "undici": "^8.14.0"
+    }
+  }
 }
