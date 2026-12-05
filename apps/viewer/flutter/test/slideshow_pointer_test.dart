@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:note_harbor_viewer/features/slideshow/note_slideshow_screen.dart';
+import 'package:note_harbor_viewer/features/slideshow/slideshow_room_style.dart';
 import 'package:note_harbor_viewer/models/note_record.dart';
 
 void main() {
@@ -183,13 +184,13 @@ void main() {
       collectionNames: {1: 'Romania', 2: 'Bulgaria'},
     );
 
-    expect(find.text('ROMANIA'), findsOneWidget);
+    expect(find.text('Romania'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
 
-    expect(find.text('BULGARIA'), findsOneWidget);
-    expect(find.text('ROMANIA'), findsNothing);
+    expect(find.text('Bulgaria'), findsOneWidget);
+    expect(find.text('Romania'), findsNothing);
   });
 
   testWidgets('the image popover carries the note collection name', (
@@ -201,9 +202,15 @@ void main() {
       collectionNames: {1: 'Romania'},
     );
 
+    // The slideshow names the collection as the collector wrote it.
+    final slideshowCollection = tester.widget<Text>(find.text('Romania'));
+    expect(slideshowCollection.style, kRoomSubtitleStyle);
+
     await tester.tap(find.byType(Image).first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Romania'), findsOneWidget);
+    // The popover spells it the same way, in the same voice.
+    final popoverCollection = tester.widget<Text>(find.text('Romania'));
+    expect(popoverCollection.style, kRoomSubtitleStyle);
   });
 }

@@ -32,6 +32,18 @@ const TextStyle kPlateLabelStyle = TextStyle(
   letterSpacing: 1.31,
 );
 
+/// DESIGN.md "Presentation room subtitle": 600, 0.8125rem, muted.
+///
+/// The room's supporting line: the slideshow's top-bar collection and the
+/// Image popover's collection and issue date. Case is left as the collector
+/// wrote it, so the name reads the same in both rooms.
+const TextStyle kRoomSubtitleStyle = TextStyle(
+  fontFamily: 'Inter',
+  color: ViewerPalette.roomMuted,
+  fontSize: 13,
+  fontWeight: FontWeight.w600,
+);
+
 /// DESIGN.md "Popover headline": 800, 1.2rem/1.3, -0.01em, uppercase.
 ///
 /// The Image popover's note label, one step below the slideshow's 2.1rem

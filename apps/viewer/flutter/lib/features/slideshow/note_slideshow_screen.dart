@@ -553,11 +553,11 @@ class _NoteSlideshowScreenState extends State<NoteSlideshowScreen> {
                                     child: collectionName.isEmpty
                                         ? const SizedBox.shrink()
                                         : Text(
-                                            collectionName.toUpperCase(),
+                                            collectionName,
                                             key: const ValueKey(
                                               'slideshowCollection',
                                             ),
-                                            style: kPlateLabelStyle,
+                                            style: kRoomSubtitleStyle,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),

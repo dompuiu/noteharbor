@@ -213,6 +213,7 @@ Tags are labels, not state, so they left the accent family for their own warm Oc
 - **Control** (600, 0.84rem/1.2): buttons, links, and tabs.
 - **Label** (700, 0.6875rem, 0.08em, uppercase): table and menu headers, in Body, so 11px caps clear 4.5:1 on the header band.
 - **Presentation room label** (600, 0.68rem, 0.12em, uppercase): the slideshow's Front/Back plate labels; its eyebrows and plate labels take the table header's muted Body tone (`{colors.body}`).
+- **Presentation room subtitle** (600, 0.8125rem, muted): the slideshow top bar's collection name and the Image popover's collection and issue date. Case is left as the collector wrote it, so the name never shouts.
 - **Meta** (400, 0.75rem/1.5, tabular): the table's summary and status lines.
 
 ### Named Rules

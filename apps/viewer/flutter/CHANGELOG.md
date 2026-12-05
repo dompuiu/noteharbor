@@ -4,6 +4,10 @@ All notable changes to the Note Harbor Viewer (Flutter app) are documented in th
 
 ## [Unreleased]
 
+### Fixed
+
+- Note slideshow: the top bar spells the collection name the way the collector wrote it, matching the Image popover instead of shouting it in all caps.
+
 ## [1.17.0] - 2026-11-30
 
 ### Added

@@ -256,7 +256,7 @@ void main() {
       find.byKey(const ValueKey('slideshowCollection')),
       findsOneWidget,
     );
-    expect(find.text('ROMANIA'), findsOneWidget);
+    expect(find.text('Romania'), findsOneWidget);
 
     // A dataset that supplies no name leaves the room's chrome unlabelled.
     await pumpAt(tester, const Size(1440, 900));
