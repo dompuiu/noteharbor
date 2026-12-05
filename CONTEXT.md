@@ -41,7 +41,7 @@ The Editor screen for creating a new note or editing an existing one, including 
 _Avoid_: Add note screen, edit note screen (as separate screens)
 
 **Note slideshow**:
-A full-screen overlay that presents one note at a time — its images, metadata, tags, and scraped details — with previous/next navigation through the current view. In the Viewer, its top bar names the current note's collection beside the note counter.
+A full-screen overlay that presents one note at a time — its images, metadata, tags, and scraped details — with previous/next navigation through the current view. In the Editor's All notes and in the Viewer, its top bar names the current note's collection beside the note counter.
 _Avoid_: Detail view, presentation mode
 
 **Image popover**:

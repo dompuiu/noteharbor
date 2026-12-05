@@ -724,6 +724,21 @@ describe("All notes screen", () => {
     }
   });
 
+  test("the slideshow names the open note's real collection, not All notes", async () => {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.click(screen.getByText("P-22a"));
+
+    const dialog = screen.getByRole("dialog", { name: "25 Bani" });
+
+    expect(
+      dialog.querySelector(".slideshow-collection-name"),
+    ).toHaveTextContent("Vault");
+    expect(within(dialog).queryByText("All notes")).toBeNull();
+  });
+
   test("the slideshow grade wears the Table's catalogue band", async () => {
     const user = userEvent.setup();
     renderAllNotes();

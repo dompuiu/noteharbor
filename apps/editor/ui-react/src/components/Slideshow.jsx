@@ -1623,14 +1623,16 @@ function Slideshow({
   onOpenPreview,
   onPreviewEnd,
   onPreviewStart,
+  perNoteCollection = false,
   previewKind = null,
   readOnly = false,
 }) {
   const note = notes[currentIndex];
-  // The popover covers the room's own set label, so it names the note's
-  // collection itself: the row's own name when the source carries one (All
-  // notes), the caller's id map next (a Showcase), and the screen's set label
-  // last (a collection's Table screen).
+  // The popover always names the note's own collection: the row's own name
+  // when the source carries one (All notes), the caller's id map next (a
+  // Showcase), and the screen's set label last. The room's top bar does the
+  // same only when the caller asks for it (All notes); a collection's Table
+  // screen and a Showcase keep their own set label.
   const noteCollectionName =
     String(note?.collection_name ?? "").trim() ||
     String(collectionNames?.[note?.collection_id] ?? "").trim() ||
@@ -2056,7 +2058,9 @@ function Slideshow({
           <div className="slideshow-heading">
             <p className="eyebrow">{walkingCopy}</p>
             <div className="slideshow-set">
-              <p className="slideshow-collection-name">{collectionName}</p>
+              <p className="slideshow-collection-name">
+                {perNoteCollection ? noteCollectionName : collectionName}
+              </p>
               {filterConditions.map((condition) => {
                 const fieldLabel = filterFieldLabel(condition.field);
                 const value = `${condition.negated ? "not " : ""}${condition.value}`;

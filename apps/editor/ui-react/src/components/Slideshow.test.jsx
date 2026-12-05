@@ -542,6 +542,66 @@ describe("Slideshow catalogue page", () => {
     });
   });
 
+  test("All notes' header names the note's own collection over its set label", () => {
+    const entries = [
+      note({ id: 1, collection_id: 7, collection_name: "Vault" }),
+      note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
+    ];
+
+    const { rerender } = slideshow({}, {
+      collectionName: "All notes",
+      notes: entries,
+      perNoteCollection: true,
+    });
+
+    const header = () => document.querySelector(".slideshow-collection-name");
+
+    expect(header()).toHaveTextContent("Vault");
+
+    rerender(
+      <Slideshow
+        collectionName="All notes"
+        currentIndex={1}
+        notes={entries}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        perNoteCollection
+      />,
+    );
+
+    expect(header()).toHaveTextContent("Inflation");
+    expect(screen.queryByText("All notes")).toBeNull();
+  });
+
+  test("a Showcase's header keeps its set label instead of a note's collection", () => {
+    const entries = [note({ id: 1, collection_id: 7, collection_name: "Vault" })];
+
+    slideshow({}, {
+      collectionName: "A showcase",
+      collectionNames: { 7: "Vault" },
+      notes: entries,
+    });
+
+    expect(
+      document.querySelector(".slideshow-collection-name"),
+    ).toHaveTextContent("A showcase");
+  });
+
+  test("All notes' header falls back to the caller's collection-name map", () => {
+    const entries = [note({ id: 1, collection_id: 7 })];
+
+    slideshow({}, {
+      collectionName: "All notes",
+      collectionNames: { 7: "Vault" },
+      notes: entries,
+      perNoteCollection: true,
+    });
+
+    expect(
+      document.querySelector(".slideshow-collection-name"),
+    ).toHaveTextContent("Vault");
+  });
+
   test("the popover names the note's own collection over the screen's set", () => {
     const entries = [
       note({

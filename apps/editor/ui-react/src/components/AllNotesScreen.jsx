@@ -883,6 +883,7 @@ export function AllNotesScreen() {
         <Slideshow
           collectionName="All notes"
           currentIndex={slideshowIndex}
+          perNoteCollection
           filterConditions={conditions}
           notes={slideshowNotes}
           onChangeIndex={handleChangeSlideshowIndex}
