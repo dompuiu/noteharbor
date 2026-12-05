@@ -156,6 +156,18 @@ function ShowcaseScreen() {
     refreshShowcases,
   } = useShowcases();
   const { collections } = useCollections();
+  // The presentation room and its Image popover name a note's collection; the
+  // tree stores only the id, so this is the one lookup both layers share.
+  const collectionNames = useMemo(
+    () =>
+      Object.fromEntries(
+        (collections ?? []).map((collection) => [
+          collection.id,
+          collection.name,
+        ]),
+      ),
+    [collections],
+  );
   const toastHost = useToastHost();
   const { confirm, dialog, isOpen: confirmOpen } = useConfirmation();
   const showcaseId = Number(id);
@@ -2577,6 +2589,7 @@ function ShowcaseScreen() {
       {presentIndex != null && presentationNotes[presentIndex] ? (
         <Slideshow
           collectionName={showcaseName}
+          collectionNames={collectionNames}
           currentIndex={presentIndex}
           notes={presentationNotes.map((item) => item.note)}
           onChangeIndex={setPresentIndex}
@@ -2629,6 +2642,11 @@ function ShowcaseScreen() {
             .map((item) => item.kind)}
           canGoNext={previewItems.length > 1}
           canGoPrevious={previewItems.length > 1}
+          collectionName={
+            String(activePreviewItem.note?.collection_name ?? "").trim() ||
+            collectionNames[activePreviewItem.note?.collection_id] ||
+            ""
+          }
           counterPosition={previewIndex + 1}
           counterTotal={previewItems.length}
           noteKey={activePreviewItem.noteId}

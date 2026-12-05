@@ -565,6 +565,12 @@ describe("the note card in view mode", () => {
     expect(
       screen.getByRole("heading", { name: "1 leu, 1917" }),
     ).toBeInTheDocument();
+    // The showcase is not a collection, so the popover names the note's own.
+    expect(
+      screen
+        .getByRole("dialog", { name: "1 leu, 1917" })
+        .querySelector(".image-popover-collection-name"),
+    ).toHaveTextContent("Default");
     expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
       "aria-pressed",
       "true",

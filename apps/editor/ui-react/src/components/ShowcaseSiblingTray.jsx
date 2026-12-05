@@ -619,6 +619,10 @@ function ShowcaseSiblingTray({
             .map((item) => item.kind)}
           canGoNext={previewItems.length > 1}
           canGoPrevious={previewItems.length > 1}
+          collectionName={collectionName(
+            collections,
+            previewItem.note?.collection_id,
+          )}
           counterPosition={previewIndex + 1}
           counterTotal={previewItems.length}
           noteKey={previewItem.noteId}

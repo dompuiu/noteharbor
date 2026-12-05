@@ -504,6 +504,7 @@ function ImagePopover({
   availableSides = [],
   canGoNext,
   canGoPrevious,
+  collectionName = "",
   counterPosition,
   counterTotal,
   noteKey,
@@ -1315,8 +1316,10 @@ function ImagePopover({
     : hasSource
       ? null
       : "no image";
+  const collection = String(collectionName ?? "").trim();
   const announcement = [
     noteLabel,
+    collection,
     sideLabel,
     positionAnnouncement,
     availability,
@@ -1378,6 +1381,9 @@ function ImagePopover({
               </div>
             ) : null}
           </div>
+          {collection ? (
+            <p className="image-popover-collection-name">{collection}</p>
+          ) : null}
         </div>
         <div className="image-popover-actions">
           {hasSource ? (
@@ -1600,6 +1606,7 @@ function SlideshowTurn({ direction, edgeCopy, note, onTurn }) {
 
 function Slideshow({
   collectionName = "Notes",
+  collectionNames = null,
   currentIndex,
   filterConditions = [],
   keyboardDisabled = false,
@@ -1620,6 +1627,14 @@ function Slideshow({
   readOnly = false,
 }) {
   const note = notes[currentIndex];
+  // The popover covers the room's own set label, so it names the note's
+  // collection itself: the row's own name when the source carries one (All
+  // notes), the caller's id map next (a Showcase), and the screen's set label
+  // last (a collection's Table screen).
+  const noteCollectionName =
+    String(note?.collection_name ?? "").trim() ||
+    String(collectionNames?.[note?.collection_id] ?? "").trim() ||
+    String(collectionName ?? "").trim();
   const screenRef = useRef(null);
   // Plates whose image file failed to load, keyed by the versioned source, so
   // a replaced file gets its own attempt instead of inheriting the failure.
@@ -1994,6 +2009,7 @@ function Slideshow({
             .map((item) => item.kind)}
           canGoNext={totalPreviewCount > 1}
           canGoPrevious={totalPreviewCount > 1}
+          collectionName={noteCollectionName}
           counterPosition={previewSequenceIndex}
           counterTotal={totalPreviewCount}
           noteKey={note.id}

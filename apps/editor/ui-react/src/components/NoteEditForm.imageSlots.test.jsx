@@ -454,8 +454,13 @@ describe("Note editor image viewing", () => {
       within(dialog).getByRole("button", { name: "1:1" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText("FIRSTNOTE, Front, image 1 of 1"),
+      within(dialog).getByText("FIRSTNOTE, Test, Front, image 1 of 1"),
     ).toBeInTheDocument();
+    // The popover covers the editor's own collection caption, so it carries
+    // the note's collection itself.
+    expect(
+      dialog.querySelector(".image-popover-collection-name"),
+    ).toHaveTextContent("Test");
 
     // The first Escape closes the preview (nothing is zoomed yet).
     fireEvent.keyDown(window, { key: "Escape" });
@@ -475,13 +480,13 @@ describe("Note editor image viewing", () => {
       screen.getByRole("button", { name: "View Front full image" }),
     );
 
-    expect(screen.getByText("FIRSTNOTE, Front, image 1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Show next image" }));
-    expect(screen.getByText("FIRSTNOTE, Back, image 2 of 2")).toBeInTheDocument();
+    expect(screen.getByText("FIRSTNOTE, Test, Back, image 2 of 2")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Front" }));
-    expect(screen.getByText("FIRSTNOTE, Front, image 1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2")).toBeInTheDocument();
   });
 
   test("a back-only note names its one page and leaves Front inert", async () => {
@@ -493,7 +498,7 @@ describe("Note editor image viewing", () => {
       screen.getByRole("button", { name: "View Back full image" }),
     );
 
-    expect(screen.getByText("FIRSTNOTE, Back, image 1 of 1")).toBeInTheDocument();
+    expect(screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -524,7 +529,7 @@ describe("Note editor image viewing", () => {
       screen.getByRole("dialog", { name: "FIRSTNOTE" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("FIRSTNOTE, Back, image 1 of 1"),
+      screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
     ).toBeInTheDocument();
   });
 

@@ -4,6 +4,10 @@ All notable changes to the Note Harbor Editor (desktop, server, and web) are doc
 
 ## [Unreleased]
 
+### Added
+
+- Image popover: the header names the open note's collection beneath its title, so a scan opened from the Note slideshow, the Note editor, a Showcase, or the Siblings tray stays connected to its collection. All notes names each note's own collection.
+
 ## [2.24.4] - 2026-11-27
 
 ### Fixed

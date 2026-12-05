@@ -582,6 +582,12 @@ describe("the compare tray", () => {
     expect(
       await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" }),
     ).toBeInTheDocument();
+    // The tray spans collections, so the popover names the sibling's own.
+    expect(
+      screen
+        .getByRole("dialog", { name: "2 lei, Pick 23b, 1919" })
+        .querySelector(".image-popover-collection-name"),
+    ).toHaveTextContent("Beta");
     await user.click(screen.getByRole("button", { name: "Close preview" }));
 
     await waitFor(() => expect(photo).toHaveFocus());

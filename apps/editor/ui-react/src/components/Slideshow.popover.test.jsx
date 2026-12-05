@@ -862,6 +862,31 @@ describe("ImagePopover side and naming", () => {
     expect(announcer).toHaveTextContent("1 leu - 100, Back, image 1 of 3");
   });
 
+  test("the collection sits beneath the title and joins the announcement", () => {
+    render(popover({ collectionName: "Vault" }));
+
+    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" });
+    const collection = dialog.querySelector(
+      ".image-popover-collection-name",
+    );
+
+    expect(collection).toHaveTextContent("Vault");
+    expect(
+      dialog.querySelector('.image-popover-announcer[role="status"]'),
+    ).toHaveTextContent("1 leu - 100, Vault, Front, image 1 of 3");
+  });
+
+  test("no collection line is painted when the source has none", () => {
+    render(popover({ collectionName: "  " }));
+
+    expect(
+      document.querySelector(".image-popover-collection-name"),
+    ).toBeNull();
+    expect(
+      document.querySelector('.image-popover-announcer[role="status"]'),
+    ).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
+  });
+
   test("describes the dialog with the two-stage Escape rule", async () => {
     render(popover());
     await finishDecode(FRONT_1);

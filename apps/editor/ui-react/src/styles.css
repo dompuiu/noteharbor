@@ -10696,6 +10696,18 @@ button.tag {
   text-transform: uppercase;
 }
 
+/* The note's collection is presentation context, not a second headline: it
+   sits beneath the title in the muted body voice so it reads without
+   competing with the note label. */
+.image-popover-collection-name {
+  margin: 0;
+  color: var(--on-dark-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
 /* The popover's live announcement and its Escape hint are for assistive tech
    only. */
 .image-popover-announcer {

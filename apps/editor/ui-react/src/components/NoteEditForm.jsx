@@ -2552,6 +2552,7 @@ function NoteEditForm({
           availableSides={imagePreviewItems.map((item) => item.type)}
           canGoNext={canPageImagePreview}
           canGoPrevious={canPageImagePreview}
+          collectionName={captionCollection?.name ?? ""}
           counterPosition={imagePreviewIndex + 1}
           counterTotal={imagePreviewItems.length}
           noteKey={noteId}

@@ -542,6 +542,62 @@ describe("Slideshow catalogue page", () => {
     });
   });
 
+  test("the popover names the note's own collection over the screen's set", () => {
+    const entries = [
+      note({
+        id: 1,
+        collection_id: 7,
+        collection_name: "Vault",
+        images: [
+          { type: "front", variant: "full", localPath: "/front-full.jpg" },
+        ],
+      }),
+    ];
+
+    render(
+      <Slideshow
+        collectionName="All notes"
+        currentIndex={0}
+        notes={entries}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        previewKind="front"
+      />,
+    );
+
+    expect(
+      document.querySelector(".image-popover-collection-name"),
+    ).toHaveTextContent("Vault");
+  });
+
+  test("the popover falls back to the caller's collection-name map", () => {
+    const entries = [
+      note({
+        id: 1,
+        collection_id: 7,
+        images: [
+          { type: "front", variant: "full", localPath: "/front-full.jpg" },
+        ],
+      }),
+    ];
+
+    render(
+      <Slideshow
+        collectionName="A showcase"
+        collectionNames={{ 7: "Vault" }}
+        currentIndex={0}
+        notes={entries}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        previewKind="front"
+      />,
+    );
+
+    expect(
+      document.querySelector(".image-popover-collection-name"),
+    ).toHaveTextContent("Vault");
+  });
+
   test("the foot names the neighbours", () => {
     const entries = [
       note({ id: 1, denomination: "1 Leu", issue_date: "1914" }),
