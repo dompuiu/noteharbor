@@ -3398,3 +3398,17 @@ describe("image popover styles", () => {
     );
   });
 });
+
+// The toggle's checkbox sits inside a `.field-block`, whose text-field chrome
+// (a 34px floor and field padding) would otherwise stretch it until the focus
+// ring towered over a 14px box.
+describe("note editor image slot styles", () => {
+  test("the Generate thumbnail checkbox keeps the field's floor and padding off", () => {
+    const checkbox = styles.match(
+      /\.image-generate-toggle input\[type="checkbox"\]\s*\{([^}]*)\}/,
+    );
+    expect(checkbox).not.toBeNull();
+    expect(checkbox[1]).toMatch(/min-height:\s*0/);
+    expect(checkbox[1]).toMatch(/padding:\s*0/);
+  });
+});

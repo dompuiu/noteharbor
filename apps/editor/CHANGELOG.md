@@ -4,6 +4,10 @@ All notable changes to the Note Harbor Editor (desktop, server, and web) are doc
 
 ## [Unreleased]
 
+### Fixed
+
+- Note editor: the **Generate thumbnail** checkbox now draws its focus ring around the box itself instead of a tall band. The editor's text-field sizing no longer stretches the checkbox.
+
 ## [2.25.0] - 2026-12-05
 
 ### Added

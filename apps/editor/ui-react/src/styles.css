@@ -9737,9 +9737,14 @@ button.tag {
   color: var(--text-muted);
 }
 
-.image-generate-toggle input {
+/* The toggle lives inside a `.field-block`, so reset the text-field chrome
+   (the 34px floor and the field padding) that would otherwise stretch its
+   checkbox and leave the focus ring towering over the box. */
+.image-generate-toggle input[type="checkbox"] {
   width: 14px;
   height: 14px;
+  min-height: 0;
+  padding: 0;
   margin: 0;
 }
 
