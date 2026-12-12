@@ -104,62 +104,49 @@ fn is_table_state_key(key: &str) -> bool {
     key == ALL_NOTES_TABLE_STATE_KEY || is_positive_integer_id(key)
 }
 
+/// First-level screens that restore as themselves, plus the retired
+/// `banknotes` address that now lands on the collections home. Nested child
+/// routes below are collapsed by `collapse_child_path`.
+const FIRST_LEVEL_ROUTES: [(&str, &str); 4] = [
+    ("/catalog/collections", "/catalog/collections"),
+    ("/catalog/import-export", "/catalog/import-export"),
+    ("/catalog/all-notes", "/catalog/all-notes"),
+    ("/catalog/banknotes", "/catalog/collections"),
+];
+
+/// Collapses `<prefix><id>[/view|/edit][/]` onto `<template>/<id>/view`.
+/// Only `:id`, `:id/view`, and `:id/edit` (with an optional trailing slash)
+/// are first-level screens; deeper paths and non-positive-integer ids are
+/// not.
+fn collapse_child_path(pathname: &str, prefix: &str, template: &str) -> Option<String> {
+    let mut segments = pathname.strip_prefix(prefix)?.split('/');
+    let id = segments.next()?;
+    let mode = segments.next();
+    let trailing = segments.next();
+    let only_three_segments = segments.next().is_none();
+    let is_child_route = matches!(
+        (mode, trailing),
+        (None, None) | (Some("" | "view" | "edit"), None) | (Some("view" | "edit"), Some(""))
+    );
+    (only_three_segments && is_child_route && is_positive_integer_id(id))
+        .then(|| format!("{template}/{id}/view"))
+}
+
 /// Collapses a pathname to its first-level screen: a collection lands on its
 /// table (`/catalog/collections/:id/view`), a showcase on its root view.
 /// Slideshow / preview hashes, `?node=` drills, edit canvases, and the
 /// standalone note editor have no first-level restore of their own. Keep in
 /// sync with `collapseLastVisitedPathname` in
-/// `ui-react/src/lib/lastVisitedRoute.js`.
+/// `ui-react/src/lib/lastVisitedRoute.ts`.
 pub fn collapse_last_visited_pathname(pathname: &str) -> Option<String> {
-    if pathname == "/catalog/collections" {
-        return Some(pathname.to_owned());
+    if let Some(route) = FIRST_LEVEL_ROUTES
+        .iter()
+        .find_map(|(from, to)| (*from == pathname).then_some(*to))
+    {
+        return Some(route.to_owned());
     }
-    if pathname == "/catalog/import-export" {
-        return Some(pathname.to_owned());
-    }
-    if pathname == "/catalog/all-notes" {
-        return Some(pathname.to_owned());
-    }
-    if pathname == "/catalog/banknotes" {
-        return Some("/catalog/collections".to_owned());
-    }
-    if let Some(rest) = pathname.strip_prefix("/catalog/collections/") {
-        let mut segments = rest.split('/');
-        let id = segments.next().unwrap_or("");
-        let mode = segments.next();
-        // Only `:id`, `:id/view`, and `:id/edit` (with an optional trailing
-        // slash) collapse; anything deeper is not a first-level screen.
-        let trailing = segments.next();
-        let valid = match (mode, trailing) {
-            (None, None) => true,
-            (Some("view" | "edit"), None) => true,
-            (Some(""), None) => true,
-            (Some("view" | "edit"), Some("")) => true,
-            _ => false,
-        };
-        if valid && is_positive_integer_id(id) {
-            return Some(format!("/catalog/collections/{id}/view"));
-        }
-        return None;
-    }
-    if let Some(rest) = pathname.strip_prefix("/portfolio/showcases/") {
-        let mut segments = rest.split('/');
-        let id = segments.next().unwrap_or("");
-        let mode = segments.next();
-        let trailing = segments.next();
-        let valid = match (mode, trailing) {
-            (None, None) => true,
-            (Some("view" | "edit"), None) => true,
-            (Some(""), None) => true,
-            (Some("view" | "edit"), Some("")) => true,
-            _ => false,
-        };
-        if valid && is_positive_integer_id(id) {
-            return Some(format!("/portfolio/showcases/{id}/view"));
-        }
-        return None;
-    }
-    None
+    collapse_child_path(pathname, "/catalog/collections/", "/catalog/collections")
+        .or_else(|| collapse_child_path(pathname, "/portfolio/showcases/", "/portfolio/showcases"))
 }
 
 /// Validates a last-visited route the same way on read and write: an
@@ -439,6 +426,15 @@ mod tests {
             normalize_last_visited_route(Some("/catalog/banknotes")),
             Some("/catalog/collections".to_owned())
         );
+        // Table routes are exact: a trailing slash is not a first-level screen.
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/")),
+            None
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/banknotes/")),
+            None
+        );
         // A collection restores on its table: edit collapses to view and the
         // slideshow / editor hash never persists.
         assert_eq!(
@@ -451,6 +447,15 @@ mod tests {
         );
         assert_eq!(
             normalize_last_visited_route(Some("/catalog/collections/1")),
+            Some("/catalog/collections/1/view".to_owned())
+        );
+        // The optional trailing slash does not change the screen.
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/1/")),
+            Some("/catalog/collections/1/view".to_owned())
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/1/view/")),
             Some("/catalog/collections/1/view".to_owned())
         );
         assert_eq!(
@@ -473,6 +478,10 @@ mod tests {
         );
         assert_eq!(
             normalize_last_visited_route(Some("/portfolio/showcases/2")),
+            Some("/portfolio/showcases/2/view".to_owned())
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/portfolio/showcases/2/edit/")),
             Some("/portfolio/showcases/2/view".to_owned())
         );
         assert_eq!(
@@ -508,8 +517,30 @@ mod tests {
             normalize_last_visited_route(Some("/catalog/collections/abc/view")),
             None
         );
+        // Ids must be positive integers without leading zeros.
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/0/view")),
+            None
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/01/view")),
+            None
+        );
         assert_eq!(
             normalize_last_visited_route(Some("/catalog/collections/1/view/extra")),
+            None
+        );
+        // A trailing slash ends the address: nothing may follow it.
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/1/view//junk")),
+            None
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/portfolio/showcases/2/edit//x")),
+            None
+        );
+        assert_eq!(
+            normalize_last_visited_route(Some("/catalog/collections/1//")),
             None
         );
         assert_eq!(
