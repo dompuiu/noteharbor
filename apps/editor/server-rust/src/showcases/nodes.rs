@@ -763,9 +763,144 @@ fn required_note_id(conn: &Connection, body: &Value) -> Result<i64, DbError> {
     Ok(note_id)
 }
 
-/// Rename a node, set/clear a grouping's manual cover, edit a catalog shell's
-/// metadata, or swap the note a note card (or a shell, which becomes one)
-/// presents in place.
+/// A non-null `cover_note_id` may name only an existing note, and only a
+/// grouping carries a manual cover. Checked once, before the kind's branch.
+/// `None` leaves the cover alone, `Some(None)` clears it, `Some(Some(id))`
+/// sets it.
+fn validate_cover_note(
+    conn: &Connection,
+    existing: &NodeRow,
+    body: &Value,
+) -> Result<Option<Option<i64>>, DbError> {
+    let Some(raw) = body.get("cover_note_id") else {
+        return Ok(None);
+    };
+    if raw.is_null() {
+        return Ok(Some(None));
+    }
+    if existing.node_type != "grouping" {
+        return Err(DbError::Failed(
+            "A cover note can only be set on a grouping.".to_owned(),
+        ));
+    }
+    let Some(cover_id) = js_number(raw) else {
+        return Err(DbError::Failed("Cover note not found.".to_owned()));
+    };
+    if !note_exists(conn, cover_id)? {
+        return Err(DbError::Failed("Cover note not found.".to_owned()));
+    }
+    Ok(Some(Some(cover_id)))
+}
+
+/// A grouping edits its name and its manual cover; `cover_note_id: null`
+/// clears the cover.
+fn update_grouping_node(
+    conn: &Connection,
+    existing: &NodeRow,
+    body: &Value,
+    cover: Option<Option<i64>>,
+) -> Result<(), DbError> {
+    if let Some(raw_name) = body.get("name") {
+        let name = normalize_name(&route_name(Some(raw_name)));
+        if name.is_empty() {
+            return Err(DbError::Failed("Node name is required.".to_owned()));
+        }
+        conn.execute(
+            "UPDATE showcase_nodes SET name = ?1, updated_at = datetime('now') WHERE id = ?2",
+            params![name, existing.id],
+        )
+        .map_err(classify)?;
+    }
+    if let Some(cover) = cover {
+        conn.execute(
+            "UPDATE showcase_nodes SET cover_note_id = ?1, updated_at = datetime('now') WHERE id = ?2",
+            params![cover, existing.id],
+        )
+        .map_err(classify)?;
+    }
+    Ok(())
+}
+
+/// A catalog shell either gains the note it stands for, becoming a note card
+/// in place, or replaces its whole metadata block. The node keeps its parent,
+/// position, and id either way.
+fn update_catalog_entry_node(
+    conn: &Connection,
+    existing: &NodeRow,
+    body: &Value,
+) -> Result<(), DbError> {
+    if body.get("note_id").is_some() {
+        let note_id = required_note_id(conn, body)?;
+        conn.execute(
+            "UPDATE showcase_nodes
+             SET node_type = 'note', note_id = ?1, catalog_number = NULL,
+                 denomination = NULL, issue_date = NULL, source = NULL,
+                 notes = NULL, updated_at = datetime('now')
+             WHERE id = ?2",
+            params![note_id, existing.id],
+        )
+        .map_err(classify)?;
+    } else if body.get("entry").is_some() {
+        // Metadata is replaced as a whole; the Placeholder stays unwritten.
+        let entry = parse_catalog_entry(body)?;
+        conn.execute(
+            "UPDATE showcase_nodes
+             SET catalog_number = ?1, denomination = ?2, issue_date = ?3,
+                 source = ?4, notes = ?5, updated_at = datetime('now')
+             WHERE id = ?6",
+            params![
+                entry.catalog_number,
+                entry.denomination,
+                entry.issue_date,
+                entry.source,
+                entry.notes,
+                existing.id,
+            ],
+        )
+        .map_err(classify)?;
+    }
+    Ok(())
+}
+
+/// A note card swaps the note it presents in place: the node keeps its
+/// parent, position, and id. One transaction also repoints a grouping that
+/// had manually chosen this card as its cover, so its card never shows a note
+/// it no longer holds.
+fn update_note_node(
+    conn: &mut Connection,
+    existing: &NodeRow,
+    body: &Value,
+) -> Result<(), DbError> {
+    if body.get("note_id").is_none() {
+        return Err(DbError::Failed(
+            "A note id is required to replace the note.".to_owned(),
+        ));
+    }
+    let note_id = required_note_id(conn, body)?;
+    let tx = conn.transaction().map_err(classify)?;
+    tx.execute(
+        "UPDATE showcase_nodes
+         SET note_id = ?1, updated_at = datetime('now')
+         WHERE id = ?2",
+        params![note_id, existing.id],
+    )
+    .map_err(classify)?;
+    if let (Some(old_note_id), Some(parent_id)) = (existing.note_id, existing.parent_node_id) {
+        tx.execute(
+            "UPDATE showcase_nodes
+             SET cover_note_id = ?1, updated_at = datetime('now')
+             WHERE id = ?2 AND node_type = 'grouping' AND cover_note_id = ?3",
+            params![note_id, parent_id, old_note_id],
+        )
+        .map_err(classify)?;
+    }
+    tx.commit().map_err(classify)?;
+    Ok(())
+}
+
+/// Update one node in place, by its own kind. The cover rule is checked once,
+/// before the branch, and the row is re-read through `get_node` afterwards so
+/// the caller sees the update (including a shell that became a note).
 pub(crate) fn update_showcase_node(
     conn: &mut Connection,
     id: i64,
@@ -773,117 +908,16 @@ pub(crate) fn update_showcase_node(
 ) -> Result<ShowcaseNode, DbError> {
     let existing = get_node_row(conn, id)?
         .ok_or_else(|| DbError::Failed("Node not found.".to_owned()))?;
-    if body.get("cover_note_id").is_some_and(|value| !value.is_null()) {
-        if existing.node_type != "grouping" {
-            return Err(DbError::Failed(
-                "A cover note can only be set on a grouping.".to_owned(),
-            ));
+    let cover = validate_cover_note(conn, &existing, body)?;
+    match existing.node_type.as_str() {
+        "category" => {
+            set_category_placement_label(conn, &existing, &route_name(body.get("name")))?;
         }
-        let raw = body.get("cover_note_id");
-        let Some(cover_id) = raw.and_then(js_number) else {
-            return Err(DbError::Failed("Cover note not found.".to_owned()));
-        };
-        if !note_exists(conn, cover_id)? {
-            return Err(DbError::Failed("Cover note not found.".to_owned()));
-        }
-    }
-    if existing.node_type == "category" {
-        set_category_placement_label(conn, &existing, &route_name(body.get("name")))?;
-    } else if existing.node_type == "grouping" {
-        if let Some(raw_name) = body.get("name") {
-            if !raw_name.is_null() || body.get("name").is_some() {
-                let name = normalize_name(node_string(raw_name).trim());
-                if name.is_empty() {
-                    return Err(DbError::Failed("Node name is required.".to_owned()));
-                }
-                conn.execute(
-                    "UPDATE showcase_nodes SET name = ?1, updated_at = datetime('now') WHERE id = ?2",
-                    params![name, id],
-                )
-                .map_err(classify)?;
-            }
-        }
-        if body.get("cover_note_id").is_some() {
-            let cover: Option<i64> = match body.get("cover_note_id") {
-                None | Some(Value::Null) => None,
-                Some(value) => js_number(value),
-            };
-            // Validated above when non-null; null clears.
-            conn.execute(
-                "UPDATE showcase_nodes SET cover_note_id = ?1, updated_at = datetime('now') WHERE id = ?2",
-                params![cover, id],
-            )
-            .map_err(classify)?;
-        }
-    } else if existing.node_type == "catalog_entry" {
-        // A shell becomes a real note card in place: the node keeps its
-        // parent, position, and id, so replacing a shell never disturbs the
-        // surrounding order.
-        if body.get("note_id").is_some() {
-            let note_id = required_note_id(conn, body)?;
-            conn.execute(
-                "UPDATE showcase_nodes
-                 SET node_type = 'note', note_id = ?1, catalog_number = NULL,
-                     denomination = NULL, issue_date = NULL, source = NULL,
-                     notes = NULL, updated_at = datetime('now')
-                 WHERE id = ?2",
-                params![note_id, id],
-            )
-            .map_err(classify)?;
-        } else if body.get("entry").is_some() {
-            // Metadata is replaced as a whole; the Placeholder stays unwritten.
-            let entry = parse_catalog_entry(body)?;
-            conn.execute(
-                "UPDATE showcase_nodes
-                 SET catalog_number = ?1, denomination = ?2, issue_date = ?3,
-                     source = ?4, notes = ?5, updated_at = datetime('now')
-                 WHERE id = ?6",
-                params![
-                    entry.catalog_number,
-                    entry.denomination,
-                    entry.issue_date,
-                    entry.source,
-                    entry.notes,
-                    id,
-                ],
-            )
-            .map_err(classify)?;
-        }
-    } else if existing.node_type == "note" {
-        // A note card can swap the note it presents in place: the node keeps
-        // its parent, position, and id, so replacing a note never disturbs the
-        // surrounding order.
-        if body.get("note_id").is_none() {
-            return Err(DbError::Failed(
-                "A note id is required to replace the note.".to_owned(),
-            ));
-        }
-        let note_id = required_note_id(conn, body)?;
-        let tx = conn.transaction().map_err(classify)?;
-        tx.execute(
-            "UPDATE showcase_nodes
-             SET note_id = ?1, updated_at = datetime('now')
-             WHERE id = ?2",
-            params![note_id, id],
-        )
-        .map_err(classify)?;
-        // A grouping that had manually chosen this card as its cover follows
-        // the replacement; otherwise its card would show a note it no longer
-        // holds.
-        if let (Some(old_note_id), Some(parent_id)) =
-            (existing.note_id, existing.parent_node_id)
-        {
-            tx.execute(
-                "UPDATE showcase_nodes
-                 SET cover_note_id = ?1, updated_at = datetime('now')
-                 WHERE id = ?2 AND node_type = 'grouping' AND cover_note_id = ?3",
-                params![note_id, parent_id, old_note_id],
-            )
-            .map_err(classify)?;
-        }
-        tx.commit().map_err(classify)?;
-    } else {
-        return Err(DbError::Failed("A note node cannot be renamed.".to_owned()));
+        "grouping" => update_grouping_node(conn, &existing, body, cover)?,
+        "catalog_entry" => update_catalog_entry_node(conn, &existing, body)?,
+        "note" => update_note_node(conn, &existing, body)?,
+        // Legacy catch-all for a stored node_type no request can create.
+        _ => return Err(DbError::Failed("A note node cannot be renamed.".to_owned())),
     }
     get_node(conn, id)?.ok_or_else(|| DbError::Failed("Node not found.".to_owned()))
 }
