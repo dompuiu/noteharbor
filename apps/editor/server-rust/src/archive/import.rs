@@ -478,7 +478,253 @@ pub fn clear_live_data(conn: &mut Connection, data_dir: &Path) -> Result<(), Arc
     Ok(())
 }
 
-#[allow(clippy::too_many_lines, clippy::type_complexity)]
+/// One note row read from the archive database, in the shape the merge
+/// inserts. `display_order` is not carried: incoming notes are renumbered
+/// 1..N in the order they are read.
+struct ArchiveNoteRow {
+    id: i64,
+    denomination: Option<String>,
+    issue_date: Option<String>,
+    catalog_number: Option<String>,
+    grading_company: Option<String>,
+    grade: Option<String>,
+    watermark: Option<String>,
+    serial: Option<String>,
+    url: Option<String>,
+    notes: Option<String>,
+    scraped_data: Option<String>,
+    images: Option<String>,
+    created_at: Option<String>,
+    updated_at: Option<String>,
+    owned: Option<i64>,
+}
+
+/// Removes the live collection already carrying `name` (same-name collections
+/// are replaced) and returns the note ids it deleted so merge mode can drop
+/// their image directories after commit.
+fn delete_existing_collection(
+    tx: &rusqlite::Transaction<'_>,
+    name: &str,
+) -> Result<Vec<i64>, ArchiveError> {
+    let existing: Option<i64> = tx
+        .query_row(
+            "SELECT id FROM collections WHERE lower(name) = lower(?1) ORDER BY id ASC LIMIT 1",
+            params![name],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(db_failed)?;
+    let Some(existing_id) = existing else { return Ok(Vec::new()) };
+
+    let removed_note_ids: Vec<i64> = {
+        let mut stmt = tx
+            .prepare("SELECT id FROM banknotes WHERE collection_id = ?1 ORDER BY id ASC")
+            .map_err(db_failed)?;
+        let rows = stmt
+            .query_map(params![existing_id], |row| row.get(0))
+            .map_err(db_failed)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
+    };
+    tx.execute(
+        "DELETE FROM banknote_tags
+         WHERE banknote_id IN (SELECT id FROM banknotes WHERE collection_id = ?1)",
+        params![existing_id],
+    )
+    .map_err(db_failed)?;
+    tx.execute("DELETE FROM banknotes WHERE collection_id = ?1", params![existing_id])
+        .map_err(db_failed)?;
+    tx.execute("DELETE FROM tags WHERE collection_id = ?1", params![existing_id])
+        .map_err(db_failed)?;
+    tx.execute(
+        "DELETE FROM banknote_tags
+         WHERE tag_id NOT IN (SELECT id FROM tags)
+            OR banknote_id NOT IN (SELECT id FROM banknotes)",
+        [],
+    )
+    .map_err(db_failed)?;
+    tx.execute("DELETE FROM collections WHERE id = ?1", params![existing_id])
+        .map_err(db_failed)?;
+    Ok(removed_note_ids)
+}
+
+/// Inserts the incoming collection, appending it after the current manual
+/// order, and returns its new live id.
+fn insert_live_collection(
+    tx: &rusqlite::Transaction<'_>,
+    name: &str,
+) -> Result<i64, ArchiveError> {
+    tx.execute(
+        "INSERT INTO collections (name, created_at, updated_at)
+         VALUES (?1, datetime('now'), datetime('now'))",
+        params![name],
+    )
+    .map_err(db_failed)?;
+    let new_collection_id = tx.last_insert_rowid();
+    // New collections append after the current manual order.
+    tx.execute(
+        "UPDATE collections SET display_order =
+           (SELECT COALESCE(MAX(display_order), 0) + 1 FROM collections
+            WHERE id != ?1) WHERE id = ?1",
+        params![new_collection_id],
+    )
+    .map_err(db_failed)?;
+    Ok(new_collection_id)
+}
+
+/// Reads one collection's notes in display order, folding the `owned` column
+/// in for old archives.
+fn read_archive_notes(
+    archive: &Connection,
+    archive_collection_id: i64,
+    owned_select: &str,
+) -> Result<Vec<ArchiveNoteRow>, ArchiveError> {
+    let mut stmt = archive
+        .prepare(&format!(
+            "SELECT id, denomination, issue_date, catalog_number,
+                    grading_company, grade, watermark, serial, url, notes,
+                    scraped_data, images, created_at, updated_at, {owned_select}
+             FROM banknotes WHERE collection_id = ?1
+             ORDER BY display_order ASC, id ASC"
+        ))
+        .map_err(db_failed)?;
+    let rows = stmt
+        .query_map(params![archive_collection_id], |row| {
+            Ok(ArchiveNoteRow {
+                id: row.get(0)?,
+                denomination: row.get(1)?,
+                issue_date: row.get(2)?,
+                catalog_number: row.get(3)?,
+                grading_company: row.get(4)?,
+                grade: row.get(5)?,
+                watermark: row.get(6)?,
+                serial: row.get(7)?,
+                url: row.get(8)?,
+                notes: row.get(9)?,
+                scraped_data: row.get(10)?,
+                images: row.get(11)?,
+                created_at: row.get(12)?,
+                updated_at: row.get(13)?,
+                owned: row.get(14)?,
+            })
+        })
+        .map_err(db_failed)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)
+}
+
+/// Inserts one archive note into the live collection, renumbered 1..N.
+/// Images are set empty and rewritten once the new note id exists.
+fn insert_archive_note(
+    tx: &rusqlite::Transaction<'_>,
+    new_collection_id: i64,
+    display_order: i64,
+    note: &ArchiveNoteRow,
+) -> Result<i64, ArchiveError> {
+    tx.execute(
+        "INSERT INTO banknotes (
+           collection_id, display_order, denomination, issue_date,
+           catalog_number, grading_company, grade, watermark, serial,
+           url, notes, scraped_data, images, created_at, updated_at, owned
+         ) VALUES (
+           ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, '[]',
+           COALESCE(?13, datetime('now')), COALESCE(?14, datetime('now')),
+           COALESCE(?15, 1)
+         )",
+        params![
+            new_collection_id,
+            display_order,
+            note.denomination,
+            note.issue_date,
+            note.catalog_number,
+            note.grading_company,
+            note.grade,
+            note.watermark,
+            note.serial,
+            note.url,
+            note.notes,
+            note.scraped_data,
+            note.created_at,
+            note.updated_at,
+            note.owned,
+        ],
+    )
+    .map_err(db_failed)?;
+    Ok(tx.last_insert_rowid())
+}
+
+/// Recreates the note's tags in the live collection and links them to the note.
+fn copy_note_tags(
+    tx: &rusqlite::Transaction<'_>,
+    collection_id: i64,
+    note_id: i64,
+    tag_names: &[String],
+) -> Result<(), ArchiveError> {
+    for tag_name in tag_names {
+        tx.execute(
+            "INSERT OR IGNORE INTO tags (name, collection_id) VALUES (?1, ?2)",
+            params![tag_name, collection_id],
+        )
+        .map_err(db_failed)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO banknote_tags (banknote_id, tag_id)
+             SELECT ?1, id FROM tags
+             WHERE collection_id = ?2 AND lower(name) = lower(?3)
+             ORDER BY id ASC LIMIT 1",
+            params![note_id, collection_id, tag_name],
+        )
+        .map_err(db_failed)?;
+    }
+    Ok(())
+}
+
+/// Copies the archive images the merge referenced into the live image store.
+fn copy_planned_images(
+    archive_images_dir: &Path,
+    live_images_dir: &Path,
+    plan: &[CopyEntry],
+) -> Result<(), ArchiveError> {
+    for entry in plan {
+        copy_referenced_image(
+            archive_images_dir,
+            live_images_dir,
+            &entry.from_relative,
+            &entry.to_relative,
+        )?;
+    }
+    Ok(())
+}
+
+/// Clears derived previews, drops the note image directories the merge
+/// orphaned, then copies the archive images the merge referenced.
+fn sync_images_after_commit(
+    archive_images_dir: &Path,
+    live_images_dir: &Path,
+    mode: &str,
+    removed_note_ids: &[i64],
+    image_copy_plan: &[CopyEntry],
+) -> Result<(), ArchiveError> {
+    // The import replaced or removed note images; any cached preview is now
+    // derived from bytes that are no longer live.
+    if let Some(data_dir) = live_images_dir.parent() {
+        clear_preview_cache(data_dir)?;
+    }
+
+    if mode == "replace" {
+        let notes_dir = live_images_dir.join("notes");
+        if notes_dir.exists() {
+            std::fs::remove_dir_all(&notes_dir).map_err(io_failed)?;
+        }
+        std::fs::create_dir_all(&notes_dir).map_err(io_failed)?;
+    } else {
+        for note_id in removed_note_ids {
+            let dir = live_images_dir.join("notes").join(note_id.to_string());
+            if dir.exists() {
+                std::fs::remove_dir_all(&dir).map_err(io_failed)?;
+            }
+        }
+    }
+    copy_planned_images(archive_images_dir, live_images_dir, image_copy_plan)
+}
+
 pub fn merge_archive_into_live(
     live: &mut Connection,
     live_images_dir: &Path,
@@ -507,154 +753,31 @@ pub fn merge_archive_into_live(
     let owned_select =
         if archive_note_columns.contains("owned") { "owned" } else { "0" };
 
-    for (archive_collection_id, name) in &archive_collections {
-        let existing: Option<i64> = tx
-            .query_row(
-                "SELECT id FROM collections WHERE lower(name) = lower(?1) ORDER BY id ASC LIMIT 1",
-                params![name],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(db_failed)?;
-        if let Some(staged_id) = existing {
-            let note_ids: Vec<i64> = {
-                let mut stmt = tx
-                    .prepare("SELECT id FROM banknotes WHERE collection_id = ?1 ORDER BY id ASC")
-                    .map_err(db_failed)?;
-                let rows = stmt
-                    .query_map(params![staged_id], |row| row.get(0))
-                    .map_err(db_failed)?;
-                rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
-            };
-            removed_note_ids.extend(note_ids);
-            tx.execute(
-                "DELETE FROM banknote_tags
-                 WHERE banknote_id IN (SELECT id FROM banknotes WHERE collection_id = ?1)",
-                params![staged_id],
-            )
-            .map_err(db_failed)?;
-            tx.execute("DELETE FROM banknotes WHERE collection_id = ?1", params![staged_id])
-                .map_err(db_failed)?;
-            tx.execute("DELETE FROM tags WHERE collection_id = ?1", params![staged_id])
-                .map_err(db_failed)?;
-            tx.execute(
-                "DELETE FROM banknote_tags
-                 WHERE tag_id NOT IN (SELECT id FROM tags)
-                    OR banknote_id NOT IN (SELECT id FROM banknotes)",
-                [],
-            )
-            .map_err(db_failed)?;
-            tx.execute("DELETE FROM collections WHERE id = ?1", params![staged_id])
-                .map_err(db_failed)?;
-        }
+    for (archive_collection_id, name) in archive_collections {
+        removed_note_ids.extend(delete_existing_collection(&tx, &name)?);
+        let new_collection_id = insert_live_collection(&tx, &name)?;
+        let tags_by_note = list_archive_tags_by_note(&archive, archive_collection_id)?;
+        let archive_notes = read_archive_notes(&archive, archive_collection_id, owned_select)?;
 
-        tx.execute(
-            "INSERT INTO collections (name, created_at, updated_at)
-             VALUES (?1, datetime('now'), datetime('now'))",
-            params![name],
-        )
-        .map_err(db_failed)?;
-        let staged_collection_id = tx.last_insert_rowid();
-        // New collections append after the current manual order.
-        tx.execute(
-            "UPDATE collections SET display_order =
-               (SELECT COALESCE(MAX(display_order), 0) + 1 FROM collections
-                WHERE id != ?1) WHERE id = ?1",
-            params![staged_collection_id],
-        )
-        .map_err(db_failed)?;
-
-        let tags_by_note = list_archive_tags_by_note(&archive, *archive_collection_id)?;
-        let archive_notes: Vec<(
-            i64, Option<i64>, Option<String>, Option<String>, Option<String>,
-            Option<String>, Option<String>, Option<String>, Option<String>,
-            Option<String>, Option<String>, Option<String>, Option<String>,
-            Option<String>, Option<String>, Option<i64>,
-        )> = {
-            let mut stmt = archive
-                .prepare(&format!(
-                    "SELECT id, display_order, denomination, issue_date, catalog_number,
-                            grading_company, grade, watermark, serial, url, notes,
-                            scraped_data, images, created_at, updated_at, {owned_select}
-                     FROM banknotes WHERE collection_id = ?1
-                     ORDER BY display_order ASC, id ASC"
-                ))
-                .map_err(db_failed)?;
-            let rows = stmt
-                .query_map(params![archive_collection_id], |row| {
-                    Ok((
-                        row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?,
-                        row.get(5)?, row.get(6)?, row.get(7)?, row.get(8)?, row.get(9)?,
-                        row.get(10)?, row.get(11)?, row.get(12)?, row.get(13)?, row.get(14)?,
-                        row.get(15)?,
-                    ))
-                })
-                .map_err(db_failed)?;
-            rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
-        };
-
-        for (offset, note) in archive_notes.iter().enumerate() {
-            let archive_note_id = note.0;
-            let next_order = offset as i64 + 1;
-            tx.execute(
-                "INSERT INTO banknotes (
-                   collection_id, display_order, denomination, issue_date,
-                   catalog_number, grading_company, grade, watermark, serial,
-                   url, notes, scraped_data, images, created_at, updated_at, owned
-                 ) VALUES (
-                   ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, '[]',
-                   COALESCE(?13, datetime('now')), COALESCE(?14, datetime('now')),
-                   COALESCE(?15, 1)
-                 )",
-                params![
-                    staged_collection_id, next_order,
-                    note.2, note.3, note.4, note.5, note.6, note.7, note.8,
-                    note.9, note.10, note.11, note.13, note.14, note.15,
-                ],
-            )
-            .map_err(db_failed)?;
-            let staged_note_id = tx.last_insert_rowid();
-            note_map.insert(archive_note_id, staged_note_id);
+        for (offset, note) in archive_notes.into_iter().enumerate() {
+            let new_note_id =
+                insert_archive_note(&tx, new_collection_id, offset as i64 + 1, &note)?;
+            note_map.insert(note.id, new_note_id);
 
             let (rewritten, copy_plan) = rewrite_image_records_for_import(
-                parse_image_records(note.12.clone()),
-                archive_note_id,
-                staged_note_id,
+                parse_image_records(note.images),
+                note.id,
+                new_note_id,
             );
             tx.execute(
                 "UPDATE banknotes SET images = ?1, updated_at = datetime('now') WHERE id = ?2",
-                params![
-                    Value::Array(rewritten).to_string(),
-                    staged_note_id,
-                ],
+                params![Value::Array(rewritten).to_string(), new_note_id],
             )
             .map_err(db_failed)?;
             image_copy_plan.extend(copy_plan);
 
-            let empty_tags = Vec::new();
-            for tag_name in tags_by_note.get(&archive_note_id).unwrap_or(&empty_tags) {
-                tx.execute(
-                    "INSERT OR IGNORE INTO tags (name, collection_id) VALUES (?1, ?2)",
-                    params![tag_name, staged_collection_id],
-                )
-                .map_err(db_failed)?;
-                let tag_id: Option<i64> = tx
-                    .query_row(
-                        "SELECT id FROM tags WHERE collection_id = ?1 AND lower(name) = lower(?2)
-                         ORDER BY id ASC LIMIT 1",
-                        params![staged_collection_id, tag_name],
-                        |row| row.get(0),
-                    )
-                    .optional()
-                    .map_err(db_failed)?;
-                if let Some(tag_id) = tag_id {
-                    tx.execute(
-                        "INSERT OR IGNORE INTO banknote_tags (banknote_id, tag_id) VALUES (?1, ?2)",
-                        params![staged_note_id, tag_id],
-                    )
-                    .map_err(db_failed)?;
-                }
-            }
+            let tag_names = tags_by_note.get(&note.id).map(Vec::as_slice).unwrap_or_default();
+            copy_note_tags(&tx, new_collection_id, new_note_id, tag_names)?;
         }
     }
 
@@ -663,36 +786,13 @@ pub fn merge_archive_into_live(
     }
     tx.commit().map_err(db_failed)?;
     drop(archive);
-
-    // The import replaced or removed note images; any cached preview is now
-    // derived from bytes that are no longer live.
-    if let Some(data_dir) = live_images_dir.parent() {
-        clear_preview_cache(data_dir)?;
-    }
-
-    if mode == "replace" {
-        let notes_dir = live_images_dir.join("notes");
-        if notes_dir.exists() {
-            std::fs::remove_dir_all(&notes_dir).map_err(io_failed)?;
-        }
-        std::fs::create_dir_all(&notes_dir).map_err(io_failed)?;
-    } else {
-        for note_id in removed_note_ids {
-            let dir = live_images_dir.join("notes").join(note_id.to_string());
-            if dir.exists() {
-                std::fs::remove_dir_all(&dir).map_err(io_failed)?;
-            }
-        }
-    }
-    for entry in image_copy_plan {
-        copy_referenced_image(
-            &archive_images_dir,
-            live_images_dir,
-            &entry.from_relative,
-            &entry.to_relative,
-        )?;
-    }
-    Ok(())
+    sync_images_after_commit(
+        &archive_images_dir,
+        live_images_dir,
+        mode,
+        &removed_note_ids,
+        &image_copy_plan,
+    )
 }
 
 /// Largest archive upload the import handler will stream to disk (5 GiB).
