@@ -580,7 +580,7 @@ POST /api/scrape/preview (server-rust)
     |
     | read matching open tab over CDP (chromiumoxide attach)
     v
-grading-company parsers (PMG, PCGS, TQG in src/scrape.rs)
+grading-company parsers (PMG, PCGS, TQG in src/scrape/parsers.rs)
     |
     | parse details + image source URLs
     v
@@ -602,7 +602,7 @@ After the navigation settles (or immediately for a reused tab) the server polls 
 
 ### Adding a new scraper
 
-1. Add a new `parse_*` parser in `apps/editor/server-rust/src/scrape.rs` alongside `parse_pmg` / `parse_pcgs` / `parse_tqg`.
+1. Add a new `parse_*` parser in `apps/editor/server-rust/src/scrape/parsers.rs` alongside `parse_pmg` / `parse_pcgs` / `parse_tqg`.
 2. Register it in `scraper_for_note()` in the same file.
 
 ---
