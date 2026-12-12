@@ -1,0 +1,185 @@
+import { describe, expect, test } from "vitest";
+import type { FilterCondition } from "../types/domain";
+import {
+  computeFilterChipBudget,
+  computeFilterChipPlan,
+  filterChipUnits,
+} from "./tableFilterChips";
+
+type FilterChipUnit = ReturnType<typeof filterChipUnits>[number];
+
+function unit(
+  value: string,
+  overrides: Partial<FilterChipUnit> = {},
+): FilterChipUnit {
+  return {
+    condition: {
+      id: value,
+      field: "grading_company",
+      negated: false,
+      value,
+    },
+    field: "grading_company",
+    groupIndex: 0,
+    index: 0,
+    label: "Company",
+    ...overrides,
+  };
+}
+
+describe("computeFilterChipPlan", () => {
+  test("keeps every unit when the line has room or no width is known", () => {
+    expect(computeFilterChipPlan([unit("PMG")], 800)).toEqual({
+      hiddenCount: 0,
+      visibleCount: 1,
+    });
+    expect(
+      computeFilterChipPlan([unit("A"), unit("B")], null as unknown as number),
+    ).toEqual({
+      hiddenCount: 0,
+      visibleCount: 2,
+    });
+  });
+
+  test("gives the units that do not fit to the count chip", () => {
+    const units = [
+      unit("PMG"),
+      unit("PCGS", { index: 1 }),
+      unit("TQG", { index: 2 }),
+      unit("NGC", { index: 3 }),
+    ];
+    const plan = computeFilterChipPlan(units, 220);
+
+    expect(plan.visibleCount).toBeGreaterThanOrEqual(1);
+    expect(plan.visibleCount).toBeLessThan(units.length);
+    expect(plan.visibleCount + plan.hiddenCount).toBe(units.length);
+  });
+
+  test("always keeps one chip on the line, even when it is wider than the budget", () => {
+    const plan = computeFilterChipPlan([unit("A")], 40);
+
+    expect(plan).toEqual({ hiddenCount: 0, visibleCount: 1 });
+  });
+
+  test("adds the AND connector's cost to a new field group", () => {
+    const group = [
+      unit("PMG"),
+      unit("PCGS", { groupIndex: 1, index: 0 }),
+    ];
+
+    expect(computeFilterChipPlan(group, 600).hiddenCount).toBe(0);
+  });
+});
+
+describe("computeFilterChipBudget", () => {
+  test("keeps the chips on the field's line while every condition fits there", () => {
+    // 1160 card: 1140 inside, minus a 400px field, 260px of controls and the
+    // two 12px gaps, leaves 456px for the chips; one short unit fits whole.
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: 260,
+        railWidth: 1160,
+        units: [unit("PMG")],
+      }),
+    ).toEqual({ availableWidth: 456, ownLine: false });
+  });
+
+  test("moves the chips down as soon as the line would need a +N", () => {
+    // 900 card: 880 inside leaves 76px beside the field, which cannot hold
+    // both units whole. A count chip is not wanted up there, so the chips take
+    // the full 880px row instead.
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: 380,
+        railWidth: 900,
+        units: [unit("PMG"), unit("PCGS", { index: 1 })],
+      }),
+    ).toEqual({ availableWidth: 880, ownLine: true });
+  });
+
+  test("moves the chips down when the field's line has nothing left at all", () => {
+    // 640 card: 620 inside cannot also hold the 400px field, 260px of controls
+    // and the gaps, so the chip row takes the full 620px.
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: 260,
+        railWidth: 640,
+        units: [],
+      }),
+    ).toEqual({ availableWidth: 620, ownLine: true });
+  });
+
+  test("keeps a lone condition on the line even when it truncates", () => {
+    // 900 card: 880 inside, minus the 400px field, 380px of controls and the
+    // gaps, leaves 76px. There is no `+N` to show — the one chip truncates
+    // instead of hiding behind a count, so it stays where it is.
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: 380,
+        railWidth: 900,
+        units: [unit("PMG")],
+      }),
+    ).toEqual({ availableWidth: 76, ownLine: false });
+  });
+
+  test("leaves the answer open until the controls are measured", () => {
+    // Without a measured cluster the line break belongs to the stylesheet,
+    // which wraps the block when its content cannot fit; the plan shows every
+    // chip meanwhile.
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: null,
+        railWidth: 1160,
+        units: [unit("PMG"), unit("PCGS", { index: 1 })],
+      }),
+    ).toEqual({ availableWidth: null, ownLine: false });
+  });
+
+  test("plans nothing against an unknown rail", () => {
+    expect(
+      computeFilterChipBudget({
+        actionsWidth: 200,
+        railWidth: null,
+        units: [unit("PMG")],
+      }),
+    ).toEqual({ availableWidth: null, ownLine: false });
+  });
+});
+
+describe("filterChipUnits", () => {
+  const conditions: FilterCondition[] = [
+    { id: "a", field: "grading_company", value: "PMG", negated: false },
+    { id: "b", field: "grading_company", value: "PCGS", negated: true },
+    { id: "c", field: "catalog_number", value: "22", negated: false },
+  ];
+
+  test("walks the conditions in table order, one unit per chip", () => {
+    expect(filterChipUnits(conditions)).toEqual([
+      {
+        condition: conditions[0],
+        field: "grading_company",
+        groupIndex: 0,
+        index: 0,
+        label: "Company",
+      },
+      {
+        condition: conditions[1],
+        field: "grading_company",
+        groupIndex: 0,
+        index: 1,
+        label: "Company",
+      },
+      {
+        condition: conditions[2],
+        field: "catalog_number",
+        groupIndex: 1,
+        index: 0,
+        label: "Catalog",
+      },
+    ]);
+  });
+
+  test("is empty without conditions", () => {
+    expect(filterChipUnits([])).toEqual([]);
+  });
+});

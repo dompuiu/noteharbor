@@ -1,0 +1,791 @@
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+// The showcase grouping tests render the real shell (sidebar + routes) with the
+// web API mocked. The drill, the grouping card, and the derived/manual cover are
+// observed through the route, not through a component's internals.
+vi.mock("./lib/api", () => ({
+  createCatalogEntry: vi.fn(),
+  createCategory: vi.fn(),
+  createCollection: vi.fn(),
+  createShowcase: vi.fn(),
+  createShowcaseNode: vi.fn(),
+  deleteCategory: vi.fn(),
+  deleteCollection: vi.fn(),
+  deleteNode: vi.fn(),
+  duplicateNode: vi.fn(),
+  getCategories: vi.fn(),
+  getCollections: vi.fn(),
+  getAllNotes: vi.fn(async () => ({ notes: [] })),
+  getHealth: vi.fn(),
+  getShowcases: vi.fn(),
+  getShowcaseTree: vi.fn(),
+  renameCategory: vi.fn(),
+  renameCollection: vi.fn(),
+  reorderCollections: vi.fn(),
+  updateCatalogEntry: vi.fn(),
+  updateNode: vi.fn(),
+  reorderNodes: vi.fn(),
+  replaceCatalogEntryWithNote: vi.fn(),
+}));
+
+vi.mock("./components/NotesTable", () => ({
+  NotesTable: () => <div>Banknotes screen</div>,
+}));
+
+vi.mock("./components/CollectionScreen", () => ({
+  CollectionScreen: () => <div>Collection screen</div>,
+}));
+
+vi.mock("./components/ImportScreen", () => ({
+  ImportScreen: () => <div>Import and export screen</div>,
+}));
+
+vi.mock("./components/NoteEditForm", () => ({
+  NoteEditForm: () => <div>Note editor screen</div>,
+}));
+
+import { ShellContent } from "./App";
+import {
+  createShowcaseNode,
+  deleteNode,
+  duplicateNode,
+  getCategories,
+  getCollections,
+  getHealth,
+  getShowcases,
+  getShowcaseTree,
+  updateNode,
+} from "./lib/api";
+import { CollectionsProvider } from "./lib/collections";
+import { ShowcasesProvider } from "./lib/showcases";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import type { Note, ShowcaseNode } from "./types/domain";
+import {
+  makeCollection,
+  makeImage,
+  makeNote,
+  makeShowcase,
+  makeShowcaseNode,
+} from "./test/fixtures";
+
+function requireElement<E extends Element>(element: E | null): E {
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
+  return element;
+}
+
+const DERIVED_NOTE = makeNote({
+  id: 100,
+  denomination: "1",
+  issue_date: "2020",
+  updated_at: "2024-05-01",
+  images: [
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: "/api/images/notes/100/front-thumbnail.jpg",
+    }),
+  ],
+});
+
+const MANUAL_NOTE = makeNote({
+  id: 200,
+  denomination: "5",
+  issue_date: "1990",
+  updated_at: "2024-06-01",
+  images: [
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: "/api/images/notes/200/front-thumbnail.jpg",
+    }),
+  ],
+});
+
+function noteNode(id: number, note: Note): ShowcaseNode {
+  return makeShowcaseNode({
+    id,
+    node_type: "note",
+    note_id: note.id,
+    note,
+  });
+}
+
+function groupingNode({
+  id,
+  name,
+  children = [],
+  coverNote = null,
+}: {
+  id: number;
+  name: string;
+  children?: ShowcaseNode[];
+  coverNote?: Note | null;
+}): ShowcaseNode {
+  return makeShowcaseNode({
+    id,
+    node_type: "grouping",
+    name,
+    parent_node_id: 10,
+    cover_note_id: coverNote ? coverNote.id : null,
+    cover_note: coverNote,
+    children,
+  });
+}
+
+// A category placement "Summer" holding a "Sub" grouping. The grouping has a
+// note member (which fixes its derived cover) and a deeper "Deep" grouping
+// that also holds a note so drill navigation can reach it in view mode (empty
+// groupings stay hidden there).
+function summerTree({
+  coverNote = null,
+}: { coverNote?: Note | null } = {}): ShowcaseNode {
+  const sub = groupingNode({
+    id: 20,
+    name: "Sub",
+    coverNote,
+    children: [
+      noteNode(11, DERIVED_NOTE),
+      groupingNode({
+        id: 30,
+        name: "Deep",
+        children: [noteNode(12, DERIVED_NOTE)],
+      }),
+    ],
+  });
+
+  return makeShowcaseNode({
+    id: 10,
+    node_type: "category",
+    name: "Summer",
+    category_id: 1,
+    children: [sub],
+  });
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <LocationProbe />
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    </MemoryRouter>,
+  );
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <>
+      <output data-testid="pathname">{location.pathname}</output>
+      <output data-testid="search">{location.search}</output>
+    </>
+  );
+}
+
+function currentSearch() {
+  return screen.getByTestId("search").textContent;
+}
+
+function groupingCard(name: string) {
+  return screen.getByRole("button", { name: `Open grouping ${name}` });
+}
+
+async function openSub() {
+  await userEvent.click(groupingCard("Sub"));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(duplicateNode).mockReset();
+  window.localStorage.clear();
+  vi.mocked(getHealth).mockResolvedValue({ connected: true });
+  vi.mocked(getCollections).mockResolvedValue({
+    collections: [makeCollection({ id: 1, name: "Default" })],
+  });
+  vi.mocked(getShowcases).mockResolvedValue({
+    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+  });
+  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [summerTree()] });
+  vi.mocked(deleteNode).mockResolvedValue({ node: makeShowcaseNode({ id: 20 }) });
+});
+
+describe("grouping drill navigation", () => {
+  test("categories expand inline but groupings still drill", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    expect(
+      await screen.findByRole("heading", { name: "Summer" }),
+    ).toBeInTheDocument();
+    expect(groupingCard("Sub")).toBeInTheDocument();
+    // Sub's own children stay hidden until Sub is opened.
+    expect(
+      screen.queryByRole("button", { name: "Open grouping Deep" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("the expanded root shows its grouping cards", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    expect(await screen.findByRole("heading", { name: "Summer" }))
+      .toBeInTheDocument();
+    expect(groupingCard("Sub")).toBeInTheDocument();
+  });
+
+  test("a grouping merges its reorder chrome into one folio header", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    const card = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
+    const cell = requireElement(
+      card.closest<HTMLElement>(".showcase-reorder-cell"),
+    );
+    const header = requireElement(
+      cell.querySelector<HTMLElement>(".showcase-grouping-head"),
+    );
+
+    expect(cell.querySelector(".showcase-reorder-bar")).toBeNull();
+    expect(header).toHaveTextContent("Sub");
+    expect(cell.querySelector(".showcase-reorder-handle")).not.toBeNull();
+    expect(
+      within(header).queryByRole("button", { name: "Actions for Sub" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(cell).getByRole("button", { name: "Actions for Sub" }),
+    ).toBeInTheDocument();
+    // The footer carries the contents; the header carries only the name.
+    expect(within(cell).getByText("1 note · 1 grouping")).toBeInTheDocument();
+    expect(header).not.toHaveTextContent(/1 note/);
+  });
+
+  test("clicking a grouping drills in; the breadcrumb goes back", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Open grouping Deep" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open grouping Sub" }),
+    ).not.toBeInTheDocument();
+
+    const breadcrumb = screen.getByRole("navigation", {
+      name: "Showcase breadcrumb",
+    });
+    expect(within(breadcrumb).getByText("My showcase")).toBeInTheDocument();
+    expect(within(breadcrumb).getByText("Summer")).toBeInTheDocument();
+    expect(within(breadcrumb).getByText("Sub")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Up" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(within(breadcrumb).getByText("My showcase"));
+
+    expect(await screen.findByRole("heading", { name: "Summer" }))
+      .toBeInTheDocument();
+    expect(groupingCard("Sub")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open grouping Deep" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("the category segment is plain text and never navigates", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+
+    const breadcrumb = await screen.findByRole("navigation", {
+      name: "Showcase breadcrumb",
+    });
+    // The category has no level of its own, so it renders as text, not a
+    // control — clicking it must not leave the grouping.
+    expect(
+      within(breadcrumb).queryByRole("button", { name: "Summer" }),
+    ).not.toBeInTheDocument();
+    expect(within(breadcrumb).getByText("Summer").tagName).toBe("SPAN");
+  });
+
+  test("the breadcrumb jumps straight to an ancestor grouping level", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Deep" }));
+
+    const breadcrumb = screen.getByRole("navigation", {
+      name: "Showcase breadcrumb",
+    });
+    await userEvent.click(within(breadcrumb).getByText("Sub"));
+
+    expect(
+      await screen.findByRole("button", { name: "Open grouping Deep" }),
+    ).toBeInTheDocument();
+  });
+
+  test("the showcase breadcrumb returns to the top level", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+
+    const breadcrumb = screen.getByRole("navigation", {
+      name: "Showcase breadcrumb",
+    });
+    await userEvent.click(within(breadcrumb).getByText("My showcase"));
+
+    expect(
+      await screen.findByRole("heading", { name: "Summer" }),
+    ).toBeInTheDocument();
+  });
+
+  test("a retired edit URL redirects to the view and keeps the drill", async () => {
+    renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
+
+    expect(groupingCard("Deep")).toBeInTheDocument();
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      SHOWCASE_ROUTES.showcase(1),
+    );
+    await waitFor(() => {
+      expect(currentSearch()).toBe("?node=20");
+    });
+  });
+});
+
+describe("grouping cover", () => {
+  test("a grouping card shows the first note beneath it as its cover", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    const image = (await screen.findByRole("button", { name: "Open grouping Sub" })).querySelector("img");
+    expect(image).toHaveAttribute(
+      "src",
+      "/api/images/notes/100/front-thumbnail.jpg?v=2024-05-01",
+    );
+  });
+
+  test("the manual cover wins over the derived note", async () => {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [summerTree({ coverNote: MANUAL_NOTE })],
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    const image = (await screen.findByRole("button", { name: "Open grouping Sub" })).querySelector("img");
+    expect(image).toHaveAttribute(
+      "src",
+      "/api/images/notes/200/front-thumbnail.jpg?v=2024-06-01",
+    );
+  });
+
+  test("an empty grouping shows its name and a placeholder", async () => {
+    const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [
+        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), emptyGrouping] },
+      ],
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    const card = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
+    expect(card.querySelector("img")).toBeNull();
+    expect(card).toHaveTextContent("Sub");
+  });
+
+  test("an empty grouping stays visible in the one view", async () => {
+    const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [
+        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), emptyGrouping] },
+      ],
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    await screen.findByRole("heading", { name: "Summer" });
+    expect(
+      screen.getByRole("button", { name: "Open grouping Sub" }),
+    ).toBeInTheDocument();
+  });
+
+  test("an empty nested grouping stays visible on its drilled level", async () => {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [
+        {
+          ...summerTree(),
+          children: [
+            {
+              ...groupingNode({ id: 20, name: "Sub" }),
+              children: [
+                noteNode(11, DERIVED_NOTE),
+                groupingNode({ id: 30, name: "Deep" }),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
+
+    expect(
+      await screen.findByRole("button", { name: "2020 · 1" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open grouping Deep" }),
+    ).toBeInTheDocument();
+  });
+
+  test("a grouping holding only empty groupings stays visible", async () => {
+    const nestedEmpty = groupingNode({
+      id: 30,
+      name: "Deep",
+      children: [groupingNode({ id: 31, name: "Deeper" })],
+    });
+    const parent = groupingNode({
+      id: 20,
+      name: "Sub",
+      children: [nestedEmpty],
+    });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [{ ...summerTree(), children: [noteNode(11, DERIVED_NOTE), parent] }],
+    });
+
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("heading", { name: "Summer" });
+    expect(
+      screen.getByRole("button", { name: "Open grouping Sub" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "2020 · 1" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("editing groupings on the canvas", () => {
+  test("creating a grouping from the add dialog writes immediately", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createShowcaseNode).mockResolvedValue({
+      node: groupingNode({ id: 40, name: "New group" }),
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Add a note or placeholder" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
+    await user.type(within(dialog).getByLabelText("Grouping name"), "New group");
+    await user.click(within(dialog).getByRole("button", { name: "Add grouping" }));
+
+    await waitFor(() => {
+      expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+        type: "grouping",
+        parent_id: 10,
+        name: "New group",
+      });
+    });
+    expect(groupingCard("New group")).toBeInTheDocument();
+  });
+
+  test("renaming a grouping writes immediately from its menu", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateNode).mockResolvedValue({
+      node: groupingNode({ id: 20, name: "Renamed" }),
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename grouping…" }));
+    const input = screen.getByLabelText("Name");
+    await user.clear(input);
+    await user.type(input, "Renamed");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+
+    await waitFor(() => {
+      expect(updateNode).toHaveBeenCalledWith(20, { name: "Renamed" });
+    });
+    expect(groupingCard("Renamed")).toBeInTheDocument();
+  });
+
+  test("removing a grouping confirms and deletes immediately", async () => {
+    const user = userEvent.setup();
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(screen.getByRole("menuitem", { name: "Remove grouping…" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+
+    await waitFor(() => {
+      expect(deleteNode).toHaveBeenCalledWith(20);
+    });
+    expect(
+      screen.queryByRole("button", { name: "Open grouping Sub" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("drills one level at a time and never renders grandchildren inline", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    // Sub's own child note and the deeper grouping are not on the Summer level.
+    expect(
+      screen.queryByRole("button", { name: "2020 · 1" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open grouping Deep" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(groupingCard("Sub"));
+
+    expect(
+      await screen.findByRole("button", { name: "2020 · 1" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open grouping Deep" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("setting a grouping cover from the canvas", () => {
+  test("the note menu makes a note the grouping's cover immediately", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateNode).mockResolvedValue({
+      node: groupingNode({ id: 20, name: "Sub", coverNote: DERIVED_NOTE }),
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+    await user.click(groupingCard("Sub"));
+
+    await user.click(
+      screen.getByRole("button", { name: "Actions for 1 2020" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Make this the cover" }));
+
+    await waitFor(() => {
+      expect(updateNode).toHaveBeenCalledWith(20, { cover_note_id: 100 });
+    });
+  });
+
+  test("the grouping menu clears a manual cover immediately", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: [summerTree({ coverNote: MANUAL_NOTE })],
+    });
+    vi.mocked(updateNode).mockResolvedValue({
+      node: groupingNode({ id: 20, name: "Sub", coverNote: null }),
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Sub" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Clear the cover" }));
+
+    await waitFor(() => {
+      expect(updateNode).toHaveBeenCalledWith(20, { cover_note_id: null });
+    });
+  });
+});
+
+// A category placement "Winter" holding a "Proofs" grouping with a nested
+// grouping, so the destination picker has three path-labelled choices.
+function winterTree(): ShowcaseNode {
+  return makeShowcaseNode({
+    id: 40,
+    node_type: "category",
+    name: "Winter",
+    category_id: 2,
+    children: [
+      groupingNode({
+        id: 41,
+        name: "Proofs",
+        children: [groupingNode({ id: 42, name: "Nested" })],
+      }),
+    ],
+  });
+}
+
+function twoShowcases() {
+  return {
+    showcases: [
+      makeShowcase({ id: 1, name: "My showcase", entry_count: 3, category_ids: [1] }),
+      makeShowcase({ id: 2, name: "Target", entry_count: 1, category_ids: [2] }),
+    ],
+  };
+}
+
+describe("duplicating a grouping into another showcase", () => {
+  test("the duplicate item is disabled when there is no other showcase", async () => {
+    const user = userEvent.setup();
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+
+    expect(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    ).toBeDisabled();
+  });
+
+  test("picks a target and parent, then confirms with a toast", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) =>
+      id === 1
+        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
+        : Promise.resolve({ showcase_id: 2, nodes: [winterTree()] }),
+    );
+    vi.mocked(duplicateNode).mockResolvedValue({
+      node: groupingNode({ id: 90, name: "Sub" }),
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /Target/ })).toBeChecked();
+    // The first container in the loaded tree is preselected.
+    expect(
+      await within(dialog).findByRole("radio", { name: "Winter" }),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+
+    await waitFor(() => {
+      expect(duplicateNode).toHaveBeenCalledWith(20, 2, 41);
+    });
+    expect(
+      await screen.findByText("Duplicated Sub to Target"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(getShowcases).toHaveBeenCalledTimes(2));
+    // A grouping copy never touches the category pool.
+    expect(getCategories).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // Closing returns focus to the menu trigger that opened the dialog.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Actions for Sub" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  test("explains a target with nowhere to put the copy", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) =>
+      id === 1
+        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
+        : Promise.resolve({ showcase_id: 2, nodes: [] }),
+    );
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        "This showcase has no category or grouping to hold the copy.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Duplicate" }),
+    ).toBeDisabled();
+  });
+
+  test("a failed tree load shows an error that can be retried", async () => {
+    const user = userEvent.setup();
+    let failed = false;
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ showcase_id: 1, nodes: [summerTree()] });
+      }
+
+      if (!failed) {
+        failed = true;
+        return Promise.reject(new Error("Tree unavailable."));
+      }
+
+      return Promise.resolve({ showcase_id: 2, nodes: [winterTree()] });
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Tree unavailable.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
+
+    expect(
+      await within(dialog).findByRole("radio", { name: "Winter" }),
+    ).toBeChecked();
+  });
+
+  test("a refused duplicate keeps the dialog open and shows the message", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) =>
+      id === 1
+        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
+        : Promise.resolve({ showcase_id: 2, nodes: [winterTree()] }),
+    );
+    vi.mocked(duplicateNode).mockRejectedValue(
+      new Error("The destination parent is not in the target showcase."),
+    );
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByRole("radio", { name: "Winter" });
+    await user.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The destination parent is not in the target showcase.",
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});

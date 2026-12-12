@@ -1,0 +1,309 @@
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+// A showcase is one editable canvas now: dragging a cell reorders it and
+// persists immediately. These tests observe the API call and the on-screen
+// order a drag leaves behind.
+vi.mock("./lib/api", () => ({
+  createCatalogEntry: vi.fn(),
+  createCategory: vi.fn(),
+  createCollection: vi.fn(),
+  createShowcase: vi.fn(),
+  createShowcaseNode: vi.fn(),
+  deleteCategory: vi.fn(),
+  deleteCollection: vi.fn(),
+  deleteNode: vi.fn(),
+  getCategories: vi.fn(),
+  getCollections: vi.fn(),
+  getHealth: vi.fn(),
+  getShowcases: vi.fn(),
+  getShowcaseTree: vi.fn(),
+  renameCategory: vi.fn(),
+  renameCollection: vi.fn(),
+  reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
+  replaceCatalogEntryWithNote: vi.fn(),
+  updateCatalogEntry: vi.fn(),
+  updateNode: vi.fn(),
+}));
+
+vi.mock("./components/NotesTable", () => ({
+  NotesTable: () => <div>Banknotes screen</div>,
+}));
+
+vi.mock("./components/CollectionScreen", () => ({
+  CollectionScreen: () => <div>Collection screen</div>,
+}));
+
+vi.mock("./components/ImportScreen", () => ({
+  ImportScreen: () => <div>Import and export screen</div>,
+}));
+
+vi.mock("./components/NoteEditForm", () => ({
+  NoteEditForm: () => <div>Note editor screen</div>,
+}));
+
+import { ShellContent } from "./App";
+import {
+  getCategories,
+  getCollections,
+  getHealth,
+  getShowcases,
+  getShowcaseTree,
+  reorderNodes,
+} from "./lib/api";
+import { CollectionsProvider } from "./lib/collections";
+import { ShowcasesProvider } from "./lib/showcases";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import type { Note, ShowcaseNode } from "./types/domain";
+import {
+  makeCollection,
+  makeImage,
+  makeNote,
+  makeShowcase,
+  makeShowcaseNode,
+} from "./test/fixtures";
+
+function requireElement<E extends Element>(element: E | null): E {
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
+  return element;
+}
+
+const NOTE_A = makeNote({
+  id: 100,
+  denomination: "1",
+  issue_date: "2020",
+  images: [
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: "/api/images/notes/100/front-thumbnail.jpg",
+    }),
+  ],
+});
+
+const NOTE_B = makeNote({
+  id: 200,
+  denomination: "5",
+  issue_date: "1990",
+  images: [
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: "/api/images/notes/200/front-thumbnail.jpg",
+    }),
+  ],
+});
+
+function noteNode(id: number, note: Note): ShowcaseNode {
+  return makeShowcaseNode({
+    id,
+    node_type: "note",
+    parent_node_id: 10,
+    note_id: note.id,
+    note,
+  });
+}
+
+function groupingNode({
+  id,
+  name,
+  children = [],
+}: {
+  id: number;
+  name: string;
+  children?: ShowcaseNode[];
+}): ShowcaseNode {
+  return makeShowcaseNode({
+    id,
+    node_type: "grouping",
+    name,
+    parent_node_id: 10,
+    children,
+  });
+}
+
+function summerTree(): ShowcaseNode {
+  return makeShowcaseNode({
+    id: 10,
+    node_type: "category",
+    name: "Summer",
+    category_id: 1,
+    children: [
+      groupingNode({ id: 20, name: "Sub" }),
+      noteNode(11, NOTE_A),
+      noteNode(12, NOTE_B),
+    ],
+  });
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <LocationProbe />
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    </MemoryRouter>,
+  );
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return <output data-testid="pathname">{location.pathname}</output>;
+}
+
+function dragEvent(type: string, props: Record<string, unknown>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, props);
+  return event;
+}
+
+function makeDataTransfer(): DataTransfer {
+  return {
+    effectAllowed: "",
+    setData: vi.fn(),
+    setDragImage: vi.fn(),
+    getData: vi.fn(() => ""),
+  } as unknown as DataTransfer;
+}
+
+function cellFor(label: string): Element {
+  return requireElement(
+    screen.getByRole("button", { name: label }).closest(".showcase-reorder-cell"),
+  );
+}
+
+function canvasOrder() {
+  return (
+    within(requireElement(document.querySelector(".showcase-screen")))
+      .getAllByRole("button")
+      .map((card) => card.getAttribute("aria-label"))
+      .filter(
+        (label): label is string =>
+          label != null &&
+          ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
+      )
+  );
+}
+
+async function openSummer() {
+  await screen.findByRole("button", { name: "Open grouping Sub" });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  vi.mocked(getHealth).mockResolvedValue({ connected: true });
+  vi.mocked(getCollections).mockResolvedValue({
+    collections: [makeCollection({ id: 1, name: "Default" })],
+  });
+  vi.mocked(getShowcases).mockResolvedValue({
+    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+  });
+  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [summerTree()] });
+  vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
+});
+
+describe("showcase child reordering", () => {
+  test("every card sits in a draggable cell with an actions menu", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await openSummer();
+
+    const cells = document.querySelectorAll(
+      ".showcase-screen .showcase-reorder-cell",
+    );
+    expect(cells).toHaveLength(3);
+    cells.forEach((cell) => expect(cell).toHaveAttribute("draggable", "true"));
+    expect(
+      screen.getByRole("button", { name: "Actions for Sub" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Actions for 1 2020" }),
+    ).toBeInTheDocument();
+  });
+
+  test("tabbing through the canvas never lands on the drag grip", async () => {
+    const user = userEvent.setup();
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await openSummer();
+
+    const start = screen.getByRole("button", { name: "Actions for Sub" });
+    act(() => start.focus());
+
+    const canvas = document.querySelector(".showcase-screen");
+
+    for (let step = 0; step < 20; step += 1) {
+      await user.tab();
+
+      if (!canvas?.contains(document.activeElement)) {
+        break;
+      }
+
+      expect(document.activeElement?.className ?? "").not.toContain(
+        "showcase-reorder-handle",
+      );
+    }
+  });
+
+  test("dragging a grouping past its notes persists the order immediately", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await openSummer();
+
+    const source = cellFor("Open grouping Sub");
+    const target = cellFor("1990 · 5");
+    const dataTransfer = makeDataTransfer();
+
+    await act(async () => {
+      source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+    });
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("dragover", { clientY: 0, clientX: 5, dataTransfer }),
+      );
+    });
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("drop", { clientY: 0, clientX: 5, dataTransfer }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(reorderNodes).toHaveBeenCalledWith(1, 10, [11, 12, 20]);
+    });
+    expect(canvasOrder()).toEqual(["2020 · 1", "1990 · 5", "Open grouping Sub"]);
+  });
+
+  test("a drag that lands a card back where it started persists nothing", async () => {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await openSummer();
+
+    const source = cellFor("Open grouping Sub");
+    const target = cellFor("2020 · 1");
+    const dataTransfer = makeDataTransfer();
+
+    await act(async () => {
+      source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+    });
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("dragover", { clientY: 0, clientX: -5, dataTransfer }),
+      );
+    });
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("drop", { clientY: 0, clientX: -5, dataTransfer }),
+      );
+    });
+
+    expect(reorderNodes).not.toHaveBeenCalled();
+    expect(canvasOrder()).toEqual(["Open grouping Sub", "2020 · 1", "1990 · 5"]);
+  });
+});

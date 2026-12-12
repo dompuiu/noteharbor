@@ -1,0 +1,229 @@
+import type { VisibleTableState } from "../types/domain";
+import {
+  defaultSortKey,
+  tableColumns,
+  validSortKeys,
+} from "./tableColumns";
+import {
+  defaultVisibleColumnKeysFor,
+  keepsADataColumnIn,
+  normalizeVisibleColumnKeysFor,
+  readDesktopTableStates,
+  readStoredTableState,
+  removeDesktopTableState,
+  clearDesktopCollectionTableStates,
+  writeDesktopTableState,
+  writeStoredTableState,
+} from "./tableViewState";
+
+// Table *structure* is a per-collection preference: how the rows are ordered
+// and which columns are on screen. Filters, the search query and the selected
+// rows are view state that dies with the view, so they never reach storage.
+//
+// One key per collection keeps every structural setting together and lets the
+// shape grow. The two older keys are dropped on load: the global table state
+// (sort + filters) and the per-collection column list.
+const tableStateStorageKeyPrefix = "noteharbor.notesTableState";
+const legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns";
+
+export function tableStateStorageKey(collectionId: number): string {
+  return `${tableStateStorageKeyPrefix}.${collectionId}`;
+}
+
+// Runs once before the app mounts. A localStorage key already present wins,
+// because it belongs to the current session and is at least as new as the
+// file.
+export async function hydrateDesktopTableStates(): Promise<void> {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const storedStates = await readDesktopTableStates();
+
+  if (!storedStates) {
+    return;
+  }
+
+  for (const [rawCollectionId, tableState] of Object.entries(storedStates)) {
+    const collectionId = Number.parseInt(rawCollectionId, 10);
+
+    if (
+      String(collectionId) !== rawCollectionId ||
+      !isPersistableCollectionId(collectionId) ||
+      !tableState ||
+      typeof tableState !== "object" ||
+      Array.isArray(tableState)
+    ) {
+      continue;
+    }
+
+    const storageKey = tableStateStorageKey(collectionId);
+
+    if (window.localStorage.getItem(storageKey) !== null) {
+      continue;
+    }
+
+    window.localStorage.setItem(storageKey, JSON.stringify(tableState));
+  }
+}
+
+export function defaultVisibleColumnKeys(): string[] {
+  return defaultVisibleColumnKeysFor(tableColumns);
+}
+
+export function defaultTableState(): VisibleTableState {
+  return {
+    sortKey: defaultSortKey,
+    sortDirection: "asc",
+    visibleColumnKeys: defaultVisibleColumnKeys(),
+  };
+}
+
+// Hiding is only a choice for field columns; at least one of them must stay
+// visible so the table is never reduced to identity columns alone.
+export function keepsADataColumn(columnKeys: readonly string[]): boolean {
+  return keepsADataColumnIn(tableColumns, columnKeys);
+}
+
+function isPersistableCollectionId(collectionId: number): boolean {
+  return Number.isInteger(collectionId) && collectionId > 0;
+}
+
+function normalizeVisibleColumnKeys(value: unknown): string[] {
+  return normalizeVisibleColumnKeysFor(tableColumns, value);
+}
+
+export function loadTableState(collectionId: number): VisibleTableState {
+  if (
+    !isPersistableCollectionId(collectionId) ||
+    typeof window === "undefined"
+  ) {
+    return defaultTableState();
+  }
+
+  const storageKey = tableStateStorageKey(collectionId);
+  const parsedValue = readStoredTableState(storageKey);
+
+  if (!parsedValue) {
+    return defaultTableState();
+  }
+
+  return {
+    sortKey:
+      typeof parsedValue.sortKey === "string" &&
+      validSortKeys.has(parsedValue.sortKey)
+        ? parsedValue.sortKey
+        : defaultSortKey,
+    sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
+    visibleColumnKeys: normalizeVisibleColumnKeys(
+      parsedValue.visibleColumnKeys,
+    ),
+  };
+}
+
+export function saveTableState(
+  collectionId: number,
+  tableState: VisibleTableState,
+): void {
+  if (
+    !isPersistableCollectionId(collectionId) ||
+    typeof window === "undefined"
+  ) {
+    return;
+  }
+
+  const storedState = {
+    sortKey: tableState.sortKey,
+    sortDirection: tableState.sortDirection,
+    visibleColumnKeys: tableState.visibleColumnKeys,
+  };
+
+  writeStoredTableState(tableStateStorageKey(collectionId), storedState);
+  writeDesktopTableState(String(collectionId), storedState);
+}
+
+function storedTableStateKeys(): string[] {
+  const keys: string[] = [];
+
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+
+    if (key?.startsWith(`${tableStateStorageKeyPrefix}.`)) {
+      keys.push(key);
+    }
+  }
+
+  return keys;
+}
+
+// A deleted collection cannot be visited again, so its saved structure would
+// only leak. Pruning against the live collection list keeps one key per
+// collection and no more.
+export function pruneTableStates(collectionIds: number[]): void {
+  if (!Array.isArray(collectionIds) || typeof window === "undefined") {
+    return;
+  }
+
+  const liveKeys = new Set(collectionIds.map(tableStateStorageKey));
+
+  for (const key of storedTableStateKeys()) {
+    if (liveKeys.has(key)) {
+      continue;
+    }
+
+    window.localStorage.removeItem(key);
+
+    const collectionId = Number.parseInt(
+      key.slice(`${tableStateStorageKeyPrefix}.`.length),
+      10,
+    );
+
+    if (isPersistableCollectionId(collectionId)) {
+      removeDesktopTableState(String(collectionId));
+    }
+  }
+}
+
+// An import renumbers collections (and the archive itself renumbers them on
+// export), so an id-keyed payload would attach to whatever collection lands on
+// that id next. Every collection's table structure starts fresh after a
+// successful import; the All notes screen's own entry is not id-keyed and is
+// left alone.
+export function clearAllTableStates(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  for (const key of storedTableStateKeys()) {
+    window.localStorage.removeItem(key);
+  }
+
+  clearDesktopCollectionTableStates();
+  clearLegacyTableState();
+}
+
+// The state this module replaces was written under a global key (with filters
+// and selection in it) and a per-collection column key. Nothing reads them any
+// more, so a single sweep keeps localStorage free of dead settings.
+export function clearLegacyTableState(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const legacyKeys: string[] = [];
+
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+
+    if (
+      key === tableStateStorageKeyPrefix ||
+      key?.startsWith(`${legacyColumnsStorageKeyPrefix}.`)
+    ) {
+      legacyKeys.push(key);
+    }
+  }
+
+  for (const key of legacyKeys) {
+    window.localStorage.removeItem(key);
+  }
+}

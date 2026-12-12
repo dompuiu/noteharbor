@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+
+// jsdom cannot resolve the shared grid's computed columns, so the photo-size
+// grid contract is pinned here over the stylesheet source: the auto-fill grid
+// reads its minimum card width from the custom property the control sets.
+const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
+
+// Returns the whole at-rule body (nested rules included) that starts at
+// `header`, so the rail's container query contents can be asserted without
+// trusting where the file happens to end them.
+function atRule(source: string, header: string): string | null {
+  const start = source.indexOf(header);
+
+  if (start < 0) {
+    return null;
+  }
+
+  let depth = 0;
+
+  for (let index = source.indexOf("{", start); index < source.length; index += 1) {
+    if (source[index] === "{") {
+      depth += 1;
+    } else if (source[index] === "}") {
+      depth -= 1;
+
+      if (depth === 0) {
+        return source.slice(start, index + 1);
+      }
+    }
+  }
+
+  return null;
+}
+
+function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
+  const match = source.match(pattern);
+
+  if (!match) {
+    throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+  }
+
+  return match;
+}
+
+describe("showcase photo size styles", () => {
+  test("the grid auto-fills from the photo-size custom property with a 16px gap", () => {
+    const rule = requireMatch(styles, /\n\.showcase-grid\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/display:\s*grid/);
+    expect(rule[1]).toMatch(
+      /grid-template-columns:\s*repeat\(\s*auto-fill,\s*minmax\(var\(--showcase-card-min,\s*200px\),\s*1fr\)\s*\)/,
+    );
+    expect(rule[1]).toMatch(/gap:\s*16px/);
+  });
+
+  // Auto-fill picks the same column count for two rail minimums at many
+  // widths, so the rail names a count per size: the row fills, and each size
+  // keeps a width of its own.
+  test("the Auction rail fills its row with a column count per size", () => {
+    const small = requireMatch(styles, 
+      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{([^}]*)\}/,
+    );
+    expect(small).not.toBeNull();
+    expect(small[1]).toMatch(
+      /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
+
+    const singleColumn = requireMatch(styles, 
+      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{([^}]*)\}/,
+    );
+    expect(singleColumn).not.toBeNull();
+    expect(singleColumn[1]).toMatch(
+      /grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+  });
+
+  test("the rail's column counts step up with the canvas width", () => {
+    const wide = atRule(styles, "@container showcase-shell (min-width: 1320px)");
+    expect(wide).not.toBeNull();
+    expect(wide).toMatch(
+      /\[data-photo-size="small"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(wide).toMatch(
+      /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(wide).toMatch(
+      /\[data-photo-size="large"\]\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+    );
+
+    const widest = atRule(styles, "@container showcase-shell (min-width: 1720px)");
+    expect(widest).not.toBeNull();
+    expect(widest).toMatch(
+      /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(widest).toMatch(
+      /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
+    );
+    expect(widest).toMatch(
+      /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    );
+  });
+
+  // The photo well sets the card's height from its width, exactly like the
+  // Library label, so a wider rail card also gives the plate more room. The
+  // centring is shared with the placeholder's plate.
+  test("the rail photo sets the card height from its own width", () => {
+    const plates = requireMatch(styles, 
+      /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+    );
+    const rule = requireMatch(styles, 
+      /\.showcase-card--rail \.showcase-catalog-photo\s*\{([^}]*)\}/,
+    );
+    expect(plates).not.toBeNull();
+    expect(rule).not.toBeNull();
+    expect(plates[1]).toMatch(/align-self:\s*center/);
+    expect(rule[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
+    expect(rule[1]).toMatch(/height:\s*auto/);
+  });
+
+  // An unseen placeholder has no photo to size the card, so its well takes the
+  // photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
+  // then stands exactly as tall as the note cards.
+  test("the rail placeholder well keeps the photo's shape", () => {
+    const plates = requireMatch(styles, 
+      /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+    );
+    const well = requireMatch(styles, 
+      /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{([^}]*)\}/,
+    );
+    expect(plates).not.toBeNull();
+    expect(well).not.toBeNull();
+    expect(plates[1]).toMatch(/align-self:\s*center/);
+    expect(plates[1]).toMatch(/width:\s*auto/);
+    expect(well[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
+    expect(well[1]).not.toMatch(/height:\s*100%/);
+  });
+
+  test("the rail's column queries measure the canvas, not the viewport", () => {
+    const body = requireMatch(styles, 
+      /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
+    );
+    expect(body).not.toBeNull();
+    expect(body[1]).toMatch(/container-type:\s*inline-size/);
+    expect(body[1]).toMatch(/container-name:\s*showcase-shell/);
+  });
+
+  // Below 560px of canvas there is no room for a photo and an identity rail
+  // side by side: the rail card becomes one column with the scan on top, and
+  // its catalog line wraps instead of clipping to a fragment.
+  test("a narrow canvas stacks the Auction rail under the photo", () => {
+    const narrow = atRule(styles, "@container showcase-shell (max-width: 560px)");
+    expect(narrow).not.toBeNull();
+    expect(narrow).toMatch(
+      /\[data-catalog-layout="rail"\]\[data-photo-size\]\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+    expect(narrow).toMatch(
+      /\.showcase-card--rail \.showcase-catalog-body\s*\{[^}]*flex-direction:\s*column/,
+    );
+    expect(narrow).toMatch(
+      /\.showcase-card--rail \.showcase-catalog-code,[\s\S]*?white-space:\s*normal/,
+    );
+  });
+
+  test("marks the chosen size with the surface disc and its own ring", () => {
+    const rule = requireMatch(styles, 
+      /\.showcase-photo-size-option:has\(input:checked\)\s*\{([^}]*)\}/,
+    );
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/background:\s*var\(--surface\)/);
+    expect(rule[1]).toMatch(
+      /box-shadow:\s*inset 0 0 0 1px var\(--border-control\)/,
+    );
+  });
+
+  test("draws each option as a pill-sized disc in one pill", () => {
+    const rule = requireMatch(styles, /\n\.showcase-photo-size-option\s*\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/width:\s*32px/);
+    expect(rule[1]).toMatch(/height:\s*32px/);
+    expect(rule[1]).toMatch(/border-radius:\s*var\(--radius-pill\)/);
+  });
+
+  // A Small card is 200px wide at its narrowest, so its title bar has to give
+  // the caption more of that width or the denomination falls off the end.
+  test("tightens the card title's inset on a Small grid", () => {
+    const rule = requireMatch(styles, 
+      /\.showcase-grid\[data-photo-size="small"\] \.showcase-reorder-title\s*\{([^}]*)\}/,
+    );
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/right:\s*32px/);
+    expect(rule[1]).toMatch(/left:\s*32px/);
+  });
+});

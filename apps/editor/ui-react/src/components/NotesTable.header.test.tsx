@@ -1,0 +1,346 @@
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { NotesTable, type NotesTableProps } from "./NotesTable";
+import { chooseFilterField } from "../test/filterBar";
+import { makeCollection, makeNote } from "../test/fixtures";
+import type { Note } from "../types/domain";
+
+vi.mock("../lib/api", () => ({
+  deleteNote: vi.fn(),
+  getNotes: vi.fn(),
+  reorderNotes: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-virtual", () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        index,
+        key: index,
+        size: 43,
+        start: index * 43,
+        end: (index + 1) * 43,
+      })),
+    getTotalSize: () => count * 43,
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+import {
+  getNotes,
+} from "../lib/api";
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+function note(id: number, denomination: string): Note {
+  return makeNote({
+    id,
+    display_order: id,
+    denomination,
+  });
+}
+
+function requireElement<T extends Element>(element: T | null, label: string): T {
+  if (element === null) {
+    throw new Error(`missing ${label}`);
+  }
+
+  return element;
+}
+
+function PathnameProbe() {
+  const { pathname } = useLocation();
+  return <output data-testid="pathname">{pathname}</output>;
+}
+
+function renderTable(overrides: Partial<NotesTableProps> = {}) {
+  return render(
+    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+      <PathnameProbe />
+      <NotesTable
+        collection={makeCollection({ id: 1, name: "Test" })}
+        collectionId={1}
+        collections={[makeCollection({ id: 1, name: "Test" })]}
+        collectionsError=""
+        loadingCollections={false}
+        {...overrides}
+      />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 1000,
+    height: 600,
+    top: 0,
+    left: 0,
+    right: 1000,
+    bottom: 600,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  vi.mocked(getNotes).mockResolvedValue({
+    notes: [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")],
+  });
+});
+
+describe("NotesTable header controls", () => {
+  test("keeps Add note in the table rail without a collection selector", async () => {
+    renderTable();
+
+    const addNote = await screen.findByRole("button", { name: "Add note" });
+    const rail = document.querySelector(".table-rail");
+
+    expect(screen.queryByLabelText("Active collection")).not.toBeInTheDocument();
+    expect(rail).toContainElement(addNote);
+    expect(document.querySelector(".panel-heading")).not.toContainElement(
+      addNote,
+    );
+    expect(addNote).toHaveAttribute("data-shortcut", "a");
+    expect(addNote.querySelector("kbd")).toBeNull();
+  });
+
+  test("keeps Add note out of the rail while the collection is edited", async () => {
+    renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
+
+    await screen.findByRole("button", { name: "Delete collection" });
+
+    expect(document.querySelector(".table-rail")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Add note" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("offers one commit pair beside the name field while the collection is edited", async () => {
+    renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
+
+    const deleteButton = await screen.findByRole("button", {
+      name: "Delete collection",
+    });
+
+    // Cancel/Save sit right after the field; Delete stays in the rail.
+    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+    const formLabels = Array.from(
+      requireElement(
+        screen
+          .getByRole("textbox", { name: "Collection name" })
+          .closest("form"),
+        "collection form",
+      ).querySelectorAll("button"),
+    ).map((button) => button.textContent.trim());
+    expect(formLabels).toEqual(["Save", "Cancel"]);
+
+    const railLabels = Array.from(
+      requireElement(
+        deleteButton.closest(".inline-actions"),
+        "collection actions",
+      ).querySelectorAll("button"),
+    ).map((button) => button.textContent.trim());
+    expect(railLabels).toEqual(["Delete collection"]);
+  });
+
+  test("the inline Cancel leaves collection edit without saving", async () => {
+    const user = userEvent.setup();
+    const onCancelCollectionEdit = vi.fn();
+    renderTable({
+      isCollectionEditing: true,
+      collectionEditName: "Changed",
+      onCancelCollectionEdit,
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
+  });
+
+  test("the commit pair disables and shows progress while the edit saves", async () => {
+    renderTable({
+      isCollectionEditing: true,
+      collectionEditName: "Changed",
+      canSaveCollectionEdit: true,
+      savingCollectionEdit: true,
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Saving…" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  });
+
+  test("no longer shows the Import / Export link", async () => {
+    renderTable();
+
+    await screen.findByRole("button", { name: "Add note" });
+
+    expect(
+      screen.queryByRole("link", { name: "Import or export" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("no longer links to the collection edit route", async () => {
+    renderTable();
+
+    await screen.findByRole("button", { name: "Add note" });
+
+    expect(
+      screen.queryByRole("link", { name: "Edit Test collection" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("heads the screen with the collection title above the card", async () => {
+    const { container } = renderTable();
+
+    await screen.findByRole("button", { name: "Add note" });
+
+    // The title is the screen's head, outside the card it names, and the
+    // Catalog eyebrow stays gone: the sidebar already says which section this
+    // is, and a caption above the name only pushes the rows down.
+    expect(container.querySelector(".collection-eyebrow")).toBeNull();
+
+    const title = screen.getByRole("heading", { name: "Test" });
+    const heading = document.querySelector(".panel-heading");
+    expect(heading).toContainElement(title);
+    expect(document.querySelector(".table-shell")).not.toContainElement(title);
+  });
+
+  test("shows the collection title as its rename control", async () => {
+    renderTable({ onRenameCollection: vi.fn() });
+
+    await screen.findByRole("button", { name: "Add note" });
+
+    expect(screen.getByRole("heading", { name: /Test/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Rename collection: Test" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: "Collection name" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("pressing e opens an inline rename without leaving the view", async () => {
+    const user = userEvent.setup();
+    renderTable({ onRenameCollection: vi.fn() });
+
+    await screen.findByRole("button", { name: "Add note" });
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/collections/1/view",
+    );
+
+    await user.keyboard("e");
+
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/collections/1/view",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Collection name" }),
+    ).toBeInTheDocument();
+  });
+
+  test("pressing Escape in edit mode without row focus cancels the edit", async () => {
+    const user = userEvent.setup();
+    const onCancelCollectionEdit = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/edit"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+          isCollectionEditing
+          collectionEditName="Test"
+          onCancelCollectionEdit={onCancelCollectionEdit}
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("button", { name: "Delete collection" });
+    await user.keyboard("{Escape}");
+
+    expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NotesTable header emphasis", () => {
+  // Uppercasing is the stylesheet's job. Doing it in markup would make a
+  // screen reader shout "CATALOG #" for a column named "Catalog #".
+  test("sort button labels keep sentence case for assistive tech", async () => {
+    const { container } = renderTable();
+
+    await screen.findByLabelText("Reorder AAAA");
+
+    const labels = Array.from(
+      container.querySelectorAll("thead tr:first-child .sort-button"),
+    ).map((button) => button.textContent.trim());
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels).toContain("Denomination");
+    expect(labels).toContain("Catalog #");
+    expect(labels).not.toContain("DENOMINATION");
+    expect(labels).not.toContain("CATALOG #");
+  });
+  test("only the sorted column carries the active sort class", async () => {
+    renderTable();
+    const user = userEvent.setup();
+
+    const idButton = await screen.findByRole("button", { name: /^#/ });
+    const denominationButton = screen.getByRole("button", {
+      name: /Denomination/,
+    });
+    expect(idButton.classList.contains("sort-button--active")).toBe(true);
+    expect(
+      denominationButton.classList.contains("sort-button--active"),
+    ).toBe(false);
+
+    await user.click(denominationButton);
+
+    expect(idButton.classList.contains("sort-button--active")).toBe(false);
+    expect(
+      denominationButton.classList.contains("sort-button--active"),
+    ).toBe(true);
+  });
+
+  test("a committed chip carries the active state", async () => {
+    renderTable();
+    const user = userEvent.setup();
+
+    await screen.findByText("AAAA");
+
+    expect(
+      screen.queryByRole("button", { name: /^Edit Denomination filter/ }),
+    ).toBeNull();
+
+    await chooseFilterField(user, "Denomination");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Denomination" }),
+      "AA{Enter}",
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Edit Denomination filter AA",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Remove Denomination AA" }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /^Edit Denomination filter/ }),
+    ).toBeNull();
+  });
+});

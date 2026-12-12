@@ -1,0 +1,161 @@
+import { useId } from "react";
+import type { ChangeEvent as ReactChangeEvent } from "react";
+import { PositionPicker } from "./PositionPicker";
+import { SelectField } from "./SelectField";
+import type { Collection, Note } from "../types/domain";
+
+// SelectField is still untyped, so its `options` default narrows that prop to
+// `never[]`. Keep the real option shapes here and pin the boundary until the
+// field itself carries types.
+type SelectFieldOption = { label: string; value: number | string };
+
+// The destination Collection, the position inside it, and the "show it after
+// saving/moving" choice. Both surfaces that put a note somewhere else — the
+// Note editor and the Table screen's Move dialog — read and write the same
+// three decisions, so they share one field group instead of drifting apart.
+//
+// The component owns no state: the caller decides when the surface opens (and
+// therefore when the checkbox's default returns).
+export type PositionMode = "keep" | "start" | "end" | "before" | "after";
+
+interface CollectionPositionFieldsProps {
+  collections: Collection[];
+  currentCollectionId: number | null;
+  emptyPositionMessage?: string | null;
+  onCollectionChange: (collectionId: number) => void;
+  onPositionModeChange: (mode: PositionMode) => void;
+  onPositionReferenceChange: (id: number | null) => void;
+  onShowCollectionAfterChange: (checked: boolean) => void;
+  positionError?: string;
+  positionLoading?: boolean;
+  positionMode: PositionMode;
+  positionNotes: Note[];
+  positionReferenceId: number | null;
+  selectedCollectionId: number | null;
+  showAfterAction: string;
+  showCollectionAfter: boolean;
+  showKeepPosition?: boolean;
+}
+
+function needsPositionReference(mode: string) {
+  return mode === "before" || mode === "after";
+}
+
+function CollectionPositionFields({
+  collections,
+  currentCollectionId,
+  emptyPositionMessage = null,
+  onCollectionChange,
+  onPositionModeChange,
+  onPositionReferenceChange,
+  onShowCollectionAfterChange,
+  positionError = "",
+  positionLoading = false,
+  positionMode,
+  positionNotes,
+  positionReferenceId,
+  selectedCollectionId,
+  showAfterAction,
+  showCollectionAfter,
+  showKeepPosition = false,
+}: CollectionPositionFieldsProps) {
+  const checkboxId = useId();
+  const targetCollection =
+    collections.find((collection) => collection.id === selectedCollectionId) ??
+    null;
+  const hasCollection =
+    selectedCollectionId != null && String(selectedCollectionId) !== "";
+  const choosingDifferentCollection =
+    hasCollection && selectedCollectionId !== currentCollectionId;
+  const positionNeedsReference = needsPositionReference(positionMode);
+  const collectionOptions: SelectFieldOption[] = collections.map(
+    (collection) => ({
+      label: collection.name,
+      value: collection.id,
+    }),
+  );
+  const positionOptions: SelectFieldOption[] = [
+    ...(showKeepPosition
+      ? [{ label: "Keep current position", value: "keep" }]
+      : []),
+    { label: "Start of collection", value: "start" },
+    { label: "End of collection", value: "end" },
+    { label: "Before a note...", value: "before" },
+    { label: "After a note...", value: "after" },
+  ];
+
+  return (
+    <>
+      <div className="field-block full-span">
+        <span>Collection</span>
+        <SelectField
+          ariaLabel="Collection"
+          listboxLabel={undefined}
+          onChange={(value) => {
+            if (typeof value === "number") {
+              onCollectionChange(value);
+            }
+          }}
+          options={collectionOptions}
+          placeholder="Select a collection"
+          value={selectedCollectionId ?? ""}
+        />
+      </div>
+      {!hasCollection ? (
+        <p className="muted field-block full-span">
+          Select a collection to set the note’s position and save.
+        </p>
+      ) : positionLoading ? (
+        <p className="muted field-block full-span">Loading notes…</p>
+      ) : positionError ? (
+        <p className="error-text field-block full-span">{positionError}</p>
+      ) : positionNotes.length > 0 ? (
+        <div className="field-block full-span">
+          <span>Position in collection</span>
+          <SelectField
+            ariaLabel="Position in collection"
+            listboxLabel={undefined}
+            onChange={(value) => {
+              if (typeof value === "string") {
+                onPositionModeChange(value as PositionMode);
+              }
+            }}
+            options={positionOptions}
+            value={positionMode}
+          />
+          {positionNeedsReference && positionReferenceId === null ? (
+            <p className="error-text">
+              Select a reference note from the list below.
+            </p>
+          ) : null}
+          {positionNeedsReference ? (
+            <PositionPicker
+              key={positionMode}
+              notes={positionNotes}
+              onSelect={(id) => onPositionReferenceChange(id)}
+              selectedId={positionReferenceId}
+            />
+          ) : null}
+        </div>
+      ) : emptyPositionMessage ? (
+        <p className="muted field-block full-span">{emptyPositionMessage}</p>
+      ) : null}
+      <label className="field-checkbox full-span" htmlFor={checkboxId}>
+        <input
+          checked={showCollectionAfter}
+          disabled={!choosingDifferentCollection}
+          id={checkboxId}
+          onChange={(event: ReactChangeEvent<HTMLInputElement>) =>
+            onShowCollectionAfterChange(event.target.checked)}
+          type="checkbox"
+        />
+        <span>
+          Show {targetCollection?.name ?? "the collection"} after{" "}
+          {showAfterAction}
+        </span>
+      </label>
+    </>
+  );
+}
+
+export { CollectionPositionFields, needsPositionReference };

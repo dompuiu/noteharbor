@@ -1,0 +1,136 @@
+// Leading+trailing throttle for a walk through a list.
+//
+// A held arrow key repeats faster than the slideshow can paint a new note. The
+// first press moves immediately; presses that arrive inside the interval wait
+// for the remaining time and then apply only the newest one. The result is at
+// most one move per interval, with the last press never lost.
+//
+// `walking` stays true for a short while after the last applied move so
+// callers can defer expensive work (large image scans). A single tap settles
+// quickly; a burst of presses keeps it true for longer, because that is when
+// the next key is likely to arrive and throw the work away.
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const DEFAULT_INTERVAL_MS = 200;
+const DEFAULT_SETTLE_MS = 300;
+const DEFAULT_DISCRETE_SETTLE_MS = 120;
+const DEFAULT_CONTINUOUS_WINDOW_MS = 250;
+
+interface UsePacedMoveOptions {
+  continuousWindowMs?: number;
+  discreteSettleMs?: number;
+  intervalMs?: number;
+  settleMs?: number;
+}
+
+interface PendingMove {
+  continuous: boolean;
+  move: () => void;
+}
+
+interface UsePacedMoveResult {
+  cancelPendingMove: () => void;
+  requestMove: (move: () => void) => void;
+  walking: boolean;
+}
+
+function usePacedMove({
+  intervalMs = DEFAULT_INTERVAL_MS,
+  settleMs = DEFAULT_SETTLE_MS,
+  discreteSettleMs = DEFAULT_DISCRETE_SETTLE_MS,
+  continuousWindowMs = DEFAULT_CONTINUOUS_WINDOW_MS,
+}: UsePacedMoveOptions = {}): UsePacedMoveResult {
+  const lastMoveAtRef = useRef<number>(Number.NEGATIVE_INFINITY);
+  const lastRequestAtRef = useRef<number>(Number.NEGATIVE_INFINITY);
+  const pendingMoveRef = useRef<PendingMove | null>(null);
+  const moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [walking, setWalking] = useState<boolean>(false);
+
+  const runMove = useCallback(
+    (move: () => void, continuous: boolean): void => {
+      lastMoveAtRef.current = Date.now();
+      move();
+      setWalking(true);
+
+      if (settleTimerRef.current) {
+        clearTimeout(settleTimerRef.current);
+      }
+
+      settleTimerRef.current = setTimeout(
+        () => {
+          settleTimerRef.current = null;
+          setWalking(false);
+        },
+        continuous ? settleMs : discreteSettleMs,
+      );
+    },
+    [discreteSettleMs, settleMs],
+  );
+
+  const requestMove = useCallback(
+    (move: () => void): void => {
+      const now = Date.now();
+      const continuous =
+        now - lastRequestAtRef.current <= continuousWindowMs;
+      const remaining = intervalMs - (now - lastMoveAtRef.current);
+
+      lastRequestAtRef.current = now;
+
+      if (remaining <= 0) {
+        pendingMoveRef.current = null;
+
+        if (moveTimerRef.current) {
+          clearTimeout(moveTimerRef.current);
+          moveTimerRef.current = null;
+        }
+
+        runMove(move, continuous);
+        return;
+      }
+
+      // Only the newest press in this window matters; earlier ones would move
+      // through notes the collector never sees.
+      pendingMoveRef.current = { continuous, move };
+
+      if (!moveTimerRef.current) {
+        moveTimerRef.current = setTimeout(() => {
+          moveTimerRef.current = null;
+          const pending = pendingMoveRef.current;
+          pendingMoveRef.current = null;
+
+          if (pending) {
+            runMove(pending.move, pending.continuous);
+          }
+        }, remaining);
+      }
+    },
+    [continuousWindowMs, intervalMs, runMove],
+  );
+
+  const cancelPendingMove = useCallback((): void => {
+    pendingMoveRef.current = null;
+
+    if (moveTimerRef.current) {
+      clearTimeout(moveTimerRef.current);
+      moveTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (moveTimerRef.current) {
+        clearTimeout(moveTimerRef.current);
+      }
+
+      if (settleTimerRef.current) {
+        clearTimeout(settleTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  return { cancelPendingMove, requestMove, walking };
+}
+
+export { usePacedMove };

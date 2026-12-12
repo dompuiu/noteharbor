@@ -1,0 +1,306 @@
+import { MemoryRouter } from "react-router-dom";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { NotesTable } from "./NotesTable";
+import { ToastProvider } from "./Toast";
+import { chooseSelectOption } from "../test/selectField";
+import {
+  noteRowRenderCount,
+  resetNoteRowRenders,
+} from "../test/noteRowRenderCounter";
+import { virtualizerStats } from "../test/windowedVirtualizer";
+import { makeCollection, makeNote, makeTag } from "../test/fixtures";
+import type { Note } from "../types/domain";
+import type { ComponentType } from "react";
+
+// The move toast used to be table state, so showing or dismissing it re-rendered
+// the whole Table screen. It now owns its message and its timer, and this suite
+// keeps it that way: the toast's own lifecycle must not reach the table.
+vi.mock("@tanstack/react-virtual", async () => {
+  const { makeWindowedVirtualizer } = await import(
+    "../test/windowedVirtualizer"
+  );
+
+  return {
+    useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45, overscan: 5 }),
+  };
+});
+
+vi.mock("./NoteRow", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./NoteRow")>();
+  const { trackNoteRows } = await import("../test/noteRowRenderCounter");
+
+  return {
+    NoteRow: trackNoteRows(
+      actual.NoteRow as unknown as ComponentType<{ note: Note }>,
+    ),
+  };
+});
+
+vi.mock("../lib/api", () => ({
+  createNote: vi.fn(),
+  deleteNote: vi.fn(),
+  getNote: vi.fn(),
+  getNotes: vi.fn(),
+  getTags: vi.fn(),
+  moveNote: vi.fn(),
+  reorderNotes: vi.fn(),
+  scrapePreview: vi.fn(),
+  scrapeTimeoutMessage: vi.fn(),
+  updateNote: vi.fn(),
+}));
+
+vi.mock("../lib/collections", () => ({
+  useCollections: () => ({
+    collections: [
+      { id: 1, is_default: 1, name: "Test" },
+      { id: 2, is_default: 0, name: "Other" },
+    ],
+  }),
+}));
+
+import {
+  getNote,
+  getNotes,
+  getTags,
+  moveNote,
+  updateNote,
+} from "../lib/api";
+
+const collections = [
+  makeCollection({ id: 1, name: "Test" }),
+  makeCollection({ id: 2, name: "Other" }),
+];
+
+function note(id: number, denomination: string): Note {
+  return makeNote({
+    id,
+    display_order: id,
+    denomination,
+  });
+}
+
+function noteById(id: number): Note {
+  const found = notesDb.find((entry) => entry.id === id);
+  if (!found) {
+    throw new Error(`missing note ${id}`);
+  }
+
+  return found;
+}
+
+function requireElement<T extends Element>(element: T | null, label: string): T {
+  if (element === null) {
+    throw new Error(`missing ${label}`);
+  }
+
+  return element;
+}
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+function renderTable({ shellHost = false } = {}) {
+  const table = (
+    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+      <NotesTable
+        collection={collections[0]}
+        collectionId={1}
+        collections={collections}
+        collectionsError=""
+        loadingCollections={false}
+      />
+    </MemoryRouter>
+  );
+
+  return render(
+    shellHost ? <ToastProvider>{table}</ToastProvider> : table,
+  );
+}
+
+function scrollerFor(container: HTMLElement): Element {
+  return requireElement(
+    container.querySelector(".table-scroll-x"),
+    "table scroller",
+  );
+}
+
+function setScrollMetrics(
+  scroller: Element,
+  { height = 600 }: { height?: number } = {},
+) {
+  Object.defineProperty(scroller, "clientHeight", {
+    configurable: true,
+    value: height,
+  });
+  Object.defineProperty(scroller, "scrollHeight", {
+    configurable: true,
+    value: height,
+  });
+  window.dispatchEvent(new Event("resize"));
+}
+
+async function flushFrame() {
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+}
+
+// The move's own renders include a deferred list commit that trails the one
+// that drops the note. Wait until the table has stopped committing before
+// measuring what the toast's dismissal does.
+async function settleTable() {
+  let previous = -1;
+
+  while (previous !== virtualizerStats.renders) {
+    previous = virtualizerStats.renders;
+    await flushFrame();
+  }
+}
+
+let notesDb: Note[];
+
+// The toast clears itself on a four-second timer. Rather than wait it out,
+// the test captures that one timeout and fires it: the assertion is about the
+// dismissal path, not about wall-clock time. Every other timer passes through.
+const realSetTimeout = globalThis.setTimeout;
+const dismissTimers: Array<(...args: unknown[]) => void> = [];
+vi.spyOn(globalThis, "setTimeout").mockImplementation(
+  (callback, delay, ...args) => {
+    if (delay === 4000) {
+      dismissTimers.push(callback);
+      return realSetTimeout(() => {}, 0);
+    }
+
+    return realSetTimeout(callback, delay, ...args);
+  },
+);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  dismissTimers.length = 0;
+  window.localStorage.clear();
+  virtualizerStats.renders = 0;
+  resetNoteRowRenders();
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 1000,
+    height: 600,
+    top: 0,
+    left: 0,
+    right: 1000,
+    bottom: 600,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+
+  notesDb = [note(1, "NOTE-1"), note(2, "NOTE-2"), note(3, "NOTE-3")];
+  vi.mocked(getNotes).mockImplementation(async () => ({ notes: notesDb }));
+  vi.mocked(getNote).mockImplementation(async (id) => ({
+    note: noteById(id),
+  }));
+  vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
+    note: {
+      ...noteById(id),
+      ...payload,
+      tags: payload.tags.map((name) => makeTag({ name })),
+    },
+  }));
+  vi.mocked(moveNote).mockImplementation(async (id, _from, to) => ({
+    note: { ...noteById(id), collection_id: to },
+  }));
+});
+
+describe("moving a note to another collection", () => {
+  test("the toast shows the destination and dismisses without touching the table", async () => {
+    const user = userEvent.setup();
+    const { container } = renderTable();
+
+    await screen.findByText("NOTE-1");
+    setScrollMetrics(scrollerFor(container));
+    await flushFrame();
+
+    await user.click(
+      screen.getByRole("button", { name: "Actions for NOTE-1" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await screen.findByLabelText("Denomination");
+
+    // The Collection field is the select that starts on this collection.
+    expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
+    await chooseSelectOption(user, "Collection", "Other");
+    // A move has to say where the note lands in the destination collection.
+    await chooseSelectOption(
+      user,
+      "Position in collection",
+      "Start of collection",
+    );
+    await user.click(screen.getByRole("button", { name: "Save & close" }));
+
+    const toast = await screen.findByRole("status");
+    expect(toast).toHaveTextContent("Moved to Other.");
+
+    await settleTable();
+
+    // Dismissal is the toast's own timer, so the table must not commit and no
+    // note row may render for it.
+    resetNoteRowRenders();
+    virtualizerStats.renders = 0;
+
+    expect(dismissTimers).toHaveLength(1);
+    act(() => {
+      dismissTimers[0]();
+    });
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(noteRowRenderCount()).toBe(0);
+    expect(virtualizerStats.renders).toBe(0);
+  });
+
+  test("under the shell's host the table raises no second toast", async () => {
+    const user = userEvent.setup();
+    const { container } = renderTable({ shellHost: true });
+
+    await screen.findByText("NOTE-1");
+    setScrollMetrics(scrollerFor(container));
+    await flushFrame();
+
+    await user.click(screen.getByRole("button", { name: "Actions for NOTE-1" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await screen.findByLabelText("Denomination");
+    await chooseSelectOption(user, "Collection", "Other");
+    await chooseSelectOption(
+      user,
+      "Position in collection",
+      "Start of collection",
+    );
+    await user.click(screen.getByRole("button", { name: "Save & close" }));
+
+    // One card: findByRole refuses a second. The shell's host replaced the
+    // table's local one.
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Moved to Other.",
+    );
+
+    // The production path keeps the same promise as the local host: showing
+    // and dismissing the message never commits the table.
+    await settleTable();
+    resetNoteRowRenders();
+    virtualizerStats.renders = 0;
+
+    expect(dismissTimers).toHaveLength(1);
+    act(() => {
+      dismissTimers[0]();
+    });
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(noteRowRenderCount()).toBe(0);
+    expect(virtualizerStats.renders).toBe(0);
+  });
+});

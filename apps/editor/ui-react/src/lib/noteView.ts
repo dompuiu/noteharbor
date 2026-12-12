@@ -1,0 +1,534 @@
+import type {
+  FilterCondition,
+  FilterField,
+  MatchMode,
+  Note,
+  SortDirection,
+  TableColumn,
+} from "../types/domain";
+import {
+  columnSearchMatches,
+  dataColumns,
+  defaultSortKey,
+  getTableColumn,
+  matchesSearchQuery,
+  tagsColumnKey,
+  validSortKeys,
+  noteField,
+} from "./tableColumns";
+import { makeCondition } from "./tableFilters";
+import { matchesCatalogFamily } from "./catalogFamily";
+
+// Filtering, sorting, and URL-condition helpers shared by the Table screen,
+// the All notes screen, and the Showcase note picker. The logic used to live
+// in NotesTable.jsx; it moved here unchanged so every screen reads one
+// definition of filter and sort semantics.
+
+type ColumnLookup = (key: string) => TableColumn | null;
+
+
+function valueToString(
+  note: Note,
+  key: string,
+  getColumn: ColumnLookup = getTableColumn,
+): string {
+  if (getColumn(key)?.isTags) {
+    return (note.tags ?? []).map((tag) => tag.name).join(", ");
+  }
+
+  return String(noteField(note, key) ?? "");
+}
+
+export function serializeConditions(
+  conditions: readonly FilterCondition[] | null | undefined,
+): string {
+  return (conditions ?? [])
+    .map(
+      (condition) =>
+        `${encodeURIComponent(condition.field)}:${condition.negated ? "!" : ""}${encodeURIComponent(condition.value)}`,
+    )
+    .join(";");
+}
+
+export function parseConditionsParam(raw: unknown): FilterCondition[] {
+  const parsed: FilterCondition[] = [];
+
+  for (const part of String(raw ?? "").split(";")) {
+    const separator = part.indexOf(":");
+
+    if (separator <= 0) {
+      continue;
+    }
+
+    const field = decodeURIComponent(part.slice(0, separator)) as FilterField;
+    let value = part.slice(separator + 1);
+    let negated = false;
+
+    if (value.startsWith("!")) {
+      negated = true;
+      value = value.slice(1);
+    }
+
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      continue;
+    }
+
+    if (value.trim()) {
+      parsed.push(makeCondition(field, value.trim(), negated));
+    }
+  }
+
+  return parsed;
+}
+
+function parseFilterValue(
+  rawValue: unknown,
+  normalizeValue: ((value: string) => string) | null | undefined,
+): { negated: boolean; value: string } {
+  const normalized = String(rawValue ?? "")
+    .trim()
+    .toLowerCase();
+  if (!normalized) {
+    return { negated: false, value: "" };
+  }
+
+  const negated = normalized.startsWith("!");
+  const rawParsedValue = negated ? normalized.slice(1).trim() : normalized;
+  const value = normalizeValue
+    ? normalizeValue(rawParsedValue)
+    : rawParsedValue;
+  return value ? { negated, value } : { negated: false, value: "" };
+}
+
+function parseScalarFilters(
+  rawFilterValue: unknown,
+  normalizeValue?: ((value: string) => string) | null,
+): Array<{ negated: boolean; value: string }> {
+  return String(rawFilterValue ?? "")
+    .split(",")
+    .map((value) => parseFilterValue(value, normalizeValue))
+    .filter(({ value }) => value);
+}
+
+// The table's catalog filter is a prefix filter, not the catalog-family rule:
+// it accepts any non-digit suffix (`22-3` matches `22`), which keeps separator
+// notations searchable. A letters-only filter still has to reach letter-prefixed
+// numbers (`M` matches `M1`), so it skips the digit guard entirely.
+function matchesCatalogFilterValue(
+  noteValue: string,
+  filterValue: string,
+): boolean {
+  if (!noteValue.startsWith(filterValue)) {
+    return false;
+  }
+
+  if (/^[a-z]+$/.test(filterValue)) {
+    return true;
+  }
+
+  const nextCharacter = noteValue.charAt(filterValue.length);
+  return !nextCharacter || !/\d/.test(nextCharacter);
+}
+
+function matchesSingleFilterValue(
+  noteValue: string,
+  filterValue: string,
+  matchMode: MatchMode = "includes",
+): boolean {
+  return matchMode === "catalogPrefix"
+    ? matchesCatalogFilterValue(noteValue, filterValue)
+    : matchMode === "catalogFamily"
+      ? matchesCatalogFamily(noteValue, filterValue)
+      : matchMode === "startsWith"
+        ? noteValue.startsWith(filterValue)
+        : noteValue.includes(filterValue);
+}
+
+// A screen may own a column set the shared table model does not know (the
+// Showcase note picker adds its cross-collection scope). A caller that passes
+// `columns` resolves through them; everyone else keeps the table model.
+function makeColumnLookup(
+  columns: readonly TableColumn[] | null | undefined,
+): ColumnLookup {
+  if (!columns) {
+    return getTableColumn;
+  }
+
+  const byKey = new Map<string, TableColumn>(
+    columns.map((column): [string, TableColumn] => [column.key, column]),
+  );
+
+  return (key) => byKey.get(key) ?? null;
+}
+
+function matchesFilterValue(
+  noteValue: string,
+  rawFilterValue: unknown,
+  matchMode: MatchMode = "includes",
+  options: {
+    multiple?: boolean;
+    normalizeFilterValue?: ((value: string) => string) | null;
+  } = {},
+): boolean {
+  const normalizedNoteValue = String(noteValue ?? "").toLowerCase();
+  const filters = options.multiple
+    ? parseScalarFilters(rawFilterValue, options.normalizeFilterValue)
+    : [parseFilterValue(rawFilterValue, options.normalizeFilterValue)].filter(
+        ({ value }) => value,
+      );
+
+  if (!filters.length) {
+    return true;
+  }
+
+  const positiveFilters = filters.filter(({ negated }) => !negated);
+  const negativeFilters = filters.filter(({ negated }) => negated);
+
+  if (positiveFilters.length) {
+    const hasPositiveMatch = positiveFilters.some(({ value }) =>
+      matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+    );
+    if (!hasPositiveMatch) {
+      return false;
+    }
+  }
+
+  return negativeFilters.every(
+    ({ value }) =>
+      !matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+  );
+}
+
+function matchesTagFilter(note: Note, rawFilterValue: unknown): boolean {
+  const filters = parseScalarFilters(rawFilterValue);
+
+  if (!filters.length) {
+    return true;
+  }
+
+  const noteTagNames = (note.tags ?? []).map((tag) =>
+    String(tag.name ?? "")
+      .trim()
+      .toLowerCase(),
+  );
+  return filters.every(({ negated, value }) => {
+    const hasMatch = noteTagNames.some((tagName) => tagName.startsWith(value));
+    return negated ? !hasMatch : hasMatch;
+  });
+}
+
+export function noteOrderValue(note: Note): number {
+  const value = Number(note.display_order);
+  return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+}
+
+// One shared collator: same result as String.localeCompare with these
+// options, without rebuilding the collator on every comparison.
+const rowSortCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+// Filter chips: one field, one value, optionally negated. Values inside a
+// field are ORed; different fields are ANDed; a negation must not match.
+function groupConditions(
+  conditions: readonly FilterCondition[] | null | undefined,
+): Map<FilterField, FilterCondition[]> {
+  const groups = new Map<FilterField, FilterCondition[]>();
+
+  for (const condition of conditions ?? []) {
+    if (!groups.has(condition.field)) {
+      groups.set(condition.field, []);
+    }
+    groups.get(condition.field)?.push(condition);
+  }
+
+  return groups;
+}
+
+function conditionMatches(
+  note: Note,
+  condition: FilterCondition,
+  searchColumns: readonly TableColumn[],
+  getColumn: ColumnLookup,
+): boolean {
+  if (condition.field === "all") {
+    return matchesSearchQuery(note, condition.value, searchColumns);
+  }
+
+  const column = getColumn(condition.field);
+
+  if (!column) {
+    return true;
+  }
+
+  if (column.isTags) {
+    return matchesTagFilter(note, condition.value);
+  }
+
+  return matchesFilterValue(
+    valueToString(note, column.key, getColumn),
+    condition.value,
+    column.matchMode,
+    { multiple: false, normalizeFilterValue: column.normalize },
+  );
+}
+
+export function filterNotesByConditions(
+  noteList: Note[],
+  conditions: readonly FilterCondition[] | null | undefined,
+  searchColumns: readonly TableColumn[],
+  { columns = null }: { columns?: readonly TableColumn[] | null } = {},
+): Note[] {
+  if (!conditions?.length) {
+    return noteList;
+  }
+
+  const groups = groupConditions(conditions);
+  const getColumn = makeColumnLookup(columns);
+
+  return noteList.filter((note) => {
+    for (const list of groups.values()) {
+      const positives = list.filter((condition) => !condition.negated);
+
+      if (
+        positives.length &&
+        !positives.some((condition) =>
+          conditionMatches(note, condition, searchColumns, getColumn),
+        )
+      ) {
+        return false;
+      }
+
+      for (const condition of list) {
+        if (
+          condition.negated &&
+          conditionMatches(note, condition, searchColumns, getColumn)
+        ) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  });
+}
+
+// Which columns each row matched, so the table can mark the terms instead of
+// leaving the collector to guess why a row is there.
+export function marksForNote(
+  note: Note,
+  conditions: readonly FilterCondition[] | null | undefined,
+  searchColumns: readonly TableColumn[],
+  { normalized = false }: { normalized?: boolean } = {},
+): Record<string, string[]> {
+  const marks: Record<string, string[]> = {};
+  const add = (key: string, term: string): void => {
+    const list = marks[key] ?? (marks[key] = []);
+    if (!list.includes(term)) {
+      list.push(term);
+    }
+  };
+
+  for (const condition of conditions ?? []) {
+    if (condition.negated) {
+      continue;
+    }
+
+    if (!conditionMatches(note, condition, searchColumns, getTableColumn)) {
+      continue;
+    }
+
+    if (condition.field === "all") {
+      const terms = String(condition.value)
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+      for (const term of terms) {
+        for (const column of searchColumns) {
+          if (columnSearchMatches(note, column, term)) {
+            add(column.key, term);
+
+            // Find asks for the normalised spelling too: `2300` finds
+            // `2,300`, and a row tinted with no visible mark reads as a bug.
+            // Filters keep their existing raw-term marks.
+            if (normalized && column.normalize) {
+              const normalizedTerm = String(column.normalize(term)).trim();
+
+              if (normalizedTerm && normalizedTerm !== term) {
+                add(column.key, normalizedTerm);
+              }
+            }
+          }
+        }
+      }
+    } else {
+      add(condition.field, condition.value);
+    }
+  }
+
+  return marks;
+}
+
+export function sortNotesBySort(
+  noteList: Note[],
+  key: string,
+  direction: SortDirection,
+  { columns = null }: { columns?: readonly TableColumn[] | null } = {},
+): Note[] {
+  const getColumn = makeColumnLookup(columns);
+  const candidate = getColumn(key);
+  const sortable =
+    candidate &&
+    candidate.sortable !== false &&
+    (columns ? true : validSortKeys.has(key));
+  const sortKey = sortable ? key : defaultSortKey;
+  const sortDirection: SortDirection = direction === "desc" ? "desc" : "asc";
+
+  if (sortKey === defaultSortKey) {
+    return [...noteList].sort((left, right) => {
+      const orderResult = noteOrderValue(left) - noteOrderValue(right);
+      const result = orderResult || left.id - right.id;
+      return sortDirection === "asc" ? result : -result;
+    });
+  }
+
+  const sortValue = getColumn(sortKey)?.sortValue ?? null;
+  // Ordering on the printed text is wrong the moment a column carries a
+  // number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
+  // a column that can be read declares its own comparable value. Read both
+  // once per note: a comparator would run the column's parser O(n log n)
+  // times instead of n.
+  const decorated = noteList.map((note) => ({
+    note,
+    text: valueToString(note, sortKey, getColumn).toLowerCase(),
+    value: sortValue ? sortValue(note) : null,
+  }));
+
+  decorated.sort((left, right) => {
+    const leftValue = left.value;
+    const rightValue = right.value;
+
+    if (
+      leftValue == null ||
+      Number.isNaN(leftValue) ||
+      rightValue == null ||
+      Number.isNaN(rightValue)
+    ) {
+      const leftMissing = leftValue == null || Number.isNaN(leftValue);
+      const rightMissing = rightValue == null || Number.isNaN(rightValue);
+
+      if (leftMissing && rightMissing) {
+        // Both unreadable: fall back to the printed text, in the same
+        // direction, so a column of free-form values still reverses.
+        const result = rowSortCollator.compare(left.text, right.text);
+        return sortDirection === "asc" ? result : -result;
+      }
+
+      // An unreadable value is an absence, not a smallest value: it sits at
+      // the end in both directions instead of leading "sorted by date".
+      return leftMissing ? 1 : -1;
+    }
+
+    const result =
+      leftValue === rightValue
+        ? rowSortCollator.compare(left.text, right.text)
+        : leftValue - rightValue;
+    return sortDirection === "asc" ? result : -result;
+  });
+
+  return decorated.map((entry) => entry.note);
+}
+
+// One composition for both note tables: optional collection scope, then the
+// filter chips, then the order. `collectionSortKey` names the key that means
+// "group by collection" on the All notes screen; the Table screen leaves it
+// null and sorts by its own display order.
+export function applyNoteView(
+  noteList: Note[],
+  {
+    collectionId = null,
+    collectionSortKey = null,
+    conditions = [],
+    searchColumns = dataColumns,
+    sortDirection = "asc",
+    sortKey = defaultSortKey,
+  }: {
+    collectionId?: number | null;
+    collectionSortKey?: string | null;
+    conditions?: readonly FilterCondition[];
+    searchColumns?: readonly TableColumn[];
+    sortDirection?: SortDirection;
+    sortKey?: string | null;
+  } = {},
+): Note[] {
+  const scoped =
+    collectionId == null
+      ? noteList
+      : noteList.filter((note) => note.collection_id === collectionId);
+  const filtered = filterNotesByConditions(scoped, conditions, searchColumns);
+
+  if (
+    collectionSortKey != null &&
+    (!sortKey || sortKey === collectionSortKey)
+  ) {
+    return sortNotesByCollection(filtered, sortDirection);
+  }
+
+  return sortNotesBySort(filtered, sortKey ?? defaultSortKey, sortDirection);
+}
+
+// The All notes screen's collection sort: collection sidebar order, then each
+// collection's own note order. Direction reverses only the collection blocks,
+// so descending still reads naturally inside a collection.
+export function sortNotesByCollection(
+  noteList: Note[],
+  direction: SortDirection,
+): Note[] {
+  return [...noteList].sort((left, right) => {
+    const leftCollection = Number(left.collection_order);
+    const rightCollection = Number(right.collection_order);
+    const leftOrder = Number.isFinite(leftCollection)
+      ? leftCollection
+      : Number.MAX_SAFE_INTEGER;
+    const rightOrder = Number.isFinite(rightCollection)
+      ? rightCollection
+      : Number.MAX_SAFE_INTEGER;
+
+    if (leftOrder !== rightOrder) {
+      return direction === "desc"
+        ? rightOrder - leftOrder
+        : leftOrder - rightOrder;
+    }
+
+    return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
+  });
+}
+
+// Clicking a tag in either table applies it as a Tags chip. A plain click adds
+// to the current Tags chips; Shift replaces them.
+export function addTagCondition(
+  conditions: FilterCondition[],
+  tagName: string,
+  { replace = false }: { replace?: boolean } = {},
+): FilterCondition[] {
+  const others = replace
+    ? conditions.filter((condition) => condition.field !== tagsColumnKey)
+    : conditions;
+
+  if (
+    others.some(
+      (condition) =>
+        condition.field === tagsColumnKey &&
+        !condition.negated &&
+        condition.value.toLowerCase() === tagName.toLowerCase(),
+    )
+  ) {
+    return others;
+  }
+
+  return [...others, makeCondition(tagsColumnKey as FilterField, tagName)];
+}

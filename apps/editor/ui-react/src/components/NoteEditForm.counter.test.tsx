@@ -1,0 +1,60 @@
+import { MemoryRouter } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { NoteEditForm } from "./NoteEditForm";
+
+vi.mock("../lib/api", () => ({
+  createNote: vi.fn(),
+  getNote: vi.fn(),
+  getNotes: vi.fn(),
+  getTags: vi.fn(),
+  moveNote: vi.fn(),
+  reorderNotes: vi.fn(),
+  scrapePreview: vi.fn(),
+  updateNote: vi.fn(),
+}));
+
+vi.mock("../lib/collections", () => ({
+  useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+}));
+
+import { getNote, getNotes, getTags } from "../lib/api";
+import { makeNote } from "../test/fixtures";
+import type { Note } from "../types/domain";
+
+function notePayload(): Note {
+  return makeNote({ id: 1, denomination: "5 Lei" });
+}
+
+async function renderLoadedForm(props = {}) {
+  const result = render(
+    <MemoryRouter>
+      <NoteEditForm noteId={1} selectedCollectionId={1} {...props} />
+    </MemoryRouter>,
+  );
+
+  await screen.findByLabelText("Denomination");
+  return result;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+  vi.mocked(getTags).mockResolvedValue({ tags: [] });
+});
+
+describe("the note editor position counter", () => {
+  test("sits in the header by default", async () => {
+    const { container } = await renderLoadedForm();
+
+    expect(container.querySelector(".note-counter")).not.toBeNull();
+  });
+
+  test("can be hidden where there is no table sequence", async () => {
+    const { container } = await renderLoadedForm({ showCounter: false });
+
+    expect(container.querySelector(".note-counter")).toBeNull();
+    expect(container.querySelector(".note-editor-position")).toBeNull();
+  });
+});

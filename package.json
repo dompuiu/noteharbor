@@ -11,6 +11,7 @@
     "build:viewer:flutter:windows": "cd apps/viewer/flutter && flutter pub get && flutter build windows",
     "build:viewer:flutter:ios": "cd apps/viewer/flutter && flutter pub get && flutter build ios",
     "test:editor:ui-react": "pnpm --filter editor_ui_react test",
+    "typecheck:editor:ui-react": "pnpm --filter editor_ui_react typecheck",
     "layout": "tsps --layout layout.yml",
     "prepare": "node scripts/install-hooks.mjs"
   },

@@ -1,0 +1,823 @@
+import type {
+  ApiError,
+  CategoriesPayload,
+  CollectionPayload,
+  CollectionsPayload,
+  ConnectionReason,
+  CreateCatalogEntryInput,
+  ExportArchiveResult,
+  HealthResult,
+  NoteInput,
+  NotePayload,
+  NotesPayload,
+  OperationStatus,
+  PositionInput,
+  ScrapePreviewResult,
+  SiblingPayload,
+  ShowcaseNodePayload,
+  ShowcaseNodesPayload,
+  ShowcasePayload,
+  ShowcaseTreePayload,
+  ShowcasesPayload,
+  TagsPayload,
+  UploadProgressEvent,
+  UploadProgressHandler,
+} from '../types/api';
+import type { Category, Collection, Note } from '../types/domain';
+
+const headers = {
+  'Content-Type': 'application/json'
+};
+
+const imageFieldNames = [
+  'image_front_full',
+  'image_front_thumbnail',
+  'image_back_full',
+  'image_back_thumbnail'
+];
+const imageDeleteFieldNames = [
+  'delete_image_front_full',
+  'delete_image_front_thumbnail',
+  'delete_image_back_full',
+  'delete_image_back_thumbnail'
+];
+const generatedThumbnailFieldNames = [
+  'generate_image_front_thumbnail_from_full',
+  'generate_image_back_thumbnail_from_full'
+];
+
+function isFileValue(value: unknown): value is File | Blob {
+  return (
+    (typeof File !== 'undefined' && value instanceof File) ||
+    (typeof Blob !== 'undefined' && value instanceof Blob)
+  );
+}
+
+function buildNoteRequestOptions(method: string, payload: NoteInput): RequestInit {
+  const shouldUseFormData =
+    Object.values(payload).some(isFileValue) ||
+    Object.keys(payload).some((k) => k.endsWith('_url'));
+
+  if (!shouldUseFormData) {
+    return {
+      method,
+      headers,
+      body: JSON.stringify(payload)
+    };
+  }
+
+  const formData = new FormData();
+
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value == null) {
+      return;
+    }
+
+    if (key === 'tags' && Array.isArray(value)) {
+      value.forEach((tag) => {
+        formData.append('tags', String(tag));
+      });
+      return;
+    }
+
+    if (imageFieldNames.includes(key)) {
+      if (isFileValue(value)) {
+        const fallbackName = `${key}.png`;
+        const file: Blob = value;
+        const name =
+          "name" in value && typeof value.name === "string" ? value.name : "";
+        formData.append(key, file, name || fallbackName);
+      }
+      return;
+    }
+
+    if (imageDeleteFieldNames.includes(key) || generatedThumbnailFieldNames.includes(key)) {
+      formData.append(key, value ? 'true' : 'false');
+      return;
+    }
+
+    if (key === 'scraped_data') {
+      formData.append(key, JSON.stringify(value));
+      return;
+    }
+
+    formData.append(key, String(value));
+  });
+
+  return {
+    method,
+    body: formData
+  };
+}
+
+// The one translation from an HTTP status to the shell's connection vocabulary.
+// A 503 is the database-aware health signal (/api/health and the DB error
+// handler); anything else the server answered is reported generically.
+function reasonForStatus(status: number): ConnectionReason {
+  return status === 503 ? 'database' : 'generic';
+}
+
+// A failed request carries why it failed so the shell can show the right
+// connection message; the message itself falls back to the generic copy.
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
+}
+
+function connectionError(reason: ConnectionReason, message?: string): ApiError {
+  const error = new Error(message || 'Request failed.') as ApiError;
+  error.reason = reason;
+  return error;
+}
+
+// Every fetch goes through here, so a dead server reads the same whether it is
+// found at boot, on a route change, or inside a screen's own load. An abort is
+// the caller's own timeout and stays a plain abort.
+async function request(url: string, options?: RequestInit): Promise<Response> {
+  try {
+    // Keep a plain GET a one-argument fetch call, the shape the API tests read.
+    return await (options === undefined ? fetch(url) : fetch(url, options));
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw error;
+    }
+
+    throw connectionError('server');
+  }
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  const payload = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw connectionError(reasonForStatus(response.status), payload.error);
+  }
+
+  return payload as T;
+}
+
+function parseJsonText(responseText: string): Record<string, unknown> {
+  try {
+    const payload: unknown = JSON.parse(responseText);
+    return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function toUploadProgressEvent(event: ProgressEvent): UploadProgressEvent {
+  if (event.lengthComputable && Number(event.total) > 0) {
+    const percent = Math.min(100, Math.max(0, Math.round((event.loaded / event.total) * 100)));
+
+    return { loaded: event.loaded, total: event.total, percent, phase: 'uploading' };
+  }
+
+  return { loaded: event.loaded ?? 0, total: null, percent: null, phase: 'uploading' };
+}
+
+function postFormDataWithUploadProgress<T>(
+  url: string,
+  formData: FormData,
+  onProgress?: UploadProgressHandler,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+
+    if (xhr.upload && typeof onProgress === 'function') {
+      xhr.upload.onprogress = (event) => {
+        onProgress(toUploadProgressEvent(event));
+      };
+      xhr.upload.onload = () => {
+        onProgress({ loaded: null, total: null, percent: 100, phase: 'processing' });
+      };
+    }
+
+    xhr.onload = () => {
+      const payload = parseJsonText(xhr.responseText) as T & { error?: unknown };
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(payload);
+        return;
+      }
+
+      reject(connectionError(reasonForStatus(xhr.status), String(payload.error ?? '')));
+    };
+    xhr.onerror = () => {
+      reject(connectionError('server'));
+    };
+    xhr.send(formData);
+  });
+}
+
+function notesBasePath(collectionId?: number | null): string {
+  return Number.isInteger(collectionId)
+    ? `/api/collections/${collectionId}/notes`
+    : '/api/notes';
+}
+
+// A projected list asks for just the fields a screen paints. The server builds
+// its SELECT from this list, so an omitted field is never read or transferred.
+function fieldsQuery(fields?: string[] | null): string {
+  const names = (fields ?? []).filter(Boolean);
+
+  // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
+  // encoding and matches the server's `fields=a,b` parsing exactly.
+  return names.length ? `?fields=${names.join(',')}` : '';
+}
+
+function tagsBasePath(collectionId?: number | null): string {
+  return Number.isInteger(collectionId)
+    ? `/api/collections/${collectionId}/tags`
+    : '/api/tags';
+}
+
+async function getCollections(): Promise<CollectionsPayload> {
+  const response = await request('/api/collections');
+  return handleResponse<CollectionsPayload>(response);
+}
+
+// Distils `/api/health` into the shell's connection state. A thrown fetch means
+// the editor server itself is unreachable; a 503 means the server answered but
+// its database did not; anything else unexpected is reported generically.
+async function getHealth(): Promise<HealthResult> {
+  let response: Response;
+
+  try {
+    response = await request('/api/health');
+  } catch {
+    return { connected: false, reason: 'server' };
+  }
+
+  if (response.status !== 200) {
+    return { connected: false, reason: reasonForStatus(response.status) };
+  }
+
+  const payload = (await response.json().catch(() => ({}))) as { ok?: unknown };
+  return payload?.ok === true
+    ? { connected: true }
+    : { connected: false, reason: 'generic' };
+}
+
+async function createCollection(name?: string): Promise<CollectionPayload> {
+  const response = await request('/api/collections', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(name ? { name } : {})
+  });
+
+  return handleResponse<CollectionPayload>(response);
+}
+
+async function renameCollection(collectionId: number, name: string): Promise<CollectionPayload> {
+  const response = await request(`/api/collections/${collectionId}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ name })
+  });
+
+  return handleResponse<CollectionPayload>(response);
+}
+
+async function deleteCollection(collectionId: number): Promise<CollectionPayload> {
+  const response = await request(`/api/collections/${collectionId}`, {
+    method: 'DELETE'
+  });
+
+  return handleResponse<CollectionPayload>(response);
+}
+
+async function reorderCollections(ids: number[]): Promise<CollectionsPayload> {
+  const response = await request('/api/collections/reorder', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ ids })
+  });
+
+  return handleResponse<CollectionsPayload>(response);
+}
+
+async function getNotes(collectionId?: number | null, fields?: string[] | null): Promise<NotesPayload> {
+  const response = await request(`${notesBasePath(collectionId)}${fieldsQuery(fields)}`);
+  return handleResponse<NotesPayload>(response);
+}
+
+// The All notes screen's single data seam. There is no cross-collection server
+// endpoint yet, so this fans out one request per collection and flattens the
+// results in sidebar order. Each note carries the collection it came from, so
+// the screen never has to join the two lists itself. `fields` narrows every
+// per-collection request (see `allNotesListFields`). A future
+// `GET /api/notes?scope=all` replaces only this function.
+async function getAllNotes(collections: Collection[], fields?: string[] | null): Promise<NotesPayload> {
+  const perCollection = await Promise.all(
+    (collections ?? []).map(async (collection, index) => {
+      const payload = await getNotes(collection.id, fields);
+
+      return (payload.notes ?? []).map((note) => ({
+        ...note,
+        collection_id: note.collection_id ?? collection.id,
+        collection: collection.name,
+        collection_name: collection.name,
+        collection_order: index + 1
+      }));
+    })
+  );
+
+  return { notes: perCollection.flat() };
+}
+
+async function reorderNotes(ids: number[], collectionId?: number | null): Promise<NotesPayload> {
+  const response = await request(`${notesBasePath(collectionId)}/reorder`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ ids })
+  });
+
+  return handleResponse<NotesPayload>(response);
+}
+
+async function getNote(id: number, collectionId?: number | null): Promise<NotePayload> {
+  const response = await request(`${notesBasePath(collectionId)}/${id}`);
+  return handleResponse<NotePayload>(response);
+}
+
+// The Compare tray's fresh sibling list. The server owns the key; the client
+// never re-derives sibling identity.
+async function getNoteSiblings(id: number): Promise<Note[]> {
+  const response = await request(`/api/notes/${id}/siblings`);
+  const data = await handleResponse<SiblingPayload>(response);
+  return data.siblings ?? [];
+}
+
+async function createNote(payload: NoteInput, collectionId?: number | null): Promise<NotePayload> {
+  const response = await request(notesBasePath(collectionId), buildNoteRequestOptions('POST', payload));
+
+  return handleResponse<NotePayload>(response);
+}
+
+async function updateNote(id: number, payload: NoteInput, collectionId?: number | null): Promise<NotePayload> {
+  const response = await request(`${notesBasePath(collectionId)}/${id}`, buildNoteRequestOptions('PUT', payload));
+
+  return handleResponse<NotePayload>(response);
+}
+
+async function deleteNote(id: number, collectionId?: number | null): Promise<NotePayload> {
+  const response = await request(`${notesBasePath(collectionId)}/${id}`, {
+    method: 'DELETE'
+  });
+
+  return handleResponse<NotePayload>(response);
+}
+
+async function moveNote(id: number, collectionId: number, targetCollectionId: number, position?: PositionInput | null): Promise<NotePayload> {
+  const response = await request(`${notesBasePath(collectionId)}/${id}/move`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      target_collection_id: targetCollectionId,
+      position_mode: position?.mode,
+      position_reference_id: position?.referenceId ?? null
+    })
+  });
+
+  return handleResponse<NotePayload>(response);
+}
+
+async function moveNotes(ids: number[], sourceCollectionId: number, targetCollectionId: number, position?: PositionInput | null): Promise<NotesPayload> {
+  const response = await request(`${notesBasePath(sourceCollectionId)}/move`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      note_ids: ids,
+      target_collection_id: targetCollectionId,
+      position_mode: position?.mode,
+      position_reference_id: position?.referenceId ?? null
+    })
+  });
+
+  return handleResponse<NotesPayload>(response);
+}
+
+async function updateNotesTags(collectionId: number, noteIds: number[], add: string[], remove: string[]): Promise<NotesPayload> {
+  const response = await request(`/api/collections/${collectionId}/notes/tags`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      note_ids: noteIds,
+      add,
+      remove
+    })
+  });
+
+  return handleResponse<NotesPayload>(response);
+}
+
+async function updateNotesOwned(collectionId: number, noteIds: number[], owned: boolean): Promise<NotesPayload> {
+  const response = await request(
+    `/api/collections/${collectionId}/notes/ownership`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        note_ids: noteIds,
+        owned
+      })
+    }
+  );
+
+  return handleResponse<NotesPayload>(response);
+}
+
+async function importArchive(file: File | Blob, onProgress?: UploadProgressHandler, mode = 'replace'): Promise<unknown> {
+  if (!isFileValue(file)) {
+    throw new Error('Choose a .zip archive before importing.');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const searchParams = new URLSearchParams();
+
+  if (mode) {
+    searchParams.set('mode', mode);
+  }
+
+  const query = searchParams.toString();
+  const url = query ? `/api/archive/import?${query}` : '/api/archive/import';
+
+  return postFormDataWithUploadProgress(url, formData, onProgress);
+}
+
+// The desktop shell owns a real file system: it asks for a destination with
+// the OS save dialog and writes the archive there, so no browser download
+// happens. `null` means the save dialog was cancelled and nothing was
+// written; the browser build keeps the blob download and never returns null.
+async function exportArchive(collectionIds: number[] | null = null, showcaseIds?: number[]): Promise<ExportArchiveResult | null> {
+  const bridge = window.noteHarborDesktop;
+
+  if (bridge && typeof bridge.exportArchive === 'function') {
+    return bridge.exportArchive(collectionIds, showcaseIds);
+  }
+
+  const searchParams = new URLSearchParams();
+
+  if (Array.isArray(collectionIds) && collectionIds.length) {
+    searchParams.set('collectionIds', collectionIds.join(','));
+  }
+
+  // An explicit showcase selection always travels (even when empty, as an
+  // empty `showcaseIds` value meaning "no showcases") so the server can tell
+  // "export no showcases" apart from the legacy "no showcase filter".
+  if (Array.isArray(showcaseIds)) {
+    searchParams.set('showcaseIds', showcaseIds.join(','));
+  }
+
+  searchParams.set('_ts', String(Date.now()));
+
+  const query = searchParams.toString();
+  const response = await request(`/api/archive/export?${query}`, {
+    cache: 'no-store'
+  });
+
+  if (!response.ok) {
+    return handleResponse<ExportArchiveResult>(response);
+  }
+
+  const blob = await response.blob();
+  const contentDisposition = response.headers.get('content-disposition') || '';
+  const filenameMatch = contentDisposition.match(/filename="?([^\"]+)"?/i);
+  const filename = filenameMatch?.[1] || 'noteharbor-archive.zip';
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+
+  // A filtered export reports the showcases it could not include because they
+  // reached notes outside the selection. The header is JSON, percent-encoded
+  // by the server so a name stays header-safe.
+  const omittedHeader = response.headers.get('x-noteharbor-omitted-showcases');
+  let omittedShowcases: string[] = [];
+
+  if (omittedHeader) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(omittedHeader));
+      if (Array.isArray(parsed)) {
+        omittedShowcases = parsed.map((name) => String(name));
+      }
+    } catch {
+      omittedShowcases = [];
+    }
+  }
+
+  return { filename, omittedShowcases };
+}
+
+async function getOperationStatus(): Promise<OperationStatus> {
+  const response = await request('/api/operations/status');
+  return handleResponse<OperationStatus>(response);
+}
+
+async function clearAppData(): Promise<unknown> {
+  const response = await request('/api/archive/data', {
+    method: 'DELETE'
+  });
+
+  return handleResponse<unknown>(response);
+}
+
+async function getTags(collectionId?: number | null): Promise<TagsPayload> {
+  const response = await request(`${tagsBasePath(collectionId)}/suggestions`);
+  return handleResponse<TagsPayload>(response);
+}
+
+async function getShowcases(): Promise<ShowcasesPayload> {
+  const response = await request('/api/showcases');
+  return handleResponse<ShowcasesPayload>(response);
+}
+
+async function createShowcase(name?: string): Promise<ShowcasePayload> {
+  const response = await request('/api/showcases', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(name ? { name } : {})
+  });
+
+  return handleResponse<ShowcasePayload>(response);
+}
+
+async function getCategories(): Promise<CategoriesPayload> {
+  const response = await request('/api/categories');
+  return handleResponse<CategoriesPayload>(response);
+}
+
+async function createCategory(name: string): Promise<{ category: Category }> {
+  const response = await request('/api/categories', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ name })
+  });
+
+  return handleResponse<{ category: Category }>(response);
+}
+
+async function deleteCategory(id: number): Promise<{ category: Category }> {
+  const response = await request(`/api/categories/${id}`, {
+    method: 'DELETE'
+  });
+
+  return handleResponse<{ category: Category }>(response);
+}
+
+async function renameCategory(id: number, name: string): Promise<{ category: Category }> {
+  const response = await request(`/api/categories/${id}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ name })
+  });
+
+  return handleResponse<{ category: Category }>(response);
+}
+
+async function getShowcaseTree(showcaseId: number): Promise<ShowcaseTreePayload> {
+  const response = await request(`/api/showcases/${showcaseId}/tree`);
+  return handleResponse<ShowcaseTreePayload>(response);
+}
+
+async function createShowcaseNode(showcaseId: number, payload: Record<string, unknown>): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
+  const response = await request(`/api/showcases/${showcaseId}/nodes`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  return handleResponse<ShowcaseNodePayload | ShowcaseNodesPayload>(response);
+}
+
+// Copy a category placement or grouping subtree into another showcase. A
+// category stays top-level; a grouping appends under `parentId`. The server
+// returns the new root node.
+async function duplicateNode(id: number, showcaseId: number, parentId?: number | null): Promise<ShowcaseNodePayload> {
+  const payload: { showcase_id: number; parent_id?: number } = { showcase_id: showcaseId };
+  if (parentId != null) {
+    payload.parent_id = parentId;
+  }
+  const response = await request(`/api/nodes/${id}/duplicate`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  return handleResponse<ShowcaseNodePayload>(response);
+}
+
+async function updateNode(id: number, payload: Record<string, unknown>): Promise<ShowcaseNodePayload> {
+  const response = await request(`/api/nodes/${id}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  return handleResponse<ShowcaseNodePayload>(response);
+}
+
+// Create a catalog shell: its own catalog metadata and free-text notes, never a
+// library note. Picking a note later converts this same node with
+// `replaceCatalogEntryWithNote`.
+async function createCatalogEntry(
+  showcaseId: number,
+  { parentId, entry }: Partial<CreateCatalogEntryInput> = {},
+): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
+  return createShowcaseNode(showcaseId, {
+    node_type: 'catalog_entry',
+    parent_id: parentId,
+    entry
+  });
+}
+
+// Catalog metadata lives on the entry node, never on the linked Note.
+async function updateCatalogEntry(
+  id: number,
+  entry: Partial<CreateCatalogEntryInput['entry']>,
+): Promise<ShowcaseNodePayload> {
+  return updateNode(id, { entry });
+}
+
+// Turn a planned catalog shell into a real note card in place. The server keeps
+// the node's parent and position; the shell stops being a catalog entry.
+async function replaceCatalogEntryWithNote(id: number, noteId: number): Promise<ShowcaseNodePayload> {
+  return updateNode(id, { node_type: 'note', note_id: noteId });
+}
+
+async function deleteNode(id: number): Promise<ShowcaseNodePayload> {
+  const response = await request(`/api/nodes/${id}`, {
+    method: 'DELETE'
+  });
+
+  return handleResponse<ShowcaseNodePayload>(response);
+}
+
+async function renameShowcase(showcaseId: number, name: string): Promise<ShowcasePayload> {
+  const response = await request(`/api/showcases/${showcaseId}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ name })
+  });
+
+  return handleResponse<ShowcasePayload>(response);
+}
+
+async function deleteShowcase(showcaseId: number): Promise<ShowcasePayload> {
+  const response = await request(`/api/showcases/${showcaseId}`, {
+    method: 'DELETE'
+  });
+
+  return handleResponse<ShowcasePayload>(response);
+}
+
+async function reorderShowcases(ids: number[]): Promise<ShowcasesPayload> {
+  const response = await request('/api/showcases/order', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ ids })
+  });
+
+  return handleResponse<ShowcasesPayload>(response);
+}
+
+async function reorderNodes(showcaseId: number, parentNodeId: number | null, nodeIds: number[]): Promise<ShowcaseNodesPayload> {
+  const response = await request('/api/nodes/order', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      showcase_id: showcaseId,
+      parent_node_id: parentNodeId ?? null,
+      node_ids: nodeIds
+    })
+  });
+
+  return handleResponse<ShowcaseNodesPayload>(response);
+}
+
+// Reparent one node. `position` is the final zero-based index in the target
+// sibling list; the server renumbers both lists in one transaction.
+async function moveNode(id: number, parentNodeId: number | null, position: number): Promise<ShowcaseNodePayload> {
+  const response = await request(`/api/nodes/${id}/move`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({
+      parent_node_id: parentNodeId ?? null,
+      position
+    })
+  });
+
+  return handleResponse<ShowcaseNodePayload>(response);
+}
+
+const SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS = 5000;
+const SCRAPE_NAVIGATION_TIMEOUT_MAX_MS = 120000;
+
+const scrapeTimeoutMessage =
+  'Autopopulate timed out before the page loaded. Check the Chrome window for a ' +
+  'new-profile setup screen or a bot check, then try again.';
+
+async function scrapePreview(
+  url: string,
+  { timeoutMs }: { timeoutMs?: number } = {},
+): Promise<ScrapePreviewResult> {
+  const requestedTimeoutMs = timeoutMs ?? 0;
+  const clampedTimeoutMs = Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
+    ? Math.min(requestedTimeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS)
+    : null;
+
+  const controller = new AbortController();
+  const abortTimer = clampedTimeoutMs
+    ? setTimeout(
+        () => controller.abort(),
+        clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS
+      )
+    : null;
+
+  try {
+    const response = await request('/api/scrape/preview', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ url, timeoutMs: clampedTimeoutMs }),
+      signal: controller.signal
+    });
+
+    return await handleResponse<ScrapePreviewResult>(response);
+  } catch (error) {
+    if (isAbortError(error)) {
+      throw new Error(scrapeTimeoutMessage);
+    }
+
+    if (
+      error instanceof Error &&
+      /timed out|timeout .*exceeded/i.test(error.message || '')
+    ) {
+      throw new Error(scrapeTimeoutMessage);
+    }
+
+    throw error;
+  } finally {
+    if (abortTimer) {
+      clearTimeout(abortTimer);
+    }
+  }
+}
+
+export {
+  clearAppData,
+  createCatalogEntry,
+  createCategory,
+  createCollection,
+  createNote,
+  createShowcase,
+  createShowcaseNode,
+  deleteCategory,
+  deleteCollection,
+  deleteNode,
+  deleteNote,
+  deleteShowcase,
+  duplicateNode,
+  exportArchive,
+  getCategories,
+  getCollections,
+  getHealth,
+  getAllNotes,
+  getNote,
+  getNoteSiblings,
+  getNotes,
+  getOperationStatus,
+  getShowcaseTree,
+  getShowcases,
+  getTags,
+  importArchive,
+  moveNote,
+  moveNotes,
+  moveNode,
+  renameCategory,
+  renameCollection,
+  renameShowcase,
+  reorderCollections,
+  reorderNodes,
+  reorderNotes,
+  reorderShowcases,
+  replaceCatalogEntryWithNote,
+  scrapePreview,
+  scrapeTimeoutMessage,
+  updateCatalogEntry,
+  updateNode,
+  updateNote,
+  updateNotesOwned,
+  updateNotesTags
+};

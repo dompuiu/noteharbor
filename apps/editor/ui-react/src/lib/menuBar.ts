@@ -1,0 +1,137 @@
+// Alt-toggles the desktop menu bar: the Tauri shell starts it hidden on
+// Windows/Linux (auto-hide menu bar), and a solitary Alt
+// press shows or hides it again. Alt combinations (access keys, Alt+Tab) and
+// macOS (whose menu is global) never toggle.
+
+import type { NoteHarborDesktop } from "../types/desktop";
+
+type MenuBarBridge = Omit<NoteHarborDesktop, "toggleMenuBar"> & {
+  toggleMenuBar: () => unknown;
+};
+
+interface AttachMenuBarToggleOptions {
+  bridge?: MenuBarBridge | null;
+  platformLabel?: unknown;
+}
+
+function isUnmodifiedAltPress(
+  event: KeyboardEvent | null | undefined,
+): boolean {
+  return (
+    event?.key === "Alt" &&
+    !event.repeat &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.metaKey
+  );
+}
+
+// Tracks whether Alt is held alone: any other keydown disarms, blur disarms,
+// and only an Alt keyup while armed reports a toggle.
+function createMenuBarToggle() {
+  let armed = false;
+
+  return {
+    keyDown(event: KeyboardEvent | null | undefined): void {
+      if (event?.repeat) {
+        return;
+      }
+      armed = isUnmodifiedAltPress(event);
+    },
+    keyUp(event: KeyboardEvent | null | undefined): boolean {
+      const shouldToggle = armed && event?.key === "Alt";
+      armed = false;
+      return shouldToggle;
+    },
+    blur(): void {
+      armed = false;
+    },
+  };
+}
+
+function menuToggleSupportedOnPlatform(platformLabel: unknown): boolean {
+  const normalized = String(platformLabel ?? "").toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  if (normalized.includes("mac") || normalized.includes("darwin")) {
+    return false;
+  }
+  return normalized.includes("win") || normalized.includes("linux");
+}
+
+// `Navigator.userAgentData` is not in the DOM lib yet; the desktop shell and
+// Chromium builds expose it behind this optional shape.
+interface NavigatorUADataLike {
+  platform?: string;
+}
+
+function currentPlatformLabel(): string {
+  if (typeof navigator === "undefined") {
+    return "";
+  }
+  const nav = navigator as Navigator & { userAgentData?: NavigatorUADataLike };
+  return nav.userAgentData?.platform ?? nav.platform ?? "";
+}
+
+function hasMenuBarBridgeMethod(
+  bridge: NoteHarborDesktop,
+): bridge is MenuBarBridge {
+  return typeof bridge.toggleMenuBar === "function";
+}
+
+function getMenuBarToggleBridge(): MenuBarBridge | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const bridge = window.noteHarborDesktop;
+  if (!bridge || !hasMenuBarBridgeMethod(bridge)) {
+    return null;
+  }
+
+  return bridge;
+}
+
+// Listens for solitary Alt presses on `target` (normally `window`) and
+// invokes the desktop toggle. Returns a detach function; without a bridge or
+// on an unsupported platform it attaches nothing.
+function attachMenuBarToggle(
+  target: Window,
+  { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
+): () => void {
+  const resolvedBridge = bridge !== undefined ? bridge : getMenuBarToggleBridge();
+  if (!resolvedBridge) {
+    return () => {};
+  }
+  if (!menuToggleSupportedOnPlatform(platformLabel ?? currentPlatformLabel())) {
+    return () => {};
+  }
+
+  const toggle = createMenuBarToggle();
+  const onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event);
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (toggle.keyUp(event)) {
+      Promise.resolve(resolvedBridge.toggleMenuBar()).catch(() => {});
+    }
+  };
+  const onBlur = () => toggle.blur();
+
+  target.addEventListener("keydown", onKeyDown);
+  target.addEventListener("keyup", onKeyUp);
+  target.addEventListener("blur", onBlur);
+
+  return () => {
+    target.removeEventListener("keydown", onKeyDown);
+    target.removeEventListener("keyup", onKeyUp);
+    target.removeEventListener("blur", onBlur);
+  };
+}
+
+export {
+  attachMenuBarToggle,
+  createMenuBarToggle,
+  currentPlatformLabel,
+  getMenuBarToggleBridge,
+  menuToggleSupportedOnPlatform,
+};
