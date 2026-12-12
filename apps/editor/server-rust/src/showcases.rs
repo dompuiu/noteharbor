@@ -1773,14 +1773,14 @@ fn parse_id(raw: &str) -> Option<i64> {
 }
 
 /// Caught-style database failure: any error answers 400 with the message.
-fn db_failure(error: crate::AppError) -> Response {
+fn db_failure(error: crate::error::AppError) -> Response {
     match error {
-        crate::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
-        crate::AppError::Http { message, .. } => bad_request(&message),
+        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
+        crate::error::AppError::Http { message, .. } => bad_request(&message),
     }
 }
 
-async fn list_showcases_handler(State(state): State<AppState>) -> Result<Response, crate::AppError> {
+async fn list_showcases_handler(State(state): State<AppState>) -> Result<Response, crate::error::AppError> {
     let showcases =
         db::with_conn(&state.pool, |conn| list_showcases(conn)).await?;
     Ok(ok(json!({ "showcases": showcases })))
@@ -1870,7 +1870,7 @@ async fn delete_showcase_handler(
 async fn get_tree_handler(
     State(state): State<AppState>,
     Path(raw_id): Path<String>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let Some(id) = parse_id(&raw_id) else {
         return Ok(bad_request("Showcase id must be a positive integer."));
     };
@@ -2055,7 +2055,7 @@ async fn duplicate_node_handler(
 async fn delete_node_handler(
     State(state): State<AppState>,
     Path(raw_id): Path<String>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let Some(id) = parse_id(&raw_id) else {
         return Ok(bad_request("Node id must be a positive integer."));
     };
@@ -2072,7 +2072,7 @@ async fn delete_node_handler(
 
 async fn list_categories_handler(
     State(state): State<AppState>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let categories = db::with_conn(&state.pool, |conn| list_categories(conn)).await?;
     Ok(ok(json!({ "categories": categories })))
 }
@@ -2135,7 +2135,7 @@ async fn delete_category_handler(
     match db::with_conn(&state.pool, move |conn| delete_category(conn, id)).await {
         Ok(()) => ok(json!({ "success": true })),
         // The row can vanish between the existence check and the delete.
-        Err(crate::AppError::Http { message, .. }) if message == "Category not found." => {
+        Err(crate::error::AppError::Http { message, .. }) if message == "Category not found." => {
             not_found("Category not found.")
         }
         Err(error) => db_failure(error),

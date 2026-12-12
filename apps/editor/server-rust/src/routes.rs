@@ -54,7 +54,7 @@ fn parse_id(raw: &str) -> Option<i64> {
 // Collections
 // ---------------------------------------------------------------------------
 
-async fn list_collections(State(state): State<AppState>) -> Result<Response, crate::AppError> {
+async fn list_collections(State(state): State<AppState>) -> Result<Response, crate::error::AppError> {
     let collections = db::with_conn(&state.pool, |conn| db::get_all_collections(conn)).await?;
     Ok(ok(json!({ "collections": collections })))
 }
@@ -74,10 +74,10 @@ async fn create_collection(
     .await
     {
         Ok(collection) => created(json!({ "collection": collection })),
-        Err(crate::AppError::DatabaseUnavailable) => {
+        Err(crate::error::AppError::DatabaseUnavailable) => {
             bad_request("Database unavailable.")
         }
-        Err(crate::AppError::Http { message, .. }) => bad_request(&message),
+        Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
     }
 }
 
@@ -116,8 +116,8 @@ async fn reorder_collections(
     .await
     {
         Ok(collections) => ok(json!({ "collections": collections })),
-        Err(crate::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
-        Err(crate::AppError::Http { message, .. }) => bad_request(&message),
+        Err(crate::error::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
+        Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
     }
 }
 
@@ -136,8 +136,8 @@ async fn rename_collection(
     let exists =
         match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await {
             Ok(found) => found,
-            Err(crate::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
-            Err(crate::AppError::Http { message, .. }) => return bad_request(&message),
+            Err(crate::error::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
+            Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
         };
     if !exists {
         return not_found("Collection not found.");
@@ -155,8 +155,8 @@ async fn rename_collection(
     .await
     {
         Ok(collection) => ok(json!({ "collection": collection })),
-        Err(crate::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
-        Err(crate::AppError::Http { message, .. }) => bad_request(&message),
+        Err(crate::error::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
+        Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
     }
 }
 
@@ -174,8 +174,8 @@ async fn delete_collection(
     let exists =
         match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await {
             Ok(found) => found,
-            Err(crate::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
-            Err(crate::AppError::Http { message, .. }) => return bad_request(&message),
+            Err(crate::error::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
+            Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
         };
     if !exists {
         return not_found("Collection not found.");
@@ -188,8 +188,8 @@ async fn delete_collection(
     .await
     {
         Ok(()) => ok(json!({ "success": true })),
-        Err(crate::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
-        Err(crate::AppError::Http { message, .. }) => bad_request(&message),
+        Err(crate::error::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
+        Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
     }
 }
 

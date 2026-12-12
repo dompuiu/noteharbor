@@ -13,7 +13,7 @@ use r2d2_sqlite::SqliteConnectionManager;
 use rusqlite::{Connection, ErrorCode, Row, params};
 use serde::Serialize;
 
-use crate::{AppError, is_database_unavailable};
+use crate::error::{AppError, is_database_unavailable};
 
 pub type DbPool = Pool<SqliteConnectionManager>;
 
