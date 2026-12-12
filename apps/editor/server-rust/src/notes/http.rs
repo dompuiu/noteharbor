@@ -28,9 +28,9 @@ use super::{
     model::{Note, get_note, get_note_in_collection, list_notes, list_tags},
     projection::{Projection, list_notes_projected},
     writes::{
-        MoveMode, create_note_row, delete_note_row, move_notes_row, normalize_tag_list,
-        normalize_tags, parse_owned, reorder_notes_row, sanitize_payload, sibling_notes,
-        update_note_row, update_note_tags_row, update_notes_owned_row,
+        MoveMode, NotePayload, create_note_row, delete_note_row, move_notes_row,
+        normalize_tag_list, normalize_tags, parse_owned, reorder_notes_row, sanitize_payload,
+        sibling_notes, update_note_row, update_note_tags_row, update_notes_owned_row,
     },
 };
 
@@ -294,6 +294,76 @@ async fn list_note_siblings_handler(
     }
 }
 
+/// The parsed and sanitized body both note write handlers share: the payload
+/// the row writes, plus the text fields and uploaded files the image pipeline
+/// reads.
+struct PreparedNoteWrite {
+    payload: NotePayload,
+    fields: HashMap<String, Vec<String>>,
+    files: HashMap<String, UploadedFile>,
+}
+
+/// Reads the POST/PUT body and sanitizes it into a [`PreparedNoteWrite`].
+/// `Err` is the finished answer, so callers only return it: a bad body or
+/// payload is a 400, a malformed multipart request a 500.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+)]
+async fn prepare_note_write(state: &AppState, req: Request) -> Result<PreparedNoteWrite, Response> {
+    let input = read_note_input(state, req)
+        .await
+        .map_err(|(status, message)| status_response(status, &message))?;
+    let payload = sanitize_payload(&input.body).map_err(|message| bad_request(&message))?;
+    Ok(PreparedNoteWrite { payload, fields: input.fields, files: input.files })
+}
+
+impl PreparedNoteWrite {
+    /// The note's next image set over `existing`; a pipeline failure is the
+    /// route family's 400. Must run after the row exists: the pipeline writes
+    /// its files under the note's id.
+    #[allow(
+        clippy::result_large_err,
+        reason = "the Err arm is the HTTP response, as in the handler it was split from"
+    )]
+    async fn next_images(
+        &self,
+        state: &AppState,
+        note_id: i64,
+        existing: &[ImageRecord],
+    ) -> Result<Vec<ImageRecord>, Response> {
+        let client = reqwest::Client::new();
+        let images_dir = state.data_dir.join("images");
+        build_next_images(&client, &images_dir, note_id, existing, &self.fields, &self.files)
+            .await
+            .map_err(|message| bad_request(&message))
+    }
+}
+
+/// The image write both handlers make: rewrite the note row with the note's
+/// new image set, mapping a failed write through the route family's
+/// `write_failure`.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+)]
+async fn persist_note_images(
+    state: &AppState,
+    note_id: i64,
+    collection_id: i64,
+    payload: NotePayload,
+    images: &[ImageRecord],
+) -> Result<Note, Response> {
+    let stored = images_json(images);
+    let images_dir = state.data_dir.join("images");
+    state
+        .with_write_conn(move |conn| {
+            update_note_row(conn, &images_dir, note_id, collection_id, &payload, &stored)
+        })
+        .await
+        .map_err(write_failure)
+}
+
 async fn create_note_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
@@ -304,18 +374,14 @@ async fn create_note_handler(
         Ok(id) => id,
         Err((status, message)) => return status_response(status, &message),
     };
-    let input = match read_note_input(&state, req).await {
-        Ok(input) => input,
-        Err((status, message)) => return status_response(status, &message),
+    let prepared = match prepare_note_write(&state, req).await {
+        Ok(prepared) => prepared,
+        Err(response) => return response,
     };
-    let payload = match sanitize_payload(&input.body) {
-        Ok(payload) => payload,
-        Err(message) => return bad_request(&message),
-    };
-    if payload.denomination.is_empty() {
+    if prepared.payload.denomination.is_empty() {
         return bad_request("Denomination is required.");
     }
-    let create_payload = payload.clone();
+    let create_payload = prepared.payload.clone();
     let inserted = state
         .with_write_conn(move |conn| create_note_row(conn, collection_id, &create_payload, "[]"))
         .await;
@@ -323,26 +389,17 @@ async fn create_note_handler(
         Ok(note) => note,
         Err(error) => return write_failure(error),
     };
-    let client = reqwest::Client::new();
-    let images_dir = state.data_dir.join("images");
-    let images = match build_next_images(&client, &images_dir, note.id, &[], &input.fields, &input.files)
-        .await
-    {
+    let images = match prepared.next_images(&state, note.id, &[]).await {
         Ok(images) => images,
-        Err(message) => return bad_request(&message),
+        Err(response) => return response,
     };
+    // No images: the row inserted above is already the whole answer.
     if images.is_empty() {
         return created(json!({ "note": note }));
     }
-    let stored = images_json(&images);
-    match state
-        .with_write_conn(move |conn| {
-            update_note_row(conn, &images_dir, note.id, collection_id, &payload, &stored)
-        })
-        .await
-    {
+    match persist_note_images(&state, note.id, collection_id, prepared.payload, &images).await {
         Ok(note) => created(json!({ "note": note })),
-        Err(error) => write_failure(error),
+        Err(response) => response,
     }
 }
 
@@ -368,38 +425,17 @@ async fn update_note_handler(
     let Some(existing) = existing else {
         return not_found("Note not found.");
     };
-    let input = match read_note_input(&state, req).await {
-        Ok(input) => input,
-        Err((status, message)) => return status_response(status, &message),
+    let prepared = match prepare_note_write(&state, req).await {
+        Ok(prepared) => prepared,
+        Err(response) => return response,
     };
-    let payload = match sanitize_payload(&input.body) {
-        Ok(payload) => payload,
-        Err(message) => return bad_request(&message),
-    };
-    let client = reqwest::Client::new();
-    let images_dir = state.data_dir.join("images");
-    let images = match build_next_images(
-        &client,
-        &images_dir,
-        existing.id,
-        &existing.images,
-        &input.fields,
-        &input.files,
-    )
-    .await
-    {
+    let images = match prepared.next_images(&state, existing.id, &existing.images).await {
         Ok(images) => images,
-        Err(message) => return bad_request(&message),
+        Err(response) => return response,
     };
-    let stored = images_json(&images);
-    match state
-        .with_write_conn(move |conn| {
-            update_note_row(conn, &images_dir, existing.id, collection_id, &payload, &stored)
-        })
-        .await
-    {
+    match persist_note_images(&state, existing.id, collection_id, prepared.payload, &images).await {
         Ok(note) => ok(json!({ "note": note })),
-        Err(error) => write_failure(error),
+        Err(response) => response,
     }
 }
 
