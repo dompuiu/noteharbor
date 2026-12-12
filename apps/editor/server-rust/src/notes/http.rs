@@ -1,0 +1,787 @@
+//! Notes + tags HTTP layer: routers, handlers, request parsing and the
+//! caught-style failure mapping.
+
+use std::collections::{HashMap, HashSet};
+
+use axum::{
+    Json, Router,
+    extract::{FromRequest, Multipart, Path, Query, Request, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::{get, post},
+};
+use rusqlite::{Connection, params};
+use serde_json::{Value, json};
+
+use crate::{
+    AppState,
+    db::{self, classify},
+    images::ImageRecord,
+    js_number,
+    routes::{bad_request, created, not_found, ok, query_values},
+};
+
+use super::{
+    image_pipeline::{
+        UploadedFile, body_fields, build_next_images, form_to_value, read_multipart,
+    },
+    model::{Note, get_note, get_note_in_collection, list_notes, list_tags},
+    projection::{Projection, list_notes_projected},
+    writes::{
+        MoveMode, create_note_row, delete_note_row, move_notes_row, normalize_tag_list,
+        normalize_tags, parse_owned, reorder_notes_row, sanitize_payload, sibling_notes,
+        update_note_row, update_note_tags_row, update_notes_owned_row,
+    },
+};
+
+// ---------------------------------------------------------------------------
+// HTTP layer
+// ---------------------------------------------------------------------------
+
+fn status_response(status: StatusCode, message: &str) -> Response {
+    (status, Json(json!({ "error": message }))).into_response()
+}
+
+fn app_error_response(error: crate::error::AppError) -> Response {
+    match error {
+        crate::error::AppError::DatabaseUnavailable => {
+            status_response(StatusCode::SERVICE_UNAVAILABLE, "Database unavailable.")
+        }
+        crate::error::AppError::Http { status, message } => status_response(status, &message),
+    }
+}
+
+fn captures(collection: Option<Path<Vec<String>>>) -> Vec<String> {
+    collection.map(|Path(values)| values).unwrap_or_default()
+}
+
+/// Scoped (`/api/collections/:id/...`, one capture) vs bare (`/api/...`, no
+/// capture) collection resolution. `Err(status, message)` preserves the exact
+/// status: 400 for `abc`/`0`, 404 for unknown ids.
+fn resolve_collection(conn: &Connection, raw: Option<&str>) -> Result<i64, (StatusCode, String)> {
+    match raw {
+        None => {
+            let mut stmt = conn
+                .prepare("SELECT id FROM collections ORDER BY display_order ASC, id ASC LIMIT 1")
+                .map_err(classify)
+                .map_err(|error| {
+                    (StatusCode::INTERNAL_SERVER_ERROR, error.user_message().to_owned())
+                })?;
+            match stmt.query_row([], |row| row.get::<_, i64>(0)) {
+                Ok(id) => Ok(id),
+                Err(rusqlite::Error::QueryReturnedNoRows) => Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "No collections available.".to_owned(),
+                )),
+                Err(error) => Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    classify(error).user_message().to_owned(),
+                )),
+            }
+        }
+        Some(raw_id) => {
+            let Some(id) = js_number(&Value::String(raw_id.to_owned())) else {
+                return Err((StatusCode::BAD_REQUEST, "A valid collection ID is required.".to_owned()));
+            };
+            if id <= 0 {
+                return Err((StatusCode::BAD_REQUEST, "A valid collection ID is required.".to_owned()));
+            }
+            let mut stmt = conn
+                .prepare("SELECT id FROM collections WHERE id = ?1")
+                .map_err(classify)
+                .map_err(|error| {
+                    (StatusCode::INTERNAL_SERVER_ERROR, error.user_message().to_owned())
+                })?;
+            match stmt.query_row(params![id], |_| Ok(())) {
+                Ok(()) => Ok(id),
+                Err(rusqlite::Error::QueryReturnedNoRows) => {
+                    Err((StatusCode::NOT_FOUND, "Collection not found.".to_owned()))
+                }
+                Err(error) => Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    classify(error).user_message().to_owned(),
+                )),
+            }
+        }
+    }
+}
+
+/// Resolves the collection on its own checkout so handlers stay flat: the
+/// `400`/`404`/`500` travels as `AppError::Http` with the exact status.
+async fn resolve_collection_id(
+    pool: &db::DbPool,
+    raw: Option<String>,
+) -> Result<i64, crate::error::AppError> {
+    let outcome = db::with_conn(pool, move |conn| Ok(resolve_collection(conn, raw.as_deref())))
+        .await?;
+    outcome.map_err(|(status, message)| crate::error::AppError::Http { status, message })
+}
+
+/// Caught-style resolution (POST/PUT/reorder/move): 404 stays 404, everything
+/// else in the catch answers 400 with the message.
+async fn resolve_for_write(
+    pool: &db::DbPool,
+    raw: Option<String>,
+) -> Result<i64, (StatusCode, String)> {
+    resolve_collection_id(pool, raw).await.map_err(|error| match error {
+        crate::error::AppError::Http { status: StatusCode::NOT_FOUND, message } => {
+            (StatusCode::NOT_FOUND, message)
+        }
+        crate::error::AppError::DatabaseUnavailable => {
+            (StatusCode::BAD_REQUEST, "Database unavailable.".to_owned())
+        }
+        crate::error::AppError::Http { message, .. } => (StatusCode::BAD_REQUEST, message),
+    })
+}
+
+/// Caught-style database failure: any error answers 400 with the message.
+fn db_failure(error: crate::error::AppError) -> Response {
+    match error {
+        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
+        crate::error::AppError::Http { message, .. } => bad_request(&message),
+    }
+}
+
+/// A hand-gated note write's failure. The write gate's `409` keeps its status
+/// and message; everything else answers the route family's 400 like
+/// `db_failure`, so no other status changes.
+fn write_failure(error: crate::error::AppError) -> Response {
+    match &error {
+        crate::error::AppError::Http { status, .. } if *status == StatusCode::CONFLICT => {
+            app_error_response(error)
+        }
+        _ => db_failure(error),
+    }
+}
+
+async fn find_note(
+    pool: &db::DbPool,
+    collection_id: i64,
+    raw_id: &str,
+) -> Result<Option<Note>, crate::error::AppError> {
+    let Some(note_id) = js_number(&Value::String(raw_id.to_owned())) else {
+        return Ok(None);
+    };
+    db::with_conn(pool, move |conn| get_note_in_collection(conn, note_id, collection_id)).await
+}
+
+/// The parsed POST/PUT body: sanitizer-ready JSON, text fields for the image
+/// pipeline, plus any uploaded files.
+struct NoteInput {
+    body: Value,
+    fields: HashMap<String, Vec<String>>,
+    files: HashMap<String, UploadedFile>,
+}
+
+async fn read_note_input(state: &AppState, req: Request) -> Result<NoteInput, (StatusCode, String)> {
+    let is_multipart = req
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|content_type| content_type.starts_with("multipart/form-data"));
+    if !is_multipart {
+        let bytes = axum::body::to_bytes(req.into_body(), usize::MAX)
+            .await
+            .map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?;
+        if bytes.is_empty() {
+            let fields = HashMap::new();
+            return Ok(NoteInput { body: Value::Object(Default::default()), fields, files: HashMap::new() });
+        }
+        let body: Value = serde_json::from_slice(&bytes)
+            .map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))?;
+        let fields = body_fields(&body);
+        return Ok(NoteInput { body, fields, files: HashMap::new() });
+    }
+    // A malformed multipart body fails in middleware (the multipart layer
+    // runs before the route), surfacing as a 500 — same here.
+    match Multipart::from_request(req, state).await {
+        Err(error) => Err((StatusCode::INTERNAL_SERVER_ERROR, error.to_string())),
+        Ok(multipart) => match read_multipart(multipart).await {
+            Err(message) => Err((StatusCode::INTERNAL_SERVER_ERROR, message)),
+            Ok(input) => {
+                let body = form_to_value(&input.fields);
+                Ok(NoteInput { body, fields: input.fields, files: input.files })
+            }
+        },
+    }
+}
+
+/// Lenient JSON-body read for reorder/move (no multipart there: a
+/// non-JSON body parses to nothing and fails the shape checks below).
+async fn read_json_body(req: Request) -> Value {
+    let Ok(bytes) = axum::body::to_bytes(req.into_body(), usize::MAX).await else {
+        return Value::Null;
+    };
+    if bytes.is_empty() {
+        return Value::Null;
+    }
+    serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+}
+
+fn images_json(images: &[ImageRecord]) -> String {
+    serde_json::to_value(images).map(|value| value.to_string()).unwrap_or_else(|_| "[]".to_owned())
+}
+
+async fn list_notes_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    Query(params): Query<Vec<(String, String)>>,
+) -> Result<Response, crate::error::AppError> {
+    let raw = captures(collection);
+    let collection_id = resolve_collection_id(&state.pool, raw.first().cloned()).await?;
+    let projection = match query_values(&params, "fields") {
+        None => None,
+        Some(raw_fields) => match Projection::parse(&raw_fields) {
+            Ok(projection) => Some(projection),
+            Err(message) => return Ok(bad_request(&message)),
+        },
+    };
+    let body = db::with_conn(&state.pool, move |conn| match projection {
+        Some(projection) => {
+            list_notes_projected(conn, collection_id, &projection)
+                .map(|notes| json!({ "notes": notes }))
+        }
+        None => list_notes(conn, collection_id).map(|notes| json!({ "notes": notes })),
+    })
+    .await?;
+    Ok(ok(body))
+}
+
+async fn get_note_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+) -> Result<Response, crate::error::AppError> {
+    let raw = captures(collection);
+    let (raw_collection, raw_id) = match raw.as_slice() {
+        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
+        [id] => (None, id.clone()),
+        _ => (None, String::new()),
+    };
+    let collection_id = resolve_collection_id(&state.pool, raw_collection).await?;
+    let note = db::with_conn(&state.pool, move |conn| {
+        let Some(note_id) = js_number(&Value::String(raw_id)) else {
+            return Ok(None);
+        };
+        get_note_in_collection(conn, note_id, collection_id)
+    })
+    .await?;
+    match note {
+        Some(note) => Ok(ok(json!({ "note": note }))),
+        None => Ok(not_found("Note not found.")),
+    }
+}
+
+/// `GET /api/notes/{id}/siblings`: the Note's siblings as full Notes, without
+/// the Note itself. The client marks the ones already in the Showcase. A
+/// non-positive or unparsable id answers 400, an unknown one 404.
+async fn list_note_siblings_handler(
+    State(state): State<AppState>,
+    Path(raw_id): Path<String>,
+) -> Result<Response, crate::error::AppError> {
+    let Some(note_id) = js_number(&Value::String(raw_id)).filter(|id| *id > 0) else {
+        return Ok(bad_request("A valid note ID is required."));
+    };
+    let siblings = db::with_conn(&state.pool, move |conn| {
+        let Some(note) = get_note(conn, note_id)? else {
+            return Ok(None);
+        };
+        Ok(Some(sibling_notes(conn, &note)?))
+    })
+    .await?;
+    match siblings {
+        Some(siblings) => Ok(ok(json!({ "siblings": siblings }))),
+        None => Ok(not_found("Note not found.")),
+    }
+}
+
+async fn create_note_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let input = match read_note_input(&state, req).await {
+        Ok(input) => input,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let payload = match sanitize_payload(&input.body) {
+        Ok(payload) => payload,
+        Err(message) => return bad_request(&message),
+    };
+    if payload.denomination.is_empty() {
+        return bad_request("Denomination is required.");
+    }
+    let create_payload = payload.clone();
+    let inserted = state
+        .with_write_conn(move |conn| create_note_row(conn, collection_id, &create_payload, "[]"))
+        .await;
+    let note = match inserted {
+        Ok(note) => note,
+        Err(error) => return write_failure(error),
+    };
+    let client = reqwest::Client::new();
+    let images_dir = state.data_dir.join("images");
+    let images = match build_next_images(&client, &images_dir, note.id, &[], &input.fields, &input.files)
+        .await
+    {
+        Ok(images) => images,
+        Err(message) => return bad_request(&message),
+    };
+    if images.is_empty() {
+        return created(json!({ "note": note }));
+    }
+    let stored = images_json(&images);
+    match state
+        .with_write_conn(move |conn| {
+            update_note_row(conn, &images_dir, note.id, collection_id, &payload, &stored)
+        })
+        .await
+    {
+        Ok(note) => created(json!({ "note": note })),
+        Err(error) => write_failure(error),
+    }
+}
+
+async fn update_note_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let (raw_collection, raw_id) = match raw.as_slice() {
+        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
+        [id] => (None, id.clone()),
+        _ => (None, String::new()),
+    };
+    let collection_id = match resolve_for_write(&state.pool, raw_collection).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let existing = match find_note(&state.pool, collection_id, &raw_id).await {
+        Ok(note) => note,
+        Err(error) => return app_error_response(error),
+    };
+    let Some(existing) = existing else {
+        return not_found("Note not found.");
+    };
+    let input = match read_note_input(&state, req).await {
+        Ok(input) => input,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let payload = match sanitize_payload(&input.body) {
+        Ok(payload) => payload,
+        Err(message) => return bad_request(&message),
+    };
+    let client = reqwest::Client::new();
+    let images_dir = state.data_dir.join("images");
+    let images = match build_next_images(
+        &client,
+        &images_dir,
+        existing.id,
+        &existing.images,
+        &input.fields,
+        &input.files,
+    )
+    .await
+    {
+        Ok(images) => images,
+        Err(message) => return bad_request(&message),
+    };
+    let stored = images_json(&images);
+    match state
+        .with_write_conn(move |conn| {
+            update_note_row(conn, &images_dir, existing.id, collection_id, &payload, &stored)
+        })
+        .await
+    {
+        Ok(note) => ok(json!({ "note": note })),
+        Err(error) => write_failure(error),
+    }
+}
+
+async fn delete_note_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+) -> Result<Response, crate::error::AppError> {
+    let raw = captures(collection);
+    let (raw_collection, raw_id) = match raw.as_slice() {
+        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
+        [id] => (None, id.clone()),
+        _ => (None, String::new()),
+    };
+    let collection_id = resolve_collection_id(&state.pool, raw_collection).await?;
+    let existing = find_note(&state.pool, collection_id, &raw_id).await?;
+    let Some(existing) = existing else {
+        return Ok(not_found("Note not found."));
+    };
+    let images_dir = state.data_dir.join("images");
+    db::with_conn(&state.pool, move |conn| {
+        delete_note_row(conn, &images_dir, existing.id, collection_id, existing.display_order)
+    })
+    .await?;
+    Ok(ok(json!({ "success": true })))
+}
+
+async fn reorder_notes_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let body = read_json_body(req).await;
+    const REQUIRED: &str = "A full ordered list of note IDs is required.";
+    const PERMUTATION: &str = "Reorder request must include every note exactly once.";
+    let Some(ids) = body.get("ids").and_then(Value::as_array) else {
+        return bad_request(REQUIRED);
+    };
+    let mut ordered = Vec::with_capacity(ids.len());
+    for item in ids {
+        match js_number(item) {
+            Some(id) => ordered.push(id),
+            // `Number(x)` is NaN: it can never join the permutation, so the
+            // reorder fails exactly like Node's membership check.
+            None => return bad_request(PERMUTATION),
+        }
+    }
+    match db::with_conn(&state.pool, move |conn| reorder_notes_row(conn, &ordered, collection_id))
+        .await
+    {
+        Ok(notes) => ok(json!({ "notes": notes })),
+        Err(error) => db_failure(error),
+    }
+}
+
+/// The destination checks every move shares, in the documented order: target,
+/// same-collection, target existence, mode, reference. The two handlers differ
+/// only in the sentence they use when the target is the source.
+struct MoveTarget {
+    collection_id: i64,
+    mode: MoveMode,
+    reference_id: Option<i64>,
+}
+
+async fn read_move_target(
+    pool: &db::DbPool,
+    body: &Value,
+    source_collection_id: i64,
+    same_collection_message: &str,
+) -> Result<MoveTarget, Response> {
+    let Some(target_collection_id) = body
+        .get("target_collection_id")
+        .and_then(js_number)
+        .filter(|id| *id > 0)
+    else {
+        return Err(bad_request("A valid target collection ID is required."));
+    };
+    if target_collection_id == source_collection_id {
+        return Err(bad_request(same_collection_message));
+    }
+    let target_exists = db::with_conn(pool, move |conn| {
+        db::collection_exists(conn, target_collection_id)
+    })
+    .await;
+    match target_exists {
+        Ok(true) => {}
+        Ok(false) => return Err(not_found("Target collection not found.")),
+        Err(error) => return Err(db_failure(error)),
+    }
+
+    let Some(mode) = MoveMode::parse(body.get("position_mode")) else {
+        return Err(bad_request("A valid position mode is required."));
+    };
+    let reference_id = match body.get("position_reference_id") {
+        None | Some(Value::Null) => None,
+        Some(value) => js_number(value),
+    };
+    if matches!(mode, MoveMode::Before | MoveMode::After) && reference_id.is_none() {
+        return Err(bad_request("A reference note is required for this position."));
+    }
+
+    Ok(MoveTarget {
+        collection_id: target_collection_id,
+        mode,
+        reference_id,
+    })
+}
+
+async fn move_note_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let (raw_collection, raw_id) = match raw.as_slice() {
+        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
+        [id] => (None, id.clone()),
+        _ => (None, String::new()),
+    };
+    let collection_id = match resolve_for_write(&state.pool, raw_collection).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let existing = match find_note(&state.pool, collection_id, &raw_id).await {
+        Ok(note) => note,
+        Err(error) => return app_error_response(error),
+    };
+    let Some(existing) = existing else {
+        return not_found("Note not found.");
+    };
+    let body = read_json_body(req).await;
+    let target = match read_move_target(
+        &state.pool,
+        &body,
+        collection_id,
+        "Note is already in this collection.",
+    )
+    .await
+    {
+        Ok(target) => target,
+        Err(response) => return response,
+    };
+
+    match db::with_conn(&state.pool, move |conn| {
+        move_notes_row(
+            conn,
+            &[existing.id],
+            collection_id,
+            target.collection_id,
+            target.mode,
+            target.reference_id,
+        )
+    })
+    .await
+    {
+        Ok(mut notes) => match notes.pop() {
+            Some(note) => ok(json!({ "note": note })),
+            None => bad_request("Note not found."),
+        },
+        Err(error) => db_failure(error),
+    }
+}
+
+async fn move_notes_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let body = read_json_body(req).await;
+    let target = match read_move_target(
+        &state.pool,
+        &body,
+        collection_id,
+        "Notes are already in this collection.",
+    )
+    .await
+    {
+        Ok(target) => target,
+        Err(response) => return response,
+    };
+
+    let ids_message = "A valid list of note IDs is required.";
+    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
+        return bad_request(ids_message);
+    };
+    if raw_ids.is_empty() {
+        return bad_request("Select at least one note to move.");
+    }
+    let mut note_ids = Vec::with_capacity(raw_ids.len());
+    for item in raw_ids {
+        match js_number(item) {
+            Some(id) if id > 0 => note_ids.push(id),
+            _ => return bad_request(ids_message),
+        }
+    }
+
+    match db::with_conn(&state.pool, move |conn| {
+        move_notes_row(
+            conn,
+            &note_ids,
+            collection_id,
+            target.collection_id,
+            target.mode,
+            target.reference_id,
+        )
+    })
+    .await
+    {
+        Ok(notes) => ok(json!({ "notes": notes })),
+        Err(error) => db_failure(error),
+    }
+}
+
+async fn update_notes_tags_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let body = read_json_body(req).await;
+
+    let ids_message = "A valid list of note IDs is required.";
+    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
+        return bad_request(ids_message);
+    };
+    if raw_ids.is_empty() {
+        return bad_request("Select at least one note.");
+    }
+    let mut note_ids = Vec::with_capacity(raw_ids.len());
+    let mut seen_ids = HashSet::with_capacity(raw_ids.len());
+    for item in raw_ids {
+        match js_number(item) {
+            Some(id) if id > 0 => {
+                if !seen_ids.insert(id) {
+                    return bad_request("Each note can only be tagged once.");
+                }
+                note_ids.push(id);
+            }
+            _ => return bad_request(ids_message),
+        }
+    }
+
+    let add = normalize_tag_list(&normalize_tags(body.get("add")));
+    let remove = normalize_tag_list(&normalize_tags(body.get("remove")));
+    if add.is_empty() && remove.is_empty() {
+        return bad_request("Select at least one tag to add or remove.");
+    }
+    let remove_keys: HashSet<String> =
+        remove.iter().map(|name| name.to_lowercase()).collect();
+    if add.iter().any(|name| remove_keys.contains(&name.to_lowercase())) {
+        return bad_request("A tag cannot be added and removed in the same request.");
+    }
+
+    // Unknown and foreign ids reject before the write, so the answer is the
+    // documented 404 instead of a generic 400 and nothing is touched.
+    match db::with_conn(&state.pool, move |conn| {
+        update_note_tags_row(conn, &note_ids, &add, &remove, collection_id)
+    })
+    .await
+    {
+        Ok(Some(notes)) => ok(json!({ "notes": notes })),
+        Ok(None) => not_found("Note not found."),
+        Err(error) => db_failure(error),
+    }
+}
+
+async fn update_notes_owned_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+    req: Request,
+) -> Response {
+    let raw = captures(collection);
+    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+        Ok(id) => id,
+        Err((status, message)) => return status_response(status, &message),
+    };
+    let body = read_json_body(req).await;
+
+    let ids_message = "A valid list of note IDs is required.";
+    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
+        return bad_request(ids_message);
+    };
+    if raw_ids.is_empty() {
+        return bad_request("Select at least one note.");
+    }
+    let mut note_ids = Vec::with_capacity(raw_ids.len());
+    let mut seen_ids = HashSet::with_capacity(raw_ids.len());
+    for item in raw_ids {
+        match js_number(item) {
+            Some(id) if id > 0 => {
+                if !seen_ids.insert(id) {
+                    return bad_request("Each note can only be updated once.");
+                }
+                note_ids.push(id);
+            }
+            _ => return bad_request(ids_message),
+        }
+    }
+
+    let Some(raw_owned) = body.get("owned") else {
+        return bad_request("owned must be a boolean.");
+    };
+    let owned = match parse_owned(raw_owned) {
+        Ok(owned) => owned,
+        Err(message) => return bad_request(&message),
+    };
+
+    match db::with_conn(&state.pool, move |conn| {
+        update_notes_owned_row(conn, &note_ids, owned, collection_id)
+    })
+    .await
+    {
+        Ok(Some(notes)) => ok(json!({ "notes": notes })),
+        Ok(None) => not_found("Note not found."),
+        Err(error) => db_failure(error),
+    }
+}
+
+async fn list_tags_handler(
+    State(state): State<AppState>,
+    collection: Option<Path<Vec<String>>>,
+) -> Result<Response, crate::error::AppError> {
+    let raw = captures(collection);
+    let collection_id = resolve_collection_id(&state.pool, raw.first().cloned()).await?;
+    let tags = db::with_conn(&state.pool, move |conn| list_tags(conn, collection_id)).await?;
+    Ok(ok(json!({ "tags": tags })))
+}
+
+pub fn notes_router() -> Router<AppState> {
+    Router::new()
+        .route("/api/collections/{collectionId}/notes", get(list_notes_handler).post(create_note_handler))
+        .route(
+            "/api/collections/{collectionId}/notes/reorder",
+            post(reorder_notes_handler),
+        )
+        .route(
+            "/api/collections/{collectionId}/notes/move",
+            post(move_notes_handler),
+        )
+        .route(
+            "/api/collections/{collectionId}/notes/tags",
+            post(update_notes_tags_handler),
+        )
+        .route(
+            "/api/collections/{collectionId}/notes/ownership",
+            post(update_notes_owned_handler),
+        )
+        .route(
+            "/api/collections/{collectionId}/notes/{id}",
+            get(get_note_handler).put(update_note_handler).delete(delete_note_handler),
+        )
+        .route(
+            "/api/collections/{collectionId}/notes/{id}/move",
+            post(move_note_handler),
+        )
+        .route("/api/notes", get(list_notes_handler).post(create_note_handler))
+        .route("/api/notes/reorder", post(reorder_notes_handler))
+        .route(
+            "/api/notes/{id}",
+            get(get_note_handler).put(update_note_handler).delete(delete_note_handler),
+        )
+        .route("/api/notes/{id}/siblings", get(list_note_siblings_handler))
+        .route("/api/notes/{id}/move", post(move_note_handler))
+}
+
+pub fn tags_router() -> Router<AppState> {
+    Router::new()
+        .route("/api/collections/{collectionId}/tags", get(list_tags_handler))
+        .route("/api/collections/{collectionId}/tags/suggestions", get(list_tags_handler))
+        .route("/api/tags", get(list_tags_handler))
+        .route("/api/tags/suggestions", get(list_tags_handler))
+}
