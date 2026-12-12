@@ -512,6 +512,10 @@ async fn import_archive(
 /// Streams the multipart body to a temp directory. A missing file answers 400
 /// even while another operation runs: this check runs before the
 /// exclusive-operation guard.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+)]
 async fn stage_archive_upload(mut multipart: Multipart) -> Result<StagedArchive, Response> {
     // The upload streams straight to disk: archives can be gigabytes, so the
     // file field must never be buffered in memory. The staging directory is
@@ -541,6 +545,10 @@ async fn stage_archive_upload(mut multipart: Multipart) -> Result<StagedArchive,
 
 /// Writes one file field's chunks to `upload.zip`, enforcing the upload cap
 /// before each write.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+)]
 async fn write_file_field(
     field: &mut Field<'_>,
     stage: &tempfile::TempDir,
