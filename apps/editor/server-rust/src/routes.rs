@@ -5,7 +5,7 @@
 
 use axum::{
     Json, Router,
-    extract::{Multipart, Path, Query, State},
+    extract::{Multipart, Path, Query, State, multipart::Field},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{delete, get, post, put},
@@ -17,6 +17,7 @@ use std::collections::HashSet;
 use std::path::{Path as FsPath, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
+use tokio::io::AsyncWriteExt;
 
 use crate::{
     AppState,
@@ -487,89 +488,96 @@ async fn export_archive(
     }
 }
 
+/// The multipart upload's staging directory and optional body `mode` field.
+struct StagedArchive {
+    stage: tempfile::TempDir,
+    body_mode: Option<String>,
+}
+
+/// Name of the archive file inside the staging directory.
+const UPLOAD_ARCHIVE_FILE: &str = "upload.zip";
+
 async fn import_archive(
     State(state): State<AppState>,
     Query(params): Query<Vec<(String, String)>>,
-    mut multipart: Multipart,
+    multipart: Multipart,
 ) -> Response {
+    let staged = match stage_archive_upload(multipart).await {
+        Ok(staged) => staged,
+        Err(failure) => return failure,
+    };
+    finish_import(state, staged, query_values(&params, "mode")).await
+}
+
+/// Streams the multipart body to a temp directory. A missing file answers 400
+/// even while another operation runs: this check runs before the
+/// exclusive-operation guard.
+async fn stage_archive_upload(mut multipart: Multipart) -> Result<StagedArchive, Response> {
     // The upload streams straight to disk: archives can be gigabytes, so the
     // file field must never be buffered in memory. The staging directory is
-    // kept alive until the blocking import finishes. A missing file answers
-    // 400 even while another operation runs: the missing-file check runs
-    // before the exclusive-operation guard.
+    // kept alive until the blocking import finishes.
     let mut upload_stage: Option<tempfile::TempDir> = None;
-    let mut upload_path: Option<std::path::PathBuf> = None;
     let mut body_mode: Option<String> = None;
     loop {
-        match multipart.next_field().await {
-            Err(error) => return multipart_failed(error),
-            Ok(None) => break,
-            Ok(Some(mut field)) => {
-                let name = field.name().unwrap_or("").to_owned();
-                if name == "file" {
-                    // A repeated file field supersedes the previous one, like
-                    // the old whole-body read's last-wins assignment.
-                    let mut uploaded_bytes: u64 = 0;
-                    let stage = match tempfile::TempDir::new() {
-                        Ok(stage) => stage,
-                        Err(error) => return multipart_failed(error),
-                    };
-                    let path = stage.path().join("upload.zip");
-                    let mut file = match tokio::fs::File::create(&path).await {
-                        Ok(file) => file,
-                        Err(error) => return multipart_failed(error),
-                    };
-                    loop {
-                        match field.chunk().await {
-                            Err(error) => return multipart_failed(error),
-                            Ok(None) => break,
-                            Ok(Some(chunk)) => {
-                                uploaded_bytes += chunk.len() as u64;
-                                if uploaded_bytes > archive::MAX_ARCHIVE_UPLOAD_BYTES {
-                                    // Close the handle so the staging dir can
-                                    // be cleaned up (Windows holds open files).
-                                    drop(file);
-                                    return archive::ArchiveError::too_large().into_response();
-                                }
-                                if let Err(error) = tokio::io::AsyncWriteExt::write_all(
-                                    &mut file,
-                                    &chunk,
-                                )
-                                .await
-                                {
-                                    return multipart_failed(error);
-                                }
-                            }
-                        }
-                    }
-                    if let Err(error) =
-                        tokio::io::AsyncWriteExt::flush(&mut file).await
-                    {
-                        return multipart_failed(error);
-                    }
-                    drop(file);
-                    upload_stage = Some(stage);
-                    upload_path = Some(path);
-                } else if name == "mode" {
-                    match field.text().await {
-                        Err(error) => return multipart_failed(error),
-                        Ok(text) => body_mode = Some(text),
-                    }
-                }
-            }
+        let Some(mut field) = multipart.next_field().await.map_err(multipart_failed)? else {
+            break;
+        };
+        let name = field.name().unwrap_or("").to_owned();
+        if name == "file" {
+            // A repeated file field supersedes the previous one, like the old
+            // whole-body read's last-wins assignment.
+            let stage = tempfile::TempDir::new().map_err(multipart_failed)?;
+            write_file_field(&mut field, &stage).await?;
+            upload_stage = Some(stage);
+        } else if name == "mode" {
+            body_mode = Some(field.text().await.map_err(multipart_failed)?);
         }
     }
-    let (Some(stage), Some(path)) = (upload_stage, upload_path) else {
-        return bad_request("Archive file is required.");
+    let Some(stage) = upload_stage else {
+        return Err(bad_request("Archive file is required."));
     };
-    let query_mode = query_values(&params, "mode");
+    Ok(StagedArchive { stage, body_mode })
+}
+
+/// Writes one file field's chunks to `upload.zip`, enforcing the upload cap
+/// before each write.
+async fn write_file_field(
+    field: &mut Field<'_>,
+    stage: &tempfile::TempDir,
+) -> Result<(), Response> {
+    let path = stage.path().join(UPLOAD_ARCHIVE_FILE);
+    let mut file = tokio::fs::File::create(&path)
+        .await
+        .map_err(multipart_failed)?;
+    let mut uploaded_bytes: u64 = 0;
+    while let Some(chunk) = field.chunk().await.map_err(multipart_failed)? {
+        uploaded_bytes += chunk.len() as u64;
+        if uploaded_bytes > archive::MAX_ARCHIVE_UPLOAD_BYTES {
+            // Close the handle so the staging dir can be cleaned up
+            // (Windows holds open files).
+            drop(file);
+            return Err(archive::ArchiveError::too_large().into_response());
+        }
+        file.write_all(&chunk).await.map_err(multipart_failed)?;
+    }
+    file.flush().await.map_err(multipart_failed)?;
+    drop(file);
+    Ok(())
+}
+
+/// Runs the import under the exclusive operation and maps its outcome. Query
+/// `mode` wins over the body `mode`.
+async fn finish_import(
+    state: AppState,
+    staged: StagedArchive,
+    query_mode: Option<String>,
+) -> Response {
+    let StagedArchive { stage, body_mode } = staged;
+    let path = stage.path().join(UPLOAD_ARCHIVE_FILE);
     let pool = state.pool.clone();
     let data_dir = state.data_dir.clone();
     let outcome = with_exclusive_operation(&state.ops, "importing_archive", None, async move {
         tokio::task::spawn_blocking(move || {
-            // `stage` is only held to keep `upload.zip` on disk until the
-            // import below finishes.
-            let _stage_guard = &stage;
             archive::run_import(&pool, &data_dir, &path, query_mode.as_deref(), body_mode.as_deref())
         })
         .await
