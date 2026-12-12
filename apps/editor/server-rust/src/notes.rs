@@ -248,52 +248,40 @@ enum ProjectedField {
 }
 
 impl ProjectedField {
+    const FIELDS: [(&'static str, Self); 18] = [
+        ("id", Self::Id),
+        ("collection_id", Self::CollectionId),
+        ("display_order", Self::DisplayOrder),
+        ("denomination", Self::Denomination),
+        ("issue_date", Self::IssueDate),
+        ("catalog_number", Self::CatalogNumber),
+        ("grading_company", Self::GradingCompany),
+        ("grade", Self::Grade),
+        ("watermark", Self::Watermark),
+        ("serial", Self::Serial),
+        ("url", Self::Url),
+        ("notes", Self::Notes),
+        ("owned", Self::Owned),
+        ("scraped_data", Self::ScrapedData),
+        ("images", Self::Images),
+        ("created_at", Self::CreatedAt),
+        ("updated_at", Self::UpdatedAt),
+        ("tags", Self::Tags),
+    ];
+
     fn parse(name: &str) -> Option<Self> {
-        Some(match name {
-            "id" => Self::Id,
-            "collection_id" => Self::CollectionId,
-            "display_order" => Self::DisplayOrder,
-            "denomination" => Self::Denomination,
-            "issue_date" => Self::IssueDate,
-            "catalog_number" => Self::CatalogNumber,
-            "grading_company" => Self::GradingCompany,
-            "grade" => Self::Grade,
-            "watermark" => Self::Watermark,
-            "serial" => Self::Serial,
-            "url" => Self::Url,
-            "notes" => Self::Notes,
-            "owned" => Self::Owned,
-            "scraped_data" => Self::ScrapedData,
-            "images" => Self::Images,
-            "created_at" => Self::CreatedAt,
-            "updated_at" => Self::UpdatedAt,
-            "tags" => Self::Tags,
-            _ => return None,
-        })
+        Self::FIELDS
+            .iter()
+            .find(|(field_name, _)| *field_name == name)
+            .map(|(_, field)| *field)
     }
 
     /// The JSON key, which is also the column name for every field but `tags`.
     fn name(self) -> &'static str {
-        match self {
-            Self::Id => "id",
-            Self::CollectionId => "collection_id",
-            Self::DisplayOrder => "display_order",
-            Self::Denomination => "denomination",
-            Self::IssueDate => "issue_date",
-            Self::CatalogNumber => "catalog_number",
-            Self::GradingCompany => "grading_company",
-            Self::Grade => "grade",
-            Self::Watermark => "watermark",
-            Self::Serial => "serial",
-            Self::Url => "url",
-            Self::Notes => "notes",
-            Self::Owned => "owned",
-            Self::ScrapedData => "scraped_data",
-            Self::Images => "images",
-            Self::CreatedAt => "created_at",
-            Self::UpdatedAt => "updated_at",
-            Self::Tags => "tags",
-        }
+        Self::FIELDS
+            .iter()
+            .find_map(|&(field_name, field)| (field == self).then_some(field_name))
+            .expect("every ProjectedField has a FIELDS entry")
     }
 
     fn column(self) -> Option<&'static str> {
@@ -2447,6 +2435,14 @@ mod tests {
         assert_eq!(node_string(&json!([1, 2])), "1,2");
         assert_eq!(node_string(&json!({ "a": 1 })), "[object Object]");
         assert_eq!(normalize_tags(Some(&json!([{}]))), vec!["[object Object]"]);
+    }
+
+    #[test]
+    fn projected_fields_round_trip_through_their_names() {
+        for (_, field) in ProjectedField::FIELDS {
+            assert_eq!(ProjectedField::parse(field.name()), Some(field));
+        }
+        assert_eq!(ProjectedField::parse("not_a_field"), None);
     }
 
     #[test]
