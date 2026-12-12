@@ -1615,12 +1615,12 @@ fn status_response(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({ "error": message }))).into_response()
 }
 
-fn app_error_response(error: crate::AppError) -> Response {
+fn app_error_response(error: crate::error::AppError) -> Response {
     match error {
-        crate::AppError::DatabaseUnavailable => {
+        crate::error::AppError::DatabaseUnavailable => {
             status_response(StatusCode::SERVICE_UNAVAILABLE, "Database unavailable.")
         }
-        crate::AppError::Http { status, message } => status_response(status, &message),
+        crate::error::AppError::Http { status, message } => status_response(status, &message),
     }
 }
 
@@ -1684,10 +1684,10 @@ fn resolve_collection(conn: &Connection, raw: Option<&str>) -> Result<i64, (Stat
 async fn resolve_collection_id(
     pool: &db::DbPool,
     raw: Option<String>,
-) -> Result<i64, crate::AppError> {
+) -> Result<i64, crate::error::AppError> {
     let outcome = db::with_conn(pool, move |conn| Ok(resolve_collection(conn, raw.as_deref())))
         .await?;
-    outcome.map_err(|(status, message)| crate::AppError::Http { status, message })
+    outcome.map_err(|(status, message)| crate::error::AppError::Http { status, message })
 }
 
 /// Caught-style resolution (POST/PUT/reorder/move): 404 stays 404, everything
@@ -1697,30 +1697,30 @@ async fn resolve_for_write(
     raw: Option<String>,
 ) -> Result<i64, (StatusCode, String)> {
     resolve_collection_id(pool, raw).await.map_err(|error| match error {
-        crate::AppError::Http { status: StatusCode::NOT_FOUND, message } => {
+        crate::error::AppError::Http { status: StatusCode::NOT_FOUND, message } => {
             (StatusCode::NOT_FOUND, message)
         }
-        crate::AppError::DatabaseUnavailable => {
+        crate::error::AppError::DatabaseUnavailable => {
             (StatusCode::BAD_REQUEST, "Database unavailable.".to_owned())
         }
-        crate::AppError::Http { message, .. } => (StatusCode::BAD_REQUEST, message),
+        crate::error::AppError::Http { message, .. } => (StatusCode::BAD_REQUEST, message),
     })
 }
 
 /// Caught-style database failure: any error answers 400 with the message.
-fn db_failure(error: crate::AppError) -> Response {
+fn db_failure(error: crate::error::AppError) -> Response {
     match error {
-        crate::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
-        crate::AppError::Http { message, .. } => bad_request(&message),
+        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
+        crate::error::AppError::Http { message, .. } => bad_request(&message),
     }
 }
 
 /// A hand-gated note write's failure. The write gate's `409` keeps its status
 /// and message; everything else answers the route family's 400 like
 /// `db_failure`, so no other status changes.
-fn write_failure(error: crate::AppError) -> Response {
+fn write_failure(error: crate::error::AppError) -> Response {
     match &error {
-        crate::AppError::Http { status, .. } if *status == StatusCode::CONFLICT => {
+        crate::error::AppError::Http { status, .. } if *status == StatusCode::CONFLICT => {
             app_error_response(error)
         }
         _ => db_failure(error),
@@ -1731,7 +1731,7 @@ async fn find_note(
     pool: &db::DbPool,
     collection_id: i64,
     raw_id: &str,
-) -> Result<Option<Note>, crate::AppError> {
+) -> Result<Option<Note>, crate::error::AppError> {
     let Some(note_id) = js_number(&Value::String(raw_id.to_owned())) else {
         return Ok(None);
     };
@@ -1799,7 +1799,7 @@ async fn list_notes_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
     Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
     let collection_id = resolve_collection_id(&state.pool, raw.first().cloned()).await?;
     let projection = match query_values(&params, "fields") {
@@ -1823,7 +1823,7 @@ async fn list_notes_handler(
 async fn get_note_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
     let (raw_collection, raw_id) = match raw.as_slice() {
         [collection_id, id] => (Some(collection_id.clone()), id.clone()),
@@ -1850,7 +1850,7 @@ async fn get_note_handler(
 async fn list_note_siblings_handler(
     State(state): State<AppState>,
     Path(raw_id): Path<String>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let Some(note_id) = js_number(&Value::String(raw_id)).filter(|id| *id > 0) else {
         return Ok(bad_request("A valid note ID is required."));
     };
@@ -1979,7 +1979,7 @@ async fn update_note_handler(
 async fn delete_note_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
     let (raw_collection, raw_id) = match raw.as_slice() {
         [collection_id, id] => (Some(collection_id.clone()), id.clone()),
@@ -2307,7 +2307,7 @@ async fn update_notes_owned_handler(
 async fn list_tags_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
-) -> Result<Response, crate::AppError> {
+) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
     let collection_id = resolve_collection_id(&state.pool, raw.first().cloned()).await?;
     let tags = db::with_conn(&state.pool, move |conn| list_tags(conn, collection_id)).await?;
