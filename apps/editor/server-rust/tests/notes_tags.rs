@@ -1396,6 +1396,54 @@ async fn update_delete_flag_removes_the_image_and_prunes_the_dir() {
 }
 
 #[tokio::test]
+async fn update_url_download_yields_to_delete_flags_and_uploads() {
+    // Locks the pass order of `build_next_images`: an invalid URL never
+    // reaches the downloader when the slot was deleted or uploaded. Without
+    // the guards, the `ftp:` URL would fail with a 400 instead.
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let collection = create_collection(app.clone(), "URL Precedence").await;
+    let id = collection["id"].as_i64().unwrap();
+
+    let (status, created) = call(
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        Some(json!({ "denomination": "5 Lei" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{created:?}");
+    let note_id = created["note"]["id"].as_i64().unwrap();
+
+    let boundary = "urlprecedencedelete";
+    let body = multipart_body(boundary, vec![
+        ("denomination", None, b"5 Lei", "text/plain"),
+        ("delete_image_front_full", None, b"true", "text/plain"),
+        ("image_front_full_url", None, b"ftp://example.com/a.jpg", "text/plain"),
+    ]);
+    let (status, updated) = call_multipart(
+        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"), body, boundary,
+    ).await;
+    assert_eq!(status, StatusCode::OK, "{updated:?}");
+    assert_eq!(updated["note"]["images"], json!([]));
+
+    let bytes = png_bytes(100, 80);
+    let boundary = "urlprecedenceupload";
+    let body = multipart_body(boundary, vec![
+        ("denomination", None, b"5 Lei", "text/plain"),
+        ("image_front_full", Some("front.png"), &bytes, "image/png"),
+        ("image_front_full_url", None, b"ftp://example.com/a.jpg", "text/plain"),
+    ]);
+    let (status, updated) = call_multipart(
+        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"), body, boundary,
+    ).await;
+    assert_eq!(status, StatusCode::OK, "{updated:?}");
+    let images = updated["note"]["images"].as_array().unwrap();
+    assert_eq!(images.len(), 1);
+    assert_eq!(images[0]["origin"], json!("uploaded"));
+}
+
+#[tokio::test]
 async fn update_generate_flag_builds_a_thumbnail_from_the_full_image() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);

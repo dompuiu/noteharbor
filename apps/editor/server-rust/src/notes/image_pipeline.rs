@@ -213,9 +213,206 @@ async fn download_image_url(
     .map_err(|error| error.to_string())
 }
 
-/// Full `buildNextImages` port. `existing` is the note's current image list;
-/// uploads win over URL downloads, deletions win over both, and an explicit
-/// thumbnail upload disables generation for its face.
+/// Generate the thumbnail for one face on a blocking thread. `upload` carries
+/// the full image uploaded in this request; without it the stored full file is
+/// the source. `Ok(None)` means there was no source to read.
+async fn generate_thumbnail_record(
+    images_dir: std::path::PathBuf,
+    note_id: i64,
+    image_type: &'static str,
+    upload: Option<UploadedFile>,
+    existing_full: Option<String>,
+) -> Result<Option<ImageRecord>, String> {
+    // Reading the source, decoding it and encoding the thumbnail are all
+    // blocking, so the whole step runs on a blocking thread.
+    tokio::task::spawn_blocking(move || -> Result<Option<ImageRecord>, String> {
+        let (source_bytes, mime, name) = match upload {
+            Some(source) => (source.bytes, source.mime, source.filename),
+            None => {
+                let Some(local_path) = existing_full else { return Ok(None) };
+                let Some(path) = images::resolve_local_path(&images_dir, &local_path) else {
+                    return Ok(None);
+                };
+                let Ok(bytes) = std::fs::read(path) else { return Ok(None) };
+                (bytes, String::new(), local_path)
+            }
+        };
+        let generated = images::generate_thumbnail_buffer(&source_bytes)?;
+        let extension = get_extension_for_mime_type(&mime, &name);
+        images::store_ingest_buffer(
+            &images_dir,
+            note_id,
+            image_type,
+            "thumbnail",
+            &generated,
+            &extension,
+            "generated",
+            None,
+        )
+        .map(Some)
+        .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| format!("Thumbnail generation failed: {error}"))?
+}
+
+/// The image slots a note ends up with, accumulated by four passes that run in
+/// precedence order: deletions, then uploads, then URL downloads, then
+/// generated thumbnails.
+struct ImagePipeline<'a> {
+    client: &'a reqwest::Client,
+    images_dir: &'a std::path::Path,
+    note_id: i64,
+    /// Slot key -> record that will be saved, seeded from the note's current
+    /// images.
+    by_slot: HashMap<String, ImageRecord>,
+    /// Slots whose delete flag fired; URL downloads must not refill them.
+    deleted: HashSet<String>,
+}
+
+impl<'a> ImagePipeline<'a> {
+    fn new(
+        client: &'a reqwest::Client,
+        images_dir: &'a std::path::Path,
+        note_id: i64,
+        existing: &[ImageRecord],
+    ) -> Self {
+        let by_slot = existing
+            .iter()
+            .map(|image| (image_slot_key(&image.image_type, &image.variant), image.clone()))
+            .collect();
+        Self { client, images_dir, note_id, by_slot, deleted: HashSet::new() }
+    }
+
+    /// Drop the slot's record and its managed file, so a deletion or a
+    /// replacement does not leave the old image behind.
+    fn remove_slot(&mut self, key: &str) {
+        if let Some(stale) = self.by_slot.remove(key) {
+            images::remove_file_if_managed(self.images_dir, Some(&stale.local_path));
+        }
+    }
+
+    fn apply_deletions(&mut self, fields: &HashMap<String, Vec<String>>) {
+        for slot in IMAGE_SLOTS {
+            let flag = field_text(fields, &delete_flag_field_name(slot.image_type, slot.variant));
+            if !parse_boolean_flag(flag.as_deref()) {
+                continue;
+            }
+            let key = image_slot_key(slot.image_type, slot.variant);
+            self.remove_slot(&key);
+            self.deleted.insert(key);
+        }
+    }
+
+    async fn apply_uploads(
+        &mut self,
+        files: &HashMap<String, UploadedFile>,
+    ) -> Result<(), String> {
+        for slot in IMAGE_SLOTS {
+            let Some(file) = files.get(slot.field) else { continue };
+            if !file.mime.to_lowercase().starts_with("image/") {
+                continue;
+            }
+            if file.bytes.len() > MAX_IMAGE_BYTES {
+                return Err("File too large.".to_owned());
+            }
+            let key = image_slot_key(slot.image_type, slot.variant);
+            self.remove_slot(&key);
+            let extension = get_extension_for_mime_type(&file.mime, &file.filename);
+            let record = ingest_image(
+                self.images_dir.to_path_buf(),
+                self.note_id,
+                slot.image_type,
+                slot.variant,
+                file.bytes.clone(),
+                extension,
+                "uploaded",
+                None,
+            )
+            .await?;
+            self.by_slot.insert(key, record);
+        }
+        Ok(())
+    }
+
+    async fn apply_url_downloads(
+        &mut self,
+        fields: &HashMap<String, Vec<String>>,
+        files: &HashMap<String, UploadedFile>,
+    ) -> Result<(), String> {
+        for slot in IMAGE_SLOTS {
+            let key = image_slot_key(slot.image_type, slot.variant);
+            let image_url = field_text(fields, &url_field_name(slot.image_type, slot.variant))
+                .map(|value| value.trim().to_owned())
+                .unwrap_or_default();
+            if image_url.is_empty() || files.contains_key(slot.field) || self.deleted.contains(&key)
+            {
+                continue;
+            }
+            self.remove_slot(&key);
+            let downloaded = download_image_url(
+                self.client,
+                self.images_dir,
+                self.note_id,
+                slot.image_type,
+                slot.variant,
+                &image_url,
+            )
+            .await?;
+            self.by_slot.insert(key, downloaded);
+        }
+        Ok(())
+    }
+
+    /// An explicit thumbnail upload disables generation for its face.
+    async fn generate_thumbnails(
+        &mut self,
+        fields: &HashMap<String, Vec<String>>,
+        files: &HashMap<String, UploadedFile>,
+    ) -> Result<(), String> {
+        for image_type in ["front", "back"] {
+            if files.contains_key(field_name_for_slot(image_type, "thumbnail").as_str()) {
+                continue;
+            }
+            let flag = field_text(fields, &generate_flag_field_name(image_type));
+            if !parse_boolean_flag(flag.as_deref()) {
+                continue;
+            }
+            let upload = files.get(field_name_for_slot(image_type, "full").as_str()).cloned();
+            let existing_full = self
+                .by_slot
+                .get(&image_slot_key(image_type, "full"))
+                .map(|full| full.local_path.clone());
+            // `generate_thumbnail_record` would also return `Ok(None)` here;
+            // this guard saves the blocking-thread hop.
+            if upload.is_none() && existing_full.is_none() {
+                continue;
+            }
+            let generated = generate_thumbnail_record(
+                self.images_dir.to_path_buf(),
+                self.note_id,
+                image_type,
+                upload,
+                existing_full,
+            )
+            .await?;
+            let Some(record) = generated else { continue };
+            // Replace the slot record only. The writer already replaced the
+            // slot file in place (a regenerate keeps the same
+            // `front-thumbnail.webp` path), so deleting the old record's
+            // `localPath` here would delete the file just written; the save's
+            // stale-file sweep cleans up any other orphan after the write.
+            self.by_slot.insert(image_slot_key(image_type, "thumbnail"), record);
+        }
+        Ok(())
+    }
+}
+
+/// Full `buildNextImages` port, matching the old JS pass order. `existing` is
+/// the note's current image list. A delete flag removes the stored slot, an
+/// upload fills its slot afterwards, a URL download is skipped for a deleted or
+/// uploaded slot, and an explicit thumbnail upload disables generation for its
+/// face.
 pub(super) async fn build_next_images(
     client: &reqwest::Client,
     images_dir: &std::path::Path,
@@ -224,137 +421,16 @@ pub(super) async fn build_next_images(
     fields: &HashMap<String, Vec<String>>,
     files: &HashMap<String, UploadedFile>,
 ) -> Result<Vec<ImageRecord>, String> {
-    let mut by_slot: HashMap<String, ImageRecord> = HashMap::new();
-    for image in existing {
-        by_slot.insert(image_slot_key(&image.image_type, &image.variant), image.clone());
-    }
-    let mut deleted: HashSet<String> = HashSet::new();
+    let mut pipeline = ImagePipeline::new(client, images_dir, note_id, existing);
+    pipeline.apply_deletions(fields);
+    pipeline.apply_uploads(files).await?;
+    pipeline.apply_url_downloads(fields, files).await?;
+    pipeline.generate_thumbnails(fields, files).await?;
 
-    for slot in IMAGE_SLOTS {
-        if parse_boolean_flag(
-            field_text(fields, &delete_flag_field_name(slot.image_type, slot.variant)).as_deref(),
-        ) {
-            let key = image_slot_key(slot.image_type, slot.variant);
-            if let Some(stale) = by_slot.remove(&key) {
-                images::remove_file_if_managed(images_dir, Some(&stale.local_path));
-            }
-            deleted.insert(key);
-        }
-    }
-
-    for slot in IMAGE_SLOTS {
-        let Some(file) = files.get(slot.field) else { continue };
-        if !file.mime.to_lowercase().starts_with("image/") {
-            continue;
-        }
-        if file.bytes.len() > MAX_IMAGE_BYTES {
-            return Err("File too large.".to_owned());
-        }
-        let key = image_slot_key(slot.image_type, slot.variant);
-        if let Some(stale) = by_slot.remove(&key) {
-            images::remove_file_if_managed(images_dir, Some(&stale.local_path));
-        }
-        let extension = get_extension_for_mime_type(&file.mime, &file.filename);
-        let record = ingest_image(
-            images_dir.to_path_buf(),
-            note_id,
-            slot.image_type,
-            slot.variant,
-            file.bytes.clone(),
-            extension,
-            "uploaded",
-            None,
-        )
-        .await?;
-        by_slot.insert(key, record);
-    }
-
-    for slot in IMAGE_SLOTS {
-        let key = image_slot_key(slot.image_type, slot.variant);
-        let image_url = field_text(fields, &url_field_name(slot.image_type, slot.variant))
-            .map(|value| value.trim().to_owned())
-            .unwrap_or_default();
-        if image_url.is_empty() || files.contains_key(slot.field) || deleted.contains(&key) {
-            continue;
-        }
-        if let Some(stale) = by_slot.remove(&key) {
-            images::remove_file_if_managed(images_dir, Some(&stale.local_path));
-        }
-        let downloaded = download_image_url(
-            client,
-            images_dir,
-            note_id,
-            slot.image_type,
-            slot.variant,
-            &image_url,
-        )
-        .await?;
-        by_slot.insert(key, downloaded);
-    }
-
-    for image_type in ["front", "back"] {
-        if files.contains_key(field_name_for_slot(image_type, "thumbnail").as_str())
-            || !parse_boolean_flag(
-                field_text(fields, &generate_flag_field_name(image_type)).as_deref(),
-            )
-        {
-            continue;
-        }
-        let upload = files
-            .get(field_name_for_slot(image_type, "full").as_str())
-            .map(|full| (full.bytes.clone(), full.mime.clone(), full.filename.clone()));
-        let existing_full = by_slot
-            .get(&image_slot_key(image_type, "full"))
-            .map(|full| full.local_path.clone());
-        if upload.is_none() && existing_full.is_none() {
-            continue;
-        }
-        // Reading the source, decoding it and encoding the thumbnail are all
-        // blocking, so the whole step runs on a blocking thread.
-        let job_dir = images_dir.to_path_buf();
-        let generated =
-            tokio::task::spawn_blocking(move || -> Result<Option<ImageRecord>, String> {
-                let (source_bytes, mime, name) = match upload {
-                    Some(source) => source,
-                    None => {
-                        let Some(local_path) = existing_full else { return Ok(None) };
-                        let Some(path) = images::resolve_local_path(&job_dir, &local_path)
-                        else {
-                            return Ok(None);
-                        };
-                        let Ok(bytes) = std::fs::read(path) else { return Ok(None) };
-                        (bytes, String::new(), local_path)
-                    }
-                };
-                let generated = images::generate_thumbnail_buffer(&source_bytes)?;
-                let extension = get_extension_for_mime_type(&mime, &name);
-                images::store_ingest_buffer(
-                    &job_dir,
-                    note_id,
-                    image_type,
-                    "thumbnail",
-                    &generated,
-                    &extension,
-                    "generated",
-                    None,
-                )
-                .map(Some)
-                .map_err(|error| error.to_string())
-            })
-            .await
-            .map_err(|error| format!("Thumbnail generation failed: {error}"))??;
-        let Some(record) = generated else { continue };
-        // Replace the slot record only. The writer already replaced the slot
-        // file in place (a regenerate keeps the same `front-thumbnail.webp`
-        // path), so deleting the old record's `localPath` here would delete
-        // the file just written; the save's stale-file sweep cleans up any
-        // other orphan after the write.
-        by_slot.insert(image_slot_key(image_type, "thumbnail"), record);
-    }
-
+    // Canonical slot order is the saved order, exactly like `normalize_images`.
     Ok(IMAGE_SLOTS
         .iter()
-        .filter_map(|slot| by_slot.remove(&image_slot_key(slot.image_type, slot.variant)))
+        .filter_map(|slot| pipeline.by_slot.remove(&image_slot_key(slot.image_type, slot.variant)))
         .collect())
 }
 
