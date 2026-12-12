@@ -53,7 +53,7 @@ import type { NoteHarborDesktop } from "../types/desktop";
 
 const SCRAPE_BROWSER_POLL_INTERVAL_MS = 500;
 const SCRAPE_BROWSER_READY_TIMEOUT_MS = 30000;
-// Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape.rs.
+// Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
 const SCRAPE_NAVIGATION_TIMEOUT_MS = 45000;
 const SCRAPE_FIELD_LABELS: Record<string, string> = {
   denomination: "Denomination",
