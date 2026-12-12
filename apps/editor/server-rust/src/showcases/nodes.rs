@@ -1034,20 +1034,19 @@ fn write_sibling_positions(
     Ok(())
 }
 
-/// Move one node to another parent and position. `position` is the final
-/// zero-based index in the target sibling list after the source is removed;
-/// both sibling lists are renumbered in one transaction. Placement rules match
-/// creation: categories stay at the top level, and notes, placeholders and
-/// groupings need a category or grouping.
-pub(crate) fn move_showcase_node(
-    conn: &mut Connection,
-    id: i64,
-    body: &Value,
-) -> Result<ShowcaseNode, DbError> {
-    let Some(node) = get_node_row(conn, id)? else {
-        return Err(DbError::Failed("Node not found.".to_owned()));
-    };
+/// Both sibling lists a move rewrites: `source` is the old list without the
+/// moved node, `target` the destination list with it inserted at `position`;
+/// `source_index` is its old index and `same_parent` means they are one list.
+struct SiblingOrder {
+    source: Vec<i64>,
+    target: Vec<i64>,
+    source_index: usize,
+    same_parent: bool,
+}
 
+/// Parse a move body: `parent_node_id` (null or absent means the top level)
+/// and the required zero-based `position`.
+fn parse_move_target(body: &Value) -> Result<(Option<i64>, usize), DbError> {
     let parent_node_id = match body.get("parent_node_id") {
         None | Some(Value::Null) => None,
         Some(value) => match js_number(value) {
@@ -1074,7 +1073,15 @@ pub(crate) fn move_showcase_node(
             "Position must be zero or greater.".to_owned(),
         ));
     }
+    Ok((parent_node_id, position as usize))
+}
 
+/// Placement rules shared with creation: a category stays at the top level,
+/// and a grouping, placeholder, or note needs a category or grouping.
+fn validate_move_placement(
+    node: &NodeRow,
+    parent_node_id: Option<i64>,
+) -> Result<(), DbError> {
     if node.node_type == "category" {
         if parent_node_id.is_some() {
             return Err(DbError::Failed(
@@ -1089,71 +1096,103 @@ pub(crate) fn move_showcase_node(
         };
         return Err(DbError::Failed(message.to_owned()));
     }
+    Ok(())
+}
 
-    if let Some(parent_id) = parent_node_id {
-        let Some(parent) = get_node_row(conn, parent_id)? else {
-            return Err(DbError::Failed("Parent node not found.".to_owned()));
-        };
-        if parent.showcase_id != node.showcase_id {
-            return Err(DbError::Failed("Parent node not found.".to_owned()));
-        }
-        if parent.node_type != "category" && parent.node_type != "grouping" {
-            return Err(DbError::Failed(
-                "Only a category or grouping can hold items.".to_owned(),
-            ));
-        }
-        if is_within_subtree(conn, parent_id, id)? {
-            return Err(DbError::Failed(
-                "A node cannot move inside itself.".to_owned(),
-            ));
-        }
+/// The destination parent must exist in the same Showcase, hold items, and not
+/// sit inside the moved node's own subtree.
+fn validate_move_parent(
+    conn: &Connection,
+    node: &NodeRow,
+    parent_id: i64,
+) -> Result<(), DbError> {
+    let Some(parent) = get_node_row(conn, parent_id)? else {
+        return Err(DbError::Failed("Parent node not found.".to_owned()));
+    };
+    if parent.showcase_id != node.showcase_id {
+        return Err(DbError::Failed("Parent node not found.".to_owned()));
     }
+    if parent.node_type != "category" && parent.node_type != "grouping" {
+        return Err(DbError::Failed(
+            "Only a category or grouping can hold items.".to_owned(),
+        ));
+    }
+    if is_within_subtree(conn, parent_id, node.id)? {
+        return Err(DbError::Failed(
+            "A node cannot move inside itself.".to_owned(),
+        ));
+    }
+    Ok(())
+}
 
-    let showcase_id = node.showcase_id;
-    let old_parent = node.parent_node_id;
-    let old_children = child_ids(conn, showcase_id, old_parent)?;
-    let Some(old_index) = old_children.iter().position(|child| *child == id) else {
+/// Read both sibling lists a move touches. `position` is the final zero-based
+/// index in the target list after the source is removed, so it must fit the
+/// target list once the node is gone.
+fn compute_sibling_order(
+    conn: &Connection,
+    node: &NodeRow,
+    parent_node_id: Option<i64>,
+    position: usize,
+) -> Result<SiblingOrder, DbError> {
+    let old_children = child_ids(conn, node.showcase_id, node.parent_node_id)?;
+    let Some(source_index) = old_children.iter().position(|child| *child == node.id) else {
         return Err(DbError::Failed("Node not found.".to_owned()));
     };
-
-    let same_parent = parent_node_id == old_parent;
-    let mut target_children: Vec<i64> = if same_parent {
-        old_children
-            .iter()
-            .copied()
-            .filter(|child| *child != id)
-            .collect()
+    let same_parent = parent_node_id == node.parent_node_id;
+    let mut source = old_children;
+    source.remove(source_index);
+    let mut target = if same_parent {
+        source.clone()
     } else {
-        child_ids(conn, showcase_id, parent_node_id)?
+        child_ids(conn, node.showcase_id, parent_node_id)?
     };
-
-    let index = position as usize;
-    if index > target_children.len() {
+    if position > target.len() {
         return Err(DbError::Failed(
             "Position is out of range.".to_owned(),
         ));
     }
+    target.insert(position, node.id);
+    Ok(SiblingOrder {
+        source,
+        target,
+        source_index,
+        same_parent,
+    })
+}
+
+/// Move one node to another parent and position. `position` is the final
+/// zero-based index in the target sibling list after the source is removed;
+/// both sibling lists are renumbered in one transaction.
+pub(crate) fn move_showcase_node(
+    conn: &mut Connection,
+    id: i64,
+    body: &Value,
+) -> Result<ShowcaseNode, DbError> {
+    let Some(node) = get_node_row(conn, id)? else {
+        return Err(DbError::Failed("Node not found.".to_owned()));
+    };
+    let (parent_node_id, position) = parse_move_target(body)?;
+    validate_move_placement(&node, parent_node_id)?;
+    if let Some(parent_id) = parent_node_id {
+        validate_move_parent(conn, &node, parent_id)?;
+    }
+    let order = compute_sibling_order(conn, &node, parent_node_id, position)?;
 
     // Dropping an item back where it already sits writes nothing.
-    if same_parent && index == old_index {
+    if order.same_parent && position == order.source_index {
         return load_node(conn, id);
     }
 
-    target_children.insert(index, id);
     let tx = conn.transaction().map_err(classify)?;
-    if !same_parent {
+    if !order.same_parent {
         tx.execute(
             "UPDATE showcase_nodes SET parent_node_id = ?1, updated_at = datetime('now') WHERE id = ?2",
             params![parent_node_id, id],
         )
         .map_err(classify)?;
-        let remaining: Vec<i64> = old_children
-            .into_iter()
-            .filter(|child| *child != id)
-            .collect();
-        write_sibling_positions(&tx, &remaining)?;
+        write_sibling_positions(&tx, &order.source)?;
     }
-    write_sibling_positions(&tx, &target_children)?;
+    write_sibling_positions(&tx, &order.target)?;
     tx.commit().map_err(classify)?;
 
     load_node(conn, id)
