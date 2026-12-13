@@ -1,0 +1,75 @@
+# Dependency policy for the Rust workspace, checked by cargo-deny 0.22.
+#
+# `check:deps` runs the full check from the cached advisory database, so it
+# works offline. Run `cargo deny fetch` before the first check and to refresh
+# the database; a copy older than 90 days fails the check.
+#
+# `.githooks/pre-commit` runs the same script when Cargo.lock is staged. Keep
+# this file in step with the tree: add a licence only with a reason, and drop
+# the entry when the last crate using it leaves.
+
+[advisories]
+# A yanked release still builds and may have no fixed version yet, so warn.
+yanked = "warn"
+# Unmaintained advisories are not gated.
+unmaintained = "none"
+# Any unsound advisory fails until it is reviewed and ignored with a reason.
+unsound = "all"
+ignore = [
+    # Fixed in glib 0.20, but tauri's GTK3 stack pins ^0.18. The unsound
+    # iterator is not used by this code.
+    { id = "RUSTSEC-2024-0429", reason = "glib ^0.18 is pinned by tauri's gtk stack; VariantStrIter is unused" },
+]
+# Offline, a database older than 90 days fails the check.
+maximum-db-staleness = "P90D"
+unused-ignored-advisory = "deny"
+
+[licenses]
+# Permissive licences used by the tree. Each one allows closed and open use
+# without an obligation on our source, except where noted below.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",                 # Boost, via ryu
+    "bzip2-1.0.6",             # via libbz2-rs-sys for zip
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",     # data licence, via webpki-root-certs
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "NCSA",                    # UIUC, via libfuzzer-sys
+    "Unicode-3.0",             # required by the icu crates
+    "Unlicense",
+    "Zlib",
+]
+# Weak copyleft. Allowed per crate so a new dependency cannot pull the same
+# licence in without a decision here.
+exceptions = [
+    # File-level copyleft. scraper's HTML parsing and dirs path handling keep
+    # their own files under MPL-2.0. Our files stay MIT.
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "option-ext" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+]
+
+[bans]
+# Duplicates do not break a build, so they stay quiet. When one starts to cost
+# build time or binary size, add a skip entry with a reason, or a deny entry
+# with deny-multiple-versions for that crate.
+multiple-versions = "allow"
+# The desktop shell depends on the server crate by path, with no version, so a
+# wildcard deny flags that path dependency on every run. Registry requirements
+# are reviewed in Cargo.toml instead.
+wildcards = "allow"
+
+[sources]
+# Every external crate comes from crates.io. A git dependency needs an entry
+# here first.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

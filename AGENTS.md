@@ -17,10 +17,12 @@ Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agent
 `pnpm install` runs `scripts/install-hooks.mjs`, which points `core.hooksPath` at
 `.githooks/`. `.githooks/pre-commit` runs the `check:rust` package script (via
 `npm`, so a fresh worktree with no `node_modules` can still commit) when the
-staged paths include Rust sources, Cargo files, or `rustfmt.toml`; other commits
-run nothing. Fix failures rather than using `git commit --no-verify`; the
-toolchain is not pinned, so a Rust upgrade may redden the gate and is fixed
-forward in one commit.
+staged paths include Rust sources, Cargo files, or `rustfmt.toml`. A staged
+`Cargo.lock` also runs `check:deps` (`cargo deny --offline check` with
+`deny.toml`). It needs cargo-deny 0.22 or newer on PATH and an advisory database
+from `cargo deny fetch`. Other commits run nothing. Fix failures rather than
+using `git commit --no-verify`; the toolchain is not pinned, so a Rust upgrade
+may redden the gate and is fixed forward in one commit.
 
 ## Rust coverage
 

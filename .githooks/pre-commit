@@ -3,21 +3,25 @@
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and Node's npm. The commands themselves live in
-# package.json `check:rust`, which is also what a developer runs by hand.
+# package.json `check:rust` and `check:deps`, which are also what a developer
+# runs by hand.
 #
 # npm is always installed with Node and runs the script without pnpm's
-# dependency reconciliation, which a fresh worktree has not done yet; this gate
-# is pure cargo and must not need node_modules.
+# dependency reconciliation, which a fresh worktree has not done yet; these
+# gates use only npm, cargo, and cargo-deny, and must not need node_modules.
 #
-# Docs-only and other non-Rust commits exit immediately; only staged Rust
-# sources, Cargo files, or a rustfmt config trigger cargo.
+# Docs-only and other non-Rust commits exit immediately. Staged Rust sources,
+# Cargo files, or a rustfmt config run `check:rust`; a staged Cargo.lock also
+# runs the dependency audit in `check:deps`.
 
 set -eu
 
 staged_rust=0
+staged_lock=0
 while IFS= read -r path; do
     case "${path##*/}" in
-        *.rs|Cargo.toml|Cargo.lock|rustfmt.toml) staged_rust=1 ;;
+        *.rs|Cargo.toml|rustfmt.toml) staged_rust=1 ;;
+        Cargo.lock) staged_rust=1; staged_lock=1 ;;
     esac
 done <<EOF
 $(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACDMR)
@@ -31,6 +35,28 @@ for tool in npm cargo; do
         exit 1
     }
 done
+
+# Run the audit first: it is seconds, and its failure is easier to read than a
+# test failure that follows it.
+if [ "$staged_lock" -eq 1 ]; then
+    command -v cargo-deny >/dev/null 2>&1 || {
+        echo "pre-commit: cargo-deny is not on PATH; cannot audit the lockfile." >&2
+        echo "  Install: cargo binstall cargo-deny   (0.22 or newer)" >&2
+        exit 1
+    }
+
+    echo "pre-commit: Cargo.lock staged, running check:deps"
+    if ! npm run --silent check:deps; then
+        echo "" >&2
+        echo "pre-commit: dependency audit failed; nothing was committed." >&2
+        echo "  Licence:      add it to deny.toml with a reason, or drop the crate" >&2
+        echo "  Advisory:     cargo update -p <crate>, or ignore it with a reason" >&2
+        echo "  Bans/sources: fix the entry in deny.toml" >&2
+        echo "  Database:     cargo deny fetch, then rerun" >&2
+        echo "  Rerun:        npm run check:deps" >&2
+        exit 1
+    fi
+fi
 
 echo "pre-commit: Rust changes staged, running check:rust"
 if ! npm run --silent check:rust; then
