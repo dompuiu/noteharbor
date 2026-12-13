@@ -352,6 +352,25 @@ export const hideableDataColumns = hideableColumns.filter(
   (column) => column.kind === "data",
 );
 
+// Permanent columns always render; a hideable column renders only while the
+// collector's per-collection choice includes it.
+export function columnsVisibleIn(
+  columns: readonly TableColumn[],
+  visibleColumnKeys: string[],
+): TableColumn[] {
+  return columns.filter(
+    (column) => !column.hideable || visibleColumnKeys.includes(column.key),
+  );
+}
+
+// The All-fields search sees only the columns the collector has not hidden,
+// so a hidden column can never keep hiding rows.
+export function searchColumnsFor(
+  visibleColumnKeys: string[],
+): TableColumn[] {
+  return columnsVisibleIn(dataColumns, visibleColumnKeys);
+}
+
 // The All-fields chip searches every visible data column, including tag names.
 // Terms are ANDed; each term is ORed across the columns, so `22a PMG` reads as
 // "both words appear somewhere in the row".

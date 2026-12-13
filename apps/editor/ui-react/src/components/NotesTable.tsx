@@ -4,9 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type DragEvent as ReactDragEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
   type RefObject,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -21,12 +18,13 @@ import {
   parseTableHash,
 } from "../lib/tableRoute";
 import type { TableRoute } from "../lib/tableRoute";
-import { defaultSortKey, hideableColumns } from "../lib/tableColumns";
+import { hideableColumns } from "../lib/tableColumns";
 import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
 import { useCollectionRename } from "../lib/useCollectionRename";
 import { useNoteEditorController } from "../lib/useNoteEditorController";
 import { useNotesTable } from "../lib/useNotesTable";
 import { useTableCommands } from "../lib/useTableCommands";
+import { useTableDragScroll } from "../lib/useTableDragScroll";
 import { useTableFocusGlue } from "../lib/useTableFocusGlue";
 import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
 import { useTableNotes } from "../lib/useTableNotes";
@@ -41,11 +39,9 @@ import { AddNoteButton } from "./AddNoteButton";
 import { useConfirmation } from "./ConfirmDialog";
 import { NotesTableBody } from "./NotesTableBody";
 import { NotesTableLayers } from "./NotesTableLayers";
-import { NotesTableView } from "./NotesTableView";
-import type { DragState, NotesTableController } from "./NotesTableView";
+import type { NotesTableController } from "./NotesTableView";
 import { useToastHost } from "./Toast";
 import type { ToastHandle } from "./Toast";
-import type { Collection, FilterCondition, Note } from "../types/domain";
 
 interface MoveRequest {
   noteIds: number[];
@@ -218,11 +214,6 @@ function NotesTable({
   const canMoveNotes =
     Array.isArray(collections) && collections.length > 1;
   const [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false);
-  const [columnFilterHeights, setColumnFilterHeights] = useState<
-    Record<string, number>
-  >({});
-  // The scrollbar owns its metrics; the table only needs to know whether its
-  // gutter column is showing, which changes the column widths.
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const confirmOpenRef = useRef<boolean>(false);
   const {
@@ -288,8 +279,6 @@ function NotesTable({
     visibleColumns,
   } = useNoteView({
     conditions,
-    isDefaultOrder:
-      sortKey === defaultSortKey && sortDirection === "asc",
     notes,
     sortDirection,
     sortKey,
@@ -307,17 +296,8 @@ function NotesTable({
     someVisibleSelected,
     toggleAllVisible,
     toggleNote,
-    userSelectionChangeRef,
   } = useTableSelection({ notes, orderedNotes });
 
-  // A note handed over by a move or create in another collection is revealed
-  // once this table's own list has landed (see the reveal effect after the
-  // collection-switch scroll reset: the reset must run first, or it takes the
-  // scroll back to the top before the row can be seen or focused).
-  // The painted row list lags one step behind the filter state: inputs,
-  // chips, and counts stay instant while the heavy row re-mount happens in
-  // a background render. Everything that reads note *identity* (selection,
-  // nav, slideshow) keeps using the urgent list.
   function focusTableAnchor() {
     // With no rows left there is no row to land on. Keeping focus on the
     // anchor rather than letting it fall to <body> preserves the table's
@@ -522,9 +502,7 @@ function NotesTable({
     creatingNote,
     currentEditingNotePosition,
     editingNoteId,
-    editorList,
     editorOverlayOpen,
-    editorImagePreviewOpenRef,
     guardEditorExit,
     handleAddBeforeEditingNote,
     handleDeleteEditingNote,
@@ -566,7 +544,6 @@ function NotesTable({
   });
 
   const {
-    announceReorder,
     announceReorderBlock,
     canReorder,
     handleKeyboardReorder,
@@ -710,31 +687,11 @@ function NotesTable({
     tableShellRef,
   });
 
-  function autoScrollTableShell(event: ReactDragEvent<HTMLElement>) {
-    const shell = tableShellRef.current;
-    const scroller = tableScrollRef.current;
-
-    if (!shell || !scroller || dragStateRef.current.draggedNoteId === null) {
-      return;
-    }
-
-    // The rail at the card's top is chrome, not rows: scroll from the
-    // scrollport's own edge so a drag across the filters leaves the table
-    // still. The bottom edge stays on the shell because the bulk bar floats
-    // over the scrollport there.
-    const top = scroller.getBoundingClientRect().top;
-    const bottom = shell.getBoundingClientRect().bottom;
-    const threshold = 56;
-    const maxStep = 24;
-
-    if (event.clientY >= top && event.clientY < top + threshold) {
-      const ratio = (top + threshold - event.clientY) / threshold;
-      scroller.scrollTop -= Math.ceil(maxStep * Math.min(1, ratio));
-    } else if (event.clientY > bottom - threshold) {
-      const ratio = (event.clientY - (bottom - threshold)) / threshold;
-      scroller.scrollTop += Math.ceil(maxStep * Math.min(1, ratio));
-    }
-  }
+  const autoScrollTableShell = useTableDragScroll({
+    dragStateRef,
+    tableScrollRef,
+    tableShellRef,
+  });
 
   return (
     <section className="screen-stack" ref={tableScreenRef}>
@@ -835,7 +792,6 @@ function NotesTable({
           onClearFilters: clearAllFilters,
           onCreateNote: openCreateNote,
           onRetryLoad: retryNotesLoad,
-          shownCount: deferredOrderedNotes.length,
         }}
         handlers={rowHandlers}
         heading={{
@@ -979,13 +935,11 @@ function NotesTable({
           searchColumns,
           selectAllRef,
           selectedIdSet,
-          selectedIdsCount: selectedIds.length,
           shellRef: tableShellRef,
           showShortcutsHelp,
           sortDirection,
           sortKey,
           table,
-          deferredRowsCount: deferredOrderedNotes.length,
           toggleAllVisible,
           toggleSort,
           visibleColumnKeys,

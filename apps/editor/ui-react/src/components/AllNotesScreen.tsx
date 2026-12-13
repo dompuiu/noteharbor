@@ -21,7 +21,10 @@ import { isEditableElement } from "../lib/editableElement";
 import { applyNoteView } from "../lib/noteView";
 import { collectTagNames } from "../lib/tagNames";
 import { useAllNotesCounts } from "../lib/useAllNotesCounts";
-import { dataColumns } from "../lib/tableColumns";
+import {
+  columnsVisibleIn,
+  searchColumnsFor,
+} from "../lib/tableColumns";
 import { AllNotesEmptyContent } from "./AllNotesEmptyContent";
 import { AllNotesLoadState } from "./AllNotesLoadState";
 import { AllNotesTable } from "./AllNotesTable";
@@ -77,21 +80,13 @@ export function AllNotesScreen() {
   const selectedCollectionId = selectedCollection?.id ?? null;
 
   const visibleColumns = useMemo<TableColumn[]>(
-    () =>
-      allNotesColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
+    () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
     [visibleColumnKeys],
   );
   // The All-fields chip and Find only search the columns the collector can
   // see, so a hidden column can never keep hiding rows.
   const searchColumns = useMemo<TableColumn[]>(
-    () =>
-      dataColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
+    () => searchColumnsFor(visibleColumnKeys),
     [visibleColumnKeys],
   );
   // The sort/filter pass over the whole library is the expensive part of a

@@ -329,7 +329,6 @@ export function useBulkNoteEditing({
     handleClearAllTags,
     handleMoveStayed,
     moveRequest,
-    openMoveDialog,
     openMoveForNote,
     openMoveForSelection,
     openOwnershipPanel,

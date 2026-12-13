@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 import { addTagCondition } from "./noteView";
 import { hasSlideshowContext } from "./tableRoute";
 import type { TableRoute } from "./tableRoute";
-import type { ConditionsUpdater } from "../components/NotesTableView";
+import type { ConditionsUpdater } from "../types/tableView";
 import type { FilterCondition } from "../types/domain";
 
 interface UseTableFiltersOptions {

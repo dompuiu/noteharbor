@@ -103,74 +103,20 @@ export interface CollectionHeadingProps {
   cancelCollectionRename: () => void;
 }
 
-// The collection's name, its rename and new-collection forms, and the notice
-// under them. The card's rail carries only the view controls.
-export function CollectionHeading({
+// The form shown while the existing collection name is being edited.
+function CollectionEditForm({
   canSaveCollectionEdit,
-  cancelCollectionRename,
-  collection,
-  collectionActionError,
-  collectionEditDialog,
-  collectionEditError,
   collectionEditFieldRef,
   collectionEditName,
-  collectionNameFieldRef,
-  collectionRenameDraft,
-  collectionRenameErrorId,
-  collectionRenameFieldRef,
-  collectionTitleButtonRef,
-  deletingCollectionEdit,
-  handleCollectionRenameKeyDown,
-  handleDeleteCollectionAction,
-  handleNewCollectionNameKeyDown,
-  handleNewCollectionSubmit,
-  isCollectionEditing,
-  isNewCollection,
   loadingCollections,
-  newCollectionError,
-  newCollectionName,
   onCancelCollectionEdit,
-  onCancelNewCollection,
   onCollectionEditNameBlur,
   onCollectionEditNameChange,
   onCollectionEditNameKeyDown,
-  onDeleteCollection,
-  onDeleteCollectionEdit,
-  onNewCollectionNameChange,
-  onRenameCollection,
   onSaveCollectionEdit,
-  renamingCollection,
   savingCollectionEdit,
-  savingCollectionRename,
-  savingNewCollection,
-  setCollectionActionError,
-  setCollectionRenameDraft,
-  showingNewCollectionForm,
-  startCollectionRename,
-  submitCollectionRename,
 }: CollectionHeadingProps) {
-  const collectionActionItems: ActionMenuItem[] = [
-    onRenameCollection
-      ? {
-          key: "rename",
-          label: "Rename",
-          icon: "edit",
-          onSelect: startCollectionRename,
-        }
-      : null,
-    onDeleteCollection
-      ? {
-          key: "delete",
-          label: "Delete collection…",
-          icon: "delete",
-          danger: true,
-          separated: Boolean(onRenameCollection),
-          onSelect: () => void handleDeleteCollectionAction(),
-        }
-      : null,
-  ].filter((item): item is NonNullable<typeof item> => item != null);
-
-  const heading = isCollectionEditing ? (
+  return (
     <form
       className="collection-rename-form"
       onSubmit={(event) => {
@@ -199,7 +145,20 @@ export function CollectionHeading({
         saving={savingCollectionEdit}
       />
     </form>
-  ) : showingNewCollectionForm ? (
+  );
+}
+
+// The form shown while a new collection is being named.
+function NewCollectionForm({
+  collectionNameFieldRef,
+  handleNewCollectionNameKeyDown,
+  handleNewCollectionSubmit,
+  newCollectionName,
+  onCancelNewCollection,
+  onNewCollectionNameChange,
+  savingNewCollection,
+}: CollectionHeadingProps) {
+  return (
     <form
       className="collection-rename-form"
       onSubmit={handleNewCollectionSubmit}
@@ -222,7 +181,23 @@ export function CollectionHeading({
         saving={savingNewCollection}
       />
     </form>
-  ) : renamingCollection ? (
+  );
+}
+
+// The name field shown while the collection is being renamed from the menu.
+function RenameCollectionForm({
+  cancelCollectionRename,
+  collectionActionError,
+  collectionRenameDraft,
+  collectionRenameErrorId,
+  collectionRenameFieldRef,
+  handleCollectionRenameKeyDown,
+  savingCollectionRename,
+  setCollectionActionError,
+  setCollectionRenameDraft,
+  submitCollectionRename,
+}: CollectionHeadingProps) {
+  return (
     <form className="collection-rename-form" onSubmit={submitCollectionRename}>
       <input
         aria-describedby={
@@ -247,7 +222,42 @@ export function CollectionHeading({
         saving={savingCollectionRename}
       />
     </form>
-  ) : (
+  );
+}
+
+// The resting heading: the name as a rename button, plus the collection
+// actions menu.
+function CollectionTitleRow({
+  collection,
+  collectionTitleButtonRef,
+  handleDeleteCollectionAction,
+  isNewCollection,
+  onDeleteCollection,
+  onRenameCollection,
+  startCollectionRename,
+}: CollectionHeadingProps) {
+  const collectionActionItems: ActionMenuItem[] = [
+    onRenameCollection
+      ? {
+          key: "rename",
+          label: "Rename",
+          icon: "edit",
+          onSelect: startCollectionRename,
+        }
+      : null,
+    onDeleteCollection
+      ? {
+          key: "delete",
+          label: "Delete collection…",
+          icon: "delete",
+          danger: true,
+          separated: Boolean(onRenameCollection),
+          onSelect: () => void handleDeleteCollectionAction(),
+        }
+      : null,
+  ].filter((item): item is NonNullable<typeof item> => item != null);
+
+  return (
     <div className="collection-title-row">
       {collection && onRenameCollection && !isNewCollection ? (
         // The heading keeps the plain collection name; the button inside it
@@ -273,6 +283,33 @@ export function CollectionHeading({
         <ActionsMenu items={collectionActionItems} label="Collection actions" />
       ) : null}
     </div>
+  );
+}
+
+// The collection's name, its rename and new-collection forms, and the notice
+// under them. The card's rail carries only the view controls.
+export function CollectionHeading(props: CollectionHeadingProps) {
+  const {
+    collectionActionError,
+    collectionEditDialog,
+    collectionEditError,
+    collectionRenameErrorId,
+    deletingCollectionEdit,
+    isCollectionEditing,
+    newCollectionError,
+    onDeleteCollectionEdit,
+    renamingCollection,
+    showingNewCollectionForm,
+  } = props;
+
+  const heading = isCollectionEditing ? (
+    <CollectionEditForm {...props} />
+  ) : showingNewCollectionForm ? (
+    <NewCollectionForm {...props} />
+  ) : renamingCollection ? (
+    <RenameCollectionForm {...props} />
+  ) : (
+    <CollectionTitleRow {...props} />
   );
 
   const headingActions = isCollectionEditing ? (

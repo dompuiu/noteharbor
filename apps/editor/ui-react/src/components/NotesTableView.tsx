@@ -27,6 +27,19 @@ import { TableFilterBar } from "./TableFilterBar";
 import { TableFindBar } from "./TableFindBar";
 import { TableOverflowMenu } from "./TableOverflowMenu";
 import { TableSurface } from "./TableSurface";
+import type {
+  ActionsMenuHandle,
+  ConditionsUpdater,
+  DragState,
+  RowHandlers,
+} from "../types/tableView";
+
+export type {
+  ActionsMenuHandle,
+  ConditionsUpdater,
+  DragState,
+  RowHandlers,
+} from "../types/tableView";
 
 const rowHeightEstimate = 45;
 const tableGutterWidth = 14;
@@ -41,41 +54,6 @@ export type NotesTableController = ReturnType<
 >;
 
 type DropPlacement = "before" | "after";
-
-export interface DragState {
-  draggedNoteId: number | null;
-  dropTarget: { noteId: number; placement: DropPlacement } | null;
-}
-
-export interface ActionsMenuHandle {
-  open: () => void;
-}
-
-export interface RowHandlers {
-  onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
-  onCopyNote: (note: Note) => void;
-  onDeleteNote: (noteId: number) => void;
-  onEditNote: (noteId: number) => void;
-  onInsertNoteAfter: (noteId: number) => void;
-  onMoveNote: (noteId: number) => void;
-  onOpenNote: (noteId: number) => void;
-  onReorderNote: (noteId: number, direction: number) => void;
-  onRowBlur: (note: Note, event: ReactFocusEvent<HTMLElement>) => void;
-  onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => void;
-  onRowElement: (noteId: number, element: HTMLElement | null) => void;
-  onRowFocus: (note: Note) => void;
-  onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => void;
-  onRowMouseDown: () => void;
-  onRowMouseUp: () => void;
-  onThumbElement: (noteId: number, element: HTMLElement | null) => void;
-  onThumbEnter: (noteId: number) => void;
-  onThumbLeave: (noteId: number) => void;
-  onToggleSelection: (noteId: number) => void;
-}
 
 export interface TableSurfaceView {
   allVisibleSelected: boolean;
@@ -98,9 +76,6 @@ export interface TableSurfaceView {
   toggleSort: (key: string) => void;
 }
 
-export type ConditionsUpdater =
-  | FilterCondition[]
-  | ((current: FilterCondition[]) => FilterCondition[]);
 
 export interface FilterBarController {
   conditions: FilterCondition[];

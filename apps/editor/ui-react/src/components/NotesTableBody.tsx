@@ -8,6 +8,7 @@ import { NotesTableView } from "./NotesTableView";
 import type { RowHandlers } from "./NotesTableView";
 import { TableBulkBar } from "./TableBulkBar";
 import { TableEmptyContent } from "./TableEmptyContent";
+import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
 import { collectTagNames } from "../lib/tagNames";
 import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
 import { ToastHost } from "./Toast";
@@ -115,13 +116,11 @@ interface TableModel {
   searchColumns: TableColumn[];
   selectAllRef: RefObject<HTMLInputElement | null>;
   selectedIdSet: Set<number>;
-  selectedIdsCount: number;
   shellRef: RefObject<HTMLDivElement | null>;
   showShortcutsHelp: boolean;
   sortDirection: "asc" | "desc";
   sortKey: string | null;
   table: NotesTableController;
-  deferredRowsCount: number;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
   visibleColumnKeys: string[];
@@ -140,7 +139,6 @@ interface ContainerModel {
   onClearFilters: () => void;
   onCreateNote: () => void;
   onRetryLoad: () => void;
-  shownCount: number;
 }
 
 interface NotesTableBodyProps {
@@ -156,6 +154,47 @@ interface NotesTableBodyProps {
   panels: PanelsModel;
   showLocalToastHost: boolean;
   table: TableModel;
+}
+
+// The card's own body: one card in every state, so the rail and the
+// collection's name stay mounted while the rows load or fail.
+function TableCardBody({
+  container,
+  loadingNotes,
+}: {
+  container: ContainerModel;
+  loadingNotes: boolean;
+}) {
+  if (loadingNotes) {
+    return <TableLoadingBody detail="Reading the notes stored on this device." />;
+  }
+
+  if (!container.loadError) {
+    return null;
+  }
+
+  return (
+    <TableLoadErrorBody
+      error={container.loadError}
+      errorTitle="Couldn’t load this collection’s notes."
+      onRetry={container.onRetryLoad}
+    />
+  );
+}
+
+// A loading or failed card puts its own body in place of the rows; a loaded
+// one leaves the slot empty so the rail and the table render normally.
+function tableCardBodyFor(
+  container: ContainerModel,
+  loadingNotes: boolean,
+) {
+  if (!loadingNotes && !container.loadError) {
+    return null;
+  }
+
+  return (
+    <TableCardBody container={container} loadingNotes={loadingNotes} />
+  );
 }
 
 // The screen's body under the overlays: the card's errors, the Move dialog,
@@ -175,36 +214,8 @@ export function NotesTableBody({
   showLocalToastHost,
   table,
 }: NotesTableBodyProps) {
-  // The card's own body: one card in every state, so the rail and the
-  // collection's name stay mounted while the rows load or fail.
   const loadingNotes = container.loading || container.loadingCollections;
-  const cardBody = loadingNotes ? (
-    <div className="table-loading-body" role="status">
-      <p className="table-loading-title">Loading notes…</p>
-      <p className="table-loading-detail">
-        Reading the notes stored on this device.
-      </p>
-    </div>
-  ) : container.loadError ? (
-    <div className="table-load-error-body">
-      <div className="table-load-error-copy" role="alert">
-        <h2 className="table-load-error-title">
-          Couldn’t load this collection’s notes.
-        </h2>
-        <p className="table-load-error-detail">{container.loadError}</p>
-      </div>
-      <p className="table-load-error-note">
-        Your notes stay on this device and aren’t affected.
-      </p>
-      <button
-        className="button button-primary"
-        onClick={container.onRetryLoad}
-        type="button"
-      >
-        Try again
-      </button>
-    </div>
-  ) : null;
+  const cardBody = tableCardBodyFor(container, loadingNotes);
   const cardClassName = loadingNotes
     ? "table-loading"
     : container.loadError
@@ -219,7 +230,7 @@ export function NotesTableBody({
     container.hasActiveFilters ||
     table.sortKey !== defaultSortKey ||
     table.sortDirection !== "asc" ||
-    table.selectedIdsCount > 0;
+    table.selectedIdSet.size > 0;
   // The empty view is the one body row the card still owns: it is not a note
   // and it only exists while the list is empty.
   const emptyContent =
@@ -326,7 +337,7 @@ export function NotesTableBody({
         emptyView={emptyView}
         filterBar={{
           conditions: table.conditions,
-          hasRows: table.deferredRowsCount > 0,
+          hasRows: table.rows.length > 0,
           onConditionsChange: table.onConditionsChange,
           searchColumns: table.searchColumns,
           tagNames,
@@ -345,12 +356,12 @@ export function NotesTableBody({
         footerHint={table.footerHint}
         footerSummary={
           <>
-            Showing {container.shownCount} of {container.notesCount}{" "}
+            Showing {table.rows.length} of {container.notesCount}{" "}
             {container.notesCount === 1 ? "note" : "notes"} · sorted by{" "}
             {sortLabel} {sortWord}
             {table.findStatus}
-            {table.selectedIdsCount
-              ? ` · ${table.selectedIdsCount} selected`
+            {table.selectedIdSet.size
+              ? ` · ${table.selectedIdSet.size} selected`
               : ""}
           </>
         }

@@ -23,6 +23,64 @@ interface ConfirmOptions {
   title: string;
 }
 
+function createSlotFor(
+  list: Note[],
+  referenceId: number | null,
+  mode: "after" | "before" | "end",
+): number {
+  if (referenceId == null) {
+    return list.length;
+  }
+
+  const referenceIndex = list.findIndex((note) => note.id === referenceId);
+
+  if (referenceIndex < 0) {
+    return list.length;
+  }
+
+  return mode === "after" ? referenceIndex + 1 : referenceIndex;
+}
+
+// The note at `index` in the editor's list, wrapping around the ends (only the
+// Note editor wraps; the Table screen keeps its clamps).
+function noteAtWrappedIndex(list: Note[], index: number): Note {
+  const length = list.length;
+  return list[((index % length) + length) % length];
+}
+
+interface EditorNeighbours {
+  next: number | null;
+  previous: number | null;
+}
+
+function editorNeighbours(
+  list: Note[],
+  createSlotIndex: number,
+  editingIndex: number,
+): EditorNeighbours {
+  if (createSlotIndex >= 0) {
+    if (!list.length) {
+      return { previous: null, next: null };
+    }
+
+    // The incoming Note would sit at `createSlotIndex`; "next" is the note
+    // it lands before, or the first Note when it lands at the end.
+    return {
+      previous: noteAtWrappedIndex(list, createSlotIndex - 1).id,
+      next: noteAtWrappedIndex(list, createSlotIndex).id,
+    };
+  }
+
+  if (editingIndex >= 0 && list.length > 1) {
+    return {
+      previous: noteAtWrappedIndex(list, editingIndex - 1).id,
+      next: noteAtWrappedIndex(list, editingIndex + 1).id,
+    };
+  }
+
+  return { previous: null, next: null };
+}
+
 interface UseNoteEditorControllerOptions {
   confirmOpenRef: RefObject<boolean>;
   currentRoute: TableRoute;
@@ -124,56 +182,17 @@ export function useNoteEditorController({
     ? editorList.findIndex((note) => note.id === editingNoteId)
     : -1;
   // Where the incoming Note will sit: before or after the reference Note, or
-  // at the end of the list. The arrows and typed jumps move relative to that
-  // slot, wrapping around the ends exactly as edit mode does.
+  // at the end of the list.
   const createSlotIndex = creatingNote
-    ? (() => {
-        if (createPositionReferenceId == null) {
-          return editorList.length;
-        }
-
-        const referenceIndex = editorList.findIndex(
-          (note) => note.id === createPositionReferenceId,
-        );
-
-        if (referenceIndex < 0) {
-          return editorList.length;
-        }
-
-        return createPositionMode === "after"
-          ? referenceIndex + 1
-          : referenceIndex;
-      })()
+    ? createSlotFor(editorList, createPositionReferenceId, createPositionMode)
     : -1;
-  // The note at `index` in the editor's list, wrapping around the ends (only
-  // the Note editor wraps; the Table screen keeps its clamps).
-  function noteAtWrappedIndex(index: number): Note {
-    const length = editorList.length;
-    return editorList[((index % length) + length) % length];
-  }
-  const editorNavigation = (() => {
-    if (creatingNote) {
-      if (!editorList.length) {
-        return { previous: null, next: null };
-      }
-
-      // The incoming Note would sit at `createSlotIndex`; "next" is the note
-      // it lands before, or the first Note when it lands at the end.
-      return {
-        previous: noteAtWrappedIndex(createSlotIndex - 1).id,
-        next: noteAtWrappedIndex(createSlotIndex).id,
-      };
-    }
-
-    if (editingNoteIndex >= 0 && editorList.length > 1) {
-      return {
-        previous: noteAtWrappedIndex(editingNoteIndex - 1).id,
-        next: noteAtWrappedIndex(editingNoteIndex + 1).id,
-      };
-    }
-
-    return { previous: null, next: null };
-  })();
+  // The arrows and typed jumps move relative to that slot, wrapping around the
+  // ends exactly as edit mode does.
+  const editorNavigation = editorNeighbours(
+    editorList,
+    createSlotIndex,
+    editingNoteIndex,
+  );
   const previousEditingNoteId = editorNavigation.previous;
   const nextEditingNoteId = editorNavigation.next;
   const currentEditingNotePosition =
@@ -570,11 +589,8 @@ export function useNoteEditorController({
     creatingNote,
     currentEditingNotePosition,
     editingNoteId,
-    editorList,
     editorOverlayOpen,
     closeEditorRef,
-    editorDirtyRef,
-    editorImagePreviewOpenRef,
     guardEditorExit,
     handleAddBeforeEditingNote,
     handleDeleteEditingNote,

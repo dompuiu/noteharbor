@@ -516,10 +516,8 @@ export function useTableReorder({
   }
 
   return {
-    announceReorder,
     announceReorderBlock,
     canReorder,
-    commitOrder,
     handleKeyboardReorder,
     handleReorder,
     handleRowReorder,

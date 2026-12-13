@@ -1,5 +1,5 @@
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import type { DragState } from "../components/NotesTableView";
+import type { DragState } from "../types/tableView";
 
 interface UseTableDragScrollOptions {
   dragStateRef: RefObject<DragState>;

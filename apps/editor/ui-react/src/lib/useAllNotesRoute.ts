@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { addTagCondition, parseConditionsParam, serializeConditions } from "./noteView";
 import { allNotesDefaultSortKey } from "./allNotesColumns";
@@ -365,7 +365,6 @@ export function useAllNotesRoute({
   }
 
   return {
-    allNotesUrl,
     clearSortParam,
     conditions,
     handleApplyTagFilter,

@@ -1,10 +1,11 @@
 import { useDeferredValue, useMemo } from "react";
 import { applyNoteView } from "./noteView";
 import {
-  dataColumns,
+  columnsVisibleIn,
   defaultSortKey,
   getTableColumn,
   hideableDataColumns,
+  searchColumnsFor,
   tableColumns,
 } from "./tableColumns";
 import type {
@@ -16,7 +17,6 @@ import type {
 
 interface UseNoteViewOptions {
   conditions: FilterCondition[];
-  isDefaultOrder: boolean;
   notes: Note[];
   sortDirection: SortDirection;
   sortKey: string | null;
@@ -29,7 +29,6 @@ interface UseNoteViewOptions {
 // render.
 export function useNoteView({
   conditions,
-  isDefaultOrder,
   notes,
   sortDirection,
   sortKey,
@@ -38,21 +37,11 @@ export function useNoteView({
   // The All-fields chip searches only the columns the collector can see, so a
   // hidden column can never keep hiding rows.
   const searchColumns = useMemo(
-    () =>
-      dataColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
+    () => searchColumnsFor(visibleColumnKeys),
     [visibleColumnKeys],
   );
-  // Permanent columns are always rendered; a hideable column is rendered only
-  // while the collector's per-collection choice includes it.
   const visibleColumns = useMemo<TableColumn[]>(
-    () =>
-      tableColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
+    () => columnsVisibleIn(tableColumns, visibleColumnKeys),
     [visibleColumnKeys],
   );
   // The one field column that must stay visible: once it is alone, its
@@ -96,6 +85,8 @@ export function useNoteView({
   // render would repaint every old row before the filtered list lands. This is
   // the view fact behind the grips: does the current view have a manual order
   // to show at all?
+  const isDefaultOrder =
+    sortKey === defaultSortKey && sortDirection === "asc";
   const reorderRail = !deferredConditions.length && isDefaultOrder;
   // The footer names the reorder action only while the grips are on screen.
   // When the view has no manual order to show, it names what is in the way

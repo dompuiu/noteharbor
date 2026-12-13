@@ -115,6 +115,5 @@ export function useTableSelection({
     someVisibleSelected,
     toggleAllVisible,
     toggleNote,
-    userSelectionChangeRef,
   };
 }

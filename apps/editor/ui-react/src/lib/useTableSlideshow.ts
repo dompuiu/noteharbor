@@ -163,33 +163,40 @@ export function useTableSlideshow({
     };
   }
 
+  // Keep the open slideshow showing current note objects: an edit updates the
+  // note in place, and a note that left the collection drops out of the list.
+  function refreshSlideshowNotes(current: Note[]): Note[] {
+    if (!current.length) {
+      return current;
+    }
+
+    const notesById = new Map(notes.map((note) => [note.id, note]));
+    const nextNotes = current
+      .map((note) => notesById.get(note.id))
+      .filter((note): note is Note => Boolean(note));
+
+    if (
+      nextNotes.length === current.length &&
+      nextNotes.every((note, index) => note === current[index])
+    ) {
+      return current;
+    }
+
+    return nextNotes;
+  }
+
   useEffect(() => {
     if (!slideshowRouteActive || !slideshowNotes.length) {
       return;
     }
 
-    setSlideshowNotes((current) => {
-      if (!current.length) {
-        return current;
-      }
-
-      const notesById = new Map(notes.map((note) => [note.id, note]));
-      const nextNotes = current
-        .map((note) => notesById.get(note.id))
-        .filter((note): note is Note => Boolean(note));
-
-      if (
-        nextNotes.length === current.length &&
-        nextNotes.every((note, index) => note === current[index])
-      ) {
-        return current;
-      }
-
-      return nextNotes;
-    });
+    setSlideshowNotes(refreshSlideshowNotes);
   }, [notes, slideshowNotes.length, slideshowRouteActive]);
 
-  useEffect(() => {
+  // Keep the route and the slideshow list in step: a route naming a note the
+  // list no longer holds goes back to the table, and a route that is open
+  // fills the list from the table's order or from the URL's own context.
+  function syncSlideshowToRoute() {
     if (loading) {
       return;
     }
@@ -289,7 +296,9 @@ export function useTableSlideshow({
         { replace: true },
       );
     }
-  }, [
+  }
+
+  useEffect(syncSlideshowToRoute, [
     collectionId,
     currentRoute,
     loading,

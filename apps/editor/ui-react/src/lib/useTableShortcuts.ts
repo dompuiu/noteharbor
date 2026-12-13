@@ -7,7 +7,7 @@ import {
 } from "./editableElement";
 import { COLUMN_SCROLL_STEP } from "./tableColumnPan";
 import type { Collection, FilterCondition, Note } from "../types/domain";
-import type { ActionsMenuHandle } from "../components/NotesTableView";
+import type { ActionsMenuHandle } from "../types/tableView";
 
 // The window-level shortcut handler for the Table screen. It owns no state: the
 // screen passes the current view, refs and handlers, and the module decides
@@ -705,13 +705,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
     }
 
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      if (showShortcutsHelp || confirmOpenRef.current) {
-        return;
-      }
-
-      // Only an arrow press may consume the post-Escape resume intent;
-      // anything else means the user moved on.
+    // Only an arrow press may consume the post-Escape resume intent; anything
+    // else means the user moved on.
+    function resetEscapeResume(event: KeyboardEvent) {
       if (
         event.key !== "ArrowDown" &&
         event.key !== "ArrowUp" &&
@@ -720,22 +716,33 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       ) {
         escapeResumeNoteIdRef.current = null;
       }
+    }
 
-      // A checkbox is a form control but has no caret or text of its own, so
-      // it must not swallow the table's single-key shortcuts. Scope this to
-      // checkboxes inside the table: checkboxes in dialogs and other screens
-      // keep their existing behaviour.
+    // A checkbox is a form control but has no caret or text of its own, so it
+    // must not swallow the table's single-key shortcuts. Scope this to
+    // checkboxes inside the table: checkboxes in dialogs and other screens
+    // keep their existing behaviour.
+    function buildKeyContext(event: KeyboardEvent): KeyContext {
       const tableCheckboxFocused =
         event.target instanceof HTMLInputElement &&
         event.target.type === "checkbox" &&
         Boolean(event.target.closest("table"));
-      const context: KeyContext = {
+
+      return {
         editable: !tableCheckboxFocused && isEditableElement(event.target),
         event,
         tableCheckboxFocused,
         tableKeysActive: !slideshowRouteActive && !editorOverlayOpen,
       };
-      const { editable, tableKeysActive } = context;
+    }
+
+    // Find, the sidebar, the reorder keys and a modifier answer before the
+    // single-key handling below; a modifier press belongs to the browser.
+    function handleOwnedKeys(
+      context: KeyContext,
+      direction: { pointsToEnd: boolean; pointsToStart: boolean },
+    ): boolean {
+      const { event, tableKeysActive } = context;
 
       // Find owns its shortcuts from anywhere on the screen, including the
       // sidebar and the filter field. Menus, dialogs and the editor still win.
@@ -744,7 +751,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         !overlayOwnsReorderKeys(event.target) &&
         findHandleShortcut(event)
       ) {
-        return;
+        return true;
       }
 
       // The sidebar owns its keys while it holds focus. Bail before any of the
@@ -753,62 +760,78 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         event.target instanceof Element &&
         event.target.closest("#app-sidebar")
       ) {
-        return;
+        return true;
       }
-
-      const direction = columnDirection(event);
 
       if (
         handleReorderShortcut(context) ||
         handleColumnJump(context, direction)
       ) {
-        return;
+        return true;
       }
 
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
+      return Boolean(event.metaKey || event.ctrlKey || event.altKey);
+    }
+
+    // The two single-key page actions: the help sheet and the filter bar.
+    function handlePageKeys(context: KeyContext): boolean {
+      const { editable, event } = context;
 
       if (event.key === "?" && !editable) {
         event.preventDefault();
         setShowShortcutsHelp(true);
-        return;
+        return true;
       }
 
+      // The slideshow and the editor own their keys while they are open.
       if (slideshowRouteActive || editorOverlayOpen) {
-        return;
+        return true;
       }
 
       if (event.key === "/" && !editable) {
         event.preventDefault();
         focusFilterBar();
-        return;
+        return true;
       }
 
-      if (
-        handleRenameEscape(event) ||
-        handleSelectionEscape(event) ||
-        handleRowEscape(event) ||
+      return false;
+    }
+
+    // Escape and Tab first: they move focus out of a field, a checkbox or a
+    // selected row before a single-key shortcut can claim the press.
+    function handleFocusEscapes(context: KeyContext): boolean {
+      return (
+        handleRenameEscape(context.event) ||
+        handleSelectionEscape(context.event) ||
+        handleRowEscape(context.event) ||
         handleTabToBulkBar(context) ||
         handleHeaderEscape(context)
-      ) {
-        return;
+      );
+    }
+
+    // Cursor movement, the column pan and the anchor's Escape. A text field
+    // keeps its own keys: caret movement, dropdowns and native editing must win
+    // over the table's single-key shortcuts.
+    function handleTableNavigation(
+      context: KeyContext,
+      direction: { pointsToEnd: boolean; pointsToStart: boolean },
+    ): boolean {
+      if (context.editable) {
+        return true;
       }
 
-      if (editable) {
-        // Text fields keep their own keys: caret movement, dropdowns and
-        // native editing must win over the table's single-key shortcuts.
-        return;
-      }
+      const { event } = context;
 
       if (handleRowNavigation(event) || handlePlainColumnPan(event, direction)) {
-        return;
+        return true;
       }
 
-      if (handleAnchorEscape(event)) {
-        return;
-      }
+      return handleAnchorEscape(event);
+    }
 
+    // The keys that need a row: create, the actions menu, the collection keys
+    // when no row has focus, and the focused row's own shortcuts.
+    function handleRowKeys(event: KeyboardEvent, context: KeyContext): void {
       const focusedRowElement = focusedRowIdRef.current
         ? rowElementMapRef.current.get(focusedRowIdRef.current)
         : null;
@@ -817,7 +840,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // like the row for the single-key shortcuts, while Space keeps toggling
       // the selection and the arrow keys keep walking the table.
       const rowCheckboxFocused =
-        tableCheckboxFocused &&
+        context.tableCheckboxFocused &&
         focusedRowElement != null &&
         focusedRowElement.contains(activeElement);
       // Focusing any control inside a row bubbles focus to the row, so the
@@ -825,8 +848,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // `contains` keeps `a` inserting after that row instead of treating it
       // as no row at all.
       const focusWithinFocusedRow =
-        focusedRowElement != null &&
-        focusedRowElement.contains(activeElement);
+        focusedRowElement != null && focusedRowElement.contains(activeElement);
       const rowHasFocus =
         Boolean(focusedRowElement) &&
         (activeElement === focusedRowElement || rowCheckboxFocused);
@@ -844,6 +866,35 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       handleFocusedRowShortcuts(event, rowCheckboxFocused);
+    }
+
+    function handleGlobalKeyDown(event: KeyboardEvent) {
+      if (showShortcutsHelp || confirmOpenRef.current) {
+        return;
+      }
+
+      resetEscapeResume(event);
+
+      const context = buildKeyContext(event);
+      const direction = columnDirection(event);
+
+      if (handleOwnedKeys(context, direction)) {
+        return;
+      }
+
+      if (handlePageKeys(context)) {
+        return;
+      }
+
+      if (handleFocusEscapes(context)) {
+        return;
+      }
+
+      if (handleTableNavigation(context, direction)) {
+        return;
+      }
+
+      handleRowKeys(event, context);
     }
 
     window.addEventListener("keydown", handleGlobalKeyDown);

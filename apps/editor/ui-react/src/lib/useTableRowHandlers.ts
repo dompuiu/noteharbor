@@ -7,7 +7,7 @@ import type {
   RefObject,
   SetStateAction,
 } from "react";
-import type { ActionsMenuHandle, RowHandlers } from "../components/NotesTableView";
+import type { ActionsMenuHandle, RowHandlers } from "../types/tableView";
 import type { Note } from "../types/domain";
 
 interface UseTableRowHandlersOptions {

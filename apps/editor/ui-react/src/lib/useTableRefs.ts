@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { RefObject } from "react";
-import type { DragState } from "../components/NotesTableView";
+import type { DragState } from "../types/tableView";
 import type { TableRoute } from "./tableRoute";
 
 interface TableRefs {
