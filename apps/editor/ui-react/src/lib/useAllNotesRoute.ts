@@ -233,7 +233,6 @@ export function useAllNotesRoute({
 
   function handleChangeSlideshowIndex(
     updater: number | ((current: number) => number),
-    visibleCount: number,
     visibleNotes: { id: number }[],
   ) {
     const slideshowIndex = slideshowNoteId
@@ -246,8 +245,8 @@ export function useAllNotesRoute({
 
     const resolvedIndex =
       typeof updater === "function" ? updater(slideshowIndex) : updater;
-    const boundedIndex =
-      ((resolvedIndex % visibleCount) + visibleCount) % visibleCount;
+    const count = visibleNotes.length;
+    const boundedIndex = ((resolvedIndex % count) + count) % count;
     const nextNote = visibleNotes[boundedIndex];
 
     if (nextNote) {

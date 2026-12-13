@@ -13,6 +13,7 @@ import {
   lastVisibleAllNotesDataColumnKey,
 } from "../lib/allNotesColumns";
 import { useAllNotes } from "../lib/useAllNotes";
+import { previewKinds } from "../lib/tableRoute";
 import { useAllNotesRoute } from "../lib/useAllNotesRoute";
 import { useAllNotesTableState } from "../lib/useAllNotesTableState";
 import { useAllNotesSlideshow } from "../lib/useAllNotesSlideshow";
@@ -47,7 +48,6 @@ interface ViewInputs {
   sortKey: string | null;
 }
 
-const previewKinds: string[] = ["front", "back"];
 
 export function AllNotesScreen() {
   const {
@@ -65,7 +65,11 @@ export function AllNotesScreen() {
     collectionsError,
     loadingCollections,
   });
-  const route = useAllNotesRoute({ previewKinds, savedSort, setSavedSort });
+  const route = useAllNotesRoute({
+    previewKinds: [...previewKinds],
+    savedSort,
+    setSavedSort,
+  });
   const {
     conditions,
     previewKind,
@@ -124,8 +128,13 @@ export function AllNotesScreen() {
   const hasActiveFilters =
     Boolean(selectedCollectionId) || conditions.length > 0;
   const shownCount = visibleNotes.length;
-  const { collectionCount, collectionOptions, countText, scopeText, totalCount } =
-    useAllNotesCounts({ collections, notes, shownCount });
+  const {
+    collectionCount,
+    collectionOptions,
+    countText,
+    scopeText,
+    totalCount,
+  } = useAllNotesCounts({ collections, notes, shownCount });
   const loading = loadingCollections || notesLoading;
   const displayError = collectionsError || loadError;
   // A library with no notes anywhere is empty even when a stale link carries
@@ -143,10 +152,13 @@ export function AllNotesScreen() {
   const slideshowIndex = slideshowNoteId == null
     ? -1
     : visibleNotes.findIndex((note) => note.id === slideshowNoteId);
+  // A collections refresh replaces the rows the detail cache was filled from,
+  // so the cache key covers both the reload counter and the collection set.
+  const collectionsKey = collections.map((entry) => entry.id).join(",");
   const { slideshowNotes, slideshowOpen } = useAllNotesSlideshow({
     loading,
     onMissingNote: route.handleCloseSlideshow,
-    resetKey: reloadToken,
+    resetKey: `${reloadToken}:${collectionsKey}`,
     rowsPending,
     slideshowActive,
     slideshowIndex,
@@ -171,7 +183,8 @@ export function AllNotesScreen() {
       if (
         event.target instanceof Element &&
         event.target.closest(
-          "[role='dialog'], [role='menu'], [role='listbox'], .select-dropdown, .scrape-conflict-overlay",
+          "[role='dialog'], [role='menu'], [role='listbox'], " +
+            ".select-dropdown, .scrape-conflict-overlay",
         )
       ) {
         return;
@@ -355,20 +368,12 @@ export function AllNotesScreen() {
           filterConditions={conditions}
           notes={slideshowNotes}
           onChangeIndex={(updater) =>
-            route.handleChangeSlideshowIndex(
-              updater,
-              visibleNotes.length,
-              visibleNotes,
-            )
+            route.handleChangeSlideshowIndex(updater, visibleNotes)
           }
           onClose={route.handleCloseSlideshow}
           onClosePreview={route.handleClosePreview}
           onJump={(position) =>
-            route.handleChangeSlideshowIndex(
-              position - 1,
-              visibleNotes.length,
-              visibleNotes,
-            )
+            route.handleChangeSlideshowIndex(position - 1, visibleNotes)
           }
           onJumpPreview={(position) =>
             route.jumpToPreview(position, visibleNotes)

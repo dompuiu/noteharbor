@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
-import type { Note } from "../types/domain";
+import type { FilterCondition, Note, SortDirection } from "../types/domain";
+import type { PendingSlideshowLanding } from "./useTableSlideshow";
 
 interface FocusCursor {
   cancelPendingFocus: () => void;
@@ -10,7 +11,7 @@ interface UseTableFocusGlueOptions {
   allVisibleSelected: boolean;
   clearRowCursor: () => void;
   collectionId: number | null;
-  conditions: unknown;
+  conditions: FilterCondition[];
   cursor: FocusCursor;
   deferredAnchorFocusRef: RefObject<boolean>;
   deferredRowFocusNoteIdRef: RefObject<number | null>;
@@ -28,7 +29,7 @@ interface UseTableFocusGlueOptions {
   notesCollectionIdRef: RefObject<number | null>;
   orderedNotes: Note[];
   pendingHighlightNoteIdsRef: RefObject<number[] | null>;
-  pendingSlideshowLandingRef: RefObject<unknown>;
+  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | null>;
   resetColumnScroll: () => void;
   rowElementMapRef: RefObject<Map<number, HTMLElement>>;
   rowVirtualizer: { scrollToOffset: (offset: number) => void };
@@ -37,7 +38,7 @@ interface UseTableFocusGlueOptions {
   selectionTabArmedRef: RefObject<boolean>;
   slideshowRouteActive: boolean;
   someVisibleSelected: boolean;
-  sortDirection: string;
+  sortDirection: SortDirection;
   sortKey: string | null;
   tableFocusAnchorRef: RefObject<HTMLElement | null>;
   tableScrollRef: RefObject<HTMLElement | null>;

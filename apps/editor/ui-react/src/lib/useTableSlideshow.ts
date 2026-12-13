@@ -7,6 +7,7 @@ import {
   conditionsFromRoute,
   emptyTableRoute,
   hasSlideshowContext,
+  previewKinds,
   validPreviewKinds,
 } from "./tableRoute";
 import type {
@@ -18,7 +19,7 @@ import type { FilterCondition, Note, SortDirection } from "../types/domain";
 
 type SlideshowRoute = TableRoute;
 
-interface PendingSlideshowLanding {
+export interface PendingSlideshowLanding {
   removedId: number;
   landingId: number | null;
 }
@@ -380,7 +381,7 @@ export function useTableSlideshow({
       return;
     }
 
-    let nextItems = ["front", "back"].filter((kind) =>
+    let nextItems: string[] = previewKinds.filter((kind) =>
       validPreviewKinds.has(kind),
     );
     let nextItemIndex = nextItems.findIndex(
@@ -405,7 +406,7 @@ export function useTableSlideshow({
       nextNoteIndex =
         (nextNoteIndex + direction + slideshowNotes.length) %
         slideshowNotes.length;
-      nextItems = ["front", "back"];
+      nextItems = [...previewKinds];
       nextItemIndex = direction > 0 ? 0 : nextItems.length - 1;
       remainingSteps -= 1;
     }
@@ -429,10 +430,8 @@ export function useTableSlideshow({
       return;
     }
 
-    const previewKinds = ["front", "back"].filter((kind) =>
-      validPreviewKinds.has(kind),
-    );
-    const perNote = previewKinds.length;
+    const kinds = previewKinds.filter((kind) => validPreviewKinds.has(kind));
+    const perNote = kinds.length;
 
     if (!perNote) {
       return;
@@ -452,7 +451,7 @@ export function useTableSlideshow({
 
     navigateToTableRoute(
       slideshowRoute(nextNote.id, {
-        previewKind: previewKinds[nextItemIndex],
+        previewKind: kinds[nextItemIndex],
       }),
     );
   }

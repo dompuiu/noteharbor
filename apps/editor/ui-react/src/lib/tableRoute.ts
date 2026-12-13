@@ -11,7 +11,10 @@ import type { FilterCondition, FilterField, SortDirection } from "../types/domai
 // again. Parsing and building live together so a link the screen writes always
 // reads back to the route it came from.
 
-export const validPreviewKinds = new Set<string>(["front", "back"]);
+// The two sides a preview can show, in walk order.
+export const previewKinds = ["front", "back"] as const;
+
+export const validPreviewKinds = new Set<string>(previewKinds);
 
 export type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 

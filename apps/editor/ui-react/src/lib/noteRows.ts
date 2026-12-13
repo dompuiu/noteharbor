@@ -115,6 +115,9 @@ export function dropNotesAndRenumber(
   });
 }
 
-export function dropNoteAndRenumber(noteList: Note[], removedId: number): Note[] {
+export function dropNoteAndRenumber(
+  noteList: Note[],
+  removedId: number,
+): Note[] {
   return dropNotesAndRenumber(noteList, [removedId]);
 }

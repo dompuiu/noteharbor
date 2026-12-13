@@ -82,7 +82,11 @@ export function useBulkNoteEditing({
   }, [selectedIds]);
 
   useEffect(() => {
-    if (!tagsOpen || !Number.isInteger(collectionId)) {
+    if (
+      !tagsOpen ||
+      collectionId == null ||
+      !Number.isInteger(collectionId)
+    ) {
       return undefined;
     }
 
@@ -90,7 +94,7 @@ export function useBulkNoteEditing({
     setTagVocabularyLoading(true);
     setTagVocabularyError("");
 
-    getTags(collectionId as number)
+    getTags(collectionId)
       .then((payload) => {
         if (active) {
           setTagVocabulary(

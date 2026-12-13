@@ -4,6 +4,11 @@ import { NoteEditorOverlay } from "./NoteEditorOverlay";
 import { Slideshow } from "./Slideshow";
 import type { Collection, FilterCondition, Note } from "../types/domain";
 
+// The floating preview's classes never change; keeping them in one constant
+// stops the line drifting past the file's 80-column wrap.
+const floatingThumbClass =
+  "table-thumb-preview table-thumb-preview--floating is-visible";
+
 interface NotesTableLayersProps {
   changeSlideshowIndex: (
     updater: number | ((currentIndex: number) => number),
@@ -52,7 +57,11 @@ interface NotesTableLayersProps {
   shortcutsDisabled: boolean;
   slideshowIndex: number;
   slideshowOpen: boolean;
-  thumbPreview: { left: number | null; noteId: number; top: number | null } | null;
+  thumbPreview: {
+    left: number | null;
+    noteId: number;
+    top: number | null;
+  } | null;
   totalNotesInEditorList: number;
 }
 
@@ -108,7 +117,7 @@ export function NotesTableLayers({
       {thumbPreview?.top != null && thumbPreview.left != null
         ? createPortal(
             <span
-              className="table-thumb-preview table-thumb-preview--floating is-visible"
+              className={floatingThumbClass}
               style={{
                 left: thumbPreview.left,
                 top: thumbPreview.top,

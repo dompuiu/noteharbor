@@ -156,6 +156,6 @@ export function useTableNotes({
     notesCollectionIdRef,
     notesRef,
     retryNotesLoad,
-    setNotes: setNotes as Dispatch<SetStateAction<Note[]>>,
+    setNotes,
   };
 }

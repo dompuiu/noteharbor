@@ -52,8 +52,9 @@ interface DeleteFocus {
   emptiesView: boolean;
 }
 
-export type { NotesTableProps } from "./NotesTable.types";
 import type { NotesTableProps } from "./NotesTable.types";
+
+export type { NotesTableProps } from "./NotesTable.types";
 
 
 function NotesTable({
@@ -124,7 +125,7 @@ function NotesTable({
     collectionId,
     currentRouteRef,
     filterBarRef,
-    initialConditions: conditionsFromRoute(initialRouteRef.current),
+    initialConditions: () => conditionsFromRoute(initialRouteRef.current),
     resetColumnScrollRef,
   });
   // Table structure — sort and visible columns — is one saved, per-collection
@@ -531,6 +532,7 @@ function NotesTable({
     isNewCollection,
     lastRowFocusNoteIdRef,
     navigateToTableRoute,
+    notes,
     orderedNotes,
     requestConfirmation,
     setActionError,
@@ -634,6 +636,7 @@ function NotesTable({
   useTableShortcuts({
     activeNoteId,
     announceReorderBlock,
+    canRenameCollection: Boolean(onRenameCollection),
     bulkBarRef,
     cancelCollectionRename,
     canReorder,

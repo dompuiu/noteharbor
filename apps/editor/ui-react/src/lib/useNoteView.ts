@@ -92,13 +92,14 @@ export function useNoteView({
   // When the view has no manual order to show, it names what is in the way
   // instead of pointing at handles that are not there. An empty view has
   // nothing to reorder, so it names nothing at all, whatever the sort.
+  const sortLabel = getTableColumn(defaultSortKey)?.label ?? "#";
   const reorderHint = !deferredOrderedNotes.length
     ? null
     : reorderRail
       ? "Drag the handle or press Alt+Up/Down to reorder"
       : deferredConditions.length
         ? "Clear filters to reorder"
-        : `Sort by ${getTableColumn(defaultSortKey)?.label ?? "#"} ascending to reorder`;
+        : `Sort by ${sortLabel} ascending to reorder`;
 
   return {
     deferredConditions,

@@ -10,7 +10,7 @@ interface UseTableFiltersOptions {
   collectionId: number | null;
   currentRouteRef: RefObject<TableRoute | null>;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  initialConditions: FilterCondition[];
+  initialConditions: () => FilterCondition[];
   resetColumnScrollRef: RefObject<(() => void) | null>;
 }
 

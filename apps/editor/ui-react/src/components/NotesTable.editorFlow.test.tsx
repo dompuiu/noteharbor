@@ -1408,3 +1408,26 @@ describe("Destructive confirmations use the app dialog", () => {
     });
   });
 });
+
+describe("Table shortcuts behind the note editor", () => {
+  test("slash and e stay in the overlay instead of reaching the table", async () => {
+    const user = userEvent.setup();
+    renderTable();
+    await openEditorOn(user, "AAAA");
+
+    const close = screen.getByRole("button", { name: "Close" });
+    close.focus();
+    expect(close).toHaveFocus();
+
+    await user.keyboard("/");
+
+    expect(close).toHaveFocus();
+
+    await user.keyboard("e");
+
+    expect(
+      screen.queryByRole("textbox", { name: "Collection name" }),
+    ).toBeNull();
+    expect(close).toHaveFocus();
+  });
+});

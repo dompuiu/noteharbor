@@ -2,10 +2,12 @@
 
 The Table screen and the All notes screen remain separate destinations with
 their own routes, sidebar entries, data sources and state stores. Behind them
-they share one notes table module: `useNotesTable` owns the controller (find,
-keyboard map, column geometry, virtualization, row focus, toolbar and footer)
-and `NotesTableView` owns the chrome over `TableSurface`. Each screen is a thin
-adapter that supplies rows, a column model, a capability object and callbacks.
+they share one notes table module: `useNotesTable` owns the controller (cursor,
+find, column geometry, virtualization and the row models), `useTableShortcuts`
+owns the window keyboard map, `useTableFocusGlue` owns where the cursor lands
+after a load, delete, create or slide closes, and `NotesTableView` owns the
+chrome over `TableSurface`. Each screen is a thin adapter that supplies rows, a
+column model, a capability object and callbacks.
 
 The variation between the screens is expressed as capabilities, not as a second
 implementation: `canEdit`, `canCreate`, `canDelete`, `canReorder`, `canSelect`

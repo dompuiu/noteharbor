@@ -17,6 +17,7 @@ interface UseTableShortcutsOptions {
   activeNoteId: number | null;
   announceReorderBlock: (message: string | null) => void;
   bulkBarRef: RefObject<HTMLDivElement | null>;
+  canRenameCollection: boolean;
   canReorder: boolean;
   clearRowCursor: () => void;
   clearSelection: () => void;
@@ -61,7 +62,9 @@ interface UseTableShortcutsOptions {
   reorderHint: string | null;
   reorderRail: boolean;
   reorderSaveInFlightRef: RefObject<boolean>;
-  reorderTrigger: unknown;
+  // The row virtualizer's identity: the handler re-subscribes when it changes,
+  // and nothing else about it matters here.
+  reorderTrigger: { scrollToOffset: (offset: number) => void };
   rowActionsMenuMapRef: RefObject<Map<number, ActionsMenuHandle>>;
   rowElementMapRef: RefObject<Map<number, HTMLElement>>;
   savingCollectionRename: boolean;
@@ -109,6 +112,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     announceReorderBlock,
     bulkBarRef,
     cancelCollectionRename,
+    canRenameCollection,
     canReorder,
     clearRowCursor,
     clearSelection,
@@ -654,6 +658,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         event.key === "e" &&
         !focusWithinFocusedRow &&
         collection &&
+        canRenameCollection &&
         Number.isInteger(collectionId) &&
         !isNewCollection &&
         !isCollectionEditing &&
@@ -901,11 +906,13 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [
     activeNoteId,
+    canRenameCollection,
     canReorder,
     clearRowCursor,
     clearSelection,
     collection,
     collectionId,
+    editorOverlayOpen,
     findHandleShortcut,
     hasActiveFilters,
     isCollectionEditing,

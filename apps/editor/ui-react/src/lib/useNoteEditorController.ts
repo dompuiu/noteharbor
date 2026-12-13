@@ -98,6 +98,9 @@ interface UseNoteEditorControllerOptions {
     route: TableRouteInput,
     options?: { replace?: boolean },
   ) => void;
+  // The unfiltered list: a create link's reference note may be filtered out of
+  // the table and still have to keep its placement.
+  notes: Note[];
   orderedNotes: Note[];
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
   setActionError: (message: string) => void;
@@ -127,6 +130,7 @@ export function useNoteEditorController({
   isNewCollection,
   lastRowFocusNoteIdRef,
   navigateToTableRoute,
+  notes,
   orderedNotes,
   requestConfirmation,
   setActionError,
@@ -149,13 +153,13 @@ export function useNoteEditorController({
   const createAfterId =
     creatingNote &&
     currentRoute.afterId &&
-    orderedNotes.some((note) => note.id === currentRoute.afterId)
+    notes.some((note) => note.id === currentRoute.afterId)
       ? currentRoute.afterId
       : null;
   const createBeforeId =
     creatingNote &&
     currentRoute.beforeId &&
-    orderedNotes.some((note) => note.id === currentRoute.beforeId)
+    notes.some((note) => note.id === currentRoute.beforeId)
       ? currentRoute.beforeId
       : null;
   const createOverlayReferenceId =
@@ -378,7 +382,6 @@ export function useNoteEditorController({
       editorOverlayRef.current.scrollTop = 0;
     }
   }
-
 
   useEffect(() => {
     if (!editorOverlayOpen) {

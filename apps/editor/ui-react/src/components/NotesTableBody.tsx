@@ -166,7 +166,9 @@ function TableCardBody({
   loadingNotes: boolean;
 }) {
   if (loadingNotes) {
-    return <TableLoadingBody detail="Reading the notes stored on this device." />;
+    return (
+      <TableLoadingBody detail="Reading the notes stored on this device." />
+    );
   }
 
   if (!container.loadError) {
