@@ -48,6 +48,10 @@ import {
 import { selectedRunFor } from "../lib/noteRuns";
 import { useNotesTable } from "../lib/useNotesTable";
 import { useTableShortcuts } from "../lib/useTableShortcuts";
+import { useTableNotes } from "../lib/useTableNotes";
+import { useTableSlideshow } from "../lib/useTableSlideshow";
+import { useTableViewState } from "../lib/useTableViewState";
+import { useThumbPreview } from "../lib/useThumbPreview";
 import { useTableReorder } from "../lib/useTableReorder";
 import { useTableSelection } from "../lib/useTableSelection";
 import {
@@ -120,17 +124,6 @@ interface MoveRequest {
   noteIds: number[];
 }
 
-interface ThumbPreviewState {
-  noteId: number;
-  top: number | null;
-  left: number | null;
-}
-
-interface PendingSlideshowLanding {
-  removedId: number;
-  landingId: number | null;
-}
-
 interface DeleteFocus {
   rowNoteId: number | null;
   emptiesView: boolean;
@@ -174,41 +167,6 @@ export interface NotesTableProps {
 }
 
 
-interface TableView {
-  sortKey: string | null;
-  sortDirection: SortDirection;
-  visibleColumnKeys: string[];
-}
-// A slideshow URL that carries sort context owns the sort for the render it
-// opens on; a plain visit uses the collection's saved structure.
-function initialTableView(
-  collectionId: number | null,
-  route: TableRoute,
-): TableView {
-  // No saved structure exists for the unsaved-collection draft route, so it
-  // opens on the defaults exactly as a fresh collection would.
-  const savedState =
-    collectionId == null ? defaultTableState() : loadTableState(collectionId);
-
-  if (route?.kind !== "slideshow") {
-    return savedState;
-  }
-
-  const routeSortKey = route.slideshowSortKey;
-  const routeSortDirection = route.slideshowSortDirection;
-
-  return {
-    ...savedState,
-    sortKey:
-      routeSortKey && validSortKeys.has(routeSortKey)
-        ? routeSortKey
-        : savedState.sortKey,
-    sortDirection:
-      routeSortDirection === "asc" || routeSortDirection === "desc"
-        ? routeSortDirection
-        : savedState.sortDirection,
-  };
-}
 // never `note.denomination`.
 function noteDisplayName(note: Note | null | undefined): string {
   const catalog = String(note?.catalog_number ?? "").trim();
@@ -229,6 +187,7 @@ function noteIdentityDetails(note: Note | null | undefined): string {
     .filter(Boolean)
     .join(" · ");
 }
+
 // Where a delete leaves the cursor, resolved against the list the delete is
 // applied to. `rowNoteId` is the note that slides into the highest removed
 // slot, or the new last row when the removals ran past the end; it is null
@@ -392,7 +351,6 @@ function NotesTable({
       : parseTableHash(window.location.hash),
   );
   const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>());
-  const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>());
   // Drag feedback lives in the rows (see TableRows.jsx), which are its only
   // writer; this ref mirrors it synchronously so the shell's edge auto-scroll
   // can ask whether a note is in the air without a table render.
@@ -439,13 +397,6 @@ function NotesTable({
   // still has the editor overlay mounted when it runs, so the anchor it needs
   // to focus is inert. The request is held until the list settles.
   const deferredAnchorFocusRef = useRef<boolean>(false);
-  // A delete from the Notes editor records the slide it should land on before
-  // it removes the note. The route-sync effect is the single place that reacts
-  // to a route whose note has left the list, so it consumes this intent and
-  // moves the slideshow on rather than bouncing to the Table.
-  const pendingSlideshowLandingRef = useRef<PendingSlideshowLanding | null>(
-    null,
-  );
   // A mouse press focuses the row before any drag or click resolves. The
   // flag marks that focus as mouse-driven so it claims focus memory but
   // not the cursor paint: selection happens on drop, keyboard moves, and
@@ -454,34 +405,30 @@ function NotesTable({
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Filter chips: view state only. A cold-opened slideshow URL carries the
+  // chips so closing the slideshow returns to the same filtered table.
+  const [conditions, setConditions] = useState<FilterCondition[]>(() =>
+    conditionsFromRoute(initialRouteRef.current),
+  );
+  const hadConditionsRef = useRef(conditions.length > 0);
   // Table structure — sort and visible columns — is one saved, per-collection
   // preference. Filters, search and selection are not: they are seeded from a
   // slideshow URL when it carries context and otherwise start empty.
-  const [tableView, setTableView] = useState<TableView>(() =>
-    initialTableView(collectionId, initialRouteRef.current),
-  );
-  const [tableViewCollectionId, setTableViewCollectionId] =
-    useState<number | null>(collectionId);
-  // The payload the table is currently showing, so the save effect can tell a
-  // user change from a collection switch or the initial load.
-  const savedTableViewRef = useRef<{
-    collectionId: number | null;
-    tableView: TableView;
-  }>({ collectionId, tableView });
-
-  // A collection switch swaps in that collection's saved structure during the
-  // same render, so no commit ever paints the previous collection's sort or
-  // columns and the save effect cannot write them under the new id.
-  if (tableViewCollectionId !== collectionId) {
-    setTableViewCollectionId(collectionId);
-    setTableView(
-      collectionId == null
-        ? defaultTableState()
-        : loadTableState(collectionId),
-    );
-  }
-
-  const { sortDirection, sortKey, visibleColumnKeys } = tableView;
+  const {
+    resetSort,
+    sortDirection,
+    sortKey,
+    toggleColumnVisibility,
+    toggleSort,
+    visibleColumnKeys,
+  } = useTableViewState({
+    collectionId,
+    collections,
+    collectionsError,
+    initialRoute: initialRouteRef.current,
+    loadingCollections,
+    setConditions,
+  });
 
   // The All-fields chip searches only the columns the collector can see, so a
   // hidden column can never keep hiding rows.
@@ -494,43 +441,29 @@ function NotesTable({
     [visibleColumnKeys],
   );
 
-  useEffect(() => {
-    // Drops saved settings from before the per-collection table state.
-    clearLegacyTableState();
-  }, []);
+  const {
+    bumpCollectionNoteCount,
+    loadError,
+    loadNotes,
+    loading,
+    notes,
+    notesCollectionIdRef,
+    notesRef,
+    retryNotesLoad,
+    setNotes,
+  } = useTableNotes({
+    collectionId,
+    collections,
+    loadingCollections,
+    onNoteCountChange,
+  });
 
-  useEffect(() => {
-    // A deleted collection leaves nobody to read its saved table structure.
-    if (loadingCollections || collectionsError || !Array.isArray(collections)) {
-      return;
-    }
-
-    pruneTableStates(collections.map((collection) => collection.id));
-  }, [collections, collectionsError, loadingCollections]);
-
-  const [notes, setNotes] = useState<Note[]>([]);
-  // Synchronous mirror of the painted list for a key repeat that lands before
-  // the state update has committed.
-  const notesRef = useRef(notes);
-  notesRef.current = notes;
-  // The collection the `notes` state belongs to. A route change renders once
-  // with the new id and the previous collection's rows still in state, so the
-  // hand-off reveal waits for this to name the destination before it looks
-  // for the moved notes.
-  const notesCollectionIdRef = useRef<number | null>(null);
-  // Filter chips: view state only. A cold-opened slideshow URL carries the
-  // chips so closing the slideshow returns to the same filtered table.
-  const [conditions, setConditions] = useState<FilterCondition[]>(() =>
-    conditionsFromRoute(initialRouteRef.current),
-  );
-  const hadConditionsRef = useRef(conditions.length > 0);
   // The filter bar owns its draft and field; this ref is only the table's way
   // to focus it (the `/` shortcut) or reset it (Reset view, collection switch).
   const filterBarRef = useRef<{
     focus: () => void;
     reset: () => void;
   } | null>(null);
-  const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   // The toast owns its message and timer; the table only tells it when to
   // show one. Messages go through the shell's host, so the sidebar and every
@@ -624,12 +557,7 @@ function NotesTable({
       ? highlightedIds
       : null;
 
-    const defaults = defaultTableState();
-    setTableView((current) => ({
-      ...current,
-      sortKey: defaults.sortKey,
-      sortDirection: defaults.sortDirection,
-    }));
+    resetSort();
 
     navigate(`${location.pathname}${location.search}${location.hash}`, {
       replace: true,
@@ -642,14 +570,6 @@ function NotesTable({
 
   const canMoveNotes =
     Array.isArray(collections) && collections.length > 1;
-  const [loading, setLoading] = useState(true);
-  // Bumped by the load-error panel's Try again. It is the effect's only
-  // manual trigger: collection switches and the first mount change the other
-  // dependencies.
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const [slideshowNotes, setSlideshowNotes] = useState<Note[]>([]);
-  const [thumbPreviewState, setThumbPreviewState] =
-    useState<ThumbPreviewState | null>(null);
   const [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false);
   const [columnFilterHeights, setColumnFilterHeights] = useState<
     Record<string, number>
@@ -933,311 +853,6 @@ function NotesTable({
   const deferredOrderedNotes = deferredView.notes;
   const deferredConditions = deferredView.conditions;
   const rowsPending = deferredView !== paintedView;
-  const slideshowRouteActive = currentRoute.kind === "slideshow";
-  const creatingNote = isCreateRoute(currentRoute);
-  const editingNoteId = isEditNoteRoute(currentRoute)
-    ? currentRoute.noteId
-    : null;
-  // The editor is a modal overlay: while it is open, the table and the
-  // slideshow behind it must not be reachable, so a stray Tab cannot click
-  // "Edit note", the toolbar, or a row and discard unsaved work silently.
-  const editorOverlayOpen = Boolean(editingNoteId || creatingNote);
-  const createAfterId =
-    creatingNote &&
-    currentRoute.afterId &&
-    notes.some((note) => note.id === currentRoute.afterId)
-      ? currentRoute.afterId
-      : null;
-  const createBeforeId =
-    creatingNote &&
-    currentRoute.beforeId &&
-    notes.some((note) => note.id === currentRoute.beforeId)
-      ? currentRoute.beforeId
-      : null;
-  const createOverlayReferenceId =
-    creatingNote &&
-    currentRoute.overlayCreate &&
-    slideshowNotes.some((note) => note.id === currentRoute.noteId)
-      ? currentRoute.noteId
-      : null;
-  const createPositionReferenceId =
-    createAfterId ?? createBeforeId ?? createOverlayReferenceId;
-  const createPositionMode = createAfterId
-    ? "after"
-    : createPositionReferenceId
-      ? "before"
-      : "end";
-  const slideshowIndex = slideshowRouteActive
-    ? slideshowNotes.findIndex((note) => note.id === currentRoute.noteId)
-    : -1;
-  // The header chip names the filter the walk is actually using: the route's
-  // snapshot, not the live chips the table may have edited behind the room.
-  const slideshowFilterConditions = slideshowRouteActive
-    ? conditionsFromRoute(currentRoute)
-    : conditions;
-  // The room only exists once both the route and its frozen list have landed.
-  // Everything that hides the page behind it keys off the same condition, so a
-  // cold link or a list still settling can never leave a dead, inert screen.
-  const slideshowOpen =
-    slideshowRouteActive && slideshowNotes.length > 0 && slideshowIndex >= 0;
-  // The Note editor counts and navigates within the list it was opened from:
-  // the slideshow's frozen list when opened over it, the current table view
-  // otherwise. This is what makes "5" mean the same thing in both places.
-  const editorList =
-    slideshowRouteActive && slideshowNotes.length
-      ? slideshowNotes
-      : orderedNotes;
-  const editingNoteIndex = editingNoteId
-    ? editorList.findIndex((note) => note.id === editingNoteId)
-    : -1;
-  // Where the incoming Note will sit: before or after the reference Note, or
-  // at the end of the list. The arrows and typed jumps move relative to that
-  // slot, wrapping around the ends exactly as edit mode does.
-  const createSlotIndex = creatingNote
-    ? (() => {
-        if (createPositionReferenceId == null) {
-          return editorList.length;
-        }
-
-        const referenceIndex = editorList.findIndex(
-          (note) => note.id === createPositionReferenceId,
-        );
-
-        if (referenceIndex < 0) {
-          return editorList.length;
-        }
-
-        return createPositionMode === "after"
-          ? referenceIndex + 1
-          : referenceIndex;
-      })()
-    : -1;
-  // The note at `index` in the editor's list, wrapping around the ends (only
-  // the Note editor wraps; the Table screen keeps its clamps).
-  function noteAtWrappedIndex(index: number): Note {
-    const length = editorList.length;
-    return editorList[((index % length) + length) % length];
-  }
-  const editorNavigation = (() => {
-    if (creatingNote) {
-      if (!editorList.length) {
-        return { previous: null, next: null };
-      }
-
-      // The incoming Note would sit at `createSlotIndex`; "next" is the note
-      // it lands before, or the first Note when it lands at the end.
-      return {
-        previous: noteAtWrappedIndex(createSlotIndex - 1).id,
-        next: noteAtWrappedIndex(createSlotIndex).id,
-      };
-    }
-
-    if (editingNoteIndex >= 0 && editorList.length > 1) {
-      return {
-        previous: noteAtWrappedIndex(editingNoteIndex - 1).id,
-        next: noteAtWrappedIndex(editingNoteIndex + 1).id,
-      };
-    }
-
-    return { previous: null, next: null };
-  })();
-  const previousEditingNoteId = editorNavigation.previous;
-  const nextEditingNoteId = editorNavigation.next;
-  const currentEditingNotePosition =
-    editingNoteIndex >= 0 ? editingNoteIndex + 1 : null;
-  const totalNotesInEditorList = editorList.length;
-
-  // The note list encoded in a slideshow URL (filter + sort snapshot taken
-  // when the slideshow was opened). Recomputed live so a cold-opened tab
-  // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
-  // of falling back to the unfiltered collection order.
-  const slideshowContextNotes = useMemo(() => {
-    if (currentRoute.kind !== "slideshow") {
-      return null;
-    }
-
-    if (!hasSlideshowContext(currentRoute)) {
-      return null;
-    }
-
-    const contextConditions = conditionsFromRoute(currentRoute);
-    const contextSortKey =
-      currentRoute.slideshowSortKey &&
-      validSortKeys.has(currentRoute.slideshowSortKey)
-        ? currentRoute.slideshowSortKey
-        : defaultSortKey;
-    const contextSortDirection =
-      currentRoute.slideshowSortDirection === "desc" ? "desc" : "asc";
-
-    return applyNoteView(notes, {
-      conditions: contextConditions,
-      searchColumns: dataColumns,
-      sortDirection: contextSortDirection,
-      sortKey: contextSortKey,
-    });
-  }, [currentRoute, notes]);
-
-  function navigateToTableRoute(
-    nextRoute: TableRouteInput,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    const nextHash = buildTableHash(nextRoute);
-    const nextUrl = `${location.pathname}${nextHash}`;
-    navigate(nextUrl, { replace });
-  }
-
-  // Context carried on every slideshow URL: the filter+sort snapshot the
-  // list was opened with. In-slideshow moves reuse the route's snapshot so
-  // the list stays frozen; a fresh open snapshots the live table instead.
-  function slideshowRouteContext(): TableSlideshowContext {
-    if (
-      currentRoute.kind === "slideshow" &&
-      hasSlideshowContext(currentRoute)
-    ) {
-      return {
-        slideshowCollectionId: currentRoute.slideshowCollectionId,
-        slideshowConditions: currentRoute.slideshowConditions,
-        slideshowSortDirection: currentRoute.slideshowSortDirection,
-        slideshowSortKey: currentRoute.slideshowSortKey,
-      };
-    }
-
-    return {
-      slideshowCollectionId: Number.isInteger(collectionId)
-        ? collectionId
-        : null,
-      slideshowConditions: conditions,
-      slideshowSortDirection: sortDirection,
-      slideshowSortKey: sortKey,
-    };
-  }
-
-  // One shape for every slideshow URL: the context snapshot the list was
-  // opened with, plus the optional overlay/preview state. Callers vary only
-  // the Note and those flags, so the route is built in one place.
-  function slideshowRoute(
-    noteId: number | null,
-    overrides: Partial<TableRoute> = {},
-  ): TableRouteInput {
-    return {
-      kind: "slideshow",
-      noteId,
-      overlayCreate: false,
-      overlayEdit: false,
-      previewKind: null,
-      ...slideshowRouteContext(),
-      ...overrides,
-    };
-  }
-
-  // The one place notes state is committed, so the "which collection do these
-  // rows belong to" marker can never drift from the rows themselves.
-  function showNotes(nextNotes: Note[], ownerCollectionId: number | null) {
-    notesCollectionIdRef.current = ownerCollectionId;
-    setNotes(nextNotes);
-  }
-
-  async function loadNotes() {
-    if (!Number.isInteger(collectionId)) {
-      showNotes([], null);
-      return [];
-    }
-
-    const payload = await getNotes(collectionId);
-    showNotes(payload.notes, collectionId);
-    return payload.notes;
-  }
-
-  useEffect(() => {
-    if (loadingCollections) {
-      return;
-    }
-
-    if (!Number.isInteger(collectionId)) {
-      setLoading(false);
-      showNotes([], null);
-      return;
-    }
-
-    let active = true;
-    // The new collection's list has not landed yet. A route change renders
-    // once with the new id and the previous collection's notes, and a reveal
-    // must not read that stale list as the destination's.
-    notesCollectionIdRef.current = null;
-    setLoading(true);
-    setLoadError("");
-
-    getNotes(collectionId)
-      .then((notesPayload) => {
-        if (active) {
-          showNotes(notesPayload.notes, collectionId);
-        }
-      })
-      .catch((fetchError) => {
-        if (!active) {
-          return;
-        }
-
-        // An unreachable server or database is the shell's card, not this
-        // table's: hand it up and paint no second "Couldn't load" panel, which
-        // would hide the one recovery that also reconnects every other screen.
-        if (reportConnectionFailure(fetchError?.reason)) {
-          return;
-        }
-
-        setLoadError(fetchError.message);
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [collectionId, loadingCollections, loadAttempt]);
-
-  function retryNotesLoad() {
-    setLoadAttempt((attempt) => attempt + 1);
-  }
-
-  // The rail's collection badge is painted from the collections list, which is
-  // only read at boot. This table owns the authoritative rows for the open
-  // collection, so each landed list reports its size back: adding, deleting or
-  // moving a note otherwise left the badge on its boot-time count. The owner
-  // marker keeps a list left over from the previous collection from landing on
-  // the new one during a switch.
-  useEffect(() => {
-    if (
-      collectionId == null ||
-      !Number.isInteger(collectionId) ||
-      notesCollectionIdRef.current !== collectionId
-    ) {
-      return;
-    }
-
-    onNoteCountChange?.(collectionId, notes.length);
-  }, [collectionId, notes, onNoteCountChange]);
-
-  // A note that lands in another collection never appears in this table's
-  // list, so the destination's badge is raised from the count the rail already
-  // shows. The destination's own table reports the exact number when it loads.
-  function bumpCollectionNoteCount(
-    destinationCollectionId: number,
-    delta: number,
-  ) {
-    const destination =
-      collections?.find((entry) => entry.id === destinationCollectionId) ??
-      null;
-
-    if (destination) {
-      onNoteCountChange?.(
-        destinationCollectionId,
-        Number(destination.note_count ?? 0) + delta,
-      );
-    }
-  }
 
   // Filters reset only when the viewed collection actually changes. Route
   // changes (opening/closing the slideshow) leave them alone, and while a
@@ -1265,201 +880,6 @@ function NotesTable({
 
     hadConditionsRef.current = conditions.length > 0;
   }, [conditions]);
-
-  useEffect(() => {
-    if (!slideshowRouteActive || !slideshowNotes.length) {
-      return;
-    }
-
-    setSlideshowNotes((current) => {
-      if (!current.length) {
-        return current;
-      }
-
-      const notesById = new Map(notes.map((note) => [note.id, note]));
-      const nextNotes = current
-        .map((note) => notesById.get(note.id))
-        .filter((note): note is Note => Boolean(note));
-
-      if (
-        nextNotes.length === current.length &&
-        nextNotes.every((note, index) => note === current[index])
-      ) {
-        return current;
-      }
-
-      return nextNotes;
-    });
-  }, [notes, slideshowNotes.length, slideshowRouteActive]);
-
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    if (currentRoute.kind === "table") {
-      setSlideshowNotes([]);
-      return;
-    }
-
-    if (currentRoute.kind === "create") {
-      const createReferenceId =
-        currentRoute.afterId ?? currentRoute.beforeId;
-
-      if (
-        createReferenceId &&
-        !notes.some((note) => note.id === createReferenceId)
-      ) {
-        navigateToTableRoute({ kind: "create" }, { replace: true });
-      }
-
-      setSlideshowNotes([]);
-      return;
-    }
-
-    if (currentRoute.kind === "edit") {
-      if (!notes.some((note) => note.id === currentRoute.noteId)) {
-        navigateToTableRoute(emptyTableRoute(), { replace: true });
-        return;
-      }
-
-      setSlideshowNotes([]);
-      return;
-    }
-
-    const hasSlideshowUrlContext = hasSlideshowContext(currentRoute);
-    // A slideshow URL carrying filter+sort context rebuilds that exact list,
-    // so a new tab, refresh, or bookmark keeps the same 1/N position. Without
-    // context the slideshow walks the table's own order: filters start empty
-    // and the sort is the collection's saved one.
-    const baseNotes = hasSlideshowUrlContext
-      ? (slideshowContextNotes ?? [])
-      : orderedNotes;
-
-    const targetIndex = baseNotes.findIndex(
-      (note) => note.id === currentRoute.noteId,
-    );
-
-    if (targetIndex < 0) {
-      const pendingLanding = pendingSlideshowLandingRef.current;
-
-      // A delete that removed this route's note recorded where to land. The
-      // route itself is intentionally still on the removed note for the render
-      // this effect runs for, so consume the intent instead of treating the
-      // hand-off as a vanished slide.
-      if (pendingLanding && pendingLanding.removedId === currentRoute.noteId) {
-        pendingSlideshowLandingRef.current = null;
-        navigateToTableRoute(
-          pendingLanding.landingId == null
-            ? emptyTableRoute()
-            : slideshowRoute(pendingLanding.landingId),
-          { replace: true },
-        );
-        return;
-      }
-
-      navigateToTableRoute(emptyTableRoute(), { replace: true });
-      return;
-    }
-
-    setSlideshowNotes((current) => {
-      if (
-        current.length === baseNotes.length &&
-        current.every((note, index) => note.id === baseNotes[index]?.id)
-      ) {
-        return current;
-      }
-
-      return baseNotes;
-    });
-
-    if (
-      currentRoute.previewKind &&
-      !validPreviewKinds.has(currentRoute.previewKind)
-    ) {
-      navigateToTableRoute(
-        {
-          kind: "slideshow",
-          noteId: currentRoute.noteId,
-          overlayCreate: currentRoute.overlayCreate,
-          overlayEdit: currentRoute.overlayEdit,
-          previewKind: null,
-          slideshowCollectionId: currentRoute.slideshowCollectionId,
-          slideshowConditions: currentRoute.slideshowConditions,
-          slideshowSortDirection: currentRoute.slideshowSortDirection,
-          slideshowSortKey: currentRoute.slideshowSortKey,
-        },
-        { replace: true },
-      );
-    }
-  }, [
-    collectionId,
-    currentRoute,
-    loading,
-    notes,
-    orderedNotes,
-    slideshowContextNotes,
-    slideshowNotes.length,
-  ]);
-
-  useEffect(() => {
-    if (!editorOverlayOpen) {
-      return undefined;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      // While a confirmation is open, Escape belongs to the dialog.
-      if (confirmOpenRef.current) {
-        return;
-      }
-
-      // A focused field gets the first Escape: blurring it keeps the user in
-      // the editor, so closing the screen takes a second press.
-      const activeElement = document.activeElement;
-
-      // The editor's Image popover is a layer above the editor and owns
-      // Escape while it is open, whoever holds focus: the press must close
-      // the preview rather than the draft underneath.
-      if (editorImagePreviewOpenRef.current) {
-        return;
-      }
-
-      const fieldFocused =
-        isEditableElement(activeElement) &&
-        editorOverlayRef.current?.contains(activeElement);
-
-      if (fieldFocused && activeElement instanceof HTMLElement) {
-        activeElement.blur();
-        return;
-      }
-
-      guardEditorExit(() => closeEditorRef.current?.());
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [editorOverlayOpen]);
-
-  useEffect(() => {
-    if (!editorOverlayOpen) {
-      return undefined;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      if (editorOverlayRef.current) {
-        editorOverlayRef.current.scrollTop = 0;
-      }
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, [editorOverlayOpen]);
 
   const hasActiveFilters = conditions.length > 0;
   // Permanent columns are always rendered; a hideable column is rendered only
@@ -1527,6 +947,13 @@ function NotesTable({
     scrollRef: tableScrollRef,
     setActiveNoteId,
   } = cursor;
+  const {
+    hideThumbPreview,
+    setThumbPreviewState,
+    showThumbPreview,
+    thumbPreviewElementMapRef,
+    thumbPreviewState,
+  } = useThumbPreview({ tableScrollRef });
   const clearRowCursor = useCallback(() => {
     // The keyboard cursor is focus memory plus paint: both must drop
     // together so the highlight can never outlive its focus target or
@@ -1535,6 +962,200 @@ function NotesTable({
     focusedRowIdRef.current = null;
     setActiveNoteId(null);
   }, [focusedRowIdRef, setActiveNoteId]);
+
+  const {
+    changeSlideshowIndex,
+    closePreview,
+    closeSlideshow,
+    jumpPreview,
+    jumpToPreview,
+    movePreview,
+    navigateToTableRoute,
+    openPreview,
+    openSlideshow,
+    pendingSlideshowLandingRef,
+    setSlideshowNotes,
+    slideshowFilterConditions,
+    slideshowIndex,
+    slideshowNotes,
+    slideshowOpen,
+    slideshowRoute,
+    slideshowRouteActive,
+  } = useTableSlideshow({
+    collectionId,
+    conditions,
+    currentRoute,
+    focusRestoreNoteIdRef,
+    loading,
+    navigate,
+    notes,
+    orderedNotes,
+    pathname: location.pathname,
+    resetColumnScroll,
+    setActiveNoteId,
+    sortDirection,
+    sortKey,
+  });
+
+  const creatingNote = isCreateRoute(currentRoute);
+  const editingNoteId = isEditNoteRoute(currentRoute)
+    ? currentRoute.noteId
+    : null;
+  // The editor is a modal overlay: while it is open, the table and the
+  // slideshow behind it must not be reachable, so a stray Tab cannot click
+  // "Edit note", the toolbar, or a row and discard unsaved work silently.
+  const editorOverlayOpen = Boolean(editingNoteId || creatingNote);
+  const createAfterId =
+    creatingNote &&
+    currentRoute.afterId &&
+    notes.some((note) => note.id === currentRoute.afterId)
+      ? currentRoute.afterId
+      : null;
+  const createBeforeId =
+    creatingNote &&
+    currentRoute.beforeId &&
+    notes.some((note) => note.id === currentRoute.beforeId)
+      ? currentRoute.beforeId
+      : null;
+  const createOverlayReferenceId =
+    creatingNote &&
+    currentRoute.overlayCreate &&
+    slideshowNotes.some((note) => note.id === currentRoute.noteId)
+      ? currentRoute.noteId
+      : null;
+  const createPositionReferenceId =
+    createAfterId ?? createBeforeId ?? createOverlayReferenceId;
+  const createPositionMode = createAfterId
+    ? "after"
+    : createPositionReferenceId
+      ? "before"
+      : "end";
+  // The Note editor counts and navigates within the list it was opened from:
+  // the slideshow's frozen list when opened over it, the current table view
+  // otherwise. This is what makes "5" mean the same thing in both places.
+  const editorList =
+    slideshowRouteActive && slideshowNotes.length
+      ? slideshowNotes
+      : orderedNotes;
+  const editingNoteIndex = editingNoteId
+    ? editorList.findIndex((note) => note.id === editingNoteId)
+    : -1;
+  // Where the incoming Note will sit: before or after the reference Note, or
+  // at the end of the list. The arrows and typed jumps move relative to that
+  // slot, wrapping around the ends exactly as edit mode does.
+  const createSlotIndex = creatingNote
+    ? (() => {
+        if (createPositionReferenceId == null) {
+          return editorList.length;
+        }
+
+        const referenceIndex = editorList.findIndex(
+          (note) => note.id === createPositionReferenceId,
+        );
+
+        if (referenceIndex < 0) {
+          return editorList.length;
+        }
+
+        return createPositionMode === "after"
+          ? referenceIndex + 1
+          : referenceIndex;
+      })()
+    : -1;
+  // The note at `index` in the editor's list, wrapping around the ends (only
+  // the Note editor wraps; the Table screen keeps its clamps).
+  function noteAtWrappedIndex(index: number): Note {
+    const length = editorList.length;
+    return editorList[((index % length) + length) % length];
+  }
+  const editorNavigation = (() => {
+    if (creatingNote) {
+      if (!editorList.length) {
+        return { previous: null, next: null };
+      }
+
+      // The incoming Note would sit at `createSlotIndex`; "next" is the note
+      // it lands before, or the first Note when it lands at the end.
+      return {
+        previous: noteAtWrappedIndex(createSlotIndex - 1).id,
+        next: noteAtWrappedIndex(createSlotIndex).id,
+      };
+    }
+
+    if (editingNoteIndex >= 0 && editorList.length > 1) {
+      return {
+        previous: noteAtWrappedIndex(editingNoteIndex - 1).id,
+        next: noteAtWrappedIndex(editingNoteIndex + 1).id,
+      };
+    }
+
+    return { previous: null, next: null };
+  })();
+  const previousEditingNoteId = editorNavigation.previous;
+  const nextEditingNoteId = editorNavigation.next;
+  const currentEditingNotePosition =
+    editingNoteIndex >= 0 ? editingNoteIndex + 1 : null;
+  const totalNotesInEditorList = editorList.length;
+
+  useEffect(() => {
+    if (!editorOverlayOpen) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      // While a confirmation is open, Escape belongs to the dialog.
+      if (confirmOpenRef.current) {
+        return;
+      }
+
+      // A focused field gets the first Escape: blurring it keeps the user in
+      // the editor, so closing the screen takes a second press.
+      const activeElement = document.activeElement;
+
+      // The editor's Image popover is a layer above the editor and owns
+      // Escape while it is open, whoever holds focus: the press must close
+      // the preview rather than the draft underneath.
+      if (editorImagePreviewOpenRef.current) {
+        return;
+      }
+
+      const fieldFocused =
+        isEditableElement(activeElement) &&
+        editorOverlayRef.current?.contains(activeElement);
+
+      if (fieldFocused && activeElement instanceof HTMLElement) {
+        activeElement.blur();
+        return;
+      }
+
+      guardEditorExit(() => closeEditorRef.current?.());
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editorOverlayOpen]);
+
+  useEffect(() => {
+    if (!editorOverlayOpen) {
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      if (editorOverlayRef.current) {
+        editorOverlayRef.current.scrollTop = 0;
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [editorOverlayOpen]);
+
   const isDefaultOrder =
     sortKey === defaultSortKey && sortDirection === "asc";
   // Follow the painted view: flipping the drag handles off in the urgent
@@ -1639,23 +1260,6 @@ function NotesTable({
         someVisibleSelected && !allVisibleSelected;
     }
   }, [allVisibleSelected, someVisibleSelected]);
-
-  useEffect(() => {
-    const saved = savedTableViewRef.current;
-    const switchedCollection = saved.collectionId !== collectionId;
-    const unchanged = saved.tableView === tableView;
-
-    savedTableViewRef.current = { collectionId, tableView };
-
-    // The first load and a collection switch adopt what storage already says;
-    // only a user change is written back. That keeps a slideshow link's sort
-    // from rewriting the collection's saved one.
-    if (switchedCollection || unchanged || collectionId == null) {
-      return;
-    }
-
-    saveTableState(collectionId, tableView);
-  }, [collectionId, tableView]);
 
   useEffect(() => {
     rowVirtualizer.scrollToOffset(0);
@@ -1772,70 +1376,6 @@ function NotesTable({
     // `focusRowByNoteId` reads the painted list of the render it runs in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, orderedNotes, rowsPending]);
-
-  useEffect(() => {
-    if (!thumbPreviewState) {
-      return undefined;
-    }
-
-    const previewNoteId = thumbPreviewState.noteId;
-    const scroller = tableScrollRef.current;
-
-    if (!scroller) {
-      return undefined;
-    }
-
-    const scrollerElement = scroller;
-
-    // The preview hangs beside the thumbnail. It is 138px tall against a 45px
-    // row, so it is nudged up or down to stay inside the rows area instead of
-    // running under the header or past the last row. It is one portal-hosted
-    // bubble for the whole table, not a hidden node in every row.
-    function updateThumbPreviewPosition() {
-      const thumbElement =
-        thumbPreviewElementMapRef.current.get(previewNoteId);
-
-      if (!thumbElement) {
-        setThumbPreviewState(null);
-        return;
-      }
-
-      const scrollerBounds = scrollerElement.getBoundingClientRect();
-      const thumbBounds = thumbElement.getBoundingClientRect();
-      const headerBottom =
-        scrollerElement.querySelector("thead")?.getBoundingClientRect()
-          .bottom ?? scrollerBounds.top;
-      const previewHeight = 138;
-      const previewWidth = 226;
-      const desiredTop =
-        thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2;
-      const minTop = Math.max(scrollerBounds.top + 8, headerBottom + 8);
-      const maxTop = scrollerBounds.bottom - previewHeight - 8;
-      const top = Math.round(Math.min(Math.max(desiredTop, minTop), maxTop));
-      const left = Math.round(
-        Math.min(thumbBounds.right + 12, window.innerWidth - previewWidth - 8),
-      );
-
-      setThumbPreviewState((current) =>
-        current && current.noteId === previewNoteId
-          ? current.top === top && current.left === left
-            ? current
-            : { ...current, top, left }
-          : current,
-      );
-    }
-
-    updateThumbPreviewPosition();
-    scroller.addEventListener("scroll", updateThumbPreviewPosition, {
-      passive: true,
-    });
-    window.addEventListener("resize", updateThumbPreviewPosition);
-
-    return () => {
-      scroller.removeEventListener("scroll", updateThumbPreviewPosition);
-      window.removeEventListener("resize", updateThumbPreviewPosition);
-    };
-  }, [thumbPreviewState]);
 
   useEffect(() => {
     if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
@@ -1993,25 +1533,12 @@ function NotesTable({
 
   function resetTableState() {
     clearFiltersAndResetDraft();
-    // Columns are structure, not view state: Reset view restores the default
-    // order but leaves the collector's column choice alone.
-    const defaults = defaultTableState();
-    setTableView((current) => ({
-      ...current,
-      sortKey: defaults.sortKey,
-      sortDirection: defaults.sortDirection,
-    }));
+    resetSort();
     setSelectedIds([]);
   }
 
   function clearAllFilters() {
     setConditions([]);
-  }
-
-  function removeFieldConditions(field: string) {
-    setConditions((current) =>
-      current.filter((condition) => condition.field !== field),
-    );
   }
 
   function applyTagFilter(
@@ -2023,100 +1550,6 @@ function NotesTable({
     );
 
     resetColumnScroll();
-  }
-
-  function showThumbPreview(noteId: number) {
-    setThumbPreviewState({ noteId, top: null, left: null });
-  }
-
-  function hideThumbPreview(noteId: number) {
-    setThumbPreviewState((current) =>
-      current?.noteId === noteId ? null : current,
-    );
-  }
-
-  function toggleColumnVisibility(key: string) {
-    if (!visibleColumnKeys.includes(key)) {
-      const restoredColumns = hideableColumnKeys.filter(
-        (currentKey) =>
-          currentKey === key || visibleColumnKeys.includes(currentKey),
-      );
-
-      setTableView((current) => ({
-        ...current,
-        visibleColumnKeys: restoredColumns,
-      }));
-      return;
-    }
-
-    // Never leave the table with no field column at all: the permanent
-    // identity columns alone cannot be read as data.
-    const remaining = visibleColumnKeys.filter(
-      (currentKey) => currentKey !== key,
-    );
-
-    if (!keepsADataColumn(remaining)) {
-      return;
-    }
-
-    // A hidden column must not keep hiding rows: drop its chips with it. The
-    // filter bar notices the field left its options and falls back to default.
-    removeFieldConditions(key);
-
-    let nextSortKey = sortKey;
-    let nextSortDirection = sortDirection;
-
-    if (sortKey === key) {
-      // The sorted column is about to disappear. Fall back to the first
-      // still-rendered sortable column (the display-order `id` when it is
-      // visible) so the active sort is always one of the rendered headers.
-      const remainingVisible = tableColumns.filter(
-        (column) => !column.hideable || remaining.includes(column.key),
-      );
-      const nextSortColumn =
-        remainingVisible.find((column) => column.sortable) ??
-        getTableColumn(defaultSortKey);
-
-      nextSortKey = nextSortColumn?.key ?? defaultSortKey;
-      nextSortDirection = "asc";
-    }
-
-    setTableView((current) => ({
-      ...current,
-      sortKey: nextSortKey,
-      sortDirection: nextSortDirection,
-      visibleColumnKeys: remaining,
-    }));
-  }
-
-  function toggleSort(key: string) {
-    setTableView((current) => ({
-      ...current,
-      sortKey: key,
-      sortDirection:
-        current.sortKey === key && current.sortDirection === "asc"
-          ? "desc"
-          : "asc",
-    }));
-  }
-
-  function openSlideshow(startId?: number | null) {
-    setActionError("");
-    setActiveNoteId(null);
-    const noteId = startId ?? orderedNotes[0]?.id ?? null;
-
-    if (!noteId) {
-      return;
-    }
-
-    navigateToTableRoute(slideshowRoute(noteId));
-  }
-
-  function closeSlideshow() {
-    focusRestoreNoteIdRef.current = currentRoute.noteId;
-    setActiveNoteId(currentRoute.noteId);
-    resetColumnScroll();
-    navigateToTableRoute(emptyTableRoute(), { replace: true });
   }
 
   function focusTableAnchor() {
@@ -2893,170 +2326,13 @@ function NotesTable({
     }
   }
 
-  function changeSlideshowIndex(
-    updater: number | ((currentIndex: number) => number),
-  ) {
-    if (!slideshowNotes.length || !slideshowRouteActive) {
-      return;
-    }
-
-    const currentIndexValue = slideshowNotes.findIndex(
-      (note) => note.id === currentRoute.noteId,
-    );
-    const resolvedIndex =
-      typeof updater === "function" ? updater(currentIndexValue) : updater;
-    const boundedIndex =
-      ((resolvedIndex % slideshowNotes.length) + slideshowNotes.length) %
-      slideshowNotes.length;
-    const nextNote = slideshowNotes[boundedIndex];
-
-    if (!nextNote) {
-      return;
-    }
-
-    navigateToTableRoute(slideshowRoute(nextNote.id));
-  }
-
-  function openPreview(noteId: number, previewKind: string) {
-    if (!validPreviewKinds.has(previewKind)) {
-      return;
-    }
-
-    navigateToTableRoute(slideshowRoute(noteId, { previewKind }));
-  }
-
-  function closePreview(noteId: number) {
-    navigateToTableRoute(slideshowRoute(noteId), { replace: true });
-  }
-
-  function movePreview(offset: number) {
-    if (
-      !slideshowRouteActive ||
-      !slideshowNotes.length ||
-      !currentRoute.previewKind
-    ) {
-      return;
-    }
-
-    const direction = offset >= 0 ? 1 : -1;
-    let nextNoteIndex = slideshowNotes.findIndex(
-      (note) => note.id === currentRoute.noteId,
-    );
-
-    if (nextNoteIndex < 0) {
-      return;
-    }
-
-    let nextItems = ["front", "back"].filter((kind) =>
-      validPreviewKinds.has(kind),
-    );
-    let nextItemIndex = nextItems.findIndex(
-      (kind) => kind === currentRoute.previewKind,
-    );
-
-    if (nextItemIndex < 0) {
-      nextItemIndex = direction > 0 ? -1 : nextItems.length;
-    }
-
-    let remainingSteps = Math.abs(offset);
-
-    while (remainingSteps > 0) {
-      const candidateIndex = nextItemIndex + direction;
-
-      if (candidateIndex >= 0 && candidateIndex < nextItems.length) {
-        nextItemIndex = candidateIndex;
-        remainingSteps -= 1;
-        continue;
-      }
-
-      nextNoteIndex =
-        (nextNoteIndex + direction + slideshowNotes.length) %
-        slideshowNotes.length;
-      nextItems = ["front", "back"];
-      nextItemIndex = direction > 0 ? 0 : nextItems.length - 1;
-      remainingSteps -= 1;
-    }
-
-    navigateToTableRoute(
-      slideshowRoute(slideshowNotes[nextNoteIndex].id, {
-        previewKind: nextItems[nextItemIndex],
-      }),
-    );
-  }
-
   // The absolute sibling of movePreview: jump straight to the Nth page of the
   // preview sequence (front/back across every note), so the popover's counter
   // can be typed into. `position` is 1-based, matching how the counter reads.
-  function jumpToPreview(position: number) {
-    if (
-      !slideshowRouteActive ||
-      !slideshowNotes.length ||
-      !currentRoute.previewKind
-    ) {
-      return;
-    }
-
-    const previewKinds = ["front", "back"].filter((kind) =>
-      validPreviewKinds.has(kind),
-    );
-    const perNote = previewKinds.length;
-
-    if (!perNote) {
-      return;
-    }
-
-    const target = Math.min(
-      Math.max(position, 1),
-      slideshowNotes.length * perNote,
-    );
-    const nextNoteIndex = Math.floor((target - 1) / perNote);
-    const nextItemIndex = (target - 1) % perNote;
-    const nextNote = slideshowNotes[nextNoteIndex];
-
-    if (!nextNote) {
-      return;
-    }
-
-    navigateToTableRoute(
-      slideshowRoute(nextNote.id, {
-        previewKind: previewKinds[nextItemIndex],
-      }),
-    );
-  }
-
   // The absolute sibling of movePreview: jump straight to the first or last
   // page of the same positional sequence, without counting steps. Returns
   // whether the preview moved, so its key handler only suppresses the key's
   // native behaviour when there was somewhere to go.
-  function jumpPreview(edge: "start" | "end"): boolean {
-    if (
-      !slideshowRouteActive ||
-      !slideshowNotes.length ||
-      !currentRoute.previewKind
-    ) {
-      return false;
-    }
-
-    const atStart = edge === "start";
-    const nextNoteIndex = atStart ? 0 : slideshowNotes.length - 1;
-    const nextKind = atStart ? "front" : "back";
-    const nextNote = slideshowNotes[nextNoteIndex];
-
-    if (
-      !nextNote ||
-      (nextNote.id === currentRoute.noteId &&
-        nextKind === currentRoute.previewKind)
-    ) {
-      return false;
-    }
-
-    navigateToTableRoute(
-      slideshowRoute(nextNote.id, { previewKind: nextKind }),
-    );
-
-    return true;
-  }
-
   function handleRowFocus(note: Note) {
     focusedRowIdRef.current = note.id;
     lastRowFocusNoteIdRef.current = note.id;
