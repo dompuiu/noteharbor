@@ -1,0 +1,177 @@
+import type { ReactNode, RefObject } from "react";
+import { createPortal } from "react-dom";
+import { NoteEditorOverlay } from "./NoteEditorOverlay";
+import { Slideshow } from "./Slideshow";
+import type { Collection, FilterCondition, Note } from "../types/domain";
+
+interface NotesTableLayersProps {
+  changeSlideshowIndex: (
+    updater: number | ((currentIndex: number) => number),
+  ) => void;
+  closePreview: (noteId: number) => void;
+  closeSlideshow: () => void;
+  collection: Collection | null;
+  collectionId: number | null;
+  confirmDialog: ReactNode;
+  createPositionMode: "after" | "before" | "end";
+  createPositionReferenceId: number | null;
+  currentEditingNotePosition: number | null;
+  currentPreviewKind: string | null;
+  editorOverlayOpen: boolean;
+  editorOverlayRef: RefObject<HTMLElement | null>;
+  editingNoteId: number | null;
+  filterConditions: FilterCondition[];
+  frontThumb: string | null | undefined;
+  handleAddBeforeEditingNote: () => void;
+  handleDeleteEditingNote: () => void | Promise<void>;
+  handleEditorDirtyChange: (dirty: boolean) => void;
+  handleEditorImagePreviewChange: (open: boolean) => void;
+  handleSaveEditedNote: (
+    note: Note,
+    reorderedNotes: Note[] | null,
+    movedToCollection: Collection | null | undefined,
+    intent?: "return" | "stay",
+    toastMessage?: string | null,
+  ) => void;
+  jumpPreview: (edge: "start" | "end") => boolean;
+  jumpToPreview: (position: number) => void;
+  movePreview: (offset: number) => void;
+  nextEditingNoteId: number | null;
+  notes: Note[];
+  onAdd: (noteId: number) => void;
+  onCancelEditor: () => void;
+  onCopyError: (message: string) => void;
+  onEdit: (noteId: number) => void;
+  onEditorReady: () => void;
+  onJumpEditor: (position: number) => void;
+  onNavigateNext: () => void;
+  onNavigatePrevious: () => void;
+  onOpenPreview: (noteId: number, kind: string) => void;
+  onThumbPreviewError: () => void;
+  previousEditingNoteId: number | null;
+  shortcutsDisabled: boolean;
+  slideshowIndex: number;
+  slideshowOpen: boolean;
+  thumbPreview: { left: number | null; noteId: number; top: number | null } | null;
+  totalNotesInEditorList: number;
+}
+
+// The two overlay layers above the table (the slideshow and the Note editor)
+// plus the header's floating thumbnail preview and the confirmation dialog.
+export function NotesTableLayers({
+  changeSlideshowIndex,
+  closePreview,
+  closeSlideshow,
+  collection,
+  collectionId,
+  confirmDialog,
+  createPositionMode,
+  createPositionReferenceId,
+  currentEditingNotePosition,
+  currentPreviewKind,
+  editorOverlayOpen,
+  editorOverlayRef,
+  editingNoteId,
+  filterConditions,
+  frontThumb,
+  handleAddBeforeEditingNote,
+  handleDeleteEditingNote,
+  handleEditorDirtyChange,
+  handleEditorImagePreviewChange,
+  handleSaveEditedNote,
+  jumpPreview,
+  jumpToPreview,
+  movePreview,
+  nextEditingNoteId,
+  notes,
+  onAdd,
+  onCancelEditor,
+  onCopyError,
+  onEdit,
+  onEditorReady,
+  onJumpEditor,
+  onNavigateNext,
+  onNavigatePrevious,
+  onOpenPreview,
+  onThumbPreviewError,
+  previousEditingNoteId,
+  shortcutsDisabled,
+  slideshowIndex,
+  slideshowOpen,
+  thumbPreview,
+  totalNotesInEditorList,
+}: NotesTableLayersProps) {
+  return (
+    <>
+      {confirmDialog}
+
+      {thumbPreview?.top != null && thumbPreview.left != null
+        ? createPortal(
+            <span
+              className="table-thumb-preview table-thumb-preview--floating is-visible"
+              style={{
+                left: thumbPreview.left,
+                top: thumbPreview.top,
+              }}
+            >
+              <img
+                alt=""
+                onError={onThumbPreviewError}
+                src={frontThumb ?? undefined}
+              />
+            </span>,
+            document.body,
+          )
+        : null}
+
+      {slideshowOpen ? (
+        <Slideshow
+          collectionName={collection?.name}
+          currentIndex={slideshowIndex}
+          filterConditions={filterConditions}
+          keyboardDisabled={editorOverlayOpen}
+          notes={notes}
+          onAdd={onAdd}
+          onChangeIndex={changeSlideshowIndex}
+          onClose={closeSlideshow}
+          onCopy={onCopyError}
+          onEdit={onEdit}
+          onJump={(position) => changeSlideshowIndex(position - 1)}
+          onOpenPreview={onOpenPreview}
+          onClosePreview={closePreview}
+          onMovePreview={movePreview}
+          onJumpPreview={jumpToPreview}
+          onPreviewEnd={() => jumpPreview("end")}
+          onPreviewStart={() => jumpPreview("start")}
+          previewKind={currentPreviewKind}
+        />
+      ) : null}
+
+      {editorOverlayOpen ? (
+        <NoteEditorOverlay
+          collectionId={collectionId}
+          currentNotePosition={currentEditingNotePosition}
+          editorOverlayRef={editorOverlayRef}
+          initialPositionMode={createPositionMode}
+          initialPositionReferenceId={createPositionReferenceId}
+          nextNoteId={nextEditingNoteId}
+          noteId={editingNoteId}
+          onAddBefore={handleAddBeforeEditingNote}
+          onCancel={onCancelEditor}
+          onDelete={handleDeleteEditingNote}
+          onDirtyChange={handleEditorDirtyChange}
+          onImagePreviewChange={handleEditorImagePreviewChange}
+          onJumpToPosition={onJumpEditor}
+          onNavigateNext={onNavigateNext}
+          onNavigatePrevious={onNavigatePrevious}
+          onReady={onEditorReady}
+          onSaveSuccess={handleSaveEditedNote}
+          previousNoteId={previousEditingNoteId}
+          shortcutsDisabled={shortcutsDisabled}
+          totalNotesInView={totalNotesInEditorList}
+        />
+      ) : null}
+
+    </>
+  );
+}

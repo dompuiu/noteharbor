@@ -58,8 +58,10 @@ import { useNoteEditorController } from "../lib/useNoteEditorController";
 import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
 import { useCollectionRename } from "../lib/useCollectionRename";
 import { useNotesTable } from "../lib/useNotesTable";
+import { useTableCommands } from "../lib/useTableCommands";
 import { useTableFocusGlue } from "../lib/useTableFocusGlue";
 import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
+import { useTableRowHandlers } from "../lib/useTableRowHandlers";
 import { useTableShortcuts } from "../lib/useTableShortcuts";
 import { useTableNotes } from "../lib/useTableNotes";
 import { useTableSlideshow } from "../lib/useTableSlideshow";
@@ -110,7 +112,7 @@ import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
 import { CollectionHeading } from "./CollectionHeading";
 import { BulkTagPanel } from "./BulkTagPanel";
 import { NoteEditForm } from "./NoteEditForm";
-import { NoteEditorOverlay } from "./NoteEditorOverlay";
+import { NotesTableLayers } from "./NotesTableLayers";
 
 import { NotesTableView } from "./NotesTableView";
 import type {
@@ -219,7 +221,6 @@ function NotesTable({
       ? emptyTableRoute()
       : parseTableHash(window.location.hash),
   );
-  const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>());
   // Drag feedback lives in the rows (see TableRows.jsx), which are its only
   // writer; this ref mirrors it synchronously so the shell's edge auto-scroll
   // can ask whether a note is in the air without a table render.
@@ -229,10 +230,6 @@ function NotesTable({
   });
   const tableScreenRef = useRef<HTMLElement | null>(null);
   const tableShellRef = useRef<HTMLDivElement | null>(null);
-  // The memoized rows receive one stable handlers object; its members call
-  // through this ref so they always read the current render's state without
-  // changing identity.
-  const rowHandlerImplRef = useRef<RowHandlers | null>(null);
   const editorOverlayRef = useRef<HTMLElement | null>(null);
   const tableFocusAnchorRef = useRef<HTMLElement | null>(null);
   const currentRouteRef = useRef<TableRoute | null>(null);
@@ -561,6 +558,18 @@ function NotesTable({
 
     return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
   }, [visibleColumnKeys]);
+  function focusTableAnchor() {
+    // With no rows left there is no row to land on. Keeping focus on the
+    // anchor rather than letting it fall to <body> preserves the table's
+    // Escape and Tab behaviour.
+    tableFocusAnchorRef.current?.focus({ preventScroll: true });
+  }
+
+  function clearFiltersAndResetDraft() {
+    setConditions([]);
+    filterBarRef.current?.reset();
+  }
+
   // The table controller is shared with the All notes screen: cursor, find,
   // column geometry, the pan gesture and the row models all live in one hook.
   const table = useNotesTable({
@@ -657,6 +666,56 @@ function NotesTable({
   });
 
   const {
+    applyTagFilter,
+    bulkBarExitNoteId,
+    clearAllFilters,
+    focusRowActionsButtonByNoteId,
+    focusRowCheckboxByNoteId,
+    handleConditionsChange,
+    landFocusAfterDelete,
+    moveRowFocus,
+    pageTable,
+    resetTableState,
+  } = useTableCommands({
+    activeNoteId,
+    cursor,
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
+    filterBarRef,
+    focusTableAnchor,
+    moveCursorFocus,
+    orderedNotes,
+    pageCursor,
+    resetColumnScroll,
+    resetSort,
+    selectedIdsRef,
+    setConditions,
+    setSelectedIds,
+  });
+
+  const {
+    handleBulkDelete,
+    handleCopyNoteDetails,
+    handleDeleteNote,
+  } = useTableNoteDeletion({
+    collectionId,
+    deferredRowFocusNoteIdRef,
+    landFocusAfterDelete,
+    loadNotes,
+    notes,
+    orderedNotes,
+    pendingSlideshowLandingRef,
+    requestConfirmation,
+    selectedIdSet,
+    selectedIds,
+    setActionError,
+    setNotes,
+    setSelectedIds,
+    setSlideshowNotes,
+    slideshowNotes,
+  });
+
+  const {
     applyOwnership,
     applyTags,
     bulkOwnershipButtonRef,
@@ -698,27 +757,7 @@ function NotesTable({
     showToast: (message) => toastRef.current?.show(message),
   });
 
-  const {
-    handleBulkDelete,
-    handleCopyNoteDetails,
-    handleDeleteNote,
-  } = useTableNoteDeletion({
-    collectionId,
-    deferredRowFocusNoteIdRef,
-    landFocusAfterDelete,
-    loadNotes,
-    notes,
-    orderedNotes,
-    pendingSlideshowLandingRef,
-    requestConfirmation,
-    selectedIdSet,
-    selectedIds,
-    setActionError,
-    setNotes,
-    setSelectedIds,
-    setSlideshowNotes,
-    slideshowNotes,
-  });
+
 
   const creatingNote = isCreateRoute(currentRoute);
   const editingNoteId = isEditNoteRoute(currentRoute)
@@ -982,41 +1021,25 @@ function NotesTable({
       selectedIds.length > 0,
     [hasActiveFilters, selectedIds, sortDirection, sortKey],
   );
-  const rowHandlers = useMemo(() => {
-    const invoke =
-      (name: keyof RowHandlers) =>
-      (...args: unknown[]) => {
-        const handler = rowHandlerImplRef.current?.[name] as
-          | ((...params: unknown[]) => void)
-          | undefined;
-
-        handler?.(...args);
-      };
-
-    // Drag-and-drop feedback is added by TableRows.jsx, which owns it.
-    return {
-      onActionsRef: invoke("onActionsRef"),
-      onApplyTagFilter: invoke("onApplyTagFilter"),
-      onCopyNote: invoke("onCopyNote"),
-      onDeleteNote: invoke("onDeleteNote"),
-      onEditNote: invoke("onEditNote"),
-      onInsertNoteAfter: invoke("onInsertNoteAfter"),
-      onMoveNote: invoke("onMoveNote"),
-      onOpenNote: invoke("onOpenNote"),
-      onReorderNote: invoke("onReorderNote"),
-      onRowBlur: invoke("onRowBlur"),
-      onRowClick: invoke("onRowClick"),
-      onRowElement: invoke("onRowElement"),
-      onRowFocus: invoke("onRowFocus"),
-      onRowKeyDown: invoke("onRowKeyDown"),
-      onRowMouseDown: invoke("onRowMouseDown"),
-      onRowMouseUp: invoke("onRowMouseUp"),
-      onThumbElement: invoke("onThumbElement"),
-      onThumbEnter: invoke("onThumbEnter"),
-      onThumbLeave: invoke("onThumbLeave"),
-      onToggleSelection: invoke("onToggleSelection"),
-    };
-  }, []);
+  const { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
+    applyTagFilter,
+    focusedRowIdRef,
+    handleCopyNoteDetails,
+    handleDeleteNote,
+    handleRowReorder,
+    hideThumbPreview,
+    lastRowFocusNoteIdRef,
+    mouseFocusSuppressRef,
+    openCreateNoteAfter,
+    openEditor,
+    openMoveForNote,
+    openSlideshow,
+    registerRowElement: cursor.registerRowElement,
+    setActiveNoteId,
+    showThumbPreview,
+    thumbPreviewElementMapRef,
+    toggleNote,
+  });
 
   useTableFocusGlue({
     allVisibleSelected,
@@ -1137,202 +1160,6 @@ function NotesTable({
     }
   }
 
-  function handleConditionsChange(next: ConditionsUpdater) {
-    setConditions(next);
-  }
-
-  function clearFiltersAndResetDraft() {
-    setConditions([]);
-    filterBarRef.current?.reset();
-  }
-
-  function resetTableState() {
-    clearFiltersAndResetDraft();
-    resetSort();
-    setSelectedIds([]);
-  }
-
-  function clearAllFilters() {
-    setConditions([]);
-  }
-
-  function applyTagFilter(
-    tagName: string,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    setConditions((current) =>
-      addTagCondition(current, tagName, { replace }),
-    );
-
-    resetColumnScroll();
-  }
-
-  function focusTableAnchor() {
-    // With no rows left there is no row to land on. Keeping focus on the
-    // anchor rather than letting it fall to <body> preserves the table's
-    // Escape and Tab behaviour.
-    tableFocusAnchorRef.current?.focus({ preventScroll: true });
-  }
-
-  function landFocusAfterDelete({ rowNoteId, emptiesView }: DeleteFocus) {
-    if (rowNoteId != null) {
-      deferredRowFocusNoteIdRef.current = rowNoteId;
-    } else if (emptiesView) {
-      deferredAnchorFocusRef.current = true;
-    }
-  }
-
-  // The row a bar exit returns to: the live keyboard cursor when it still
-  // exists, otherwise the row selected most recently (the end of the
-  // selection array, which is also the checkbox the user touched last).
-  function bulkBarExitNoteId() {
-    if (
-      activeNoteId != null &&
-      orderedNotes.some((note) => note.id === activeNoteId)
-    ) {
-      return activeNoteId;
-    }
-
-    const ids = selectedIdsRef.current;
-    return ids.length ? ids[ids.length - 1] : null;
-  }
-
-  function focusRowControlByNoteId(
-    noteId: number | null,
-    selector: string,
-    after?: () => void,
-  ) {
-    if (noteId == null || !orderedNotes.some((note) => note.id === noteId)) {
-      focusTableAnchor();
-      return;
-    }
-
-    // A mounted row focuses its control at once; a virtualized one scrolls in
-    // and lets the row ref callback finish the focus when it mounts.
-    cursor.requestFocus(noteId, { after, selector });
-  }
-
-  function focusRowCheckboxByNoteId(noteId: number | null) {
-    focusRowControlByNoteId(noteId, 'input[type="checkbox"]');
-  }
-
-  function focusRowActionsButtonByNoteId(noteId: number | null) {
-    focusRowControlByNoteId(noteId, 'button[aria-haspopup="menu"]');
-  }
-
-  function moveRowFocus(
-    offset: number,
-    onAfterFocus?: (noteId: number) => void,
-  ) {
-    return moveCursorFocus(offset, {
-      onAfterFocus,
-      onBeforeFirst: () => filterBarRef.current?.focus(),
-    });
-  }
-
-  function pageTable(
-    direction: number,
-    onAfterFocus?: (noteId: number) => void,
-  ) {
-    return pageCursor(direction, { onAfterFocus });
-  }
-
-  function handleRowFocus(note: Note) {
-    focusedRowIdRef.current = note.id;
-    lastRowFocusNoteIdRef.current = note.id;
-
-    if (mouseFocusSuppressRef.current) {
-      mouseFocusSuppressRef.current = false;
-    } else {
-      setActiveNoteId(note.id);
-    }
-  }
-
-  function handleRowBlur(note: Note, event: ReactFocusEvent<HTMLElement>) {
-    // The selection bar belongs to the row's tab cycle, so moving focus into
-    // it keeps the cursor (and the bar's exit target) alive.
-    const toBulkBar =
-      event.relatedTarget instanceof Element &&
-      event.relatedTarget.closest(".table-bulk-bar");
-    // Opening the sidebar with "b" keeps the row cursor lit, so the page still
-    // shows where the keyboard was while the rail is open.
-    const toSidebar =
-      event.relatedTarget instanceof Element &&
-      Boolean(event.relatedTarget.closest("#app-sidebar"));
-
-    if (
-      !toBulkBar &&
-      !toSidebar &&
-      !event.currentTarget.contains(event.relatedTarget)
-    ) {
-      focusedRowIdRef.current =
-        focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
-      setActiveNoteId((current) =>
-        current === note.id ? null : current,
-      );
-    }
-  }
-
-  function handleRowClick(note: Note, event: ReactMouseEvent<HTMLElement>) {
-    // Controls inside the row (the checkbox, drag handle, links and the
-    // actions button) handle their own activation. A click that reaches the
-    // row itself, or one of its plain cells, opens the note.
-    if (
-      event.target instanceof Element &&
-      event.target.closest("a, button, input, select, textarea")
-    ) {
-      return;
-    }
-
-    openSlideshow(note.id);
-  }
-
-  function handleRowKeyDown(
-    note: Note,
-    event: ReactKeyboardEvent<HTMLElement>,
-  ) {
-    // Space toggles the row's selection, like the checkbox it shares a row
-    // with. On the denomination link it would otherwise scroll the table, and
-    // on the actions button it would open the menu. The checkbox already
-    // toggles itself, and other controls such as tag chips keep their own
-    // Space activation.
-    if (event.key === " ") {
-      if (
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "checkbox"
-      ) {
-        return;
-      }
-
-      const isRow = event.target === event.currentTarget;
-      const isSourceLink = event.target instanceof HTMLAnchorElement;
-      const isActionsButton =
-        event.target instanceof Element &&
-        event.target.closest('[aria-haspopup="menu"]');
-
-      if (!isRow && !isSourceLink && !isActionsButton) {
-        return;
-      }
-
-      event.preventDefault();
-      toggleNote(note.id);
-      return;
-    }
-
-    // Enter on a control inside the row (the denomination link, the actions
-    // button) activates that control. Only the row itself opens the
-    // slideshow here; a row checkbox is handled by the table's window
-    // handler.
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-
-    if (event.key === "Enter") {
-      event.preventDefault();
-      openSlideshow(note.id);
-    }
-  }
-
   // Rows render from the deferred list while the empty row keys off the urgent
   // one, so for the frame after a filter empties the view both can be on
   // screen. Stretch the table only once both are empty, or that frame would
@@ -1352,49 +1179,6 @@ function NotesTable({
       onCreateNote={openCreateNote}
     />
   ) : null;
-
-  rowHandlerImplRef.current = {
-    onActionsRef(noteId, instance) {
-      if (instance) {
-        rowActionsMenuMapRef.current.set(noteId, instance);
-      } else {
-        rowActionsMenuMapRef.current.delete(noteId);
-      }
-    },
-    onApplyTagFilter: applyTagFilter,
-    onCopyNote(note) {
-      void handleCopyNoteDetails(note);
-    },
-    onDeleteNote(noteId) {
-      void handleDeleteNote(noteId);
-    },
-    onEditNote: openEditor,
-    onInsertNoteAfter: openCreateNoteAfter,
-    onMoveNote: openMoveForNote,
-    onOpenNote: openSlideshow,
-    onReorderNote: handleRowReorder,
-    onRowBlur: handleRowBlur,
-    onRowClick: handleRowClick,
-    onRowElement: cursor.registerRowElement,
-    onRowFocus: handleRowFocus,
-    onRowKeyDown: handleRowKeyDown,
-    onRowMouseDown() {
-      mouseFocusSuppressRef.current = true;
-    },
-    onRowMouseUp() {
-      mouseFocusSuppressRef.current = false;
-    },
-    onThumbElement(noteId, element) {
-      if (element) {
-        thumbPreviewElementMapRef.current.set(noteId, element);
-      } else {
-        thumbPreviewElementMapRef.current.delete(noteId);
-      }
-    },
-    onThumbEnter: showThumbPreview,
-    onThumbLeave: hideThumbPreview,
-    onToggleSelection: toggleNote,
-  };
 
   // The collection's name (or its rename form) sits above the card, as the
   // screen's heading; the card's rail carries only the view's controls.
@@ -1444,83 +1228,57 @@ function NotesTable({
 
   return (
     <section className="screen-stack" ref={tableScreenRef}>
-      {confirmDialog}
-
-      {thumbPreviewState?.top != null && thumbPreviewState.left != null
-        ? createPortal(
-            <span
-              className="table-thumb-preview table-thumb-preview--floating is-visible"
-              style={{
-                left: thumbPreviewState.left,
-                top: thumbPreviewState.top,
-              }}
-            >
-              <img
-                alt=""
-                onError={() => setThumbPreviewState(null)}
-                src={
-                  rowModelsByNoteId.get(thumbPreviewState.noteId)?.frontThumb ??
-                  undefined
-                }
-              />
-            </span>,
-            document.body,
-          )
-        : null}
-
-      {slideshowOpen ? (
-        <Slideshow
-          collectionName={collection?.name}
-          currentIndex={slideshowIndex}
-          filterConditions={slideshowFilterConditions}
-          keyboardDisabled={editorOverlayOpen}
-          notes={slideshowNotes}
-          onAdd={openCreateNoteOverSlideshow}
-          onChangeIndex={changeSlideshowIndex}
-          onClose={closeSlideshow}
-          onCopy={setActionError}
-          onEdit={openEditor}
-          onJump={(position) => changeSlideshowIndex(position - 1)}
-          onOpenPreview={openPreview}
-          onClosePreview={closePreview}
-          onMovePreview={movePreview}
-          onJumpPreview={jumpToPreview}
-          onPreviewEnd={() => jumpPreview("end")}
-          onPreviewStart={() => jumpPreview("start")}
-          previewKind={currentRoute.previewKind}
-        />
-      ) : null}
-
-      {editorOverlayOpen ? (
-        <NoteEditorOverlay
-          collectionId={collectionId}
-          currentNotePosition={currentEditingNotePosition}
-          editorOverlayRef={editorOverlayRef}
-          initialPositionMode={createPositionMode}
-          initialPositionReferenceId={createPositionReferenceId}
-          nextNoteId={nextEditingNoteId}
-          noteId={editingNoteId}
-          onAddBefore={handleAddBeforeEditingNote}
-          onCancel={() => guardEditorExit(() => closeEditorRef.current?.())}
-          onDelete={handleDeleteEditingNote}
-          onDirtyChange={handleEditorDirtyChange}
-          onImagePreviewChange={handleEditorImagePreviewChange}
-          onJumpToPosition={jumpEditorToPosition}
-          onNavigateNext={() =>
-            guardEditorExit(() => navigateToAdjacentEdit(nextEditingNoteId))
-          }
-          onNavigatePrevious={() =>
-            guardEditorExit(() =>
-              navigateToAdjacentEdit(previousEditingNoteId),
-            )
-          }
-          onReady={resetEditorOverlayScroll}
-          onSaveSuccess={handleSaveEditedNote}
-          previousNoteId={previousEditingNoteId}
-          shortcutsDisabled={confirmOpen}
-          totalNotesInView={totalNotesInEditorList}
-        />
-      ) : null}
+      <NotesTableLayers
+        changeSlideshowIndex={changeSlideshowIndex}
+        closePreview={closePreview}
+        closeSlideshow={closeSlideshow}
+        collection={collection}
+        collectionId={collectionId}
+        confirmDialog={confirmDialog}
+        createPositionMode={createPositionMode}
+        createPositionReferenceId={createPositionReferenceId}
+        currentEditingNotePosition={currentEditingNotePosition}
+        currentPreviewKind={currentRoute.previewKind}
+        editorOverlayOpen={editorOverlayOpen}
+        editorOverlayRef={editorOverlayRef}
+        editingNoteId={editingNoteId}
+        filterConditions={slideshowFilterConditions}
+        frontThumb={
+          thumbPreviewState
+            ? rowModelsByNoteId.get(thumbPreviewState.noteId)?.frontThumb
+            : null
+        }
+        handleAddBeforeEditingNote={handleAddBeforeEditingNote}
+        handleDeleteEditingNote={handleDeleteEditingNote}
+        handleEditorDirtyChange={handleEditorDirtyChange}
+        handleEditorImagePreviewChange={handleEditorImagePreviewChange}
+        handleSaveEditedNote={handleSaveEditedNote}
+        jumpPreview={jumpPreview}
+        jumpToPreview={jumpToPreview}
+        movePreview={movePreview}
+        nextEditingNoteId={nextEditingNoteId}
+        notes={slideshowNotes}
+        onAdd={openCreateNoteOverSlideshow}
+        onCancelEditor={() => guardEditorExit(() => closeEditorRef.current?.())}
+        onCopyError={setActionError}
+        onEdit={openEditor}
+        onEditorReady={resetEditorOverlayScroll}
+        onJumpEditor={jumpEditorToPosition}
+        onNavigateNext={() =>
+          guardEditorExit(() => navigateToAdjacentEdit(nextEditingNoteId))
+        }
+        onNavigatePrevious={() =>
+          guardEditorExit(() => navigateToAdjacentEdit(previousEditingNoteId))
+        }
+        onOpenPreview={openPreview}
+        onThumbPreviewError={() => setThumbPreviewState(null)}
+        previousEditingNoteId={previousEditingNoteId}
+        shortcutsDisabled={confirmOpen}
+        slideshowIndex={slideshowIndex}
+        slideshowOpen={slideshowOpen}
+        thumbPreview={thumbPreviewState}
+        totalNotesInEditorList={totalNotesInEditorList}
+      />
 
       <div
         className="screen-body"
