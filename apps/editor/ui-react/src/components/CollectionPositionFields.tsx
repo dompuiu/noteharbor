@@ -2,7 +2,11 @@ import { useId } from "react";
 import type { ChangeEvent as ReactChangeEvent } from "react";
 import { PositionPicker } from "./PositionPicker";
 import { SelectField } from "./SelectField";
+import { needsPositionReference } from "../lib/noteForm";
+import type { PositionMode } from "../lib/noteForm";
 import type { Collection, Note } from "../types/domain";
+
+export type { PositionMode } from "../lib/noteForm";
 
 // SelectField is still untyped, so its `options` default narrows that prop to
 // `never[]`. Keep the real option shapes here and pin the boundary until the
@@ -16,8 +20,6 @@ type SelectFieldOption = { label: string; value: number | string };
 //
 // The component owns no state: the caller decides when the surface opens (and
 // therefore when the checkbox's default returns).
-export type PositionMode = "keep" | "start" | "end" | "before" | "after";
-
 interface CollectionPositionFieldsProps {
   collections: Collection[];
   currentCollectionId: number | null;
@@ -35,10 +37,6 @@ interface CollectionPositionFieldsProps {
   showAfterAction: string;
   showCollectionAfter: boolean;
   showKeepPosition?: boolean;
-}
-
-function needsPositionReference(mode: string) {
-  return mode === "before" || mode === "after";
 }
 
 function CollectionPositionFields({

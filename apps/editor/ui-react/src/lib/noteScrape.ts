@@ -1,8 +1,10 @@
 import { errorMessage } from "./errors";
+import { NOTE_FIELD_LABELS } from "./noteForm";
 import { extractCatalogNumberFromPmNote } from "./pmgCatalogNumber";
 import { extractPmgDescriptionFields } from "./pmgDescription";
-import type { ScrapePreviewImage } from "../types/api";
-import type { NoteFormState } from "./noteForm";
+import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
+import type { NoteFormState, TextFieldName } from "./noteForm";
+import type { JsonValue } from "../types/domain";
 
 export type ConflictDecision = "keep" | "replace";
 export type ScrapeSummaryReason = "filled" | "match" | "kept";
@@ -23,17 +25,6 @@ export interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
 
-export const SCRAPE_FIELD_LABELS: Record<string, string> = {
-  denomination: "Denomination",
-  issue_date: "Date",
-  catalog_number: "Catalog #",
-  grading_company: "Grading Company",
-  grade: "Grade",
-  watermark: "Watermark",
-  serial: "Serial",
-  notes: "Notes",
-};
-
 export function inferGradingCompany(url: string): "PMG" | "PCGS" | "TQG" | null {
   const lower = url.toLowerCase();
   if (lower.includes("pmgnotes.com")) return "PMG";
@@ -42,7 +33,7 @@ export function inferGradingCompany(url: string): "PMG" | "PCGS" | "TQG" | null 
   return null;
 }
 
-export function normalizePcgsGrade(
+function normalizePcgsGrade(
   scrapedData: Record<string, unknown>,
 ): string | null {
   const displayGrade = String(scrapedData.display_grade ?? "").trim();
@@ -68,7 +59,7 @@ export function normalizePcgsGrade(
   return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
 }
 
-export function extractWatermarkFromPmSignaturesVignettes(
+function extractWatermarkFromPmSignaturesVignettes(
   value: unknown,
 ): string | null {
   const normalized = String(value ?? "").trim();
@@ -256,7 +247,8 @@ export function resolveScrapeUpdates(
 
       result.conflicts.push({
         fieldName,
-        label: SCRAPE_FIELD_LABELS[fieldName] ?? fieldName,
+        label:
+          NOTE_FIELD_LABELS[fieldName as TextFieldName] ?? fieldName,
         currentValue,
         scrapedValue: nextValue,
       });
@@ -284,6 +276,53 @@ export function pendingScrapedImagesFromPreview(
   }
 
   return pendingImages;
+}
+
+export interface ScrapePlan {
+  autoFillUpdates: Record<string, string>;
+  conflicts: ScrapeConflict[];
+  details: JsonValue | null;
+  mappedUpdates: Record<string, unknown>;
+  pageFieldNames: string[];
+  pendingImages: Record<string, string | null>;
+  source: string;
+}
+
+// One scrape preview in, everything the editor needs out: the fields it can
+// fill, the conflicts that need a decision, the raw details it shows, the
+// images it staged, and the source name its report uses.
+export function planScrapeResult({
+  currentForm,
+  result,
+  url,
+}: {
+  currentForm: NoteFormState;
+  result: ScrapePreviewResult;
+  url: string;
+}): ScrapePlan {
+  const mappedUpdates = mapScrapedFields(result.scraped_data, url);
+  const pageFieldNames = Object.keys(mappedUpdates).filter(
+    (fieldName) => fieldName !== "grading_company",
+  );
+  const details = Object.keys(result.scraped_data ?? {}).length
+    ? (result.scraped_data as JsonValue)
+    : null;
+  const source =
+    inferGradingCompany(url) || urlHostname(url) || "the page";
+  const { autoFillUpdates, conflicts } = resolveScrapeUpdates(
+    currentForm,
+    mappedUpdates,
+  );
+
+  return {
+    autoFillUpdates,
+    conflicts,
+    details,
+    mappedUpdates,
+    pageFieldNames,
+    pendingImages: pendingScrapedImagesFromPreview(result.images),
+    source,
+  };
 }
 
 export function formatScrapeSummary({

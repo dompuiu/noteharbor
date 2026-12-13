@@ -4,6 +4,7 @@ import {
   inferGradingCompany,
   mapScrapedFields,
   pendingScrapedImagesFromPreview,
+  planScrapeResult,
   resolveScrapeUpdates,
   urlHostname,
 } from "./noteScrape";
@@ -122,6 +123,61 @@ describe("scrape conflict decisions", () => {
         scrapedValue: "2 Dollars",
       },
     ]);
+  });
+
+  test("plans one scrape preview into fills, conflicts, details and images", () => {
+    const plan = planScrapeResult({
+      currentForm: {
+        ...emptyNoteForm,
+        denomination: "1 Dollar",
+        grade: "",
+      },
+      result: {
+        scraped_data: {
+          denomination: "2 Dollars",
+          grade: "65 EPQ",
+          serial_number: "123",
+        },
+        images: [
+          { type: "front", variant: "full", sourceUrl: "front.jpg" },
+        ],
+      },
+      url: "https://www.pmgnotes.com/certlookup/123456",
+    });
+
+    expect(plan.source).toBe("PMG");
+    expect(plan.autoFillUpdates).toEqual({
+      grade: "65 EPQ",
+      grading_company: "PMG",
+      serial: "123",
+    });
+    expect(plan.conflicts).toEqual([
+      {
+        fieldName: "denomination",
+        label: "Denomination",
+        currentValue: "1 Dollar",
+        scrapedValue: "2 Dollars",
+      },
+    ]);
+    expect(plan.details).toMatchObject({ grade: "65 EPQ" });
+    expect(plan.pendingImages).toEqual({ image_front_full: "front.jpg" });
+    expect(plan.pageFieldNames).toEqual([
+      "grade",
+      "serial",
+      "denomination",
+    ]);
+  });
+
+  test("plans an empty page as no fields", () => {
+    const plan = planScrapeResult({
+      currentForm: emptyNoteForm,
+      result: { scraped_data: {}, images: [] },
+      url: "https://www.pmgnotes.com/certlookup/123456",
+    });
+
+    expect(plan.mappedUpdates).toEqual({ grading_company: "PMG" });
+    expect(plan.pageFieldNames).toEqual([]);
+    expect(plan.details).toBeNull();
   });
 
   test("turns preview images into slot URLs", () => {

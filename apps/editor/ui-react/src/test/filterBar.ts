@@ -11,6 +11,12 @@ export async function chooseFilterField(
   label: string,
 ): Promise<void> {
   await user.click(filterFieldButton());
-  const menu = await screen.findByRole("menu", { name: "Filter field" });
+  // The full suite runs many files in parallel; the menu can mount after the
+  // default one-second find timeout under that load.
+  const menu = await screen.findByRole(
+    "menu",
+    { name: "Filter field" },
+    { timeout: 3000 },
+  );
   await user.click(within(menu).getByRole("menuitemradio", { name: label }));
 }

@@ -8,12 +8,14 @@ import {
   emptyNoteForm,
   isCollectionId,
   isTextFieldName,
+  NOTE_TEXT_FIELD_NAMES,
   noteToForm,
   saveNoteDraft,
   serializeEditorState,
   validateNoteDraft,
 } from "./noteForm";
 import type {
+  NoteDraftImages,
   NoteFormState,
   PositionMode,
   SaveIntent,
@@ -43,7 +45,6 @@ interface UseNoteFormOptions {
   initialPositionMode: PositionMode;
   initialPositionReferenceId: number | null;
   noteId: number | string | null;
-  onCancel?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   onImagePreviewChange?: (open: boolean) => void;
   onReady?: () => void;
@@ -55,7 +56,6 @@ export function useNoteForm({
   initialPositionMode,
   initialPositionReferenceId,
   noteId,
-  onCancel,
   onDirtyChange,
   onImagePreviewChange,
   onReady,
@@ -65,7 +65,10 @@ export function useNoteForm({
   const navigate = useNavigate();
   const { collections, setCollectionNoteCount } = useCollections();
   const isCreateMode = !noteId;
-  const sourceCollectionSelected = Number.isInteger(selectedCollectionId);
+  const sourceCollectionSelected = isCollectionId(selectedCollectionId);
+  const cancelHref = isCollectionId(selectedCollectionId)
+    ? CATALOG_ROUTES.collection(selectedCollectionId)
+    : CATALOG_ROUTES.collections;
   const [form, setForm] = useState<NoteFormState>(emptyNoteForm);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [tagCloudQuery, setTagCloudQuery] = useState("");
@@ -96,15 +99,21 @@ export function useNoteForm({
     setSuggestions,
   });
 
-  function editorSnapshot(): string {
-    return serializeEditorState({
+  function currentDraftImages(): NoteDraftImages {
+    return {
       currentImages: images.currentImages,
       deletedSlots: images.deletedSlots,
-      destinationCollectionId: placement.destinationCollectionId,
-      form,
       generatedThumbnails: images.generatedThumbnails,
       pendingImages: images.pendingImages,
       pendingScrapedImages: images.pendingScrapedImages,
+    };
+  }
+
+  function editorSnapshot(): string {
+    return serializeEditorState({
+      ...currentDraftImages(),
+      destinationCollectionId: placement.destinationCollectionId,
+      form,
       positionMode: placement.positionMode,
       positionReferenceId: placement.positionReferenceId,
       scrapeDetails: scrape.scrapeDetails,
@@ -127,7 +136,6 @@ export function useNoteForm({
     }
 
     baselineSignatureRef.current = editorSnapshot();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
 
   // The scrape resolves asynchronously, so it reads the latest form from a
@@ -211,7 +219,6 @@ export function useNoteForm({
       active = false;
       scrape.cancelPendingBrowser();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     initialPositionMode,
     initialPositionReferenceId,
@@ -256,23 +263,6 @@ export function useNoteForm({
 
   function handleTagsChange(tags: string[]): void {
     setForm((current) => ({ ...current, tags }));
-  }
-
-  function handleTagSearch(query: string): void {
-    setTagCloudQuery(query);
-  }
-
-  function handleCancel(): void {
-    if (onCancel) {
-      onCancel();
-      return;
-    }
-
-    navigate(
-      isCollectionId(selectedCollectionId)
-        ? CATALOG_ROUTES.collection(selectedCollectionId)
-        : CATALOG_ROUTES.collections,
-    );
   }
 
   async function handleCopyNoteDetails(): Promise<void> {
@@ -321,18 +311,13 @@ export function useNoteForm({
       };
       const pastedTags = pastedDetails.tags;
       const tags = Array.isArray(pastedTags) ? pastedTags : [];
+      const pastedFields = Object.fromEntries(
+        NOTE_TEXT_FIELD_NAMES.map((name) => [name, textValue(name)]),
+      );
 
       setForm((current) => ({
         ...current,
-        denomination: textValue("denomination"),
-        issue_date: textValue("issue_date"),
-        catalog_number: textValue("catalog_number"),
-        grading_company: textValue("grading_company"),
-        grade: textValue("grade"),
-        watermark: textValue("watermark"),
-        serial: textValue("serial"),
-        url: textValue("url"),
-        notes: textValue("notes"),
+        ...pastedFields,
         tags,
       }));
       setError("");
@@ -454,7 +439,6 @@ export function useNoteForm({
       const result = await saveNoteDraft({
         destinationCollectionId: placement.destinationCollectionId,
         draft: {
-          currentImages: images.currentImages,
           deletedSlots: images.deletedSlots,
           form,
           generatedThumbnails: images.generatedThumbnails,
@@ -532,19 +516,18 @@ export function useNoteForm({
   }
 
   return {
+    cancelHref,
     collections,
     dirty,
     error,
     firstFieldRef,
     form,
     formElementRef,
-    handleCancel,
     handleCopyNoteDetails,
     handleFieldChange,
     handleOwnedChange,
     handlePasteNoteDetails,
     handleSubmit,
-    handleTagSearch,
     handleTagsChange,
     images,
     isCreateMode,
@@ -554,9 +537,8 @@ export function useNoteForm({
     saving,
     scrape,
     setSaveIntent,
+    setTagCloudQuery,
     suggestions,
     tagCloudQuery,
   };
 }
-
-export type NoteFormController = ReturnType<typeof useNoteForm>;

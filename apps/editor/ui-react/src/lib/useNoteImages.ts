@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  hasEffectiveImage,
   imageSlots,
   pickImage,
   pickSlot,
-  slotOriginLabel,
-  versionedImagePath,
 } from "./noteForm";
 import type { ImageSlot, ThumbSide } from "./noteForm";
+import { versionedImagePath } from "./tableCells";
 import type { ImageRecord, Note } from "../types/domain";
 
 interface UseNoteImagesOptions {
   denomination: string;
+}
+
+function emptyGeneratedThumbnails(): Record<ThumbSide, boolean> {
+  return { front: false, back: false };
 }
 
 export function useNoteImages({ denomination }: UseNoteImagesOptions) {
@@ -25,10 +27,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   >({});
   const [generatedThumbnails, setGeneratedThumbnails] = useState<
     Record<ThumbSide, boolean>
-  >({
-    front: false,
-    back: false,
-  });
+  >(emptyGeneratedThumbnails);
   const [activePasteSlot, setActivePasteSlot] = useState<string | null>(null);
   // The slot whose full scan the Image popover has open, or null. The popover
   // is the editor's read-only way to inspect an image: it never writes, so the
@@ -70,10 +69,10 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     return (
       imagePreviews[slot.key] ||
       pendingScrapedImages[slot.key] ||
-      versionedImagePath(
+      (versionedImagePath(
         pickImage(currentImages, slot.type, slot.variant)?.localPath,
         noteVersion,
-      )
+      ) ?? "")
     );
   }
 
@@ -247,7 +246,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     setNoteVersion("");
     setPendingImages({});
     setDeletedSlots({});
-    setGeneratedThumbnails({ front: false, back: false });
+    setGeneratedThumbnails(emptyGeneratedThumbnails());
     setActivePasteSlot(null);
     setImagePreviewKey(null);
     setPendingScrapedImages({});
@@ -262,7 +261,6 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     currentImages,
     deletedSlots,
     generatedThumbnails,
-    hasEffectiveImage,
     imagePreviewIndex,
     imagePreviewItem,
     imagePreviewItems,
@@ -282,7 +280,6 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     setPendingScrapedImages,
     setSlotFile,
     showImagePreview,
-    slotOriginLabel,
     slotPreviewSrc,
     undoSlotDelete,
   };

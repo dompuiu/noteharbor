@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { isEditableElement } from "./editableElement";
 import type { SaveIntent } from "./noteForm";
 
@@ -35,6 +35,12 @@ export function useNoteEditorShortcuts({
   scrapeConflictOpen,
   shortcutsDisabled,
 }: UseNoteEditorShortcutsOptions): void {
+  const saveRequestRef = useRef(onSaveRequest);
+
+  useEffect(() => {
+    saveRequestRef.current = onSaveRequest;
+  }, [onSaveRequest]);
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       // The Image popover is a layer of its own: while it is open the editor's
@@ -137,7 +143,7 @@ export function useNoteEditorShortcuts({
           return;
         }
 
-        onSaveRequest(event.shiftKey ? "return" : "stay");
+        saveRequestRef.current(event.shiftKey ? "return" : "stay");
         return;
       }
 
@@ -162,7 +168,6 @@ export function useNoteEditorShortcuts({
     loading,
     onAddBefore,
     onDelete,
-    onSaveRequest,
     positionInvalid,
     saving,
     scrapeConflictOpen,

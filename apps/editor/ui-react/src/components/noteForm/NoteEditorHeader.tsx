@@ -1,13 +1,12 @@
 import { Link } from "react-router-dom";
 import { NoteCounter } from "../NoteCounter";
-import { CATALOG_ROUTES } from "../../lib/routes";
-import { isCollectionId } from "../../lib/noteForm";
 import type { Collection } from "../../types/domain";
 import type { SaveIntent } from "../../lib/noteForm";
 
 interface NoteEditorHeaderProps {
   canNavigateNext: boolean;
   canNavigatePrevious: boolean;
+  cancelHref: string;
   cancelLabel: string;
   captionCollection: Collection | null;
   currentNotePosition: number | null;
@@ -24,7 +23,6 @@ interface NoteEditorHeaderProps {
   positionInvalid: boolean;
   saving: boolean;
   screenTitle: string;
-  selectedCollectionId: number | null;
   showCounter: boolean;
   totalNotesInView: number;
 }
@@ -32,6 +30,7 @@ interface NoteEditorHeaderProps {
 export function NoteEditorHeader({
   canNavigateNext,
   canNavigatePrevious,
+  cancelHref,
   cancelLabel,
   captionCollection,
   currentNotePosition,
@@ -48,7 +47,6 @@ export function NoteEditorHeader({
   positionInvalid,
   saving,
   screenTitle,
-  selectedCollectionId,
   showCounter,
   totalNotesInView,
 }: NoteEditorHeaderProps) {
@@ -204,11 +202,7 @@ export function NoteEditorHeader({
           <Link
             className="button"
             title={cancelLabel}
-            to={
-              isCollectionId(selectedCollectionId)
-                ? CATALOG_ROUTES.collection(selectedCollectionId)
-                : CATALOG_ROUTES.collections
-            }
+            to={cancelHref}
           >
             {cancelLabel}
           </Link>

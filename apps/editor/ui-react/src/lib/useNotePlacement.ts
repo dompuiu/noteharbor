@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { getNotes, getTags } from "./api";
 import { errorMessage } from "./errors";
-import { needsPositionReference } from "./noteForm";
+import { isCollectionId, needsPositionReference } from "./noteForm";
 import type { PositionMode } from "./noteForm";
 import type { Collection, Note } from "../types/domain";
 
@@ -51,7 +51,7 @@ export function useNotePlacement({
   const movingToDifferentCollection =
     !isCreateMode && destinationCollectionId !== selectedCollectionId;
   const targetCollectionId = destinationCollectionId ?? selectedCollectionId;
-  const hasTargetCollection = Number.isInteger(targetCollectionId);
+  const hasTargetCollection = isCollectionId(targetCollectionId);
   const targetCollection =
     collections.find(
       (collection) => collection.id === targetCollectionId,
@@ -145,18 +145,12 @@ export function useNotePlacement({
     setShowCollectionAfterSave(true);
   }
 
-  function cancelPendingDestination(): void {
-    destinationRequestRef.current += 1;
-  }
-
   return {
-    allNotes,
     captionCollection,
     destinationCollectionId,
     destinationDiffers,
     destinationNotesError,
     destinationNotesLoading,
-    destinationNotesOverride,
     handleDestinationCollectionChange,
     handlePositionModeChange,
     hasTargetCollection,
@@ -165,11 +159,8 @@ export function useNotePlacement({
     positionInvalid,
     positionMode,
     positionReferenceId,
-    positionSourceNotes,
     reset,
-    cancelPendingDestination,
     setAllNotes,
-    setDestinationNotesError,
     setPositionReferenceId,
     setShowCollectionAfterSave,
     showCollectionAfterSave,
@@ -177,5 +168,3 @@ export function useNotePlacement({
     targetCollectionId,
   };
 }
-
-export type NotePlacementController = ReturnType<typeof useNotePlacement>;

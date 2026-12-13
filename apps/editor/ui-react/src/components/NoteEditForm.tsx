@@ -94,7 +94,6 @@ function NoteEditForm({
     initialPositionMode,
     initialPositionReferenceId,
     noteId,
-    onCancel,
     onDirtyChange,
     onImagePreviewChange,
     onReady,
@@ -160,6 +159,7 @@ function NoteEditForm({
         <NoteEditorHeader
           canNavigateNext={canNavigateNext}
           canNavigatePrevious={canNavigatePrevious}
+          cancelHref={editor.cancelHref}
           cancelLabel={cancelLabel}
           captionCollection={placement.captionCollection}
           currentNotePosition={currentNotePosition}
@@ -176,7 +176,6 @@ function NoteEditForm({
           positionInvalid={placement.positionInvalid}
           saving={editor.saving}
           screenTitle={screenTitle}
-          selectedCollectionId={selectedCollectionId}
           showCounter={showCounter}
           totalNotesInView={totalNotesInView}
         />
@@ -248,7 +247,7 @@ function NoteEditForm({
               } as InputHTMLAttributes<HTMLInputElement>
             }
             onChange={editor.handleTagsChange}
-            onSearch={editor.handleTagSearch}
+            onSearch={editor.setTagCloudQuery}
             onSelectSuggestion={(tag) => tagsFieldRef.current?.add(tag)}
             selected={editor.form.tags}
             suggestions={editor.suggestions}
@@ -332,5 +331,4 @@ function NoteEditForm({
   );
 }
 
-export { TagSuggestionCloud } from "./noteForm/TagSuggestionCloud";
 export { NoteEditForm };

@@ -3,19 +3,15 @@ import type {
   MouseEventHandler,
   RefObject,
 } from "react";
-import { fieldInputId } from "../../lib/noteForm";
+import { fieldInputId, NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES } from "../../lib/noteForm";
 import type { NoteFormState, TextFieldName } from "../../lib/noteForm";
 import { FieldLabel } from "./FieldLabel";
 
-const IDENTITY_FIELDS: [TextFieldName, string][] = [
-  ["denomination", "Denomination"],
-  ["issue_date", "Date"],
-  ["catalog_number", "Catalog #"],
-  ["grading_company", "Grading Company"],
-  ["grade", "Grade"],
-  ["watermark", "Watermark"],
-  ["serial", "Serial"],
-];
+const IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
+  (name) => name !== "url" && name !== "notes",
+).map(
+  (name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string],
+);
 
 interface NoteIdentityFieldsProps {
   firstFieldRef: RefObject<HTMLInputElement | null>;

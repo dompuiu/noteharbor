@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import {
-  inferGradingCompany,
   isCdpUnreachableError,
-  mapScrapedFields,
-  pendingScrapedImagesFromPreview,
-  resolveScrapeUpdates,
-  urlHostname,
+  planScrapeResult,
 } from "./noteScrape";
 import type {
   ConflictDecision,
@@ -153,15 +149,7 @@ export function useNoteScrape({
 
   function openScrapeConflictOverlay(conflicts: ScrapeConflict[]): void {
     setScrapeConflicts(conflicts);
-    setScrapeConflictSelections(
-      conflicts.reduce<Record<string, ConflictDecision>>(
-        (selections, conflict) => {
-          selections[conflict.fieldName] = "keep";
-          return selections;
-        },
-        {},
-      ),
-    );
+    setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
     setScrapeConflictOverlayOpen(true);
   }
 
@@ -169,6 +157,19 @@ export function useNoteScrape({
     setScrapeConflicts([]);
     setScrapeConflictSelections({});
     setScrapeConflictOverlayOpen(false);
+  }
+
+  function selectionsFor(
+    conflicts: ScrapeConflict[],
+    decision: ConflictDecision,
+  ): Record<string, ConflictDecision> {
+    return conflicts.reduce<Record<string, ConflictDecision>>(
+      (selections, conflict) => {
+        selections[conflict.fieldName] = decision;
+        return selections;
+      },
+      {},
+    );
   }
 
   function handleScrapeConflictSelection(
@@ -182,27 +183,11 @@ export function useNoteScrape({
   }
 
   function handleKeepAllScrapedConflictsCurrent(): void {
-    setScrapeConflictSelections(
-      scrapeConflicts.reduce<Record<string, ConflictDecision>>(
-        (selections, conflict) => {
-          selections[conflict.fieldName] = "keep";
-          return selections;
-        },
-        {},
-      ),
-    );
+    setScrapeConflictSelections(selectionsFor(scrapeConflicts, "keep"));
   }
 
   function handleUseAllScrapedConflicts(): void {
-    setScrapeConflictSelections(
-      scrapeConflicts.reduce<Record<string, ConflictDecision>>(
-        (selections, conflict) => {
-          selections[conflict.fieldName] = "replace";
-          return selections;
-        },
-        {},
-      ),
-    );
+    setScrapeConflictSelections(selectionsFor(scrapeConflicts, "replace"));
   }
 
   function handleApplyScrapeConflictSelections(): void {
@@ -382,42 +367,36 @@ export function useNoteScrape({
         return;
       }
 
-      const mappedUpdates = mapScrapedFields(result.scraped_data, scrapeUrl);
+      const plan = planScrapeResult({
+        currentForm: formRef.current,
+        result,
+        url: scrapeUrl,
+      });
 
-      if (Object.keys(mappedUpdates).length === 0) {
+      if (Object.keys(plan.mappedUpdates).length === 0) {
         showScrapeToast(NO_FIELDS_MESSAGE);
         return;
       }
 
-      // The grading company is inferred from the URL. Keep it in the form
+      if (plan.details) {
+        setScrapeDetails(plan.details);
+      }
+
+      setPendingScrapedImages(plan.pendingImages);
+
+      // The grading company is inferred from the URL. It stays in the form
       // update, but it alone is not evidence that the page yielded a field.
-      const pageFieldNames = Object.keys(mappedUpdates).filter(
-        (fieldName) => fieldName !== "grading_company",
-      );
-
-      if (Object.keys(result.scraped_data ?? {}).length) {
-        setScrapeDetails(result.scraped_data as JsonValue);
-      }
-
-      setPendingScrapedImages(pendingScrapedImagesFromPreview(result.images));
-
-      if (pageFieldNames.length === 0) {
+      if (plan.pageFieldNames.length === 0) {
         showScrapeToast(NO_FIELDS_MESSAGE);
         return;
       }
 
-      const source =
-        inferGradingCompany(scrapeUrl) || urlHostname(scrapeUrl) || "the page";
-      const { autoFillUpdates, conflicts } = resolveScrapeUpdates(
-        formRef.current,
-        mappedUpdates,
-      );
-      const autoFilledCount = applyScrapedValues(autoFillUpdates);
+      const autoFilledCount = applyScrapedValues(plan.autoFillUpdates);
 
-      setScrapeProgress({ source, count: autoFilledCount });
+      setScrapeProgress({ source: plan.source, count: autoFilledCount });
 
-      if (conflicts.length) {
-        openScrapeConflictOverlay(conflicts);
+      if (plan.conflicts.length) {
+        openScrapeConflictOverlay(plan.conflicts);
         return;
       }
 
@@ -467,7 +446,6 @@ export function useNoteScrape({
     handleScrapeConflictSelection,
     handleUndoScrape,
     handleUseAllScrapedConflicts,
-    reportScrapeResult,
     reset,
     scrapeConflictOverlayOpen,
     scrapeConflictSelections,

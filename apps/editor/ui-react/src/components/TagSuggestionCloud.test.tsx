@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
-import { TagSuggestionCloud } from "./NoteEditForm";
+import { TagSuggestionCloud } from "./noteForm/TagSuggestionCloud";
 
 describe("TagSuggestionCloud", () => {
   // The suggestions sit directly under the tags field, so they are the same

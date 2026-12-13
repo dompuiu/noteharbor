@@ -10,19 +10,28 @@ import type { ImageRecord, JsonValue, Note } from "../types/domain";
 
 export type PositionMode = "keep" | "start" | "end" | "before" | "after";
 export type ThumbSide = "front" | "back";
-export type ImageVariant = "full" | "thumbnail";
+type ImageVariant = "full" | "thumbnail";
 export type SaveIntent = "stay" | "return";
 
-export type TextFieldName =
-  | "denomination"
-  | "issue_date"
-  | "catalog_number"
-  | "grading_company"
-  | "grade"
-  | "watermark"
-  | "serial"
-  | "url"
-  | "notes";
+export const NOTE_FIELD_LABELS = {
+  denomination: "Denomination",
+  issue_date: "Date",
+  catalog_number: "Catalog #",
+  grading_company: "Grading Company",
+  grade: "Grade",
+  watermark: "Watermark",
+  serial: "Serial",
+  url: "URL",
+  notes: "Notes",
+} as const;
+
+export type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
+
+export const NOTE_TEXT_FIELD_NAMES = Object.keys(
+  NOTE_FIELD_LABELS,
+) as TextFieldName[];
+
+const TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES);
 
 export interface NoteFormState {
   denomination: string;
@@ -61,18 +70,6 @@ export interface EditorState extends NoteDraftImages {
   positionReferenceId: number | null;
   scrapeDetails: JsonValue | null;
 }
-
-const TEXT_FIELD_NAMES = new Set<string>([
-  "denomination",
-  "issue_date",
-  "catalog_number",
-  "grading_company",
-  "grade",
-  "watermark",
-  "serial",
-  "url",
-  "notes",
-]);
 
 export const emptyNoteForm: NoteFormState = {
   denomination: "",
@@ -191,23 +188,11 @@ export function hasEffectiveImage({
   return Boolean(currentImage) && !isDeleted;
 }
 
-export function versionedImagePath(
-  path: string | null | undefined,
-  version: string,
-): string {
-  if (!path) {
-    return "";
-  }
-
-  const separator = path.includes("?") ? "&" : "?";
-  return version ? `${path}${separator}v=${encodeURIComponent(version)}` : path;
-}
-
-export function deleteFieldForSlot(slot: ImageSlot): string {
+function deleteFieldForSlot(slot: ImageSlot): string {
   return `delete_image_${slot.type}_${slot.variant}`;
 }
 
-export function generateFieldForType(type: ThumbSide): string {
+function generateFieldForType(type: ThumbSide): string {
   return `generate_image_${type}_thumbnail_from_full`;
 }
 
@@ -253,14 +238,13 @@ export function serializeEditorState(state: EditorState): string {
 }
 
 export function buildNotePayload({
-  currentImages: _currentImages,
   deletedSlots,
   form,
   generatedThumbnails,
   pendingImages,
   pendingScrapedImages,
   scrapeDetails,
-}: NoteDraftImages & {
+}: Omit<NoteDraftImages, "currentImages"> & {
   form: NoteFormState;
   scrapeDetails: JsonValue | null;
 }): NoteInput {
@@ -354,9 +338,9 @@ export async function orderNotesAfterSave({
   return result.notes ?? null;
 }
 
-export interface SaveNoteDraftInput {
+interface SaveNoteDraftInput {
   destinationCollectionId: number | null;
-  draft: NoteDraftImages & {
+  draft: Omit<NoteDraftImages, "currentImages"> & {
     form: NoteFormState;
     scrapeDetails: JsonValue | null;
   };
@@ -369,7 +353,7 @@ export interface SaveNoteDraftInput {
   targetCollectionId: number;
 }
 
-export interface SaveNoteDraftResult {
+interface SaveNoteDraftResult {
   moved: boolean;
   note: Note;
   reorderedNotes: Note[] | null;
