@@ -21,3 +21,7 @@ staged paths include Rust sources, Cargo files, or `rustfmt.toml`; other commits
 run nothing. Fix failures rather than using `git commit --no-verify`; the
 toolchain is not pinned, so a Rust upgrade may redden the gate and is fixed
 forward in one commit.
+
+## Rust coverage
+
+Run `pnpm check:cov` by hand before handing off Rust changes; it is not part of the pre-commit hook. It needs `cargo-llvm-cov` and rustup's `llvm-tools-preview`, and enforces 80% overall line coverage, 85% for `archive`, 75% for `scrape`, and 90% for `images`.

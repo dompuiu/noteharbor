@@ -13,6 +13,7 @@
     "test:editor:ui-react": "pnpm --filter editor_ui_react test",
     "typecheck:editor:ui-react": "pnpm --filter editor_ui_react typecheck",
     "check:rust": "cargo fmt --all --check && cargo clippy -p editor_server_rust --all-targets -- -D warnings && cargo test -p editor_server_rust",
+    "check:cov": "node scripts/check-cov.mjs",
     "layout": "tsps --layout layout.yml",
     "prepare": "node scripts/install-hooks.mjs"
   },
