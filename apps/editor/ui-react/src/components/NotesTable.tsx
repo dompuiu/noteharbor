@@ -58,6 +58,8 @@ import { useNoteEditorController } from "../lib/useNoteEditorController";
 import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
 import { useCollectionRename } from "../lib/useCollectionRename";
 import { useNotesTable } from "../lib/useNotesTable";
+import { useTableFocusGlue } from "../lib/useTableFocusGlue";
+import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
 import { useTableShortcuts } from "../lib/useTableShortcuts";
 import { useTableNotes } from "../lib/useTableNotes";
 import { useTableSlideshow } from "../lib/useTableSlideshow";
@@ -696,6 +698,28 @@ function NotesTable({
     showToast: (message) => toastRef.current?.show(message),
   });
 
+  const {
+    handleBulkDelete,
+    handleCopyNoteDetails,
+    handleDeleteNote,
+  } = useTableNoteDeletion({
+    collectionId,
+    deferredRowFocusNoteIdRef,
+    landFocusAfterDelete,
+    loadNotes,
+    notes,
+    orderedNotes,
+    pendingSlideshowLandingRef,
+    requestConfirmation,
+    selectedIdSet,
+    selectedIds,
+    setActionError,
+    setNotes,
+    setSelectedIds,
+    setSlideshowNotes,
+    slideshowNotes,
+  });
+
   const creatingNote = isCreateRoute(currentRoute);
   const editingNoteId = isEditNoteRoute(currentRoute)
     ? currentRoute.noteId
@@ -994,215 +1018,40 @@ function NotesTable({
     };
   }, []);
 
-  useEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate =
-        someVisibleSelected && !allVisibleSelected;
-    }
-  }, [allVisibleSelected, someVisibleSelected]);
+  useTableFocusGlue({
+    allVisibleSelected,
+    clearRowCursor,
+    collectionId,
+    conditions,
+    cursor,
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
+    editorCloseFocusRef,
+    editorOverlayOpen,
+    escapeResumeNoteIdRef,
+    focusRestoreNoteIdRef,
+    focusRowByNoteId,
+    focusTableAnchor,
+    lastRowFocusNoteIdRef,
+    loading,
+    notesCollectionIdRef,
+    orderedNotes,
+    pendingHighlightNoteIdsRef,
+    pendingSlideshowLandingRef,
+    resetColumnScroll,
+    rowElementMapRef,
+    rowVirtualizer,
+    rowsPending,
+    selectAllRef,
+    selectionTabArmedRef,
+    slideshowRouteActive,
+    someVisibleSelected,
+    sortDirection,
+    sortKey,
+    tableFocusAnchorRef,
+    tableScrollRef,
+  });
 
-  useEffect(() => {
-    rowVirtualizer.scrollToOffset(0);
-  }, [conditions, rowVirtualizer, sortDirection, sortKey]);
-
-  // Switching collections opens a fresh table view at its first fields and
-  // first rows, not where the previous collection was left. The notes load
-  // unmounts the scrollers, so a reset issued before the remount is lost —
-  // reset again once the new table has mounted (loading false).
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    resetColumnScroll();
-
-    if (tableScrollRef.current) {
-      tableScrollRef.current.scrollTop = 0;
-    }
-
-    rowVirtualizer.scrollToOffset(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collectionId, loading]);
-
-  useEffect(() => {
-    // A changed filter or sort produces a new row order: drop any keyboard
-    // focus target from the previous order (including a not-yet-landed
-    // virtualized focus) so the next ArrowDown starts at the first row of
-    // the new order. The active-row cue belongs to the old order too, and so
-    // do the last-focused-row memory and any focus still waiting on a list
-    // change: they name rows of the old order. A collection switch is a new
-    // order too.
-    cursor.cancelPendingFocus();
-    deferredRowFocusNoteIdRef.current = null;
-    deferredAnchorFocusRef.current = false;
-    pendingSlideshowLandingRef.current = null;
-    editorCloseFocusRef.current = null;
-    lastRowFocusNoteIdRef.current = null;
-    clearRowCursor();
-  }, [clearRowCursor, collectionId, conditions, sortDirection, sortKey]);
-
-  useEffect(() => {
-    // Land a focus request that was made while the list was still settling.
-    // The note is looked up instead of focused at request time because a
-    // create appends it and a delete removes a neighbour, and neither is in
-    // the list on the render that started the request.
-    const noteId = deferredRowFocusNoteIdRef.current;
-
-    if (noteId != null) {
-      deferredRowFocusNoteIdRef.current = null;
-
-      if (orderedNotes.some((note) => note.id === noteId)) {
-        focusRowByNoteId(noteId);
-      } else if (!orderedNotes.length) {
-        // The request named a note that left the view (moved to another
-        // collection, fell out of the filter) and took the last row with it:
-        // there is no row to land on, so use the anchor rather than <body>.
-        focusTableAnchor();
-      }
-      return;
-    }
-
-    // A delete that emptied the view asked for the anchor, but the editor
-    // overlay was still mounted (and inert) when it made the request; land it
-    // now that the list has settled.
-    if (deferredAnchorFocusRef.current) {
-      deferredAnchorFocusRef.current = false;
-      focusTableAnchor();
-    }
-    // `focusRowByNoteId` reads the list of the render it runs in, so it must
-    // not be a dependency: including it would fire this on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderedNotes]);
-
-  // Reveal the notes handed over by a move or a create in another collection
-  // once this table's own rows have landed. It deliberately runs after the
-  // collection-switch reset above: that reset is how the new collection opens
-  // at the top, and a reveal issued earlier is undone before its row mounts.
-  useEffect(() => {
-    const pendingIds = pendingHighlightNoteIdsRef.current;
-
-    if (
-      !pendingIds ||
-      loading ||
-      rowsPending ||
-      notesCollectionIdRef.current !== collectionId
-    ) {
-      return;
-    }
-
-    const presentIds = pendingIds.filter((noteId) =>
-      orderedNotes.some((note) => note.id === noteId),
-    );
-
-    if (!presentIds.length) {
-      // The destination settled without these notes (deleted by someone else,
-      // or moved on again). Drop the hand-off rather than let a later reload
-      // in this collection scroll to rows the collector did not just move.
-      pendingHighlightNoteIdsRef.current = null;
-      return;
-    }
-
-    pendingHighlightNoteIdsRef.current = null;
-
-    // Pinning the first moved note to the top shows the whole moved block;
-    // scrolling just far enough would stop with the first row at the bottom
-    // edge and the rest below it. Near the end of the list the scroller
-    // clamps, which still leaves the block in view.
-    const frameId = window.requestAnimationFrame(() => {
-      focusRowByNoteId(presentIds[0], { pinToTop: true });
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-    // `focusRowByNoteId` reads the painted list of the render it runs in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, orderedNotes, rowsPending]);
-
-  useEffect(() => {
-    if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
-      const noteId = focusRestoreNoteIdRef.current;
-      focusRestoreNoteIdRef.current = null;
-      focusRowByNoteId(noteId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slideshowRouteActive]);
-
-  useLayoutEffect(() => {
-    // The close hand-off waits for the commit that unmounts the overlay
-    // (and clears the table's `inert`): a focus call made while `closeEditor`
-    // is still running lands in the inert subtree and is refused, which would
-    // leave the painted cursor without real focus and swallow the next Space.
-    if (editorOverlayOpen || slideshowRouteActive) {
-      return;
-    }
-
-    const request = editorCloseFocusRef.current;
-
-    if (!request) {
-      return;
-    }
-
-    editorCloseFocusRef.current = null;
-
-    if (request.noteId == null) {
-      focusTableAnchor();
-    } else {
-      focusRowByNoteId(request.noteId);
-    }
-    // `focusRowByNoteId` reads the painted list of the render it runs in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editorOverlayOpen, slideshowRouteActive]);
-
-  useEffect(() => {
-    // Unmounting a focused row fires no blur event: the browser drops focus
-    // to <body> and the keyboard cursor would silently die. When focus lands
-    // anywhere that is not a table row, drop the active-row cue and its
-    // focus memory so the highlight cannot go stale. Focus on <body> (the
-    // unmount case) is deliberately ignored here — the row ref callback
-    // reclaims focus when the active row remounts.
-    function handleFocusIn(event: FocusEvent) {
-      if (!(event.target instanceof HTMLElement)) {
-        return;
-      }
-
-      if (event.target.closest(".table-bulk-bar")) {
-        // The selection bar is part of the row's tab cycle: focusing it
-        // must keep the row cursor (and the remembered exit target) alive.
-        return;
-      }
-
-      if (event.target.closest("#app-sidebar")) {
-        // The sidebar is opened with "b" from the row cursor. Keep that
-        // cursor lit while the rail is on screen; focus moving anywhere else
-        // still clears it below.
-        return;
-      }
-
-      // Any focus move that is not one of the arming actions (a selection
-      // change or a keyboard row move) cancels a pending Tab-to-bar jump.
-      selectionTabArmedRef.current = false;
-
-      if (event.target !== tableFocusAnchorRef.current) {
-        // Any other focus target ends the "resume after Escape" intent.
-        escapeResumeNoteIdRef.current = null;
-      }
-
-      if (event.target.closest("tr.table-row-link")) {
-        return;
-      }
-
-      if (
-        document.activeElement === document.body ||
-        event.target === document.body
-      ) {
-        return;
-      }
-
-      clearRowCursor();
-    }
-
-    document.addEventListener("focusin", handleFocusIn);
-    return () => document.removeEventListener("focusin", handleFocusIn);
-  }, [clearRowCursor]);
 
   // The window-level shortcuts live in one hook: the screen passes the view it
   // owns, the handler decides which surface a key belongs to.
@@ -1388,179 +1237,6 @@ function NotesTable({
     return pageCursor(direction, { onAfterFocus });
   }
 
-  async function handleBulkDelete(reportWorkStarted?: () => void) {
-    if (!selectedIds.length) {
-      return;
-    }
-
-    setActionError("");
-
-    try {
-      // Name the rows being destroyed, in the order they appear on screen.
-      // "Delete 3 selected notes?" asks the collector to trust a count; the
-      // first identities prove the selection is the one they meant.
-      const selectedNotesToDelete = orderedNotes.filter((note) =>
-        selectedIdSet.has(note.id),
-      );
-      const listedNotes = selectedNotesToDelete.slice(0, 3);
-      const remainingCount =
-        selectedNotesToDelete.length - listedNotes.length;
-      const confirmed = await requestConfirmation({
-        title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
-        body: "This cannot be undone.",
-        confirmLabel: "Delete",
-        children: listedNotes.length ? (
-          <div className="confirm-note-list">
-            <ul>
-              {listedNotes.map((note) => (
-                <li key={note.id}>
-                  <span className="confirm-note-name">
-                    {noteDisplayName(note)}
-                  </span>
-                  <span className="confirm-note-sub">
-                    {noteIdentityDetails(note)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {remainingCount > 0 ? (
-              <p className="confirm-note-more">
-                and {remainingCount} more
-              </p>
-            ) : null}
-          </div>
-        ) : null,
-      });
-
-      if (!confirmed) {
-        return;
-      }
-
-      // From here the rows are going away, so the bar may say it is working.
-      reportWorkStarted?.();
-
-      // Land the cursor where the selection started: the row that takes
-      // the topmost deleted slot, or the new last row when the selection
-      // ran to the end.
-      const removal = deleteFocusAfterRemoval(orderedNotes, selectedIds);
-
-      await Promise.all(selectedIds.map((id) => deleteNote(id, collectionId)));
-      // Request the landing focus before the refetch sets the list, so the
-      // request can never be flushed after the render it belongs to.
-      landFocusAfterDelete(removal);
-      await loadNotes();
-      clearSelection();
-    } catch (actionError) {
-      // A failed bulk action must not leave a focus request behind for the
-      // next list change to pick up.
-      deferredRowFocusNoteIdRef.current = null;
-      setActionError((actionError as ApiError).message);
-    }
-  }
-
-  async function handleDeleteNote(
-    noteId: number,
-    { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
-  ): Promise<boolean> {
-    const note =
-      notes.find((entry) => entry.id === noteId) ??
-      slideshowNotes.find((entry) => entry.id === noteId) ??
-      null;
-    // The row model carries this for every note in the painted list, but a
-    // delete opened from the slideshow can name a note a filter has hidden
-    // from the table, so the confirmation asks the shared derivation.
-    const thumbnail = note ? noteThumbnailPath(note) : null;
-    const details = note ? noteIdentityDetails(note) : "";
-    const confirmed = await requestConfirmation({
-      title: `Delete ${note ? noteDisplayName(note) : `note ${noteId}`}?`,
-      body: "This cannot be undone.",
-      confirmLabel: "Delete",
-      // The title names the note; this shows it, so a collector confirms the
-      // object rather than a word three other rows also answer to.
-      children: note ? (
-        <div className="confirm-note">
-          {thumbnail ? (
-            <img
-              alt=""
-              className="confirm-note-thumb"
-              // The note's picture is a convenience in a confirmation; a
-              // missing file should leave the identity text alone rather than
-              // a broken-image glyph.
-              onError={(event) => {
-                event.currentTarget.hidden = true;
-              }}
-              src={thumbnail}
-            />
-          ) : null}
-          <span className="confirm-note-meta">
-            {details || "No grade, serial or date recorded."}
-          </span>
-        </div>
-      ) : null,
-    });
-
-    if (!confirmed) {
-      return false;
-    }
-
-    setActionError("");
-
-    // Work out where the screen lands before the note leaves the list: for the
-    // Table, the row that slips into the deleted note's slot (or the new last
-    // row when the deleted note was last); for the slideshow, the note that
-    // takes its place.
-    const removal = fromSlideshow
-      ? null
-      : deleteFocusAfterRemoval(orderedNotes, [noteId]);
-    const slideshowLanding = fromSlideshow
-      ? slideshowLandingNoteId(slideshowNotes, noteId)
-      : undefined;
-
-    try {
-      await deleteNote(noteId, collectionId);
-
-      if (fromSlideshow) {
-        // The route-sync effect is the single place that reacts to a route
-        // whose note has left the list, so record the landing intent and let
-        // it move the slideshow on rather than race it with a second route
-        // write here.
-        pendingSlideshowLandingRef.current = {
-          removedId: noteId,
-          landingId: slideshowLanding ?? null,
-        };
-      }
-
-      setNotes((current) => dropNoteAndRenumber(current, noteId));
-      setSelectedIds((current) => current.filter((id) => id !== noteId));
-      setSlideshowNotes((current) => dropNoteAndRenumber(current, noteId));
-
-      if (!fromSlideshow && removal) {
-        landFocusAfterDelete(removal);
-      }
-
-      return true;
-    } catch (deleteError) {
-      setActionError((deleteError as ApiError).message);
-      return false;
-    }
-  }
-
-  async function handleCopyNoteDetails(note: Note) {
-    try {
-      await copyTextToClipboard(formatNoteAsTsvRow(note));
-      setActionError("");
-    } catch {
-      setActionError("Could not copy note details to clipboard.");
-    }
-  }
-
-  // The absolute sibling of movePreview: jump straight to the Nth page of the
-  // preview sequence (front/back across every note), so the popover's counter
-  // can be typed into. `position` is 1-based, matching how the counter reads.
-  // The absolute sibling of movePreview: jump straight to the first or last
-  // page of the same positional sequence, without counting steps. Returns
-  // whether the preview moved, so its key handler only suppresses the key's
-  // native behaviour when there was somewhere to go.
   function handleRowFocus(note: Note) {
     focusedRowIdRef.current = note.id;
     lastRowFocusNoteIdRef.current = note.id;
