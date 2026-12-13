@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { resolveListboxMove } from "./listboxMove";
+import { useFocusTrap } from "./useFocusTrap";
+import { useWindowShortcuts } from "./useWindowShortcuts";
 import type { Note } from "../types/domain";
 
 // The Compare tray's focus stops: every enabled control, and the arrow walk
 // over the pinned photo and each selectable sibling. Disabled cards (already
 // in this Showcase) are not stops, so the arrows never land on a dead control.
-const FOCUSABLE =
-  'button:not(:disabled), input:not(:disabled), [href], select, textarea, [tabindex]:not([tabindex="-1"])';
 const TRAY_STOP = '[data-showcase-tray-stop]:not(:disabled)';
 
 interface UseShowcaseSiblingTrayKeyboardOptions {
@@ -87,64 +88,24 @@ function handleTrayArrow(event: KeyboardEvent, panel: HTMLElement | null) {
     return false;
   }
 
-  const next = event.key === "ArrowRight" || event.key === "l";
-  const previous = event.key === "ArrowLeft" || event.key === "h";
-  const down = event.key === "ArrowDown" || event.key === "j";
-  const up = event.key === "ArrowUp" || event.key === "k";
+  const move = resolveListboxMove(event, { horizontal: true });
 
-  if (next || down) {
-    event.preventDefault();
-    moveTrayFocus(panel, 1);
-    return true;
+  if (!move) {
+    return false;
   }
 
-  if (previous || up) {
-    event.preventDefault();
-    moveTrayFocus(panel, -1);
-    return true;
+  event.preventDefault();
+
+  if (move.type === "step") {
+    moveTrayFocus(panel, move.delta);
+  } else if (move.type === "edge") {
+    focusTrayStopAt(
+      panel,
+      move.edge === "start" ? 0 : trayStops(panel).length - 1,
+    );
   }
 
-  if (event.key === "Home") {
-    event.preventDefault();
-    focusTrayStopAt(panel, 0);
-    return true;
-  }
-
-  if (event.key === "End") {
-    event.preventDefault();
-    focusTrayStopAt(panel, trayStops(panel).length - 1);
-    return true;
-  }
-
-  return false;
-}
-
-function handleTrayTab(event: KeyboardEvent, panel: HTMLElement | null) {
-  if (event.key !== "Tab" || !panel) {
-    return;
-  }
-
-  const focusables = Array.from(
-    panel.querySelectorAll<HTMLElement>(FOCUSABLE),
-  );
-
-  if (!focusables.length) {
-    return;
-  }
-
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  // Focus starts on the panel itself, so Shift+Tab there must wrap to the
-  // last control inside the tray, not escape behind the scrim.
-  const atPanel = document.activeElement === panel;
-
-  if (event.shiftKey && (atPanel || document.activeElement === first)) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+  return true;
 }
 
 export function useShowcaseSiblingTrayKeyboard({
@@ -155,6 +116,7 @@ export function useShowcaseSiblingTrayKeyboard({
   previewOpen,
   siblings,
 }: UseShowcaseSiblingTrayKeyboardOptions) {
+  const previewShown = previewIndex != null || previewOpen;
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true });
   }, [panelRef]);
@@ -196,30 +158,19 @@ export function useShowcaseSiblingTrayKeyboard({
     panel.focus({ preventScroll: true });
   }, [loading, panelRef, siblings]);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (previewIndex != null || previewOpen) {
+  const focusTrap = useFocusTrap(panelRef, {
+    enabled: !previewShown,
+    onDismiss: () => onClose?.(),
+  });
+  useWindowShortcuts([
+    (event) => {
+      if (previewShown) {
         // The Image popover owns Escape and its own focus while it is open.
         return;
       }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose?.();
-        return;
-      }
-
-      const panel = panelRef.current;
-
-      if (handleTrayArrow(event, panel)) {
-        return;
-      }
-
-      handleTrayTab(event, panel);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, panelRef, previewIndex, previewOpen]);
+      handleTrayArrow(event, panelRef.current);
+    },
+    focusTrap,
+  ]);
 }

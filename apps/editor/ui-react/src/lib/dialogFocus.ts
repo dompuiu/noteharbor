@@ -9,32 +9,40 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
-function focusableWithin(container: HTMLElement | null): HTMLElement[] {
+function focusableWithin(
+  container: HTMLElement | null,
+  visibleOnly: boolean,
+): HTMLElement[] {
   if (!container) {
     return [];
   }
 
   return Array.from(
     container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  ).filter(
-    (element) =>
-      element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
-  );
+  )
+    .filter(
+      (element) =>
+        element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
+    )
+    .filter((element) => !visibleOnly || element.offsetParent !== null);
 }
 
 // Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
 // dialog, for instance) keeps its own Tab walk; the app behind the room is
 // inert, so focus only needs pulling back when it fell to <body> or when the
-// walk reached the room's own first/last control.
+// walk reached the room's own first/last control. `visibleOnly` keeps a
+// CSS-hidden control out of the walk, for the dialogs that used to check it
+// themselves.
 export function trapTabKey(
   event: KeyboardEvent,
   container: HTMLElement | null,
+  { visibleOnly = false }: { visibleOnly?: boolean } = {},
 ): boolean {
   if (event.key !== "Tab") {
     return false;
   }
 
-  const focusable = focusableWithin(container);
+  const focusable = focusableWithin(container, visibleOnly);
 
   if (!focusable.length) {
     event.preventDefault();

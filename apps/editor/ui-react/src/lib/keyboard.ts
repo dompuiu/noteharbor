@@ -15,7 +15,7 @@ const arrowDirections: Record<string, Direction> = {
   l: "right",
 };
 
-export function directionOf(event: KeyboardEvent): Direction | undefined {
+export function directionOf(event: { key: string }): Direction | undefined {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   return arrowDirections[key];
 }

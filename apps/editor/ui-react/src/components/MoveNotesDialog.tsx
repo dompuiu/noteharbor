@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import * as api from "../lib/api";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 import { CATALOG_ROUTES } from "../lib/routes";
 import type { Collection, Note } from "../types/domain";
 import {
@@ -114,46 +116,11 @@ function MoveNotesDialog({
     cancelRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !saving) {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab") {
-        return;
-      }
-
-      // The dialog is modal: Tab wraps inside it rather than reaching the
-      // table behind the overlay.
-      const items = Array.from(
-        dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), select:not([disabled]), input:not([disabled])',
-        ) ?? [],
-      );
-
-      if (!items.length) {
-        return;
-      }
-
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, saving]);
+  const focusTrap = useFocusTrap(dialogRef, {
+    dismissible: !saving,
+    onDismiss: onClose,
+  });
+  useWindowShortcuts([focusTrap]);
 
   function handleCollectionChange(collectionId: number) {
     setDestinationCollectionId(collectionId);

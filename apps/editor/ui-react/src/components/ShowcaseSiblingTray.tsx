@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { getNoteSiblings } from "../lib/api";
 import {
   findShowcasePreviewIndex,
   getSiblingPreviewItems,
 } from "../lib/showcasePreview";
+import { useAsyncResource } from "../lib/useAsyncResource";
 import { useShowcaseSiblingTrayKeyboard } from "../lib/useShowcaseSiblingTrayKeyboard";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { ImagePopover } from "./Slideshow";
@@ -82,15 +83,26 @@ function ShowcaseSiblingTray({
   const panelRef = useRef<HTMLElement | null>(null);
   const previewReturnRef = useRef<HTMLElement | null>(null);
   const replaceButtonRef = useRef<HTMLButtonElement | null>(null);
-  const [siblings, setSiblings] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [replacing, setReplacing] = useState(false);
   const note = node?.note ?? null;
   const noteId = note?.id ?? null;
+  const {
+    data: siblings,
+    loading,
+    error,
+    reload: reloadSiblings,
+  } = useAsyncResource<Note[]>(
+    () => (noteId == null ? null : getNoteSiblings(noteId)),
+    [noteId],
+    {
+      initial: [],
+      clearOnError: true,
+      errorFallback: "Could not load the siblings.",
+      onStart: () => setSelectedId(null),
+    },
+  );
   const previewItems = useMemo(
     (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
     [siblings],
@@ -106,42 +118,6 @@ function ShowcaseSiblingTray({
     previewOpen,
     siblings,
   });
-
-  useEffect(() => {
-    let active = true;
-
-    if (noteId == null) {
-      setSiblings([]);
-      setLoading(false);
-      return undefined;
-    }
-
-    setLoading(true);
-    setError("");
-    setSelectedId(null);
-
-    getNoteSiblings(noteId)
-      .then((list) => {
-        if (active) {
-          setSiblings(list);
-          setLoading(false);
-        }
-      })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setSiblings([]);
-          setError(
-            (loadError instanceof Error ? loadError.message : "") ||
-              "Could not load the siblings.",
-          );
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [attempt, noteId]);
 
   function selectSibling(
     sibling: Note,
@@ -290,7 +266,7 @@ function ShowcaseSiblingTray({
         onOpenSiblingPhoto={(sibling, trigger, image) =>
           openPreview(sibling, image?.type === "back" ? "back" : "front", trigger)
         }
-        onRetry={() => setAttempt((current) => current + 1)}
+        onRetry={reloadSiblings}
         onSelect={selectSibling}
       />
 

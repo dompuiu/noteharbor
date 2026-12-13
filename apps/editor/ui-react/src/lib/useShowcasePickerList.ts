@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { resolveListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
 
 const ROW_ESTIMATE = 64;
@@ -332,43 +333,30 @@ export function useShowcasePickerList({
       return;
     }
 
-    switch (event.key) {
-      case "ArrowDown":
-      case "j":
-        event.preventDefault();
-        moveRowFocus(1);
-        return;
-      case "ArrowUp":
-      case "k":
-        event.preventDefault();
-        moveRowFocus(-1);
-        return;
-      case "Home":
-        event.preventDefault();
-        focusEdgeRow(false);
-        return;
-      case "End":
-        event.preventDefault();
-        focusEdgeRow(true);
-        return;
-      case "PageDown":
-        event.preventDefault();
-        pageRows(1);
-        return;
-      case "PageUp":
-        event.preventDefault();
-        pageRows(-1);
-        return;
-      case "Enter":
-        // Space is the native checkbox toggle; Enter is offered as the same
-        // action so the list needs no modifier to pick a note.
-        event.preventDefault();
+    const move = resolveListboxMove(event, { page: true });
 
-        if (!target.disabled) {
-          target.click();
-        }
-        return;
-      default:
+    if (move) {
+      event.preventDefault();
+
+      if (move.type === "step") {
+        moveRowFocus(move.delta);
+      } else if (move.type === "page") {
+        pageRows(move.delta);
+      } else {
+        focusEdgeRow(move.edge === "end");
+      }
+
+      return;
+    }
+
+    if (event.key === "Enter") {
+      // Space is the native checkbox toggle; Enter is offered as the same
+      // action so the list needs no modifier to pick a note.
+      event.preventDefault();
+
+      if (!target.disabled) {
+        target.click();
+      }
     }
   }
 

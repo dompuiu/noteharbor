@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ComponentType, FormEvent } from "react";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
 import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
@@ -123,44 +125,11 @@ function ShowcaseAddDialog({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-        return;
-      }
-
-      if (event.key !== "Tab" || !panelRef.current) {
-        return;
-      }
-
-      const focusables = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), [href], select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.offsetParent !== null);
-
-      if (!focusables.length) {
-        return;
-      }
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const focusTrap = useFocusTrap(panelRef, {
+    onDismiss: onClose,
+    visibleOnly: true,
+  });
+  useWindowShortcuts([focusTrap]);
 
   const parentLabel = parent?.name ?? "this Category or Grouping";
   const afterLabel = afterId == null ? "at the end" : "after the chosen item";

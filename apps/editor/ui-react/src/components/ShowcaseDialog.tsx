@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 import { ModalBackdrop } from "./ModalBackdrop";
 
 interface ShowcaseDialogProps {
@@ -23,44 +25,8 @@ function ShowcaseDialog({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose?.();
-        return;
-      }
-
-      if (event.key !== "Tab" || !panelRef.current) {
-        return;
-      }
-
-      const focusables = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), [href], select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      );
-
-      if (!focusables.length) {
-        return;
-      }
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const focusTrap = useFocusTrap(panelRef, { onDismiss: onClose });
+  useWindowShortcuts([focusTrap]);
 
   // A dialog with no autofocused control would otherwise leave focus on the
   // trigger behind the backdrop, outside the Tab trap.

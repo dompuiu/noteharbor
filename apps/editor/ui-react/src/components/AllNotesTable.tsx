@@ -8,6 +8,7 @@ import type {
 } from "react";
 import { allNotesDefaultSortKey } from "../lib/allNotesColumns";
 import { isEditableElement } from "../lib/editableElement";
+import { resolveListboxMove } from "../lib/listboxMove";
 import { useNotesTable } from "../lib/useNotesTable";
 import { getTableColumn } from "../lib/tableColumns";
 import type {
@@ -462,36 +463,26 @@ export function AllNotesTable({
         return;
       }
 
-      if (!event.shiftKey && (event.key === "ArrowDown" || event.key === "j")) {
-        event.preventDefault();
-        cursor.moveRowFocus(1, {
-          onBeforeFirst: () => filterBarRef.current?.focus(),
-        });
-        return;
-      }
+      const move = resolveListboxMove(event, {
+        page: true,
+        shiftSteps: false,
+      });
 
-      if (!event.shiftKey && (event.key === "ArrowUp" || event.key === "k")) {
-        event.preventDefault();
-        cursor.moveRowFocus(-1, {
-          onBeforeFirst: () => filterBarRef.current?.focus(),
-        });
-        return;
-      }
-
-      if (event.key === "PageDown" || event.key === "PageUp") {
-        event.preventDefault();
-        cursor.pageRows(event.key === "PageDown" ? 1 : -1);
-        return;
-      }
-
-      if (event.key === "Home" || event.key === "End") {
+      if (move) {
         event.preventDefault();
 
-        if (event.key === "Home") {
+        if (move.type === "step") {
+          cursor.moveRowFocus(move.delta, {
+            onBeforeFirst: () => filterBarRef.current?.focus(),
+          });
+        } else if (move.type === "page") {
+          cursor.pageRows(move.delta);
+        } else if (move.edge === "start") {
           cursor.focusFirstRow();
         } else {
           cursor.focusLastRow();
         }
+
         return;
       }
 

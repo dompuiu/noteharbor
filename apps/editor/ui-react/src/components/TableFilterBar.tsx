@@ -24,6 +24,7 @@ import { FilterFieldMenu } from "./FilterFieldMenu";
 import { HighlightMatch, rankTagSuggestions } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 import { tagsColumnKey } from "../lib/tableColumns";
+import { useListboxNavigation } from "../lib/useListboxNavigation";
 import {
   computeFilterChipPlan,
   filterChipUnits,
@@ -133,6 +134,22 @@ export const TableFilterBar = forwardRef<
     () => rankTagSuggestions(tagNames, new Set(), filterDraft),
     [filterDraft, tagNames],
   );
+  const tagNavigation = useListboxNavigation({
+    optionCount: tagMatches.length,
+    highlighted: tagSuggestionIndex,
+    setHighlighted: setTagSuggestionIndex,
+    isOpen: tagSuggestionOpen,
+    closedArrow: "downOnly",
+    onOpen: (key) =>
+      openTagSuggestions(
+        key === "ArrowDown" && tagMatches.length ? 0 : -1,
+      ),
+    onPick: (index) => pickTagSuggestion(tagMatches[index]),
+    onEscape: (event) => {
+      event.stopPropagation();
+      closeTagSuggestions();
+    },
+  });
   const trimmedTagDraft = filterDraft.trim();
   // The filter only suggests tags that some note already carries. Creating a
   // tag belongs to the note editor, so the filter list has no create arm.
@@ -292,14 +309,6 @@ export const TableFilterBar = forwardRef<
     setTagSuggestionIndex(-1);
   }
 
-  function scrollTagSuggestionIntoView(
-    element: HTMLButtonElement | null,
-  ) {
-    // jsdom has no scrollIntoView; the guard keeps highlight paint working
-    // there while a browser scrolls the option into view.
-    element?.scrollIntoView?.({ block: "nearest" });
-  }
-
   // A suggestion fills the Tags chip directly. Unknown tags are not offered
   // here: creating one is the note editor's job.
   function pickTagSuggestion(tag: string) {
@@ -371,28 +380,11 @@ export const TableFilterBar = forwardRef<
       !event.shiftKey &&
       (event.key === "ArrowDown" || event.key === "ArrowUp")
     ) {
-      event.preventDefault();
-
-      if (!tagSuggestionOpen) {
-        if (event.key === "ArrowDown") {
-          openTagSuggestions(tagMatches.length ? 0 : -1);
-        }
-        return;
+      if (!tagNavigation.handleKeyDown(event)) {
+        // A closed list only opens downward; the upward press still stays in
+        // the field.
+        event.preventDefault();
       }
-
-      if (!tagMatches.length) {
-        return;
-      }
-
-      setTagSuggestionIndex((current) => {
-        const step = event.key === "ArrowDown" ? 1 : -1;
-
-        if (current < 0) {
-          return event.key === "ArrowDown" ? 0 : tagMatches.length - 1;
-        }
-
-        return (current + step + tagMatches.length) % tagMatches.length;
-      });
       return;
     }
 
@@ -413,14 +405,7 @@ export const TableFilterBar = forwardRef<
     const tagListOpen =
       tagsField && tagSuggestionOpen && tagMatches.length > 0;
 
-    if (
-      tagListOpen &&
-      event.key === "Enter" &&
-      tagSuggestionIndex >= 0 &&
-      tagMatches[tagSuggestionIndex]
-    ) {
-      event.preventDefault();
-      pickTagSuggestion(tagMatches[tagSuggestionIndex]);
+    if (event.key === "Enter" && tagNavigation.handleKeyDown(event)) {
       return;
     }
 
@@ -431,10 +416,9 @@ export const TableFilterBar = forwardRef<
     }
 
     if (tagListOpen && event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      closeTagSuggestions();
-      return;
+      if (tagNavigation.handleKeyDown(event)) {
+        return;
+      }
     }
 
     if (event.key === "ArrowDown" && !event.shiftKey) {
@@ -709,7 +693,7 @@ export const TableFilterBar = forwardRef<
                   onMouseEnter={() => setTagSuggestionIndex(index)}
                   ref={
                     index === tagSuggestionIndex
-                      ? scrollTagSuggestionIntoView
+                      ? tagNavigation.scrollOptionIntoView
                       : undefined
                   }
                   role="option"

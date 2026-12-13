@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
 import { getAllNotes } from "./api";
 import { allNotesListFields } from "./noteFields";
 import { reportConnectionFailure } from "./connection";
+import { useAsyncResource } from "./useAsyncResource";
+import type { ApiError } from "../types/api";
 import type { Collection, Note } from "../types/domain";
 
 interface UseAllNotesOptions {
@@ -17,55 +18,32 @@ export function useAllNotes({
   collectionsError,
   loadingCollections,
 }: UseAllNotesOptions) {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [notesLoading, setNotesLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [reloadToken, setReloadToken] = useState(0);
+  const {
+    data: notes,
+    error: loadError,
+    loading: notesLoading,
+    reload,
+    reloadToken,
+  } = useAsyncResource<Note[]>(
+    () =>
+      collections.length
+        ? getAllNotes(collections, allNotesListFields).then(
+            (payload) => payload.notes ?? [],
+          )
+        : null,
+    [collections],
+    {
+      initial: [],
+      // A collections failure owns the screen's error card; the notes it
+      // loaded before stay in place, so the table returns with the retry.
+      ready: !loadingCollections && !collectionsError,
+      errorFallback: "Request failed.",
+      suppressError: (error) =>
+        // An unreachable server is the shell's card, not this screen's: skip
+        // the local message so the one recovery stays visible.
+        reportConnectionFailure((error as Partial<ApiError> | null)?.reason),
+    },
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    if (loadingCollections || collectionsError) {
-      return undefined;
-    }
-
-    if (!collections.length) {
-      setNotes([]);
-      setNotesLoading(false);
-      setLoadError("");
-      return undefined;
-    }
-
-    setNotesLoading(true);
-    setLoadError("");
-
-    getAllNotes(collections, allNotesListFields)
-      .then((payload) => {
-        if (!cancelled) {
-          setNotes(payload.notes ?? []);
-        }
-      })
-      .catch((error) => {
-        if (cancelled || reportConnectionFailure(error?.reason)) {
-          return;
-        }
-
-        setLoadError(error?.message ?? "Request failed.");
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setNotesLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [collections, collectionsError, loadingCollections, reloadToken]);
-
-  function retry() {
-    setReloadToken((current) => current + 1);
-  }
-
-  return { loadError, notes, notesLoading, reload: retry, reloadToken };
+  return { loadError, notes, notesLoading, reload, reloadToken };
 }

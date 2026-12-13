@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isEditableElement } from "./editableElement";
+import { useWindowShortcuts } from "./useWindowShortcuts";
 import type { SaveIntent } from "./noteForm";
 
 interface UseNoteEditorShortcutsOptions {
@@ -41,8 +42,11 @@ export function useNoteEditorShortcuts({
     saveRequestRef.current = onSaveRequest;
   }, [onSaveRequest]);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
+  useWindowShortcuts([
+    // Note navigation runs first, exactly as its effect ran before the save
+    // keys: Alt+Left/Right while an image is open only blocks the WebView's
+    // history move.
+    (event) => {
       // The Image popover is a layer of its own: while it is open the editor's
       // note walk would swap the note behind the scan the reader is
       // inspecting. The press still belongs to the WebView, so Alt+Left/Right
@@ -93,27 +97,14 @@ export function useNoteEditorShortcuts({
 
       event.preventDefault();
       onNavigatePrevious?.();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    canNavigateNext,
-    canNavigatePrevious,
-    imagePreviewOpen,
-    onNavigateNext,
-    onNavigatePrevious,
-  ]);
-
-  // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
-  // close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
-  // are the browser's "save page"; delete and add-before are pressed with no
-  // field focused (inside a field Ctrl+A belongs to the text, as select-all).
-  // The confirmation dialog, the scrape-conflict overlay, and the Image
-  // popover take priority: while any is open the shortcuts are ignored.
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
+    },
+    // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
+    // close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
+    // are the browser's "save page"; delete and add-before are pressed with no
+    // field focused (inside a field Ctrl+A belongs to the text, as select-all).
+    // The confirmation dialog, the scrape-conflict overlay, and the Image
+    // popover take priority: while any is open the shortcuts are ignored.
+    (event) => {
       if (event.altKey || !(event.ctrlKey || event.metaKey)) {
         return;
       }
@@ -157,20 +148,6 @@ export function useNoteEditorShortcuts({
       }
 
       onAddBefore?.();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    imagePreviewOpen,
-    isCreateMode,
-    loading,
-    onAddBefore,
-    onDelete,
-    positionInvalid,
-    saving,
-    scrapeConflictOpen,
-    shortcutsDisabled,
+    },
   ]);
 }

@@ -7,6 +7,7 @@ import type {
 } from "react";
 import { createPortal } from "react-dom";
 import { useFloatingList } from "../lib/useFloatingList";
+import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { HighlightMatch } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
@@ -171,23 +172,31 @@ export function SelectField({
     setHighlighted(nextMatches.length ? 0 : -1);
   }
 
+  const navigation = useListboxNavigation({
+    optionCount: filtered.length,
+    highlighted,
+    setHighlighted,
+    isOpen,
+    homeEnd: true,
+    onOpen: openList,
+    onPick: (index) => choose(filtered[index]),
+    onEscape: (event) => {
+      if (!freeText) {
+        event.stopPropagation();
+      }
+      closeList();
+    },
+    onTab: closeList,
+  });
+
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!freeText && !isOpen && event.key === "Enter") {
       event.preventDefault();
-      if (!isOpen) {
-        openList();
-        return;
-      }
-      if (!filtered.length) {
-        return;
-      }
-      setHighlighted((current) => {
-        if (current < 0) {
-          return event.key === "ArrowDown" ? 0 : filtered.length - 1;
-        }
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        return (current + step + filtered.length) % filtered.length;
-      });
+      openList();
+      return;
+    }
+
+    if (navigation.handleKeyDown(event)) {
       return;
     }
 
@@ -203,18 +212,6 @@ export function SelectField({
     }
 
     if (event.key === "Enter") {
-      if (!freeText && !isOpen) {
-        event.preventDefault();
-        openList();
-        return;
-      }
-
-      if (isOpen && highlighted >= 0 && filtered[highlighted]) {
-        event.preventDefault();
-        choose(filtered[highlighted]);
-        return;
-      }
-
       if (isOpen && filtered.length === 1) {
         event.preventDefault();
         choose(filtered[0]);
@@ -226,38 +223,8 @@ export function SelectField({
       }
       // A free-text field falls through so Enter submits the surrounding form
       // when no suggestion is highlighted.
-      return;
-    }
-
-    if (event.key === "Escape") {
-      if (isOpen) {
-        event.preventDefault();
-        if (!freeText) {
-          event.stopPropagation();
-        }
-        closeList();
-      }
-      return;
-    }
-
-    if (event.key === "Tab") {
-      closeList();
-      return;
-    }
-
-    if ((event.key === "Home" || event.key === "End") && isOpen) {
-      event.preventDefault();
-      if (filtered.length) {
-        setHighlighted(event.key === "Home" ? 0 : filtered.length - 1);
-      }
     }
   }
-
-  const scrollHighlightedIntoView = (element: HTMLButtonElement | null) => {
-    // jsdom (tests) has no scrollIntoView; the guard keeps the highlight paint
-    // working there while browsers still scroll the option into view.
-    element?.scrollIntoView?.({ block: "nearest" });
-  };
 
   return (
     <div
@@ -338,7 +305,7 @@ export function SelectField({
                     onMouseEnter={() => setHighlighted(index)}
                     ref={
                       index === highlighted
-                        ? scrollHighlightedIntoView
+                        ? navigation.scrollOptionIntoView
                         : undefined
                     }
                     role="option"

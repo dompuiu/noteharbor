@@ -8,6 +8,7 @@ import {
   defaultPickerSortKey,
   pickerColumns,
 } from "../lib/showcasePickerView";
+import { useAsyncResource } from "../lib/useAsyncResource";
 import { useShowcasePickerList } from "../lib/useShowcasePickerList";
 import { useShowcasePickerModal } from "../lib/useShowcasePickerModal";
 import { useShowcasePickerSelection } from "../lib/useShowcasePickerSelection";
@@ -92,9 +93,6 @@ function ShowcaseNotePicker({
   onClose,
   onModeChange = null,
 }: ShowcaseNotePickerProps) {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
   const [conditions, setConditions] = useState<FilterCondition[]>([]);
   const [sortKey, setSortKey] = useState(defaultPickerSortKey);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -105,6 +103,23 @@ function ShowcaseNotePicker({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const collectionKey = collections.map((collection) => collection.id).join(",");
+  const {
+    data: notes,
+    loading,
+    error: loadError,
+  } = useAsyncResource<Note[]>(
+    () =>
+      collections.length
+        ? getAllNotes(collections, showcasePickerFields).then(
+            (payload) => payload.notes,
+          )
+        : null,
+    [collectionKey],
+    {
+      initial: [],
+      errorFallback: "Could not load notes.",
+    },
+  );
 
   useShowcasePickerModal({
     embedded,
@@ -119,42 +134,6 @@ function ShowcaseNotePicker({
   useEffect(() => {
     filterBarRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    if (!collections.length) {
-      setNotes([]);
-      setLoading(false);
-      setLoadError("");
-      return undefined;
-    }
-
-    setLoading(true);
-    setLoadError("");
-
-    getAllNotes(collections, showcasePickerFields)
-      .then((payload) => {
-        if (active) {
-          setNotes(payload.notes);
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          setLoadError(error.message || "Could not load notes.");
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collectionKey]);
 
   // A note already in the node shows as `added` and is disabled.
   const addedIds = useMemo<Set<number>>(

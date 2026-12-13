@@ -1,0 +1,68 @@
+import { directionOf } from "./keyboard";
+
+// One keyboard move over a list of rows. A combobox moves a highlight and
+// owns Enter/Escape/Tab; a row list moves focus and can page. They do not
+// share a hook, but they do share the four directions and the Home/End and
+// page keys, so that key table lives here once.
+export type ListboxMove =
+  | { type: "step"; delta: -1 | 1 }
+  | { type: "page"; delta: -1 | 1 }
+  | { type: "edge"; edge: "start" | "end" };
+
+interface ResolveListboxMoveOptions {
+  // Left/Right walk the list too, as the Compare tray does.
+  horizontal?: boolean;
+  // PageUp/PageDown are moves; lists that do not page leave this off.
+  page?: boolean;
+  // False keeps Shift+Arrow out of the step table, so the caller's own
+  // Shift guard decides what that press means (the Table's modes).
+  shiftSteps?: boolean;
+}
+
+export function resolveListboxMove(
+  event: { key: string; shiftKey: boolean },
+  {
+    horizontal = false,
+    page = false,
+    shiftSteps = true,
+  }: ResolveListboxMoveOptions = {},
+): ListboxMove | null {
+  if (event.key === "Home") {
+    return { type: "edge", edge: "start" };
+  }
+
+  if (event.key === "End") {
+    return { type: "edge", edge: "end" };
+  }
+
+  if (page && event.key === "PageDown") {
+    return { type: "page", delta: 1 };
+  }
+
+  if (page && event.key === "PageUp") {
+    return { type: "page", delta: -1 };
+  }
+
+  if (event.shiftKey && !shiftSteps) {
+    return null;
+  }
+
+  // A shifted letter is not one of the aliases here: the sites that accept
+  // h/j/k/l bind the unshifted key, and Shift+J was never a step. Caps Lock
+  // spells the same key uppercase, and that was never a step either.
+  if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
+    return null;
+  }
+
+  const direction = directionOf(event);
+
+  if (direction === "down" || (horizontal && direction === "right")) {
+    return { type: "step", delta: 1 };
+  }
+
+  if (direction === "up" || (horizontal && direction === "left")) {
+    return { type: "step", delta: -1 };
+  }
+
+  return null;
+}

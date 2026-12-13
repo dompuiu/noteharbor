@@ -18,6 +18,7 @@ import type {
 } from "react";
 import { normalizeTag, splitTagInput, tagKey } from "../lib/tags";
 import { useFloatingList } from "../lib/useFloatingList";
+import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { ChipRemoveButton } from "./ChipRemoveButton";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
@@ -290,6 +291,16 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     setIsOpen(false);
   }
 
+  const navigation = useListboxNavigation({
+    optionCount: navList.length,
+    highlighted,
+    setHighlighted,
+    isOpen,
+    closedArrow: "openAndMove",
+    onOpen: () => setIsOpen(true),
+    onPick: (index) => pick(navList[index]),
+  });
+
   function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.key === "Backspace" && !input && value.length) {
       event.preventDefault();
@@ -304,40 +315,35 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       onArrowDown(event);
       return;
     }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (event.key === "Escape" && isOpen) {
+      // Escape dismisses the list first and must not reach the surface
+      // around the field (the bulk Tag panel), or one key would close both.
+      closeSuggestions();
+      event.stopPropagation();
+      return;
+    }
+    if (
+      event.key === "Enter" &&
+      !isOpen &&
+      highlighted >= 0 &&
+      navList[highlighted]
+    ) {
+      // A dismissed list can leave a highlight on the suggestion the user
+      // walked to; Enter commits that, not the raw draft.
       event.preventDefault();
-      setIsOpen(true);
-      if (!navList.length) {
-        return;
-      }
-      setHighlighted((current) => {
-        if (current < 0) {
-          return event.key === "ArrowDown" ? 0 : navList.length - 1;
-        }
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        return (current + step + navList.length) % navList.length;
-      });
+      pick(navList[highlighted]);
+      return;
+    }
+    if (navigation.handleKeyDown(event)) {
       return;
     }
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
-      if (event.key === "Enter" && highlighted >= 0 && navList[highlighted]) {
-        pick(navList[highlighted]);
-      } else {
-        pick();
-      }
+      pick();
       return;
     }
     // Tab is intentionally not intercepted: it moves focus to the next
     // element, and the blur handler below closes the dropdown.
-    if (event.key === "Escape") {
-      if (isOpen) {
-        // Escape dismisses the list first and must not reach the surface
-        // around the field (the bulk Tag panel), or one key would close both.
-        closeSuggestions();
-        event.stopPropagation();
-      }
-    }
   }
 
   function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
@@ -348,12 +354,6 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       setIsOpen(false);
     }
   }
-
-  const scrollHighlightedIntoView = (element: HTMLButtonElement | null) => {
-    // jsdom (tests) has no scrollIntoView; the guard keeps the highlight
-    // paint working there while browsers still scroll the option into view.
-    element?.scrollIntoView?.({ block: "nearest" });
-  };
 
   return (
     <div>
@@ -463,7 +463,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
                     onMouseEnter={() => setHighlighted(index)}
                     ref={
                       index === highlighted
-                        ? scrollHighlightedIntoView
+                        ? navigation.scrollOptionIntoView
                         : undefined
                     }
                     role="option"
@@ -486,7 +486,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
                   onMouseEnter={() => setHighlighted(filtered.length)}
                   ref={
                     highlighted === filtered.length
-                      ? scrollHighlightedIntoView
+                      ? navigation.scrollOptionIntoView
                       : undefined
                   }
                   role="option"
