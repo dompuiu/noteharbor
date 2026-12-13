@@ -1,0 +1,107 @@
+import { getNoteDisplayLabel } from "../lib/noteLabels";
+import type {
+  PreviewItem,
+  PreviewSequenceItem,
+} from "../lib/slideshowPreview";
+import { ImagePopover } from "./ImagePopover";
+import type { Note } from "../types/domain";
+
+interface SlideshowPreviewProps {
+  cancelPreviewMove: () => void;
+  canGoNext: boolean;
+  canGoPrevious: boolean;
+  collectionName: string;
+  counterPosition: number;
+  counterTotal: number;
+  note: Note | null;
+  onClose: () => void;
+  onEdit?: (noteId: number) => void;
+  onJumpPreview?: (position: number) => void;
+  onMovePreview?: (offset: number) => void;
+  onPreviewEnd?: () => boolean | void;
+  onPreviewStart?: () => boolean | void;
+  previewItem: PreviewSequenceItem | null;
+  previewItems: PreviewItem[];
+  previewKind: string | null;
+  readOnly: boolean;
+  requestPreviewMove: (move: () => void) => void;
+}
+
+// The nested image popover and the paging it drives. It renders nothing when
+// no preview is open, so the room can always mount it.
+export function SlideshowPreview({
+  cancelPreviewMove,
+  canGoNext,
+  canGoPrevious,
+  collectionName,
+  counterPosition,
+  counterTotal,
+  note,
+  onClose,
+  onEdit,
+  onJumpPreview,
+  onMovePreview,
+  onPreviewEnd,
+  onPreviewStart,
+  previewItem,
+  previewItems,
+  previewKind,
+  readOnly,
+  requestPreviewMove,
+}: SlideshowPreviewProps) {
+  if (!previewItem || !note) {
+    return null;
+  }
+
+  const noteId = note.id;
+  const availableSides = previewItems
+    .filter((item) => item.src)
+    .map((item) => item.kind);
+  const editPreview = readOnly
+    ? undefined
+    : () => {
+        // The editor is the fix for a missing scan: leave the preview first
+        // so the editor is not a layer behind it.
+        onClose();
+        onEdit?.(noteId);
+      };
+
+  return (
+    <ImagePopover
+      alt={previewItem.alt}
+      availableSides={availableSides}
+      canGoNext={canGoNext}
+      canGoPrevious={canGoPrevious}
+      collectionName={collectionName}
+      counterPosition={counterPosition}
+      counterTotal={counterTotal}
+      noteKey={noteId}
+      noteLabel={getNoteDisplayLabel(note)}
+      onClose={onClose}
+      onEdit={editPreview}
+      onJump={(position) => {
+        cancelPreviewMove();
+        onJumpPreview?.(position);
+      }}
+      onNext={() => requestPreviewMove(() => onMovePreview?.(1))}
+      onPrevious={() => requestPreviewMove(() => onMovePreview?.(-1))}
+      onPreviewEnd={() => {
+        cancelPreviewMove();
+        return onPreviewEnd?.();
+      }}
+      onPreviewStart={() => {
+        cancelPreviewMove();
+        return onPreviewStart?.();
+      }}
+      onSelectSide={(kind) =>
+        // The slideshow sequence keeps both slots for every note, so the other
+        // face is always one step away.
+        requestPreviewMove(() => onMovePreview?.(kind === "back" ? 1 : -1))
+      }
+      placeholderText={`No scraped ${previewItem.label.toLowerCase()} image exists for this note yet.`}
+      side={previewKind}
+      src={previewItem.src}
+      thumb={previewItem.thumb}
+    />
+  );
+}

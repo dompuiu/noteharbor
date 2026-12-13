@@ -1,0 +1,205 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
+import { trapTabKey } from "./dialogFocus";
+import { directionOf, hasModifierPressed } from "./keyboard";
+import type { Direction } from "./keyboard";
+
+export interface ImagePopoverKeyOptions {
+  keyHeldRef: RefObject<boolean>;
+  onClose: () => void;
+  onNext: () => void;
+  onPan: (direction: Direction) => void;
+  onPreviewEnd?: () => boolean | void;
+  onPreviewStart?: () => boolean | void;
+  onPrevious: () => void;
+  onResetZoom: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  overlayRef: RefObject<HTMLElement | null>;
+  pageWithKey: (event: KeyboardEvent, move: () => void) => void;
+  pannable: boolean;
+  zoomed: boolean;
+}
+
+type Rule = (
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+) => boolean;
+
+// Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
+// rule runs before the modifier guard below. Alt is left for the platform.
+function panRule(
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  const modified = event.shiftKey || event.ctrlKey || event.metaKey;
+
+  if (!direction || !modified || event.altKey) {
+    return false;
+  }
+
+  if (options.pannable) {
+    options.onPan(direction);
+    event.preventDefault();
+    return true;
+  }
+
+  // Not pannable: horizontal presses fall back to paging, vertical ones are
+  // inert.
+  if (direction === "left") {
+    options.pageWithKey(event, options.onPrevious);
+  } else if (direction === "right") {
+    options.pageWithKey(event, options.onNext);
+  }
+
+  return true;
+}
+
+// The first Escape steps back to Fit and only the next one closes, the same
+// two-stage unwind the scrim uses.
+function escapeRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  if (event.key !== "Escape") {
+    return false;
+  }
+
+  if (options.zoomed) {
+    options.onResetZoom();
+    return true;
+  }
+
+  options.onClose();
+  return true;
+}
+
+function zoomInRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  if (event.key !== "+") {
+    return false;
+  }
+
+  event.preventDefault();
+  options.onZoomIn();
+  return true;
+}
+
+function zoomOutRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  if (event.key !== "-" && event.key !== "_") {
+    return false;
+  }
+
+  event.preventDefault();
+  options.onZoomOut();
+  return true;
+}
+
+function pageRule(
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  if (direction === "right") {
+    options.pageWithKey(event, options.onNext);
+    return true;
+  }
+
+  if (direction === "left") {
+    options.pageWithKey(event, options.onPrevious);
+    return true;
+  }
+
+  return false;
+}
+
+function jumpRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: ImagePopoverKeyOptions,
+): boolean {
+  if (event.key !== "Home" && event.key !== "End") {
+    return false;
+  }
+
+  // A jump across notes resets through the noteKey effect; a jump to the same
+  // note's other face keeps the zoom like paging does.
+  const moved =
+    event.key === "Home"
+      ? options.onPreviewStart?.()
+      : options.onPreviewEnd?.();
+
+  if (moved) {
+    event.preventDefault();
+  }
+
+  return true;
+}
+
+const imagePopoverRules: Rule[] = [
+  escapeRule,
+  zoomInRule,
+  zoomOutRule,
+  pageRule,
+  jumpRule,
+];
+
+export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
+  // The listener subscribes once and reads the latest options through a ref,
+  // so a pointer-move re-render does not tear down the window handler.
+  const optionsRef = useRef(options);
+
+  useLayoutEffect(() => {
+    optionsRef.current = options;
+  });
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      const current = optionsRef.current;
+
+      if (event.defaultPrevented) {
+        return;
+      }
+
+      if (trapTabKey(event, current.overlayRef.current)) {
+        return;
+      }
+
+      const direction = directionOf(event);
+
+      if (direction) {
+        current.keyHeldRef.current = true;
+      }
+
+      // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
+      // rule runs before the modifier guard below so those presses land.
+      if (panRule(event, direction, current)) {
+        return;
+      }
+
+      if (hasModifierPressed(event)) {
+        return;
+      }
+
+      for (const rule of imagePopoverRules) {
+        if (rule(event, direction, current)) {
+          return;
+        }
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}

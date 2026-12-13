@@ -1,0 +1,66 @@
+// The elements the browser's own Tab walk would visit, in document order.
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "summary",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+function focusableWithin(container: HTMLElement | null): HTMLElement[] {
+  if (!container) {
+    return [];
+  }
+
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+  ).filter(
+    (element) =>
+      element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
+  );
+}
+
+// Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
+// dialog, for instance) keeps its own Tab walk; the app behind the room is
+// inert, so focus only needs pulling back when it fell to <body> or when the
+// walk reached the room's own first/last control.
+export function trapTabKey(
+  event: KeyboardEvent,
+  container: HTMLElement | null,
+): boolean {
+  if (event.key !== "Tab") {
+    return false;
+  }
+
+  const focusable = focusableWithin(container);
+
+  if (!focusable.length) {
+    event.preventDefault();
+    container?.focus({ preventScroll: true });
+    return true;
+  }
+
+  const active = document.activeElement;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const atRoom = active === container;
+  const inside =
+    atRoom || (active instanceof Node && container?.contains(active));
+
+  if (!inside && active !== document.body) {
+    return false;
+  }
+
+  const wrapBackward = event.shiftKey && (atRoom || !inside || active === first);
+  const wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
+
+  if (!wrapBackward && !wrapForward) {
+    return false;
+  }
+
+  event.preventDefault();
+  (wrapBackward ? last : first).focus({ preventScroll: true });
+  return true;
+}

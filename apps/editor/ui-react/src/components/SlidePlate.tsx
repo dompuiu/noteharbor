@@ -1,0 +1,82 @@
+import { useState } from "react";
+
+interface SlidePlateProps {
+  alt: string;
+  fileName?: string;
+  failed?: boolean;
+  holdFull?: boolean;
+  onError: () => void;
+  src: string | null;
+  thumb: string | null;
+}
+
+// The slide paints the 500px thumbnail immediately and only reveals the crisp
+// preview once it has loaded. A note walk therefore never waits on a large
+// decode, but the settled plate is still sharp. While the walk is moving the
+// crisp layer is not even mounted: every transient note would otherwise start
+// two preview downloads that the next key press throws away. The loaded
+// source is stored rather than a boolean, so a new note resets the layer
+// without an effect and a late load from the previous note cannot win.
+//
+// A file that is gone (an archive moved between machines, a scrape whose image
+// never landed) keeps the plate's geometry and names what is missing instead
+// of leaving the browser's broken-image glyph inside a mat.
+export function SlidePlate({
+  alt,
+  fileName,
+  failed = false,
+  holdFull = false,
+  onError,
+  src,
+  thumb,
+}: SlidePlateProps) {
+  const [loadedFullSrc, setLoadedFullSrc] = useState<string | null>(null);
+  const [failedFullSrc, setFailedFullSrc] = useState<string | null>(null);
+  const fullSrc = src && src !== thumb ? src : null;
+  const fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc;
+  const fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc;
+  // The popover covers the room and a walk moves on quickly, so a full scan
+  // still in flight behind either only competes with the plate the reader
+  // opened. Once loaded, keep the layer so closing the preview returns to a
+  // settled plate.
+  const showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
+
+  if (failed) {
+    return (
+      <span className="slide-plate slide-plate--unavailable">
+        <span className="slide-plate-unavailable-title">Image unavailable</span>
+        <span className="slide-plate-unavailable-file">{fileName}</span>
+      </span>
+    );
+  }
+
+  return (
+    <span className="slide-plate">
+      <img
+        alt={alt}
+        className="slide-plate-thumb"
+        decoding="async"
+        onError={onError}
+        src={thumb ?? undefined}
+      />
+      {showFull ? (
+        <>
+          <img
+            alt=""
+            aria-hidden="true"
+            className={`slide-plate-full${fullLoaded ? " slide-plate-full--loaded" : ""}`}
+            decoding="async"
+            fetchPriority="low"
+            key={fullSrc}
+            onError={() => setFailedFullSrc(fullSrc)}
+            onLoad={() => setLoadedFullSrc(fullSrc)}
+            src={fullSrc ?? undefined}
+          />
+          {fullLoaded ? null : (
+            <span aria-hidden="true" className="image-loading-spinner" />
+          )}
+        </>
+      ) : null}
+    </span>
+  );
+}

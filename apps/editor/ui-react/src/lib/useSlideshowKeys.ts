@@ -1,0 +1,230 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
+import { trapTabKey } from "./dialogFocus";
+import { directionOf, hasModifierPressed, isNativeControl } from "./keyboard";
+import type { Direction } from "./keyboard";
+import { isEditableElement } from "./editableElement";
+import type { PreviewItem } from "./slideshowPreview";
+import type { Note } from "../types/domain";
+
+export interface SlideshowKeyOptions {
+  cancelMove: () => void;
+  currentIndex: number;
+  enabled: boolean;
+  failedPlateSources: Set<string>;
+  move: (offset: number) => void;
+  note: Note | null;
+  notesLength: number;
+  onAdd?: (noteId: number) => void;
+  onChangeIndex: (position: number) => void;
+  onClose: () => void;
+  onEdit?: (noteId: number) => void;
+  onOpenPreview?: (noteId: number, kind: string) => void;
+  previewItems: PreviewItem[];
+  previewOpen: boolean;
+  readOnly: boolean;
+  screenRef: RefObject<HTMLElement | null>;
+}
+
+type Rule = (
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+) => boolean;
+
+function escapeRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (event.key !== "Escape") {
+    return false;
+  }
+
+  options.cancelMove();
+  options.onClose();
+  return true;
+}
+
+function noteActionRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (!options.note || options.readOnly) {
+    return false;
+  }
+
+  if (event.key === "a") {
+    event.preventDefault();
+    options.onAdd?.(options.note.id);
+    return true;
+  }
+
+  if (event.key === "e") {
+    event.preventDefault();
+    options.onEdit?.(options.note.id);
+    return true;
+  }
+
+  return false;
+}
+
+function horizontalRule(
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (direction === "right") {
+    options.move(1);
+    return true;
+  }
+
+  if (direction === "left") {
+    options.move(-1);
+    return true;
+  }
+
+  return false;
+}
+
+function jumpRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (event.key !== "Home" && event.key !== "End") {
+    return false;
+  }
+
+  const targetIndex = event.key === "Home" ? 0 : options.notesLength - 1;
+
+  if (targetIndex === options.currentIndex) {
+    return true;
+  }
+
+  options.cancelMove();
+  event.preventDefault();
+  options.onChangeIndex(targetIndex);
+  return true;
+}
+
+function scrollRule(
+  event: KeyboardEvent,
+  direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (direction !== "down" && direction !== "up") {
+    return false;
+  }
+
+  const screen = options.screenRef.current;
+
+  if (screen && screen.scrollHeight > screen.clientHeight + 1) {
+    event.preventDefault();
+    screen.scrollBy({
+      top: direction === "down" ? 80 : -80,
+    });
+  }
+
+  return true;
+}
+
+function openPreviewRule(
+  event: KeyboardEvent,
+  _direction: Direction | undefined,
+  options: SlideshowKeyOptions,
+): boolean {
+  if (event.key !== "Enter" && event.key !== " ") {
+    return false;
+  }
+
+  // A focused control owns Enter/Space: the browser activates it instead of
+  // the slideshow opening the preview.
+  if (isNativeControl(event.target)) {
+    return true;
+  }
+
+  if (!options.note) {
+    return true;
+  }
+
+  const openableItem = options.previewItems.find(
+    (item) =>
+      (item.kind === "front" || item.kind === "back") &&
+      (!item.thumb || !options.failedPlateSources.has(item.thumb)),
+  );
+
+  if (!openableItem) {
+    return true;
+  }
+
+  options.cancelMove();
+  event.preventDefault();
+  options.onOpenPreview?.(options.note.id, openableItem.kind);
+  return true;
+}
+
+const slideshowRules: Rule[] = [
+  escapeRule,
+  noteActionRule,
+  horizontalRule,
+  jumpRule,
+  scrollRule,
+  openPreviewRule,
+];
+
+// The room's global shortcuts. A modified arrow is inert and left for the
+// platform; the editable counter and a focused control keep their own keys.
+export function useSlideshowKeys(options: SlideshowKeyOptions): void {
+  // The listener subscribes once and reads the latest options through a ref,
+  // so a note move or a pan re-render does not tear down the window handler.
+  const optionsRef = useRef(options);
+
+  useLayoutEffect(() => {
+    optionsRef.current = options;
+  });
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      const current = optionsRef.current;
+
+      if (!current.enabled || current.previewOpen || event.defaultPrevented) {
+        return;
+      }
+
+      // Tab stays in the room; a sibling dialog keeps its own walk.
+      if (trapTabKey(event, current.screenRef.current)) {
+        return;
+      }
+
+      // The editable counter in the top bar owns its own keys while focused.
+      if (isEditableElement(event.target)) {
+        return;
+      }
+
+      const direction = directionOf(event);
+
+      // A modified arrow (or h/j/k/l alias) is inert and left for the
+      // platform. Only the arrows are affected: a bare Shift must not swallow
+      // Shift+Enter/Space/Home/End, which keep their own meaning.
+      if (direction && (hasModifierPressed(event) || event.shiftKey)) {
+        return;
+      }
+
+      if (hasModifierPressed(event)) {
+        return;
+      }
+
+      for (const rule of slideshowRules) {
+        if (rule(event, direction, current)) {
+          return;
+        }
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+}
