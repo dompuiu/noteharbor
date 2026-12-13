@@ -40,7 +40,9 @@ describe("initialsOf", () => {
 
 describe("railIdentity", () => {
   test("prefers a count, then a showcase's fraction, then initials", () => {
-    expect(railIdentity({ icon: "banknote", key: "a", label: "Default", count: 4 })).toBe("4");
+    expect(
+      railIdentity({ icon: "banknote", key: "a", label: "Default", count: 4 }),
+    ).toBe("4");
     expect(
       railIdentity({
         icon: "showcases",
@@ -51,7 +53,12 @@ describe("railIdentity", () => {
       }),
     ).toBe("2/7");
     expect(
-      railIdentity({ icon: "banknote", key: "c", label: "Default", count: null }),
+      railIdentity({
+        icon: "banknote",
+        key: "c",
+        label: "Default",
+        count: null,
+      }),
     ).toBe("DE");
   });
 });
@@ -91,8 +98,22 @@ describe("isItemActive", () => {
 
 describe("isReorderableItem", () => {
   test("accepts saved collection and showcase rows only", () => {
-    expect(isReorderableItem({ icon: "banknote", key: "a", label: "A", collectionId: 1 })).toBe(true);
-    expect(isReorderableItem({ icon: "showcases", key: "b", label: "B", showcaseId: 2 })).toBe(true);
+    expect(
+      isReorderableItem({
+        icon: "banknote",
+        key: "a",
+        label: "A",
+        collectionId: 1,
+      }),
+    ).toBe(true);
+    expect(
+      isReorderableItem({
+        icon: "showcases",
+        key: "b",
+        label: "B",
+        showcaseId: 2,
+      }),
+    ).toBe(true);
     expect(
       isReorderableItem({
         icon: "banknote",
@@ -102,7 +123,9 @@ describe("isReorderableItem", () => {
         pending: true,
       }),
     ).toBe(false);
-    expect(isReorderableItem({ icon: "swap", key: "d", label: "D" })).toBe(false);
+    expect(isReorderableItem({ icon: "swap", key: "d", label: "D" })).toBe(
+      false,
+    );
   });
 });
 
@@ -170,9 +193,9 @@ describe("cursorStopsFor", () => {
 
     expect(stops[0].kind).toBe("pin");
     expect(
-      stops.slice(1).map((stop) =>
-        stop.kind === "item" ? stop.item.key : stop.key,
-      ),
+      stops
+        .slice(1)
+        .map((stop) => (stop.kind === "item" ? stop.item.key : stop.key)),
     ).toEqual([
       "all-notes",
       "collection-1",
@@ -207,7 +230,11 @@ describe("cursorStopsFor", () => {
 
 describe("dropPlacementFor", () => {
   test("shows the edge only on the hovered row", () => {
-    const target = { scope: "collection" as const, id: 2, placement: "before" as const };
+    const target = {
+      scope: "collection" as const,
+      id: 2,
+      placement: "before" as const,
+    };
 
     expect(dropPlacementFor(target, "collection", 2)).toBe("before");
     expect(dropPlacementFor(target, "collection", 1)).toBeNull();

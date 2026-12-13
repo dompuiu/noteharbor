@@ -79,9 +79,7 @@ export function useShowcasePickerList({
   }
 
   function hideThumbPreview(noteId: number): void {
-    setThumbPreview((current) =>
-      current?.noteId === noteId ? null : current,
-    );
+    setThumbPreview((current) => (current?.noteId === noteId ? null : current));
   }
 
   // Keep the preview bubble inside the scrolling list: measure the hovered

@@ -85,8 +85,8 @@ export function useAsyncResource<T>(
           runtime.suppressError?.(failure)
             ? ""
             : errorDetail(failure) ||
-              runtime.errorFallback ||
-              "Request failed.",
+                runtime.errorFallback ||
+                "Request failed.",
         );
       })
       .finally(() => {

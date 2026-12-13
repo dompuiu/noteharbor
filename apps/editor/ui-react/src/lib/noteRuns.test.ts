@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } from "./noteRuns";
+import {
+  moveNotesRun,
+  rowRunAt,
+  selectedRunFor,
+  withDisplayOrder,
+} from "./noteRuns";
 import type { Note } from "../types/domain";
 
 function note(id: number, displayOrder: number | null = id): Note {
@@ -69,7 +74,8 @@ describe("moveNotesRun", () => {
 
 describe("withDisplayOrder", () => {
   test("renumbers the rows from one", () => {
-    expect(withDisplayOrder([note(7, null), note(9, 5)]).map((n) => n.display_order))
-      .toEqual([1, 2]);
+    expect(
+      withDisplayOrder([note(7, null), note(9, 5)]).map((n) => n.display_order),
+    ).toEqual([1, 2]);
   });
 });

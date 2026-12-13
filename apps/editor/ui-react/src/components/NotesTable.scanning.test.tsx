@@ -43,7 +43,12 @@ function note(
   displayOrder: number,
   overrides: Partial<Note> = {},
 ): Note {
-  return makeNote({ id, display_order: displayOrder, denomination, ...overrides });
+  return makeNote({
+    id,
+    display_order: displayOrder,
+    denomination,
+    ...overrides,
+  });
 }
 
 function requireElement<T extends Element>(element: T | null): T {
@@ -75,7 +80,9 @@ function rowFor(denomination: string): HTMLTableRowElement {
   );
 }
 
-function bodyDenominations(container: HTMLElement): (string | null | undefined)[] {
+function bodyDenominations(
+  container: HTMLElement,
+): (string | null | undefined)[] {
   return within(requireElement(container.querySelector("tbody")))
     .getAllByRole("row")
     .map((row) => row.querySelector(".table-col-denomination")?.textContent)
@@ -148,7 +155,9 @@ describe("NotesTable scanning", () => {
       "descending",
     );
 
-    expect(requireElement(container.querySelector("thead")).textContent).not.toMatch(/[▲▼]/);
+    expect(
+      requireElement(container.querySelector("thead")).textContent,
+    ).not.toMatch(/[▲▼]/);
   });
 
   test("keeps the active column accent and a chevron on every sortable header", async () => {
@@ -164,9 +173,9 @@ describe("NotesTable scanning", () => {
     expect(orderHeader.querySelector(".sort-chevron")).not.toBeNull();
     expect(denominationHeader.querySelector(".sort-chevron")).not.toBeNull();
     expect(
-      within(orderHeader).getByRole("button").classList.contains(
-        "sort-button--active",
-      ),
+      within(orderHeader)
+        .getByRole("button")
+        .classList.contains("sort-button--active"),
     ).toBe(true);
     expect(
       within(denominationHeader)
@@ -185,9 +194,9 @@ describe("NotesTable scanning", () => {
         .classList.contains("sort-button--active"),
     ).toBe(true);
     expect(
-      within(orderHeader).getByRole("button").classList.contains(
-        "sort-button--active",
-      ),
+      within(orderHeader)
+        .getByRole("button")
+        .classList.contains("sort-button--active"),
     ).toBe(false);
   });
 

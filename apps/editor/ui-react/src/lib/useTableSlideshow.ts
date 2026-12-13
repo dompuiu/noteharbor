@@ -208,8 +208,7 @@ export function useTableSlideshow({
     }
 
     if (currentRoute.kind === "create") {
-      const createReferenceId =
-        currentRoute.afterId ?? currentRoute.beforeId;
+      const createReferenceId = currentRoute.afterId ?? currentRoute.beforeId;
 
       if (
         createReferenceId &&

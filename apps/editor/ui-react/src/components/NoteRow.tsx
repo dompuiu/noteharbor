@@ -55,10 +55,7 @@ interface ActionsMenuHandle {
 
 interface RowHandlers {
   onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onCopyNote: (note: Note) => void;
   onDeleteNote: (noteId: number) => void;
   onEditNote: (noteId: number) => void;

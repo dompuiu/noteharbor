@@ -41,10 +41,7 @@ function linkClass(
   }`;
 }
 
-function registerLink(
-  controller: SidebarController,
-  stopIndex: number,
-) {
+function registerLink(controller: SidebarController, stopIndex: number) {
   return (node: HTMLAnchorElement | HTMLButtonElement | null) => {
     controller.linksRef.current[stopIndex] = node;
   };
@@ -222,12 +219,7 @@ export function SidebarRow({
   stopIndex,
 }: SidebarRowProps) {
   const active = item.type !== "action" && isItemActive(item, pathname);
-  const className = linkClass(
-    item,
-    active,
-    controller.cursorIndex,
-    stopIndex,
-  );
+  const className = linkClass(item, active, controller.cursorIndex, stopIndex);
 
   if (item.type === "action") {
     return (

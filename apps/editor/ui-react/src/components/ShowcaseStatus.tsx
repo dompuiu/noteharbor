@@ -44,7 +44,11 @@ export function ShowcaseStatus({
             </p>
           </div>
           <div className="showcase-empty-actions">
-            <button className="button button-primary" onClick={onRetry} type="button">
+            <button
+              className="button button-primary"
+              onClick={onRetry}
+              type="button"
+            >
               Try again
             </button>
           </div>

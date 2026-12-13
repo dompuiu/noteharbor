@@ -57,9 +57,7 @@ function renderTable() {
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>(
-      "tbody tr.table-row-link",
-    ),
+    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
   );
 }
 
@@ -107,9 +105,7 @@ describe("NotesTable selection tint", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await waitFor(() => {
-      expect(rowFor(container, "AAAA")).toHaveClass(
-        "table-row-link--selected",
-      );
+      expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
     });
     expect(rowFor(container, "BBBB")).not.toHaveClass(
       "table-row-link--selected",
@@ -270,8 +266,12 @@ describe("NotesTable bulk bar", () => {
         screen.queryByRole("region", { name: "Selection actions" }),
       ).not.toBeInTheDocument();
     });
-    expect(screen.getByRole("checkbox", { name: "Select AAAA" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Select BBBB" })).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Select AAAA" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Select BBBB" }),
+    ).not.toBeChecked();
     expect(
       rowsInOrder(container).some((row) =>
         row.classList.contains("table-row-link--selected"),

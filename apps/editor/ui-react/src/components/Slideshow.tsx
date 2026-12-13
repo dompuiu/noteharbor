@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-} from "../lib/noteClipboard";
+import { copyTextToClipboard, formatNoteAsTsvRow } from "../lib/noteClipboard";
 import {
   neighbouringImageSources,
   preloadImage,

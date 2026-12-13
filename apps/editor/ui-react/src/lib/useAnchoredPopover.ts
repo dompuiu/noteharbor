@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
@@ -55,9 +61,10 @@ function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
     ancestors.push(node);
   }
 
-  const before = ancestors.map(
-    (node): [number, number] => [node.scrollLeft, node.scrollTop],
-  );
+  const before = ancestors.map((node): [number, number] => [
+    node.scrollLeft,
+    node.scrollTop,
+  ]);
   anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
   addRevealMargin(anchor, ancestors);
 
@@ -108,7 +115,9 @@ export function useAnchoredPopover({
   const [position, setPosition] = useState<PopoverPosition | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>());
+  const revealScrollTargetsRef = useRef<Set<EventTarget>>(
+    new Set<EventTarget>(),
+  );
   const location = useLocation();
   const locationKey = `${location.pathname}${location.search}${location.hash}`;
 

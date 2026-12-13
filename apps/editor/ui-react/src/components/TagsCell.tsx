@@ -28,10 +28,7 @@ interface TagPlan {
 }
 
 interface TagsCellProps {
-  onApplyFilter: (
-    tagName: string,
-    options: { replace: boolean },
-  ) => void;
+  onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
   tagPlan: TagPlan | null;
   tags: Tag[];
 }
@@ -184,9 +181,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
     setIsOpen((current) => !current);
   }
 
-  function handleTriggerKeyDown(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-  ) {
+  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (event.key === "Tab" && !event.shiftKey && isOpen) {
       const firstButton =
         popoverRef.current?.querySelector<HTMLButtonElement>("button");

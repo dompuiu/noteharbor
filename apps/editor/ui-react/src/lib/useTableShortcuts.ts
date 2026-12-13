@@ -234,10 +234,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       if (event.key === "PageDown" || event.key === "PageUp") {
         event.preventDefault();
-        pageTable(
-          event.key === "PageDown" ? 1 : -1,
-          armSelectionTabForRowMove,
-        );
+        pageTable(event.key === "PageDown" ? 1 : -1, armSelectionTabForRowMove);
         return true;
       }
 
@@ -338,7 +335,13 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       const onAnchor = event.target === tableFocusAnchorRef.current;
       const onScreenChrome = isScreenChromeTarget(event.target);
 
-      if (!inBulkBar && !inRow && !isSelectAll && !onAnchor && !onScreenChrome) {
+      if (
+        !inBulkBar &&
+        !inRow &&
+        !isSelectAll &&
+        !onAnchor &&
+        !onScreenChrome
+      ) {
         return false;
       }
 
@@ -347,7 +350,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // arrow press can paint it once the user is back on the keyboard.
       const mouseOnlyResumeId =
         activeNoteId == null
-          ? selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null
+          ? (selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null)
           : null;
 
       event.preventDefault();
@@ -827,7 +830,10 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       const { event } = context;
 
-      if (handleRowNavigation(event) || handlePlainColumnPan(event, direction)) {
+      if (
+        handleRowNavigation(event) ||
+        handlePlainColumnPan(event, direction)
+      ) {
         return true;
       }
 

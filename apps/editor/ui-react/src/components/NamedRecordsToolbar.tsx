@@ -33,9 +33,8 @@ export function NamedRecordsToolbar({
         Add {itemLabel}
       </button>
       <p className="table-helper-text">
-        Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows,{" "}
-        <kbd>a</kbd> to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a
-        focused row.
+        Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows, <kbd>a</kbd>{" "}
+        to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a focused row.
       </p>
     </div>
   );

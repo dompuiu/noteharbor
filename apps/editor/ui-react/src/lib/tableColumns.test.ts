@@ -66,7 +66,9 @@ describe("table column model", () => {
       tableColumns.length,
     );
     expect(
-      tableColumns.filter((column) => "pin" in column && column.pin === "end").map((c) => c.key),
+      tableColumns
+        .filter((column) => "pin" in column && column.pin === "end")
+        .map((c) => c.key),
     ).toEqual(["actions"]);
   });
 
@@ -191,14 +193,10 @@ describe("table column model", () => {
 
   test("marks which columns pin and which stay permanent", () => {
     expect(
-      tableColumns.filter((column) => column.sticky).map((column) => column.key),
-    ).toEqual([
-      "reorder",
-      "selection",
-      "id",
-      "thumbnail",
-      "catalog_number",
-    ]);
+      tableColumns
+        .filter((column) => column.sticky)
+        .map((column) => column.key),
+    ).toEqual(["reorder", "selection", "id", "thumbnail", "catalog_number"]);
     expect(
       tableColumns
         .filter((column) => !column.hideable)
@@ -226,9 +224,7 @@ describe("tableColumnWidths", () => {
       thumbnail: 68,
       actions: 54,
     });
-    expect(widths.catalog_number).toBeCloseTo(
-      (available * 116) / weightTotal,
-    );
+    expect(widths.catalog_number).toBeCloseTo((available * 116) / weightTotal);
     expect(widths.denomination).toBeCloseTo((available * 200) / weightTotal);
     expect(widths.tags).toBeCloseTo((available * 180) / weightTotal);
     // The row's primary label earns the largest share, so the wide value sits
@@ -253,9 +249,7 @@ describe("tableColumnWidths", () => {
   });
 
   test("gives a hidden column's share to the remaining data columns", () => {
-    const withoutTags = tableColumns.filter(
-      (column) => column.key !== "tags",
-    );
+    const withoutTags = tableColumns.filter((column) => column.key !== "tags");
     const withTags = tableColumnWidths(tableColumns, 1600, 14);
     const widths = tableColumnWidths(withoutTags, 1600, 14);
 
@@ -396,7 +390,10 @@ describe("matchesSearchQuery", () => {
     grading_company: "PMG",
     grade: "65 EPQ",
     issue_date: "1917",
-    tags: [{ id: 1, name: "star note" }, { id: 2, name: "large size" }],
+    tags: [
+      { id: 1, name: "star note" },
+      { id: 2, name: "large size" },
+    ],
   });
 
   test("searches every data column and tag names", () => {
@@ -458,9 +455,7 @@ describe("matchesSearchQuery", () => {
 describe("normalizeDenominationFilterValue", () => {
   test("adds the thousands separators the stored values carry", () => {
     expect(normalizeDenominationFilterValue("2300")).toBe("2,300");
-    expect(normalizeDenominationFilterValue("1234567.50")).toBe(
-      "1,234,567.50",
-    );
+    expect(normalizeDenominationFilterValue("1234567.50")).toBe("1,234,567.50");
     expect(normalizeDenominationFilterValue(" 1000 ")).toBe("1,000");
   });
 

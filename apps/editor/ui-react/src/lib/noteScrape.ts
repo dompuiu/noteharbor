@@ -25,7 +25,9 @@ export interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
 
-export function inferGradingCompany(url: string): "PMG" | "PCGS" | "TQG" | null {
+export function inferGradingCompany(
+  url: string,
+): "PMG" | "PCGS" | "TQG" | null {
   const lower = url.toLowerCase();
   if (lower.includes("pmgnotes.com")) return "PMG";
   if (lower.includes("pcgs.com/banknotes/cert/")) return "PCGS";
@@ -182,7 +184,9 @@ export function mapScrapedFields(
   const company = inferGradingCompany(url);
   const pmgDescriptionFields =
     company === "PMG"
-      ? extractPmgDescriptionFields(scrapedData.note_description ?? scrapedData.description)
+      ? extractPmgDescriptionFields(
+          scrapedData.note_description ?? scrapedData.description,
+        )
       : {};
 
   const grade = pickGrade({ company, data: scrapedData });
@@ -247,8 +251,7 @@ export function resolveScrapeUpdates(
 
       result.conflicts.push({
         fieldName,
-        label:
-          NOTE_FIELD_LABELS[fieldName as TextFieldName] ?? fieldName,
+        label: NOTE_FIELD_LABELS[fieldName as TextFieldName] ?? fieldName,
         currentValue,
         scrapedValue: nextValue,
       });
@@ -307,8 +310,7 @@ export function planScrapeResult({
   const details = Object.keys(result.scraped_data ?? {}).length
     ? (result.scraped_data as JsonValue)
     : null;
-  const source =
-    inferGradingCompany(url) || urlHostname(url) || "the page";
+  const source = inferGradingCompany(url) || urlHostname(url) || "the page";
   const { autoFillUpdates, conflicts } = resolveScrapeUpdates(
     currentForm,
     mappedUpdates,

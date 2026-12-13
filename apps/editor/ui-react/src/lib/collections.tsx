@@ -5,21 +5,21 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import type { ReactNode } from 'react';
+} from "react";
+import type { ReactNode } from "react";
 import {
   createCollection,
   deleteCollection,
   getCollections,
   renameCollection,
   reorderCollections,
-} from './api';
-import type { ConnectionReason } from '../types/api';
-import type { Collection } from '../types/domain';
-import { isConnectionReason, subscribeConnectionFailure } from './connection';
+} from "./api";
+import type { ConnectionReason } from "../types/api";
+import type { Collection } from "../types/domain";
+import { isConnectionReason, subscribeConnectionFailure } from "./connection";
 
 interface PendingCollection {
-  id: 'new';
+  id: "new";
   name: string;
 }
 
@@ -47,15 +47,15 @@ export interface CollectionsContextValue {
 const CollectionsContext = createContext<CollectionsContextValue | null>(null);
 
 function collectionErrorReason(error: unknown): ConnectionReason {
-  if (error && typeof error === 'object' && 'reason' in error) {
+  if (error && typeof error === "object" && "reason" in error) {
     const reason = error.reason;
 
-    if (reason === 'server' || reason === 'database') {
+    if (reason === "server" || reason === "database") {
       return reason;
     }
   }
 
-  return 'generic';
+  return "generic";
 }
 
 function collectionErrorMessage(error: unknown): string {
@@ -65,7 +65,7 @@ function collectionErrorMessage(error: unknown): string {
 function CollectionsProvider({ children }: { children: ReactNode }) {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loadingCollections, setLoadingCollections] = useState(true);
-  const [collectionsError, setCollectionsError] = useState('');
+  const [collectionsError, setCollectionsError] = useState("");
   // Why the last load failed, in the shell's connection vocabulary ('server',
   // 'database', 'generic'). The shell reads its connection state from this load
   // instead of running a separate health probe before the first paint.
@@ -92,7 +92,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
 
   async function refreshCollections(): Promise<void> {
     setLoadingCollections(true);
-    setCollectionsError('');
+    setCollectionsError("");
     setCollectionsErrorReason(null);
 
     try {
@@ -114,7 +114,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
   function markDisconnected(reason: unknown): void {
     if (
       isConnectionReason(reason) &&
-      (reason === 'server' || reason === 'database')
+      (reason === "server" || reason === "database")
     ) {
       setConnectionLostReason(reason);
     }
@@ -219,7 +219,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
 
   function beginPendingCollection(): void {
     if (!pendingCollectionRef.current) {
-      stagePendingCollection({ id: 'new', name: 'Collection' });
+      stagePendingCollection({ id: "new", name: "Collection" });
     }
   }
 
@@ -252,7 +252,9 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     return payload.collection;
   }
 
-  async function handleReorderCollections(ids: number[]): Promise<Collection[]> {
+  async function handleReorderCollections(
+    ids: number[],
+  ): Promise<Collection[]> {
     const payload = await reorderCollections(ids);
     const nextCollections = payload.collections ?? [];
     // Apply the server's order directly instead of round-tripping through
@@ -265,7 +267,9 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
   async function handleDeleteCollection(
     collectionId: number,
   ): Promise<{ nextCollectionId: number | null }> {
-    const index = collections.findIndex((collection) => collection.id === collectionId);
+    const index = collections.findIndex(
+      (collection) => collection.id === collectionId,
+    );
     const nextCollection =
       collections[index + 1] ??
       collections[index - 1] ??
@@ -311,14 +315,18 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <CollectionsContext.Provider value={value}>{children}</CollectionsContext.Provider>;
+  return (
+    <CollectionsContext.Provider value={value}>
+      {children}
+    </CollectionsContext.Provider>
+  );
 }
 
 function useCollections(): CollectionsContextValue {
   const context = useContext(CollectionsContext);
 
   if (!context) {
-    throw new Error('useCollections must be used inside CollectionsProvider.');
+    throw new Error("useCollections must be used inside CollectionsProvider.");
   }
 
   return context;

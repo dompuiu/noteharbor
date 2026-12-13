@@ -214,8 +214,13 @@ beforeEach(() => {
     showcases: [makeShowcase({ id: 1, name: "My showcase" })],
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [summerTree()] });
-  vi.mocked(deleteNode).mockResolvedValue({ node: makeShowcaseNode({ id: 20 }) });
+  vi.mocked(getShowcaseTree).mockResolvedValue({
+    showcase_id: 1,
+    nodes: [summerTree()],
+  });
+  vi.mocked(deleteNode).mockResolvedValue({
+    node: makeShowcaseNode({ id: 20 }),
+  });
 });
 
 describe("grouping drill navigation", () => {
@@ -235,8 +240,9 @@ describe("grouping drill navigation", () => {
   test("the expanded root shows its grouping cards", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(await screen.findByRole("heading", { name: "Summer" }))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Summer" }),
+    ).toBeInTheDocument();
     expect(groupingCard("Sub")).toBeInTheDocument();
   });
 
@@ -270,7 +276,9 @@ describe("grouping drill navigation", () => {
   test("clicking a grouping drills in; the breadcrumb goes back", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
 
     expect(
       await screen.findByRole("button", { name: "Open grouping Deep" }),
@@ -291,8 +299,9 @@ describe("grouping drill navigation", () => {
 
     await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
-    expect(await screen.findByRole("heading", { name: "Summer" }))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Summer" }),
+    ).toBeInTheDocument();
     expect(groupingCard("Sub")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Open grouping Deep" }),
@@ -301,7 +310,9 @@ describe("grouping drill navigation", () => {
 
   test("the category segment is plain text and never navigates", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
 
     const breadcrumb = await screen.findByRole("navigation", {
       name: "Showcase breadcrumb",
@@ -316,8 +327,12 @@ describe("grouping drill navigation", () => {
 
   test("the breadcrumb jumps straight to an ancestor grouping level", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Deep" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Deep" }),
+    );
 
     const breadcrumb = screen.getByRole("navigation", {
       name: "Showcase breadcrumb",
@@ -331,7 +346,9 @@ describe("grouping drill navigation", () => {
 
   test("the showcase breadcrumb returns to the top level", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    await userEvent.click(await screen.findByRole("button", { name: "Open grouping Sub" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
 
     const breadcrumb = screen.getByRole("navigation", {
       name: "Showcase breadcrumb",
@@ -363,7 +380,9 @@ describe("grouping cover", () => {
   test("a grouping card shows the first note beneath it as its cover", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const image = (await screen.findByRole("button", { name: "Open grouping Sub" })).querySelector("img");
+    const image = (
+      await screen.findByRole("button", { name: "Open grouping Sub" })
+    ).querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/100/front-thumbnail.jpg?v=2024-05-01",
@@ -377,7 +396,9 @@ describe("grouping cover", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const image = (await screen.findByRole("button", { name: "Open grouping Sub" })).querySelector("img");
+    const image = (
+      await screen.findByRole("button", { name: "Open grouping Sub" })
+    ).querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/200/front-thumbnail.jpg?v=2024-06-01",
@@ -389,7 +410,10 @@ describe("grouping cover", () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
-        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), emptyGrouping] },
+        {
+          ...summerTree(),
+          children: [noteNode(11, DERIVED_NOTE), emptyGrouping],
+        },
       ],
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -406,7 +430,10 @@ describe("grouping cover", () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
-        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), emptyGrouping] },
+        {
+          ...summerTree(),
+          children: [noteNode(11, DERIVED_NOTE), emptyGrouping],
+        },
       ],
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -458,7 +485,9 @@ describe("grouping cover", () => {
     });
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
-      nodes: [{ ...summerTree(), children: [noteNode(11, DERIVED_NOTE), parent] }],
+      nodes: [
+        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), parent] },
+      ],
     });
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -486,8 +515,13 @@ describe("editing groupings on the canvas", () => {
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
-    await user.type(within(dialog).getByLabelText("Grouping name"), "New group");
-    await user.click(within(dialog).getByRole("button", { name: "Add grouping" }));
+    await user.type(
+      within(dialog).getByLabelText("Grouping name"),
+      "New group",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add grouping" }),
+    );
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
@@ -508,7 +542,9 @@ describe("editing groupings on the canvas", () => {
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
     await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(screen.getByRole("menuitem", { name: "Rename grouping…" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Rename grouping…" }),
+    );
     const input = screen.getByLabelText("Name");
     await user.clear(input);
     await user.type(input, "Renamed");
@@ -526,7 +562,9 @@ describe("editing groupings on the canvas", () => {
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
     await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(screen.getByRole("menuitem", { name: "Remove grouping…" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Remove grouping…" }),
+    );
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
@@ -574,7 +612,9 @@ describe("setting a grouping cover from the canvas", () => {
     await user.click(
       screen.getByRole("button", { name: "Actions for 1 2020" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Make this the cover" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Make this the cover" }),
+    );
 
     await waitFor(() => {
       expect(updateNode).toHaveBeenCalledWith(20, { cover_note_id: 100 });
@@ -624,8 +664,18 @@ function winterTree(): ShowcaseNode {
 function twoShowcases() {
   return {
     showcases: [
-      makeShowcase({ id: 1, name: "My showcase", entry_count: 3, category_ids: [1] }),
-      makeShowcase({ id: 2, name: "Target", entry_count: 1, category_ids: [2] }),
+      makeShowcase({
+        id: 1,
+        name: "My showcase",
+        entry_count: 3,
+        category_ids: [1],
+      }),
+      makeShowcase({
+        id: 2,
+        name: "Target",
+        entry_count: 1,
+        category_ids: [2],
+      }),
     ],
   };
 }

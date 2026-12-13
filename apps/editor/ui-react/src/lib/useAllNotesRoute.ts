@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { addTagCondition, parseConditionsParam, serializeConditions } from "./noteView";
+import {
+  addTagCondition,
+  parseConditionsParam,
+  serializeConditions,
+} from "./noteView";
 import { allNotesDefaultSortKey } from "./allNotesColumns";
 import { validSortKeys } from "./tableColumns";
-import type {
-  FilterCondition,
-  SortDirection,
-} from "../types/domain";
+import type { FilterCondition, SortDirection } from "../types/domain";
 
 interface SavedSort {
   sortKey: string | null;
@@ -19,8 +20,7 @@ interface UseAllNotesRouteOptions {
   setSavedSort: (sort: SavedSort) => void;
 }
 
-const slideshowHashPattern =
-  /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/;
+const slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/;
 
 function normalizeSortKey(raw: string | null): string | null {
   if (raw === allNotesDefaultSortKey) {
@@ -114,9 +114,7 @@ export function useAllNotesRoute({
   ) {
     setSearchParams(
       (current) => {
-        const currentConditions = parseConditionsParam(
-          current.get("fc") ?? "",
-        );
+        const currentConditions = parseConditionsParam(current.get("fc") ?? "");
         const nextConditions =
           typeof updater === "function" ? updater(currentConditions) : updater;
         const next = new URLSearchParams(current);
@@ -262,10 +260,7 @@ export function useAllNotesRoute({
     navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
   }
 
-  function movePreview(
-    offset: number,
-    visibleNotes: { id: number }[],
-  ) {
+  function movePreview(offset: number, visibleNotes: { id: number }[]) {
     const slideshowIndex = slideshowNoteId
       ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
       : -1;
@@ -299,8 +294,7 @@ export function useAllNotesRoute({
       }
 
       nextNoteIndex =
-        (nextNoteIndex + direction + visibleNotes.length) %
-        visibleNotes.length;
+        (nextNoteIndex + direction + visibleNotes.length) % visibleNotes.length;
       nextItemIndex = direction > 0 ? 0 : previewKinds.length - 1;
       remainingSteps -= 1;
     }

@@ -239,11 +239,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("a front-only note has no flip control and never swaps", () => {
-    render(
-      <ShowcaseCatalogCard
-        node={noteNode(note({ images: [FRONT] }))}
-      />,
-    );
+    render(<ShowcaseCatalogCard node={noteNode(note({ images: [FRONT] }))} />);
 
     const card = screen.getByRole("button", {
       name: "Pick 22a · 1917 · 1 leu",
@@ -258,11 +254,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("a back-only note shows the back and has no flip control", () => {
-    render(
-      <ShowcaseCatalogCard
-        node={noteNode(note({ images: [BACK] }))}
-      />,
-    );
+    render(<ShowcaseCatalogCard node={noteNode(note({ images: [BACK] }))} />);
 
     const card = screen.getByRole("button", {
       name: "Pick 22a · 1917 · 1 leu",
@@ -347,9 +339,9 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
     expect(block).toHaveTextContent("Hunt the overprint.");
     expect(block).toHaveAttribute("title", "Hunt the overprint.");
     expect(block.className).toContain("showcase-card-notes--labels");
-    expect(
-      block.querySelector(".showcase-card-notes-label"),
-    ).toHaveTextContent("Note");
+    expect(block.querySelector(".showcase-card-notes-label")).toHaveTextContent(
+      "Note",
+    );
     // The block is the note card's block: a sibling under the metadata row,
     // never inside it.
     expect(block.parentElement).toBe(card);

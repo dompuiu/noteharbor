@@ -57,5 +57,4 @@ describe("tag chip plan", () => {
     computeVisibleTagPlan(first, 10000);
     expect(measureText.mock.calls.length).toBe(callsAfterFirst);
   });
-
 });

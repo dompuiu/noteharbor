@@ -17,9 +17,7 @@ export function useShowcasePickerSelection({
   visible,
   selectAllRef,
 }: UseShowcasePickerSelectionOptions) {
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(
-    () => new Set(),
-  );
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
 
   // The header's select-all checkbox mirrors the visible window, not the
   // accumulated selection: a filter change can leave picks from another view
@@ -113,4 +111,3 @@ export function useShowcasePickerSelection({
     toggleSelectAllVisible,
   };
 }
-

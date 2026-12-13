@@ -11,9 +11,10 @@ import type { CatalogEntry } from "../types/domain";
 
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's
 // identity and the card grid passes no identity.
-const ShowcaseCatalogWellView = ShowcaseCatalogWell as unknown as ComponentType<{
-  identity?: string | null;
-}>;
+const ShowcaseCatalogWellView =
+  ShowcaseCatalogWell as unknown as ComponentType<{
+    identity?: string | null;
+  }>;
 
 interface ShowcaseCatalogShellFormProps {
   entry?: CatalogEntry | null;
@@ -42,9 +43,7 @@ function ShowcaseCatalogShellForm({
 }: ShowcaseCatalogShellFormProps) {
   const editing = entry != null;
   const [catalogs, setCatalogs] = useState(entry?.catalog_number ?? "");
-  const [denomination, setDenomination] = useState(
-    entry?.denomination ?? "",
-  );
+  const [denomination, setDenomination] = useState(entry?.denomination ?? "");
   const [issueDate, setIssueDate] = useState(entry?.issue_date ?? "");
   const [source, setSource] = useState(entry?.source ?? "");
   const [notes, setNotes] = useState(entry?.notes ?? "");
@@ -77,7 +76,12 @@ function ShowcaseCatalogShellForm({
 
     const details = { denomination, issue_date: issueDate, source, notes };
     const entries = editing
-      ? [normalizeCatalogEntry({ ...details, catalog_number: catalogNumbers[0] })]
+      ? [
+          normalizeCatalogEntry({
+            ...details,
+            catalog_number: catalogNumbers[0],
+          }),
+        ]
       : catalogNumbers.map((catalogNumber) =>
           normalizeCatalogEntry({ ...details, catalog_number: catalogNumber }),
         );
@@ -209,7 +213,11 @@ function ShowcaseCatalogShellForm({
             Cancel
           </button>
         ) : null}
-        <button className="button button-primary" disabled={!canSubmit} type="submit">
+        <button
+          className="button button-primary"
+          disabled={!canSubmit}
+          type="submit"
+        >
           {editing
             ? "Save details"
             : entryCount

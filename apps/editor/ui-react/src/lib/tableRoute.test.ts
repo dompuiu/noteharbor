@@ -158,9 +158,7 @@ describe("hasSlideshowContext", () => {
   test("is false for the table route and a plain slideshow", () => {
     expect(hasSlideshowContext(emptyTableRoute())).toBe(false);
     expect(hasSlideshowContext(null)).toBe(false);
-    expect(
-      hasSlideshowContext(parseTableHash("#slideshow/7")),
-    ).toBe(false);
+    expect(hasSlideshowContext(parseTableHash("#slideshow/7"))).toBe(false);
   });
 
   test("is true once the link carries a sort or a filter", () => {

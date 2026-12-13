@@ -54,7 +54,9 @@ export function makeNote(overrides: Partial<Note> = {}): Note {
   };
 }
 
-export function makeCollection(overrides: Partial<Collection> = {}): Collection {
+export function makeCollection(
+  overrides: Partial<Collection> = {},
+): Collection {
   return {
     id: 1,
     name: "Collection",

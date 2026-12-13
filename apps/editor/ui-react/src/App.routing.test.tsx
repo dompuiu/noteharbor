@@ -126,20 +126,26 @@ describe("Catalog route prefixes", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("serves a collection view at /catalog/collections/:id/view", async () => {
     renderAt(CATALOG_ROUTES.collection(1));
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
     expect(currentPath()).toBe("/catalog/collections/1/view");
   });
 
   test("serves a collection edit canvas at /catalog/collections/:id/edit", async () => {
     renderAt(CATALOG_ROUTES.collectionEdit(1));
 
-    expect(await screen.findByText("Collection edit screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection edit screen"),
+    ).toBeInTheDocument();
     expect(currentPath()).toBe("/catalog/collections/1/edit");
   });
 
@@ -149,13 +155,17 @@ describe("Catalog route prefixes", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("serves import and export at /catalog/import-export", async () => {
     renderAt(CATALOG_ROUTES.importExport);
 
-    expect(await screen.findByText("Import and export screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Import and export screen"),
+    ).toBeInTheDocument();
     expect(currentPath()).toBe("/catalog/import-export");
   });
 
@@ -174,7 +184,9 @@ describe("Root redirect", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("/ lands on the top sidebar collection when several exist", async () => {
@@ -189,7 +201,9 @@ describe("Root redirect", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(2));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 });
 
@@ -200,7 +214,9 @@ describe("Unknown routes", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 });
 
@@ -211,7 +227,9 @@ describe("Retired destinations", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("/portfolio/groupings falls through to the first collection", async () => {
@@ -220,7 +238,9 @@ describe("Retired destinations", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("renders the sidebar navigation on every route", async () => {
@@ -229,9 +249,7 @@ describe("Retired destinations", () => {
     expect(
       await screen.findByRole("navigation", { name: "Sections" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Default" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Default" })).toBeInTheDocument();
   });
 });
 
@@ -266,7 +284,9 @@ describe("Connection state", () => {
     expect(
       await screen.findByText("Can't reach the editor server."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Collection view screen")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Collection view screen"),
+    ).not.toBeInTheDocument();
   });
 
   test("a database that does not answer reports the database problem", async () => {
@@ -290,10 +310,14 @@ describe("Connection state", () => {
   test("renders the page without waiting for a separate health probe", async () => {
     // The load never settles: the page must still paint (and no probe run),
     // which is the regression that gating the shell on /api/health introduced.
-    vi.mocked(getCollections).mockReturnValue(new Promise<CollectionsPayload>(() => {}));
+    vi.mocked(getCollections).mockReturnValue(
+      new Promise<CollectionsPayload>(() => {}),
+    );
     renderAt(CATALOG_ROUTES.collection(1));
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
     expect(getHealth).not.toHaveBeenCalled();
   });
 
@@ -303,22 +327,23 @@ describe("Connection state", () => {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     renderAt(CATALOG_ROUTES.collection(1));
 
-    await user.click(
-      await screen.findByRole("button", { name: "Try again" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("a retry that still cannot reach the database keeps that problem", async () => {
     const user = userEvent.setup();
     vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
-    vi.mocked(getHealth).mockResolvedValue({ connected: false, reason: "database" });
+    vi.mocked(getHealth).mockResolvedValue({
+      connected: false,
+      reason: "database",
+    });
     renderAt(CATALOG_ROUTES.collection(1));
 
-    await user.click(
-      await screen.findByRole("button", { name: "Try again" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
 
     expect(
       await screen.findByText("Can't reach the database."),
@@ -326,10 +351,14 @@ describe("Connection state", () => {
   });
 
   test("paints the page under StrictMode without a health probe", async () => {
-    vi.mocked(getCollections).mockReturnValue(new Promise<CollectionsPayload>(() => {}));
+    vi.mocked(getCollections).mockReturnValue(
+      new Promise<CollectionsPayload>(() => {}),
+    );
     renderAtInStrictMode(CATALOG_ROUTES.collection(1));
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
     expect(getHealth).not.toHaveBeenCalled();
   });
 
@@ -344,7 +373,9 @@ describe("Connection state", () => {
     expect(
       await screen.findByText("Can't reach the editor server."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Collection view screen")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Collection view screen"),
+    ).not.toBeInTheDocument();
   });
 
   test("a route change probes health and surfaces a dead server", async () => {
@@ -352,7 +383,10 @@ describe("Connection state", () => {
     renderAt(CATALOG_ROUTES.importExport);
     await screen.findByText("Import and export screen");
 
-    vi.mocked(getHealth).mockResolvedValue({ connected: false, reason: "server" });
+    vi.mocked(getHealth).mockResolvedValue({
+      connected: false,
+      reason: "server",
+    });
     await user.click(screen.getByRole("link", { name: "Default" }));
 
     expect(
@@ -364,7 +398,10 @@ describe("Connection state", () => {
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Collection view screen");
 
-    vi.mocked(getHealth).mockResolvedValue({ connected: false, reason: "database" });
+    vi.mocked(getHealth).mockResolvedValue({
+      connected: false,
+      reason: "database",
+    });
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
@@ -388,7 +425,9 @@ describe("Connection state", () => {
       window.dispatchEvent(new Event("focus"));
     });
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 
   test("a route change in a healthy shell does not refetch collections", async () => {
@@ -399,7 +438,9 @@ describe("Connection state", () => {
     const loadsBefore = vi.mocked(getCollections).mock.calls.length;
     await user.click(screen.getByRole("link", { name: "Default" }));
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
     expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
   });
 
@@ -425,7 +466,9 @@ describe("Connection state", () => {
       window.dispatchEvent(new Event("focus"));
     });
 
-    expect(await screen.findByText("Collection view screen")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection view screen"),
+    ).toBeInTheDocument();
   });
 });
 

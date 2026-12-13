@@ -1,8 +1,5 @@
 import { getNoteDisplayLabel } from "../lib/noteLabels";
-import type {
-  PreviewItem,
-  PreviewSequenceItem,
-} from "../lib/slideshowPreview";
+import type { PreviewItem, PreviewSequenceItem } from "../lib/slideshowPreview";
 import { ImagePopover } from "./ImagePopover";
 import type { Note } from "../types/domain";
 

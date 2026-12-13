@@ -30,7 +30,9 @@ afterEach(() => {
 
 describe("category API calls", () => {
   test("getCategories reads the label pool", async () => {
-    const fetchMock = stubFetch(async () => jsonResponse(200, { categories: [] }));
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(200, { categories: [] }),
+    );
 
     await expect(getCategories()).resolves.toEqual({ categories: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/categories");
@@ -93,7 +95,9 @@ describe("showcase tree API calls", () => {
   });
 
   test("updateNode puts the rename", async () => {
-    const fetchMock = stubFetch(async () => jsonResponse(200, { node: { id: 5 } }));
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(200, { node: { id: 5 } }),
+    );
 
     await updateNode(5, { name: "New" });
 
@@ -105,16 +109,18 @@ describe("showcase tree API calls", () => {
   });
 
   test("deleteNode deletes the placement", async () => {
-    const fetchMock = stubFetch(async () => jsonResponse(200, { success: true }));
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(200, { success: true }),
+    );
 
     await expect(deleteNode(5)).resolves.toEqual({ success: true });
-    expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", { method: "DELETE" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
+      method: "DELETE",
+    });
   });
 
   test("reorderNodes PUTs the parent and the full child order", async () => {
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { nodes: [] }),
-    );
+    const fetchMock = stubFetch(async () => jsonResponse(200, { nodes: [] }));
 
     await reorderNodes(3, 7, [5, 9, 4]);
 
@@ -130,9 +136,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("reorderNodes sends a null parent for the top level", async () => {
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { nodes: [] }),
-    );
+    const fetchMock = stubFetch(async () => jsonResponse(200, { nodes: [] }));
 
     await reorderNodes(3, null, [5, 4]);
 

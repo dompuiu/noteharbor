@@ -27,7 +27,9 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   rowRefs,
 }: UseNamedRecordsDragOptions<T>) {
   const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(null);
+  const [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(
+    null,
+  );
   // The floating clone shown under the pointer while a row is dragged.
   const dragPreviewRef = useRef<HTMLElement | null>(null);
 
@@ -114,10 +116,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
 
   // Commit a drop by handing the new id order to the caller. The row keeps
   // its key and React moves the same DOM node (and its focus) to the new slot.
-  async function reorderAt(
-    targetRecordId: number,
-    placement: DropPlacement,
-  ) {
+  async function reorderAt(targetRecordId: number, placement: DropPlacement) {
     if (!canReorder || !onReorder || draggedId == null) {
       clearDrag();
       return;
@@ -163,9 +162,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     void reorderAt(dropTarget.recordId, dropTarget.placement);
   }
 
-  function handleBodyDragOver(
-    event: ReactDragEvent<HTMLTableSectionElement>,
-  ) {
+  function handleBodyDragOver(event: ReactDragEvent<HTMLTableSectionElement>) {
     if (!canReorder || draggedId === null) {
       return;
     }

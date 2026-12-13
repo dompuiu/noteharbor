@@ -184,7 +184,9 @@ describe("Showcase view", () => {
     expect(
       await screen.findByRole("button", { name: "Rename showcase: Summer" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Save" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Edit" }),
     ).not.toBeInTheDocument();
@@ -212,7 +214,11 @@ describe("Showcase view", () => {
               name: null,
               parent_node_id: 10,
               note_id: 100,
-              note: makeNote({ id: 100, denomination: "1", issue_date: "1917" }),
+              note: makeNote({
+                id: 100,
+                denomination: "1",
+                issue_date: "1917",
+              }),
               cover_note: null,
               children: [],
             }),
@@ -222,7 +228,11 @@ describe("Showcase view", () => {
               name: null,
               parent_node_id: 10,
               note_id: 101,
-              note: makeNote({ id: 101, denomination: "5", issue_date: "1920" }),
+              note: makeNote({
+                id: 101,
+                denomination: "5",
+                issue_date: "1920",
+              }),
               cover_note: null,
               children: [],
             }),

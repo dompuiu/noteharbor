@@ -32,8 +32,8 @@ its `package.json` scripts through `npm`:
   `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml` run `lint:ui` and
   `test:ui`.
 - `*.md` runs `lint:docs` against the index contents. `pnpm lint:docs` lints
-  every tracked Markdown file and `pnpm fix:docs` applies the automatic fixes,
-  which then need re-staging.
+  every tracked Markdown file; `pnpm fix:docs` formats it with Prettier and
+  applies markdownlint's automatic fixes, which then need re-staging.
 
 The UI and Markdown gates need `pnpm install` once per worktree; the Rust and
 dependency gates need only Node and cargo. Other commits run nothing. Fix
@@ -42,12 +42,17 @@ pinned, so an upgrade may redden the gate and is fixed forward in one commit.
 
 `.markdownlint.json` keeps the default rules. The docs use 80-column wrapping
 and lists where a wide table would not fit, so `pnpm lint:docs` passes with no
-rule overrides.
+rule overrides. Prettier formats the same files, and its default `proseWrap`
+of `preserve` keeps that wrapping.
 
 ## Checks
 
 `lint` runs `lint:rust` and `lint:ui`; `test` runs `test:rust` and `test:ui`;
 `check` runs both. The docs lint, dependency audit, and coverage stay separate.
+
+`format` runs Prettier over the tree and rewrites files; `format:check`
+reports drift without writing. Neither is part of `check`, and the commit hook
+does not run them.
 
 `lint:ui` and `test:ui` call npm in `apps/editor/ui-react` instead of
 `pnpm --filter` because the filtered script aborted with

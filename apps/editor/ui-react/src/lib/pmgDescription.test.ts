@@ -44,7 +44,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toEqual({ denomination: "500 Lei", issueDate: "1944" });
     expect(
-      extractPmgDescriptionFields("Romania, Banca Nationala, 1000 Lei P-98 1998"),
+      extractPmgDescriptionFields(
+        "Romania, Banca Nationala, 1000 Lei P-98 1998",
+      ),
     ).toEqual({ denomination: "1000 Lei", issueDate: "1998" });
   });
 

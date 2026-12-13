@@ -123,7 +123,8 @@ export function useArchiveExport({
 
           return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
         })
-        .join("; ") + ". Select the missing collections or deselect the showcase."
+        .join("; ") +
+      ". Select the missing collections or deselect the showcase."
     : "";
   const isExportBlocked = blockedShowcases.length > 0;
 
@@ -153,8 +154,7 @@ export function useArchiveExport({
 
     // A showcase only works with its collections in the archive, so selecting
     // it pulls those collections into the export.
-    const required =
-      requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
+    const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
 
     if (required.length) {
       setSelectedExportCollectionIds((current) => {

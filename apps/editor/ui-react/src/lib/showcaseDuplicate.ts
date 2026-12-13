@@ -19,7 +19,9 @@ export function placesCategory(
   showcase: Showcase,
   categoryId: number | null | undefined,
 ) {
-  return categoryId != null && (showcase.category_ids ?? []).includes(categoryId);
+  return (
+    categoryId != null && (showcase.category_ids ?? []).includes(categoryId)
+  );
 }
 
 export function entryCountLabel(showcase: Showcase) {

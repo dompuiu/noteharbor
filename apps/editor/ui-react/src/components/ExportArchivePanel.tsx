@@ -35,11 +35,7 @@ function ExportSelectionList({
           {selectedIds.length}/{items.length}
         </span>
       </span>
-      <div
-        className="export-collection-list"
-        role="group"
-        aria-label={label}
-      >
+      <div className="export-collection-list" role="group" aria-label={label}>
         {items.length ? (
           items.map((item) => {
             const id = Number(item.id);

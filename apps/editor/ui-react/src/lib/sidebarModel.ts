@@ -241,9 +241,7 @@ function collectionSidebarItems(
 }
 
 // The showcase rows, then the create action, hang off the Showcases group.
-function showcaseSidebarItems(
-  showcases: Showcase[],
-): SidebarItem[] {
+function showcaseSidebarItems(showcases: Showcase[]): SidebarItem[] {
   return showcases.map((showcase: Showcase) => ({
     icon: "showcases",
     key: `showcase-${showcase.id}`,
@@ -305,10 +303,7 @@ export function cursorStopsFor(groups: SidebarGroup[]): CursorStop[] {
 
 // The cursor opens on the current route's own row, or on the first stop when
 // the route is not one of the rail's destinations.
-export function activeStopIndex(
-  stops: CursorStop[],
-  pathname: string,
-): number {
+export function activeStopIndex(stops: CursorStop[], pathname: string): number {
   const index = stops.findIndex(
     (stop) =>
       stop.kind === "item" &&
@@ -345,4 +340,3 @@ export function dropPlacementFor(
 ): DropPlacement | null {
   return target && sameRow(target, scope, id) ? target.placement : null;
 }
-

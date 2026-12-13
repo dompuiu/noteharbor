@@ -226,9 +226,7 @@ export function serializeEditorState(state: EditorState): string {
       .map((image) => `${image.type}:${image.variant}:${image.localPath ?? ""}`)
       .sort(),
     pendingImages: Object.entries(state.pendingImages ?? {})
-      .map(
-        ([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
-      )
+      .map(([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`)
       .sort(),
     pendingScrapedImages: Object.keys(state.pendingScrapedImages ?? {}).sort(),
     positionMode: state.positionMode,
@@ -376,11 +374,7 @@ export async function saveNoteDraft({
   const payload = buildNotePayload(draft);
   const saved = isCreateMode
     ? await createNote(payload, targetCollectionId)
-    : await updateNote(
-        Number(noteId),
-        payload,
-        selectedCollectionId,
-      );
+    : await updateNote(Number(noteId), payload, selectedCollectionId);
 
   if (!isCreateMode && movingToDifferentCollection) {
     if (selectedCollectionId === null || destinationCollectionId === null) {

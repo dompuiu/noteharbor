@@ -61,79 +61,76 @@ export function ShowcaseNotePickerRow({
 
   return (
     <label
-        className={`showcase-note-row${catalogFinder ? " showcase-note-row--catalog" : ""}${added ? " showcase-note-row--added" : ""}`}
-        title={added ? "Already in this Showcase" : undefined}
+      className={`showcase-note-row${catalogFinder ? " showcase-note-row--catalog" : ""}${added ? " showcase-note-row--added" : ""}`}
+      title={added ? "Already in this Showcase" : undefined}
+    >
+      <input
+        aria-label={[
+          noteCaption(note),
+          note.catalog_number,
+          grading,
+          note.collection_name,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        checked={added || selected}
+        disabled={added}
+        onChange={onToggle}
+        onBlur={onBlur}
+        onFocus={onFocus}
+        type="checkbox"
+      />
+      <span
+        aria-hidden="true"
+        className="showcase-note-row-thumb"
+        onMouseEnter={() => {
+          if (previewPath) {
+            onShowPreview();
+          }
+        }}
+        onMouseLeave={onHidePreview}
+        ref={registerThumb}
       >
-        <input
-          aria-label={[
-            noteCaption(note),
-            note.catalog_number,
-            grading,
-            note.collection_name,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          checked={added || selected}
-          disabled={added}
-          onChange={onToggle}
-          onBlur={onBlur}
-          onFocus={onFocus}
-          type="checkbox"
-        />
-        <span
-          aria-hidden="true"
-          className="showcase-note-row-thumb"
-          onMouseEnter={() => {
-            if (previewPath) {
-              onShowPreview();
-            }
-          }}
-          onMouseLeave={onHidePreview}
-          ref={registerThumb}
-        >
-          <span className="showcase-note-row-thumb-frame">
-            {image ? (
-              <img alt="" loading="lazy" src={image.path} />
-            ) : (
-              <span className="showcase-note-row-thumb-empty">No image</span>
-            )}
-          </span>
-          {previewPath ? (
-            <span
-              className={`showcase-thumb-preview${previewVisible ? " is-visible" : ""}`}
-              style={
-                {
-                  "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
-                } as CSSProperties
-              }
-            >
-              {previewVisible ? <img alt="" src={previewPath} /> : null}
-            </span>
-          ) : null}
+        <span className="showcase-note-row-thumb-frame">
+          {image ? (
+            <img alt="" loading="lazy" src={image.path} />
+          ) : (
+            <span className="showcase-note-row-thumb-empty">No image</span>
+          )}
         </span>
-        <span className="showcase-note-row-main">{noteCaption(note)}</span>
-        <span className="showcase-note-row-catalog">
-          {note.catalog_number || "—"}
-        </span>
-        <span
-          className="showcase-note-row-grading"
-          title={grading || undefined}
-        >
-          {grading || "—"}
-        </span>
-        <span
-          className="showcase-note-row-collection"
-          title={note.collection_name || undefined}
-        >
-          {note.collection_name || "—"}
-        </span>
-        {catalogFinder ? (
+        {previewPath ? (
           <span
-            className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
+            className={`showcase-thumb-preview${previewVisible ? " is-visible" : ""}`}
+            style={
+              {
+                "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
+              } as CSSProperties
+            }
           >
-            {status}
+            {previewVisible ? <img alt="" src={previewPath} /> : null}
           </span>
         ) : null}
+      </span>
+      <span className="showcase-note-row-main">{noteCaption(note)}</span>
+      <span className="showcase-note-row-catalog">
+        {note.catalog_number || "—"}
+      </span>
+      <span className="showcase-note-row-grading" title={grading || undefined}>
+        {grading || "—"}
+      </span>
+      <span
+        className="showcase-note-row-collection"
+        title={note.collection_name || undefined}
+      >
+        {note.collection_name || "—"}
+      </span>
+      {catalogFinder ? (
+        <span
+          className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
+        >
+          {status}
+        </span>
+      ) : null}
     </label>
   );
 }

@@ -52,10 +52,7 @@ interface MoveModel {
   noteIds: number[];
   onClose: () => void;
   onMoved: (destinationId: number, movedCount: number) => void;
-  onStayed: (
-    message: ReactNode | null,
-    movedIds?: number[],
-  ) => void;
+  onStayed: (message: ReactNode | null, movedIds?: number[]) => void;
 }
 
 interface PanelsModel {
@@ -186,17 +183,12 @@ function TableCardBody({
 
 // A loading or failed card puts its own body in place of the rows; a loaded
 // one leaves the slot empty so the rail and the table render normally.
-function tableCardBodyFor(
-  container: ContainerModel,
-  loadingNotes: boolean,
-) {
+function tableCardBodyFor(container: ContainerModel, loadingNotes: boolean) {
   if (!loadingNotes && !container.loadError) {
     return null;
   }
 
-  return (
-    <TableCardBody container={container} loadingNotes={loadingNotes} />
-  );
+  return <TableCardBody container={container} loadingNotes={loadingNotes} />;
 }
 
 // The screen's body under the overlays: the card's errors, the Move dialog,
@@ -347,11 +339,7 @@ export function NotesTableBody({
         filterBarRef={table.filterBarRef}
         focusAnchorRef={table.focusAnchorRef}
         footerAnnouncer={
-          <p
-            aria-atomic="true"
-            aria-live="polite"
-            className="table-announcer"
-          >
+          <p aria-atomic="true" aria-live="polite" className="table-announcer">
             {table.reorderAnnouncement}
           </p>
         }

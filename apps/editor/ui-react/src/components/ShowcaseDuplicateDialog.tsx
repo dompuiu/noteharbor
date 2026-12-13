@@ -31,9 +31,8 @@ function initialShowcaseId(
   }
 
   return (
-    showcases.find(
-      (showcase) => !placesCategory(showcase, source?.category_id),
-    )?.id ?? null
+    showcases.find((showcase) => !placesCategory(showcase, source?.category_id))
+      ?.id ?? null
   );
 }
 
@@ -187,7 +186,11 @@ function ShowcaseDuplicateDialog({
           >
             Cancel
           </button>
-          <button className="button button-primary" disabled={!canSubmit} type="submit">
+          <button
+            className="button button-primary"
+            disabled={!canSubmit}
+            type="submit"
+          >
             {busy ? "Duplicating…" : "Duplicate"}
           </button>
         </div>

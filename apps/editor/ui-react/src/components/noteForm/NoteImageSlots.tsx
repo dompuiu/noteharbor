@@ -62,18 +62,12 @@ function NoteImageSlotCard({
   // on an unfocused card only selects it, while a click on the selected card
   // opens its file picker.
   const openPickerOnClickRef = useRef(false);
-  const currentImage = pickImage(
-    images.currentImages,
-    slot.type,
-    slot.variant,
-  );
+  const currentImage = pickImage(images.currentImages, slot.type, slot.variant);
   const pendingPreview = images.imagePreviews[slot.key];
   const isDeleted = Boolean(images.deletedSlots[slot.key]);
   const pendingFullImage = images.pendingImages[`image_${slot.type}_full`];
   const fullImage = pickImage(images.currentImages, slot.type, "full");
-  const isFullDeleted = Boolean(
-    images.deletedSlots[`image_${slot.type}_full`],
-  );
+  const isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]);
   const hasFullImage = hasEffectiveImage({
     currentImage: fullImage,
     pendingImage: pendingFullImage,
@@ -84,8 +78,7 @@ function NoteImageSlotCard({
   const hasPendingFile = Boolean(pendingPreview);
   const hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl);
   const hasExistingImage = Boolean(currentImage) && !isDeleted;
-  const showGenerateOption =
-    slot.variant === "thumbnail" && hasFullImage;
+  const showGenerateOption = slot.variant === "thumbnail" && hasFullImage;
   const slotName = `${slot.label} image`;
   const headerId = `${imagesGroupId}-${slot.key}-label`;
   const isPasteTarget = images.activePasteSlot === slot.key;
@@ -245,9 +238,7 @@ function NoteImageSlotCard({
       <input
         accept="image/*"
         className="image-slot-input"
-        onChange={(event) =>
-          images.setSlotFile(slot, event.target.files?.[0])
-        }
+        onChange={(event) => images.setSlotFile(slot, event.target.files?.[0])}
         ref={(element) => {
           inputRefs.current[slot.key] = element;
         }}
@@ -257,10 +248,7 @@ function NoteImageSlotCard({
   );
 }
 
-export function NoteImageSlots({
-  images,
-  imagesGroupId,
-}: NoteImageSlotsProps) {
+export function NoteImageSlots({ images, imagesGroupId }: NoteImageSlotsProps) {
   return (
     <div
       aria-labelledby={`${imagesGroupId}-label`}

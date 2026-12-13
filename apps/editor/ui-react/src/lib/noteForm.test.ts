@@ -9,7 +9,13 @@ import {
   validateNoteDraft,
 } from "./noteForm";
 import type { EditorState, NoteDraftImages } from "./noteForm";
-import { createNote, getNotes, moveNote, reorderNotes, updateNote } from "./api";
+import {
+  createNote,
+  getNotes,
+  moveNote,
+  reorderNotes,
+  updateNote,
+} from "./api";
 import { makeNote } from "../test/fixtures";
 
 vi.mock("./api", () => ({

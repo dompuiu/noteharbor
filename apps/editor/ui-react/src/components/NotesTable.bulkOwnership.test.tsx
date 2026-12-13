@@ -66,7 +66,10 @@ function renderTable() {
   );
 }
 
-async function selectRows(user: UserEvent, denominations: string[]): Promise<void> {
+async function selectRows(
+  user: UserEvent,
+  denominations: string[],
+): Promise<void> {
   await screen.findByText(denominations[0]);
 
   for (const denomination of denominations) {
@@ -106,9 +109,7 @@ beforeEach(() => {
       );
 
       return {
-        notes: ids.flatMap((id) =>
-          notesDb.filter((entry) => entry.id === id),
-        ),
+        notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
       };
     },
   );
@@ -167,7 +168,9 @@ describe("bulk ownership from the selection bar", () => {
     await waitFor(() => {
       expect(updateNotesOwned).toHaveBeenCalledWith(1, [1, 2, 3], true);
     });
-    expect(await screen.findByText("Marked 3 notes as owned")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Marked 3 notes as owned"),
+    ).toBeInTheDocument();
     expect(getNotes).toHaveBeenCalledTimes(2);
     expect(notesDb.every((entry) => entry.owned)).toBe(true);
     expect(
@@ -176,14 +179,20 @@ describe("bulk ownership from the selection bar", () => {
   });
 
   test("Unowned writes only the selected rows, in table order", async () => {
-    notesDb = [note(1, "AAAA", true), note(2, "BBBB", true), note(3, "CCCC", true)];
+    notesDb = [
+      note(1, "AAAA", true),
+      note(2, "BBBB", true),
+      note(3, "CCCC", true),
+    ];
     const user = userEvent.setup();
     renderTable();
 
     await selectRows(user, ["AAAA", "CCCC"]);
 
     const panel = await openOwnershipPanel(user);
-    expect(within(panel).getByText("2 of 2 currently owned")).toBeInTheDocument();
+    expect(
+      within(panel).getByText("2 of 2 currently owned"),
+    ).toBeInTheDocument();
 
     await chooseOwnership(user, panel, "Unowned", 2);
 

@@ -266,9 +266,7 @@ export function useCollectionEditing({
   }
 
   async function handleInlineDelete() {
-    const { nextCollectionId } = await deleteCollection(
-      requireCollection().id,
-    );
+    const { nextCollectionId } = await deleteCollection(requireCollection().id);
 
     landAfterDelete(nextCollectionId);
   }

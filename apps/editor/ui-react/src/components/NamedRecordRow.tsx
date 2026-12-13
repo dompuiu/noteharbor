@@ -3,10 +3,7 @@ import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-import type {
-  NamedRecord,
-  NamedRecordsColumn,
-} from "../lib/namedRecords";
+import type { NamedRecord, NamedRecordsColumn } from "../lib/namedRecords";
 
 interface NamedRecordRowProps<T extends NamedRecord> {
   canReorder: boolean;

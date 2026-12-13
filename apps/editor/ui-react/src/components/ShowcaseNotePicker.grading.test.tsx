@@ -97,8 +97,8 @@ describe("ShowcaseNotePicker grading column", () => {
     await user.click(gradingSortButton(dialog));
 
     expect(
-      rows(dialog).map((row) =>
-        row.querySelector(".showcase-note-row-grading")?.textContent,
+      rows(dialog).map(
+        (row) => row.querySelector(".showcase-note-row-grading")?.textContent,
       ),
     ).toEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
   });

@@ -1,8 +1,6 @@
 import type { TableColumn } from "../types/domain";
 import { AnchoredPopover } from "./AnchoredPopover";
 
-
-
 interface ColumnChoicesProps {
   columns: TableColumn[];
   disabledColumnKey: string | null;

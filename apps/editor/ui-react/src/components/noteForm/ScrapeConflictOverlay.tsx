@@ -4,9 +4,7 @@ interface ScrapeConflictOverlayProps {
   scrape: NoteScrapeController;
 }
 
-export function ScrapeConflictOverlay({
-  scrape,
-}: ScrapeConflictOverlayProps) {
+export function ScrapeConflictOverlay({ scrape }: ScrapeConflictOverlayProps) {
   return (
     <section className="edit-note-overlay scrape-conflict-overlay">
       <div className="edit-note-overlay-frame">
@@ -54,7 +52,10 @@ export function ScrapeConflictOverlay({
                   scrape.scrapeConflictSelections[conflict.fieldName] ?? "keep";
 
                 return (
-                  <div className="scrape-conflict-card" key={conflict.fieldName}>
+                  <div
+                    className="scrape-conflict-card"
+                    key={conflict.fieldName}
+                  >
                     <div className="scrape-conflict-card-header">
                       <h2>{conflict.label}</h2>
                     </div>

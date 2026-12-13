@@ -19,9 +19,8 @@ import type { ComponentType } from "react";
 // the real memoized row, so a parent commit that leaves a row's props alone
 // does not count it.
 vi.mock("@tanstack/react-virtual", async () => {
-  const { makeWindowedVirtualizer } = await import(
-    "../test/windowedVirtualizer"
-  );
+  const { makeWindowedVirtualizer } =
+    await import("../test/windowedVirtualizer");
 
   return {
     useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45, overscan: 5 }),
@@ -83,7 +82,10 @@ function renderTable() {
   );
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -444,16 +446,22 @@ describe("NotesTable render budget", () => {
     const observer = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node instanceof HTMLElement && node.matches("tr.table-row-link")) {
+          if (
+            node instanceof HTMLElement &&
+            node.matches("tr.table-row-link")
+          ) {
             addedRows.push(node);
           }
         }
       }
     });
-    observer.observe(requireElement(container.querySelector("tbody"), "tbody"), {
-      childList: true,
-      subtree: true,
-    });
+    observer.observe(
+      requireElement(container.querySelector("tbody"), "tbody"),
+      {
+        childList: true,
+        subtree: true,
+      },
+    );
 
     await scrollBy(scroller, 2 * rowHeight);
     observer.disconnect();
@@ -529,8 +537,9 @@ describe("NotesTable render budget", () => {
     await user.hover(screen.getByAltText("NOTE-1 front"));
 
     await waitFor(() => {
-      expect(document.querySelector(".table-thumb-preview.is-visible")).not
-        .toBeNull();
+      expect(
+        document.querySelector(".table-thumb-preview.is-visible"),
+      ).not.toBeNull();
     });
     // The preview is one table-level bubble, so hovering repaints no rows.
     expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);

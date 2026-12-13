@@ -80,9 +80,7 @@ function armHorizontalOverflow(container: HTMLElement): HTMLElement {
 
 function columnGroupWidths(container: HTMLElement): string[] {
   return Array.from(
-    container.querySelectorAll<HTMLTableColElement>(
-      "table > colgroup > col",
-    ),
+    container.querySelectorAll<HTMLTableColElement>("table > colgroup > col"),
   ).map((col) => col.style.width);
 }
 
@@ -176,7 +174,9 @@ describe("NotesTable pinned identity columns", () => {
     renderTable();
     await screen.findByText("Fr. 2300");
 
-    const reorder = requireElement(screen.getByLabelText("Reorder $1").closest("td"));
+    const reorder = requireElement(
+      screen.getByLabelText("Reorder $1").closest("td"),
+    );
     const selection = requireElement(
       screen.getByLabelText("Select $1").closest("td"),
     );
@@ -199,9 +199,7 @@ describe("NotesTable pinned identity columns", () => {
     expect(thumbnail.style.getPropertyValue("--table-sticky-left")).toBe(
       "116px",
     );
-    expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe(
-      "184px",
-    );
+    expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe("184px");
 
     // Only the right-most pinned cell carries the pan-shadow marker.
     expect(catalog.classList.contains("table-sticky-end")).toBe(true);
@@ -216,13 +214,13 @@ describe("NotesTable pinned identity columns", () => {
     const reorderHeader = requireElement(
       container.querySelector<HTMLElement>("thead th.drag-cell"),
     );
+    expect(reorderHeader.style.getPropertyValue("--table-sticky-left")).toBe(
+      "0px",
+    );
     expect(
-      reorderHeader.style.getPropertyValue("--table-sticky-left"),
-    ).toBe("0px");
-    expect(
-      requireElement(screen.getByText("#").closest("th")).style.getPropertyValue(
-        "--table-sticky-left",
-      ),
+      requireElement(
+        screen.getByText("#").closest("th"),
+      ).style.getPropertyValue("--table-sticky-left"),
     ).toBe("68px");
     expect(
       requireElement(
@@ -248,9 +246,7 @@ describe("NotesTable pinned identity columns", () => {
     expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
     // Pinned alignment is native sticky now, so no per-frame scroll offset is
     // written back to the scroller.
-    expect(
-      scroller.style.getPropertyValue("--table-sticky-scroll-x"),
-    ).toBe("");
+    expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe("");
 
     scroller.scrollLeft = 0;
     fireEvent.scroll(scroller);

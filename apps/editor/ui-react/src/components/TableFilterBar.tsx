@@ -44,8 +44,6 @@ import {
   parseFilterInput,
 } from "../lib/tableFilters";
 
-
-
 export interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
@@ -141,9 +139,7 @@ export const TableFilterBar = forwardRef<
     isOpen: tagSuggestionOpen,
     closedArrow: "downOnly",
     onOpen: (key) =>
-      openTagSuggestions(
-        key === "ArrowDown" && tagMatches.length ? 0 : -1,
-      ),
+      openTagSuggestions(key === "ArrowDown" && tagMatches.length ? 0 : -1),
     onPick: (index) => pickTagSuggestion(tagMatches[index]),
     onEscape: (event) => {
       event.stopPropagation();
@@ -402,8 +398,7 @@ export const TableFilterBar = forwardRef<
       return;
     }
 
-    const tagListOpen =
-      tagsField && tagSuggestionOpen && tagMatches.length > 0;
+    const tagListOpen = tagsField && tagSuggestionOpen && tagMatches.length > 0;
 
     if (event.key === "Enter" && tagNavigation.handleKeyDown(event)) {
       return;
@@ -568,9 +563,7 @@ export const TableFilterBar = forwardRef<
         />
         <span aria-hidden="true" className="table-search-divider" />
         <input
-          aria-autocomplete={
-            filterField === tagsColumnKey ? "list" : undefined
-          }
+          aria-autocomplete={filterField === tagsColumnKey ? "list" : undefined}
           aria-controls={
             tagListVisible ? "table-filter-tag-suggestions" : undefined
           }

@@ -1,5 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -465,7 +472,9 @@ describe("the compare tray", () => {
         name: "Select Pick 23b · 1919 · 2 lei",
       }),
     );
-    await user.click(within(tray).getByRole("button", { name: "Replace note" }));
+    await user.click(
+      within(tray).getByRole("button", { name: "Replace note" }),
+    );
 
     await waitFor(() =>
       expect(updateNode).toHaveBeenCalledWith(30, { note_id: 201 }),
@@ -527,7 +536,9 @@ describe("the compare tray", () => {
   });
 
   test("shows an inline error and retries the sibling fetch", async () => {
-    vi.mocked(getNoteSiblings).mockRejectedValueOnce(new Error("Siblings are offline."));
+    vi.mocked(getNoteSiblings).mockRejectedValueOnce(
+      new Error("Siblings are offline."),
+    );
     await openShowcase();
     const user = userEvent.setup();
 
@@ -643,7 +654,9 @@ describe("the compare tray", () => {
     await waitFor(() => expect(chip()).toHaveFocus());
 
     await user.click(chip());
-    fireEvent.click(requireElement(document.querySelector(".showcase-tray-backdrop")));
+    fireEvent.click(
+      requireElement(document.querySelector(".showcase-tray-backdrop")),
+    );
     await waitFor(() => expect(chip()).toHaveFocus());
 
     expect(tray).not.toBeInTheDocument();

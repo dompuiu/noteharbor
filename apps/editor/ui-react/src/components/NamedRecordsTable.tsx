@@ -122,8 +122,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     setError,
   } = editing;
   const canReorder = Boolean(onReorder);
-  const totalColumnCount =
-    (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
+  const totalColumnCount = (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
   const drag = useNamedRecordsDrag({
     canReorder,
     onError: setError,
@@ -296,11 +295,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
               {canReorder ? <th className="named-records-drag-cell" /> : null}
               <th scope="col">Name</th>
               {extraColumns.map((column) => (
-                <th
-                  className={column.className}
-                  key={column.key}
-                  scope="col"
-                >
+                <th className={column.className} key={column.key} scope="col">
                   {column.header}
                 </th>
               ))}

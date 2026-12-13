@@ -52,11 +52,7 @@ describe("tableViewState", () => {
 
   test("drops unknown keys and keeps the model order", () => {
     expect(
-      normalizeVisibleColumnKeysFor(columns, [
-        "grade",
-        "missing",
-        "catalog",
-      ]),
+      normalizeVisibleColumnKeysFor(columns, ["grade", "missing", "catalog"]),
     ).toEqual(["catalog", "grade"]);
   });
 
@@ -80,9 +76,9 @@ describe("tableViewState", () => {
 
   test("names the last visible data column only when it is alone", () => {
     expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
-    expect(
-      lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
-    ).toBe(null);
+    expect(lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"])).toBe(
+      null,
+    );
   });
 
   test("round-trips a stored record and removes invalid JSON", () => {

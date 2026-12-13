@@ -1,5 +1,12 @@
 import { MemoryRouter } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { MockInstance } from "vitest";
@@ -30,9 +37,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-import {
-  getNotes,
-} from "../lib/api";
+import { getNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}
@@ -72,17 +77,19 @@ function renderTable() {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  rectMock = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
-    height: 600,
-    top: 0,
-    left: 0,
-    right: 1000,
-    bottom: 600,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-  });
+  rectMock = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      width: 1000,
+      height: 600,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [makeNote({ id: 1, display_order: 1, denomination: "ZZTEST" })],
   });
@@ -265,9 +272,9 @@ describe("NotesTable column keyboard panning", () => {
 
     // The mocked scroller reports no horizontal overflow, so the edge jump
     // and the one-step pan both decline to consume the key.
-    expect(fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true })).toBe(
-      true,
-    );
+    expect(
+      fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true }),
+    ).toBe(true);
     expect(fireEvent.keyDown(window, { key: "l", ctrlKey: true })).toBe(true);
   });
 });
@@ -321,7 +328,10 @@ describe("NotesTable column panning", () => {
     const user = userEvent.setup();
 
     const first = await screen.findByText("AAAA");
-    const firstRow = requireElement(first.closest<HTMLElement>("tr"), "first row");
+    const firstRow = requireElement(
+      first.closest<HTMLElement>("tr"),
+      "first row",
+    );
     const second = await screen.findByText("BBBB");
     const secondRow = requireElement(
       second.closest<HTMLElement>("tr"),
@@ -450,10 +460,8 @@ describe("NotesTable column panning", () => {
     // It is still the row's last cell, so the row's focus ring and selection
     // edge keep landing on it.
     expect(body.cellIndex).toBe(
-      requireElement(
-        body.closest<HTMLTableRowElement>("tr"),
-        "actions row",
-      ).cells.length - 1,
+      requireElement(body.closest<HTMLTableRowElement>("tr"), "actions row")
+        .cells.length - 1,
     );
   });
 
@@ -520,7 +528,11 @@ describe("NotesTable column panning", () => {
     await user.click(overflow);
     const menu = screen.getByRole("dialog", { name: "View options" });
     // The same column choices the wide rail shows, inside the one menu.
-    expect(within(menu).getByRole("checkbox", { name: "Tags" })).toBeInTheDocument();
-    expect(within(menu).getByRole("checkbox", { name: "Serial" })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("checkbox", { name: "Tags" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("checkbox", { name: "Serial" }),
+    ).toBeInTheDocument();
   });
 });

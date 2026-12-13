@@ -95,7 +95,10 @@ describe("useArchiveImport run", () => {
     const onImported = vi.fn();
     const setSubmittingArchive = vi.fn();
     const onClearResult = vi.fn();
-    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "merge" });
+    vi.mocked(importArchive).mockResolvedValue({
+      success: true,
+      mode: "merge",
+    });
     const { result } = renderHook(() =>
       useArchiveImport(
         options({ onImported, onClearResult, setSubmittingArchive }),
@@ -147,7 +150,9 @@ describe("useArchiveImport run", () => {
   test("reports a failed import and still releases the transfer flag", async () => {
     const setError = vi.fn();
     const setSubmittingArchive = vi.fn();
-    vi.mocked(importArchive).mockRejectedValue(new Error("Archive is corrupt."));
+    vi.mocked(importArchive).mockRejectedValue(
+      new Error("Archive is corrupt."),
+    );
     const { result } = renderHook(() =>
       useArchiveImport(options({ setError, setSubmittingArchive })),
     );

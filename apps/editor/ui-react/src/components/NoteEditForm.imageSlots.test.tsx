@@ -1,5 +1,11 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NoteEditForm } from "./NoteEditForm";
@@ -83,7 +89,11 @@ describe("Note editor image slots", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/images/front.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/images/front.jpg",
+          }),
         ],
       }),
     });
@@ -123,7 +133,11 @@ describe("Note editor image slots", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/images/front.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/images/front.jpg",
+          }),
         ],
       }),
     });
@@ -234,7 +248,11 @@ describe("Note editor image slots", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/images/front.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/images/front.jpg",
+          }),
         ],
       }),
     });
@@ -363,7 +381,11 @@ describe("Note editor image slots", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/images/front.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/images/front.jpg",
+          }),
         ],
       }),
     });
@@ -389,7 +411,9 @@ describe("Note editor image viewing", () => {
   }
 
   test("offers View only for a full scan that is there", async () => {
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front"]),
+    });
     await renderForm();
 
     expect(
@@ -406,7 +430,9 @@ describe("Note editor image viewing", () => {
 
   test("opens the Image popover on the scan and returns focus on close", async () => {
     const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front"]),
+    });
     await renderForm();
 
     const trigger = screen.getByRole("button", {
@@ -438,20 +464,28 @@ describe("Note editor image viewing", () => {
 
   test("pages between the two full scans and switches side", async () => {
     const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front", "back"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front", "back"]),
+    });
     await renderForm();
 
     await user.click(
       screen.getByRole("button", { name: "View Front full image" }),
     );
 
-    expect(screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2")).toBeInTheDocument();
+    expect(
+      screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Show next image" }));
-    expect(screen.getByText("FIRSTNOTE, Test, Back, image 2 of 2")).toBeInTheDocument();
+    expect(
+      screen.getByText("FIRSTNOTE, Test, Back, image 2 of 2"),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Front" }));
-    expect(screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2")).toBeInTheDocument();
+    expect(
+      screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
+    ).toBeInTheDocument();
   });
 
   test("a back-only note names its one page and leaves Front inert", async () => {
@@ -463,7 +497,9 @@ describe("Note editor image viewing", () => {
       screen.getByRole("button", { name: "View Back full image" }),
     );
 
-    expect(screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1")).toBeInTheDocument();
+    expect(
+      screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -500,7 +536,9 @@ describe("Note editor image viewing", () => {
 
   test("the popover paints the stored full scan", async () => {
     const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front"]),
+    });
     // jsdom never decodes an image, and the popover only paints a source it
     // has decoded, so stand in for the decode.
     const originalDecode = window.HTMLImageElement.prototype.decode;
@@ -525,7 +563,9 @@ describe("Note editor image viewing", () => {
   test("the editor's note walk stays still while the popover is open", async () => {
     const user = userEvent.setup();
     const onNavigateNext = vi.fn();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front"]),
+    });
     await renderForm({ nextNoteId: 2, onNavigateNext });
 
     await user.click(
@@ -533,21 +573,23 @@ describe("Note editor image viewing", () => {
     );
     // The press is swallowed, so the desktop WebView cannot read it as
     // history navigation behind the scan.
-    expect(
-      fireEvent.keyDown(window, { key: "ArrowRight", altKey: true }),
-    ).toBe(false);
+    expect(fireEvent.keyDown(window, { key: "ArrowRight", altKey: true })).toBe(
+      false,
+    );
     expect(onNavigateNext).not.toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(
-      fireEvent.keyDown(window, { key: "ArrowRight", altKey: true }),
-    ).toBe(false);
+    expect(fireEvent.keyDown(window, { key: "ArrowRight", altKey: true })).toBe(
+      false,
+    );
     expect(onNavigateNext).toHaveBeenCalledTimes(1);
   });
 
   test("the editor's save shortcut waits while the popover is open", async () => {
     const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["front"]) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: noteWithFullScans(["front"]),
+    });
     vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
     await renderForm();
 

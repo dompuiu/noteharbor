@@ -37,7 +37,9 @@ const preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
 };
 
 function cacheFor(kind: CacheKind): Map<string, HTMLImageElement> {
-  return kind === "thumbnail" ? preloadedImages.thumbnail : preloadedImages.full;
+  return kind === "thumbnail"
+    ? preloadedImages.thumbnail
+    : preloadedImages.full;
 }
 
 function rememberImage(
@@ -173,7 +175,12 @@ function neighbouringImageSources(
 // queue a fetch for every note it skips past.
 function useImagePreload(
   srcs: readonly unknown[] | null | undefined,
-  { cache = "full", decode = false, delay = 0, priority = "low" }: PreloadHookOptions = {},
+  {
+    cache = "full",
+    decode = false,
+    delay = 0,
+    priority = "low",
+  }: PreloadHookOptions = {},
 ): void {
   const urls = (srcs ?? []).filter(
     (src): src is string => typeof src === "string" && src.length > 0,

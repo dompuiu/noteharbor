@@ -38,11 +38,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-import {
-  deleteNote,
-  getNotes,
-  reorderNotes,
-} from "../lib/api";
+import { deleteNote, getNotes, reorderNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}
@@ -100,7 +96,10 @@ function nextResolver(resolvers: Array<() => void>): () => void {
   return resolver;
 }
 
-function reorderedPayload(byId: Map<number, Note>, ids: number[]): NotesPayload {
+function reorderedPayload(
+  byId: Map<number, Note>,
+  ids: number[],
+): NotesPayload {
   return {
     notes: ids.map((id, index) => ({
       ...requireNote(byId, id),
@@ -146,9 +145,7 @@ beforeEach(() => {
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>(
-      "tbody tr.table-row-link",
-    ),
+    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
   );
 }
 
@@ -283,17 +280,17 @@ describe("NotesTable row reordering", () => {
     // The rail is 48px tall, so the scrollport starts that far below the
     // card's top edge. This is the geometry that used to make the rail a
     // scroll hot zone.
-    vi.mocked(
-      HTMLElement.prototype.getBoundingClientRect,
-    ).mockImplementation(function (this: HTMLElement) {
-      if (this === shell) {
-        return bounds(100, 700);
-      }
-      if (this === scroller) {
-        return bounds(148, 700);
-      }
-      return bounds(0, 43);
-    });
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
+      function (this: HTMLElement) {
+        if (this === shell) {
+          return bounds(100, 700);
+        }
+        if (this === scroller) {
+          return bounds(148, 700);
+        }
+        return bounds(0, 43);
+      },
+    );
 
     scroller.scrollTop = 100;
     const dataTransfer = makeDataTransfer();
@@ -305,13 +302,17 @@ describe("NotesTable row reordering", () => {
     // The pointer is in the rail's band: inside the old top hot zone but
     // above the rows, so nothing should move.
     await act(async () => {
-      shell.dispatchEvent(dragEvent("dragover", { clientY: 120, dataTransfer }));
+      shell.dispatchEvent(
+        dragEvent("dragover", { clientY: 120, dataTransfer }),
+      );
     });
     expect(scroller.scrollTop).toBe(100);
 
     // A drag just inside the scrollport's own top edge still scrolls.
     await act(async () => {
-      shell.dispatchEvent(dragEvent("dragover", { clientY: 160, dataTransfer }));
+      shell.dispatchEvent(
+        dragEvent("dragover", { clientY: 160, dataTransfer }),
+      );
     });
     expect(scroller.scrollTop).toBeLessThan(100);
 
@@ -322,7 +323,9 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a failed reorder restores the old order and says why", async () => {
-    vi.mocked(reorderNotes).mockRejectedValue(new Error("Order could not be saved"));
+    vi.mocked(reorderNotes).mockRejectedValue(
+      new Error("Order could not be saved"),
+    );
     const { container } = renderTable();
 
     const handle = await screen.findByLabelText("Reorder AAAA");
@@ -938,9 +941,7 @@ describe("NotesTable row reordering", () => {
 
     await screen.findByText("AAAA");
     await user.click(screen.getByRole("button", { name: "Company" }));
-    await user.click(
-      screen.getByRole("button", { name: "Actions for AAAA" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
 
     const menu = await screen.findByRole("menu", {
       name: "Actions for AAAA",
@@ -967,9 +968,7 @@ describe("NotesTable row reordering", () => {
     const { container } = renderTable();
 
     await screen.findByText("AAAA");
-    await user.click(
-      screen.getByRole("button", { name: "Actions for AAAA" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
 
     let menu = await screen.findByRole("menu", {
       name: "Actions for AAAA",
@@ -985,9 +984,7 @@ describe("NotesTable row reordering", () => {
 
     await user.click(screen.getByLabelText("Select BBBB"));
     await user.click(screen.getByLabelText("Select CCCC"));
-    await user.click(
-      screen.getByRole("button", { name: "Actions for CCCC" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for CCCC" }));
 
     menu = await screen.findByRole("menu", {
       name: "Actions for CCCC",
@@ -1042,9 +1039,7 @@ describe("NotesTable row reordering", () => {
     await screen.findByText("AAAA");
     await user.click(screen.getByLabelText("Select BBBB"));
     await user.click(screen.getByLabelText("Select CCCC"));
-    await user.click(
-      screen.getByRole("button", { name: "Actions for EEEE" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for EEEE" }));
 
     const menu = await screen.findByRole("menu", {
       name: "Actions for EEEE",
@@ -1287,9 +1282,7 @@ describe("NotesTable row reordering", () => {
     const { container } = renderTable();
 
     await screen.findByText("AAAA");
-    await user.click(
-      screen.getByRole("button", { name: "Actions for AAAA" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
     await screen.findByRole("menu", { name: "Actions for AAAA" });
 
     // Even with focus back on the trigger, the open panel owns the arrows.
@@ -1388,7 +1381,9 @@ describe("NotesTable row reordering", () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText("Saving manual order...")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Saving manual order..."),
+      ).not.toBeInTheDocument();
     });
     await waitFor(() => {
       expect(rowDenominations(container)).toEqual([

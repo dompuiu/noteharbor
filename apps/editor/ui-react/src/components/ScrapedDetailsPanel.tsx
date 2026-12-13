@@ -37,9 +37,10 @@ const scrapedDetailCuration = [
   },
 ];
 
-function getScrapedDetailSections(
-  entries: [string, JsonValue][],
-): { curated: [string, JsonValue][]; more: [string, JsonValue][] } {
+function getScrapedDetailSections(entries: [string, JsonValue][]): {
+  curated: [string, JsonValue][];
+  more: [string, JsonValue][];
+} {
   const values = new Map(entries);
   const curated: [string, JsonValue][] = [];
   const consumed = new Set<string>();
@@ -96,8 +97,7 @@ function getScrapedDetailEntries(
 
   const record = scrapedData as unknown as Record<string, JsonValue>;
   const nested = record.details;
-  const details =
-    nested && typeof nested === "object" ? nested : record;
+  const details = nested && typeof nested === "object" ? nested : record;
 
   return Object.entries(details).filter(([key, value]) => {
     if (key === "images" || key === "details") {
@@ -145,9 +145,7 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
       ) : null}
       {moreScrapedDetails.length ? (
         <details className="scraped-details-more">
-          <summary>
-            Scraped details · {moreScrapedDetails.length}
-          </summary>
+          <summary>Scraped details · {moreScrapedDetails.length}</summary>
           <div className="scraped-details-grid">
             {moreScrapedDetails.map(([key, value]) => {
               const isSource = key === "source_url";

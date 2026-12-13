@@ -1,5 +1,12 @@
 import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -17,9 +24,8 @@ vi.mock("./lib/api", () => ({
 // windowing stand-in the Table screen's tests use; the real virtualizer sees
 // no layout in jsdom and would render no rows.
 vi.mock("@tanstack/react-virtual", async () => {
-  const { makeWindowedVirtualizer } = await import(
-    "./test/windowedVirtualizer"
-  );
+  const { makeWindowedVirtualizer } =
+    await import("./test/windowedVirtualizer");
 
   return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
 });
@@ -202,12 +208,16 @@ describe("All notes screen", () => {
     const firstRow = screen.getByText("Fr. 2300").closest("tr");
     const secondRow = screen.getByText("P-22a").closest("tr");
 
-    expect(within(required(firstRow)).getByText("Serban's Notes")).toBeInTheDocument();
+    expect(
+      within(required(firstRow)).getByText("Serban's Notes"),
+    ).toBeInTheDocument();
     expect(within(required(secondRow)).getByText("Vault")).toBeInTheDocument();
     expect(
       screen.queryByText("No notes match these filters."),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("3 notes across 2 collections")).toBeInTheDocument();
+    expect(
+      screen.getByText("3 notes across 2 collections"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Showing 3 of 3 notes across 2 collections"),
     ).toBeInTheDocument();
@@ -266,7 +276,9 @@ describe("All notes screen", () => {
     );
 
     expect(catalogLinks()).toEqual(["P-22a"]);
-    expect(screen.getByText("1 of 3 notes across 2 collections")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 of 3 notes across 2 collections"),
+    ).toBeInTheDocument();
   });
 
   test("the collection picker narrows and combines with chips, and Clear filters restores everything", async () => {
@@ -283,15 +295,21 @@ describe("All notes screen", () => {
       within(listbox).getByRole("option", { name: "Vault (1)" }),
     ).toBeInTheDocument();
 
-    await user.click(within(listbox).getByRole("option", { name: "Vault (1)" }));
+    await user.click(
+      within(listbox).getByRole("option", { name: "Vault (1)" }),
+    );
     expect(catalogLinks()).toEqual(["P-22a"]);
-    expect(screen.getByText("1 of 3 notes across 2 collections")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 of 3 notes across 2 collections"),
+    ).toBeInTheDocument();
 
     await commitFilter(user, "P-22a");
     expect(catalogLinks()).toEqual(["P-22a"]);
 
     await chooseSelectOption(user, "Collection", "Serban's Notes (2)");
-    expect(screen.getByText("No notes match these filters.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No notes match these filters."),
+    ).toBeInTheDocument();
 
     await user.click(
       screen.getAllByRole("button", { name: "Clear filters" })[0],
@@ -385,7 +403,9 @@ describe("All notes screen", () => {
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/all-notes",
     );
-    expect(screen.getByTestId("search").textContent).toContain("fc=tags%3Arare");
+    expect(screen.getByTestId("search").textContent).toContain(
+      "fc=tags%3Arare",
+    );
     expect(catalogLinks()).toEqual(["P-22a"]);
   });
 
@@ -399,8 +419,9 @@ describe("All notes screen", () => {
       "Vault (1)",
     );
     expect(catalogLinks()).toEqual(["P-22a"]);
-    expect(screen.getByRole("button", { name: "Serial" }).closest("th"))
-      .toHaveAttribute("aria-sort", "descending");
+    expect(
+      screen.getByRole("button", { name: "Serial" }).closest("th"),
+    ).toHaveAttribute("aria-sort", "descending");
   });
 
   test("unknown ids and malformed chips fall back without crashing", async () => {
@@ -457,9 +478,7 @@ describe("All notes screen", () => {
     expect(await screen.findByText("Couldn’t load notes.")).toBeInTheDocument();
     expect(screen.getByText("network down")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Your notes stay on this device and aren’t affected.",
-      ),
+      screen.getByText("Your notes stay on this device and aren’t affected."),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -496,9 +515,7 @@ describe("All notes screen", () => {
     renderAllNotes();
 
     expect(await screen.findByText("No notes yet")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add note" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add note" })).toBeEnabled();
   });
 
   test("no matches names the filters, not an empty library, and clears in one action", async () => {
@@ -540,13 +557,17 @@ describe("All notes screen", () => {
 
   test("a one-collection library still offers the All collections choice and says so", async () => {
     const user = userEvent.setup();
-    vi.mocked(getCollections).mockResolvedValue({ collections: [COLLECTIONS[0]] });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [COLLECTIONS[0]],
+    });
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: NOTES.filter((entry) => entry.collection_id === 1),
     });
     renderAllNotes();
 
-    expect(await screen.findByText("2 notes in 1 collection")).toBeInTheDocument();
+    expect(
+      await screen.findByText("2 notes in 1 collection"),
+    ).toBeInTheDocument();
     const listbox = await openSelect(user, "Collection");
     expect(
       within(listbox).getByRole("option", { name: "All collections (2)" }),
@@ -599,8 +620,9 @@ describe("All notes screen", () => {
 
     await waitFor(() => {
       expect(
-        within(screen.getByRole("search", { name: "Find in this view" }))
-          .getByText("1 of 1"),
+        within(
+          screen.getByRole("search", { name: "Find in this view" }),
+        ).getByText("1 of 1"),
       ).toBeInTheDocument();
     });
 
@@ -630,9 +652,7 @@ describe("All notes screen", () => {
     expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
     expect(
       JSON.parse(
-        required(
-          window.localStorage.getItem("noteharbor.allNotesTableState"),
-        ),
+        required(window.localStorage.getItem("noteharbor.allNotesTableState")),
       ).visibleColumnKeys,
     ).not.toContain("serial");
 

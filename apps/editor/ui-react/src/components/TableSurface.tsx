@@ -10,11 +10,7 @@ import type {
   ThHTMLAttributes,
   UIEventHandler,
 } from "react";
-import type {
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import type { Note, SortDirection, TableColumn } from "../types/domain";
 import { TableRows } from "./TableRows";
 import { TableScrollbar } from "./TableScrollbar";
 
@@ -26,10 +22,7 @@ interface ActionsMenuHandle {
 
 interface RowHandlers {
   onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onCopyNote: (note: Note) => void;
   onDeleteNote: (noteId: number) => void;
   onEditNote: (noteId: number) => void;
@@ -38,16 +31,10 @@ interface RowHandlers {
   onOpenNote: (noteId: number) => void;
   onReorderNote: (noteId: number, direction: number) => void;
   onRowBlur: (note: Note, event: ReactFocusEvent<HTMLElement>) => void;
-  onRowClick: (
-    note: Note,
-    event: ReactMouseEvent<HTMLElement>,
-  ) => void;
+  onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => void;
   onRowElement: (noteId: number, element: HTMLElement | null) => void;
   onRowFocus: (note: Note) => void;
-  onRowKeyDown: (
-    note: Note,
-    event: ReactKeyboardEvent<HTMLElement>,
-  ) => void;
+  onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => void;
   onRowMouseDown: () => void;
   onRowMouseUp: () => void;
   onThumbElement: (noteId: number, element: HTMLElement | null) => void;
@@ -181,9 +168,7 @@ export function TableSurface({
 }: TableSurfaceProps) {
   // The selection header cell is the select-all hit target; a click on the box
   // itself lands on the input's own change.
-  function handleSelectAllClick(
-    event: ReactMouseEvent<HTMLTableCellElement>,
-  ) {
+  function handleSelectAllClick(event: ReactMouseEvent<HTMLTableCellElement>) {
     event.stopPropagation();
 
     if (event.target === event.currentTarget) {
@@ -217,7 +202,9 @@ export function TableSurface({
                   }}
                 />
               ))}
-              {showGutter ? <col style={{ width: `${gutterWidth}px` }} /> : null}
+              {showGutter ? (
+                <col style={{ width: `${gutterWidth}px` }} />
+              ) : null}
             </colgroup>
             <thead>
               <tr>

@@ -148,4 +148,3 @@ export interface ScrapePreviewResult {
 export interface ScrapePreviewInput {
   timeoutMs?: number;
 }
-

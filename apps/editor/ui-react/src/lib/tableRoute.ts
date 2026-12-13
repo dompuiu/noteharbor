@@ -1,11 +1,12 @@
-import {
-  parseConditionsParam,
-  serializeConditions,
-} from "./noteView";
+import { parseConditionsParam, serializeConditions } from "./noteView";
 import { noteEditorHash, parseNoteEditorHash } from "./routes";
 import { makeCondition, parseFilterInput } from "./tableFilters";
 import { slideshowFilterKeys, validSortKeys } from "./tableColumns";
-import type { FilterCondition, FilterField, SortDirection } from "../types/domain";
+import type {
+  FilterCondition,
+  FilterField,
+  SortDirection,
+} from "../types/domain";
 
 // The Table screen's URL: what the hash names, and how a route becomes a hash
 // again. Parsing and building live together so a link the screen writes always

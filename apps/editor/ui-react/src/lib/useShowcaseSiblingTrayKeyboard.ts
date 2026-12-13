@@ -8,7 +8,7 @@ import type { Note } from "../types/domain";
 // The Compare tray's focus stops: every enabled control, and the arrow walk
 // over the pinned photo and each selectable sibling. Disabled cards (already
 // in this Showcase) are not stops, so the arrows never land on a dead control.
-const TRAY_STOP = '[data-showcase-tray-stop]:not(:disabled)';
+const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)";
 
 interface UseShowcaseSiblingTrayKeyboardOptions {
   loading: boolean;

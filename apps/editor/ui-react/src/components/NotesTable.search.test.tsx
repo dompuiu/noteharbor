@@ -75,9 +75,7 @@ const collectionOneNotes = [
   }),
 ];
 
-function tableProps(
-  overrides: Partial<NotesTableProps> = {},
-): NotesTableProps {
+function tableProps(overrides: Partial<NotesTableProps> = {}): NotesTableProps {
   return {
     collection: makeCollection({ id: 1, name: "Test" }),
     collectionId: 1,
@@ -363,9 +361,9 @@ describe("NotesTable search", () => {
     renderTable();
 
     const emptyCell = requireElement<HTMLElement>(
-      (
-        await screen.findByText("No notes in this collection yet.")
-      ).closest(".table-empty-cell"),
+      (await screen.findByText("No notes in this collection yet.")).closest(
+        ".table-empty-cell",
+      ),
     );
     expect(
       screen.queryByText("No notes match the active filters."),
@@ -448,9 +446,7 @@ describe("NotesTable search", () => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
 
-    await user.click(
-      requireElement(screen.getByText("AAAA").closest("tr")),
-    );
+    await user.click(requireElement(screen.getByText("AAAA").closest("tr")));
 
     await waitFor(async () => {
       expect(await currentHash()).toContain("slideshow/1");
@@ -480,7 +476,9 @@ describe("NotesTable search", () => {
       expect(await currentHash()).toBe("");
     });
     expect(
-      await screen.findByRole("button", { name: "Edit All fields filter 2300" }),
+      await screen.findByRole("button", {
+        name: "Edit All fields filter 2300",
+      }),
     ).toBeInTheDocument();
   });
 });

@@ -34,10 +34,7 @@ export function useTableSelection({
 
     if (!hasSelection) {
       selectionTabArmedRef.current = false;
-    } else if (
-      userSelectionChangeRef.current ||
-      !prevHasSelectionRef.current
-    ) {
+    } else if (userSelectionChangeRef.current || !prevHasSelectionRef.current) {
       selectionTabArmedRef.current = true;
     }
 
@@ -47,9 +44,7 @@ export function useTableSelection({
 
   useEffect(() => {
     setSelectedIds((current) => {
-      const next = current.filter((id) =>
-        notes.some((note) => note.id === id),
-      );
+      const next = current.filter((id) => notes.some((note) => note.id === id));
 
       // Keep the same array when nothing was pruned: a refetch must not look
       // like a user selection change (and must not re-render the table).

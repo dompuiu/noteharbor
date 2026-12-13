@@ -5,9 +5,7 @@ import type { Note, TableColumn } from "../types/domain";
 // right, selection/thumbnail/actions centered) and is emitted as a class on
 // every header and body cell. The stylesheet owns the actual text-align, so
 // hidden and reordered columns cannot drift out of alignment.
-export function alignmentClass(
-  column: TableColumn | null | undefined,
-): string {
+export function alignmentClass(column: TableColumn | null | undefined): string {
   return `align-${column?.align ?? "left"}`;
 }
 

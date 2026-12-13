@@ -169,7 +169,9 @@ function LastVisitedRouteSync() {
 
     lastWrittenRouteRef.current = route;
     writeStoredLastVisitedRoute(route);
-    getDesktopLastVisitedRouteBridge()?.setLastVisitedRoute(route)?.catch(() => {});
+    getDesktopLastVisitedRouteBridge()
+      ?.setLastVisitedRoute(route)
+      ?.catch(() => {});
   }, [location.pathname, location.search, location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

@@ -38,9 +38,9 @@ describe("normalizeLastVisitedRoute", () => {
     expect(
       normalizeLastVisitedRoute("/catalog/collections/1/view#slideshow/2"),
     ).toBe("/catalog/collections/1/view");
-    expect(normalizeLastVisitedRoute("/catalog/collections/1/view#edit/7")).toBe(
-      "/catalog/collections/1/view",
-    );
+    expect(
+      normalizeLastVisitedRoute("/catalog/collections/1/view#edit/7"),
+    ).toBe("/catalog/collections/1/view");
     // A showcase restores on its root view, never a `?node=` drill or edit.
     expect(normalizeLastVisitedRoute("/portfolio/showcases/2/view")).toBe(
       "/portfolio/showcases/2/view",
@@ -74,8 +74,12 @@ describe("normalizeLastVisitedRoute", () => {
     expect(
       normalizeLastVisitedRoute("/portfolio/showcases/2/view/extra"),
     ).toBeNull();
-    expect(normalizeLastVisitedRoute("/catalog/collections/new/edit")).toBeNull();
-    expect(normalizeLastVisitedRoute("/portfolio/showcases/new/edit")).toBeNull();
+    expect(
+      normalizeLastVisitedRoute("/catalog/collections/new/edit"),
+    ).toBeNull();
+    expect(
+      normalizeLastVisitedRoute("/portfolio/showcases/new/edit"),
+    ).toBeNull();
   });
 
   test("rejects absolute urls and suspicious values", () => {
@@ -93,9 +97,9 @@ describe("stored last visited route", () => {
     expect(readStoredLastVisitedRoute()).toBeNull();
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
     expect(readStoredLastVisitedRoute()).toBe("/catalog/collections/1/view");
-    expect(
-      window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
-    ).toBe("/catalog/collections/1/view");
+    expect(window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
+      "/catalog/collections/1/view",
+    );
   });
 
   test("an invalid write clears the stored route", () => {
@@ -126,7 +130,9 @@ describe("stored last visited route", () => {
         hash: "",
       }),
     ).toBe("/catalog/collections/1/view");
-    expect(routeFromLocation({ pathname: "/", search: "", hash: "" })).toBeNull();
+    expect(
+      routeFromLocation({ pathname: "/", search: "", hash: "" }),
+    ).toBeNull();
     expect(routeFromLocation(null)).toBeNull();
   });
 });

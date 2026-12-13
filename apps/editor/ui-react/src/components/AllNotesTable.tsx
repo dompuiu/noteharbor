@@ -32,10 +32,7 @@ interface DragState {
 }
 
 interface RowHandlersImpl {
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onOpenNote: (note: Note) => void;
   onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => void;
   onRowElement: (noteId: number, element: HTMLElement | null) => void;
@@ -141,9 +138,12 @@ interface AddNoteButtonProps {
 
 // The shared table view, the select and the add button are still untyped JS
 // modules; give this file the prop contract it feeds them.
-const TypedNotesTableView = NotesTableView as unknown as ComponentType<NotesTableViewProps>;
-const TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>;
-const TypedAddNoteButton = AddNoteButton as unknown as ComponentType<AddNoteButtonProps>;
+const TypedNotesTableView =
+  NotesTableView as unknown as ComponentType<NotesTableViewProps>;
+const TypedSelectField =
+  SelectField as unknown as ComponentType<SelectFieldProps>;
+const TypedAddNoteButton =
+  AddNoteButton as unknown as ComponentType<AddNoteButtonProps>;
 
 function noteCountLabel(count: number): string {
   return `${count} ${count === 1 ? "note" : "notes"}`;
@@ -156,7 +156,7 @@ function collectionCountLabel(count: number): string {
 function isInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(
     target instanceof Element &&
-      target.closest("a, button, select, input, label, textarea"),
+    target.closest("a, button, select, input, label, textarea"),
   );
 }
 
@@ -173,10 +173,7 @@ interface AllNotesTableProps {
   lastVisibleDataColumnKey: string | null;
   notes: Note[];
   onAddNote: () => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onClearFilters: () => void;
   onCollectionChange: (value: string) => void;
   onConditionsChange: (updater: ConditionsUpdater) => void;

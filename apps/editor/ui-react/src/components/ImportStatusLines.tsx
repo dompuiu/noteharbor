@@ -27,7 +27,9 @@ export function ImportStatusLines({
       {loadingCollections ? (
         <p className="import-status-line">Loading collections…</p>
       ) : null}
-      {collectionsError ? <p className="error-text">{collectionsError}</p> : null}
+      {collectionsError ? (
+        <p className="error-text">{collectionsError}</p>
+      ) : null}
       {loadingShowcases ? (
         <p className="import-status-line">Loading showcases…</p>
       ) : null}

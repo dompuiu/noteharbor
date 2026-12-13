@@ -60,7 +60,9 @@ describe("useArchiveExport selection", () => {
       result.current.handleCollectionToggle(1, false);
     });
     // Collection 2 is deselected by the reload; 1 is gone; 3 is new.
-    rerender(options({ collections: [makeCollection({ id: 3, name: "New" })] }));
+    rerender(
+      options({ collections: [makeCollection({ id: 3, name: "New" })] }),
+    );
 
     expect(result.current.selectedExportCollectionIds).toEqual([3]);
   });
@@ -169,7 +171,9 @@ describe("useArchiveExport run", () => {
 
   test("refuses to run while a showcase misses a collection", async () => {
     const setError = vi.fn();
-    const { result } = renderHook(() => useArchiveExport(options({ setError })));
+    const { result } = renderHook(() =>
+      useArchiveExport(options({ setError })),
+    );
 
     act(() => {
       result.current.handleCollectionToggle(1, false);
@@ -187,7 +191,9 @@ describe("useArchiveExport run", () => {
   test("reports a failed export", async () => {
     const setError = vi.fn();
     vi.mocked(exportArchive).mockRejectedValue(new Error("disk full"));
-    const { result } = renderHook(() => useArchiveExport(options({ setError })));
+    const { result } = renderHook(() =>
+      useArchiveExport(options({ setError })),
+    );
 
     await act(async () => {
       await result.current.runExport();

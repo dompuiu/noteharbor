@@ -36,9 +36,7 @@ interface ShowcaseReorderableCellProps {
   title?: string | null;
   reorder?: ShowcaseReorderHandle | null;
   menu?: ReactNode;
-  children:
-    | ReactNode
-    | ((render: ReorderableCellRender) => ReactNode);
+  children: ReactNode | ((render: ReorderableCellRender) => ReactNode);
   embedded?: boolean;
   container?: boolean;
   drawer?: ReactNode;
@@ -148,7 +146,11 @@ function ShowcaseReorderableCell({
       {embedded ? (
         // An embedded card draws its own frame, so it places the menu itself:
         // the render function receives it and decides where it sits.
-        typeof children === "function" ? children({ grip, menu }) : children
+        typeof children === "function" ? (
+          children({ grip, menu })
+        ) : (
+          children
+        )
       ) : (
         <>
           <div className="showcase-reorder-bar">

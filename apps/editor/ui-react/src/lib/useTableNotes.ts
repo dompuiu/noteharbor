@@ -8,9 +8,7 @@ interface UseTableNotesOptions {
   collectionId: number | null;
   collections: Collection[];
   loadingCollections: boolean;
-  onNoteCountChange?:
-    | ((collectionId: number, count: number) => void)
-    | null;
+  onNoteCountChange?: ((collectionId: number, count: number) => void) | null;
 }
 
 // The Table screen's rows: the fetch, its retry, the owner marker that says

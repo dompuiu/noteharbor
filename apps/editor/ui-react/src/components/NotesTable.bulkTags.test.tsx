@@ -1,5 +1,11 @@
 import { MemoryRouter } from "react-router-dom";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
@@ -74,7 +80,10 @@ function renderTable() {
   );
 }
 
-async function selectRows(user: UserEvent, denominations: string[]): Promise<void> {
+async function selectRows(
+  user: UserEvent,
+  denominations: string[],
+): Promise<void> {
   await screen.findByText(denominations[0]);
 
   for (const denomination of denominations) {
@@ -143,29 +152,29 @@ beforeEach(() => {
       add: string[],
       remove: string[],
     ) => {
-    const addKeys = new Set(add.map((name) => name.toLowerCase()));
-    const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
+      const addKeys = new Set(add.map((name) => name.toLowerCase()));
+      const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
-    notesDb = notesDb.map((entry) => {
-      if (!ids.includes(entry.id)) {
-        return entry;
-      }
+      notesDb = notesDb.map((entry) => {
+        if (!ids.includes(entry.id)) {
+          return entry;
+        }
 
-      const kept = entry.tags.filter(
-        (tag) => !removeKeys.has(tag.name.toLowerCase()),
-      );
-      const keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase()));
-      const added = add
-        .filter((name) => !keptKeys.has(name.toLowerCase()))
-        .map((name, index) => ({ id: entry.id * 100 + index, name }));
+        const kept = entry.tags.filter(
+          (tag) => !removeKeys.has(tag.name.toLowerCase()),
+        );
+        const keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase()));
+        const added = add
+          .filter((name) => !keptKeys.has(name.toLowerCase()))
+          .map((name, index) => ({ id: entry.id * 100 + index, name }));
 
-      return { ...entry, tags: [...kept, ...added] };
-    });
+        return { ...entry, tags: [...kept, ...added] };
+      });
 
-    return {
-      notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
-    };
-  },
+      return {
+        notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
+      };
+    },
   );
 });
 
@@ -287,7 +296,9 @@ describe("bulk Tag editing from the selection bar", () => {
     await user.keyboard("{Enter}");
 
     expect(
-      within(panel).getByText("Hoard", { selector: ".table-filter-chip-value" }),
+      within(panel).getByText("Hoard", {
+        selector: ".table-filter-chip-value",
+      }),
     ).toBeInTheDocument();
     expect(apply).toBeEnabled();
 
@@ -301,7 +312,9 @@ describe("bulk Tag editing from the selection bar", () => {
       within(panel).getByRole("button", { name: "Undo removal of Hoard" }),
     ).toBeInTheDocument();
     expect(
-      within(panel).queryByText("Hoard", { selector: ".table-filter-chip-value" }),
+      within(panel).queryByText("Hoard", {
+        selector: ".table-filter-chip-value",
+      }),
     ).not.toBeInTheDocument();
 
     // Adding it back clears the staged removal instead.
@@ -344,20 +357,21 @@ describe("bulk Tag editing from the selection bar", () => {
     await waitFor(() => {
       expect(updateNotesTags).toHaveBeenCalledTimes(1);
     });
-    expect(updateNotesTags).toHaveBeenCalledWith(1, [1, 3], ["Gold"], [
-      "Silver",
-    ]);
+    expect(updateNotesTags).toHaveBeenCalledWith(
+      1,
+      [1, 3],
+      ["Gold"],
+      ["Silver"],
+    );
 
     expect(
       await screen.findByText("Tags updated on 2 notes"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "Tags" })).not.toBeInTheDocument();
     expect(
-      screen.getByRole("checkbox", { name: "Select AAAA" }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("checkbox", { name: "Select CCCC" }),
-    ).toBeChecked();
+      screen.queryByRole("dialog", { name: "Tags" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select AAAA" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select CCCC" })).toBeChecked();
 
     await waitFor(() => {
       const row = Array.from(
@@ -421,7 +435,9 @@ describe("bulk Tag editing from the selection bar", () => {
     await selectRows(user, ["AAAA", "BBBB"]);
 
     const panel = await openTagsPanel(user);
-    await user.click(within(panel).getByRole("button", { name: "Clear all tags…" }));
+    await user.click(
+      within(panel).getByRole("button", { name: "Clear all tags…" }),
+    );
 
     const confirm = await screen.findByRole("dialog", {
       name: "Remove all tags from 2 notes?",
@@ -430,7 +446,9 @@ describe("bulk Tag editing from the selection bar", () => {
     expect(updateNotesTags).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
 
-    await user.click(within(panel).getByRole("button", { name: "Clear all tags…" }));
+    await user.click(
+      within(panel).getByRole("button", { name: "Clear all tags…" }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Remove all tags" }),
     );
@@ -473,7 +491,9 @@ describe("bulk Tag editing from the selection bar", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(screen.queryByRole("dialog", { name: "Tags" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Tags" }),
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
     });
@@ -516,7 +536,9 @@ describe("bulk Tag editing from the selection bar", () => {
     expect(apply).toHaveFocus();
 
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Tags" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Tags" }),
+    ).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
     });
@@ -538,7 +560,9 @@ describe("bulk Tag editing from the selection bar", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
-    expect(screen.queryByRole("dialog", { name: "Tags" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Tags" }),
+    ).not.toBeInTheDocument();
 
     panel = await openTagsPanel(user);
     expect(

@@ -23,7 +23,9 @@ const notes = [
 
 describe("PositionPicker", () => {
   test("the filter input has an accessible name", () => {
-    render(<PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />);
+    render(
+      <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,
+    );
 
     expect(
       screen.getByRole("textbox", {
@@ -34,7 +36,9 @@ describe("PositionPicker", () => {
 
   test("typing filters the note list", async () => {
     const user = userEvent.setup();
-    render(<PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />);
+    render(
+      <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,
+    );
 
     await user.type(
       screen.getByRole("textbox", {

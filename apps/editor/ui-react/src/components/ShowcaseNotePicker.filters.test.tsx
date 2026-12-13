@@ -34,7 +34,11 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 }
 
 const notes = [
-  note(101, { denomination: "1 leu", issue_date: "1917", catalog_number: "22" }),
+  note(101, {
+    denomination: "1 leu",
+    issue_date: "1917",
+    catalog_number: "22",
+  }),
   note(102, {
     denomination: "2 lei",
     issue_date: "1950",
@@ -104,10 +108,7 @@ function filterModeButton(target: string): HTMLElement {
   });
 }
 
-async function chooseSortHeader(
-  user: UserEvent,
-  label: string,
-): Promise<void> {
+async function chooseSortHeader(user: UserEvent, label: string): Promise<void> {
   await user.click(
     screen.getByRole("button", { name: new RegExp(`^Sort by ${label}`) }),
   );

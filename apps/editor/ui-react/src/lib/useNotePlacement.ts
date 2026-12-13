@@ -53,9 +53,8 @@ export function useNotePlacement({
   const targetCollectionId = destinationCollectionId ?? selectedCollectionId;
   const hasTargetCollection = isCollectionId(targetCollectionId);
   const targetCollection =
-    collections.find(
-      (collection) => collection.id === targetCollectionId,
-    ) ?? null;
+    collections.find((collection) => collection.id === targetCollectionId) ??
+    null;
   // The caption names the note's Collection. In edit mode that stays the one
   // the note was loaded from until a save actually moves it; a new note has no
   // home yet, so its chosen destination is the honest caption.

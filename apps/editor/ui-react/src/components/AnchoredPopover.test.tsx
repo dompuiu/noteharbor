@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, type ComponentProps, } from "react";
+import { createRef, type ComponentProps } from "react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AnchoredPopover } from "./AnchoredPopover";
@@ -306,7 +306,9 @@ describe("AnchoredPopover", () => {
     );
 
     await user.click(trigger());
-    await user.click(within(requirePanel()).getByRole("button", { name: "Dismiss" }));
+    await user.click(
+      within(requirePanel()).getByRole("button", { name: "Dismiss" }),
+    );
 
     expect(panel()).toBeNull();
     // Dismissing from inside the panel does not yank focus back to the

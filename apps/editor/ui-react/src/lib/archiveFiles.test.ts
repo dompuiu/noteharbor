@@ -25,7 +25,9 @@ describe("isArchiveFile", () => {
   });
 
   test("rejects other files and a missing file", () => {
-    expect(isArchiveFile(file("archive.rar", "application/vnd.rar"))).toBe(false);
+    expect(isArchiveFile(file("archive.rar", "application/vnd.rar"))).toBe(
+      false,
+    );
     expect(isArchiveFile(file("notes.txt", "text/plain"))).toBe(false);
     expect(isArchiveFile(null)).toBe(false);
     expect(isArchiveFile(undefined)).toBe(false);

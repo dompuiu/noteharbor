@@ -177,13 +177,21 @@ function summerTree(): ShowcaseNode[] {
           name: "Sub",
           position: 2,
           children: [
-            noteNode(410, note(300, { denomination: "10 lei", issue_date: "1930" }), 1),
+            noteNode(
+              410,
+              note(300, { denomination: "10 lei", issue_date: "1930" }),
+              1,
+            ),
             groupingNode({
               id: 30,
               name: "Deep",
               position: 2,
               children: [
-                noteNode(411, note(301, { denomination: "20 lei", issue_date: "1940" }), 1),
+                noteNode(
+                  411,
+                  note(301, { denomination: "20 lei", issue_date: "1940" }),
+                  1,
+                ),
               ],
             }),
           ],
@@ -264,7 +272,10 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: summerTree() });
+  vi.mocked(getShowcaseTree).mockResolvedValue({
+    showcase_id: 1,
+    nodes: summerTree(),
+  });
 });
 
 async function firstContentCards() {
@@ -316,7 +327,9 @@ describe("moving card focus", () => {
   test("PageDown and PageUp move by a screen of rows", async () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
-      nodes: [categoryNode({ id: 10, name: "Summer", children: manyNotes(12) })],
+      nodes: [
+        categoryNode({ id: 10, name: "Summer", children: manyNotes(12) }),
+      ],
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -345,7 +358,9 @@ describe("moving card focus", () => {
 describe("opening the focused card", () => {
   test("Enter opens a focused grouping card", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    const sub = await screen.findByRole("button", { name: "Open grouping Sub" });
+    const sub = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
 
     act(() => sub.focus());
     await userEvent.keyboard("{Enter}");
@@ -424,7 +439,9 @@ describe("Escape and focus restoration", () => {
 describe("keyboard add and menus", () => {
   test("a opens the merged add dialog after the focused card", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    const sub = await screen.findByRole("button", { name: "Open grouping Sub" });
+    const sub = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
 
     act(() => sub.focus());
     fireEvent.keyDown(document.body, { key: "a" });
@@ -461,8 +478,12 @@ describe("keyboard add and menus", () => {
     await userEvent.click(
       within(summer).getByRole("button", { name: "Add a note or placeholder" }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Add to “Summer”" });
-    const done = within(dialog).getByRole("button", { name: "Close add dialog" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add to “Summer”",
+    });
+    const done = within(dialog).getByRole("button", {
+      name: "Close add dialog",
+    });
     act(() => done.focus());
 
     fireEvent.keyDown(done, { key: "/" });
@@ -525,6 +546,8 @@ describe("header focus", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText("Showcase name")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My showcase" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "My showcase" }),
+    ).toBeInTheDocument();
   });
 });

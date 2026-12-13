@@ -47,7 +47,9 @@ export function useShowcaseDialogs({
   // replaces it in place.
   const [replaceNodeId, setReplaceNodeId] = useState<number | null>(null);
   // The Note card whose Compare tray is open.
-  const [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(null);
+  const [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(
+    null,
+  );
   const siblingTrayReturnNodeIdRef = useRef<number | null>(null);
   // The name dialog: adding a grouping after an item, or renaming a node.
   const [nameDialog, setNameDialog] = useState<NameDialogState | null>(null);
@@ -56,7 +58,9 @@ export function useShowcaseDialogs({
   // The card whose "Move into…" dialog is open.
   const [moveTargetId, setMoveTargetId] = useState<number | null>(null);
   // The Category or Grouping whose subtree is being copied to another Showcase.
-  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(null);
+  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(
+    null,
+  );
   // Card whose menu opened the duplicate dialog; it takes focus back on close.
   const duplicateReturnNodeIdRef = useRef<number | null>(null);
 
@@ -155,10 +159,9 @@ export function useShowcaseDialogs({
       showcaseCardSelector(nodeId),
     );
     // The menu trigger is the card's sibling, not a descendant.
-    const trigger =
-      card?.parentElement?.querySelector<HTMLElement>(
-        ".showcase-item-menu-trigger",
-      );
+    const trigger = card?.parentElement?.querySelector<HTMLElement>(
+      ".showcase-item-menu-trigger",
+    );
 
     (trigger ?? card)?.focus();
   }, [duplicateSourceId, sectionRef]);
@@ -199,9 +202,7 @@ export function useShowcaseDialogs({
   const moveTargetNode =
     moveTargetId == null ? null : findNodeById(nodes, moveTargetId);
   const duplicateSourceNode =
-    duplicateSourceId == null
-      ? null
-      : findNodeById(nodes, duplicateSourceId);
+    duplicateSourceId == null ? null : findNodeById(nodes, duplicateSourceId);
   const otherShowcases = useMemo(
     () => showcases.filter((entry) => entry.id !== showcaseId),
     [showcaseId, showcases],
@@ -267,4 +268,3 @@ export function useShowcaseDialogs({
 }
 
 export type ShowcaseDialogs = ReturnType<typeof useShowcaseDialogs>;
-

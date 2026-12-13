@@ -52,10 +52,7 @@ describe("resolveGroupingCover", () => {
   });
 
   test("recurses past an empty grouping to the next note", () => {
-    const node = grouping(1, [
-      grouping(2),
-      grouping(3, [noteNode(30, 300)]),
-    ]);
+    const node = grouping(1, [grouping(2), grouping(3, [noteNode(30, 300)])]);
 
     expect(resolveGroupingCover(node)).toEqual(note(300));
   });

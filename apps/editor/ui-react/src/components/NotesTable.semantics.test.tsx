@@ -204,9 +204,7 @@ describe("NotesTable semantics", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for AAAA" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
 
     const source = await screen.findByRole("menuitem", {
       name: "Open source",
@@ -260,9 +258,7 @@ describe("NotesTable semantics", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for BBBB" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {

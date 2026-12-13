@@ -6,10 +6,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import {
-  firstAvailableNoteImage,
-  pickBackImage,
-} from "../lib/showcaseImages";
+import { firstAvailableNoteImage, pickBackImage } from "../lib/showcaseImages";
 import {
   formatShowcaseCatalogNumber,
   showcaseNoteTitleParts,
@@ -45,11 +42,7 @@ interface StateLabelProps {
   label: string;
   node: ShowcaseNode;
   note: Note | null;
-  onToggleOwned?: (
-    note: Note | null,
-    owned: boolean,
-    nodeId: number,
-  ) => void;
+  onToggleOwned?: (note: Note | null, owned: boolean, nodeId: number) => void;
   state: OwnershipState;
 }
 
@@ -90,11 +83,7 @@ interface ShowcaseCatalogCardProps {
   onOpenNote?: (node: ShowcaseNode, side: "front" | "back") => void;
   onOpenSiblings?: (node: ShowcaseNode) => void;
   onPresent?: (node: ShowcaseNode) => void;
-  onToggleOwned?: (
-    note: Note | null,
-    owned: boolean,
-    nodeId: number,
-  ) => void;
+  onToggleOwned?: (note: Note | null, owned: boolean, nodeId: number) => void;
 }
 
 // One card in a catalog Showcase. A note leaf is owned or seen; a catalog shell
@@ -261,7 +250,9 @@ function CatalogGrade({ grade, layout }: CatalogGradeProps) {
   }
 
   return (
-    <span className={`showcase-catalog-grade showcase-catalog-grade--${layout}`}>
+    <span
+      className={`showcase-catalog-grade showcase-catalog-grade--${layout}`}
+    >
       <b>{grade.value}</b>
       {grade.company ? <span>{grade.company}</span> : null}
     </span>
@@ -300,9 +291,7 @@ function CardPhoto({
           src={backPath}
         />
       ) : null}
-      {!image ? (
-        <span className="showcase-card-no-image">No image</span>
-      ) : null}
+      {!image ? <span className="showcase-card-no-image">No image</span> : null}
       {showFlip ? (
         <ShowcaseFlipControl onToggle={onFlipToggle} swapped={swapped} />
       ) : null}
@@ -331,9 +320,7 @@ function CatalogCardFrame({
       // Only a card with a distinct back is a face toggle; a card that can
       // only open the viewer must not announce a pressed state it cannot
       // change.
-      aria-pressed={
-        state === "unseen" || !toggleable ? undefined : pressed
-      }
+      aria-pressed={state === "unseen" || !toggleable ? undefined : pressed}
       className={`showcase-card showcase-card--catalog showcase-card--${variant} showcase-card--${state}${pressed ? " showcase-card--back" : ""}`}
       data-showcase-node-id={node?.id}
       onClick={onClick}
@@ -461,9 +448,10 @@ function ShowcaseCatalogCard({
       !event.altKey &&
       !event.metaKey
     ) {
-      const menu = event.currentTarget.parentElement?.querySelector<HTMLElement>(
-        ".showcase-item-menu-trigger",
-      );
+      const menu =
+        event.currentTarget.parentElement?.querySelector<HTMLElement>(
+          ".showcase-item-menu-trigger",
+        );
 
       if (menu) {
         event.preventDefault();
@@ -511,11 +499,15 @@ function ShowcaseCatalogCard({
               <span className="showcase-catalog-rail">
                 <span className="showcase-catalog-railtop">{grip}</span>
                 <span className="showcase-catalog-kicker">Catalog</span>
-                {code ? <span className="showcase-catalog-code">{code}</span> : null}
+                {code ? (
+                  <span className="showcase-catalog-code">{code}</span>
+                ) : null}
                 {denomination ? (
                   <span className="showcase-catalog-denom">{denomination}</span>
                 ) : null}
-                {date ? <span className="showcase-catalog-date">{date}</span> : null}
+                {date ? (
+                  <span className="showcase-catalog-date">{date}</span>
+                ) : null}
                 <ShowcaseCardNotes
                   id={notesDescriptionId}
                   layout="rail"
@@ -550,7 +542,9 @@ function ShowcaseCatalogCard({
         >
           <span className="showcase-catalog-topline">
             {grip}
-            {code ? <span className="showcase-catalog-code">{code}</span> : null}
+            {code ? (
+              <span className="showcase-catalog-code">{code}</span>
+            ) : null}
           </span>
           <span className="showcase-catalog-wellshot">
             <ShowcaseCatalogWell />
@@ -558,10 +552,7 @@ function ShowcaseCatalogCard({
           <span className="showcase-catalog-meta">
             <span className="showcase-catalog-line">{metaLine}</span>
           </span>
-          <ShowcaseCardNotes
-            id={notesDescriptionId}
-            text={placeholderNotes}
-          />
+          <ShowcaseCardNotes id={notesDescriptionId} text={placeholderNotes} />
           <span className="showcase-catalog-add">Replace with note →</span>
         </CatalogCardFrame>
         {menu}
@@ -613,11 +604,15 @@ function ShowcaseCatalogCard({
             <span className="showcase-catalog-rail">
               <span className="showcase-catalog-railtop">{grip}</span>
               <span className="showcase-catalog-kicker">Catalog</span>
-              {code ? <span className="showcase-catalog-code">{code}</span> : null}
+              {code ? (
+                <span className="showcase-catalog-code">{code}</span>
+              ) : null}
               {denomination ? (
                 <span className="showcase-catalog-denom">{denomination}</span>
               ) : null}
-              {date ? <span className="showcase-catalog-date">{date}</span> : null}
+              {date ? (
+                <span className="showcase-catalog-date">{date}</span>
+              ) : null}
               <ShowcaseCardNotes
                 id={notesDescriptionId}
                 layout="rail"
@@ -683,10 +678,7 @@ function ShowcaseCatalogCard({
           <span className="showcase-catalog-line">{metaLine}</span>
           <CatalogGrade grade={grade} layout="labels" />
         </span>
-        <ShowcaseCardNotes
-          id={notesDescriptionId}
-          text={notes}
-        />
+        <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
       </CatalogCardFrame>
       {menu}
       <div className="showcase-card-footer">

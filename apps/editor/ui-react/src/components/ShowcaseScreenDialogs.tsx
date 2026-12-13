@@ -11,10 +11,7 @@ import {
   isNoteNode,
 } from "../lib/showcaseTree";
 import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
-import type {
-  AddTarget,
-  NameDialogState,
-} from "../lib/showcaseScreen";
+import type { AddTarget, NameDialogState } from "../lib/showcaseScreen";
 import type {
   CatalogEntry,
   Category,
@@ -44,7 +41,10 @@ interface ShowcaseScreenDialogsProps {
   onCloseMove: () => void;
   onCloseName: () => void;
   onCloseReplace: () => void;
-  onDuplicate: (showcaseId: number, parentId?: number | null) => Promise<void> | void;
+  onDuplicate: (
+    showcaseId: number,
+    parentId?: number | null,
+  ) => Promise<void> | void;
   onEditShell: (entries: CatalogEntry[]) => Promise<void> | void;
   onMove: (
     sourceId: number,
@@ -98,7 +98,8 @@ export function ShowcaseScreenDialogs({
         />
       ) : null}
 
-      {replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
+      {replaceNode &&
+      (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
         <ShowcaseNotePicker
           collections={collections}
           excludeNoteIds={

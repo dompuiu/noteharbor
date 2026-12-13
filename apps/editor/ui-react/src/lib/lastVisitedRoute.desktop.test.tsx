@@ -1,4 +1,10 @@
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -20,10 +26,16 @@ function HashNavigator() {
 
   return (
     <>
-      <button onClick={() => navigate("/catalog/all-notes#slideshow/2")} type="button">
+      <button
+        onClick={() => navigate("/catalog/all-notes#slideshow/2")}
+        type="button"
+      >
         note 2
       </button>
-      <button onClick={() => navigate("/catalog/all-notes#slideshow/3")} type="button">
+      <button
+        onClick={() => navigate("/catalog/all-notes#slideshow/3")}
+        type="button"
+      >
         note 3
       </button>
     </>
@@ -61,9 +73,9 @@ describe("LastVisitedRouteSync in the desktop app", () => {
     renderWithSync(["/catalog/collections/1/view"]);
 
     await waitFor(() =>
-      expect(
-        window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
-      ).toBe("/catalog/collections/1/view"),
+      expect(window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
+        "/catalog/collections/1/view",
+      ),
     );
     await waitFor(() =>
       expect(setLastVisitedRoute).toHaveBeenCalledWith(
@@ -99,9 +111,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
 
   test("restores the remembered page when booting on /", async () => {
     window.noteHarborDesktop = {
-      getLastVisitedRoute: vi
-        .fn()
-        .mockResolvedValue("/catalog/import-export"),
+      getLastVisitedRoute: vi.fn().mockResolvedValue("/catalog/import-export"),
       setLastVisitedRoute: vi.fn().mockResolvedValue(null),
     };
 
@@ -112,9 +122,9 @@ describe("LastVisitedRouteSync in the desktop app", () => {
         "/catalog/import-export",
       ),
     );
-    expect(
-      window.noteHarborDesktop.getLastVisitedRoute,
-    ).toHaveBeenCalledTimes(1);
+    expect(window.noteHarborDesktop.getLastVisitedRoute).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   test("restores from localStorage when no desktop bridge exists", async () => {

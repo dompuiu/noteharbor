@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
-import type {
-  Dispatch,
-  ReactNode,
-  RefObject,
-  SetStateAction,
-} from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { isEditableElement } from "./editableElement";
 import { dropNoteAndRenumber } from "./noteRows";
-import {
-  emptyTableRoute,
-  isCreateRoute,
-  isEditNoteRoute,
-} from "./tableRoute";
+import { emptyTableRoute, isCreateRoute, isEditNoteRoute } from "./tableRoute";
 import type { TableRoute, TableRouteInput } from "./tableRoute";
 import type { Collection, Note } from "../types/domain";
 
@@ -463,9 +454,7 @@ export function useNoteEditorController({
       setSlideshowNotes((current) =>
         dropNoteAndRenumber(current, updatedNote.id),
       );
-      showToast(
-        toastMessage ?? `Moved to ${movedToCollection.name}.`,
-      );
+      showToast(toastMessage ?? `Moved to ${movedToCollection.name}.`);
     } else if (reorderedNotes) {
       setNotes(reorderedNotes);
       setSlideshowNotes((current) => {

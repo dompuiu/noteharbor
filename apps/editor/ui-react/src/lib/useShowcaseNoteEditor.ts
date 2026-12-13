@@ -11,10 +11,7 @@ import {
   showcaseCardSelector,
 } from "./showcaseScreen";
 import type { EditingNote } from "./showcaseScreen";
-import {
-  noteEditorHash,
-  parseNoteEditorHash,
-} from "./routes";
+import { noteEditorHash, parseNoteEditorHash } from "./routes";
 import type { ToastHandle } from "../components/Toast";
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
 

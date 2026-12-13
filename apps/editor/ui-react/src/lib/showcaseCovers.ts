@@ -9,9 +9,7 @@
 
 import type { Note, ShowcaseNode } from "../types/domain";
 
-function firstNoteBeneath(
-  node: ShowcaseNode | null | undefined,
-): Note | null {
+function firstNoteBeneath(node: ShowcaseNode | null | undefined): Note | null {
   for (const child of node?.children ?? []) {
     if (child.node_type === "note" && child.note) {
       return child.note;

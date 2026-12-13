@@ -55,9 +55,7 @@ interface TablePerfOverlayProps {
   children: ReactNode;
 }
 
-export default function TablePerfOverlay({
-  children,
-}: TablePerfOverlayProps) {
+export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
   const rows = rowSet();
   const durationRef = useRef<HTMLSpanElement | null>(null);
   const rowsRef = useRef<HTMLSpanElement | null>(null);
@@ -135,11 +133,19 @@ export default function TablePerfOverlay({
         style={panelStyle}
       >
         <span style={labelStyle}>commit</span>
-        <span className="table-perf-overlay-duration" ref={durationRef} style={valueStyle}>
+        <span
+          className="table-perf-overlay-duration"
+          ref={durationRef}
+          style={valueStyle}
+        >
           -
         </span>
         <span style={labelStyle}>rendered</span>
-        <span className="table-perf-overlay-rows" ref={rowsRef} style={valueStyle}>
+        <span
+          className="table-perf-overlay-rows"
+          ref={rowsRef}
+          style={valueStyle}
+        >
           - rows
         </span>
       </aside>

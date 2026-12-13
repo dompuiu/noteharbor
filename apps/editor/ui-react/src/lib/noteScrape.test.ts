@@ -15,7 +15,8 @@ describe("scraped field mapping", () => {
     expect(
       mapScrapedFields(
         {
-          note_description: "Romania / German Occupation WWI, 1000 Lei ND (1917)",
+          note_description:
+            "Romania / German Occupation WWI, 1000 Lei ND (1917)",
           note: "ROMM8",
           region: "ROM",
           serial: "A574029",
@@ -138,9 +139,7 @@ describe("scrape conflict decisions", () => {
           grade: "65 EPQ",
           serial_number: "123",
         },
-        images: [
-          { type: "front", variant: "full", sourceUrl: "front.jpg" },
-        ],
+        images: [{ type: "front", variant: "full", sourceUrl: "front.jpg" }],
       },
       url: "https://www.pmgnotes.com/certlookup/123456",
     });
@@ -161,11 +160,7 @@ describe("scrape conflict decisions", () => {
     ]);
     expect(plan.details).toMatchObject({ grade: "65 EPQ" });
     expect(plan.pendingImages).toEqual({ image_front_full: "front.jpg" });
-    expect(plan.pageFieldNames).toEqual([
-      "grade",
-      "serial",
-      "denomination",
-    ]);
+    expect(plan.pageFieldNames).toEqual(["grade", "serial", "denomination"]);
   });
 
   test("plans an empty page as no fields", () => {

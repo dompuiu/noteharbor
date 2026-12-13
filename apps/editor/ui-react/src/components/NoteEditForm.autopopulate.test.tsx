@@ -1,5 +1,12 @@
 import { MemoryRouter } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ScrapePreviewResult } from "../types/api";
@@ -95,7 +102,9 @@ beforeEach(() => {
   vi.mocked(getNote).mockReset().mockResolvedValue({ note: notePayload() });
   vi.mocked(getNotes).mockReset().mockResolvedValue({ notes: [] });
   vi.mocked(getTags).mockReset().mockResolvedValue({ tags: [] });
-  vi.mocked(scrapePreview).mockReset().mockResolvedValue({ scraped_data: {}, images: [] });
+  vi.mocked(scrapePreview)
+    .mockReset()
+    .mockResolvedValue({ scraped_data: {}, images: [] });
 });
 
 afterEach(() => {
@@ -107,7 +116,9 @@ describe("Note editor Autopopulate browser handling", () => {
     const user = userEvent.setup();
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
@@ -123,16 +134,22 @@ describe("Note editor Autopopulate browser handling", () => {
     bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
-    await waitFor(() => expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
+    );
     await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
   });
 
   test("keeps waiting for Chrome past the old 10-second gate", async () => {
     const button = await renderForm();
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
 
     vi.useFakeTimers();
     const startedAt = Date.now();
@@ -164,10 +181,14 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
-    await waitFor(() => expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
+    );
     expect(scrapePreview).not.toHaveBeenCalled();
   });
 
@@ -187,7 +208,9 @@ describe("Note editor Autopopulate browser handling", () => {
     // The report's live region exists before a scrape writes into it.
     expect(scrapeReport()).toBeEmptyDOMElement();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     const busyButton = await screen.findByRole("button", {
@@ -195,9 +218,10 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     expect(busyButton).toBeDisabled();
     expect(busyButton).toHaveAttribute("aria-busy", "true");
-    expect(
-      busyButton.querySelector(".scrape-spinner"),
-    ).toHaveAttribute("aria-hidden", "true");
+    expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
 
     await act(async () => {
       resolvePreview?.({ scraped_data: {}, images: [] });
@@ -216,12 +240,18 @@ describe("Note editor Autopopulate browser handling", () => {
       },
     });
     vi.mocked(scrapePreview).mockResolvedValue({
-      scraped_data: { grade: "65 EPQ", serial_number: "123456", watermark: "ABC" },
+      scraped_data: {
+        grade: "65 EPQ",
+        serial_number: "123456",
+        watermark: "ABC",
+      },
       images: [],
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     const status = await findScrapeStatus("Filled 3 fields from PMG.");
@@ -229,8 +259,14 @@ describe("Note editor Autopopulate browser handling", () => {
     expect(screen.getByLabelText("Serial")).toHaveValue("123456");
     expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
 
-    const gradeBlock = requireElement(screen.getByLabelText("Grade").closest(".field-block"), "Grade block");
-    const serialBlock = requireElement(screen.getByLabelText("Serial").closest(".field-block"), "Serial block");
+    const gradeBlock = requireElement(
+      screen.getByLabelText("Grade").closest(".field-block"),
+      "Grade block",
+    );
+    const serialBlock = requireElement(
+      screen.getByLabelText("Serial").closest(".field-block"),
+      "Serial block",
+    );
     expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
     expect(within(serialBlock).getByText("Scraped")).toBeInTheDocument();
     expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
@@ -273,7 +309,9 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await findScrapeStatus("Filled 5 fields from PMG.");
@@ -297,12 +335,17 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await findScrapeStatus("Filled 2 fields from PCGS.");
     expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
-    const notesBlock = requireElement(screen.getByLabelText("Notes").closest(".field-block"), "Notes block");
+    const notesBlock = requireElement(
+      screen.getByLabelText("Notes").closest(".field-block"),
+      "Notes block",
+    );
     expect(within(notesBlock).getByText("Scraped")).toBeInTheDocument();
   });
 
@@ -317,7 +360,9 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     expect(
@@ -328,7 +373,9 @@ describe("Note editor Autopopulate browser handling", () => {
     expect(scrapeReport()).toBeEmptyDOMElement();
 
     await user.click(screen.getByRole("button", { name: "Use all scraped" }));
-    await user.click(screen.getByRole("button", { name: "Apply selected changes" }));
+    await user.click(
+      screen.getByRole("button", { name: "Apply selected changes" }),
+    );
 
     await findScrapeStatus("Filled 2 fields from PMG.");
     expect(screen.getByLabelText("Denomination")).toHaveValue("1 Dollar");
@@ -357,7 +404,9 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await findScrapeStatus("No fields changed; the note already matches PMG.");
@@ -371,15 +420,21 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await screen.findByRole("heading", { name: "Review scraped conflicts" });
-    await user.click(screen.getByRole("button", { name: "Apply selected changes" }));
+    await user.click(
+      screen.getByRole("button", { name: "Apply selected changes" }),
+    );
 
     await findScrapeStatus("No fields changed; the current values were kept.");
     expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
-    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
   });
 
   test("cancelling the conflict review keeps the filled fields and reports them", async () => {
@@ -393,7 +448,9 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await screen.findByRole("heading", { name: "Review scraped conflicts" });
@@ -410,10 +467,15 @@ describe("Note editor Autopopulate browser handling", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: { ...notePayload(), grading_company: "" },
     });
-    vi.mocked(scrapePreview).mockResolvedValue({ scraped_data: {}, images: [] });
+    vi.mocked(scrapePreview).mockResolvedValue({
+      scraped_data: {},
+      images: [],
+    });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -441,7 +503,9 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -461,12 +525,17 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await findScrapeStatus("Filled 1 field from PMG.");
 
-    const urlBlock = requireElement(screen.getByLabelText("URL").closest(".field-block"), "URL block");
+    const urlBlock = requireElement(
+      screen.getByLabelText("URL").closest(".field-block"),
+      "URL block",
+    );
     const labelRow = requireElement(
       within(urlBlock).getByText("URL").closest(".field-label-row"),
       "url label row",
@@ -490,11 +559,16 @@ describe("Note editor Autopopulate browser handling", () => {
     });
     const button = await renderForm();
 
-    await waitFor(() => expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+    );
     await user.click(button);
 
     await findScrapeStatus("Filled 1 field from PMG.");
-    const gradeBlock = requireElement(screen.getByLabelText("Grade").closest(".field-block"), "Grade block");
+    const gradeBlock = requireElement(
+      screen.getByLabelText("Grade").closest(".field-block"),
+      "Grade block",
+    );
     expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
 
@@ -503,6 +577,8 @@ describe("Note editor Autopopulate browser handling", () => {
 
     expect(within(gradeBlock).queryByText("Scraped")).not.toBeInTheDocument();
     // The only scraped value is now the user's, so there is nothing to undo.
-    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
   });
 });

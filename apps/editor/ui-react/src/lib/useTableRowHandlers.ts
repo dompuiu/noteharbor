@@ -11,10 +11,7 @@ import type { ActionsMenuHandle, RowHandlers } from "../types/tableView";
 import type { Note } from "../types/domain";
 
 interface UseTableRowHandlersOptions {
-  applyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  applyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   focusedRowIdRef: RefObject<number | null>;
   handleCopyNoteDetails: (note: Note) => void;
   handleDeleteNote: (noteId: number) => Promise<boolean>;
@@ -26,10 +23,7 @@ interface UseTableRowHandlersOptions {
   openEditor: (noteId: number) => void;
   openMoveForNote: (noteId: number) => void;
   openSlideshow: (noteId?: number | null) => void;
-  registerRowElement: (
-    noteId: number,
-    element: HTMLElement | null,
-  ) => void;
+  registerRowElement: (noteId: number, element: HTMLElement | null) => void;
   setActiveNoteId: Dispatch<SetStateAction<number | null>>;
   showThumbPreview: (noteId: number) => void;
   thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
@@ -91,9 +85,7 @@ export function useTableRowHandlers({
     ) {
       focusedRowIdRef.current =
         focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
-      setActiveNoteId((current) =>
-        current === note.id ? null : current,
-      );
+      setActiveNoteId((current) => (current === note.id ? null : current));
     }
   }
 

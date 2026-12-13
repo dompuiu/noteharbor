@@ -171,9 +171,9 @@ export function useSidebarController({
   // so the page keeps its place. Otherwise focus falls to the shell's inert
   // focus anchor at the top of <main>, which keeps Tab inside the page rather
   // than on <body>.
-  function leaveCursor(
-    { restoreFocus = false }: { restoreFocus?: boolean } = {},
-  ): void {
+  function leaveCursor({
+    restoreFocus = false,
+  }: { restoreFocus?: boolean } = {}): void {
     setCursorIndex(null);
 
     const returnFocus = restoreFocus ? returnFocusRef.current : null;
@@ -335,9 +335,7 @@ export function useSidebarController({
   // Moving the pointer out of a row clears only that row's marker; the
   // placeholder under the pointer must not unmount mid-drag.
   function leaveDropTarget(scope: RowScope, id: number | string): void {
-    setDropTarget((current) =>
-      sameRow(current, scope, id) ? null : current,
-    );
+    setDropTarget((current) => (sameRow(current, scope, id) ? null : current));
   }
 
   // One request at a time: a second order built from the same list would
@@ -368,9 +366,7 @@ export function useSidebarController({
     return scope === "showcase" ? showcases : collections;
   }
 
-  function reorderFor(
-    scope: RowScope,
-  ): (ids: number[]) => Promise<unknown> {
+  function reorderFor(scope: RowScope): (ids: number[]) => Promise<unknown> {
     return scope === "showcase" ? reorderShowcases : reorderCollections;
   }
 
@@ -700,4 +696,3 @@ export function useSidebarController({
     updateDropTarget,
   };
 }
-

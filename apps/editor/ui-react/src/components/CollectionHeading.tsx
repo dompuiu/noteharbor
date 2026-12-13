@@ -129,9 +129,7 @@ function CollectionEditForm({
         className="showcase-name-field"
         disabled={savingCollectionEdit}
         onBlur={onCollectionEditNameBlur ?? undefined}
-        onChange={(event) =>
-          onCollectionEditNameChange?.(event.target.value)
-        }
+        onChange={(event) => onCollectionEditNameChange?.(event.target.value)}
         onKeyDown={onCollectionEditNameKeyDown ?? undefined}
         ref={collectionEditFieldRef}
         value={collectionEditName}

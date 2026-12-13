@@ -30,9 +30,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-import {
-  getNotes,
-} from "../lib/api";
+import { getNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}
@@ -48,7 +46,10 @@ function note(id: number, denomination: string): Note {
   });
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -104,7 +105,9 @@ describe("NotesTable header controls", () => {
     const addNote = await screen.findByRole("button", { name: "Add note" });
     const rail = document.querySelector(".table-rail");
 
-    expect(screen.queryByLabelText("Active collection")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Active collection"),
+    ).not.toBeInTheDocument();
     expect(rail).toContainElement(addNote);
     expect(document.querySelector(".panel-heading")).not.toContainElement(
       addNote,
@@ -301,16 +304,16 @@ describe("NotesTable header emphasis", () => {
       name: /Denomination/,
     });
     expect(idButton.classList.contains("sort-button--active")).toBe(true);
-    expect(
-      denominationButton.classList.contains("sort-button--active"),
-    ).toBe(false);
+    expect(denominationButton.classList.contains("sort-button--active")).toBe(
+      false,
+    );
 
     await user.click(denominationButton);
 
     expect(idButton.classList.contains("sort-button--active")).toBe(false);
-    expect(
-      denominationButton.classList.contains("sort-button--active"),
-    ).toBe(true);
+    expect(denominationButton.classList.contains("sort-button--active")).toBe(
+      true,
+    );
   });
 
   test("a committed chip carries the active state", async () => {

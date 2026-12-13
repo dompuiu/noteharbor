@@ -78,7 +78,10 @@ async function openRowMenu(user: UserEvent, denomination: string) {
   );
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -87,12 +90,10 @@ function requireElement<T extends Element>(element: T | null, label: string): T 
 }
 
 function idCells() {
-  const checks = screen
-    .getAllByRole("checkbox")
-    .filter((element) => {
-      const label = element.getAttribute("aria-label") || "";
-      return label.startsWith("Select ") && label !== "Select all visible rows";
-    });
+  const checks = screen.getAllByRole("checkbox").filter((element) => {
+    const label = element.getAttribute("aria-label") || "";
+    return label.startsWith("Select ") && label !== "Select all visible rows";
+  });
 
   return checks.map((check) => {
     const row = requireElement(check.closest("tr"), "checkbox row");

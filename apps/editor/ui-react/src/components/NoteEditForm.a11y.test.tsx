@@ -47,7 +47,9 @@ beforeEach(() => {
 
 describe("Note editor save announcements", () => {
   test("a rejected save is announced as an alert", async () => {
-    vi.mocked(updateNote).mockRejectedValueOnce(new Error("The note could not be saved."));
+    vi.mocked(updateNote).mockRejectedValueOnce(
+      new Error("The note could not be saved."),
+    );
     const user = userEvent.setup();
     await renderLoadedForm();
 

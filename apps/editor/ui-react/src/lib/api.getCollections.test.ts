@@ -27,9 +27,13 @@ describe("getCollections connection reason", () => {
   });
 
   test("flags a database outage from a 503", async () => {
-    stubFetch(async () => jsonResponse(503, { error: "Database unavailable." }));
+    stubFetch(async () =>
+      jsonResponse(503, { error: "Database unavailable." }),
+    );
 
-    await expect(getCollections()).rejects.toMatchObject({ reason: "database" });
+    await expect(getCollections()).rejects.toMatchObject({
+      reason: "database",
+    });
   });
 
   test("flags any other failure as generic", async () => {

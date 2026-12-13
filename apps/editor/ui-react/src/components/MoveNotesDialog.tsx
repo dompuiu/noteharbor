@@ -88,7 +88,8 @@ function MoveNotesDialog({
       return;
     }
 
-    api.getNotes(destinationCollectionId)
+    api
+      .getNotes(destinationCollectionId)
       .then((payload) => {
         if (requestId !== targetRequestRef.current) {
           return;

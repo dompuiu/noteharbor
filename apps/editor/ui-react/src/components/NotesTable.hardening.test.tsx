@@ -1,5 +1,11 @@
 import { MemoryRouter } from "react-router-dom";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NotesTable } from "./NotesTable";
@@ -51,7 +57,10 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -158,7 +167,10 @@ describe("NotesTable hardening: a failed load", () => {
     // names the collection it could not load.
     expect(
       within(
-        requireElement(container.querySelector(".panel-heading"), "panel heading"),
+        requireElement(
+          container.querySelector(".panel-heading"),
+          "panel heading",
+        ),
       ).getByRole("heading"),
     ).toHaveTextContent("Test");
   });
@@ -194,7 +206,9 @@ describe("NotesTable hardening: a failed load", () => {
     await user.click(await screen.findByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Still offline")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
   });
 
   test.each(["server", "database"] as const)(
@@ -339,7 +353,9 @@ describe("NotesTable hardening: a long filter chip", () => {
   test("keeps the whole value in the chip's tooltip and still reads as a control", async () => {
     const user = userEvent.setup();
     const longValue = `denomination ${"x".repeat(300)}`;
-    vi.mocked(getNotes).mockResolvedValue({ notes: [note(1, { denomination: "AAAA" })] });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, { denomination: "AAAA" })],
+    });
 
     renderTable();
 

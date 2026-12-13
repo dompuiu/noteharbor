@@ -241,7 +241,10 @@ function appendChildren(
     }
 
     if (node.children?.length) {
-      return { ...node, children: appendChildren(node.children, parentId, added) };
+      return {
+        ...node,
+        children: appendChildren(node.children, parentId, added),
+      };
     }
 
     return node;
@@ -329,12 +332,7 @@ function moveNodeTree(
     }
   }
 
-  return insertNodeTree(
-    removeNodeTree(nodes, nodeId),
-    parentId,
-    index,
-    node,
-  );
+  return insertNodeTree(removeNodeTree(nodes, nodeId), parentId, index, node);
 }
 
 // The final index for appending a node to a sibling list that may still hold

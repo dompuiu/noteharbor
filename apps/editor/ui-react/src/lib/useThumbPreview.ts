@@ -38,8 +38,7 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
     // running under the header or past the last row. It is one portal-hosted
     // bubble for the whole table, not a hidden node in every row.
     function updateThumbPreviewPosition() {
-      const thumbElement =
-        thumbPreviewElementMapRef.current.get(previewNoteId);
+      const thumbElement = thumbPreviewElementMapRef.current.get(previewNoteId);
 
       if (!thumbElement) {
         setThumbPreviewState(null);

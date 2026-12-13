@@ -144,7 +144,8 @@ function CollectionPositionFields({
           disabled={!choosingDifferentCollection}
           id={checkboxId}
           onChange={(event: ReactChangeEvent<HTMLInputElement>) =>
-            onShowCollectionAfterChange(event.target.checked)}
+            onShowCollectionAfterChange(event.target.checked)
+          }
           type="checkbox"
         />
         <span>

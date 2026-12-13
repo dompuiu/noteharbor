@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import type { NoteHarborDesktop } from '../types/desktop';
+import { useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser note photo size. It is a display preference only: it sets the
 // grid's minimum card width and never touches the stored Showcase, mirroring the
 // Banknotes table state and the active collection id.
-const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = 'noteharbor.showcasePhotoSize';
+const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize";
 
-type PhotoSize = 'small' | 'medium' | 'large';
+type PhotoSize = "small" | "medium" | "large";
 
 interface PhotoSizeOption {
   value: PhotoSize;
@@ -17,23 +17,25 @@ interface PhotoSizeOption {
 }
 
 type PhotoSizeBridge = NoteHarborDesktop & {
-  getShowcasePhotoSize: NonNullable<NoteHarborDesktop['getShowcasePhotoSize']>;
-  setShowcasePhotoSize: NonNullable<NoteHarborDesktop['setShowcasePhotoSize']>;
+  getShowcasePhotoSize: NonNullable<NoteHarborDesktop["getShowcasePhotoSize"]>;
+  setShowcasePhotoSize: NonNullable<NoteHarborDesktop["setShowcasePhotoSize"]>;
 };
 
 // Small is the default; the pixel values are the grid's minmax() minimum.
 const PHOTO_SIZE_OPTIONS: PhotoSizeOption[] = [
-  { value: 'small', label: 'Small', letter: 'S', minWidth: 200 },
-  { value: 'medium', label: 'Medium', letter: 'M', minWidth: 320 },
-  { value: 'large', label: 'Large', letter: 'L', minWidth: 480 },
+  { value: "small", label: "Small", letter: "S", minWidth: 200 },
+  { value: "medium", label: "Medium", letter: "M", minWidth: 320 },
+  { value: "large", label: "Large", letter: "L", minWidth: 480 },
 ];
 
-const DEFAULT_PHOTO_SIZE: PhotoSize = 'small';
+const DEFAULT_PHOTO_SIZE: PhotoSize = "small";
 
-const photoSizeValues = new Set<string>(PHOTO_SIZE_OPTIONS.map((option) => option.value));
+const photoSizeValues = new Set<string>(
+  PHOTO_SIZE_OPTIONS.map((option) => option.value),
+);
 
 function isPhotoSize(value: unknown): value is PhotoSize {
-  return typeof value === 'string' && photoSizeValues.has(value);
+  return typeof value === "string" && photoSizeValues.has(value);
 }
 
 function normalizePhotoSize(value: unknown): PhotoSize {
@@ -41,7 +43,7 @@ function normalizePhotoSize(value: unknown): PhotoSize {
 }
 
 function readStoredPhotoSize(): PhotoSize {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return DEFAULT_PHOTO_SIZE;
   }
 
@@ -51,7 +53,7 @@ function readStoredPhotoSize(): PhotoSize {
 }
 
 function writeStoredPhotoSize(photoSize: unknown): void {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return;
   }
 
@@ -71,13 +73,13 @@ function hasPhotoSizeBridgeMethods(
   bridge: NoteHarborDesktop,
 ): bridge is PhotoSizeBridge {
   return (
-    typeof bridge.getShowcasePhotoSize === 'function' &&
-    typeof bridge.setShowcasePhotoSize === 'function'
+    typeof bridge.getShowcasePhotoSize === "function" &&
+    typeof bridge.setShowcasePhotoSize === "function"
   );
 }
 
 function getDesktopPhotoSizeBridge(): PhotoSizeBridge | null {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return null;
   }
 
@@ -120,7 +122,10 @@ function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
         // A change made before hydration finished wins over the stored value.
         if (value !== undefined && value !== null) {
           const normalized = normalizePhotoSize(value);
-          if (photoSizeRef.current === initialPhotoSizeRef.current && normalized !== photoSizeRef.current) {
+          if (
+            photoSizeRef.current === initialPhotoSizeRef.current &&
+            normalized !== photoSizeRef.current
+          ) {
             setPhotoSize(normalized);
           }
         }
@@ -141,7 +146,9 @@ function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
   useEffect(() => {
     writeStoredPhotoSize(photoSize);
     if (desktopReadyRef.current) {
-      getDesktopPhotoSizeBridge()?.setShowcasePhotoSize(photoSize)?.catch(() => {});
+      getDesktopPhotoSizeBridge()
+        ?.setShowcasePhotoSize(photoSize)
+        ?.catch(() => {});
     }
   }, [photoSize]);
 

@@ -102,7 +102,9 @@ function ShowcaseNotePicker({
   const listRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
-  const collectionKey = collections.map((collection) => collection.id).join(",");
+  const collectionKey = collections
+    .map((collection) => collection.id)
+    .join(",");
   const {
     data: notes,
     loading,

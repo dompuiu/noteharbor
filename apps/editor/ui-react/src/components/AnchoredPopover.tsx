@@ -68,7 +68,9 @@ interface AnchoredPopoverProps {
   align?: "start" | "end";
   children?:
     | ReactNode
-    | ((args: { close: (options?: AnchoredPopoverCloseOptions) => void }) => ReactNode);
+    | ((args: {
+        close: (options?: AnchoredPopoverCloseOptions) => void;
+      }) => ReactNode);
   className: string;
   closeOnRouteChange?: boolean;
   initialFocus?: (panel: HTMLElement) => Element | null;
@@ -135,12 +137,17 @@ export const AnchoredPopover = forwardRef<
     // first control exists or takes focus.
     const focusTarget = initialFocusRef.current?.(panel) ?? panel;
 
-    if (focusTarget instanceof HTMLElement || focusTarget instanceof SVGElement) {
+    if (
+      focusTarget instanceof HTMLElement ||
+      focusTarget instanceof SVGElement
+    ) {
       focusTarget.focus();
     }
   }, [menuRef, open]);
 
-  function closePanel({ returnFocus = false }: AnchoredPopoverCloseOptions = {}) {
+  function closePanel({
+    returnFocus = false,
+  }: AnchoredPopoverCloseOptions = {}) {
     setOpen(false);
 
     if (returnFocus) {

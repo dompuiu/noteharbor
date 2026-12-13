@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  neighbouringImageSources,
-  useImagePreload,
-} from "./imagePreload";
+import { neighbouringImageSources, useImagePreload } from "./imagePreload";
 import {
   buildShowcasePreviewSearch,
   findShowcasePreviewIndex,
@@ -12,7 +9,11 @@ import {
   getShowcasePreviewItems,
   parseShowcasePreviewParam,
 } from "./showcasePreview";
-import type { PresentationNote, PreviewKind, ShowcasePreviewItem } from "./showcaseScreen";
+import type {
+  PresentationNote,
+  PreviewKind,
+  ShowcasePreviewItem,
+} from "./showcaseScreen";
 import { focusShowcaseControl, showcaseCardSelector } from "./showcaseScreen";
 import { catalogPresentationNotes, findNodeIdPath } from "./showcaseTree";
 import { showcaseNodeSearch } from "./routes";
@@ -206,7 +207,8 @@ export function useShowcasePreview({
         : presentationNotes.findIndex((item) => item.nodeId === nodeId);
     const resolved = index >= 0 ? index : 0;
 
-    presentReturnNodeIdRef.current = presentationNotes[resolved]?.nodeId ?? null;
+    presentReturnNodeIdRef.current =
+      presentationNotes[resolved]?.nodeId ?? null;
     setPresentIndex(resolved);
   }
 
@@ -214,9 +216,7 @@ export function useShowcasePreview({
     setPresentIndex(null);
   }
 
-  function changePresentIndex(
-    updater: number | ((current: number) => number),
-  ) {
+  function changePresentIndex(updater: number | ((current: number) => number)) {
     setPresentIndex((current) =>
       typeof updater === "function" ? updater(current ?? 0) : updater,
     );
@@ -234,10 +234,7 @@ export function useShowcasePreview({
     }
 
     presentReturnNodeIdRef.current = null;
-    focusShowcaseControl(
-      sectionRef,
-      showcaseCardSelector(nodeId),
-    );
+    focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
   }, [presentIndex, sectionRef]);
 
   useEffect(() => {
@@ -254,10 +251,7 @@ export function useShowcasePreview({
             ?.focus?.();
         });
       } else if (nodeId != null) {
-        focusShowcaseControl(
-          sectionRef,
-          showcaseCardSelector(nodeId),
-        );
+        focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
       }
     }
 
@@ -315,4 +309,3 @@ export function useShowcasePreview({
     changePresentIndex,
   };
 }
-

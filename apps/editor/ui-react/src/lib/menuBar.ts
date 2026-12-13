@@ -100,7 +100,8 @@ function attachMenuBarToggle(
   target: Window,
   { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
 ): () => void {
-  const resolvedBridge = bridge !== undefined ? bridge : getMenuBarToggleBridge();
+  const resolvedBridge =
+    bridge !== undefined ? bridge : getMenuBarToggleBridge();
   if (!resolvedBridge) {
     return () => {};
   }

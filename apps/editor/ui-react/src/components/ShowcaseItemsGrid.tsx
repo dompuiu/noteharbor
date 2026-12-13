@@ -139,14 +139,16 @@ function ShowcaseItemsGrid({
 
   function menuFor(
     node: ShowcaseNode,
-    { isGrouping = false, isShell = false }: { isGrouping?: boolean; isShell?: boolean } = {},
+    {
+      isGrouping = false,
+      isShell = false,
+    }: { isGrouping?: boolean; isShell?: boolean } = {},
   ) {
     const index = items.findIndex((entry) => entry.id === node.id);
     const label = showcaseNodeLabel(node);
     const isNote = isNoteNode(node);
     const ownershipNote = isNote ? node.note : null;
-    const catalogState =
-      ownershipNote != null ? nodeCatalogState(node) : null;
+    const catalogState = ownershipNote != null ? nodeCatalogState(node) : null;
 
     return (
       <ShowcaseItemMenu
@@ -169,26 +171,22 @@ function ShowcaseItemsGrid({
             ? () => onEditNote(ownershipNote, node.id)
             : undefined
         }
-        onMoveDown={
-          reorderEnabled ? () => moveNode(node, 1) : undefined
-        }
+        onMoveDown={reorderEnabled ? () => moveNode(node, 1) : undefined}
         onMoveOut={
           reorderEnabled && isGroupingParent && onMoveOut
             ? () => onMoveOut(node)
             : undefined
         }
-        onMoveUp={
-          reorderEnabled ? () => moveNode(node, -1) : undefined
+        onMoveUp={reorderEnabled ? () => moveNode(node, -1) : undefined}
+        onMoveInto={
+          reorderEnabled && onMoveInto ? () => onMoveInto(node) : undefined
         }
-        onMoveInto={reorderEnabled && onMoveInto ? () => onMoveInto(node) : undefined}
         onOpen={() => onOpenGrouping(node)}
         onDuplicate={onDuplicate ? () => onDuplicate(node) : undefined}
         onRemove={() => onRemove(node)}
         onRename={() => onRenameGrouping(node)}
         onReplaceShell={() => onOpenShell(node)}
-        onReplaceNote={
-          onReplaceNote ? () => onReplaceNote(node) : undefined
-        }
+        onReplaceNote={onReplaceNote ? () => onReplaceNote(node) : undefined}
         onOpenSiblings={
           isNote && onOpenSiblings ? () => onOpenSiblings(node) : undefined
         }

@@ -66,9 +66,9 @@ describe("sidebarKeyCommand", () => {
 
   test("takes Tab over only once the cursor is open", () => {
     expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
-    expect(
-      sidebarKeyCommand(key("Tab", { shiftKey: true }), inside),
-    ).toBe("previous");
+    expect(sidebarKeyCommand(key("Tab", { shiftKey: true }), inside)).toBe(
+      "previous",
+    );
     expect(
       sidebarKeyCommand(key("Tab"), { cursorOpen: false, inSidebar: true }),
     ).toBe("none");

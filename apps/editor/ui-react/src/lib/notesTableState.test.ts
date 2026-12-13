@@ -178,9 +178,9 @@ describe("notes table state storage", () => {
 
     clearAllTableStates();
 
-    expect(
-      window.localStorage.getItem("noteharbor.lastVisitedRoute"),
-    ).toBe("/elsewhere");
+    expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
+      "/elsewhere",
+    );
     expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
       "large",
     );

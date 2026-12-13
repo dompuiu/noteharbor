@@ -35,7 +35,9 @@ export function noteEditorHash(noteId: number | string): string {
 
 // The Note id in a `#edit/<noteId>` hash, or null for any other hash.
 export function parseNoteEditorHash(hash: unknown): number | null {
-  const [path] = String(hash ?? "").replace(/^#/, "").split("?");
+  const [path] = String(hash ?? "")
+    .replace(/^#/, "")
+    .split("?");
   const match = path.match(/^edit\/(\d+)$/);
   const noteId = match ? Number(match[1]) : 0;
   return Number.isSafeInteger(noteId) && noteId > 0 ? noteId : null;

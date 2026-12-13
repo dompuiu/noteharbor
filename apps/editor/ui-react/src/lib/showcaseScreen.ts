@@ -1,6 +1,9 @@
 import type { RefObject } from "react";
 import { showcaseNoteDisplayParts } from "./showcaseNoteLabels";
-import { findNodeById as findNodeByIdRaw, showcaseNodeLabel } from "./showcaseTree";
+import {
+  findNodeById as findNodeByIdRaw,
+  showcaseNodeLabel,
+} from "./showcaseTree";
 import type { Category, Note, ShowcaseNode } from "../types/domain";
 import type { NoteInput } from "../types/api";
 
@@ -54,7 +57,11 @@ export interface NameDialogBase {
 
 export type NameDialogState =
   | (NameDialogBase & { kind: "add-category" })
-  | (NameDialogBase & { kind: "rename"; node: ShowcaseNode; suggestions?: Category[] });
+  | (NameDialogBase & {
+      kind: "rename";
+      node: ShowcaseNode;
+      suggestions?: Category[];
+    });
 
 export interface EditingNote {
   id: number;

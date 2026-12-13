@@ -35,16 +35,16 @@ function ImportScreen({
   showcasesError = "",
   loadingShowcases = false,
 }: ImportScreenProps) {
-  const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(null);
+  const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(
+    null,
+  );
   const [error, setError] = useState("");
   // The transfer flags live here because the operation poll follows them; the
   // import and export hooks receive them back with their setters.
   const [submittingArchive, setSubmittingArchive] = useState(false);
   const [exportingArchive, setExportingArchive] = useState(false);
-  const {
-    confirm: requestConfirmation,
-    dialog: confirmDialog,
-  } = useConfirmation();
+  const { confirm: requestConfirmation, dialog: confirmDialog } =
+    useConfirmation();
 
   const isTransferring = submittingArchive || exportingArchive;
   const operationStatus = useOperationStatus(isTransferring);
@@ -158,8 +158,8 @@ function ImportScreen({
               <h1>Move your archive in and out</h1>
               <p className="import-lede">
                 One .zip carries your collections, your showcases, and only the
-                pictures they reference. An import can replace data, so export
-                a copy first if you need one.
+                pictures they reference. An import can replace data, so export a
+                copy first if you need one.
               </p>
             </div>
             <dl className="import-facts" aria-label="Current catalog">
@@ -232,9 +232,7 @@ function ImportScreen({
           uploadProgress={importTransfer.archiveUploadProgress}
           importing={submittingArchive}
           exporting={exportingArchive}
-          collectionCount={
-            exportTransfer.selectedExportCollectionIds.length
-          }
+          collectionCount={exportTransfer.selectedExportCollectionIds.length}
           showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
         />
       ) : null}
@@ -307,9 +305,7 @@ function TransferProgressOverlay({
       role="alertdialog"
       aria-modal="true"
       aria-live="polite"
-      aria-label={
-        importing ? "Importing archive" : "Preparing archive export"
-      }
+      aria-label={importing ? "Importing archive" : "Preparing archive export"}
     >
       <div className="import-progress-card">
         <span

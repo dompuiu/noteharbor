@@ -180,7 +180,6 @@ export function NotesTableLayers({
           totalNotesInView={totalNotesInEditorList}
         />
       ) : null}
-
     </>
   );
 }

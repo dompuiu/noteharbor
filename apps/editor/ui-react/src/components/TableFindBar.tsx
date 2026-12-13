@@ -43,9 +43,7 @@ export function TableFindBar({
     } else if (matchCount > 0) {
       countText = `${currentIndex + 1} of ${matchCount}`;
     } else {
-      countText = filtersActive
-        ? "No matches in this view"
-        : "No notes match";
+      countText = filtersActive ? "No matches in this view" : "No notes match";
     }
   }
 

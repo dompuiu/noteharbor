@@ -202,8 +202,7 @@ export function useImagePanZoom({
       // plate below its own fit. The zoom view is never smaller than the fit,
       // so clamp the retained scale up to this face's fit rather than dropping
       // the zoom: the front/back switch keeps it.
-      const faceFitScale =
-        natural.width > 0 ? fitted.width / natural.width : 0;
+      const faceFitScale = natural.width > 0 ? fitted.width / natural.width : 0;
 
       if (
         zoomedNow &&

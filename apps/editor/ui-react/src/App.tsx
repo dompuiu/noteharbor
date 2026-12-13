@@ -69,8 +69,7 @@ function NoteEditorDestination({
 // nothing to show yet. This is also where `/`, unknown paths, and the
 // retired `/catalog/banknotes` address land.
 function CollectionHomeRedirect() {
-  const { collections, loadingCollections } =
-    useCollections();
+  const { collections, loadingCollections } = useCollections();
 
   if (loadingCollections) {
     return (
@@ -93,8 +92,7 @@ function CollectionHomeRedirect() {
               <p className="eyebrow">Catalog</p>
               <h1>Collections</h1>
               <p className="muted">
-                Organize banknotes into collections, then add notes to each
-                one.
+                Organize banknotes into collections, then add notes to each one.
               </p>
             </div>
           </div>
@@ -104,9 +102,7 @@ function CollectionHomeRedirect() {
     );
   }
 
-  return (
-    <Navigate replace to={CATALOG_ROUTES.collection(target.id)} />
-  );
+  return <Navigate replace to={CATALOG_ROUTES.collection(target.id)} />;
 }
 
 // A bare `/portfolio/showcases/:id` URL (the pre-`view`-segment shape, and any
@@ -170,7 +166,7 @@ function ShellContent() {
   // recorded by the collections load; a connection failure reported after boot
   // fills in when the load itself succeeded.
   const loadReason = collectionsError
-    ? collectionsErrorReason ?? "generic"
+    ? (collectionsErrorReason ?? "generic")
     : null;
   const disconnectedReason = retryReason ?? loadReason ?? connectionLostReason;
 
@@ -277,11 +273,15 @@ function ShellContent() {
                   path={CATALOG_ROUTES.allNotes}
                 />
                 <Route
-                  element={<CollectionScreen key="collection-view" mode="view" />}
+                  element={
+                    <CollectionScreen key="collection-view" mode="view" />
+                  }
                   path={CATALOG_ROUTES.collection(":id")}
                 />
                 <Route
-                  element={<CollectionScreen key="collection-edit" mode="edit" />}
+                  element={
+                    <CollectionScreen key="collection-edit" mode="edit" />
+                  }
                   path={CATALOG_ROUTES.collectionEdit(":id")}
                 />
                 <Route
@@ -295,7 +295,7 @@ function ShellContent() {
                   path="/catalog/banknotes"
                 />
                 <Route
-                  element={(
+                  element={
                     <ImportScreen
                       collections={collections}
                       collectionsError={collectionsError}
@@ -304,7 +304,7 @@ function ShellContent() {
                       showcasesError={showcasesError}
                       loadingShowcases={loadingShowcases}
                     />
-                  )}
+                  }
                   path={CATALOG_ROUTES.importExport}
                 />
                 <Route

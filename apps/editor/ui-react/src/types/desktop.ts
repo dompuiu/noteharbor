@@ -26,7 +26,11 @@ export interface NoteHarborDesktop {
   exportArchive?(
     collectionIds: number[] | null,
     showcaseIds?: number[],
-  ): Promise<{ filename: string; path?: string; omittedShowcases: string[] } | null>;
+  ): Promise<{
+    filename: string;
+    path?: string;
+    omittedShowcases: string[];
+  } | null>;
 
   getTableStates?(): Promise<Record<string, TableStateRecord>>;
   setTableState?(key: string, state: TableStateRecord): Promise<void>;

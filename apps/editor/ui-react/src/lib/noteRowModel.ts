@@ -42,10 +42,7 @@ export function buildNoteRowModel({
   stickyLeftByColumn: Record<string, number>;
   stickyRightByColumn?: Record<string, number> | null;
 }) {
-  const cells = new Map<
-    string,
-    ReturnType<typeof stickyCellAttributes>
-  >();
+  const cells = new Map<string, ReturnType<typeof stickyCellAttributes>>();
   const tagsWidth = columnWidths[tagsColumnKey] ?? 0;
   // Body cells carry 12px of horizontal padding on each side; the tags plan
   // measures the content box those paddings leave.

@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import {
-  isCdpUnreachableError,
-  planScrapeResult,
-} from "./noteScrape";
+import { isCdpUnreachableError, planScrapeResult } from "./noteScrape";
 import type {
   ConflictDecision,
   ScrapeConflict,
@@ -52,7 +49,9 @@ export function useNoteScrape({
     source: "",
     count: 0,
   });
-  const [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(null);
+  const [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(
+    null,
+  );
   const [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(
     null,
   );

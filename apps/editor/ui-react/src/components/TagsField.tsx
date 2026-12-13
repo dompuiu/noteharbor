@@ -141,383 +141,390 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     const containerRef = useRef<HTMLDivElement | null>(null);
     const dropdownRef = useRef<HTMLDivElement | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
-  const autoId = useId();
-  const inputId = inputProps?.id ?? autoId;
-  const dropdownId = `${inputId}-suggestions`;
+    const autoId = useId();
+    const inputId = inputProps?.id ?? autoId;
+    const dropdownId = `${inputId}-suggestions`;
 
-  useImperativeHandle(forwardedRef, () => ({
-    focus: () => inputRef.current?.focus(),
-    select: () => inputRef.current?.select(),
-    // Commit from outside (e.g. a suggestion cloud below the field)
-    // through the same dedupe/limit path as typing.
-    add: (raw) => commitRaw(raw),
-  }));
+    useImperativeHandle(forwardedRef, () => ({
+      focus: () => inputRef.current?.focus(),
+      select: () => inputRef.current?.select(),
+      // Commit from outside (e.g. a suggestion cloud below the field)
+      // through the same dedupe/limit path as typing.
+      add: (raw) => commitRaw(raw),
+    }));
 
-  useLayoutEffect(() => {
-    const element = containerRef.current;
-    if (!element || !onHeightChange) {
-      return undefined;
-    }
-    onHeightChange(element.offsetHeight);
-    const observer = new ResizeObserver(() => {
+    useLayoutEffect(() => {
+      const element = containerRef.current;
+      if (!element || !onHeightChange) {
+        return undefined;
+      }
       onHeightChange(element.offsetHeight);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [onHeightChange]);
+      const observer = new ResizeObserver(() => {
+        onHeightChange(element.offsetHeight);
+      });
+      observer.observe(element);
+      return () => observer.disconnect();
+    }, [onHeightChange]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => onSearch?.(normalizeTag(input)), 250);
-    return () => clearTimeout(timer);
-  }, [input, onSearch]);
+    useEffect(() => {
+      const timer = setTimeout(() => onSearch?.(normalizeTag(input)), 250);
+      return () => clearTimeout(timer);
+    }, [input, onSearch]);
 
-  const selectedKeys = useMemo(() => new Set(value.map(tagKey)), [value]);
-  const filtered = useMemo(
-    () => rankTagSuggestions(vocabulary, selectedKeys, input, maxSuggestions),
-    [vocabulary, selectedKeys, input, maxSuggestions],
-  );
-  const trimmed = normalizeTag(input);
-  const vocabularyKeys = useMemo(
-    () => new Set(vocabulary.map(tagKey)),
-    [vocabulary],
-  );
-  const showCreate =
-    Boolean(trimmed) &&
-    !selectedKeys.has(trimmed.toLowerCase()) &&
-    !vocabularyKeys.has(trimmed.toLowerCase());
-  const navList = showCreate ? [...filtered, `__create:${trimmed}`] : filtered;
-  const position: CSSProperties | null = useFloatingList(
-    isOpen,
-    containerRef,
-    Math.max(1, navList.length) * 32 + 12,
-  );
+    const selectedKeys = useMemo(() => new Set(value.map(tagKey)), [value]);
+    const filtered = useMemo(
+      () => rankTagSuggestions(vocabulary, selectedKeys, input, maxSuggestions),
+      [vocabulary, selectedKeys, input, maxSuggestions],
+    );
+    const trimmed = normalizeTag(input);
+    const vocabularyKeys = useMemo(
+      () => new Set(vocabulary.map(tagKey)),
+      [vocabulary],
+    );
+    const showCreate =
+      Boolean(trimmed) &&
+      !selectedKeys.has(trimmed.toLowerCase()) &&
+      !vocabularyKeys.has(trimmed.toLowerCase());
+    const navList = showCreate
+      ? [...filtered, `__create:${trimmed}`]
+      : filtered;
+    const position: CSSProperties | null = useFloatingList(
+      isOpen,
+      containerRef,
+      Math.max(1, navList.length) * 32 + 12,
+    );
 
-  useEffect(() => {
-    setHighlighted(-1);
-  }, [input]);
+    useEffect(() => {
+      setHighlighted(-1);
+    }, [input]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
+    useEffect(() => {
+      if (!isOpen) {
+        return undefined;
+      }
+      const handlePointerDown = (event: MouseEvent) => {
+        if (!(event.target instanceof Node)) {
+          return;
+        }
+
+        if (
+          !containerRef.current?.contains(event.target) &&
+          !dropdownRef.current?.contains(event.target)
+        ) {
+          setIsOpen(false);
+        }
+      };
+      document.addEventListener("mousedown", handlePointerDown);
+      return () => document.removeEventListener("mousedown", handlePointerDown);
+    }, [isOpen]);
+
+    const focusInput = () => inputRef.current?.focus();
+
+    function closeSuggestions() {
+      setIsOpen(false);
+      setHighlighted(-1);
     }
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!(event.target instanceof Node)) {
+
+    function toggleSuggestions() {
+      setIsOpen((current) => !current);
+      setHighlighted(-1);
+    }
+
+    function commitRaw(raw: string) {
+      const parts = splitTagInput(raw);
+      if (!parts.length) {
         return;
       }
-
-      if (
-        !containerRef.current?.contains(event.target) &&
-        !dropdownRef.current?.contains(event.target)
-      ) {
-        setIsOpen(false);
+      const fresh = [];
+      const batchKeys = new Set();
+      for (const part of parts) {
+        const key = part.toLowerCase();
+        if (maxLength != null && part.length > maxLength) {
+          setNotice({
+            kind: "error",
+            text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
+          });
+          continue;
+        }
+        if (selectedKeys.has(key) || batchKeys.has(key)) {
+          setNotice({
+            kind: "duplicate",
+            text: `"${part}" is already attached.`,
+          });
+          continue;
+        }
+        if (maxTags != null && value.length + fresh.length >= maxTags) {
+          setNotice({
+            kind: "error",
+            text: `Limit reached — at most ${maxTags} tags. Remove one first.`,
+          });
+          break;
+        }
+        batchKeys.add(key);
+        fresh.push(part);
       }
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [isOpen]);
-
-  const focusInput = () => inputRef.current?.focus();
-
-  function closeSuggestions() {
-    setIsOpen(false);
-    setHighlighted(-1);
-  }
-
-  function toggleSuggestions() {
-    setIsOpen((current) => !current);
-    setHighlighted(-1);
-  }
-
-  function commitRaw(raw: string) {
-    const parts = splitTagInput(raw);
-    if (!parts.length) {
-      return;
-    }
-    const fresh = [];
-    const batchKeys = new Set();
-    for (const part of parts) {
-      const key = part.toLowerCase();
-      if (maxLength != null && part.length > maxLength) {
-        setNotice({
-          kind: "error",
-          text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
-        });
-        continue;
+      if (!fresh.length) {
+        return;
       }
-      if (selectedKeys.has(key) || batchKeys.has(key)) {
-        setNotice({
-          kind: "duplicate",
-          text: `"${part}" is already attached.`,
-        });
-        continue;
+      setNotice(null);
+      onChange([...value, ...fresh]);
+      const unknown = fresh.filter(
+        (tag) => !vocabularyKeys.has(tag.toLowerCase()),
+      );
+      if (unknown.length) {
+        onCreate?.(unknown);
       }
-      if (maxTags != null && value.length + fresh.length >= maxTags) {
-        setNotice({
-          kind: "error",
-          text: `Limit reached — at most ${maxTags} tags. Remove one first.`,
-        });
-        break;
+      setInput("");
+      setHighlighted(-1);
+      requestAnimationFrame(focusInput);
+    }
+
+    function removeTag(tag: string) {
+      onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
+      requestAnimationFrame(focusInput);
+    }
+
+    function pick(entry?: string) {
+      if (entry?.startsWith("__create:")) {
+        commitRaw(trimmed);
+      } else {
+        commitRaw(entry ?? input);
       }
-      batchKeys.add(key);
-      fresh.push(part);
-    }
-    if (!fresh.length) {
-      return;
-    }
-    setNotice(null);
-    onChange([...value, ...fresh]);
-    const unknown = fresh.filter(
-      (tag) => !vocabularyKeys.has(tag.toLowerCase()),
-    );
-    if (unknown.length) {
-      onCreate?.(unknown);
-    }
-    setInput("");
-    setHighlighted(-1);
-    requestAnimationFrame(focusInput);
-  }
-
-  function removeTag(tag: string) {
-    onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
-    requestAnimationFrame(focusInput);
-  }
-
-  function pick(entry?: string) {
-    if (entry?.startsWith("__create:")) {
-      commitRaw(trimmed);
-    } else {
-      commitRaw(entry ?? input);
-    }
-    setIsOpen(false);
-  }
-
-  const navigation = useListboxNavigation({
-    optionCount: navList.length,
-    highlighted,
-    setHighlighted,
-    isOpen,
-    closedArrow: "openAndMove",
-    onOpen: () => setIsOpen(true),
-    onPick: (index) => pick(navList[index]),
-  });
-
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Backspace" && !input && value.length) {
-      event.preventDefault();
-      removeTag(value[value.length - 1]);
-      return;
-    }
-    if (event.key === "ArrowDown" && onArrowDown && (!isOpen || !navList.length)) {
-      // Suggestion dropdown is closed (or has nothing to suggest): let the
-      // parent move focus elsewhere (e.g. into table rows) instead of
-      // opening the dropdown. While open with suggestions, ArrowDown keeps
-      // navigating them (handled below).
-      onArrowDown(event);
-      return;
-    }
-    if (event.key === "Escape" && isOpen) {
-      // Escape dismisses the list first and must not reach the surface
-      // around the field (the bulk Tag panel), or one key would close both.
-      closeSuggestions();
-      event.stopPropagation();
-      return;
-    }
-    if (
-      event.key === "Enter" &&
-      !isOpen &&
-      highlighted >= 0 &&
-      navList[highlighted]
-    ) {
-      // A dismissed list can leave a highlight on the suggestion the user
-      // walked to; Enter commits that, not the raw draft.
-      event.preventDefault();
-      pick(navList[highlighted]);
-      return;
-    }
-    if (navigation.handleKeyDown(event)) {
-      return;
-    }
-    if (event.key === "Enter" || event.key === ",") {
-      event.preventDefault();
-      pick();
-      return;
-    }
-    // Tab is intentionally not intercepted: it moves focus to the next
-    // element, and the blur handler below closes the dropdown.
-  }
-
-  function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
-    const text = event.clipboardData?.getData("text") ?? "";
-    if (text.includes(",")) {
-      event.preventDefault();
-      commitRaw(input + text);
       setIsOpen(false);
     }
-  }
 
-  return (
-    <div>
-      {label ? (
-        <label
-          htmlFor={inputId}
-          style={{ fontWeight: 700, display: "block", marginBottom: 6 }}
-        >
-          {label}
-          {value.length && maxTags != null
-            ? ` · ${value.length}/${maxTags}`
-            : null}
-        </label>
-      ) : null}
-      <div className="tags-filter-combobox" ref={containerRef}>
-        <div className="tags-filter-chips-scroll">
-          {value.length ? (
-            value.map((tag) => (
-              // Same chip as the table filter's, but the value is not an
-              // in-place editor here: the drawn cross is the only control.
-              <span className="tags-filter-chip table-filter-chip" key={tag}>
-                <span className="table-filter-chip-value">{tag}</span>
-                <ChipRemoveButton
-                  label={`Remove ${tag}`}
-                  onClick={() => removeTag(tag)}
-                  title={`Remove ${tag}`}
-                />
+    const navigation = useListboxNavigation({
+      optionCount: navList.length,
+      highlighted,
+      setHighlighted,
+      isOpen,
+      closedArrow: "openAndMove",
+      onOpen: () => setIsOpen(true),
+      onPick: (index) => pick(navList[index]),
+    });
+
+    function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+      if (event.key === "Backspace" && !input && value.length) {
+        event.preventDefault();
+        removeTag(value[value.length - 1]);
+        return;
+      }
+      if (
+        event.key === "ArrowDown" &&
+        onArrowDown &&
+        (!isOpen || !navList.length)
+      ) {
+        // Suggestion dropdown is closed (or has nothing to suggest): let the
+        // parent move focus elsewhere (e.g. into table rows) instead of
+        // opening the dropdown. While open with suggestions, ArrowDown keeps
+        // navigating them (handled below).
+        onArrowDown(event);
+        return;
+      }
+      if (event.key === "Escape" && isOpen) {
+        // Escape dismisses the list first and must not reach the surface
+        // around the field (the bulk Tag panel), or one key would close both.
+        closeSuggestions();
+        event.stopPropagation();
+        return;
+      }
+      if (
+        event.key === "Enter" &&
+        !isOpen &&
+        highlighted >= 0 &&
+        navList[highlighted]
+      ) {
+        // A dismissed list can leave a highlight on the suggestion the user
+        // walked to; Enter commits that, not the raw draft.
+        event.preventDefault();
+        pick(navList[highlighted]);
+        return;
+      }
+      if (navigation.handleKeyDown(event)) {
+        return;
+      }
+      if (event.key === "Enter" || event.key === ",") {
+        event.preventDefault();
+        pick();
+        return;
+      }
+      // Tab is intentionally not intercepted: it moves focus to the next
+      // element, and the blur handler below closes the dropdown.
+    }
+
+    function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
+      const text = event.clipboardData?.getData("text") ?? "";
+      if (text.includes(",")) {
+        event.preventDefault();
+        commitRaw(input + text);
+        setIsOpen(false);
+      }
+    }
+
+    return (
+      <div>
+        {label ? (
+          <label
+            htmlFor={inputId}
+            style={{ fontWeight: 700, display: "block", marginBottom: 6 }}
+          >
+            {label}
+            {value.length && maxTags != null
+              ? ` · ${value.length}/${maxTags}`
+              : null}
+          </label>
+        ) : null}
+        <div className="tags-filter-combobox" ref={containerRef}>
+          <div className="tags-filter-chips-scroll">
+            {value.length ? (
+              value.map((tag) => (
+                // Same chip as the table filter's, but the value is not an
+                // in-place editor here: the drawn cross is the only control.
+                <span className="tags-filter-chip table-filter-chip" key={tag}>
+                  <span className="table-filter-chip-value">{tag}</span>
+                  <ChipRemoveButton
+                    label={`Remove ${tag}`}
+                    onClick={() => removeTag(tag)}
+                    title={`Remove ${tag}`}
+                  />
+                </span>
+              ))
+            ) : (
+              <span className="muted" style={{ fontSize: "0.78rem" }}>
+                {emptyText}
               </span>
-            ))
-          ) : (
-            <span className="muted" style={{ fontSize: "0.78rem" }}>
-              {emptyText}
-            </span>
-          )}
-          {value.length && showClearAll ? (
-            <button
-              aria-label="Clear all tags"
-              className="table-filter-clear-all"
-              onClick={() => {
-                onChange([]);
-                requestAnimationFrame(focusInput);
+            )}
+            {value.length && showClearAll ? (
+              <button
+                aria-label="Clear all tags"
+                className="table-filter-clear-all"
+                onClick={() => {
+                  onChange([]);
+                  requestAnimationFrame(focusInput);
+                }}
+                title="Clear all tags"
+                type="button"
+              >
+                Clear all
+              </button>
+            ) : null}
+            <input
+              {...inputProps}
+              id={inputId}
+              aria-controls={isOpen ? dropdownId : undefined}
+              aria-expanded={isOpen}
+              aria-label={label ?? ariaLabel}
+              autoComplete="off"
+              className="filter-input tags-filter-input"
+              onChange={(event) => {
+                setInput(event.target.value);
+                setIsOpen(true);
               }}
-              title="Clear all tags"
-              type="button"
-            >
-              Clear all
-            </button>
-          ) : null}
-          <input
-            {...inputProps}
-            id={inputId}
-            aria-controls={isOpen ? dropdownId : undefined}
-            aria-expanded={isOpen}
-            aria-label={label ?? ariaLabel}
-            autoComplete="off"
-            className="filter-input tags-filter-input"
-            onChange={(event) => {
-              setInput(event.target.value);
-              setIsOpen(true);
+              onDoubleClick={() => setIsOpen(true)}
+              onBlur={(event) => {
+                // Focus moving into the portaled dropdown (clicking a
+                // suggestion) keeps it open; anything else closes it.
+                if (dropdownRef.current?.contains(event.relatedTarget)) {
+                  return;
+                }
+                closeSuggestions();
+              }}
+              onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
+              placeholder={value.length ? "" : placeholder}
+              ref={inputRef}
+              role="combobox"
+              value={input}
+            />
+          </div>
+          <TagSuggestionsToggle
+            className="tags-filter-toggle"
+            controlsId={dropdownId}
+            expanded={isOpen}
+            onClick={() => {
+              toggleSuggestions();
+              focusInput();
             }}
-            onDoubleClick={() => setIsOpen(true)}
-            onBlur={(event) => {
-              // Focus moving into the portaled dropdown (clicking a
-              // suggestion) keeps it open; anything else closes it.
-              if (dropdownRef.current?.contains(event.relatedTarget)) {
-                return;
-              }
-              closeSuggestions();
-            }}
-            onKeyDown={handleKeyDown}
-            onPaste={handlePaste}
-            placeholder={value.length ? "" : placeholder}
-            ref={inputRef}
-            role="combobox"
-            value={input}
           />
         </div>
-        <TagSuggestionsToggle
-          className="tags-filter-toggle"
-          controlsId={dropdownId}
-          expanded={isOpen}
-          onClick={() => {
-            toggleSuggestions();
-            focusInput();
-          }}
-        />
-      </div>
-      {isOpen && position
-        ? createPortal(
-            <div
-              aria-label="Tag suggestions"
-              className="tags-filter-dropdown"
-              id={dropdownId}
-              ref={dropdownRef}
-              role="listbox"
-              style={position}
-            >
-              {filtered.map((tag) => {
-                const index = navList.indexOf(tag);
-                const count = suggestionCounts?.[tagKey(tag)] ?? 0;
-                return (
+        {isOpen && position
+          ? createPortal(
+              <div
+                aria-label="Tag suggestions"
+                className="tags-filter-dropdown"
+                id={dropdownId}
+                ref={dropdownRef}
+                role="listbox"
+                style={position}
+              >
+                {filtered.map((tag) => {
+                  const index = navList.indexOf(tag);
+                  const count = suggestionCounts?.[tagKey(tag)] ?? 0;
+                  return (
+                    <button
+                      aria-selected={index === highlighted}
+                      className={`tags-filter-option${index === highlighted ? " is-highlighted" : ""}`}
+                      key={tag}
+                      onClick={() => pick(tag)}
+                      onMouseEnter={() => setHighlighted(index)}
+                      ref={
+                        index === highlighted
+                          ? navigation.scrollOptionIntoView
+                          : undefined
+                      }
+                      role="option"
+                      type="button"
+                    >
+                      <HighlightMatch text={tag} query={trimmed} />
+                      {count > 0 && suggestionTotal ? (
+                        <span className="tags-filter-option-count">
+                          {count}/{suggestionTotal}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+                {showCreate ? (
                   <button
-                    aria-selected={index === highlighted}
-                    className={`tags-filter-option${index === highlighted ? " is-highlighted" : ""}`}
-                    key={tag}
-                    onClick={() => pick(tag)}
-                    onMouseEnter={() => setHighlighted(index)}
+                    aria-selected={highlighted === filtered.length}
+                    className={`tags-filter-option tags-filter-option--create${highlighted === filtered.length ? " is-highlighted" : ""}`}
+                    onClick={() => pick(`__create:${trimmed}`)}
+                    onMouseEnter={() => setHighlighted(filtered.length)}
                     ref={
-                      index === highlighted
+                      highlighted === filtered.length
                         ? navigation.scrollOptionIntoView
                         : undefined
                     }
                     role="option"
                     type="button"
                   >
-                    <HighlightMatch text={tag} query={trimmed} />
-                    {count > 0 && suggestionTotal ? (
-                      <span className="tags-filter-option-count">
-                        {count}/{suggestionTotal}
-                      </span>
-                    ) : null}
+                    + Create “{trimmed}”
                   </button>
-                );
-              })}
-              {showCreate ? (
-                <button
-                  aria-selected={highlighted === filtered.length}
-                  className={`tags-filter-option tags-filter-option--create${highlighted === filtered.length ? " is-highlighted" : ""}`}
-                  onClick={() => pick(`__create:${trimmed}`)}
-                  onMouseEnter={() => setHighlighted(filtered.length)}
-                  ref={
-                    highlighted === filtered.length
-                      ? navigation.scrollOptionIntoView
-                      : undefined
-                  }
-                  role="option"
-                  type="button"
-                >
-                  + Create “{trimmed}”
-                </button>
-              ) : null}
-              {!filtered.length && !showCreate ? (
-                <div
-                  className="muted"
-                  style={{ padding: "6px 8px", fontSize: "0.82rem" }}
-                >
-                  No matches.
-                </div>
-              ) : null}
-            </div>,
-            document.body,
-          )
-        : null}
-      {notice ? (
-        <p
-          aria-live="polite"
-          className={
-            notice.kind === "duplicate" ? "warning-text" : "error-text"
-          }
-          style={{ margin: "4px 0 0", fontSize: "0.82rem" }}
-        >
-          {notice.text}
-        </p>
-      ) : null}
-    </div>
-  );
-});
+                ) : null}
+                {!filtered.length && !showCreate ? (
+                  <div
+                    className="muted"
+                    style={{ padding: "6px 8px", fontSize: "0.82rem" }}
+                  >
+                    No matches.
+                  </div>
+                ) : null}
+              </div>,
+              document.body,
+            )
+          : null}
+        {notice ? (
+          <p
+            aria-live="polite"
+            className={
+              notice.kind === "duplicate" ? "warning-text" : "error-text"
+            }
+            style={{ margin: "4px 0 0", fontSize: "0.82rem" }}
+          >
+            {notice.text}
+          </p>
+        ) : null}
+      </div>
+    );
+  },
+);

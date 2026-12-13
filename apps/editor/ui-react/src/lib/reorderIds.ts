@@ -66,10 +66,16 @@ export function steppedOrder<T extends Identified>(
   }
 
   const targetIndex = jump
-    ? (direction < 0 ? 0 : records.length - 1)
+    ? direction < 0
+      ? 0
+      : records.length - 1
     : index + direction;
 
-  if (targetIndex === index || targetIndex < 0 || targetIndex >= records.length) {
+  if (
+    targetIndex === index ||
+    targetIndex < 0 ||
+    targetIndex >= records.length
+  ) {
     return null;
   }
 

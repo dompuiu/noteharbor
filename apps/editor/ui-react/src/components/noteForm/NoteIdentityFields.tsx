@@ -1,17 +1,15 @@
-import type {
-  ChangeEventHandler,
-  MouseEventHandler,
-  RefObject,
-} from "react";
-import { fieldInputId, NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES } from "../../lib/noteForm";
+import type { ChangeEventHandler, MouseEventHandler, RefObject } from "react";
+import {
+  fieldInputId,
+  NOTE_FIELD_LABELS,
+  NOTE_TEXT_FIELD_NAMES,
+} from "../../lib/noteForm";
 import type { NoteFormState, TextFieldName } from "../../lib/noteForm";
 import { FieldLabel } from "./FieldLabel";
 
 const IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
   (name) => name !== "url" && name !== "notes",
-).map(
-  (name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string],
-);
+).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]);
 
 interface NoteIdentityFieldsProps {
   firstFieldRef: RefObject<HTMLInputElement | null>;

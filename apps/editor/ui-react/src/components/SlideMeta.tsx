@@ -25,8 +25,7 @@ export function SlideMeta({ note }: { note: Note }) {
       </div>
       <div className="detail-grid">
         <p>
-          <strong>Catalog:</strong>{" "}
-          <NoteValue value={note.catalog_number} />
+          <strong>Catalog:</strong> <NoteValue value={note.catalog_number} />
         </p>
         <p>
           <strong>Grade:</strong>{" "}
@@ -44,8 +43,7 @@ export function SlideMeta({ note }: { note: Note }) {
           <strong>Serial:</strong> <NoteValue value={note.serial} />
         </p>
         <p>
-          <strong>Watermark:</strong>{" "}
-          <NoteValue value={note.watermark} />
+          <strong>Watermark:</strong> <NoteValue value={note.watermark} />
         </p>
       </div>
       <ScrapedDetailsPanel note={note} />

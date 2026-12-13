@@ -56,7 +56,6 @@ import type { NotesTableProps } from "./NotesTable.types";
 
 export type { NotesTableProps } from "./NotesTable.types";
 
-
 function NotesTable({
   collection,
   collectionId,
@@ -212,8 +211,7 @@ function NotesTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoffState]);
 
-  const canMoveNotes =
-    Array.isArray(collections) && collections.length > 1;
+  const canMoveNotes = Array.isArray(collections) && collections.length > 1;
   const [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const confirmOpenRef = useRef<boolean>(false);
@@ -431,27 +429,24 @@ function NotesTable({
     selectedIdsRef,
   });
 
-  const {
-    handleBulkDelete,
-    handleCopyNoteDetails,
-    handleDeleteNote,
-  } = useTableNoteDeletion({
-    collectionId,
-    deferredRowFocusNoteIdRef,
-    landFocusAfterDelete,
-    loadNotes,
-    notes,
-    orderedNotes,
-    pendingSlideshowLandingRef,
-    requestConfirmation,
-    selectedIdSet,
-    selectedIds,
-    setActionError,
-    setNotes,
-    setSelectedIds,
-    setSlideshowNotes,
-    slideshowNotes,
-  });
+  const { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote } =
+    useTableNoteDeletion({
+      collectionId,
+      deferredRowFocusNoteIdRef,
+      landFocusAfterDelete,
+      loadNotes,
+      notes,
+      orderedNotes,
+      pendingSlideshowLandingRef,
+      requestConfirmation,
+      selectedIdSet,
+      selectedIds,
+      setActionError,
+      setNotes,
+      setSelectedIds,
+      setSlideshowNotes,
+      slideshowNotes,
+    });
 
   const {
     applyOwnership,

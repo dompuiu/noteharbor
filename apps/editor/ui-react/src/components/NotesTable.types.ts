@@ -12,9 +12,7 @@ export interface NotesTableProps {
   collections: Collection[];
   collectionsError: string;
   loadingCollections: boolean;
-  onNoteCountChange?:
-    | ((collectionId: number, count: number) => void)
-    | null;
+  onNoteCountChange?: ((collectionId: number, count: number) => void) | null;
   isNewCollection?: boolean;
   newCollectionName?: string;
   onNewCollectionNameChange?: ((name: string) => void) | null;

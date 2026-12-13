@@ -17,7 +17,10 @@ interface UseShowcaseDndOptions {
 // Drag state for the canvas. The grids own the move itself; this hook keeps
 // the one snapshot the outcome line and the ancestor rail read, and resolves
 // the rail's drop into an append at the chosen level.
-export function useShowcaseDnd({ nodesRef, onMoveNode }: UseShowcaseDndOptions) {
+export function useShowcaseDnd({
+  nodesRef,
+  onMoveNode,
+}: UseShowcaseDndOptions) {
   const [dragState, setDragState] = useState<DragState | null>(null);
   const handleDragState = useCallback((next: unknown) => {
     setDragState(isDragState(next) ? next : null);

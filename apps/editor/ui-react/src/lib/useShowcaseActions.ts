@@ -37,9 +37,17 @@ import {
   showcaseNodeLabel,
 } from "./showcaseTree";
 import { showcaseNodeSearch } from "./routes";
-import { showcaseNoteDisplayParts, showcaseNoteTitleParts } from "./showcaseNoteLabels";
+import {
+  showcaseNoteDisplayParts,
+  showcaseNoteTitleParts,
+} from "./showcaseNoteLabels";
 import type { ToastHandle } from "../components/Toast";
-import type { CatalogEntry, Note, Showcase, ShowcaseNode } from "../types/domain";
+import type {
+  CatalogEntry,
+  Note,
+  Showcase,
+  ShowcaseNode,
+} from "../types/domain";
 import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
 
 interface UseShowcaseActionsOptions {
@@ -306,8 +314,8 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     }
 
     const byId = new Map((allNotes ?? []).map((note) => [note.id, note]));
-    const orderedIds = (noteIds ?? []).filter((noteId) =>
-      Number.isInteger(noteId) && byId.has(noteId),
+    const orderedIds = (noteIds ?? []).filter(
+      (noteId) => Number.isInteger(noteId) && byId.has(noteId),
     );
 
     if (!orderedIds.length) {
@@ -320,7 +328,11 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
         parent_id: addTarget.parent.id,
         note_ids: orderedIds,
       })) as ShowcaseNodesPayload;
-      await placeCreated(addTarget.parent.id, addTarget.afterId, result.nodes ?? []);
+      await placeCreated(
+        addTarget.parent.id,
+        addTarget.afterId,
+        result.nodes ?? [],
+      );
       setActionError("");
     } catch (error) {
       reportActionError(error, "Could not add the notes.");
@@ -412,11 +424,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
 
     // The copy lives in the target: the source canvas stays exactly as it is.
     // `parentId` is undefined for a Category, and the client omits it there.
-    const { node } = await duplicateNode(
-      source.id,
-      targetShowcaseId,
-      parentId,
-    );
+    const { node } = await duplicateNode(source.id, targetShowcaseId, parentId);
     setActionError("");
     toastHost?.current?.show(
       `Duplicated ${node?.name ?? source.name} to ${target?.name ?? "showcase"}`,
@@ -553,7 +561,11 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       }
     }
 
-    if (!replaced || replaced.node_type !== "note" || replaced.note_id !== noteId) {
+    if (
+      !replaced ||
+      replaced.node_type !== "note" ||
+      replaced.note_id !== noteId
+    ) {
       throw new Error(
         fromShell
           ? "The placeholder was not replaced."
@@ -567,7 +579,9 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
 
   async function handleReplaceNode(noteIds: number[]) {
     const target =
-      replaceNodeId == null ? null : findNodeById(nodesRef.current, replaceNodeId);
+      replaceNodeId == null
+        ? null
+        : findNodeById(nodesRef.current, replaceNodeId);
     const noteId = noteIds?.[0];
 
     if (!target || noteId == null) {
@@ -588,7 +602,9 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     } catch (error) {
       reportActionError(
         error,
-        wasShell ? "Could not replace the shell." : "Could not replace the note.",
+        wasShell
+          ? "Could not replace the shell."
+          : "Could not replace the note.",
       );
       throw error;
     }
@@ -734,4 +750,3 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     handleSiblingReplace,
   };
 }
-

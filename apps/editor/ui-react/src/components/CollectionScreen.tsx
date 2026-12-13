@@ -75,11 +75,7 @@ function CollectionScreen({ mode }: CollectionScreenProps) {
     ? null
     : (collections.find((entry) => entry.id === collectionId) ?? null);
   const editMode = mode === "edit";
-  const {
-    confirm,
-    dialog,
-    isOpen: confirmOpen,
-  } = useConfirmation();
+  const { confirm, dialog, isOpen: confirmOpen } = useConfirmation();
   const toastHost: Ref<ToastHandle> | null = useToastHost();
   const editing = useCollectionEditing({
     beginPendingCollection,

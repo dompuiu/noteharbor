@@ -188,7 +188,11 @@ function NoteEditForm({
         {/* Mounted even while empty so the region exists before a save
             reports into it. It is a bare live region rather than a status
             role so it never competes with the toast host's status. */}
-        <p aria-atomic="true" aria-live="polite" className="note-editor-announcer">
+        <p
+          aria-atomic="true"
+          aria-live="polite"
+          className="note-editor-announcer"
+        >
           {editor.saveAnnouncement}
         </p>
         {scrape.scrapeToast ? (

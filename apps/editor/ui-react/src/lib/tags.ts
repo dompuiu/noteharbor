@@ -6,7 +6,8 @@ export const normalizeTag = (value: unknown): string =>
     .replace(/\s+/g, " ")
     .trim();
 
-export const tagKey = (value: unknown): string => normalizeTag(value).toLowerCase();
+export const tagKey = (value: unknown): string =>
+  normalizeTag(value).toLowerCase();
 
 export const splitTagInput = (raw: unknown): string[] =>
   String(raw ?? "")

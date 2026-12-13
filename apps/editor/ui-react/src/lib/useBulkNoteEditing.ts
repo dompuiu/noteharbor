@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type {
-  Dispatch,
-  ReactNode,
-  RefObject,
-  SetStateAction,
-} from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { getTags, updateNotesOwned, updateNotesTags } from "./api";
 import { dropNotesAndRenumber } from "./noteRows";
 import type { Note } from "../types/domain";
@@ -82,11 +77,7 @@ export function useBulkNoteEditing({
   }, [selectedIds]);
 
   useEffect(() => {
-    if (
-      !tagsOpen ||
-      collectionId == null ||
-      !Number.isInteger(collectionId)
-    ) {
+    if (!tagsOpen || collectionId == null || !Number.isInteger(collectionId)) {
       return undefined;
     }
 
@@ -200,11 +191,7 @@ export function useBulkNoteEditing({
     add: string[];
     remove: string[];
   }) {
-    if (
-      collectionId == null ||
-      tagsSaving ||
-      (!add.length && !remove.length)
-    ) {
+    if (collectionId == null || tagsSaving || (!add.length && !remove.length)) {
       return;
     }
 
@@ -311,9 +298,7 @@ export function useBulkNoteEditing({
       // Renumber like a delete: the backend closes the source gap, so the ID
       // column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));
-      setSlideshowNotes((current) =>
-        dropNotesAndRenumber(current, movedIds),
-      );
+      setSlideshowNotes((current) => dropNotesAndRenumber(current, movedIds));
     }
 
     clearSelection();

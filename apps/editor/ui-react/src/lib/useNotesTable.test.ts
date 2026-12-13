@@ -80,7 +80,9 @@ describe("useNotesTable row models", () => {
 
     result.current.rowModelsByNoteId.get(2);
     expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(buildNoteRowModel).mock.calls.length).toBeLessThan(rows.length);
+    expect(vi.mocked(buildNoteRowModel).mock.calls.length).toBeLessThan(
+      rows.length,
+    );
   });
 
   test("returns no model for a note outside the painted list", () => {

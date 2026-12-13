@@ -85,8 +85,7 @@ export function useNoteView({
   // render would repaint every old row before the filtered list lands. This is
   // the view fact behind the grips: does the current view have a manual order
   // to show at all?
-  const isDefaultOrder =
-    sortKey === defaultSortKey && sortDirection === "asc";
+  const isDefaultOrder = sortKey === defaultSortKey && sortDirection === "asc";
   const reorderRail = !deferredConditions.length && isDefaultOrder;
   // The footer names the reorder action only while the grips are on screen.
   // When the view has no manual order to show, it names what is in the way

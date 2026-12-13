@@ -38,7 +38,10 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-function notePayload(id: number, collectionId: number): ReturnType<typeof makeNote> {
+function notePayload(
+  id: number,
+  collectionId: number,
+): ReturnType<typeof makeNote> {
   return makeNote({
     id,
     collection_id: collectionId,
@@ -186,14 +189,8 @@ describe("NotesTable collection switch scroll reset", () => {
       sortDirection: "asc",
       visibleColumnKeys: ["id", "denomination"],
     });
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      savedStructure,
-    );
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.2",
-      savedStructure,
-    );
+    window.localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
+    window.localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
 
     const collections = [
       makeCollection({ id: 1, name: "First" }),

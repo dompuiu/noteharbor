@@ -74,9 +74,7 @@ export function useTableFilters({
     tagName: string,
     { replace = false }: { replace?: boolean } = {},
   ) {
-    setConditions((current) =>
-      addTagCondition(current, tagName, { replace }),
-    );
+    setConditions((current) => addTagCondition(current, tagName, { replace }));
 
     resetColumnScrollRef.current?.();
   }

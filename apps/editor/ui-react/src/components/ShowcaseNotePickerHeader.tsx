@@ -99,7 +99,11 @@ export function ShowcaseNotePickerHeader({
       {sortHeader("denomination", "Note")}
       {sortHeader("catalog_number", "Catalog")}
       {sortHeader("grade", "Grading", "showcase-picker-header-grading")}
-      {sortHeader("collection_name", "Collection", "showcase-picker-header-collection")}
+      {sortHeader(
+        "collection_name",
+        "Collection",
+        "showcase-picker-header-collection",
+      )}
       {catalogFinder ? (
         <div className="showcase-picker-header-cell">Status</div>
       ) : null}

@@ -76,7 +76,6 @@ export interface TableSurfaceView {
   toggleSort: (key: string) => void;
 }
 
-
 export interface FilterBarController {
   conditions: FilterCondition[];
   defaultField?: FilterField;
@@ -330,12 +329,12 @@ export function NotesTableView({
               canReorder={surface.canReorder}
               columnWidths={table.columnWidths}
               columns={columns}
-              dragStateRef={surface.dragStateRef as unknown as RefObject<DragState>}
+              dragStateRef={
+                surface.dragStateRef as unknown as RefObject<DragState>
+              }
               emptyContent={emptyRow}
               emptyView={emptyView}
-              findBar={
-                find.isOpen ? <TableFindBar {...find.barProps} /> : null
-              }
+              findBar={find.isOpen ? <TableFindBar {...find.barProps} /> : null}
               findCurrentNoteId={find.currentMatchId}
               findMarksByNoteId={find.marksByNoteId}
               gutterWidth={tableGutterWidth}

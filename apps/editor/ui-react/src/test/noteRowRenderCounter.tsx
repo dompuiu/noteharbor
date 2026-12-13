@@ -29,9 +29,7 @@ export function noteRowRenderCount(): number {
   return noteRowRenders.count;
 }
 
-export function trackNoteRows(
-  NoteRowComponent: ComponentType<{ note: Note }>,
-) {
+export function trackNoteRows(NoteRowComponent: ComponentType<{ note: Note }>) {
   // The wrapper is memoized the same way the real row is, so it is called only
   // when that row's props change rather than on every parent render.
   return memo(function TrackedNoteRow(props: { note: Note }) {

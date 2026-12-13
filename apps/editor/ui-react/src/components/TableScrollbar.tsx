@@ -142,7 +142,9 @@ export function TableScrollbar({
     onVisibleChange(visible);
   }, [onVisibleChange, visible]);
 
-  function handleThumbPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleThumbPointerDown(
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) {
     event.preventDefault();
     event.stopPropagation();
 
@@ -159,7 +161,9 @@ export function TableScrollbar({
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function handleThumbPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+  function handleThumbPointerMove(
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) {
     const drag = thumbDragRef.current;
     const scroller = scrollRef.current;
     const metrics = metricsRef.current;

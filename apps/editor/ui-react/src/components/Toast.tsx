@@ -72,11 +72,7 @@ export function Toast({
       <span aria-hidden="true" className="toast-mark" />
       <span className="toast-message">{children}</span>
       {action ? (
-        <button
-          className="toast-action"
-          onClick={action.onClick}
-          type="button"
-        >
+        <button className="toast-action" onClick={action.onClick} type="button">
           {action.label}
         </button>
       ) : null}
@@ -120,7 +116,11 @@ export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
   useImperativeHandle(
     toastRef,
     () => ({
-      show(message: ReactNode, tone: ToastTone = "success", action: ToastAction | null = null) {
+      show(
+        message: ReactNode,
+        tone: ToastTone = "success",
+        action: ToastAction | null = null,
+      ) {
         clearTimer();
         setToast({
           action: action

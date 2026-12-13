@@ -45,7 +45,12 @@ class FakeResizeObserver {
 }
 
 function note(id: number, fields: Partial<Note>): Note {
-  return makeNote({ id, display_order: id, denomination: `Note ${id}`, ...fields });
+  return makeNote({
+    id,
+    display_order: id,
+    denomination: `Note ${id}`,
+    ...fields,
+  });
 }
 
 function renderTable() {

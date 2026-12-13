@@ -393,7 +393,10 @@ interface MenuIconProps {
   name: string;
 }
 
-function MenuIcon({ className = "row-actions-menu-icon", name }: MenuIconProps) {
+function MenuIcon({
+  className = "row-actions-menu-icon",
+  name,
+}: MenuIconProps) {
   const glyph = MENU_ICONS[name];
 
   if (!glyph) {

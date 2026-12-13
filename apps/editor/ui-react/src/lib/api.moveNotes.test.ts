@@ -36,7 +36,9 @@ describe("moveNotes", () => {
   });
 
   test("sends no reference for a start/end position", async () => {
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) => jsonResponse(200, { notes: [] }));
+    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(200, { notes: [] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await moveNotes([1], 7, 9, { mode: "end" });

@@ -7,8 +7,8 @@ import type { ExportArchiveResult } from "../types/api";
 export function isArchiveFile(file: File | null | undefined): boolean {
   return Boolean(
     file &&
-      (file.type === "application/zip" ||
-        file.name.toLowerCase().endsWith(".zip")),
+    (file.type === "application/zip" ||
+      file.name.toLowerCase().endsWith(".zip")),
   );
 }
 

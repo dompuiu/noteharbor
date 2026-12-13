@@ -37,12 +37,8 @@ import type { ShowcaseNode } from "../types/domain";
 function ShowcaseScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const {
-    showcases,
-    deleteShowcase,
-    renameShowcase,
-    refreshShowcases,
-  } = useShowcases();
+  const { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
+    useShowcases();
   const { collections } = useCollections();
   const toastHost = useToastHost();
   const { confirm, dialog, isOpen: confirmOpen } = useConfirmation();

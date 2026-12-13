@@ -107,7 +107,10 @@ beforeEach(() => {
       makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
     ],
   });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [SUMMER_NODE] });
+  vi.mocked(getShowcaseTree).mockResolvedValue({
+    showcase_id: 1,
+    nodes: [SUMMER_NODE],
+  });
   vi.mocked(createCategory).mockResolvedValue({
     category: makeCategory({ id: 5, name: "Winter" }),
   });
@@ -123,7 +126,9 @@ beforeEach(() => {
   vi.mocked(updateNode).mockResolvedValue({
     node: { ...SUMMER_NODE, name: "Monsoon" },
   });
-  vi.mocked(deleteNode).mockResolvedValue({ node: makeShowcaseNode({ id: 10 }) });
+  vi.mocked(deleteNode).mockResolvedValue({
+    node: makeShowcaseNode({ id: 10 }),
+  });
 });
 
 describe("the showcase category canvas", () => {
@@ -150,7 +155,11 @@ describe("the showcase category canvas", () => {
               id: 40,
               parent_node_id: 10,
               note_id: 100,
-              note: makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
+              note: makeNote({
+                id: 100,
+                denomination: "1",
+                issue_date: "2020",
+              }),
             }),
           ],
         },
@@ -216,7 +225,11 @@ describe("the showcase category canvas", () => {
               id: 40,
               parent_node_id: 10,
               note_id: 100,
-              note: makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
+              note: makeNote({
+                id: 100,
+                denomination: "1",
+                issue_date: "2020",
+              }),
             }),
           ],
         },
@@ -253,8 +266,9 @@ describe("the showcase category canvas", () => {
       await screen.findByRole("button", { name: "New category" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("heading", { name: "New category" }))
-      .toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("heading", { name: "New category" }),
+    ).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText("Category name"), "Winter");
     await user.click(
       within(dialog).getByRole("button", { name: "Add category" }),
@@ -391,9 +405,7 @@ describe("the showcase category canvas", () => {
 
     await user.keyboard("{Escape}");
 
-    expect(
-      screen.queryByLabelText("Category name"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Category name")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "New category" }),
     ).toBeInTheDocument();
@@ -489,7 +501,9 @@ describe("the showcase category canvas", () => {
     await user.click(
       await screen.findByRole("button", { name: "Actions for Summer" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Remove category…" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Remove category…" }),
+    );
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
@@ -519,7 +533,9 @@ describe("the showcase category canvas", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("heading", { name: "Summer" });
-    await user.click(screen.getByRole("button", { name: "Actions for Summer" }));
+    await user.click(
+      screen.getByRole("button", { name: "Actions for Summer" }),
+    );
     await user.click(screen.getByRole("menuitem", { name: "Move down" }));
 
     await waitFor(() => {
@@ -576,9 +592,24 @@ describe("the showcase category canvas", () => {
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
-        makeShowcase({ id: 1, name: "My showcase", entry_count: 3, category_ids: [1] }),
-        makeShowcase({ id: 2, name: "Second", entry_count: 0, category_ids: [] }),
-        makeShowcase({ id: 3, name: "Third", entry_count: 2, category_ids: [1] }),
+        makeShowcase({
+          id: 1,
+          name: "My showcase",
+          entry_count: 3,
+          category_ids: [1],
+        }),
+        makeShowcase({
+          id: 2,
+          name: "Second",
+          entry_count: 0,
+          category_ids: [],
+        }),
+        makeShowcase({
+          id: 3,
+          name: "Third",
+          entry_count: 2,
+          category_ids: [1],
+        }),
       ],
     });
     vi.mocked(duplicateNode).mockResolvedValue({
@@ -628,20 +659,26 @@ describe("the showcase category canvas", () => {
       expect(getShowcases).toHaveBeenCalledTimes(2);
       expect(getCategories).toHaveBeenCalledTimes(2);
     });
-    expect(
-      screen.queryByRole("dialog"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Summer" })).toBeInTheDocument();
   });
 
   test("a refused duplicate keeps the dialog open and shows the message", async () => {
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
-        makeShowcase({ id: 1, name: "My showcase", entry_count: 3, category_ids: [1] }),
-        makeShowcase({ id: 2, name: "Second", entry_count: 0, category_ids: [] }),
+        makeShowcase({
+          id: 1,
+          name: "My showcase",
+          entry_count: 3,
+          category_ids: [1],
+        }),
+        makeShowcase({
+          id: 2,
+          name: "Second",
+          entry_count: 0,
+          category_ids: [],
+        }),
       ],
     });
     vi.mocked(duplicateNode).mockRejectedValue(

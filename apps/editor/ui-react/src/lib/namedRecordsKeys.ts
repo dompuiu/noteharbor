@@ -87,7 +87,10 @@ function handleEdgeKey<T extends NamedRecord>(
   if (!target) {
     // Home and End still belong to the table when it has no rows, so the page
     // does not scroll under it.
-    return context.records.length === 0 && (event.key === "Home" || event.key === "End");
+    return (
+      context.records.length === 0 &&
+      (event.key === "Home" || event.key === "End")
+    );
   }
 
   context.focusRow(target.id);

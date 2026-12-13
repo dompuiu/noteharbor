@@ -74,9 +74,7 @@ export function useTableRefs(): TableRefs {
     // The filter bar owns its draft and field; this ref is only the table's
     // way to focus it (the `/` shortcut) or reset it (Reset view, collection
     // switch).
-    filterBarRef: useRef<{ focus: () => void; reset: () => void } | null>(
-      null,
-    ),
+    filterBarRef: useRef<{ focus: () => void; reset: () => void } | null>(null),
     resetColumnScrollRef: useRef<(() => void) | null>(null),
   };
 }

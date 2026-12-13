@@ -96,7 +96,9 @@ describe("Note editor ownership toggle", () => {
   });
 
   test("edit mode loads the note's owned flag and saves a flip", async () => {
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload({ owned: false }) });
+    vi.mocked(getNote).mockResolvedValue({
+      note: notePayload({ owned: false }),
+    });
     const onSaveSuccess = vi.fn();
     const user = userEvent.setup();
     renderForm({ noteId: 1, onSaveSuccess });

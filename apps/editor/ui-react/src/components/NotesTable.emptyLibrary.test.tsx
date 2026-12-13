@@ -74,9 +74,7 @@ describe("NotesTable with no collections", () => {
   test("shows the empty-library prompt instead of a plain empty table", async () => {
     renderEmptyLibrary();
 
-    expect(
-      await screen.findByText(/No collections yet/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No collections yet/)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Import / Export" }),
     ).toHaveAttribute("href", CATALOG_ROUTES.importExport);
@@ -95,16 +93,17 @@ describe("NotesTable with no collections", () => {
     expect(
       screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/ascending to reorder/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/ascending to reorder/)).not.toBeInTheDocument();
   });
 
-  test("shows no collection selector and disables Add note", async () => {    renderEmptyLibrary();
+  test("shows no collection selector and disables Add note", async () => {
+    renderEmptyLibrary();
 
     await screen.findByText(/No collections yet/);
 
-    expect(screen.queryByLabelText("Active collection")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Active collection"),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
   });
 

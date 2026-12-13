@@ -34,7 +34,8 @@ vi.mock("@tanstack/react-virtual", () => ({
         start: index * 64,
         end: (index + 1) * 64,
       })).filter(
-        (item) => item.index >= virtualWindow.start && item.index < virtualWindow.end,
+        (item) =>
+          item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
     getTotalSize: () => count * 64,
     measureElement: () => {},
@@ -103,24 +104,22 @@ beforeEach(() => {
   vi.clearAllMocks();
   virtualWindow.start = 0;
   virtualWindow.end = 10;
-  virtualWindow.scrollToIndex = vi.fn<
-    (index: number, options?: { align?: string }) => void
-  >();
+  virtualWindow.scrollToIndex =
+    vi.fn<(index: number, options?: { align?: string }) => void>();
 });
 
 describe("ShowcaseNotePicker thumbnails and virtualization", () => {
   test("renders a thumbnail per note and a placeholder when there is no image", async () => {
     vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [
-        note(1),
-        note(2, { images: [] }),
-      ],
+      notes: [note(1), note(2, { images: [] })],
     });
 
     renderPicker();
 
     const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-    const images = dialog.querySelectorAll(".showcase-note-row-thumb-frame img");
+    const images = dialog.querySelectorAll(
+      ".showcase-note-row-thumb-frame img",
+    );
 
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAttribute(
@@ -131,10 +130,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     expect(
       dialog.querySelector(".showcase-note-row-thumb-empty")?.textContent,
     ).toBe("No image");
-    expect(getAllNotes).toHaveBeenCalledWith(
-      collections,
-      showcasePickerFields,
-    );
+    expect(getAllNotes).toHaveBeenCalledWith(collections, showcasePickerFields);
   });
 
   test("only mounts the virtual window for a large list", async () => {
@@ -152,7 +148,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
         .filter((box) => box.closest(".showcase-note-row")),
     ).toHaveLength(10);
 
-    const virtual = dialog.querySelector<HTMLElement>(".showcase-picker-virtual");
+    const virtual = dialog.querySelector<HTMLElement>(
+      ".showcase-picker-virtual",
+    );
     expect(virtual?.style.height).toBe(`${50 * 64}px`);
 
     virtualWindow.start = 10;
@@ -201,9 +199,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     renderPicker();
 
     const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-    expect(
-      dialog.querySelector(".showcase-thumb-preview img"),
-    ).toBeNull();
+    expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
 
     const thumb = requireHtmlElement(
       dialog.querySelector(".showcase-note-row-thumb"),
@@ -218,9 +214,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     );
 
     await user.unhover(thumb);
-    expect(
-      dialog.querySelector(".showcase-thumb-preview img"),
-    ).toBeNull();
+    expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
   });
 
   test("keyboard focus does not open the thumbnail preview", async () => {
@@ -256,9 +250,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
         .getAllByRole("checkbox")
         .filter((box) => box.closest(".showcase-note-row"))[0],
     ).toHaveFocus();
-    expect(
-      dialog.querySelector(".showcase-thumb-preview img"),
-    ).toBeNull();
+    expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
   });
 
   test("the row with the open preview lifts above sibling rows", async () => {
@@ -277,7 +269,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
           }),
         ],
       });
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [withFull(1), withFull(2), withFull(3)] });
+    vi.mocked(getAllNotes).mockResolvedValue({
+      notes: [withFull(1), withFull(2), withFull(3)],
+    });
     const user = userEvent.setup();
 
     renderPicker();
@@ -296,7 +290,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
   });
 
   test("a note without images has no hover preview", async () => {
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(2, { images: [] })] });
+    vi.mocked(getAllNotes).mockResolvedValue({
+      notes: [note(2, { images: [] })],
+    });
     const user = userEvent.setup();
 
     renderPicker();
@@ -307,9 +303,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     );
     await user.hover(thumb);
 
-    expect(
-      dialog.querySelector(".showcase-thumb-preview"),
-    ).toBeNull();
+    expect(dialog.querySelector(".showcase-thumb-preview")).toBeNull();
   });
 
   test("End scrolls an unmounted row into the virtual window", async () => {
@@ -350,7 +344,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Add notes" });
     await user.click(
-      within(dialog).getByRole("checkbox", { name: "Select all visible notes" }),
+      within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
     );
     expect(onClose).not.toHaveBeenCalled();
 

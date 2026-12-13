@@ -24,9 +24,9 @@ describe("collectionRouteNotFound", () => {
   });
 
   test("waits while the list is loading and stays quiet on a list error", () => {
-    expect(
-      collectionRouteNotFound({ ...base, loadingCollections: true }),
-    ).toBe(false);
+    expect(collectionRouteNotFound({ ...base, loadingCollections: true })).toBe(
+      false,
+    );
     expect(
       collectionRouteNotFound({ ...base, collectionsError: "offline" }),
     ).toBe(false);

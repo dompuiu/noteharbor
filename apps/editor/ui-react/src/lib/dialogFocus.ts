@@ -17,9 +17,7 @@ function focusableWithin(
     return [];
   }
 
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-  )
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
     .filter(
       (element) =>
         element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
@@ -61,7 +59,8 @@ export function trapTabKey(
     return false;
   }
 
-  const wrapBackward = event.shiftKey && (atRoom || !inside || active === first);
+  const wrapBackward =
+    event.shiftKey && (atRoom || !inside || active === first);
   const wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
 
   if (!wrapBackward && !wrapForward) {

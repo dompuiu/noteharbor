@@ -46,7 +46,10 @@ function stubTarget(): StubTarget {
       listeners.set(type, [...(listeners.get(type) ?? []), handler]);
     },
     removeEventListener(type, handler) {
-      listeners.set(type, (listeners.get(type) ?? []).filter((entry) => entry !== handler));
+      listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((entry) => entry !== handler),
+      );
     },
     emit(type, event) {
       for (const handler of listeners.get(type) ?? []) {
@@ -137,7 +140,10 @@ describe("getMenuBarToggleBridge", () => {
 describe("attachMenuBarToggle", () => {
   test("does nothing without a bridge", () => {
     const target = stubTarget();
-    const detach = attachMenuBarToggle(target as unknown as Window, { bridge: null, platformLabel: "Windows" });
+    const detach = attachMenuBarToggle(target as unknown as Window, {
+      bridge: null,
+      platformLabel: "Windows",
+    });
     expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
     detach();
   });
@@ -145,7 +151,10 @@ describe("attachMenuBarToggle", () => {
   test("does nothing on macOS", () => {
     const target = stubTarget();
     const bridge = { toggleMenuBar: vi.fn() };
-    const detach = attachMenuBarToggle(target as unknown as Window, { bridge, platformLabel: "MacIntel" });
+    const detach = attachMenuBarToggle(target as unknown as Window, {
+      bridge,
+      platformLabel: "MacIntel",
+    });
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));
     expect(bridge.toggleMenuBar).not.toHaveBeenCalled();
@@ -155,7 +164,10 @@ describe("attachMenuBarToggle", () => {
   test("a solitary Alt press invokes the toggle and detach removes listeners", () => {
     const target = stubTarget();
     const bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) };
-    const detach = attachMenuBarToggle(target as unknown as Window, { bridge, platformLabel: "Windows" });
+    const detach = attachMenuBarToggle(target as unknown as Window, {
+      bridge,
+      platformLabel: "Windows",
+    });
 
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));

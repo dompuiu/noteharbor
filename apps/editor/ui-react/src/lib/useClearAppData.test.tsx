@@ -78,9 +78,7 @@ describe("useClearAppData", () => {
   test("reports a failed clear and stops the spinner", async () => {
     const setError = vi.fn();
     vi.mocked(clearAppData).mockRejectedValue(new Error("disk is read-only"));
-    const { result } = renderHook(() =>
-      useClearAppData(options({ setError })),
-    );
+    const { result } = renderHook(() => useClearAppData(options({ setError })));
 
     await act(async () => {
       await result.current.clearData();

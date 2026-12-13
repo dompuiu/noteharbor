@@ -82,8 +82,9 @@ export function useTableViewState({
   const [tableView, setTableView] = useState<TableView>(() =>
     initialTableView(collectionId, initialRoute),
   );
-  const [tableViewCollectionId, setTableViewCollectionId] =
-    useState<number | null>(collectionId);
+  const [tableViewCollectionId, setTableViewCollectionId] = useState<
+    number | null
+  >(collectionId);
   // The payload the table is currently showing, so the save effect can tell a
   // user change from a collection switch or the initial load.
   const savedTableViewRef = useRef<{
@@ -94,9 +95,7 @@ export function useTableViewState({
   if (tableViewCollectionId !== collectionId) {
     setTableViewCollectionId(collectionId);
     setTableView(
-      collectionId == null
-        ? defaultTableState()
-        : loadTableState(collectionId),
+      collectionId == null ? defaultTableState() : loadTableState(collectionId),
     );
   }
 

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Note, ShowcaseNode } from "../types/domain";
-import {
-  makeImage,
-  makeNote,
-  makeShowcaseNode,
-} from "../test/fixtures";
+import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 import {
   buildShowcasePreviewSearch,
   collectShowcasePreviewNotes,
@@ -130,9 +126,7 @@ describe("getShowcasePreviewItems", () => {
 
 describe("findShowcasePreviewIndex", () => {
   test("finds the exact face and falls back to the node's first item", () => {
-    const items = getShowcasePreviewItems([
-      noteNode(400, note(1, ["back"])),
-    ]);
+    const items = getShowcasePreviewItems([noteNode(400, note(1, ["back"]))]);
     expect(findShowcasePreviewIndex(items, 400, "back")).toBe(0);
     expect(findShowcasePreviewIndex(items, 400, "front")).toBe(0);
     expect(findShowcasePreviewIndex(items, 999, "front")).toBe(-1);
@@ -148,10 +142,18 @@ describe("preview param", () => {
     expect(parseShowcasePreviewParam("410:side")).toBeNull();
     expect(parseShowcasePreviewParam(null)).toBeNull();
     expect(
-      buildShowcasePreviewSearch({ node: "20", previewNodeId: 410, previewKind: "front" }),
+      buildShowcasePreviewSearch({
+        node: "20",
+        previewNodeId: 410,
+        previewKind: "front",
+      }),
     ).toBe("?node=20&preview=410%3Afront");
     expect(
-      buildShowcasePreviewSearch({ node: null, previewNodeId: 410, previewKind: "front" }),
+      buildShowcasePreviewSearch({
+        node: null,
+        previewNodeId: 410,
+        previewKind: "front",
+      }),
     ).toBe("?preview=410%3Afront");
   });
 });

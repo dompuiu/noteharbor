@@ -4,7 +4,9 @@ function extractPmgDescriptionFields(value: unknown): {
   denomination?: string | null;
   issueDate?: string | null;
 } {
-  const normalized = String(value ?? "").replace(/\s+/g, " ").trim();
+  const normalized = String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!normalized) {
     return {};
   }

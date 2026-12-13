@@ -10,10 +10,7 @@ import { useShowcaseSiblingTrayKeyboard } from "../lib/useShowcaseSiblingTrayKey
 import { ModalBackdrop } from "./ModalBackdrop";
 import { ImagePopover } from "./Slideshow";
 import { ShowcaseSiblingTrayBody } from "./ShowcaseSiblingTrayBody";
-import {
-  collectionName,
-  noteLabel,
-} from "./ShowcaseTrayNoteCard";
+import { collectionName, noteLabel } from "./ShowcaseTrayNoteCard";
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
 
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
@@ -140,7 +137,8 @@ function ShowcaseSiblingTray({
   const inShowcase = new Set(inShowcaseNoteIds ?? []);
   const available = siblings.filter((sibling) => !inShowcase.has(sibling.id));
   const alreadyHere = siblings.length - available.length;
-  const selected = siblings.find((sibling) => sibling.id === selectedId) ?? null;
+  const selected =
+    siblings.find((sibling) => sibling.id === selectedId) ?? null;
   const subtitle = traySubtitle({
     alreadyHere,
     available,
@@ -264,7 +262,11 @@ function ShowcaseSiblingTray({
         siblings={siblings}
         onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
         onOpenSiblingPhoto={(sibling, trigger, image) =>
-          openPreview(sibling, image?.type === "back" ? "back" : "front", trigger)
+          openPreview(
+            sibling,
+            image?.type === "back" ? "back" : "front",
+            trigger,
+          )
         }
         onRetry={reloadSiblings}
         onSelect={selectSibling}

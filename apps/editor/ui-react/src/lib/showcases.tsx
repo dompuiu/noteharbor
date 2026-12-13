@@ -1,19 +1,13 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   createShowcase as createShowcaseRequest,
   deleteShowcase as deleteShowcaseRequest,
   getShowcases,
   renameShowcase as renameShowcaseRequest,
   reorderShowcases as reorderShowcasesRequest,
-} from './api';
-import type { Showcase } from '../types/domain';
+} from "./api";
+import type { Showcase } from "../types/domain";
 
 export interface ShowcasesContextValue {
   showcases: Showcase[];
@@ -41,11 +35,11 @@ function showcaseErrorMessage(error: unknown): string {
 function ShowcasesProvider({ children }: { children: ReactNode }) {
   const [showcases, setShowcases] = useState<Showcase[]>([]);
   const [loadingShowcases, setLoadingShowcases] = useState(true);
-  const [showcasesError, setShowcasesError] = useState('');
+  const [showcasesError, setShowcasesError] = useState("");
 
   async function refreshShowcases(): Promise<void> {
     setLoadingShowcases(true);
-    setShowcasesError('');
+    setShowcasesError("");
 
     try {
       const payload = await getShowcases();
@@ -153,7 +147,7 @@ function useShowcases(): ShowcasesContextValue {
   const context = useContext(ShowcasesContext);
 
   if (!context) {
-    throw new Error('useShowcases must be used inside ShowcasesProvider.');
+    throw new Error("useShowcases must be used inside ShowcasesProvider.");
   }
 
   return context;

@@ -113,9 +113,7 @@ describe("ShowcasesProvider", () => {
       showcase: makeShowcase(),
     });
 
-    let result:
-      | Awaited<ReturnType<typeof context.deleteShowcase>>
-      | undefined;
+    let result: Awaited<ReturnType<typeof context.deleteShowcase>> | undefined;
 
     await act(async () => {
       result = await context.deleteShowcase(1);
@@ -134,9 +132,7 @@ describe("ShowcasesProvider", () => {
       showcase: makeShowcase(),
     });
 
-    let result:
-      | Awaited<ReturnType<typeof context.deleteShowcase>>
-      | undefined;
+    let result: Awaited<ReturnType<typeof context.deleteShowcase>> | undefined;
 
     await act(async () => {
       result = await context.deleteShowcase(2);

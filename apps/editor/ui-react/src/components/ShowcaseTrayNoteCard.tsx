@@ -45,7 +45,8 @@ export function collectionName(
   id: number | undefined,
 ) {
   return (
-    collections?.find((collection) => collection.id === id)?.name ?? "Collection"
+    collections?.find((collection) => collection.id === id)?.name ??
+    "Collection"
   );
 }
 
@@ -103,7 +104,9 @@ export function TrayNoteCard({
     >
       <button
         aria-label={
-          current ? "View images of the current note" : `View images of ${label}`
+          current
+            ? "View images of the current note"
+            : `View images of ${label}`
         }
         className={`showcase-tray-photo${current ? " showcase-tray-current-photo" : ""}`}
         data-showcase-tray-stop={current ? "" : undefined}

@@ -34,28 +34,21 @@ function countContents(children: ShowcaseNode[]): GroupingContents {
   return {
     notes: children.filter((node) => node.node_type === "note").length,
     entries: children.filter(isCatalogEntry).length,
-    groupings: children.filter((node) => node.node_type === "grouping")
-      .length,
+    groupings: children.filter((node) => node.node_type === "grouping").length,
   };
 }
 
 // The footer states what sits directly inside the Grouping. Notes, catalog
 // placeholders and nested Groupings each get their own count; an empty
 // Grouping says so instead of printing three zeroes.
-function groupingContents({
-  notes,
-  entries,
-  groupings,
-}: GroupingContents) {
+function groupingContents({ notes, entries, groupings }: GroupingContents) {
   if (notes + entries + groupings === 0) {
     return "No items yet";
   }
 
   return [
     notes > 0 ? countLabel(notes, "note", "notes") : "",
-    entries > 0
-      ? countLabel(entries, "placeholder", "placeholders")
-      : "",
+    entries > 0 ? countLabel(entries, "placeholder", "placeholders") : "",
     groupings > 0 ? countLabel(groupings, "grouping", "groupings") : "",
   ]
     .filter(Boolean)
@@ -155,9 +148,7 @@ function ShowcaseGroupingCard({
                   <FolderIcon className="showcase-grouping-kicker-icon" />
                   <span>Grouping</span>
                 </span>
-                <span className="showcase-grouping-name-text">
-                  {node.name}
-                </span>
+                <span className="showcase-grouping-name-text">{node.name}</span>
                 {summary}
                 {total > 0 ? (
                   <span className="showcase-grouping-rail-stats">

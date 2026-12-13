@@ -1,9 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  imageSlots,
-  pickImage,
-  pickSlot,
-} from "./noteForm";
+import { imageSlots, pickImage, pickSlot } from "./noteForm";
 import type { ImageSlot, ThumbSide } from "./noteForm";
 import { versionedImagePath } from "./tableCells";
 import type { ImageRecord, Note } from "../types/domain";
@@ -72,7 +68,8 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
       (versionedImagePath(
         pickImage(currentImages, slot.type, slot.variant)?.localPath,
         noteVersion,
-      ) ?? "")
+      ) ??
+        "")
     );
   }
 
@@ -181,9 +178,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   }
 
   function selectImagePreviewSide(type: string): void {
-    const item = imagePreviewItems.find(
-      (candidate) => candidate.type === type,
-    );
+    const item = imagePreviewItems.find((candidate) => candidate.type === type);
 
     if (item) {
       setImagePreviewKey(item.key);
@@ -194,10 +189,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     setImagePreviewKey(null);
   }
 
-  function setSlotFile(
-    slot: ImageSlot,
-    file: File | null | undefined,
-  ): void {
+  function setSlotFile(slot: ImageSlot, file: File | null | undefined): void {
     if (!file || !file.type.startsWith("image/")) {
       return;
     }

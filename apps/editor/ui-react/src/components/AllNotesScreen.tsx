@@ -1,10 +1,4 @@
-import {
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   allNotesColumns,
   allNotesDefaultSortKey,
@@ -22,10 +16,7 @@ import { isEditableElement } from "../lib/editableElement";
 import { applyNoteView } from "../lib/noteView";
 import { collectTagNames } from "../lib/tagNames";
 import { useAllNotesCounts } from "../lib/useAllNotesCounts";
-import {
-  columnsVisibleIn,
-  searchColumnsFor,
-} from "../lib/tableColumns";
+import { columnsVisibleIn, searchColumnsFor } from "../lib/tableColumns";
 import { AllNotesEmptyContent } from "./AllNotesEmptyContent";
 import { AllNotesLoadState } from "./AllNotesLoadState";
 import { AllNotesTable } from "./AllNotesTable";
@@ -47,7 +38,6 @@ interface ViewInputs {
   sortDirection: SortDirection;
   sortKey: string | null;
 }
-
 
 export function AllNotesScreen() {
   const {
@@ -145,13 +135,13 @@ export function AllNotesScreen() {
   // card.
   const subtitle = `${countText(hasActiveFilters)} ${scopeText}`;
   const canResetView = hasActiveFilters || sortKey != null;
-  const lastVisibleDataColumnKey = lastVisibleAllNotesDataColumnKey(
-    visibleColumnKeys,
-  );
+  const lastVisibleDataColumnKey =
+    lastVisibleAllNotesDataColumnKey(visibleColumnKeys);
 
-  const slideshowIndex = slideshowNoteId == null
-    ? -1
-    : visibleNotes.findIndex((note) => note.id === slideshowNoteId);
+  const slideshowIndex =
+    slideshowNoteId == null
+      ? -1
+      : visibleNotes.findIndex((note) => note.id === slideshowNoteId);
   // A collections refresh replaces the rows the detail cache was filled from,
   // so the cache key covers both the reload counter and the collection set.
   const collectionsKey = collections.map((entry) => entry.id).join(",");

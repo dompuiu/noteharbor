@@ -109,7 +109,10 @@ describe("useFocusTrap", () => {
     const ref = createRef<HTMLElement>();
     ref.current = container;
     const { result } = renderHook(() => useFocusTrap(ref));
-    const event = new KeyboardEvent("keydown", { cancelable: true, key: "Tab" });
+    const event = new KeyboardEvent("keydown", {
+      cancelable: true,
+      key: "Tab",
+    });
 
     act(() => {
       result.current(event);

@@ -325,8 +325,7 @@ export function useTableReorder({
       return;
     }
 
-    const previousNotes =
-      reorderRollbackRef.current?.notes ?? notesRef.current;
+    const previousNotes = reorderRollbackRef.current?.notes ?? notesRef.current;
 
     clearTimer(reorderSaveTimerRef.current);
     reorderSaveTimerRef.current = null;
@@ -387,10 +386,7 @@ export function useTableReorder({
     }
 
     const currentNotes = notesRef.current;
-    const run = selectedRunFor(
-      currentNotes,
-      new Set(selectedIdsRef.current),
-    );
+    const run = selectedRunFor(currentNotes, new Set(selectedIdsRef.current));
     const nextNotes = moveNotesRun(currentNotes, run, direction);
 
     if (!nextNotes || !run) {
@@ -428,8 +424,7 @@ export function useTableReorder({
       const cursorIndex = currentNotes.findIndex(
         (note) => note.id === cursorId,
       );
-      const cursorInRun =
-        cursorIndex >= run.start && cursorIndex <= run.end;
+      const cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
 
       focusNoteId = cursorInRun ? cursorId : currentNotes[run.start].id;
     } else {

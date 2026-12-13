@@ -1,39 +1,39 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
-import { hydrateDesktopAllNotesTableState } from './lib/allNotesColumns';
-import { hydrateDesktopTableStates } from './lib/notesTableState';
-import './styles/tokens.css';
-import './styles/layout.css';
-import './styles/showcase.css';
-import './styles/showcase-rail.css';
-import './styles/showcase-catalog.css';
-import './styles/showcase-picker.css';
-import './styles/showcase-manager.css';
-import './styles/components.css';
-import './styles/table-shell.css';
-import './styles/table.css';
-import './styles/table-filters.css';
-import './styles/table-footer.css';
-import './styles/note-editor.css';
-import './styles/import.css';
-import './styles/tags.css';
-import './styles/note-editor-media.css';
-import './styles/dialogs.css';
-import './styles/slideshow.css';
-import './styles/image-popover.css';
-import './styles/slide-details.css';
-import './styles/scrape.css';
-import './styles/shortcuts.css';
-import './styles/position-picker.css';
-import './styles/named-records.css';
-import './styles/all-notes.css';
-import './styles/showcase-canvas.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import { hydrateDesktopAllNotesTableState } from "./lib/allNotesColumns";
+import { hydrateDesktopTableStates } from "./lib/notesTableState";
+import "./styles/tokens.css";
+import "./styles/layout.css";
+import "./styles/showcase.css";
+import "./styles/showcase-rail.css";
+import "./styles/showcase-catalog.css";
+import "./styles/showcase-picker.css";
+import "./styles/showcase-manager.css";
+import "./styles/components.css";
+import "./styles/table-shell.css";
+import "./styles/table.css";
+import "./styles/table-filters.css";
+import "./styles/table-footer.css";
+import "./styles/note-editor.css";
+import "./styles/import.css";
+import "./styles/tags.css";
+import "./styles/note-editor-media.css";
+import "./styles/dialogs.css";
+import "./styles/slideshow.css";
+import "./styles/image-popover.css";
+import "./styles/slide-details.css";
+import "./styles/scrape.css";
+import "./styles/shortcuts.css";
+import "./styles/position-picker.css";
+import "./styles/named-records.css";
+import "./styles/all-notes.css";
+import "./styles/showcase-canvas.css";
 
-const container = document.getElementById('root');
+const container = document.getElementById("root");
 
 if (!container) {
-  throw new Error('Root element not found');
+  throw new Error("Root element not found");
 }
 
 const root = ReactDOM.createRoot(container);
@@ -49,9 +49,6 @@ function renderApp() {
 // The desktop shell's localStorage origin changes with the embedded server's
 // port, so the saved table structures are restored from the file-backed
 // preferences before the first render reads them.
-Promise.all([
-  hydrateDesktopTableStates(),
-  hydrateDesktopAllNotesTableState(),
-])
+Promise.all([hydrateDesktopTableStates(), hydrateDesktopAllNotesTableState()])
   .catch(() => {})
   .finally(renderApp);

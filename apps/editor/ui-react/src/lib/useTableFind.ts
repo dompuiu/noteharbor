@@ -73,8 +73,7 @@ export function useTableFind({
 
   const currentPosition = matches.findIndex((note) => note.id === currentId);
   const currentIndex = matches.length ? Math.max(currentPosition, 0) : -1;
-  const currentMatchId =
-    currentIndex >= 0 ? matches[currentIndex].id : null;
+  const currentMatchId = currentIndex >= 0 ? matches[currentIndex].id : null;
 
   // Keep the marks apart from the row models: an unmatchable row keeps its
   // model and identity, so typing in find only repaints the marks that changed.

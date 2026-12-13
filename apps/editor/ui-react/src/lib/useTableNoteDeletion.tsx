@@ -78,8 +78,7 @@ export function useTableNoteDeletion({
         selectedIdSet.has(note.id),
       );
       const listedNotes = selectedNotesToDelete.slice(0, 3);
-      const remainingCount =
-        selectedNotesToDelete.length - listedNotes.length;
+      const remainingCount = selectedNotesToDelete.length - listedNotes.length;
       const confirmed = await requestConfirmation({
         title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
         body: "This cannot be undone.",
@@ -99,9 +98,7 @@ export function useTableNoteDeletion({
               ))}
             </ul>
             {remainingCount > 0 ? (
-              <p className="confirm-note-more">
-                and {remainingCount} more
-              </p>
+              <p className="confirm-note-more">and {remainingCount} more</p>
             ) : null}
           </div>
         ) : null,

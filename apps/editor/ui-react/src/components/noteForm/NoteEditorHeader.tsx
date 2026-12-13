@@ -112,12 +112,7 @@ export function NoteEditorHeader({
           title="Paste note details"
           type="button"
         >
-          <svg
-            aria-hidden="true"
-            height="16"
-            viewBox="0 0 24 24"
-            width="16"
-          >
+          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
             <path
               d="M9 5h6"
               fill="none"
@@ -161,12 +156,7 @@ export function NoteEditorHeader({
           title="Copy note details"
           type="button"
         >
-          <svg
-            aria-hidden="true"
-            height="16"
-            viewBox="0 0 24 24"
-            width="16"
-          >
+          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
             <rect
               fill="none"
               height="10"
@@ -199,11 +189,7 @@ export function NoteEditorHeader({
             {cancelLabel}
           </button>
         ) : (
-          <Link
-            className="button"
-            title={cancelLabel}
-            to={cancelHref}
-          >
+          <Link className="button" title={cancelLabel} to={cancelHref}>
             {cancelLabel}
           </Link>
         )}

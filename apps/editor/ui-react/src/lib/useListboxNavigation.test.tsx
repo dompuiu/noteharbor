@@ -199,8 +199,6 @@ describe("useListboxNavigation", () => {
     nav.result.current.scrollOptionIntoView(element);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
 
-    expect(() =>
-      nav.result.current.scrollOptionIntoView(null),
-    ).not.toThrow();
+    expect(() => nav.result.current.scrollOptionIntoView(null)).not.toThrow();
   });
 });
