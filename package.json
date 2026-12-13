@@ -21,6 +21,8 @@
     "test:cov": "node scripts/check-cov.mjs",
     "test:cov:status": "node scripts/check-cov.mjs --status",
     "clean:cov": "node scripts/check-cov.mjs --clean",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint:deps": "cargo deny --offline check",
     "lint:docs": "node scripts/check-docs.mjs",
     "fix:docs": "node scripts/check-docs.mjs --fix",
@@ -28,6 +30,7 @@
     "prepare": "node scripts/install-hooks.mjs"
   },
   "devDependencies": {
-    "markdownlint-cli2": "0.24.2"
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.7.4"
   }
 }

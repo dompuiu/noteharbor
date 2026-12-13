@@ -42,12 +42,17 @@ pinned, so an upgrade may redden the gate and is fixed forward in one commit.
 
 `.markdownlint.json` keeps the default rules. The docs use 80-column wrapping
 and lists where a wide table would not fit, so `pnpm lint:docs` passes with no
-rule overrides.
+rule overrides. Prettier formats the same files, and its default `proseWrap`
+of `preserve` keeps that wrapping.
 
 ## Checks
 
 `lint` runs `lint:rust` and `lint:ui`; `test` runs `test:rust` and `test:ui`;
 `check` runs both. The docs lint, dependency audit, and coverage stay separate.
+
+`format` runs Prettier over the tree and rewrites files; `format:check`
+reports drift without writing. Neither is part of `check`, and the commit hook
+does not run them.
 
 `lint:ui` and `test:ui` call npm in `apps/editor/ui-react` instead of
 `pnpm --filter` because the filtered script aborted with

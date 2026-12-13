@@ -1,0 +1,23 @@
+# Generated, built, or tool-written paths.
+target
+data
+.scratch
+.venv
+.archify
+.ua
+apps/editor/ui-react/dist
+apps/editor/ui-react/.impeccable/live
+apps/editor/desktop-tauri/src-tauri/gen
+apps/viewer/flutter/.dart_tool
+apps/viewer/flutter/build
+apps/viewer/flutter/ios/Flutter/ephemeral
+apps/viewer/flutter/ios/Pods
+apps/viewer/flutter/macos/Flutter/ephemeral
+apps/viewer/flutter/macos/Pods
+apps/viewer/flutter/windows/flutter/ephemeral
+apps/viewer/flutter/ios/Runner/Assets.xcassets
+apps/viewer/flutter/macos/Runner/Assets.xcassets
+apps/viewer/flutter/web
+
+# pnpm rewrites the lockfile in its own layout.
+pnpm-lock.yaml
