@@ -2165,3 +2165,215 @@ async fn notes_accept_two_large_images_above_old_10mib_cap() {
         String::from_utf8_lossy(&raw)
     );
 }
+
+#[tokio::test]
+async fn bare_note_routes_explain_a_missing_collection() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    for path in ["/api/notes", "/api/tags"] {
+        let (status, body) = call(app.clone(), "GET", path, None).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body, json!({ "error": "No collections available." }));
+    }
+}
+
+#[tokio::test]
+async fn note_bodies_reject_invalid_json_and_empty_payloads() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let collection = create_collection(app.clone(), "Body Edges").await;
+    let collection_id = collection["id"].as_i64().unwrap();
+
+    for (body, expected) in [
+        (b"not json".to_vec(), "expected"),
+        (b"[]".to_vec(), "Denomination is required."),
+    ] {
+        let request = Request::builder()
+            .method("POST")
+            .uri(format!("/api/collections/{collection_id}/notes"))
+            .header("content-type", "application/json")
+            .body(Body::from(body))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("service");
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let raw = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body");
+        let parsed: Value = serde_json::from_slice(&raw).expect("json");
+        let message = parsed["error"].as_str().unwrap_or("");
+        assert!(message.contains(expected), "{parsed:?}");
+    }
+
+    let (status, body) = call(
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{collection_id}/notes"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({ "error": "Denomination is required." }));
+}
+
+#[tokio::test]
+async fn bulk_routes_reject_malformed_lists_and_targets() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let collection = create_collection(app.clone(), "Bulk Edges").await;
+    let collection_id = collection["id"].as_i64().unwrap();
+    let other = create_collection(app.clone(), "Bulk Target").await;
+    let other_id = other["id"].as_i64().unwrap();
+    let note = create_note(app.clone(), collection_id, json!({})).await;
+    let note_id = note["id"].as_i64().unwrap();
+
+    let (status, body) = call(
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{collection_id}/notes/reorder"),
+        Some(json!({ "ids": [note_id, {"bad": 1}] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        json!({ "error": "Reorder request must include every note exactly once." })
+    );
+
+    for body in [
+        json!({ "target_collection_id": 0, "position_mode": "end" }),
+        json!({ "target_collection_id": other_id, "position_mode": "middle" }),
+    ] {
+        let (status, _) = call(
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{collection_id}/notes/{note_id}/move"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    let move_target = json!({
+        "target_collection_id": other_id,
+        "position_mode": "end",
+    });
+    for payload in [
+        json!({ "position_mode": "end" }),
+        json!({ "target_collection_id": collection_id, "position_mode": "end" }),
+    ] {
+        let (status, _) = call(
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{collection_id}/notes/move"),
+            Some(payload),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    let mut missing = move_target.clone();
+    missing["note_ids"] = json!(null);
+    for payload in [
+        missing,
+        json!({
+            "target_collection_id": other_id,
+            "position_mode": "end",
+            "note_ids": []
+        }),
+        json!({
+            "target_collection_id": other_id,
+            "position_mode": "end",
+            "note_ids": ["bad"]
+        }),
+    ] {
+        let (status, _) = call(
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{collection_id}/notes/move"),
+            Some(payload),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    let tags_path = format!("/api/collections/{collection_id}/notes/tags");
+    for payload in [
+        json!({ "note_ids": [note_id], "add": [] }),
+        json!({ "note_ids": [], "add": ["x"] }),
+        json!({ "note_ids": [note_id, note_id], "add": ["x"] }),
+        json!({ "note_ids": ["bad"], "add": ["x"] }),
+        json!({ "note_ids": [note_id], "add": ["x"], "remove": ["X"] }),
+    ] {
+        let (status, _) = call(app.clone(), "POST", &tags_path, Some(payload)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    for payload in [
+        json!({ "note_ids": [note_id] }),
+        json!({ "note_ids": [], "owned": true }),
+        json!({ "note_ids": [note_id, note_id], "owned": true }),
+        json!({ "note_ids": ["bad"], "owned": true }),
+        json!({ "note_ids": [note_id], "owned": "nope" }),
+    ] {
+        let (status, _) = call(
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{collection_id}/notes/ownership"),
+            Some(payload),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    let (status, body) = call(app.clone(), "GET", "/api/notes/abc/siblings", None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({ "error": "A valid note ID is required." }));
+    let (status, body) = call(app.clone(), "GET", "/api/notes/9999/siblings", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({ "error": "Note not found." }));
+
+    let (status, _) = call(app.clone(), "GET", "/api/notes/abc", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = call(app, "DELETE", "/api/notes/9999", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn multipart_bodies_skip_unnamed_fields_and_report_broken_framing() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let collection = create_collection(app.clone(), "Multipart Edges").await;
+    let collection_id = collection["id"].as_i64().unwrap();
+
+    let boundary = "edge-boundary";
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("", None, b"ignored".as_slice(), "text/plain"),
+            ("denomination", None, b"5 Lei".as_slice(), "text/plain"),
+        ],
+    );
+    let (status, response) = call_multipart(
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{collection_id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{response:?}");
+
+    let broken = b"not a multipart body".to_vec();
+    let (status, _) = call_multipart(
+        app,
+        "POST",
+        &format!("/api/collections/{collection_id}/notes"),
+        broken,
+        boundary,
+    )
+    .await;
+    assert!(
+        status.is_server_error() || status == StatusCode::BAD_REQUEST,
+        "{status}"
+    );
+}

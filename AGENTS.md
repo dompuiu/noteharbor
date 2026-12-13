@@ -63,5 +63,18 @@ adding a boot document with its own resolution to `pnpm-lock.yaml`.
 
 Run `pnpm test:cov` by hand before handing off Rust changes; it is not part of
 the pre-commit hook. It needs `cargo-llvm-cov` and rustup's
-`llvm-tools-preview`, and enforces 80% overall line coverage, 85% for `archive`,
-75% for `scrape`, and 90% for `images`.
+`llvm-tools-preview`, and enforces 95% overall line coverage, 95% for `archive`,
+95% for `scrape`, and 95% for `images`. Every file over 100 lines also needs
+90% on its own, so a large file cannot ride the aggregate.
+
+Two files are exempt and left out of those totals:
+
+- `src/scrape/browser.rs`: attaches to a live Chrome over CDP through
+  `chromiumoxide`; there is no unit harness for the browser session.
+- `src/main.rs`: binary wiring only; it starts the server and holds no logic.
+
+`scripts/check-cov.mjs` names both files and the reason, so the exemption lives
+next to the floors. The raw `cargo llvm-cov` summary still counts those files,
+so it reads lower than `pnpm test:cov`; trust the script. Never lower a floor
+or widen an exemption to make a run pass; fix the missing tests or report the
+gap.
