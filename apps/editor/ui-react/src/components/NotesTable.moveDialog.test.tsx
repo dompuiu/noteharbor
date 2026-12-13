@@ -66,7 +66,10 @@ function noteById(notes: Note[], id: number): Note {
   return found;
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -260,12 +263,10 @@ describe("moving notes from the table", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNotes).toHaveBeenCalledWith(
-        [1, 3],
-        1,
-        2,
-        { mode: "end", referenceId: null },
-      );
+      expect(moveNotes).toHaveBeenCalledWith([1, 3], 1, 2, {
+        mode: "end",
+        referenceId: null,
+      });
       expect(currentRoute()).toBe("/catalog/collections/2/view");
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
@@ -311,12 +312,10 @@ describe("moving notes from the table", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNotes).toHaveBeenCalledWith(
-        [2],
-        1,
-        2,
-        { mode: "end", referenceId: null },
-      );
+      expect(moveNotes).toHaveBeenCalledWith([2], 1, 2, {
+        mode: "end",
+        referenceId: null,
+      });
     });
   });
 
@@ -332,16 +331,16 @@ describe("moving notes from the table", () => {
     );
 
     const picker = await within(dialog).findByText("TARGET-1");
-    await user.click(requireElement(picker.closest("button"), "note picker button"));
+    await user.click(
+      requireElement(picker.closest("button"), "note picker button"),
+    );
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNotes).toHaveBeenCalledWith(
-        [1],
-        1,
-        2,
-        { mode: "before", referenceId: 10 },
-      );
+      expect(moveNotes).toHaveBeenCalledWith([1], 1, 2, {
+        mode: "before",
+        referenceId: 10,
+      });
     });
   });
 
@@ -362,7 +361,9 @@ describe("moving notes from the table", () => {
     ).toBeInTheDocument();
 
     const picker = await within(dialog).findByText("TARGET-1");
-    await user.click(requireElement(picker.closest("button"), "note picker button"));
+    await user.click(
+      requireElement(picker.closest("button"), "note picker button"),
+    );
     expect(within(dialog).getByRole("button", { name: "Move" })).toBeEnabled();
   });
 

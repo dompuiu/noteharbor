@@ -9,9 +9,7 @@ import { loadSidebarPinned, saveSidebarPinned } from "../lib/sidebarPin";
 import { APP_VERSION } from "../lib/version";
 import { useToastHost } from "./Toast";
 import type { ToastHandle } from "./Toast";
-import {
-  COLLECTION_DRAFT_DISCARDED,
-} from "../lib/draftMessages";
+import { COLLECTION_DRAFT_DISCARDED } from "../lib/draftMessages";
 import {
   CATALOG_ROUTES,
   NEW_COLLECTION_ID,
@@ -83,7 +81,10 @@ const ICONS = {
 };
 
 // Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
-const SHIFT_ARROW_DIRECTIONS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+};
 
 type IconName = keyof typeof ICONS;
 type DropPlacement = "before" | "after";
@@ -276,11 +277,7 @@ function ItemIcon({
 function Sidebar({ pageFocusRef }: SidebarProps) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const {
-    showcases,
-    createShowcase,
-    reorderShowcases,
-  } = useShowcases();
+  const { showcases, createShowcase, reorderShowcases } = useShowcases();
   const {
     collections,
     pendingCollection,
@@ -328,17 +325,19 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
   // A collection row stays highlighted in both of its modes: view and edit
   // are siblings under the collection. A pending (not-yet-saved) collection
   // renders as a draft row that vanishes on Cancel or on leaving its route.
-  const collectionItems: SidebarItem[] = collections.map((collection: Collection) => ({
-    icon: "banknote",
-    key: `collection-${collection.id}`,
-    label: collection.name,
-    to: CATALOG_ROUTES.collection(collection.id),
-    count: collection.note_count,
-    matches: (pathname) =>
-      pathname === CATALOG_ROUTES.collection(collection.id) ||
-      pathname === CATALOG_ROUTES.collectionEdit(collection.id),
-    collectionId: collection.id,
-  }));
+  const collectionItems: SidebarItem[] = collections.map(
+    (collection: Collection) => ({
+      icon: "banknote",
+      key: `collection-${collection.id}`,
+      label: collection.name,
+      to: CATALOG_ROUTES.collection(collection.id),
+      count: collection.note_count,
+      matches: (pathname) =>
+        pathname === CATALOG_ROUTES.collection(collection.id) ||
+        pathname === CATALOG_ROUTES.collectionEdit(collection.id),
+      collectionId: collection.id,
+    }),
+  );
 
   if (pendingCollection) {
     const draftLabel = pendingCollection.name.trim() || "Collection";
@@ -440,7 +439,9 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
       });
     }
   }
-  const stopIndexByKey = new Map(cursorStops.map((stop, index) => [stop.key, index]));
+  const stopIndexByKey = new Map(
+    cursorStops.map((stop, index) => [stop.key, index]),
+  );
   // The pin is the first stop, in the head above every group.
   const pinIndex = stopIndexByKey.get("pin") ?? 0;
   linksRef.current.length = cursorStops.length;
@@ -546,7 +547,9 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
   // so the page keeps its place. Otherwise focus falls to the shell's inert
   // focus anchor at the top of <main>, which keeps Tab inside the page rather
   // than on <body>.
-  function leaveCursor({ restoreFocus = false }: { restoreFocus?: boolean } = {}): void {
+  function leaveCursor({
+    restoreFocus = false,
+  }: { restoreFocus?: boolean } = {}): void {
     setCursorIndex(null);
 
     const returnFocus = restoreFocus ? returnFocusRef.current : null;
@@ -808,7 +811,16 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursorIndex, pathname, pinned, showcases, collections, pendingCollection, dragActive, cursorStops.length]);
+  }, [
+    cursorIndex,
+    pathname,
+    pinned,
+    showcases,
+    collections,
+    pendingCollection,
+    dragActive,
+    cursorStops.length,
+  ]);
 
   function handleLinkClick(to: string) {
     // A click means "I'm leaving the rail". The browser focuses a clicked
@@ -1055,7 +1067,9 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
     const id = isShowcase ? item.showcaseId : item.collectionId;
     const index = list.findIndex((entry) => entry.id === id);
     const targetIndex = jump
-      ? (direction < 0 ? 0 : list.length - 1)
+      ? direction < 0
+        ? 0
+        : list.length - 1
       : index + direction;
 
     if (
@@ -1100,7 +1114,10 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
     }
 
     function handlePointerDown(event: PointerEvent) {
-      if (event.target instanceof Node && navRef.current?.contains(event.target)) {
+      if (
+        event.target instanceof Node &&
+        navRef.current?.contains(event.target)
+      ) {
         return;
       }
 
@@ -1125,358 +1142,349 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
         .filter(Boolean)
         .join(" ")}
     >
-        <nav
-          aria-label="Sections"
-          className="sidebar"
-          id="app-sidebar"
-          onBlur={(event) => {
-            // Focus leaving the rail collapses the keyboard cursor.
-            // `relatedTarget` is the primary signal, but focus moved by a
-            // mouse click can arrive without one — fall back to the newly
-            // focused element, which is already current. A drag survives
-            // blur: only drop, Escape, or a click-away ends it.
-            const next =
-              event.relatedTarget instanceof Node
-                ? event.relatedTarget
-                : document.activeElement;
-            const focusLeft =
-              !(next instanceof Node) ||
-              !event.currentTarget.contains(next);
+      <nav
+        aria-label="Sections"
+        className="sidebar"
+        id="app-sidebar"
+        onBlur={(event) => {
+          // Focus leaving the rail collapses the keyboard cursor.
+          // `relatedTarget` is the primary signal, but focus moved by a
+          // mouse click can arrive without one — fall back to the newly
+          // focused element, which is already current. A drag survives
+          // blur: only drop, Escape, or a click-away ends it.
+          const next =
+            event.relatedTarget instanceof Node
+              ? event.relatedTarget
+              : document.activeElement;
+          const focusLeft =
+            !(next instanceof Node) || !event.currentTarget.contains(next);
 
-            if (cursorIndex !== null && focusLeft) {
-              setCursorIndex(null);
-            }
-          }}
-          ref={navRef}
-          tabIndex={-1}
-        >
-          <div className="sidebar-head">
-            <div className="sidebar-brand">
-              <span aria-hidden="true" className="sidebar-mark">
-                <ItemIcon icon="banknote" />
-              </span>
-              <span className="sidebar-wordmark">Note Harbor</span>
-            </div>
-            <button
-              aria-label="Pin sidebar"
-              aria-pressed={pinned}
-              className={`sidebar-pin${
-                pinned ? " sidebar-pin--active" : ""
-              }${
-                cursorIndex === pinIndex ? " sidebar-pin--cursor" : ""
-              }`}
-              data-sidebar-index={pinIndex}
-              onClick={() => {
-                if (cursorIndex !== null) {
-                  setCursorIndex(pinIndex);
-                }
-                togglePinned();
-              }}
-              ref={(node) => {
-                linksRef.current[pinIndex] = node;
-              }}
-              title={pinned ? "Unpin sidebar" : "Pin sidebar"}
-              type="button"
-            >
-              <ItemIcon className="sidebar-pin-ic" icon="pin" />
-            </button>
+          if (cursorIndex !== null && focusLeft) {
+            setCursorIndex(null);
+          }
+        }}
+        ref={navRef}
+        tabIndex={-1}
+      >
+        <div className="sidebar-head">
+          <div className="sidebar-brand">
+            <span aria-hidden="true" className="sidebar-mark">
+              <ItemIcon icon="banknote" />
+            </span>
+            <span className="sidebar-wordmark">Note Harbor</span>
           </div>
+          <button
+            aria-label="Pin sidebar"
+            aria-pressed={pinned}
+            className={`sidebar-pin${pinned ? " sidebar-pin--active" : ""}${
+              cursorIndex === pinIndex ? " sidebar-pin--cursor" : ""
+            }`}
+            data-sidebar-index={pinIndex}
+            onClick={() => {
+              if (cursorIndex !== null) {
+                setCursorIndex(pinIndex);
+              }
+              togglePinned();
+            }}
+            ref={(node) => {
+              linksRef.current[pinIndex] = node;
+            }}
+            title={pinned ? "Unpin sidebar" : "Pin sidebar"}
+            type="button"
+          >
+            <ItemIcon className="sidebar-pin-ic" icon="pin" />
+          </button>
+        </div>
 
-          <div className="sidebar-nav">
-            {groups.map((group) => (
-              <div
-                aria-labelledby={`sidebar-group-${group.id}`}
-                className="sidebar-group"
-                key={group.id}
-                role="group"
+        <div className="sidebar-nav">
+          {groups.map((group) => (
+            <div
+              aria-labelledby={`sidebar-group-${group.id}`}
+              className="sidebar-group"
+              key={group.id}
+              role="group"
+            >
+              <p
+                className="sidebar-group-label"
+                id={`sidebar-group-${group.id}`}
               >
-                <p
-                  className="sidebar-group-label"
-                  id={`sidebar-group-${group.id}`}
-                >
-                  <ItemIcon className="sidebar-group-ic" icon={group.icon} />
-                  <span className="sidebar-group-name">{group.label}</span>
-                </p>
-                <div className="sidebar-group-links">
-                  {group.items.map((item) => {
-                    const index = stopIndexByKey.get(item.key) ?? 0;
-                    const active =
-                      item.type !== "action" && isItemActive(item, pathname);
-                    // A pending draft row is display-only: it cannot be
-                    // dragged or become a drop target.
-                    const reorderable = isReorderableItem(item);
-                    const isShowcase = reorderable && item.showcaseId != null;
-                    const isCollection = reorderable && item.collectionId != null;
-                    const showcaseRowId = isShowcase
-                      ? item.showcaseId
-                      : undefined;
-                    const collectionRowId = isCollection
-                      ? item.collectionId
-                      : undefined;
-                    const dropPlacement: DropPlacement | null =
-                      showcaseRowId != null
-                        ? showcaseDropTarget &&
-                          showcaseDropTarget.showcaseId === showcaseRowId
-                          ? showcaseDropTarget.placement
+                <ItemIcon className="sidebar-group-ic" icon={group.icon} />
+                <span className="sidebar-group-name">{group.label}</span>
+              </p>
+              <div className="sidebar-group-links">
+                {group.items.map((item) => {
+                  const index = stopIndexByKey.get(item.key) ?? 0;
+                  const active =
+                    item.type !== "action" && isItemActive(item, pathname);
+                  // A pending draft row is display-only: it cannot be
+                  // dragged or become a drop target.
+                  const reorderable = isReorderableItem(item);
+                  const isShowcase = reorderable && item.showcaseId != null;
+                  const isCollection = reorderable && item.collectionId != null;
+                  const showcaseRowId = isShowcase
+                    ? item.showcaseId
+                    : undefined;
+                  const collectionRowId = isCollection
+                    ? item.collectionId
+                    : undefined;
+                  const dropPlacement: DropPlacement | null =
+                    showcaseRowId != null
+                      ? showcaseDropTarget &&
+                        showcaseDropTarget.showcaseId === showcaseRowId
+                        ? showcaseDropTarget.placement
+                        : null
+                      : collectionRowId != null
+                        ? collectionDropTarget &&
+                          collectionDropTarget.collectionId === collectionRowId
+                          ? collectionDropTarget.placement
                           : null
-                        : collectionRowId != null
-                          ? collectionDropTarget &&
-                            collectionDropTarget.collectionId === collectionRowId
-                            ? collectionDropTarget.placement
-                            : null
-                          : null;
-                    const isDragging =
-                      showcaseRowId != null
-                        ? draggedShowcaseId === showcaseRowId
-                        : collectionRowId != null
-                          ? draggedCollectionId === collectionRowId
-                          : false;
-                    // The drop/dragging markers live on the row wrapper; the
-                    // link keeps only its active/cursor state. A pending
-                    // draft adds its own treatment so it never passes for a
-                    // saved row.
-                    const className = `sidebar-link${
-                      active ? " sidebar-link--active" : ""
-                    }${cursorIndex === index ? " sidebar-link--cursor" : ""}${
-                      item.type === "action" ? " sidebar-link--action" : ""
-                    }${item.pending ? " sidebar-link--pending" : ""}`;
+                        : null;
+                  const isDragging =
+                    showcaseRowId != null
+                      ? draggedShowcaseId === showcaseRowId
+                      : collectionRowId != null
+                        ? draggedCollectionId === collectionRowId
+                        : false;
+                  // The drop/dragging markers live on the row wrapper; the
+                  // link keeps only its active/cursor state. A pending
+                  // draft adds its own treatment so it never passes for a
+                  // saved row.
+                  const className = `sidebar-link${
+                    active ? " sidebar-link--active" : ""
+                  }${cursorIndex === index ? " sidebar-link--cursor" : ""}${
+                    item.type === "action" ? " sidebar-link--action" : ""
+                  }${item.pending ? " sidebar-link--pending" : ""}`;
 
-                    if (item.type === "action") {
-                      return (
-                        <button
-                          aria-label={item.label}
-                          className={className}
-                          data-sidebar-index={index}
-                          key={item.key}
-                          onClick={() => handleActionClick(item)}
-                          ref={(node) => {
-                            linksRef.current[index] = node;
-                          }}
-                          title={item.label}
-                          type="button"
-                        >
-                          <ItemIcon icon={item.icon} />
-                          <span className="sidebar-link-label">
-                            {item.visibleLabel ?? item.label}
-                          </span>
-                        </button>
-                      );
-                    }
-
-                    if (reorderable) {
-                      const list = isShowcase ? showcases : collections;
-                      const rowId = showcaseRowId ?? collectionRowId;
-                      const rowIndex = list.findIndex(
-                        (entry) => entry.id === rowId,
-                      );
-                      const canMoveUp = rowIndex > 0;
-                      const canMoveDown =
-                        rowIndex >= 0 && rowIndex < list.length - 1;
-                      const rowClassName = `sidebar-row${
-                        dropPlacement
-                          ? ` sidebar-row--drop-${dropPlacement}`
-                          : ""
-                      }${isDragging ? " sidebar-row--dragging" : ""}`;
-
-                      function handleRowDragLeave(
-                        event: ReactDragEvent<HTMLDivElement>,
-                      ) {
-                        const row = event.currentTarget.parentElement;
-
-                        if (
-                          event.relatedTarget &&
-                          row?.contains(event.relatedTarget as Node)
-                        ) {
-                          return;
-                        }
-
-                        if (showcaseRowId != null) {
-                          setShowcaseDropTarget((current) =>
-                            current?.showcaseId === showcaseRowId
-                              ? null
-                              : current,
-                          );
-                        } else if (collectionRowId != null) {
-                          setCollectionDropTarget((current) =>
-                            current?.collectionId === collectionRowId
-                              ? null
-                              : current,
-                          );
-                        }
-                      }
-
-                      function handleRowDragOver(
-                        event: ReactDragEvent<HTMLDivElement>,
-                      ) {
-                        if (showcaseRowId != null) {
-                          if (draggedShowcaseId == null) {
-                            return;
-                          }
-
-                          event.preventDefault();
-                          updateShowcaseDropTarget(showcaseRowId, event);
-                        } else if (collectionRowId != null) {
-                          if (draggedCollectionId == null) {
-                            return;
-                          }
-
-                          event.preventDefault();
-                          updateCollectionDropTarget(collectionRowId, event);
-                        }
-                      }
-
-                      function handleRowDragStart(
-                        event: ReactDragEvent<HTMLDivElement>,
-                      ) {
-                        if (showcaseRowId != null) {
-                          handleShowcaseDragStart(event, showcaseRowId);
-                        } else if (collectionRowId != null) {
-                          handleCollectionDragStart(event, collectionRowId);
-                        }
-                      }
-
-                      function handleRowDrop(
-                        event: ReactDragEvent<HTMLDivElement>,
-                      ) {
-                        event.preventDefault();
-                        const bounds =
-                          event.currentTarget.getBoundingClientRect();
-                        if (showcaseRowId != null) {
-                          const placement: DropPlacement =
-                            showcaseDropTarget &&
-                            showcaseDropTarget.showcaseId === showcaseRowId
-                              ? showcaseDropTarget.placement
-                              : event.clientY < bounds.top + bounds.height / 2
-                                ? "before"
-                                : "after";
-                          void handleShowcaseDrop(showcaseRowId, placement);
-                        } else if (collectionRowId != null) {
-                          const placement: DropPlacement =
-                            collectionDropTarget &&
-                            collectionDropTarget.collectionId ===
-                              collectionRowId
-                              ? collectionDropTarget.placement
-                              : event.clientY < bounds.top + bounds.height / 2
-                                ? "before"
-                                : "after";
-                          void handleCollectionDrop(
-                            collectionRowId,
-                            placement,
-                          );
-                        }
-                      }
-
-                      function handleMove(direction: number) {
-                        void reorderItem(item, direction);
-                      }
-
-                      return (
-                        <div
-                          className={rowClassName}
-                          data-sidebar-index={index}
-                          draggable
-                          key={item.key ?? item.to}
-                          onDragEnd={clearDrag}
-                          onDragLeave={handleRowDragLeave}
-                          onDragOver={handleRowDragOver}
-                          onDragStart={handleRowDragStart}
-                          onDrop={handleRowDrop}
-                          title="Drag to reorder"
-                        >
-                          <Link
-                            aria-current={active ? "page" : undefined}
-                            aria-label={item.label}
-                            className={className}
-                            data-sidebar-index={index}
-                            draggable={false}
-                            onClick={() => handleLinkClick(item.to ?? "")}
-                            ref={(node) => {
-                              linksRef.current[index] = node;
-                            }}
-                            title={item.label}
-                            to={item.to ?? ""}
-                          >
-                            {/* The grip shares the item icon's own 22px slot
-                            and appears on row hover or focus, so the row
-                            never shifts and every icon keeps one column. */}
-                            <ItemIcon
-                              className="sidebar-ic sidebar-ic--item"
-                              icon={item.icon}
-                            />
-                            <ItemIcon
-                              className="sidebar-ic sidebar-ic--grip"
-                              icon="reorder"
-                            />
-                            <span className="sidebar-link-label">
-                              {item.label}
-                            </span>
-                            <RailMark item={item} />
-                          </Link>
-                          <span className="sidebar-row-moves">
-                            <button
-                              aria-label={`Move ${item.label} up`}
-                              className="sidebar-move-button"
-                              disabled={!canMoveUp}
-                              onClick={() => handleMove(-1)}
-                              title={`Move ${item.label} up`}
-                              type="button"
-                            >
-                              ↑
-                            </button>
-                            <button
-                              aria-label={`Move ${item.label} down`}
-                              className="sidebar-move-button"
-                              disabled={!canMoveDown}
-                              onClick={() => handleMove(1)}
-                              title={`Move ${item.label} down`}
-                              type="button"
-                            >
-                              ↓
-                            </button>
-                          </span>
-                        </div>
-                      );
-                    }
-
-                    // A plain link stays a plain link: actions, Import /
-                    // Export, and pending drafts never shift for reordering.
+                  if (item.type === "action") {
                     return (
-                      <Link
-                        aria-current={active ? "page" : undefined}
-                        aria-label={item.ariaLabel ?? item.label}
+                      <button
+                        aria-label={item.label}
                         className={className}
                         data-sidebar-index={index}
-                        draggable={false}
-                        key={item.key ?? item.to}
-                        onClick={() => handleLinkClick(item.to ?? "")}
+                        key={item.key}
+                        onClick={() => handleActionClick(item)}
                         ref={(node) => {
                           linksRef.current[index] = node;
                         }}
                         title={item.label}
-                        to={item.to ?? ""}
+                        type="button"
                       >
                         <ItemIcon icon={item.icon} />
-                        <span className="sidebar-link-label">{item.label}</span>
-                        {item.pending ? (
-                          <span
-                            aria-hidden="true"
-                            className="sidebar-link-pending"
-                          >
-                            Unsaved
-                          </span>
-                        ) : null}
-                        <RailMark item={item} />
-                      </Link>
+                        <span className="sidebar-link-label">
+                          {item.visibleLabel ?? item.label}
+                        </span>
+                      </button>
                     );
-                  })}
-                </div>
+                  }
+
+                  if (reorderable) {
+                    const list = isShowcase ? showcases : collections;
+                    const rowId = showcaseRowId ?? collectionRowId;
+                    const rowIndex = list.findIndex(
+                      (entry) => entry.id === rowId,
+                    );
+                    const canMoveUp = rowIndex > 0;
+                    const canMoveDown =
+                      rowIndex >= 0 && rowIndex < list.length - 1;
+                    const rowClassName = `sidebar-row${
+                      dropPlacement ? ` sidebar-row--drop-${dropPlacement}` : ""
+                    }${isDragging ? " sidebar-row--dragging" : ""}`;
+
+                    function handleRowDragLeave(
+                      event: ReactDragEvent<HTMLDivElement>,
+                    ) {
+                      const row = event.currentTarget.parentElement;
+
+                      if (
+                        event.relatedTarget &&
+                        row?.contains(event.relatedTarget as Node)
+                      ) {
+                        return;
+                      }
+
+                      if (showcaseRowId != null) {
+                        setShowcaseDropTarget((current) =>
+                          current?.showcaseId === showcaseRowId
+                            ? null
+                            : current,
+                        );
+                      } else if (collectionRowId != null) {
+                        setCollectionDropTarget((current) =>
+                          current?.collectionId === collectionRowId
+                            ? null
+                            : current,
+                        );
+                      }
+                    }
+
+                    function handleRowDragOver(
+                      event: ReactDragEvent<HTMLDivElement>,
+                    ) {
+                      if (showcaseRowId != null) {
+                        if (draggedShowcaseId == null) {
+                          return;
+                        }
+
+                        event.preventDefault();
+                        updateShowcaseDropTarget(showcaseRowId, event);
+                      } else if (collectionRowId != null) {
+                        if (draggedCollectionId == null) {
+                          return;
+                        }
+
+                        event.preventDefault();
+                        updateCollectionDropTarget(collectionRowId, event);
+                      }
+                    }
+
+                    function handleRowDragStart(
+                      event: ReactDragEvent<HTMLDivElement>,
+                    ) {
+                      if (showcaseRowId != null) {
+                        handleShowcaseDragStart(event, showcaseRowId);
+                      } else if (collectionRowId != null) {
+                        handleCollectionDragStart(event, collectionRowId);
+                      }
+                    }
+
+                    function handleRowDrop(
+                      event: ReactDragEvent<HTMLDivElement>,
+                    ) {
+                      event.preventDefault();
+                      const bounds =
+                        event.currentTarget.getBoundingClientRect();
+                      if (showcaseRowId != null) {
+                        const placement: DropPlacement =
+                          showcaseDropTarget &&
+                          showcaseDropTarget.showcaseId === showcaseRowId
+                            ? showcaseDropTarget.placement
+                            : event.clientY < bounds.top + bounds.height / 2
+                              ? "before"
+                              : "after";
+                        void handleShowcaseDrop(showcaseRowId, placement);
+                      } else if (collectionRowId != null) {
+                        const placement: DropPlacement =
+                          collectionDropTarget &&
+                          collectionDropTarget.collectionId === collectionRowId
+                            ? collectionDropTarget.placement
+                            : event.clientY < bounds.top + bounds.height / 2
+                              ? "before"
+                              : "after";
+                        void handleCollectionDrop(collectionRowId, placement);
+                      }
+                    }
+
+                    function handleMove(direction: number) {
+                      void reorderItem(item, direction);
+                    }
+
+                    return (
+                      <div
+                        className={rowClassName}
+                        data-sidebar-index={index}
+                        draggable
+                        key={item.key ?? item.to}
+                        onDragEnd={clearDrag}
+                        onDragLeave={handleRowDragLeave}
+                        onDragOver={handleRowDragOver}
+                        onDragStart={handleRowDragStart}
+                        onDrop={handleRowDrop}
+                        title="Drag to reorder"
+                      >
+                        <Link
+                          aria-current={active ? "page" : undefined}
+                          aria-label={item.label}
+                          className={className}
+                          data-sidebar-index={index}
+                          draggable={false}
+                          onClick={() => handleLinkClick(item.to ?? "")}
+                          ref={(node) => {
+                            linksRef.current[index] = node;
+                          }}
+                          title={item.label}
+                          to={item.to ?? ""}
+                        >
+                          {/* The grip shares the item icon's own 22px slot
+                            and appears on row hover or focus, so the row
+                            never shifts and every icon keeps one column. */}
+                          <ItemIcon
+                            className="sidebar-ic sidebar-ic--item"
+                            icon={item.icon}
+                          />
+                          <ItemIcon
+                            className="sidebar-ic sidebar-ic--grip"
+                            icon="reorder"
+                          />
+                          <span className="sidebar-link-label">
+                            {item.label}
+                          </span>
+                          <RailMark item={item} />
+                        </Link>
+                        <span className="sidebar-row-moves">
+                          <button
+                            aria-label={`Move ${item.label} up`}
+                            className="sidebar-move-button"
+                            disabled={!canMoveUp}
+                            onClick={() => handleMove(-1)}
+                            title={`Move ${item.label} up`}
+                            type="button"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            aria-label={`Move ${item.label} down`}
+                            className="sidebar-move-button"
+                            disabled={!canMoveDown}
+                            onClick={() => handleMove(1)}
+                            title={`Move ${item.label} down`}
+                            type="button"
+                          >
+                            ↓
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  // A plain link stays a plain link: actions, Import /
+                  // Export, and pending drafts never shift for reordering.
+                  return (
+                    <Link
+                      aria-current={active ? "page" : undefined}
+                      aria-label={item.ariaLabel ?? item.label}
+                      className={className}
+                      data-sidebar-index={index}
+                      draggable={false}
+                      key={item.key ?? item.to}
+                      onClick={() => handleLinkClick(item.to ?? "")}
+                      ref={(node) => {
+                        linksRef.current[index] = node;
+                      }}
+                      title={item.label}
+                      to={item.to ?? ""}
+                    >
+                      <ItemIcon icon={item.icon} />
+                      <span className="sidebar-link-label">{item.label}</span>
+                      {item.pending ? (
+                        <span
+                          aria-hidden="true"
+                          className="sidebar-link-pending"
+                        >
+                          Unsaved
+                        </span>
+                      ) : null}
+                      <RailMark item={item} />
+                    </Link>
+                  );
+                })}
               </div>
-            ))}
-          </div>
-          <div className="sidebar-foot">
-            <span className="sidebar-version">v{APP_VERSION}</span>
-          </div>
-        </nav>
+            </div>
+          ))}
+        </div>
+        <div className="sidebar-foot">
+          <span className="sidebar-version">v{APP_VERSION}</span>
+        </div>
+      </nav>
     </div>
   );
 }

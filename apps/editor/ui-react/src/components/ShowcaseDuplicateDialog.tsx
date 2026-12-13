@@ -33,7 +33,9 @@ function placesCategory(
   showcase: Showcase,
   categoryId: number | null | undefined,
 ) {
-  return categoryId != null && (showcase.category_ids ?? []).includes(categoryId);
+  return (
+    categoryId != null && (showcase.category_ids ?? []).includes(categoryId)
+  );
 }
 
 function entryCount(showcase: Showcase) {
@@ -165,8 +167,7 @@ function ShowcaseDuplicateDialog({
         >
           {showcases.map((showcase) => {
             const placed =
-              !isGrouping &&
-              placesCategory(showcase, source?.category_id);
+              !isGrouping && placesCategory(showcase, source?.category_id);
             const reasonId = `${headingId}-placed-${showcase.id}`;
 
             return (
@@ -185,9 +186,7 @@ function ShowcaseDuplicateDialog({
                     type="radio"
                     value={showcase.id}
                   />
-                  <span className="showcase-manager-note">
-                    {showcase.name}
-                  </span>
+                  <span className="showcase-manager-note">{showcase.name}</span>
                   <span className="showcase-manager-chip">
                     {entryCount(showcase)}
                   </span>

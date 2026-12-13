@@ -100,7 +100,9 @@ describe("ShowcaseGroupingCard folio", () => {
     expect(header.querySelector("svg")).toHaveClass(
       "showcase-grouping-head-icon",
     );
-    expect(container.querySelector(".showcase-grouping")).toContainElement(grip);
+    expect(container.querySelector(".showcase-grouping")).toContainElement(
+      grip,
+    );
     expect(card).not.toContainElement(grip);
     expect(card).not.toContainElement(menu);
     expect(container.querySelector(".showcase-reorder-bar")).toBeNull();
@@ -125,16 +127,19 @@ describe("ShowcaseGroupingCard folio", () => {
       makeShowcaseNode({
         id: 40,
         node_type: "catalog_entry",
-        entry: makeCatalogEntry({ catalog_number: "22", denomination: "1 leu" }),
+        entry: makeCatalogEntry({
+          catalog_number: "22",
+          denomination: "1 leu",
+        }),
       }),
     ]);
     const { container } = renderCard(node);
 
     const summary = container.querySelector(".showcase-grouping-summary");
     expect(summary).toHaveTextContent("2 notes · 1 placeholder · 1 grouping");
-    expect(container.querySelector(".showcase-grouping-head")).not.toHaveTextContent(
-      /items?/,
-    );
+    expect(
+      container.querySelector(".showcase-grouping-head"),
+    ).not.toHaveTextContent(/items?/);
     expect(
       screen.getByRole("button", {
         name: "Open grouping 1 leu - Tip 1 (1915-1938)",
@@ -201,23 +206,22 @@ describe("ShowcaseGroupingCard rail label", () => {
     expect(nameText).not.toBeNull();
     expect(nameText.querySelector("svg")).toBeNull();
     expect(rail).toHaveTextContent("3 notes");
-    expect(rail.querySelector(".showcase-grouping-rail-count")).toHaveTextContent(
-      "3",
-    );
+    expect(
+      rail.querySelector(".showcase-grouping-rail-count"),
+    ).toHaveTextContent("3");
     expect(rail).toHaveTextContent("items");
     expect(container.querySelector(".showcase-grouping-head")).toBeNull();
     expect(container.querySelector(".showcase-grouping-meta")).toBeNull();
-    expect(container.querySelector(".showcase-grouping-action")).toHaveTextContent(
-      "Open",
-    );
+    expect(
+      container.querySelector(".showcase-grouping-action"),
+    ).toHaveTextContent("Open");
     expect(card).toHaveAccessibleDescription("3 notes");
   });
 
   test("the rail label still carries the grip and menu outside the button", () => {
-    const { container } = renderCard(
-      groupingNode([noteNode(11)]),
-      { layout: "rail" },
-    );
+    const { container } = renderCard(groupingNode([noteNode(11)]), {
+      layout: "rail",
+    });
     const card = screen.getByRole("button", {
       name: "Open grouping 1 leu - Tip 1 (1915-1938)",
     });
@@ -243,19 +247,17 @@ describe("ShowcaseGroupingCard rail label", () => {
 
     const count = container.querySelector(".showcase-grouping-rail-count");
     expect(count).toHaveTextContent("2");
-    expect(container.querySelector(".showcase-grouping-summary")).toHaveTextContent(
-      "2 notes · 1 grouping",
-    );
+    expect(
+      container.querySelector(".showcase-grouping-summary"),
+    ).toHaveTextContent("2 notes · 1 grouping");
   });
 
   test("an empty rail label skips the zero count", () => {
     const { container } = renderCard(groupingNode([]), { layout: "rail" });
 
-    expect(container.querySelector(".showcase-grouping-summary")).toHaveTextContent(
-      "No items yet",
-    );
     expect(
-      container.querySelector(".showcase-grouping-rail-stats"),
-    ).toBeNull();
+      container.querySelector(".showcase-grouping-summary"),
+    ).toHaveTextContent("No items yet");
+    expect(container.querySelector(".showcase-grouping-rail-stats")).toBeNull();
   });
 });

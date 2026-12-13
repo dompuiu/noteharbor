@@ -159,10 +159,7 @@ beforeEach(() => {
   });
   vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
     notes: collections.flatMap((collection) =>
-      (collection.id === 1
-        ? [NOTE_A, NOTE_B, NOTE_C]
-        : [NOTE_D, NOTE_E]
-      ).map(
+      (collection.id === 1 ? [NOTE_A, NOTE_B, NOTE_C] : [NOTE_D, NOTE_E]).map(
         (entry) => ({
           ...entry,
           collection_id: collection.id,
@@ -222,7 +219,9 @@ describe("the merged add dialog", () => {
 
     await user.type(filter, "22{Enter}");
     await user.click(
-      within(dialog).getByRole("checkbox", { name: "Select all visible notes" }),
+      within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
     );
 
     await user.type(filter, "220{Enter}");
@@ -247,9 +246,7 @@ describe("the merged add dialog", () => {
     expect(
       await screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "All (3)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (3)" })).toBeInTheDocument();
   });
 
   test("Deselect all removes only the currently filtered picks", async () => {
@@ -267,7 +264,9 @@ describe("the merged add dialog", () => {
 
     await user.type(filter, "22{Enter}");
     await user.click(
-      within(dialog).getByRole("checkbox", { name: "Select all visible notes" }),
+      within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
     );
 
     await user.type(filter, "220{Enter}");
@@ -279,7 +278,9 @@ describe("the merged add dialog", () => {
     ).toBeInTheDocument();
 
     await user.click(
-      within(dialog).getByRole("checkbox", { name: "Select all visible notes" }),
+      within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
     );
     expect(
       within(dialog).getByRole("button", { name: "Add selected (2)" }),
@@ -333,7 +334,9 @@ describe("the merged add dialog", () => {
       });
     });
     expect(
-      await screen.findByRole("button", { name: /is unseen\. Replace with note/ }),
+      await screen.findByRole("button", {
+        name: /is unseen\. Replace with note/,
+      }),
     ).toBeInTheDocument();
   });
 });
@@ -383,17 +386,16 @@ describe("per-item add actions", () => {
     async ({ action, tab }) => {
       const user = await openItemMenu();
 
-      await user.click(
-        await screen.findByRole("menuitem", { name: action }),
-      );
+      await user.click(await screen.findByRole("menuitem", { name: action }));
 
       const dialog = await screen.findByRole("dialog", {
         name: "Add to “Summer”",
       });
       for (const name of ["Notes", "Placeholder", "Grouping"]) {
-        expect(
-          within(dialog).getByRole("tab", { name }),
-        ).toHaveAttribute("aria-selected", String(name === tab));
+        expect(within(dialog).getByRole("tab", { name })).toHaveAttribute(
+          "aria-selected",
+          String(name === tab),
+        );
       }
       expect(
         within(dialog).getByText(/after the chosen item/),

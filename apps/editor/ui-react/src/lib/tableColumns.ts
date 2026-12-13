@@ -20,7 +20,9 @@ function addThousandsSeparators(value: string): string {
 
 // Denominations are stored with thousands separators (`$1,000`), so a filter
 // typed as `1000` has to be normalised before it can match.
-export function normalizeDenominationFilterValue(value: string | null | undefined): string {
+export function normalizeDenominationFilterValue(
+  value: string | null | undefined,
+): string {
   const trimmed = String(value ?? "").trim();
   const match = trimmed.match(/^(\d[\d,]*)(\.\d+)?(.*)$/);
   if (!match) {
@@ -96,7 +98,9 @@ const DENOMINATION_PATTERN = /^(\d[\d.,]*)\s*(.*)$/;
 // Returns the denomination in the smallest unit the catalogue uses, so
 // `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
 // above `100 Lei` (10000). The unit is part of the value, not a label.
-export function parseDenominationValue(value: string | null | undefined): number | null {
+export function parseDenominationValue(
+  value: string | null | undefined,
+): number | null {
   const raw = String(value ?? "").trim();
   const match = raw.match(DENOMINATION_PATTERN);
 
@@ -125,7 +129,9 @@ const GRADE_NUMBER = /(\d+(?:\.\d+)?)/;
 // Returns the grade's numeric part. The suffix (EPQ, PL, a star) is a
 // qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
 // by the display string rather than by the alphabet.
-export function parseGradeValue(value: string | null | undefined): number | null {
+export function parseGradeValue(
+  value: string | null | undefined,
+): number | null {
   const match = String(value ?? "").match(GRADE_NUMBER);
 
   if (!match) {
@@ -139,7 +145,9 @@ export function parseGradeValue(value: string | null | undefined): number | null
 
 // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
 // and circulated below that. A readable grade with no match reads as `none`.
-export function gradeTier(value: string | null | undefined): "none" | "unc" | "choice" | "circulated" {
+export function gradeTier(
+  value: string | null | undefined,
+): "none" | "unc" | "choice" | "circulated" {
   const numeric = parseGradeValue(value);
 
   if (numeric == null) {
@@ -496,7 +504,10 @@ function findColumn(
 }
 
 export function stickyOffsets(
-  visibleColumns: readonly Pick<TableColumn, "key" | "sticky" | "width">[] = tableColumns,
+  visibleColumns: readonly Pick<
+    TableColumn,
+    "key" | "sticky" | "width"
+  >[] = tableColumns,
   widths: Record<string, number> | null = null,
 ): Record<string, number> {
   const offsets: Record<string, number> = {};
@@ -533,7 +544,9 @@ export function lastStickyKey(
 // columns pan underneath them. Each needs the sum of the declared widths of
 // the end-pinned columns *after* it, so the block stacks from the right.
 export function stickyRightOffsets(
-  visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & { pin?: TableColumn["pin"] })[ ] = tableColumns,
+  visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
+    pin?: TableColumn["pin"];
+  })[] = tableColumns,
   widths: Record<string, number> | null = null,
 ): Record<string, number> {
   const offsets: Record<string, number> = {};
@@ -557,7 +570,9 @@ export function stickyRightOffsets(
 // edge the panned data slides under. With one pinned-end column this is that
 // column; the helper keeps the rule honest if the model ever pins two.
 export function firstPinnedEndKey(
-  visibleColumns: readonly (Pick<TableColumn, "key"> & { pin?: TableColumn["pin"] })[] = tableColumns,
+  visibleColumns: readonly (Pick<TableColumn, "key"> & {
+    pin?: TableColumn["pin"];
+  })[] = tableColumns,
 ): string | null {
   for (const column of visibleColumns) {
     if (column.pin === "end") {

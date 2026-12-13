@@ -16,7 +16,11 @@ function rule(selector: string): string {
 
   let depth = 0;
 
-  for (let index = styles.indexOf("{", start); index < styles.length; index += 1) {
+  for (
+    let index = styles.indexOf("{", start);
+    index < styles.length;
+    index += 1
+  ) {
     if (styles[index] === "{") {
       depth += 1;
     } else if (styles[index] === "}") {

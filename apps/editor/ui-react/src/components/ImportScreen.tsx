@@ -28,8 +28,8 @@ function errorMessage(error: unknown): string {
 function isArchiveFile(file: File | null | undefined) {
   return Boolean(
     file &&
-      (file.type === "application/zip" ||
-        file.name.toLowerCase().endsWith(".zip")),
+    (file.type === "application/zip" ||
+      file.name.toLowerCase().endsWith(".zip")),
   );
 }
 
@@ -210,7 +210,9 @@ function ImportScreen({
   const [archiveSource, setArchiveSource] = useState<File | null>(null);
   const [importMode, setImportMode] = useState("replace");
   const [archiveDropActive, setArchiveDropActive] = useState(false);
-  const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(null);
+  const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(
+    null,
+  );
   const [error, setError] = useState("");
   const [submittingArchive, setSubmittingArchive] = useState(false);
   const [exportingArchive, setExportingArchive] = useState(false);
@@ -225,8 +227,9 @@ function ImportScreen({
   });
   const [selectedExportCollectionIds, setSelectedExportCollectionIds] =
     useState<number[]>([]);
-  const [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
-    useState<number[]>([]);
+  const [selectedExportShowcaseIds, setSelectedExportShowcaseIds] = useState<
+    number[]
+  >([]);
   const [canScrollUp, setCanScrollUp] = useState(false);
   const [canScrollDown, setCanScrollDown] = useState(false);
   const {
@@ -443,7 +446,8 @@ function ImportScreen({
             .map((id) => collectionNameById.get(id) ?? `#${id}`);
           return `Showcase "${showcase.name}" needs ${missing.map((name) => `"${name}"`).join(", ")}`;
         })
-        .join("; ") + ". Select the missing collections or deselect the showcase."
+        .join("; ") +
+      ". Select the missing collections or deselect the showcase."
     : "";
   const isExportBlocked = blockedShowcases.length > 0;
 
@@ -470,8 +474,7 @@ function ImportScreen({
 
       // A showcase only works with its collections in the archive, so
       // selecting it pulls those collections into the export.
-      const required =
-        requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
+      const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
       if (required.length) {
         setSelectedExportCollectionIds((current) => {
           const missing = required.filter((id) => !current.includes(id));
@@ -583,8 +586,8 @@ function ImportScreen({
               <h1>Move your archive in and out</h1>
               <p className="import-lede">
                 One .zip carries your collections, your showcases, and only the
-                pictures they reference. An import can replace data, so export
-                a copy first if you need one.
+                pictures they reference. An import can replace data, so export a
+                copy first if you need one.
               </p>
             </div>
             <dl className="import-facts" aria-label="Current catalog">
@@ -625,10 +628,7 @@ function ImportScreen({
           ) : null}
 
           <div className="import-grid">
-            <form
-              className="import-card"
-              onSubmit={handleArchiveImport}
-            >
+            <form className="import-card" onSubmit={handleArchiveImport}>
               <div className="import-card-head">
                 <span className="import-card-glyph" aria-hidden="true">
                   <ImportGlyph />
@@ -636,9 +636,7 @@ function ImportScreen({
                 <div className="import-card-copy">
                   <p className="eyebrow">Bring data in</p>
                   <h2>Import an archive</h2>
-                  <p>
-                    Restore a backup or move a catalog between machines.
-                  </p>
+                  <p>Restore a backup or move a catalog between machines.</p>
                 </div>
               </div>
 
@@ -898,8 +896,8 @@ function ImportScreen({
                 ) : null}
                 <p className="import-result-meta">
                   Collections included:{" "}
-                  {archiveResult.selectedCount ?? collections.length} · Showcases
-                  included: {archiveResult.selectedShowcaseCount ?? 0}
+                  {archiveResult.selectedCount ?? collections.length} ·
+                  Showcases included: {archiveResult.selectedShowcaseCount ?? 0}
                 </p>
                 {archiveResult.omittedShowcases?.length ? (
                   <p className="warning-text">
@@ -947,7 +945,9 @@ function ImportScreen({
               aria-hidden="true"
             />
             <p className="import-progress-title">
-              {submittingArchive ? "Importing archive..." : "Preparing export..."}
+              {submittingArchive
+                ? "Importing archive..."
+                : "Preparing export..."}
             </p>
             {submittingArchive && archiveSource?.name ? (
               <p className="muted import-progress-detail">
@@ -960,7 +960,8 @@ function ImportScreen({
                 {selectedExportShowcaseIds.length} showcase(s) selected
               </p>
             ) : null}
-            {submittingArchive && archiveUploadProgress?.phase === "uploading" &&
+            {submittingArchive &&
+            archiveUploadProgress?.phase === "uploading" &&
             Number.isInteger(archiveUploadProgress?.percent) ? (
               <div className="import-progress-meter">
                 <progress

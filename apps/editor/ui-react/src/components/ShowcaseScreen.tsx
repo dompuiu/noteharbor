@@ -25,10 +25,7 @@ import {
   updateNote,
 } from "../lib/api";
 import { isEditableElement } from "../lib/editableElement";
-import {
-  neighbouringImageSources,
-  useImagePreload,
-} from "../lib/imagePreload";
+import { neighbouringImageSources, useImagePreload } from "../lib/imagePreload";
 import { isPhotoSize, usePhotoSize } from "../lib/photoSize";
 import { isCatalogLayout, useCatalogLayout } from "../lib/catalogLayout";
 import {
@@ -157,7 +154,11 @@ interface NameDialogBase {
 
 type NameDialogState =
   | (NameDialogBase & { kind: "add-category" })
-  | (NameDialogBase & { kind: "rename"; node: ShowcaseNode; suggestions?: Category[] });
+  | (NameDialogBase & {
+      kind: "rename";
+      node: ShowcaseNode;
+      suggestions?: Category[];
+    });
 
 interface EditingNote {
   id: number;
@@ -315,12 +316,8 @@ function ShowcaseScreen() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    showcases,
-    deleteShowcase,
-    renameShowcase,
-    refreshShowcases,
-  } = useShowcases();
+  const { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
+    useShowcases();
   const { collections } = useCollections();
   // The presentation room and its Image popover name a note's collection; the
   // tree stores only the id, so this is the one lookup both layers share.
@@ -383,7 +380,9 @@ function ShowcaseScreen() {
   // replaces it in place.
   const [replaceNodeId, setReplaceNodeId] = useState<number | null>(null);
   // The Note card whose Compare tray is open.
-  const [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(null);
+  const [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(
+    null,
+  );
   const siblingTrayReturnNodeIdRef = useRef<number | null>(null);
   // The name dialog: adding a grouping after an item, or renaming a node.
   const [nameDialog, setNameDialog] = useState<NameDialogState | null>(null);
@@ -392,7 +391,9 @@ function ShowcaseScreen() {
   // The card whose "Move into…" dialog is open.
   const [moveTargetId, setMoveTargetId] = useState<number | null>(null);
   // The Category or Grouping whose subtree is being copied to another Showcase.
-  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(null);
+  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(
+    null,
+  );
   // Card to refocus when the overlay closes; not part of the URL.
   const noteEditorReturnNodeIdRef = useRef<number | null>(null);
   const noteEditorOverlayRef = useRef<HTMLElement | null>(null);
@@ -550,8 +551,10 @@ function ShowcaseScreen() {
     }
 
     const createdIds = created.map((node) => node.id);
-    const parent = parentId == null ? null : findNodeById(nodesRef.current, parentId);
-    const siblings = parentId == null ? nodesRef.current : (parent?.children ?? []);
+    const parent =
+      parentId == null ? null : findNodeById(nodesRef.current, parentId);
+    const siblings =
+      parentId == null ? nodesRef.current : (parent?.children ?? []);
     const existingIds = siblings
       .map((node) => node.id)
       .filter((nodeId) => !createdIds.includes(nodeId));
@@ -901,10 +904,7 @@ function ShowcaseScreen() {
     }
 
     const destination = findNodeById(current, destinationId);
-    const position = appendPositionFor(
-      destination?.children ?? [],
-      node.id,
-    );
+    const position = appendPositionFor(destination?.children ?? [], node.id);
 
     handleMoveNode(node.id, destinationId, position);
   }
@@ -1008,8 +1008,8 @@ function ShowcaseScreen() {
     }
 
     const byId = new Map((allNotes ?? []).map((note) => [note.id, note]));
-    const orderedIds = (noteIds ?? []).filter((noteId) =>
-      Number.isInteger(noteId) && byId.has(noteId),
+    const orderedIds = (noteIds ?? []).filter(
+      (noteId) => Number.isInteger(noteId) && byId.has(noteId),
     );
 
     if (!orderedIds.length) {
@@ -1022,7 +1022,11 @@ function ShowcaseScreen() {
         parent_id: addTarget.parent.id,
         note_ids: orderedIds,
       })) as ShowcaseNodesPayload;
-      await placeCreated(addTarget.parent.id, addTarget.afterId, result.nodes ?? []);
+      await placeCreated(
+        addTarget.parent.id,
+        addTarget.afterId,
+        result.nodes ?? [],
+      );
       setActionError("");
     } catch (error) {
       reportActionError(error, "Could not add the notes.");
@@ -1139,11 +1143,7 @@ function ShowcaseScreen() {
 
     // The copy lives in the target: the source canvas stays exactly as it is.
     // `parentId` is undefined for a Category, and the client omits it there.
-    const { node } = await duplicateNode(
-      source.id,
-      targetShowcaseId,
-      parentId,
-    );
+    const { node } = await duplicateNode(source.id, targetShowcaseId, parentId);
     setActionError("");
     toastHost?.current?.show(
       `Duplicated ${node?.name ?? source.name} to ${target?.name ?? "showcase"}`,
@@ -1246,17 +1246,15 @@ function ShowcaseScreen() {
   }
 
   async function handleEditShell(entries: CatalogEntry[]) {
-    const target = editShellId == null ? null : findNodeById(nodesRef.current, editShellId);
+    const target =
+      editShellId == null ? null : findNodeById(nodesRef.current, editShellId);
 
     if (!target) {
       return;
     }
 
     try {
-      const { node } = await updateCatalogEntry(
-        target.id,
-        entries[0] ?? {},
-      );
+      const { node } = await updateCatalogEntry(target.id, entries[0] ?? {});
       replaceServerNode(node);
       setActionError("");
     } catch (error) {
@@ -1289,7 +1287,11 @@ function ShowcaseScreen() {
       }
     }
 
-    if (!replaced || replaced.node_type !== "note" || replaced.note_id !== noteId) {
+    if (
+      !replaced ||
+      replaced.node_type !== "note" ||
+      replaced.note_id !== noteId
+    ) {
       throw new Error(
         fromShell
           ? "The placeholder was not replaced."
@@ -1303,7 +1305,9 @@ function ShowcaseScreen() {
 
   async function handleReplaceNode(noteIds: number[]) {
     const target =
-      replaceNodeId == null ? null : findNodeById(nodesRef.current, replaceNodeId);
+      replaceNodeId == null
+        ? null
+        : findNodeById(nodesRef.current, replaceNodeId);
     const noteId = noteIds?.[0];
 
     if (!target || noteId == null) {
@@ -1324,7 +1328,9 @@ function ShowcaseScreen() {
     } catch (error) {
       reportActionError(
         error,
-        wasShell ? "Could not replace the shell." : "Could not replace the note.",
+        wasShell
+          ? "Could not replace the shell."
+          : "Could not replace the note.",
       );
       throw error;
     }
@@ -1522,14 +1528,7 @@ function ShowcaseScreen() {
     }
 
     navigate(showcaseLocation(location, { hash: "" }), { replace: true });
-  }, [
-    editingNote,
-    editingNoteId,
-    loading,
-    loadError,
-    location,
-    navigate,
-  ]);
+  }, [editingNote, editingNoteId, loading, loadError, location, navigate]);
 
   // Escape belongs to the editor while it is open: a focused field gets the
   // first press (blur keeps the collector in the editor), and a second press
@@ -1860,9 +1859,7 @@ function ShowcaseScreen() {
         ? `, ${activeFilter.label.toLowerCase()} filter`
         : "";
 
-    setAnnouncement(
-      `${name}, ${announcedCount} ${noun}${filterSuffix}`,
-    );
+    setAnnouncement(`${name}, ${announcedCount} ${noun}${filterSuffix}`);
   }, [
     activeFilter,
     announcedCount,
@@ -1902,7 +1899,8 @@ function ShowcaseScreen() {
         : presentationNotes.findIndex((item) => item.nodeId === nodeId);
     const resolved = index >= 0 ? index : 0;
 
-    presentReturnNodeIdRef.current = presentationNotes[resolved]?.nodeId ?? null;
+    presentReturnNodeIdRef.current =
+      presentationNotes[resolved]?.nodeId ?? null;
     setPresentIndex(resolved);
   }
 
@@ -2216,10 +2214,9 @@ function ShowcaseScreen() {
       `.showcase-card[data-showcase-node-id="${nodeId}"]`,
     );
     // The menu trigger is the card's sibling, not a descendant.
-    const trigger =
-      card?.parentElement?.querySelector<HTMLElement>(
-        ".showcase-item-menu-trigger",
-      );
+    const trigger = card?.parentElement?.querySelector<HTMLElement>(
+      ".showcase-item-menu-trigger",
+    );
 
     (trigger ?? card)?.focus();
   }, [duplicateSourceId]);
@@ -2264,9 +2261,7 @@ function ShowcaseScreen() {
   const moveTargetNode =
     moveTargetId == null ? null : findNodeById(nodes, moveTargetId);
   const duplicateSourceNode =
-    duplicateSourceId == null
-      ? null
-      : findNodeById(nodes, duplicateSourceId);
+    duplicateSourceId == null ? null : findNodeById(nodes, duplicateSourceId);
   const otherShowcases = useMemo(
     () => showcases.filter((entry) => entry.id !== showcaseId),
     [showcaseId, showcases],
@@ -2429,10 +2424,7 @@ function ShowcaseScreen() {
     : [];
 
   return (
-    <section
-      className="screen-stack showcase-screen"
-      ref={sectionRef}
-    >
+    <section className="screen-stack showcase-screen" ref={sectionRef}>
       <div className="screen-body" inert={editingNote != null}>
         <div className="panel-heading">
           <div className="panel-heading-copy">
@@ -2521,9 +2513,7 @@ function ShowcaseScreen() {
         ) : null}
 
         {!loading && loadError ? (
-          <div
-            className="showcase-empty-box showcase-empty-box--quiet showcase-load-error"
-          >
+          <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
             <div className="showcase-load-error-copy" role="alert">
               <p className="showcase-empty-title">
                 Could not load this showcase.
@@ -2598,10 +2588,7 @@ function ShowcaseScreen() {
               </span>
               {levelTotals.complete ? (
                 <span className="showcase-complete-chip">
-                  <span
-                    aria-hidden="true"
-                    className="showcase-complete-mark"
-                  >
+                  <span aria-hidden="true" className="showcase-complete-mark">
                     ✓
                   </span>
                   Complete
@@ -2762,7 +2749,8 @@ function ShowcaseScreen() {
         />
       ) : null}
 
-      {replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
+      {replaceNode &&
+      (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
         <ShowcaseNotePicker
           collections={collections}
           excludeNoteIds={
@@ -2838,13 +2826,9 @@ function ShowcaseScreen() {
           collectionNames={collectionNames}
           currentIndex={presentIndex}
           notes={presentationNotes.map((item) => item.note)}
-          onChangeIndex={(
-            updater: number | ((current: number) => number),
-          ) =>
+          onChangeIndex={(updater: number | ((current: number) => number)) =>
             setPresentIndex((current) =>
-              typeof updater === "function"
-                ? updater(current ?? 0)
-                : updater,
+              typeof updater === "function" ? updater(current ?? 0) : updater,
             )
           }
           onClose={closePresentation}

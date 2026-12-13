@@ -42,7 +42,6 @@ function requireElement<T extends Element>(value: T | null): T {
   return value;
 }
 
-
 function firstNotePayload(): Note {
   return makeNote({ id: 1, denomination: "FIRSTNOTE" });
 }
@@ -80,9 +79,9 @@ describe("Note editor create mode over the table", () => {
     expect(await screen.findByLabelText("Denomination")).toHaveValue("");
     // The destination Collection is part of creating a note too, not just
     // editing one.
-    expect(
-      screen.getByRole("combobox", { name: "Collection" }),
-    ).toHaveValue("Test");
+    expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
+      "Test",
+    );
   });
 
   test("an explicit note id still edits that note under a collection route", async () => {
@@ -130,8 +129,7 @@ describe("Note editor create mode over the table", () => {
     expect(eyebrow).toHaveTextContent("Test");
     const title = screen.getByRole("heading", { level: 1, name: "Add note" });
     expect(
-      eyebrow.compareDocumentPosition(title) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      eyebrow.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -195,16 +193,18 @@ describe("Note editor create mode over the table", () => {
     );
 
     await screen.findByLabelText("Denomination");
-    expect(
-      screen.getByRole("combobox", { name: "Collection" }),
-    ).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
+      "",
+    );
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add & close" })).toBeDisabled();
     expect(
       screen.queryByRole("combobox", { name: "Position in collection" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("Select a collection to set the note’s position and save."),
+      screen.getByText(
+        "Select a collection to set the note’s position and save.",
+      ),
     ).toBeInTheDocument();
     expect(getNotes).not.toHaveBeenCalled();
     expect(getTags).not.toHaveBeenCalled();
@@ -234,7 +234,9 @@ describe("Note editor create mode over the table", () => {
     );
 
     await screen.findByLabelText("Denomination");
-    fireEvent.submit(requireElement(container.querySelector("#edit-note-form")));
+    fireEvent.submit(
+      requireElement(container.querySelector("#edit-note-form")),
+    );
 
     expect(
       await screen.findByText("Select a collection before saving the note."),

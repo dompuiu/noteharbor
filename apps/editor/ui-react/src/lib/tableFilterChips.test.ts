@@ -62,10 +62,7 @@ describe("computeFilterChipPlan", () => {
   });
 
   test("adds the AND connector's cost to a new field group", () => {
-    const group = [
-      unit("PMG"),
-      unit("PCGS", { groupIndex: 1, index: 0 }),
-    ];
+    const group = [unit("PMG"), unit("PCGS", { groupIndex: 1, index: 0 })];
 
     expect(computeFilterChipPlan(group, 600).hiddenCount).toBe(0);
   });

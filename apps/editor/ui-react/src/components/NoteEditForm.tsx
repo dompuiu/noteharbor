@@ -389,10 +389,7 @@ function serializeEditorState(state: EditorState): string {
       .map((image) => `${image.type}:${image.variant}:${image.localPath ?? ""}`)
       .sort(),
     pendingImages: Object.entries(state.pendingImages ?? {})
-      .map(
-        ([key, file]) =>
-          `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
-      )
+      .map(([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`)
       .sort(),
     pendingScrapedImages: Object.keys(state.pendingScrapedImages ?? {}).sort(),
     positionMode: state.positionMode,
@@ -480,11 +477,13 @@ function TagSuggestionCloud({
   const items = useMemo(() => {
     const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase()));
     const searchValue = query.trim().toLowerCase();
-    return vocabulary.filter(
-      (tag) =>
-        !selectedKeys.has(tag.toLowerCase()) &&
-        (!searchValue || tag.toLowerCase().includes(searchValue)),
-    ).slice(0, limit);
+    return vocabulary
+      .filter(
+        (tag) =>
+          !selectedKeys.has(tag.toLowerCase()) &&
+          (!searchValue || tag.toLowerCase().includes(searchValue)),
+      )
+      .slice(0, limit);
   }, [limit, query, selected, vocabulary]);
 
   if (!items.length) {
@@ -596,12 +595,15 @@ function NoteEditForm({
   const [scrapeConflictSelections, setScrapeConflictSelections] = useState<
     Record<string, ConflictDecision>
   >({});
-  const [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] = useState(false);
+  const [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] =
+    useState(false);
   const [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
     source: "",
     count: 0,
   });
-  const [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(null);
+  const [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(
+    null,
+  );
   const [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(
     null,
   );
@@ -702,9 +704,8 @@ function NoteEditForm({
   const targetCollectionId = destinationCollectionId ?? selectedCollectionId;
   const hasTargetCollection = Number.isInteger(targetCollectionId);
   const targetCollection =
-    collections.find(
-      (collection) => collection.id === targetCollectionId,
-    ) ?? null;
+    collections.find((collection) => collection.id === targetCollectionId) ??
+    null;
   // The caption names the note's Collection. In edit mode that stays the one
   // the note was loaded from until a save actually moves it; a new note has no
   // home yet, so its chosen destination is the honest caption.
@@ -811,7 +812,10 @@ function NoteEditForm({
     }
 
     await new Promise<void>((resolve) => {
-      scrapeBrowserPollTimer.current = setTimeout(resolve, SCRAPE_BROWSER_POLL_INTERVAL_MS);
+      scrapeBrowserPollTimer.current = setTimeout(
+        resolve,
+        SCRAPE_BROWSER_POLL_INTERVAL_MS,
+      );
     });
 
     return pollForScrapeBrowserAvailability(startedAt);
@@ -1197,10 +1201,7 @@ function NoteEditForm({
 
     // Editing a harvested field makes the value the user's, not the page's:
     // dropping it from the undo also drops its provenance mark.
-    if (
-      scrapeUndo &&
-      Object.prototype.hasOwnProperty.call(scrapeUndo, name)
-    ) {
+    if (scrapeUndo && Object.prototype.hasOwnProperty.call(scrapeUndo, name)) {
       const nextUndo = { ...scrapeUndo };
       delete nextUndo[name];
       const remainingCount = Object.keys(nextUndo).length;
@@ -1261,19 +1262,14 @@ function NoteEditForm({
   }
 
   function selectImagePreviewSide(type: string): void {
-    const item = imagePreviewItems.find(
-      (candidate) => candidate.type === type,
-    );
+    const item = imagePreviewItems.find((candidate) => candidate.type === type);
 
     if (item) {
       setImagePreviewKey(item.key);
     }
   }
 
-  function setSlotFile(
-    slot: ImageSlot,
-    file: File | null | undefined,
-  ): void {
+  function setSlotFile(slot: ImageSlot, file: File | null | undefined): void {
     if (!file || !file.type.startsWith("image/")) {
       return;
     }
@@ -1416,7 +1412,7 @@ function NoteEditForm({
     if (watermark) updates.watermark = watermark;
 
     const notes =
-      (company === "PCGS" ? d.banknote_details ?? d.details : null) ?? null;
+      (company === "PCGS" ? (d.banknote_details ?? d.details) : null) ?? null;
     if (notes) updates.notes = notes;
 
     if (company) updates.grading_company = company;
@@ -1887,7 +1883,9 @@ function NoteEditForm({
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     event.preventDefault();
 
     if (!hasTargetCollection || targetCollectionId === null) {
@@ -1936,10 +1934,7 @@ function NoteEditForm({
       const intent = saveIntentRef.current;
 
       if (!isCreateMode && movingToDifferentCollection) {
-        if (
-          selectedCollectionId === null ||
-          destinationCollectionId === null
-        ) {
+        if (selectedCollectionId === null || destinationCollectionId === null) {
           setError("Select a collection before saving the note.");
           return;
         }
@@ -2132,7 +2127,8 @@ function NoteEditForm({
                     {scrapeProgress.count ? (
                       <p className="muted">
                         {scrapeProgress.count} empty field
-                        {scrapeProgress.count === 1 ? " was" : "s were"} filled automatically.
+                        {scrapeProgress.count === 1 ? " was" : "s were"} filled
+                        automatically.
                       </p>
                     ) : null}
                   </div>
@@ -2161,7 +2157,10 @@ function NoteEditForm({
                       scrapeConflictSelections[conflict.fieldName] ?? "keep";
 
                     return (
-                      <div className="scrape-conflict-card" key={conflict.fieldName}>
+                      <div
+                        className="scrape-conflict-card"
+                        key={conflict.fieldName}
+                      >
                         <div className="scrape-conflict-card-header">
                           <h2>{conflict.label}</h2>
                         </div>
@@ -2175,13 +2174,20 @@ function NoteEditForm({
                             <p>{conflict.scrapedValue}</p>
                           </div>
                         </div>
-                        <div className="scrape-conflict-choice-row" role="radiogroup" aria-label={`${conflict.label} scrape decision`}>
+                        <div
+                          className="scrape-conflict-choice-row"
+                          role="radiogroup"
+                          aria-label={`${conflict.label} scrape decision`}
+                        >
                           <label className="scrape-conflict-choice">
                             <input
                               checked={selection === "keep"}
                               name={inputName}
                               onChange={() =>
-                                handleScrapeConflictSelection(conflict.fieldName, "keep")
+                                handleScrapeConflictSelection(
+                                  conflict.fieldName,
+                                  "keep",
+                                )
                               }
                               type="radio"
                             />
@@ -2192,7 +2198,10 @@ function NoteEditForm({
                               checked={selection === "replace"}
                               name={inputName}
                               onChange={() =>
-                                handleScrapeConflictSelection(conflict.fieldName, "replace")
+                                handleScrapeConflictSelection(
+                                  conflict.fieldName,
+                                  "replace",
+                                )
                               }
                               type="radio"
                             />
@@ -2426,7 +2435,11 @@ function NoteEditForm({
         {/* Mounted even while empty so the region exists before a save
             reports into it. It is a bare live region rather than a status
             role so it never competes with the toast host's status. */}
-        <p aria-atomic="true" aria-live="polite" className="note-editor-announcer">
+        <p
+          aria-atomic="true"
+          aria-live="polite"
+          className="note-editor-announcer"
+        >
           {saveAnnouncement}
         </p>
         {scrapeToast ? <Toast tone="danger">{scrapeToast}</Toast> : null}
@@ -2544,9 +2557,7 @@ function NoteEditForm({
               sourceId={notesSourceId}
             />
             <textarea
-              aria-describedby={
-                notesScrapedFrom ? notesSourceId : undefined
-              }
+              aria-describedby={notesScrapedFrom ? notesSourceId : undefined}
               autoComplete="off"
               className="note-textarea"
               data-note-editor-context-field="true"
@@ -2666,7 +2677,9 @@ function NoteEditForm({
                     onSelect: () => undoSlotDelete(slot),
                   },
                 ];
-                const hasSlotAction = slotActions.some((item) => !item.disabled);
+                const hasSlotAction = slotActions.some(
+                  (item) => !item.disabled,
+                );
 
                 return (
                   <div
@@ -2807,8 +2820,7 @@ function NoteEditForm({
               ref={tagsFieldRef}
               value={form.tags}
               vocabulary={suggestions}
-              onChange={(tags) =>
-                setForm((current) => ({ ...current, tags }))}
+              onChange={(tags) => setForm((current) => ({ ...current, tags }))}
               onSearch={(query) => setTagCloudQuery(query)}
               label="Tags"
               inputProps={
@@ -2850,9 +2862,7 @@ function NoteEditForm({
             selectedCollectionId={destinationCollectionId}
             showAfterAction="saving"
             showCollectionAfter={showCollectionAfterSave}
-            showKeepPosition={
-              !isCreateMode && !movingToDifferentCollection
-            }
+            showKeepPosition={!isCreateMode && !movingToDifferentCollection}
           />
         </form>
 

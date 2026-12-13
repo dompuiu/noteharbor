@@ -40,7 +40,8 @@ async function renderLoadedForm(props = {}) {
     </MemoryRouter>,
   );
 
-  const denomination = await screen.findByLabelText<HTMLInputElement>("Denomination");
+  const denomination =
+    await screen.findByLabelText<HTMLInputElement>("Denomination");
   await waitFor(() => expect(denomination).toHaveFocus());
   return denomination;
 }
@@ -57,7 +58,10 @@ describe("Note editor keyboard navigation", () => {
   test("Alt+ArrowRight and Alt+ArrowLeft change notes outside a field", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     input.blur();
@@ -71,7 +75,10 @@ describe("Note editor keyboard navigation", () => {
   test("Alt+ArrowRight and Alt+ArrowLeft change notes from inside a field", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     expect(input).toHaveFocus();
@@ -85,7 +92,10 @@ describe("Note editor keyboard navigation", () => {
   test("plain arrows, h/l and Shift/Ctrl/Cmd variants do not change notes", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     input.blur();
@@ -110,7 +120,10 @@ describe("Note editor keyboard navigation", () => {
   test("plain arrows and h/l keep their text behaviour inside a field", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     await user.type(input, "l");
@@ -124,7 +137,10 @@ describe("Note editor keyboard navigation", () => {
   test("Ctrl/Cmd+arrows keep the field's own caret handling and do not change notes", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     input.setSelectionRange(3, 3);
@@ -163,7 +179,10 @@ describe("Note editor keyboard navigation", () => {
   test("Shift+h and Shift+l type capitals inside a field instead of changing notes", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     await user.keyboard("L");
@@ -197,7 +216,10 @@ describe("Note editor keyboard navigation", () => {
   test("Alt+h/l do not change notes from a field or outside it", async () => {
     const onNavigateNext = vi.fn();
     const onNavigatePrevious = vi.fn();
-    const input = await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
+    const input = await renderLoadedForm({
+      onNavigateNext,
+      onNavigatePrevious,
+    });
     const user = userEvent.setup();
 
     await user.keyboard("{Alt>}l{/Alt}");

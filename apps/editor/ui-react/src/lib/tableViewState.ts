@@ -18,8 +18,7 @@ export function keepsADataColumnIn(
   columnKeys: readonly string[],
 ): boolean {
   return columnKeys.some(
-    (key) =>
-      columns.find((column) => column.key === key)?.kind === "data",
+    (key) => columns.find((column) => column.key === key)?.kind === "data",
   );
 }
 
@@ -88,7 +87,10 @@ export function readStoredTableState(
   }
 }
 
-export function writeStoredTableState(storageKey: string, value: unknown): void {
+export function writeStoredTableState(
+  storageKey: string,
+  value: unknown,
+): void {
   if (typeof window === "undefined") {
     return;
   }
@@ -174,5 +176,7 @@ export function removeDesktopTableState(key: string): void {
 }
 
 export function clearDesktopCollectionTableStates(): void {
-  getDesktopTableStateBridge()?.clearCollectionTableStates()?.catch(() => {});
+  getDesktopTableStateBridge()
+    ?.clearCollectionTableStates()
+    ?.catch(() => {});
 }

@@ -45,10 +45,8 @@ function destinationRows(
 
       const isSelf = node.id === source.id;
       const nodePath = findNodeIdPath(nodes, node.id);
-      const isInside =
-        nodePath.includes(source.id) && node.id !== source.id;
-      const wrongLevel =
-        source.node_type === "category";
+      const isInside = nodePath.includes(source.id) && node.id !== source.id;
+      const wrongLevel = source.node_type === "category";
       const disabled = isSelf || isInside || wrongLevel;
 
       rows.push({
@@ -74,7 +72,10 @@ function destinationRows(
       ? {
           ...row,
           disabled: source.node_type === "category" ? false : true,
-          why: source.node_type === "category" ? "" : "needs a category or grouping",
+          why:
+            source.node_type === "category"
+              ? ""
+              : "needs a category or grouping",
         }
       : row,
   );

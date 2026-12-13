@@ -140,9 +140,7 @@ export function saveAllNotesTableState(tableState: VisibleTableState): void {
   const storedState = {
     sortKey: tableState.sortKey,
     sortDirection: tableState.sortDirection === "desc" ? "desc" : "asc",
-    visibleColumnKeys: normalizeVisibleColumnKeys(
-      tableState.visibleColumnKeys,
-    ),
+    visibleColumnKeys: normalizeVisibleColumnKeys(tableState.visibleColumnKeys),
   };
 
   writeStoredTableState(allNotesTableStateStorageKey, storedState);

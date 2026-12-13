@@ -24,10 +24,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "targets": [
-      "nsis",
-      "appimage"
-    ],
+    "targets": ["nsis", "appimage"],
     "resources": {
       "../../ui-react/dist": "web-dist"
     },

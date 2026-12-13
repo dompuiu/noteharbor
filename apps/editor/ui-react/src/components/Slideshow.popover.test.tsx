@@ -13,9 +13,7 @@ const FRONT_2 = "/api/images/notes/2/front-full.jpg?v=1";
 const FRONT_3 = "/api/images/notes/3/front-full.jpg?v=1";
 const THUMB_3 = "/api/images/notes/3/front-thumbnail.jpg?v=1";
 
-function popover(
-  overrides: Partial<ComponentProps<typeof ImagePopover>> = {},
-) {
+function popover(overrides: Partial<ComponentProps<typeof ImagePopover>> = {}) {
   return (
     <ImagePopover
       alt="1 leu - 100, Front"
@@ -68,7 +66,9 @@ function fullImage(): HTMLImageElement {
 }
 
 function thumbImage(): HTMLElement {
-  return document.querySelector(".image-popover-thumb") as unknown as HTMLElement;
+  return document.querySelector(
+    ".image-popover-thumb",
+  ) as unknown as HTMLElement;
 }
 
 function imageWrap(): HTMLElement {
@@ -195,9 +195,7 @@ describe("ImagePopover image loading", () => {
     await finishDecode(FRONT_1);
     const element = fullImage();
 
-    rerender(
-      popover({ alt: "5 lei front", src: FRONT_2, thumb: THUMB_2 }),
-    );
+    rerender(popover({ alt: "5 lei front", src: FRONT_2, thumb: THUMB_2 }));
 
     expect(fullImage()).toBe(element);
     expect(element).toHaveAttribute("src", FRONT_1);
@@ -276,8 +274,12 @@ describe("ImagePopover image loading", () => {
 
   test("shows a cached full image straight away", () => {
     const proto = window.HTMLImageElement.prototype;
-    const completeSpy = vi.spyOn(proto, "complete", "get").mockReturnValue(true);
-    const widthSpy = vi.spyOn(proto, "naturalWidth", "get").mockReturnValue(800);
+    const completeSpy = vi
+      .spyOn(proto, "complete", "get")
+      .mockReturnValue(true);
+    const widthSpy = vi
+      .spyOn(proto, "naturalWidth", "get")
+      .mockReturnValue(800);
 
     try {
       render(popover());
@@ -898,7 +900,9 @@ describe("ImagePopover side and naming", () => {
         name: "1 leu - 100",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "1 leu - 100, Front" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "1 leu - 100, Front" }),
+    ).toBeInTheDocument();
 
     // The note label is the topbar's first line, with no eyebrow above it.
     expect(dialog.querySelector(".image-popover-topbar .eyebrow")).toBeNull();
@@ -919,9 +923,7 @@ describe("ImagePopover side and naming", () => {
     render(popover({ collectionName: "Vault" }));
 
     const dialog = screen.getByRole("dialog", { name: "1 leu - 100" });
-    const collection = dialog.querySelector(
-      ".image-popover-collection-name",
-    );
+    const collection = dialog.querySelector(".image-popover-collection-name");
 
     expect(collection).toHaveTextContent("Vault");
     expect(
@@ -932,9 +934,7 @@ describe("ImagePopover side and naming", () => {
   test("no collection line is painted when the source has none", () => {
     render(popover({ collectionName: "  " }));
 
-    expect(
-      document.querySelector(".image-popover-collection-name"),
-    ).toBeNull();
+    expect(document.querySelector(".image-popover-collection-name")).toBeNull();
     expect(
       document.querySelector('.image-popover-announcer[role="status"]'),
     ).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
@@ -1027,7 +1027,14 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the announcement says when a page has no image", () => {
-    render(popover({ availableSides: ["front"], side: "back", src: null, thumb: null }));
+    render(
+      popover({
+        availableSides: ["front"],
+        side: "back",
+        src: null,
+        thumb: null,
+      }),
+    );
 
     expect(
       document.querySelector('.image-popover-announcer[role="status"]'),
@@ -1062,7 +1069,9 @@ describe("ImagePopover side and naming", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Edit note" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit note" }),
+    ).toBeInTheDocument();
     expect(
       document.querySelector('.image-popover-announcer[role="status"]'),
     ).toHaveTextContent("image unavailable");

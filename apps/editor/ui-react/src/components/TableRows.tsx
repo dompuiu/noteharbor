@@ -19,10 +19,7 @@ interface ActionsMenuHandle {
 
 interface RowHandlers {
   onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onCopyNote: (note: Note) => void;
   onDeleteNote: (noteId: number) => void;
   onEditNote: (noteId: number) => void;
@@ -193,10 +190,7 @@ export function TableRows({
       });
     }
 
-    function onDragStart(
-      note: Note,
-      event: ReactDragEvent<HTMLButtonElement>,
-    ) {
+    function onDragStart(note: Note, event: ReactDragEvent<HTMLButtonElement>) {
       const row = latestPropsRef.current.rowElementFor(note.id);
 
       clearDragPreview();
@@ -274,10 +268,7 @@ export function TableRows({
       });
     }
 
-    function reorderOver(
-      targetNoteId: number,
-      placement: DropPlacement,
-    ) {
+    function reorderOver(targetNoteId: number, placement: DropPlacement) {
       const draggedNoteId = dragStateRef.current.draggedNoteId;
 
       clearDrag();
@@ -288,10 +279,7 @@ export function TableRows({
       );
     }
 
-    function onRowDrop(
-      note: Note,
-      event: ReactDragEvent<HTMLTableRowElement>,
-    ) {
+    function onRowDrop(note: Note, event: ReactDragEvent<HTMLTableRowElement>) {
       event.preventDefault();
       const { dropTarget } = dragStateRef.current;
       const nextPlacement =
@@ -306,9 +294,7 @@ export function TableRows({
       reorderOver(note.id, nextPlacement);
     }
 
-    function onBodyDragOver(
-      event: ReactDragEvent<HTMLTableSectionElement>,
-    ) {
+    function onBodyDragOver(event: ReactDragEvent<HTMLTableSectionElement>) {
       if (
         !latestPropsRef.current.canReorder ||
         dragStateRef.current.draggedNoteId === null

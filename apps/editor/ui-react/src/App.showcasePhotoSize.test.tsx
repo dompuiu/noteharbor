@@ -47,11 +47,22 @@ vi.mock("./components/NoteEditForm", () => ({
 }));
 
 import { ShellContent } from "./App";
-import { getCategories, getCollections, getHealth, getShowcases, getShowcaseTree } from "./lib/api";
+import {
+  getCategories,
+  getCollections,
+  getHealth,
+  getShowcases,
+  getShowcaseTree,
+} from "./lib/api";
 import { CollectionsProvider } from "./lib/collections";
 import { ShowcasesProvider } from "./lib/showcases";
 import { SHOWCASE_ROUTES } from "./lib/routes";
-import { makeCollection, makeNote, makeShowcase, makeShowcaseNode } from "./test/fixtures";
+import {
+  makeCollection,
+  makeNote,
+  makeShowcase,
+  makeShowcaseNode,
+} from "./test/fixtures";
 
 const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize";
 
@@ -115,8 +126,12 @@ describe("the showcase photo size control", () => {
 
     const group = await screen.findByRole("group", { name: "Photo size" });
     expect(within(group).getByRole("radio", { name: "Small" })).toBeChecked();
-    expect(within(group).getByRole("radio", { name: "Medium" })).not.toBeChecked();
-    expect(within(group).getByRole("radio", { name: "Large" })).not.toBeChecked();
+    expect(
+      within(group).getByRole("radio", { name: "Medium" }),
+    ).not.toBeChecked();
+    expect(
+      within(group).getByRole("radio", { name: "Large" }),
+    ).not.toBeChecked();
     expect(gridMinWidth()).toBe("200px");
   });
 
@@ -135,7 +150,9 @@ describe("the showcase photo size control", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("group", { name: "Photo size" });
-    expect(photoSizeGroup().getByRole("radio", { name: "Large" })).toBeChecked();
+    expect(
+      photoSizeGroup().getByRole("radio", { name: "Large" }),
+    ).toBeChecked();
     expect(gridMinWidth()).toBe("480px");
   });
 
@@ -154,7 +171,9 @@ describe("the showcase photo size control", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("group", { name: "Photo size" });
-    expect(photoSizeGroup().getByRole("radio", { name: "Small" })).toBeChecked();
+    expect(
+      photoSizeGroup().getByRole("radio", { name: "Small" }),
+    ).toBeChecked();
     expect(gridMinWidth()).toBe("200px");
   });
 

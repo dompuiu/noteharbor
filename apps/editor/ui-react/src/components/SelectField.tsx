@@ -34,10 +34,7 @@ interface SelectFieldProps {
   options?: SelectOption[];
   onChange?: (value: string | number) => void;
   placeholder?: string;
-  renderOptionAction?: (
-    option: SelectOption,
-    index: number,
-  ) => ReactNode;
+  renderOptionAction?: (option: SelectOption, index: number) => ReactNode;
   value?: SelectValue;
   wrapperClassName?: string;
 }
@@ -322,8 +319,7 @@ export function SelectField({
               style={{ position: "fixed", ...position }}
             >
               {filtered.map((option, index) => {
-                const selected =
-                  String(option.value) === String(value ?? "");
+                const selected = String(option.value) === String(value ?? "");
                 const key = `${String(option.value)}-${index}`;
                 const action = renderOptionAction?.(option, index);
                 const row = (
@@ -350,7 +346,11 @@ export function SelectField({
                 );
 
                 return action ? (
-                  <div className="select-option-row" key={key} role="presentation">
+                  <div
+                    className="select-option-row"
+                    key={key}
+                    role="presentation"
+                  >
                     {row}
                     {action}
                   </div>

@@ -1,9 +1,5 @@
 import type { VisibleTableState } from "../types/domain";
-import {
-  defaultSortKey,
-  tableColumns,
-  validSortKeys,
-} from "./tableColumns";
+import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
 import {
   defaultVisibleColumnKeysFor,
   keepsADataColumnIn,

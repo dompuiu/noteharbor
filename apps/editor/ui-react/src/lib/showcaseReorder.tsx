@@ -113,8 +113,9 @@ function useShowcaseReorder({
   const [dropTarget, setDropTarget] = useState<ReorderDropTarget | null>(null);
   const [drawerId, setDrawerId] = useState<number | null>(null);
   const [springId, setSpringId] = useState<number | null>(null);
-  const [drawerTarget, setDrawerTarget] =
-    useState<ReorderDrawerTarget | null>(null);
+  const [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget | null>(
+    null,
+  );
   const springTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestNodes = useRef(nodes);
 
@@ -140,14 +141,7 @@ function useShowcaseReorder({
       drawerTarget,
       springId,
     });
-  }, [
-    draggedId,
-    dropTarget,
-    drawerId,
-    drawerTarget,
-    springId,
-    onDragState,
-  ]);
+  }, [draggedId, dropTarget, drawerId, drawerTarget, springId, onDragState]);
 
   // Escape steps out one layer at a time: the open drawer first (the drag goes
   // on), then the drag itself. The browser still ends the native drag, but
@@ -349,7 +343,10 @@ function useShowcaseReorder({
     const cell = event.currentTarget;
 
     // Moving from the card into its drawer (or back) stays inside the cell.
-    if (event.relatedTarget instanceof Node && cell.contains(event.relatedTarget)) {
+    if (
+      event.relatedTarget instanceof Node &&
+      cell.contains(event.relatedTarget)
+    ) {
       return;
     }
 
@@ -383,9 +380,7 @@ function useShowcaseReorder({
       return;
     }
 
-    onReorder?.(
-      next.map((node) => node.id),
-    );
+    onReorder?.(next.map((node) => node.id));
   }
 
   async function handleDrop(
@@ -425,7 +420,10 @@ function useShowcaseReorder({
   function handleDrawerDragOver(
     event: DragEvent<HTMLElement>,
     childId: number,
-    { parentId: targetParent, children }: {
+    {
+      parentId: targetParent,
+      children,
+    }: {
       parentId: number | null;
       children: ShowcaseNode[];
     },
@@ -460,7 +458,10 @@ function useShowcaseReorder({
   function handleDrawerDrop(
     event: DragEvent<HTMLElement>,
     childId: number,
-    { parentId: targetParent, children }: {
+    {
+      parentId: targetParent,
+      children,
+    }: {
       parentId: number | null;
       children: ShowcaseNode[];
     },

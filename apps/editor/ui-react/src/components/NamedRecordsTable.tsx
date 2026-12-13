@@ -116,8 +116,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
 
   const canReorder = Boolean(onReorder);
-  const totalColumnCount =
-    (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
+  const totalColumnCount = (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
 
   editingIdRef.current = editingId;
 
@@ -227,7 +226,8 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     const headerHeight =
       wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0;
     const rowHeight =
-      wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")?.offsetHeight || 43;
+      wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")
+        ?.offsetHeight || 43;
     const viewport = (wrap?.clientHeight ?? 0) - headerHeight;
     const pageSize =
       viewport > 0
@@ -286,9 +286,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
       return;
     }
 
-    const startIndex = records.findIndex(
-      (record) => record.id === draggedId,
-    );
+    const startIndex = records.findIndex((record) => record.id === draggedId);
     const targetIndex = records.findIndex(
       (record) => record.id === targetRecordId,
     );
@@ -439,8 +437,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     }
 
     const index = records.findIndex((entry) => entry.id === record.id);
-    const neighbour =
-      records[index + 1] ?? records[index - 1] ?? null;
+    const neighbour = records[index + 1] ?? records[index - 1] ?? null;
 
     setBusyId(record.id);
     setError("");
@@ -534,8 +531,8 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
         event.altKey ||
         isEditableElement(event.target) ||
         // The sidebar owns its keys while it holds focus.
-        event.target instanceof Element &&
-          event.target.closest("#app-sidebar")
+        (event.target instanceof Element &&
+          event.target.closest("#app-sidebar"))
       ) {
         return;
       }
@@ -600,16 +597,13 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
           ? null
           : rowRefs.current.get(focusedIdRef.current);
       const rowHasFocus =
-        Boolean(focusedElement) &&
-        document.activeElement === focusedElement;
+        Boolean(focusedElement) && document.activeElement === focusedElement;
 
       if (!rowHasFocus) {
         return;
       }
 
-      const record = records.find(
-        (entry) => entry.id === focusedIdRef.current,
-      );
+      const record = records.find((entry) => entry.id === focusedIdRef.current);
 
       if (!record) {
         return;
@@ -648,9 +642,8 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
           Add {itemLabel}
         </button>
         <p className="table-helper-text">
-          Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows,{" "}
-          <kbd>a</kbd> to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a
-          focused row.
+          Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows, <kbd>a</kbd>{" "}
+          to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a focused row.
         </p>
       </div>
 
@@ -667,11 +660,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
               {canReorder ? <th className="named-records-drag-cell" /> : null}
               <th scope="col">Name</th>
               {extraColumns.map((column) => (
-                <th
-                  className={column.className}
-                  key={column.key}
-                  scope="col"
-                >
+                <th className={column.className} key={column.key} scope="col">
                   {column.header}
                 </th>
               ))}
@@ -838,16 +827,14 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
                             );
 
                             if (row) {
-                              const preview = row.cloneNode(true) as HTMLElement;
+                              const preview = row.cloneNode(
+                                true,
+                              ) as HTMLElement;
                               preview.classList.add("table-drag-preview");
                               preview.style.width = `${row.getBoundingClientRect().width}px`;
                               document.body.appendChild(preview);
                               dragPreviewRef.current = preview;
-                              event.dataTransfer.setDragImage(
-                                preview,
-                                24,
-                                24,
-                              );
+                              event.dataTransfer.setDragImage(preview, 24, 24);
                             }
 
                             setDraggedId(record.id);
@@ -858,10 +845,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
                           }}
                           type="button"
                         >
-                          <span
-                            aria-hidden="true"
-                            className="drag-handle-dots"
-                          >
+                          <span aria-hidden="true" className="drag-handle-dots">
                             <span />
                             <span />
                             <span />
@@ -873,130 +857,130 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
                       </td>
                     ) : null}
                     <td className="named-records-name-cell">
-                    {isEditing ? (
-                      <input
-                        aria-label={`Rename ${record.name}`}
-                        className="named-records-name-input"
-                        disabled={isBusy}
-                        onKeyDown={(event) =>
-                          handleEditKeyDown(event, record)
-                        }
-                        onChange={(event) => setDraftName(event.target.value)}
-                        value={draftName}
-                      />
-                    ) : (
-                      record.name
-                    )}
-                  </td>
-                  {extraColumns.map((column) => (
-                    <td className={column.className} key={column.key}>
-                      {column.render(record)}
-                    </td>
-                  ))}
-                  <td className="named-records-default-cell">
-                    <button
-                      aria-label={
-                        record.isDefault
-                          ? `${record.name} is the default`
-                          : `Mark ${record.name} as default`
-                      }
-                      aria-pressed={record.isDefault}
-                      className={`named-record-star${record.isDefault ? " named-record-star--on" : ""}`}
-                      disabled={record.isDefault || isBusy}
-                      onClick={() => void setDefault(record)}
-                      type="button"
-                    >
-                      {record.isDefault ? "★" : "☆"}
-                    </button>
-                  </td>
-                  <td className="named-records-actions-cell">
-                    {isEditing ? (
-                      <div className="inline-actions">
-                        <button
-                          className="button button-primary"
-                          disabled={isBusy}
-                          onClick={() => void commitEdit(record)}
-                          type="button"
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="button"
-                          disabled={isBusy}
-                          onClick={() => cancelEdit({ refocus: true })}
-                          type="button"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="inline-actions">
-                        <button
+                      {isEditing ? (
+                        <input
                           aria-label={`Rename ${record.name}`}
-                          className="icon-link"
-                          data-shortcut="e"
+                          className="named-records-name-input"
                           disabled={isBusy}
-                          onClick={() => beginEdit(record)}
-                          type="button"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            width="16"
+                          onKeyDown={(event) =>
+                            handleEditKeyDown(event, record)
+                          }
+                          onChange={(event) => setDraftName(event.target.value)}
+                          value={draftName}
+                        />
+                      ) : (
+                        record.name
+                      )}
+                    </td>
+                    {extraColumns.map((column) => (
+                      <td className={column.className} key={column.key}>
+                        {column.render(record)}
+                      </td>
+                    ))}
+                    <td className="named-records-default-cell">
+                      <button
+                        aria-label={
+                          record.isDefault
+                            ? `${record.name} is the default`
+                            : `Mark ${record.name} as default`
+                        }
+                        aria-pressed={record.isDefault}
+                        className={`named-record-star${record.isDefault ? " named-record-star--on" : ""}`}
+                        disabled={record.isDefault || isBusy}
+                        onClick={() => void setDefault(record)}
+                        type="button"
+                      >
+                        {record.isDefault ? "★" : "☆"}
+                      </button>
+                    </td>
+                    <td className="named-records-actions-cell">
+                      {isEditing ? (
+                        <div className="inline-actions">
+                          <button
+                            className="button button-primary"
+                            disabled={isBusy}
+                            onClick={() => void commitEdit(record)}
+                            type="button"
                           >
-                            <path
-                              d="M4 20h4l10-10-4-4L4 16v4z"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                            <path
-                              d="M12 6l4 4"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          aria-label={`Delete ${record.name}`}
-                          className="icon-link"
-                          data-shortcut="d"
-                          disabled={isBusy}
-                          onClick={() => void requestDelete(record)}
-                          type="button"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            width="16"
+                            Save
+                          </button>
+                          <button
+                            className="button"
+                            disabled={isBusy}
+                            onClick={() => cancelEdit({ refocus: true })}
+                            type="button"
                           >
-                            <path
-                              d="M5 7h14"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                            <path
-                              d="M9 7V5h6v2"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                            <path
-                              d="M8 7l1 12h6l1-12"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="inline-actions">
+                          <button
+                            aria-label={`Rename ${record.name}`}
+                            className="icon-link"
+                            data-shortcut="e"
+                            disabled={isBusy}
+                            onClick={() => beginEdit(record)}
+                            type="button"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              width="16"
+                            >
+                              <path
+                                d="M4 20h4l10-10-4-4L4 16v4z"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              />
+                              <path
+                                d="M12 6l4 4"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              />
+                            </svg>
+                          </button>
+                          <button
+                            aria-label={`Delete ${record.name}`}
+                            className="icon-link"
+                            data-shortcut="d"
+                            disabled={isBusy}
+                            onClick={() => void requestDelete(record)}
+                            type="button"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              width="16"
+                            >
+                              <path
+                                d="M5 7h14"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              />
+                              <path
+                                d="M9 7V5h6v2"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              />
+                              <path
+                                d="M8 7l1 12h6l1-12"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
                   {showPlaceholderAfter ? (
                     <tr
                       aria-hidden="true"
@@ -1016,9 +1000,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
 
             {isAdding ? (
               <tr className="named-record-row named-record-row--editing">
-                {canReorder ? (
-                  <td className="named-records-drag-cell" />
-                ) : null}
+                {canReorder ? <td className="named-records-drag-cell" /> : null}
                 <td className="named-records-name-cell">
                   <input
                     aria-label={`New ${itemLabel} name`}

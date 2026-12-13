@@ -88,7 +88,9 @@ function ConfirmDialog({
         ) : null}
         {/* Extra detail for a destructive request that names a thing rather
             than a count: the thumbnail, the serial, the rows about to go. */}
-        {children ? <div className="confirm-dialog-detail">{children}</div> : null}
+        {children ? (
+          <div className="confirm-dialog-detail">{children}</div>
+        ) : null}
         <div className="confirm-dialog-actions">
           <button
             className="button"

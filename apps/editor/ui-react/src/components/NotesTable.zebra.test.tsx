@@ -29,9 +29,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-import {
-  getNotes,
-} from "../lib/api";
+import { getNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}
@@ -59,9 +57,7 @@ function renderTable() {
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>(
-      "tbody tr.table-row-link",
-    ),
+    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
   );
 }
 

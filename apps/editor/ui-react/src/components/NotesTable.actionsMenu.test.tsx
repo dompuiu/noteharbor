@@ -105,7 +105,10 @@ function actionsButton(denomination: string): HTMLElement {
   });
 }
 
-async function openMenu(user: UserEvent, denomination: string): Promise<HTMLElement> {
+async function openMenu(
+  user: UserEvent,
+  denomination: string,
+): Promise<HTMLElement> {
   await screen.findByText(denomination);
   await user.click(actionsButton(denomination));
   return screen.findByRole("menu", {
@@ -366,9 +369,7 @@ describe("Row actions menu", () => {
     renderTable();
     const menu = await openMenu(user, "AAAA");
 
-    expect(
-      within(menu).getByRole("menuitem", { name: "Open" }),
-    ).toHaveFocus();
+    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
 
     await user.keyboard("{Escape}");
 
@@ -448,15 +449,16 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    requireElement(screen.getByText("BBBB").closest<HTMLElement>("tr"), "BBBB row").focus();
+    requireElement(
+      screen.getByText("BBBB").closest<HTMLElement>("tr"),
+      "BBBB row",
+    ).focus();
     await user.keyboard("o");
 
     const menu = await screen.findByRole("menu", {
       name: "Actions for BBBB",
     });
-    expect(
-      within(menu).getByRole("menuitem", { name: "Open" }),
-    ).toHaveFocus();
+    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
     expect(currentHash()).not.toContain("slideshow");
   });
 
@@ -471,7 +473,10 @@ describe("Row actions menu", () => {
     // test can prove the reveal targets this row's actions button.
     button.scrollIntoView = reveal;
 
-    requireElement(screen.getByText("BBBB").closest<HTMLElement>("tr"), "BBBB row").focus();
+    requireElement(
+      screen.getByText("BBBB").closest<HTMLElement>("tr"),
+      "BBBB row",
+    ).focus();
     await user.keyboard("o");
 
     await screen.findByRole("menu", { name: "Actions for BBBB" });
@@ -522,7 +527,7 @@ describe("Row actions menu", () => {
       value: 1200,
     });
     scroller.getBoundingClientRect = () =>
-      ({ ...scrollerBox } as unknown as DOMRect);
+      ({ ...scrollerBox }) as unknown as DOMRect;
     // A minimal reveal leaves the button flush with the scrollport's edge.
     button.getBoundingClientRect = () =>
       ({
@@ -531,12 +536,15 @@ describe("Row actions menu", () => {
         right: 400,
         width: 30,
         x: 370,
-      } as unknown as DOMRect);
+      }) as unknown as DOMRect;
     button.scrollIntoView = vi.fn(() => {
       scroller.scrollLeft = 800;
     });
 
-    requireElement(screen.getByText("BBBB").closest<HTMLElement>("tr"), "BBBB row").focus();
+    requireElement(
+      screen.getByText("BBBB").closest<HTMLElement>("tr"),
+      "BBBB row",
+    ).focus();
     await user.keyboard("o");
     await screen.findByRole("menu", { name: "Actions for BBBB" });
 
@@ -561,7 +569,10 @@ describe("Row actions menu", () => {
       scroller.scrollLeft = 120;
     });
 
-    requireElement(screen.getByText("BBBB").closest<HTMLElement>("tr"), "BBBB row").focus();
+    requireElement(
+      screen.getByText("BBBB").closest<HTMLElement>("tr"),
+      "BBBB row",
+    ).focus();
     await user.keyboard("o");
 
     const menu = await screen.findByRole("menu", {
@@ -571,9 +582,7 @@ describe("Row actions menu", () => {
       scroller.dispatchEvent(new Event("scroll"));
     });
     expect(screen.getByRole("menu", { name: "Actions for BBBB" })).toBe(menu);
-    expect(
-      within(menu).getByRole("menuitem", { name: "Open" }),
-    ).toHaveFocus();
+    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
 
     // The next scroll is the collector panning the table: the menu follows
     // the usual rule and closes.
@@ -590,7 +599,10 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    requireElement(screen.getByText("AAAA").closest<HTMLElement>("tr"), "AAAA row").focus();
+    requireElement(
+      screen.getByText("AAAA").closest<HTMLElement>("tr"),
+      "AAAA row",
+    ).focus();
     await user.keyboard("o");
     await screen.findByRole("menu", { name: "Actions for AAAA" });
 

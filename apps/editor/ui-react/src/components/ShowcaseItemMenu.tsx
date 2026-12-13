@@ -274,11 +274,7 @@ function ShowcaseItemMenu({
         panel
       }
       onKeyDown={(event, panel) =>
-        handleMenuNavigation(
-          event.nativeEvent,
-          panel,
-          '[role="menuitem"]',
-        )
+        handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
       }
       panelLabel={`Actions for ${label}`}
       role="menu"

@@ -28,15 +28,23 @@ function Probe() {
   context = useCollections();
   return (
     <>
-      <output data-testid="names">{context.collections.map((c) => c.name).join(",")}</output>
+      <output data-testid="names">
+        {context.collections.map((c) => c.name).join(",")}
+      </output>
       <output data-testid="counts">
         {context.collections
           .map((c) => `${c.id}:${c.note_count ?? ""}`)
           .join(",")}
       </output>
-      <output data-testid="pending">{context.pendingCollection?.name ?? ""}</output>
-      <output data-testid="reason">{context.collectionsErrorReason ?? ""}</output>
-      <output data-testid="connection">{context.connectionLostReason ?? ""}</output>
+      <output data-testid="pending">
+        {context.pendingCollection?.name ?? ""}
+      </output>
+      <output data-testid="reason">
+        {context.collectionsErrorReason ?? ""}
+      </output>
+      <output data-testid="connection">
+        {context.connectionLostReason ?? ""}
+      </output>
     </>
   );
 }
@@ -74,7 +82,9 @@ describe("CollectionsProvider mutations", () => {
       await context.createCollection("Third");
     });
 
-    expect(screen.getByTestId("names")).toHaveTextContent("Default,Archive,Third");
+    expect(screen.getByTestId("names")).toHaveTextContent(
+      "Default,Archive,Third",
+    );
     expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
   });
 

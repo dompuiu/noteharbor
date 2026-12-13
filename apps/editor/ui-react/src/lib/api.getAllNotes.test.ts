@@ -94,7 +94,9 @@ describe("getAllNotes", () => {
   });
 
   test("a field projection narrows every per-collection request", async () => {
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) => jsonResponse(200, { notes: [] }));
+    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(200, { notes: [] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await getAllNotes(

@@ -176,21 +176,21 @@ function makeDataTransfer(): DataTransfer {
 
 function cellFor(label: string): Element {
   return requireElement(
-    screen.getByRole("button", { name: label }).closest(".showcase-reorder-cell"),
+    screen
+      .getByRole("button", { name: label })
+      .closest(".showcase-reorder-cell"),
   );
 }
 
 function canvasOrder() {
-  return (
-    within(requireElement(document.querySelector(".showcase-screen")))
-      .getAllByRole("button")
-      .map((card) => card.getAttribute("aria-label"))
-      .filter(
-        (label): label is string =>
-          label != null &&
-          ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
-      )
-  );
+  return within(requireElement(document.querySelector(".showcase-screen")))
+    .getAllByRole("button")
+    .map((card) => card.getAttribute("aria-label"))
+    .filter(
+      (label): label is string =>
+        label != null &&
+        ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
+    );
 }
 
 async function openSummer() {
@@ -208,7 +208,10 @@ beforeEach(() => {
     showcases: [makeShowcase({ id: 1, name: "My showcase" })],
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [summerTree()] });
+  vi.mocked(getShowcaseTree).mockResolvedValue({
+    showcase_id: 1,
+    nodes: [summerTree()],
+  });
   vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
 });
 
@@ -278,7 +281,11 @@ describe("showcase child reordering", () => {
     await waitFor(() => {
       expect(reorderNodes).toHaveBeenCalledWith(1, 10, [11, 12, 20]);
     });
-    expect(canvasOrder()).toEqual(["2020 · 1", "1990 · 5", "Open grouping Sub"]);
+    expect(canvasOrder()).toEqual([
+      "2020 · 1",
+      "1990 · 5",
+      "Open grouping Sub",
+    ]);
   });
 
   test("a drag that lands a card back where it started persists nothing", async () => {
@@ -304,6 +311,10 @@ describe("showcase child reordering", () => {
     });
 
     expect(reorderNodes).not.toHaveBeenCalled();
-    expect(canvasOrder()).toEqual(["Open grouping Sub", "2020 · 1", "1990 · 5"]);
+    expect(canvasOrder()).toEqual([
+      "Open grouping Sub",
+      "2020 · 1",
+      "1990 · 5",
+    ]);
   });
 });

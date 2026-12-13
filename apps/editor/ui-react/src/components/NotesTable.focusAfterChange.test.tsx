@@ -164,10 +164,7 @@ beforeEach(() => {
   vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
     // The destination collection (2) is empty, so the move form does not
     // demand a reference note to position against.
-    notes:
-      collectionId === 2
-        ? []
-        : notesDb.map((entry) => ({ ...entry })),
+    notes: collectionId === 2 ? [] : notesDb.map((entry) => ({ ...entry })),
   }));
   vi.mocked(getNote).mockImplementation(async (id) => ({
     note: { ...noteById(id) },
@@ -469,7 +466,6 @@ describe("The note editor hands the cursor back", () => {
       expect(restored).toHaveFocus();
     });
   });
-
 });
 
 describe("Note editor Escape", () => {

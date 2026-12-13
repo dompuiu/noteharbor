@@ -43,8 +43,6 @@ import {
   parseFilterInput,
 } from "../lib/tableFilters";
 
-
-
 interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
@@ -292,9 +290,7 @@ export const TableFilterBar = forwardRef<
     setTagSuggestionIndex(-1);
   }
 
-  function scrollTagSuggestionIntoView(
-    element: HTMLButtonElement | null,
-  ) {
+  function scrollTagSuggestionIntoView(element: HTMLButtonElement | null) {
     // jsdom has no scrollIntoView; the guard keeps highlight paint working
     // there while a browser scrolls the option into view.
     element?.scrollIntoView?.({ block: "nearest" });
@@ -410,8 +406,7 @@ export const TableFilterBar = forwardRef<
       return;
     }
 
-    const tagListOpen =
-      tagsField && tagSuggestionOpen && tagMatches.length > 0;
+    const tagListOpen = tagsField && tagSuggestionOpen && tagMatches.length > 0;
 
     if (
       tagListOpen &&
@@ -584,9 +579,7 @@ export const TableFilterBar = forwardRef<
         />
         <span aria-hidden="true" className="table-search-divider" />
         <input
-          aria-autocomplete={
-            filterField === tagsColumnKey ? "list" : undefined
-          }
+          aria-autocomplete={filterField === tagsColumnKey ? "list" : undefined}
           aria-controls={
             tagListVisible ? "table-filter-tag-suggestions" : undefined
           }

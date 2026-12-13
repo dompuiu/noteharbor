@@ -25,10 +25,7 @@ import {
   updateNotesOwned,
   updateNotesTags,
 } from "../lib/api";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-} from "../lib/noteClipboard";
+import { copyTextToClipboard, formatNoteAsTsvRow } from "../lib/noteClipboard";
 import {
   isEditableElement,
   MODAL_SURFACE_SELECTOR,
@@ -51,9 +48,7 @@ import {
   saveTableState,
 } from "../lib/notesTableState";
 import { useNotesTable } from "../lib/useNotesTable";
-import {
-  COLUMN_SCROLL_STEP,
-} from "../lib/tableColumnPan";
+import { COLUMN_SCROLL_STEP } from "../lib/tableColumnPan";
 import {
   dataColumns,
   defaultSortKey,
@@ -193,9 +188,7 @@ export interface NotesTableProps {
   collections: Collection[];
   collectionsError: string;
   loadingCollections: boolean;
-  onNoteCountChange?:
-    | ((collectionId: number, count: number) => void)
-    | null;
+  onNoteCountChange?: ((collectionId: number, count: number) => void) | null;
   isNewCollection?: boolean;
   newCollectionName?: string;
   onNewCollectionNameChange?: ((name: string) => void) | null;
@@ -222,7 +215,6 @@ export interface NotesTableProps {
   canSaveCollectionEdit?: boolean;
   collectionEditDialog?: ReactNode;
 }
-
 
 const slideshowFilterParamPrefix = "f_";
 
@@ -280,7 +272,10 @@ function rowRunAt(notes: Note[], index: number): NoteRun {
 // The whole selection as one run, but only when it is contiguous. A gapped
 // selection has no unambiguous bulk move, so it is refused rather than
 // partially moving. This is the one unit the bulk bar and the shortcut share.
-function selectedRunFor(notes: Note[], selectedIdSet: Set<number>): NoteRun | null {
+function selectedRunFor(
+  notes: Note[],
+  selectedIdSet: Set<number>,
+): NoteRun | null {
   let first = -1;
   let last = -1;
   let count = 0;
@@ -314,7 +309,11 @@ function selectedRunFor(notes: Note[], selectedIdSet: Set<number>): NoteRun | nu
 // One step of a run: past its predecessor for up, past its successor for down.
 // A run at the boundary has nowhere to go and returns null, which the callers
 // read as a no-op (no save, no request).
-function moveNotesRun(notes: Note[], run: NoteRun | null, direction: number): Note[] | null {
+function moveNotesRun(
+  notes: Note[],
+  run: NoteRun | null,
+  direction: number,
+): Note[] | null {
   if (!run) {
     return null;
   }
@@ -394,8 +393,13 @@ function conditionsFromRoute(route: TableRoute): FilterCondition[] {
 }
 
 // A chip editor should not offer a field the table no longer shows.
-function isConditionVisible(condition: FilterCondition, visibleColumnKeys: string[]): boolean {
-  return condition.field === "all" || visibleColumnKeys.includes(condition.field);
+function isConditionVisible(
+  condition: FilterCondition,
+  visibleColumnKeys: string[],
+): boolean {
+  return (
+    condition.field === "all" || visibleColumnKeys.includes(condition.field)
+  );
 }
 
 // Where a delete leaves the cursor, resolved against the list the delete is
@@ -405,7 +409,10 @@ function isConditionVisible(condition: FilterCondition, visibleColumnKeys: strin
 // deletions take the last visible row, which needs the table anchor instead
 // of a row. The slot is picked before the delete because a position cannot be
 // resolved against a list that no longer contains the removed rows.
-function deleteFocusAfterRemoval(noteList: Note[], removedIds: number[]): { rowNoteId: number | null; emptiesView: boolean } {
+function deleteFocusAfterRemoval(
+  noteList: Note[],
+  removedIds: number[],
+): { rowNoteId: number | null; emptiesView: boolean } {
   const removed = new Set(removedIds);
   const remaining = noteList.filter((note) => !removed.has(note.id));
   const firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
@@ -424,7 +431,10 @@ function deleteFocusAfterRemoval(noteList: Note[], removedIds: number[]): { rowN
 // first. Null means the list emptied and there is no slide to land on. Resolved
 // against the list the delete is applied to, before the removal lands, so the
 // landing is known before the route-sync effect reacts to the shorter list.
-function slideshowLandingNoteId(noteList: Note[], removedId: number): number | null {
+function slideshowLandingNoteId(
+  noteList: Note[],
+  removedId: number,
+): number | null {
   const removedIndex = noteList.findIndex((note) => note.id === removedId);
 
   if (removedIndex < 0) {
@@ -538,7 +548,9 @@ function hasSlideshowContext(route: TableRoute | null): boolean {
   );
 }
 
-function parseSlideshowFilters(params: URLSearchParams): Record<string, string> | null {
+function parseSlideshowFilters(
+  params: URLSearchParams,
+): Record<string, string> | null {
   let hasFilterParam = false;
   const filters: Record<string, string> = {};
 
@@ -851,8 +863,9 @@ function NotesTable({
   const [tableView, setTableView] = useState<TableView>(() =>
     initialTableView(collectionId, initialRouteRef.current),
   );
-  const [tableViewCollectionId, setTableViewCollectionId] =
-    useState<number | null>(collectionId);
+  const [tableViewCollectionId, setTableViewCollectionId] = useState<
+    number | null
+  >(collectionId);
   // The payload the table is currently showing, so the save effect can tell a
   // user change from a collection switch or the initial load.
   const savedTableViewRef = useRef<{
@@ -866,9 +879,7 @@ function NotesTable({
   if (tableViewCollectionId !== collectionId) {
     setTableViewCollectionId(collectionId);
     setTableView(
-      collectionId == null
-        ? defaultTableState()
-        : loadTableState(collectionId),
+      collectionId == null ? defaultTableState() : loadTableState(collectionId),
     );
   }
 
@@ -879,8 +890,7 @@ function NotesTable({
   const searchColumns = useMemo(
     () =>
       dataColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
+        (column) => !column.hideable || visibleColumnKeys.includes(column.key),
       ),
     [visibleColumnKeys],
   );
@@ -934,10 +944,7 @@ function NotesTable({
 
     if (!hasSelection) {
       selectionTabArmedRef.current = false;
-    } else if (
-      userSelectionChangeRef.current ||
-      !prevHasSelectionRef.current
-    ) {
+    } else if (userSelectionChangeRef.current || !prevHasSelectionRef.current) {
       selectionTabArmedRef.current = true;
     }
 
@@ -1063,8 +1070,7 @@ function NotesTable({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoffState]);
 
-  const canMoveNotes =
-    Array.isArray(collections) && collections.length > 1;
+  const canMoveNotes = Array.isArray(collections) && collections.length > 1;
   const [loading, setLoading] = useState(true);
   // Bumped by the load-error panel's Try again. It is the effect's only
   // manual trigger: collection switches and the first mount change the other
@@ -1659,9 +1665,7 @@ function NotesTable({
 
   useEffect(() => {
     setSelectedIds((current) => {
-      const next = current.filter((id) =>
-        notes.some((note) => note.id === id),
-      );
+      const next = current.filter((id) => notes.some((note) => note.id === id));
 
       // Keep the same array when nothing was pruned: a refetch must not look
       // like a user selection change (and must not re-render the table).
@@ -1733,8 +1737,7 @@ function NotesTable({
     }
 
     if (currentRoute.kind === "create") {
-      const createReferenceId =
-        currentRoute.afterId ?? currentRoute.beforeId;
+      const createReferenceId = currentRoute.afterId ?? currentRoute.beforeId;
 
       if (
         createReferenceId &&
@@ -1897,8 +1900,7 @@ function NotesTable({
   const visibleColumns = useMemo(
     () =>
       tableColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
+        (column) => !column.hideable || visibleColumnKeys.includes(column.key),
       ),
     [visibleColumnKeys],
   );
@@ -1965,8 +1967,7 @@ function NotesTable({
     focusedRowIdRef.current = null;
     setActiveNoteId(null);
   }, [focusedRowIdRef, setActiveNoteId]);
-  const isDefaultOrder =
-    sortKey === defaultSortKey && sortDirection === "asc";
+  const isDefaultOrder = sortKey === defaultSortKey && sortDirection === "asc";
   // Follow the painted view: flipping the drag handles off in the urgent
   // render would repaint every old row before the filtered list lands. This is
   // the view fact behind the grips: does the current view have a manual order
@@ -2259,8 +2260,7 @@ function NotesTable({
     // running under the header or past the last row. It is one portal-hosted
     // bubble for the whole table, not a hidden node in every row.
     function updateThumbPreviewPosition() {
-      const thumbElement =
-        thumbPreviewElementMapRef.current.get(previewNoteId);
+      const thumbElement = thumbPreviewElementMapRef.current.get(previewNoteId);
 
       if (!thumbElement) {
         setThumbPreviewState(null);
@@ -2468,10 +2468,7 @@ function NotesTable({
 
       if (event.key === "PageDown" || event.key === "PageUp") {
         event.preventDefault();
-        pageTable(
-          event.key === "PageDown" ? 1 : -1,
-          armSelectionTabForRowMove,
-        );
+        pageTable(event.key === "PageDown" ? 1 : -1, armSelectionTabForRowMove);
         return true;
       }
 
@@ -2548,7 +2545,13 @@ function NotesTable({
       const onAnchor = event.target === tableFocusAnchorRef.current;
       const onScreenChrome = isScreenChromeTarget(event.target);
 
-      if (!inBulkBar && !inRow && !isSelectAll && !onAnchor && !onScreenChrome) {
+      if (
+        !inBulkBar &&
+        !inRow &&
+        !isSelectAll &&
+        !onAnchor &&
+        !onScreenChrome
+      ) {
         return false;
       }
 
@@ -2557,7 +2560,7 @@ function NotesTable({
       // arrow press can paint it once the user is back on the keyboard.
       const mouseOnlyResumeId =
         activeNoteId == null
-          ? selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null
+          ? (selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null)
           : null;
 
       event.preventDefault();
@@ -2862,8 +2865,7 @@ function NotesTable({
       // `contains` keeps `a` inserting after that row instead of treating it
       // as no row at all.
       const focusWithinFocusedRow =
-        focusedRowElement != null &&
-        focusedRowElement.contains(activeElement);
+        focusedRowElement != null && focusedRowElement.contains(activeElement);
       const rowHasFocus =
         Boolean(focusedRowElement) &&
         (activeElement === focusedRowElement || rowCheckboxFocused);
@@ -2883,10 +2885,7 @@ function NotesTable({
 
         event.preventDefault();
 
-        if (
-          focusWithinFocusedRow &&
-          focusedRowIdRef.current != null
-        ) {
+        if (focusWithinFocusedRow && focusedRowIdRef.current != null) {
           openCreateNoteAfter(focusedRowIdRef.current);
         } else {
           openCreateNote();
@@ -3049,9 +3048,7 @@ function NotesTable({
     tagName: string,
     { replace = false }: { replace?: boolean } = {},
   ) {
-    setConditions((current) =>
-      addTagCondition(current, tagName, { replace }),
-    );
+    setConditions((current) => addTagCondition(current, tagName, { replace }));
 
     resetColumnScroll();
   }
@@ -3595,11 +3592,7 @@ function NotesTable({
     add: string[];
     remove: string[];
   }) {
-    if (
-      collectionId == null ||
-      tagsSaving ||
-      (!add.length && !remove.length)
-    ) {
+    if (collectionId == null || tagsSaving || (!add.length && !remove.length)) {
       return;
     }
 
@@ -3706,9 +3699,7 @@ function NotesTable({
       // Renumber like a delete: the backend closes the source gap, so the ID
       // column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));
-      setSlideshowNotes((current) =>
-        dropNotesAndRenumber(current, movedIds),
-      );
+      setSlideshowNotes((current) => dropNotesAndRenumber(current, movedIds));
     }
 
     clearSelection();
@@ -3923,8 +3914,7 @@ function NotesTable({
       return;
     }
 
-    const previousNotes =
-      reorderRollbackRef.current?.notes ?? notesRef.current;
+    const previousNotes = reorderRollbackRef.current?.notes ?? notesRef.current;
 
     clearTimer(reorderSaveTimerRef.current);
     reorderSaveTimerRef.current = null;
@@ -3985,10 +3975,7 @@ function NotesTable({
     }
 
     const currentNotes = notesRef.current;
-    const run = selectedRunFor(
-      currentNotes,
-      new Set(selectedIdsRef.current),
-    );
+    const run = selectedRunFor(currentNotes, new Set(selectedIdsRef.current));
     const nextNotes = moveNotesRun(currentNotes, run, direction);
 
     if (!nextNotes || !run) {
@@ -4026,8 +4013,7 @@ function NotesTable({
       const cursorIndex = currentNotes.findIndex(
         (note) => note.id === cursorId,
       );
-      const cursorInRun =
-        cursorIndex >= run.start && cursorIndex <= run.end;
+      const cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
 
       focusNoteId = cursorInRun ? cursorId : currentNotes[run.start].id;
     } else {
@@ -4164,9 +4150,7 @@ function NotesTable({
               ))}
             </ul>
             {remainingCount > 0 ? (
-              <p className="confirm-note-more">
-                and {remainingCount} more
-              </p>
+              <p className="confirm-note-more">and {remainingCount} more</p>
             ) : null}
           </div>
         ) : null,
@@ -4530,9 +4514,7 @@ function NotesTable({
     ) {
       focusedRowIdRef.current =
         focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
-      setActiveNoteId((current) =>
-        current === note.id ? null : current,
-      );
+      setActiveNoteId((current) => (current === note.id ? null : current));
     }
   }
 
@@ -4711,9 +4693,7 @@ function NotesTable({
         className="showcase-name-field"
         disabled={savingCollectionEdit}
         onBlur={onCollectionEditNameBlur ?? undefined}
-        onChange={(event) =>
-          onCollectionEditNameChange?.(event.target.value)
-        }
+        onChange={(event) => onCollectionEditNameChange?.(event.target.value)}
         onKeyDown={onCollectionEditNameKeyDown ?? undefined}
         ref={collectionEditFieldRef}
         value={collectionEditName}
@@ -4971,10 +4951,7 @@ function NotesTable({
         </section>
       ) : null}
 
-      <div
-        className="screen-body"
-        inert={editorOverlayOpen || slideshowOpen}
-      >
+      <div className="screen-body" inert={editorOverlayOpen || slideshowOpen}>
         {collectionsError ? (
           <p className="error-text" role="alert">
             {collectionsError}
@@ -5076,8 +5053,8 @@ function NotesTable({
                 tagsButtonRef={bulkTagsButtonRef}
                 tagsOpen={tagsOpen}
                 tagsSaving={tagsSaving}
-                />
-              ) : null
+              />
+            ) : null
           }
           canResetView={canResetView}
           columns={visibleColumns}
@@ -5111,9 +5088,7 @@ function NotesTable({
               Showing {shownCount} of {notes.length} {noteNoun} · sorted by{" "}
               {sortLabel} {sortWord}
               {find.status}
-              {selectedIds.length
-                ? ` · ${selectedIds.length} selected`
-                : ""}
+              {selectedIds.length ? ` · ${selectedIds.length} selected` : ""}
             </>
           }
           footerStatus={
@@ -5172,7 +5147,7 @@ function NotesTable({
           }}
           table={table}
           visibleColumnKeys={visibleColumnKeys}
-          />
+        />
       </div>
     </section>
   );

@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent } from "react";
+import type {
+  ComponentProps,
+  KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { collectionDeleteConfirmation } from "../lib/collectionActions";
-import { CATALOG_ROUTES, DEFAULT_DESTINATION, NEW_COLLECTION_ID } from "../lib/routes";
+import {
+  CATALOG_ROUTES,
+  DEFAULT_DESTINATION,
+  NEW_COLLECTION_ID,
+} from "../lib/routes";
 import { useCollections } from "../lib/collections";
 import { COLLECTION_DRAFT_DISCARDED } from "../lib/draftMessages";
 import type { ToastHandle } from "./Toast";
@@ -290,8 +297,14 @@ function CollectionScreen({ mode }: CollectionScreenProps) {
     }
   }
 
-  const invalidId = !isNew && (!Number.isInteger(collectionId) || collectionId <= 0);
-  const missingCollection = !isNew && !invalidId && !loadingCollections && !collectionsError && !collection;
+  const invalidId =
+    !isNew && (!Number.isInteger(collectionId) || collectionId <= 0);
+  const missingCollection =
+    !isNew &&
+    !invalidId &&
+    !loadingCollections &&
+    !collectionsError &&
+    !collection;
 
   // A not-yet-saved collection renders the same notes-table view as a saved
   // one: the title is the draft text field (focused) with its Cancel/Save pair

@@ -71,7 +71,9 @@ describe("NotesTable new collection draft", () => {
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
     renderNewCollection();
 
-    const input = await screen.findByRole("textbox", { name: "Collection name" });
+    const input = await screen.findByRole("textbox", {
+      name: "Collection name",
+    });
     expect(document.activeElement).toBe(input);
     expect(input).toHaveClass("showcase-name-field");
 
@@ -91,7 +93,9 @@ describe("NotesTable new collection draft", () => {
     const onSaveNewCollection = vi.fn();
     renderNewCollection({ onNewCollectionNameChange, onSaveNewCollection });
 
-    const input = await screen.findByRole("textbox", { name: "Collection name" });
+    const input = await screen.findByRole("textbox", {
+      name: "Collection name",
+    });
     await user.clear(input);
     await user.type(input, "Third");
 
@@ -105,7 +109,9 @@ describe("NotesTable new collection draft", () => {
     const onSaveNewCollection = vi.fn();
     renderNewCollection({ onSaveNewCollection });
 
-    const input = await screen.findByRole("textbox", { name: "Collection name" });
+    const input = await screen.findByRole("textbox", {
+      name: "Collection name",
+    });
     await user.type(input, "{Enter}");
 
     expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
@@ -115,7 +121,9 @@ describe("NotesTable new collection draft", () => {
     const onCancelNewCollection = vi.fn();
     renderNewCollection({ onCancelNewCollection });
 
-    const input = await screen.findByRole("textbox", { name: "Collection name" });
+    const input = await screen.findByRole("textbox", {
+      name: "Collection name",
+    });
     fireEvent.keyDown(input, { key: "Escape" });
 
     expect(onCancelNewCollection).toHaveBeenCalledTimes(1);
@@ -136,16 +144,22 @@ describe("NotesTable new collection draft", () => {
     ).toBeInTheDocument();
     // The draft has no Add note: the actions mirror the collection edit
     // view, without Delete since there is nothing saved yet.
-    expect(screen.queryByRole("button", { name: "Add note" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete collection" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add note" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete collection" }),
+    ).not.toBeInTheDocument();
     expect(getNotes).not.toHaveBeenCalled();
   });
 
   test("surfaces the draft error under the title", async () => {
-    renderNewCollection({ newCollectionError: "A collection name is required." });
+    renderNewCollection({
+      newCollectionError: "A collection name is required.",
+    });
 
-    expect(
-      await screen.findByRole("alert"),
-    ).toHaveTextContent("A collection name is required.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "A collection name is required.",
+    );
   });
 });

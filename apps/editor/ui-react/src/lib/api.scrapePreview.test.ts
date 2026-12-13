@@ -23,7 +23,9 @@ describe("scrapePreview timeout", () => {
       ),
     );
 
-    const request = scrapePreview("https://www.pmgnotes.com/certlookup/123", { timeoutMs: 1000 });
+    const request = scrapePreview("https://www.pmgnotes.com/certlookup/123", {
+      timeoutMs: 1000,
+    });
     const outcome = expect(request).rejects.toThrow(/timed out/i);
 
     // The client aborts after timeoutMs plus its buffer.
@@ -39,7 +41,9 @@ describe("scrapePreview timeout", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await scrapePreview("https://www.pmgnotes.com/certlookup/123", { timeoutMs: 45000 });
+    await scrapePreview("https://www.pmgnotes.com/certlookup/123", {
+      timeoutMs: 45000,
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -62,7 +66,9 @@ describe("scrapePreview timeout", () => {
     );
 
     await expect(
-      scrapePreview("https://www.pmgnotes.com/certlookup/123", { timeoutMs: 30000 }),
+      scrapePreview("https://www.pmgnotes.com/certlookup/123", {
+        timeoutMs: 30000,
+      }),
     ).rejects.toThrow(/timed out before the page loaded/i);
   });
 });

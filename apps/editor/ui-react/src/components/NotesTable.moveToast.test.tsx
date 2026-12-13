@@ -18,9 +18,8 @@ import type { ComponentType } from "react";
 // the whole Table screen. It now owns its message and its timer, and this suite
 // keeps it that way: the toast's own lifecycle must not reach the table.
 vi.mock("@tanstack/react-virtual", async () => {
-  const { makeWindowedVirtualizer } = await import(
-    "../test/windowedVirtualizer"
-  );
+  const { makeWindowedVirtualizer } =
+    await import("../test/windowedVirtualizer");
 
   return {
     useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45, overscan: 5 }),
@@ -60,13 +59,7 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-import {
-  getNote,
-  getNotes,
-  getTags,
-  moveNote,
-  updateNote,
-} from "../lib/api";
+import { getNote, getNotes, getTags, moveNote, updateNote } from "../lib/api";
 
 const collections = [
   makeCollection({ id: 1, name: "Test" }),
@@ -90,7 +83,10 @@ function noteById(id: number): Note {
   return found;
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -117,9 +113,7 @@ function renderTable({ shellHost = false } = {}) {
     </MemoryRouter>
   );
 
-  return render(
-    shellHost ? <ToastProvider>{table}</ToastProvider> : table,
-  );
+  return render(shellHost ? <ToastProvider>{table}</ToastProvider> : table);
 }
 
 function scrollerFor(container: HTMLElement): Element {
@@ -271,7 +265,9 @@ describe("moving a note to another collection", () => {
     setScrollMetrics(scrollerFor(container));
     await flushFrame();
 
-    await user.click(screen.getByRole("button", { name: "Actions for NOTE-1" }));
+    await user.click(
+      screen.getByRole("button", { name: "Actions for NOTE-1" }),
+    );
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     await screen.findByLabelText("Denomination");
     await chooseSelectOption(user, "Collection", "Other");

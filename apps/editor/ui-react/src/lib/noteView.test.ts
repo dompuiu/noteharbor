@@ -51,9 +51,7 @@ describe("applyNoteView", () => {
     ];
 
     const result = applyNoteView(notes, {
-      conditions: [
-        makeCondition("catalog_number", "m"),
-      ],
+      conditions: [makeCondition("catalog_number", "m")],
       searchColumns: dataColumns,
     });
 
@@ -68,9 +66,7 @@ describe("applyNoteView", () => {
     ];
 
     const result = applyNoteView(notes, {
-      conditions: [
-        makeCondition("catalog_number", "22"),
-      ],
+      conditions: [makeCondition("catalog_number", "22")],
       searchColumns: dataColumns,
     });
 
@@ -85,9 +81,7 @@ describe("applyNoteView", () => {
     ];
 
     const result = applyNoteView(notes, {
-      conditions: [
-        makeCondition("catalog_number", "22"),
-      ],
+      conditions: [makeCondition("catalog_number", "22")],
       searchColumns: dataColumns,
     });
 

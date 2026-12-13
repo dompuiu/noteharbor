@@ -30,12 +30,9 @@ describe("range expansion", () => {
     expect(values("catalog_number", "22-25")).toEqual(["22", "23", "24", "25"]);
   });
 
-  test.each(["M1-M8", "M1-8"])(
-    "%s keeps the prefix on every value",
-    (raw) => {
-      expect(values("catalog_number", raw)).toEqual(seq("M", 1, 8));
-    },
-  );
+  test.each(["M1-M8", "M1-8"])("%s keeps the prefix on every value", (raw) => {
+    expect(values("catalog_number", raw)).toEqual(seq("M", 1, 8));
+  });
 
   test("a descending pair swaps", () => {
     expect(values("catalog_number", "25-22")).toEqual(["22", "23", "24", "25"]);
@@ -96,9 +93,9 @@ describe("dedupe", () => {
       makeCondition("grade", "PCGS"),
     ];
 
-    expect(appendConditions(current, incoming).map((item) => item.value)).toEqual(
-      ["PMG", "PCGS"],
-    );
+    expect(
+      appendConditions(current, incoming).map((item) => item.value),
+    ).toEqual(["PMG", "PCGS"]);
   });
 });
 
@@ -123,9 +120,9 @@ describe("commit modes", () => {
     ];
     const incoming = parseFilterInput("catalog_number", "23").conditions;
 
-    expect(
-      identities(commitConditions(current, incoming, "replace")),
-    ).toEqual(["catalog_number:23"]);
+    expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
+      "catalog_number:23",
+    ]);
   });
 
   test("Replace drops every field, including a negated chip", () => {
@@ -136,20 +133,19 @@ describe("commit modes", () => {
     ];
     const incoming = parseFilterInput("grading_company", "!PCGS").conditions;
 
-    expect(
-      identities(
-        commitConditions(current, incoming, "replace"),
-      ),
-    ).toEqual(["grading_company:!pcgs"]);
+    expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
+      "grading_company:!pcgs",
+    ]);
   });
 
   test("Add keeps the field's existing chips", () => {
     const current = [chip("catalog_number", "22")];
     const incoming = parseFilterInput("catalog_number", "23").conditions;
 
-    expect(
-      identities(commitConditions(current, incoming, "add")),
-    ).toEqual(["catalog_number:22", "catalog_number:23"]);
+    expect(identities(commitConditions(current, incoming, "add"))).toEqual([
+      "catalog_number:22",
+      "catalog_number:23",
+    ]);
   });
 });
 

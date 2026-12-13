@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NamedRecordsTable } from "./NamedRecordsTable";
@@ -138,7 +145,9 @@ describe("NamedRecordsTable rendering", () => {
 
     const stars = screen.getAllByRole("button", { name: /default/i });
     const filled = stars.filter(
-      (star) => star.textContent === "★" || star.getAttribute("aria-pressed") === "true",
+      (star) =>
+        star.textContent === "★" ||
+        star.getAttribute("aria-pressed") === "true",
     );
 
     expect(filled).toHaveLength(1);
@@ -172,7 +181,9 @@ describe("NamedRecordsTable rendering", () => {
     );
 
     const cells = Array.from(
-      screen.getByRole("table").querySelectorAll("tbody .named-records-count-cell"),
+      screen
+        .getByRole("table")
+        .querySelectorAll("tbody .named-records-count-cell"),
       (cell) => cell.textContent,
     );
 
@@ -189,7 +200,9 @@ describe("NamedRecordsTable default flag", () => {
     const onSetDefault = vi.fn();
     render(<Harness onSetDefault={onSetDefault} />);
 
-    await user.click(screen.getByRole("button", { name: "Mark Beta as default" }));
+    await user.click(
+      screen.getByRole("button", { name: "Mark Beta as default" }),
+    );
 
     expect(onSetDefault).toHaveBeenCalledWith(2);
     await waitFor(() => {
@@ -239,7 +252,9 @@ describe("NamedRecordsTable create", () => {
     expect(
       screen.queryByRole("textbox", { name: "New collection name" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add collection" })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Add collection" }),
+    ).toHaveFocus();
   });
 });
 
@@ -341,7 +356,9 @@ describe("NamedRecordsTable delete", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    const anchor = requireElement(container.querySelector(".table-focus-anchor"));
+    const anchor = requireElement(
+      container.querySelector(".table-focus-anchor"),
+    );
     await waitFor(() => {
       expect(anchor).toHaveFocus();
     });
@@ -434,7 +451,9 @@ describe("NamedRecordsTable keyboard navigation", () => {
     rowFor("Alpha").focus();
     await user.keyboard("{Escape}");
 
-    const anchor = requireElement(container.querySelector(".table-focus-anchor"));
+    const anchor = requireElement(
+      container.querySelector(".table-focus-anchor"),
+    );
     expect(anchor).toHaveFocus();
     expect(rowFor("Alpha")).not.toHaveClass("named-record-row--focused");
   });
@@ -488,9 +507,7 @@ describe("NamedRecordsTable shortcuts", () => {
     rowFor("Beta").focus();
     await user.keyboard("e");
 
-    expect(
-      screen.getByRole("textbox", { name: "Rename Beta" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Rename Beta" })).toHaveFocus();
   });
 
   test("`d` deletes the focused row after confirmation", async () => {
@@ -586,7 +603,9 @@ describe("NamedRecordsTable reordering", () => {
 
     await waitFor(() => {
       const names = Array.from(
-        container.querySelectorAll("tbody tr.named-record-row .named-records-name-cell"),
+        container.querySelectorAll(
+          "tbody tr.named-record-row .named-records-name-cell",
+        ),
         (cell) => cell.textContent,
       );
       expect(names).toEqual(["Beta", "Gamma", "Alpha"]);
@@ -612,9 +631,7 @@ describe("NamedRecordsTable reordering", () => {
       );
     });
     await act(async () => {
-      targetRow.dispatchEvent(
-        dragEvent("drop", { clientY: -5, dataTransfer }),
-      );
+      targetRow.dispatchEvent(dragEvent("drop", { clientY: -5, dataTransfer }));
     });
 
     expect(onReorder).not.toHaveBeenCalled();

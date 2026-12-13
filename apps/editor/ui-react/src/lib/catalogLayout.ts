@@ -1,28 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import type { NoteHarborDesktop } from '../types/desktop';
+import { useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser catalog card layout. It is a display preference only: the
 // two layouts are the Library label (identity above the photo, grade in a
 // data row) and the Auction rail (identity and grade on a fixed rail beside
 // the photo). It never touches the stored Showcase, mirroring the photo size.
-const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = 'noteharbor.showcaseCatalogLayout';
+const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout";
 
 const CATALOG_LAYOUT_OPTIONS = [
-  { value: 'labels', label: 'Library label', icon: 'labels' },
-  { value: 'rail', label: 'Auction rail', icon: 'rail' },
+  { value: "labels", label: "Library label", icon: "labels" },
+  { value: "rail", label: "Auction rail", icon: "rail" },
 ] as const;
 
-type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]['value'];
+type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
 
-const DEFAULT_CATALOG_LAYOUT: CatalogLayout = 'labels';
+const DEFAULT_CATALOG_LAYOUT: CatalogLayout = "labels";
 
 const catalogLayoutValues = new Set<string>(
   CATALOG_LAYOUT_OPTIONS.map((option) => option.value),
 );
 
 function isCatalogLayout(value: unknown): value is CatalogLayout {
-  return typeof value === 'string' && catalogLayoutValues.has(value);
+  return typeof value === "string" && catalogLayoutValues.has(value);
 }
 
 function normalizeCatalogLayout(value: unknown): CatalogLayout {
@@ -30,7 +30,7 @@ function normalizeCatalogLayout(value: unknown): CatalogLayout {
 }
 
 function readStoredCatalogLayout(): CatalogLayout {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return DEFAULT_CATALOG_LAYOUT;
   }
 
@@ -40,7 +40,7 @@ function readStoredCatalogLayout(): CatalogLayout {
 }
 
 function writeStoredCatalogLayout(catalogLayout: CatalogLayout): void {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return;
   }
 
@@ -52,23 +52,23 @@ function writeStoredCatalogLayout(catalogLayout: CatalogLayout): void {
 
 interface DesktopCatalogLayoutBridge {
   getShowcaseCatalogLayout: NonNullable<
-    NoteHarborDesktop['getShowcaseCatalogLayout']
+    NoteHarborDesktop["getShowcaseCatalogLayout"]
   >;
   setShowcaseCatalogLayout: NonNullable<
-    NoteHarborDesktop['setShowcaseCatalogLayout']
+    NoteHarborDesktop["setShowcaseCatalogLayout"]
   >;
 }
 
 function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return null;
   }
 
   const bridge = window.noteHarborDesktop;
   if (
     !bridge ||
-    typeof bridge.getShowcaseCatalogLayout !== 'function' ||
-    typeof bridge.setShowcaseCatalogLayout !== 'function'
+    typeof bridge.getShowcaseCatalogLayout !== "function" ||
+    typeof bridge.setShowcaseCatalogLayout !== "function"
   ) {
     return null;
   }

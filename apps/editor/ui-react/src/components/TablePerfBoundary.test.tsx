@@ -12,10 +12,12 @@ vi.mock("./TablePerfOverlay", () => {
   overlayModule.loads += 1;
 
   return {
-    default: function FakeTablePerfOverlay({ children }: { children?: ReactNode }) {
-      return (
-        <div data-testid="table-perf-overlay">{children}</div>
-      );
+    default: function FakeTablePerfOverlay({
+      children,
+    }: {
+      children?: ReactNode;
+    }) {
+      return <div data-testid="table-perf-overlay">{children}</div>;
     },
   };
 });

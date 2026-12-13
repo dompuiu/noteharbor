@@ -72,13 +72,17 @@ function parseNoteDetailsFromClipboardText(
     : normalizedLineEndings;
 
   if (!clipboardText || clipboardText.includes("\n")) {
-    throw new Error("Clipboard does not contain note details in the expected format.");
+    throw new Error(
+      "Clipboard does not contain note details in the expected format.",
+    );
   }
 
   const values = clipboardText.split("\t");
 
   if (values.length !== NOTE_CLIPBOARD_FIELD_NAMES.length) {
-    throw new Error("Clipboard does not contain note details in the expected format.");
+    throw new Error(
+      "Clipboard does not contain note details in the expected format.",
+    );
   }
 
   return NOTE_CLIPBOARD_FIELD_NAMES.reduce<Record<string, string | string[]>>(

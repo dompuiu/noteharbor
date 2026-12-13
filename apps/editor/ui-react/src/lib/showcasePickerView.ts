@@ -152,7 +152,6 @@ export function applyPickerView(
   }
 
   return ordered.sort(
-    (left, right) =>
-      Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
+    (left, right) => Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
   );
 }

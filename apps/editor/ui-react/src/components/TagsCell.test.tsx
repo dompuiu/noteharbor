@@ -48,9 +48,7 @@ describe("the +N tags chip", () => {
 
     advance(300);
     expect(popover()).not.toBeNull();
-    expect(
-      screen.getByRole("button", { name: "proof" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "proof" })).toBeInTheDocument();
 
     fireEvent.mouseLeave(more);
     advance(150);

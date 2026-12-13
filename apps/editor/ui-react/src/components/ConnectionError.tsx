@@ -33,7 +33,11 @@ interface ConnectionErrorProps {
   reason: ConnectionReason;
 }
 
-function ConnectionError({ checking = false, onRetry, reason }: ConnectionErrorProps) {
+function ConnectionError({
+  checking = false,
+  onRetry,
+  reason,
+}: ConnectionErrorProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { label, heading, body } = COPY[reason] ?? COPY.generic;
 

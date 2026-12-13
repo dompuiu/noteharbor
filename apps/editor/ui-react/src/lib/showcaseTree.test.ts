@@ -1,10 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ShowcaseNode } from "../types/domain";
-import {
-  makeCatalogEntry,
-  makeNote,
-  makeShowcaseNode,
-} from "../test/fixtures";
+import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
 import {
   appendChildren,
   appendPositionFor,
@@ -75,10 +71,7 @@ function requireNode(nodes: ShowcaseNode[], id: number): ShowcaseNode {
 
 // Category 1 > [Group 2 > note 4, note 3], category 5.
 function tree(): ShowcaseNode[] {
-  return [
-    category(1, [grouping(2, [noteNode(4)]), noteNode(3)]),
-    category(5),
-  ];
+  return [category(1, [grouping(2, [noteNode(4)]), noteNode(3)]), category(5)];
 }
 
 describe("findNodePath", () => {
@@ -149,7 +142,9 @@ describe("appendChildren", () => {
   test("appends to the matching parent anywhere in the tree", () => {
     const after = appendChildren(tree(), 2, [noteNode(6)]);
 
-    expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([4, 6]);
+    expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
+      4, 6,
+    ]);
   });
 });
 
@@ -398,9 +393,9 @@ describe("catalogPresentationNotes", () => {
       ]),
     ];
 
-    expect(
-      catalogPresentationNotes(tree).map((slide) => slide.nodeId),
-    ).toEqual([5, 3]);
+    expect(catalogPresentationNotes(tree).map((slide) => slide.nodeId)).toEqual(
+      [5, 3],
+    );
   });
 
   test("a slide carries the leaf's own note", () => {
@@ -478,9 +473,9 @@ describe("filterCatalogTree", () => {
   });
 
   test("returns an empty tree when nothing matches", () => {
-    expect(filterCatalogTree([category(1, [noteLeaf(3, true)])], "unseen")).toEqual(
-      [],
-    );
+    expect(
+      filterCatalogTree([category(1, [noteLeaf(3, true)])], "unseen"),
+    ).toEqual([]);
   });
 
   test("drops an empty sibling grouping but keeps the matching branch", () => {
@@ -525,7 +520,8 @@ describe("catalogEntryCaption", () => {
   });
 });
 
-describe("catalogEntryLabel", () => {  test("names the entry by catalog value, denomination, and date", () => {
+describe("catalogEntryLabel", () => {
+  test("names the entry by catalog value, denomination, and date", () => {
     expect(
       catalogEntryLabel({
         catalog_number: "22a",

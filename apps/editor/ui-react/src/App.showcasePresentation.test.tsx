@@ -1,5 +1,12 @@
 import { BrowserRouter, MemoryRouter, useLocation } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -304,9 +311,7 @@ describe("browsing a showcase read-only", () => {
       await screen.findByRole("heading", { name: "Summer" }),
     ).toBeInTheDocument();
     // One view keeps empty categories visible so they can be filled.
-    expect(
-      screen.getByRole("heading", { name: "Vienna" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vienna" })).toBeInTheDocument();
     // A category always shows its contents: the child grouping and note are
     // visible without opening anything.
     expect(
@@ -320,7 +325,9 @@ describe("browsing a showcase read-only", () => {
   test("a Category shows its direct children in manual order", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const noteCard = await screen.findByRole("button", { name: "1917 · 1 leu" });
+    const noteCard = await screen.findByRole("button", {
+      name: "1917 · 1 leu",
+    });
     const groupingCard = screen.getByRole("button", {
       name: "Open grouping Sub",
     });
@@ -356,7 +363,9 @@ describe("browsing a showcase read-only", () => {
     ).toBeInTheDocument();
     const section = screen.getByRole("region", { name: "Category Vienna" });
     expect(
-      within(section).getByRole("button", { name: "Add a note or placeholder" }),
+      within(section).getByRole("button", {
+        name: "Add a note or placeholder",
+      }),
     ).toBeInTheDocument();
   });
 });
@@ -377,7 +386,9 @@ describe("view-mode URL sync", () => {
     await openSub();
     expect(currentSearch()).toBe("?node=20");
 
-    expect(screen.queryByRole("button", { name: "Up" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Up" }),
+    ).not.toBeInTheDocument();
 
     const breadcrumb = screen.getByRole("navigation", {
       name: "Showcase breadcrumb",
@@ -721,7 +732,9 @@ describe("the note card in view mode", () => {
 
   test("paging from a drilled level back to a root note drops the drill", async () => {
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
-    const subNote = await screen.findByRole("button", { name: "1930 · 10 lei" });
+    const subNote = await screen.findByRole("button", {
+      name: "1930 · 10 lei",
+    });
     fireEvent.click(subNote);
     await screen.findByRole("heading", { name: "10 lei, 1930" });
     expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
@@ -800,7 +813,9 @@ describe("the note card in view mode", () => {
     await waitFor(() => expect(currentHash()).toBe(""));
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "1917 · 1 leu" })).toHaveFocus(),
+      expect(
+        screen.getByRole("button", { name: "1917 · 1 leu" }),
+      ).toHaveFocus(),
     );
   });
 
@@ -826,7 +841,9 @@ describe("the note card in view mode", () => {
     );
 
     await waitFor(() =>
-      expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(loadsBefore),
+      expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(
+        loadsBefore,
+      ),
     );
   });
 

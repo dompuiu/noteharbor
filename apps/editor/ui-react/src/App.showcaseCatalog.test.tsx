@@ -1,5 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -228,10 +235,7 @@ function renderAt(path: string) {
   );
 }
 
-async function openShowcase(
-  tree: ShowcaseNode[] = catalogTree(),
-  hash = "",
-) {
+async function openShowcase(tree: ShowcaseNode[] = catalogTree(), hash = "") {
   vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: tree });
   const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
   await screen.findByRole("heading", { name: "Summer" });
@@ -278,10 +282,7 @@ beforeEach(() => {
 describe("a presentation-only showcase", () => {
   function presentationOnlyTree() {
     return [
-      categoryNode([
-        noteNode(400, OWNED_NOTE, 1),
-        noteNode(401, SEEN_NOTE, 2),
-      ]),
+      categoryNode([noteNode(400, OWNED_NOTE, 1), noteNode(401, SEEN_NOTE, 2)]),
     ];
   }
 
@@ -301,9 +302,7 @@ describe("a presentation-only showcase", () => {
     expect(
       screen.getByRole("group", { name: "Card filters" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "All (2)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (2)" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Owned (1)" }),
     ).toBeInTheDocument();
@@ -319,12 +318,8 @@ describe("a presentation-only showcase", () => {
     expect(
       screen.getByRole("group", { name: "Card layout" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Slideshow" }),
-    ).toBeEnabled();
-    expect(
-      noteCard("Pick 22a · 1917 · 1 leu"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
+    expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
     // A note leaf reads as a catalog card even without a placeholder in the
     // tree: same compact code line and the same ownership footer.
     expect(
@@ -362,9 +357,10 @@ describe("a presentation-only showcase", () => {
       ),
     );
 
-    expect(
-      screen.getAllByTestId("showcase-grid")[0],
-    ).toHaveAttribute("data-catalog-layout", "rail");
+    expect(screen.getAllByTestId("showcase-grid")[0]).toHaveAttribute(
+      "data-catalog-layout",
+      "rail",
+    );
     expect(
       container.querySelector(".showcase-card--catalog.showcase-card--rail"),
     ).not.toBeNull();
@@ -448,7 +444,9 @@ describe("a presentation-only showcase", () => {
 
   test("a note card can be replaced with another library note in place", async () => {
     const user = userEvent.setup();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [OWNED_NOTE, PICKER_NOTE] });
+    vi.mocked(getAllNotes).mockResolvedValue({
+      notes: [OWNED_NOTE, PICKER_NOTE],
+    });
     await openShowcase(presentationOnlyTree());
 
     await user.click(
@@ -471,11 +469,11 @@ describe("a presentation-only showcase", () => {
       screen.queryByRole("checkbox", { name: /1 leu · 1917/ }),
     ).not.toBeInTheDocument();
 
-    vi.mocked(updateNode).mockResolvedValue({ node: noteNode(400, PICKER_NOTE, 1) });
+    vi.mocked(updateNode).mockResolvedValue({
+      node: noteNode(400, PICKER_NOTE, 1),
+    });
     await user.click(screen.getByRole("checkbox", { name: /10 lei · 1921/ }));
-    await user.click(
-      screen.getByRole("button", { name: "Use selected note" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Use selected note" }));
 
     await waitFor(() =>
       expect(updateNode).toHaveBeenCalledWith(400, {
@@ -507,17 +505,13 @@ describe("a presentation-only showcase", () => {
     expect(
       screen.getByRole("group", { name: "Card filters" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "All (0)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (0)" })).toBeInTheDocument();
     expect(screen.getByText("0 of 0 owned")).toBeInTheDocument();
     // A zero-range bar is decoration, not a progressbar.
     expect(
       screen.queryByRole("progressbar", { name: "Owned cards" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Slideshow" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Slideshow" })).toBeDisabled();
   });
 });
 
@@ -534,8 +528,12 @@ describe("the catalog card layouts", () => {
     const { container } = await openShowcase();
 
     const group = await screen.findByRole("group", { name: "Card layout" });
-    expect(within(group).getByRole("radio", { name: "Library label" })).toBeChecked();
-    expect(within(group).getByRole("radio", { name: "Auction rail" })).not.toBeChecked();
+    expect(
+      within(group).getByRole("radio", { name: "Library label" }),
+    ).toBeChecked();
+    expect(
+      within(group).getByRole("radio", { name: "Auction rail" }),
+    ).not.toBeChecked();
     expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
     expect(
@@ -550,7 +548,9 @@ describe("the catalog card layouts", () => {
     const user = userEvent.setup();
     const view = await openShowcase();
 
-    await user.click(layoutGroup().getByRole("radio", { name: "Auction rail" }));
+    await user.click(
+      layoutGroup().getByRole("radio", { name: "Auction rail" }),
+    );
 
     expect(grid()).toHaveAttribute("data-catalog-layout", "rail");
     // The rail sizes its cards by column count; the photo size still feeds
@@ -558,11 +558,13 @@ describe("the catalog card layouts", () => {
     expect(grid()).toHaveAttribute("data-photo-size", "small");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
     expect(
-      view.container.querySelector(".showcase-catalog-cell .showcase-card--rail"),
+      view.container.querySelector(
+        ".showcase-catalog-cell .showcase-card--rail",
+      ),
     ).not.toBeNull();
-    expect(window.localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
-      "rail",
-    );
+    expect(
+      window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
+    ).toBe("rail");
 
     await user.click(screen.getByRole("radio", { name: "Medium" }));
     expect(grid()).toHaveAttribute("data-photo-size", "medium");
@@ -576,7 +578,9 @@ describe("the catalog card layouts", () => {
     expect(grid()).toHaveAttribute("data-photo-size", "small");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
 
-    await user.click(layoutGroup().getByRole("radio", { name: "Library label" }));
+    await user.click(
+      layoutGroup().getByRole("radio", { name: "Library label" }),
+    );
     expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
 
@@ -584,7 +588,9 @@ describe("the catalog card layouts", () => {
     view.unmount();
     const reloaded = renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("group", { name: "Card layout" });
-    expect(layoutGroup().getByRole("radio", { name: "Library label" })).toBeChecked();
+    expect(
+      layoutGroup().getByRole("radio", { name: "Library label" }),
+    ).toBeChecked();
     expect(
       reloaded.container.querySelector(
         ".showcase-catalog-cell .showcase-card--labels",
@@ -597,7 +603,9 @@ describe("the catalog card layouts", () => {
     await openShowcase();
 
     await screen.findByRole("group", { name: "Card layout" });
-    expect(layoutGroup().getByRole("radio", { name: "Library label" })).toBeChecked();
+    expect(
+      layoutGroup().getByRole("radio", { name: "Library label" }),
+    ).toBeChecked();
     expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
   });
 
@@ -612,16 +620,15 @@ describe("the catalog card layouts", () => {
       children: [noteNode(400, OWNED_NOTE, 1), noteNode(401, SEEN_NOTE, 2)],
     });
     await openShowcase([
-      categoryNode([
-        entryNode(20, { catalog_number: "22a" }, 1),
-        group,
-      ]),
+      categoryNode([entryNode(20, { catalog_number: "22a" }, 1), group]),
     ]);
 
     const grouping = screen.getByRole("button", { name: "Open grouping Some" });
     expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
 
-    await user.click(layoutGroup().getByRole("radio", { name: "Auction rail" }));
+    await user.click(
+      layoutGroup().getByRole("radio", { name: "Auction rail" }),
+    );
 
     expect(grouping).toHaveClass("showcase-card--grouping-rail");
     expect(
@@ -647,17 +654,19 @@ describe("the catalog card layouts", () => {
       categoryNode([noteNode(30, graded, 1)]),
     ]);
 
-    expect(container.querySelector(".showcase-catalog-grade b")).toHaveTextContent(
-      "66",
-    );
+    expect(
+      container.querySelector(".showcase-catalog-grade b"),
+    ).toHaveTextContent("66");
     expect(
       container.querySelector(".showcase-catalog-grade span"),
     ).toHaveTextContent("PMG");
 
-    await user.click(layoutGroup().getByRole("radio", { name: "Auction rail" }));
-    expect(container.querySelector(".showcase-catalog-grade--rail b")).toHaveTextContent(
-      "66",
+    await user.click(
+      layoutGroup().getByRole("radio", { name: "Auction rail" }),
     );
+    expect(
+      container.querySelector(".showcase-catalog-grade--rail b"),
+    ).toHaveTextContent("66");
   });
 });
 
@@ -674,7 +683,9 @@ describe("the keyboard path through a catalog card", () => {
         '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
       ),
     );
-    const card = within(cell).getByRole("button", { name: /^Pick 22a · 1917 · 1 leu$/ });
+    const card = within(cell).getByRole("button", {
+      name: /^Pick 22a · 1917 · 1 leu$/,
+    });
     const trigger = within(cell).getByRole("button", { name: /^Actions for / });
     const ownership = within(cell).getByRole("button", {
       name: /is owned\. Mark as not owned/,
@@ -713,7 +724,9 @@ describe("the keyboard path through a catalog card", () => {
         '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
       ),
     );
-    const card = within(cell).getByRole("button", { name: /^Pick 22a · 1917 · 1 leu$/ });
+    const card = within(cell).getByRole("button", {
+      name: /^Pick 22a · 1917 · 1 leu$/,
+    });
     const trigger = within(cell).getByRole("button", { name: /^Actions for / });
     const ownership = within(cell).getByRole("button", {
       name: /is owned\. Mark as not owned/,
@@ -777,16 +790,12 @@ describe("the catalog checklist", () => {
     await openShowcase([categoryNode([noteNode(20, SEEN_NOTE, 1), group])]);
 
     // At the root the counts describe the whole showcase tree.
-    expect(
-      screen.getByRole("button", { name: "All (4)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Owned (2)" }),
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: "Open grouping Sub" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Open grouping Sub" }));
 
     // Drilled into Sub the same chips count the two owned cards and the one
     // unseen position under it, so the numbers agree with the grid.
@@ -802,10 +811,9 @@ describe("the catalog checklist", () => {
     expect(
       screen.getByRole("button", { name: "Unseen (1)" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Owned cards" })).toHaveAttribute(
-      "aria-valuemax",
-      "3",
-    );
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuemax", "3");
   });
 
   test("an empty filter at this level offers a way back to every card", async () => {
@@ -829,9 +837,10 @@ describe("the catalog checklist", () => {
 
     await user.click(screen.getByRole("button", { name: "Show all cards" }));
 
-    expect(
-      screen.getByRole("button", { name: "All (1)" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All (1)" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.queryByText("No seen cards.")).not.toBeInTheDocument();
   });
 
@@ -843,7 +852,9 @@ describe("the catalog checklist", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(await screen.findByText("Could not load this showcase.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not load this showcase."),
+    ).toBeInTheDocument();
     expect(screen.getByText("The store is offline.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -856,19 +867,15 @@ describe("the catalog checklist", () => {
   test("paints the three card states and the header counts", async () => {
     const { container } = await openShowcase();
 
-    expect(screen.getByRole("progressbar", { name: "Owned cards" })).toHaveAttribute(
-      "aria-valuenow",
-      "2",
-    );
-    expect(screen.getByRole("progressbar", { name: "Owned cards" })).toHaveAttribute(
-      "aria-valuemax",
-      "4",
-    );
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuenow", "2");
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuemax", "4");
     // The filter chips are the one place the three counts appear; the rail
     // beside them adds only the owned share.
-    expect(
-      screen.getByRole("button", { name: "All (4)" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Owned (2)" }),
     ).toBeInTheDocument();
@@ -895,7 +902,9 @@ describe("the catalog checklist", () => {
         name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
       }),
     ).toHaveTextContent("Seen");
-    expect(container.querySelector(".showcase-card-state--seen")).not.toBeNull();
+    expect(
+      container.querySelector(".showcase-card-state--seen"),
+    ).not.toBeNull();
     expect(container.querySelector(".showcase-card-image--seen")).toBeNull();
     // Both labels carry the state; the card no longer paints an action row.
     expect(container.querySelector(".showcase-catalog-foot")).toBeNull();
@@ -1114,9 +1123,7 @@ describe("the catalog checklist", () => {
       within(dialog).getByText("Replace “Pick 25d” with a note"),
     ).toBeInTheDocument();
 
-    await user.click(
-      within(dialog).getByRole("checkbox", { name: /10 lei/ }),
-    );
+    await user.click(within(dialog).getByRole("checkbox", { name: /10 lei/ }));
     await user.click(
       within(dialog).getByRole("button", { name: "Use selected note" }),
     );
@@ -1286,15 +1293,15 @@ describe("the catalog checklist", () => {
       ),
     );
 
-    await user.click(
-      screen.getByRole("button", { name: /Actions for 5 lei/ }),
-    );
+    await user.click(screen.getByRole("button", { name: /Actions for 5 lei/ }));
     const menu = screen.getByRole("menu", { name: /Actions for 5 lei/ });
     expect(
       within(menu).queryByRole("menuitem", { name: /Notes on this entry/ }),
     ).not.toBeInTheDocument();
     expect(
-      within(menu).getByRole("menuitem", { name: /Mark this note as not owned/ }),
+      within(menu).getByRole("menuitem", {
+        name: /Mark this note as not owned/,
+      }),
     ).toBeInTheDocument();
   });
 });
@@ -1306,11 +1313,13 @@ describe("placeholders in the one view", () => {
       showcase_id: 1,
       nodes: [categoryNode()],
     });
-    vi.mocked(createCatalogEntry).mockResolvedValueOnce({
-      node: entryNode(501, { catalog_number: "22a", denomination: "20 lei" }),
-    }).mockResolvedValueOnce({
-      node: entryNode(502, { catalog_number: "22b", denomination: "20 lei" }),
-    });
+    vi.mocked(createCatalogEntry)
+      .mockResolvedValueOnce({
+        node: entryNode(501, { catalog_number: "22a", denomination: "20 lei" }),
+      })
+      .mockResolvedValueOnce({
+        node: entryNode(502, { catalog_number: "22b", denomination: "20 lei" }),
+      });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await user.click(
@@ -1329,9 +1338,9 @@ describe("placeholders in the one view", () => {
       within(dialog).getByLabelText("Notes"),
       "Watch the overprint",
     );
-    expect(
-      within(dialog).getByTitle("Watch the overprint"),
-    ).toHaveTextContent("Watch the overprint");
+    expect(within(dialog).getByTitle("Watch the overprint")).toHaveTextContent(
+      "Watch the overprint",
+    );
     await user.click(
       within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
     );
@@ -1358,10 +1367,14 @@ describe("placeholders in the one view", () => {
       },
     });
     expect(
-      await screen.findByRole("button", { name: /Pick 22a · 1917 · 20 lei is unseen/ }),
+      await screen.findByRole("button", {
+        name: /Pick 22a · 1917 · 20 lei is unseen/,
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Pick 22b · 1917 · 20 lei is unseen/ }),
+      screen.getByRole("button", {
+        name: /Pick 22b · 1917 · 20 lei is unseen/,
+      }),
     ).toBeInTheDocument();
   });
 
@@ -1380,10 +1393,12 @@ describe("placeholders in the one view", () => {
       ]),
     ]);
 
-    expect(screen.queryByRole("button", { name: /notes on this entry/i }))
-      .not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /choose the primary/i }))
-      .not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /notes on this entry/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /choose the primary/i }),
+    ).not.toBeInTheDocument();
   });
 
   test("editing shell details writes immediately from its menu", async () => {
@@ -1438,9 +1453,9 @@ describe("placeholders in the one view", () => {
       }),
     );
     await waitFor(() =>
-      expect(container.querySelector(".showcase-catalog-line")).toHaveTextContent(
-        "100 lei · 1921",
-      ),
+      expect(
+        container.querySelector(".showcase-catalog-line"),
+      ).toHaveTextContent("100 lei · 1921"),
     );
   });
 
@@ -1459,7 +1474,9 @@ describe("placeholders in the one view", () => {
         ),
       ]),
     ]);
-    vi.mocked(deleteNode).mockResolvedValue({ node: makeShowcaseNode({ id: 22 }) });
+    vi.mocked(deleteNode).mockResolvedValue({
+      node: makeShowcaseNode({ id: 22 }),
+    });
 
     await user.click(
       screen.getByRole("button", { name: "Actions for Pick 25d" }),

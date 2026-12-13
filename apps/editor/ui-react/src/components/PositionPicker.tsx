@@ -29,7 +29,12 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
     const listElement = listRef.current;
     const selectedElement = selectedButtonRef.current;
 
-    if (hasAutoScrolledRef.current || !selectedId || !listElement || !selectedElement) {
+    if (
+      hasAutoScrolledRef.current ||
+      !selectedId ||
+      !listElement ||
+      !selectedElement
+    ) {
       return;
     }
 
@@ -79,10 +84,14 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
                 </div>
                 <div className="position-picker-label">
                   <span className="position-picker-title">
-                    {note.denomination || <span className="muted">No denomination</span>}
+                    {note.denomination || (
+                      <span className="muted">No denomination</span>
+                    )}
                   </span>
                   <span className="position-picker-subtitle">
-                    {[note.catalog_number, note.grade].filter(Boolean).join(" · ") || <span className="muted">—</span>}
+                    {[note.catalog_number, note.grade]
+                      .filter(Boolean)
+                      .join(" · ") || <span className="muted">—</span>}
                   </span>
                 </div>
               </button>

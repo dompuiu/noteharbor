@@ -16,10 +16,7 @@ import {
   defaultPickerSortKey,
   pickerColumns,
 } from "../lib/showcasePickerView";
-import {
-  firstAvailableNoteImage,
-  pickNoteImage,
-} from "../lib/showcaseImages";
+import { firstAvailableNoteImage, pickNoteImage } from "../lib/showcaseImages";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { TableFilterBar } from "./TableFilterBar";
 import type {
@@ -134,11 +131,16 @@ interface ModalBackdropProps {
 
 // The filter bar and the modal shell are still untyped JS modules; give this
 // file the prop contract it feeds them.
-const TypedTableFilterBar = TableFilterBar as unknown as ComponentType<TableFilterBarProps>;
-const TypedModalBackdrop = ModalBackdrop as unknown as ComponentType<ModalBackdropProps>;
+const TypedTableFilterBar =
+  TableFilterBar as unknown as ComponentType<TableFilterBarProps>;
+const TypedModalBackdrop =
+  ModalBackdrop as unknown as ComponentType<ModalBackdropProps>;
 
 function noteCaption(note: Note): string {
-  return [String(note.denomination ?? "").trim(), String(note.issue_date ?? "").trim()]
+  return [
+    String(note.denomination ?? "").trim(),
+    String(note.issue_date ?? "").trim(),
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -170,9 +172,7 @@ function ShowcaseNotePicker({
   const [conditions, setConditions] = useState<FilterCondition[]>([]);
   const [sortKey, setSortKey] = useState(defaultPickerSortKey);
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(
-    () => new Set(),
-  );
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [addError, setAddError] = useState("");
   const [thumbPreview, setThumbPreview] = useState<ThumbPreview | null>(null);
@@ -185,7 +185,9 @@ function ShowcaseNotePicker({
   const rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
   const pendingFocusRef = useRef<number | null>(null);
   const activeNoteIdRef = useRef<number | null>(null);
-  const collectionKey = collections.map((collection) => collection.id).join(",");
+  const collectionKey = collections
+    .map((collection) => collection.id)
+    .join(",");
 
   // The picker filter bar owns the only filter input, so `/` focuses it from
   // anywhere in the popup except a field the user is already typing in.
@@ -419,9 +421,7 @@ function ShowcaseNotePicker({
   }
 
   function hideThumbPreview(noteId: number): void {
-    setThumbPreview((current) =>
-      current?.noteId === noteId ? null : current,
-    );
+    setThumbPreview((current) => (current?.noteId === noteId ? null : current));
   }
 
   // Keep the preview bubble inside the scrolling list: measure the hovered
@@ -830,7 +830,8 @@ function ShowcaseNotePicker({
     const previewPath = image
       ? pickNoteImage(note, image.type, "full") || image.path
       : "";
-    const previewVisible = thumbPreview?.noteId === note.id && Boolean(previewPath);
+    const previewVisible =
+      thumbPreview?.noteId === note.id && Boolean(previewPath);
     const statusTone = isAdded ? "added" : note.owned ? "owned" : "seen";
     const status = isAdded ? "Added" : note.owned ? "Owned" : "Seen";
     const grading = noteGrading(note);
@@ -883,9 +884,11 @@ function ShowcaseNotePicker({
           {previewPath ? (
             <span
               className={`showcase-thumb-preview${previewVisible ? " is-visible" : ""}`}
-              style={{
-                "--showcase-thumb-preview-offset": `${thumbPreview && thumbPreview.noteId === note.id ? thumbPreview.offsetY : 0}px`,
-              } as CSSProperties}
+              style={
+                {
+                  "--showcase-thumb-preview-offset": `${thumbPreview && thumbPreview.noteId === note.id ? thumbPreview.offsetY : 0}px`,
+                } as CSSProperties
+              }
             >
               {previewVisible ? <img alt="" src={previewPath} /> : null}
             </span>
@@ -923,19 +926,16 @@ function ShowcaseNotePicker({
   // visible and selectable. A measured browser always takes the virtual path.
   const useVirtualList = virtualRows.length > 0;
 
-  const catalogRule = mode === "catalog"
-    ? "A note joins the entry with the same catalog value in this block; a note without one is skipped."
-    : conditions.some((condition) => condition.field === "catalog_number")
-      ? "The catalog filter keeps the family rule: 22 matches 22, 22a, 22b, and 22s — never 220. A letters-only catalog base is a prefix, so M matches M1 and MA."
-      : "";
+  const catalogRule =
+    mode === "catalog"
+      ? "A note joins the entry with the same catalog value in this block; a note without one is skipped."
+      : conditions.some((condition) => condition.field === "catalog_number")
+        ? "The catalog filter keeps the family rule: 22 matches 22, 22a, 22b, and 22s — never 220. A letters-only catalog base is a prefix, so M matches M1 and MA."
+        : "";
 
   // One sortable header cell. The accessible name carries the state, because
   // the picker's header is a visual table, not a real one with aria-sort.
-  function renderSortHeader(
-    key: string,
-    label: string,
-    className = "",
-  ) {
+  function renderSortHeader(key: string, label: string, className = "") {
     const isSorted = sortKey === key;
     const state = isSorted
       ? sortDirection === "asc"
@@ -1026,11 +1026,7 @@ function ShowcaseNotePicker({
       ) : null}
 
       {notice ? (
-        <p
-          aria-live="polite"
-          className="showcase-picker-notice"
-          role="status"
-        >
+        <p aria-live="polite" className="showcase-picker-notice" role="status">
           {notice}
         </p>
       ) : null}
@@ -1038,7 +1034,11 @@ function ShowcaseNotePicker({
       <div className="showcase-picker-table">
         <div
           className={`showcase-picker-header${catalogFinder ? " showcase-picker-header--catalog" : ""}`}
-          style={{ "--showcase-picker-scrollbar": `${scrollbarWidth}px` } as CSSProperties}
+          style={
+            {
+              "--showcase-picker-scrollbar": `${scrollbarWidth}px`,
+            } as CSSProperties
+          }
         >
           <div className="showcase-picker-header-cell">
             {singleSelect ? (

@@ -15,9 +15,8 @@ const { rowHeight, viewportHeight } = vi.hoisted(() => ({
 // The reveal only matters with real windowing: a moved note outside the
 // rendered window has to be scrolled in before it can take focus.
 vi.mock("@tanstack/react-virtual", async () => {
-  const { makeWindowedVirtualizer } = await import(
-    "../test/windowedVirtualizer"
-  );
+  const { makeWindowedVirtualizer } =
+    await import("../test/windowedVirtualizer");
 
   return {
     useVirtualizer: makeWindowedVirtualizer({ rowHeight, overscan: 5 }),
@@ -86,7 +85,10 @@ function renderTable() {
   );
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -138,9 +140,7 @@ beforeEach(() => {
   });
 
   notesByCollection = {
-    1: Array.from({ length: 40 }, (_, index) =>
-      note(index + 1, 1, index + 1),
-    ),
+    1: Array.from({ length: 40 }, (_, index) => note(index + 1, 1, index + 1)),
     2: Array.from({ length: 30 }, (_, index) =>
       note(101 + index, 2, index + 1),
     ),

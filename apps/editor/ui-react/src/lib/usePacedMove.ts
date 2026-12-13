@@ -71,8 +71,7 @@ function usePacedMove({
   const requestMove = useCallback(
     (move: () => void): void => {
       const now = Date.now();
-      const continuous =
-        now - lastRequestAtRef.current <= continuousWindowMs;
+      const continuous = now - lastRequestAtRef.current <= continuousWindowMs;
       const remaining = intervalMs - (now - lastMoveAtRef.current);
 
       lastRequestAtRef.current = now;

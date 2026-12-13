@@ -53,10 +53,7 @@ export interface ActionsMenuHandle {
 
 export interface RowHandlers {
   onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (
-    tagName: string,
-    options?: { replace?: boolean },
-  ) => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onCopyNote: (note: Note) => void;
   onDeleteNote: (noteId: number) => void;
   onEditNote: (noteId: number) => void;
@@ -355,12 +352,12 @@ export function NotesTableView({
               canReorder={surface.canReorder}
               columnWidths={table.columnWidths}
               columns={columns}
-              dragStateRef={surface.dragStateRef as unknown as RefObject<DragState>}
+              dragStateRef={
+                surface.dragStateRef as unknown as RefObject<DragState>
+              }
               emptyContent={emptyRow}
               emptyView={emptyView}
-              findBar={
-                find.isOpen ? <TableFindBar {...find.barProps} /> : null
-              }
+              findBar={find.isOpen ? <TableFindBar {...find.barProps} /> : null}
               findCurrentNoteId={find.currentMatchId}
               findMarksByNoteId={find.marksByNoteId}
               gutterWidth={tableGutterWidth}

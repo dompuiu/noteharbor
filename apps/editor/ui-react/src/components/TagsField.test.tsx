@@ -39,9 +39,9 @@ describe("TagsField chips", () => {
     const { container } = renderField();
 
     expect(container.querySelectorAll(".table-filter-chip")).toHaveLength(2);
-    expect(container.querySelectorAll(".table-filter-chip-remove")).toHaveLength(
-      2,
-    );
+    expect(
+      container.querySelectorAll(".table-filter-chip-remove"),
+    ).toHaveLength(2);
 
     const cross = screen.getByRole("button", { name: "Remove alpha" });
     expect(cross).toHaveClass("table-filter-chip-remove");
@@ -110,7 +110,9 @@ describe("TagsField suggestions toggle", () => {
       name: "Show tag suggestions",
     });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("listbox", { name: "Tag suggestions" })).toBeNull();
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
 
     await user.click(toggle);
 
@@ -125,6 +127,8 @@ describe("TagsField suggestions toggle", () => {
       screen.getByRole("button", { name: "Show tag suggestions" }),
     );
 
-    expect(screen.queryByRole("listbox", { name: "Tag suggestions" })).toBeNull();
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
   });
 });

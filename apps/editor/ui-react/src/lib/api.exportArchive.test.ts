@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { exportArchive } from "./api";
 
-function archiveResponse({ omittedHeader = null }: { omittedHeader?: string | null } = {}) {
+function archiveResponse({
+  omittedHeader = null,
+}: { omittedHeader?: string | null } = {}) {
   return {
     ok: true,
     status: 200,
@@ -34,11 +36,13 @@ afterEach(() => {
 
 describe("exportArchive", () => {
   test("saves through the desktop shell without a browser download", async () => {
-    const saveArchive = vi.fn(async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
-      filename: "noteharbor-archive-2026-01-01.zip",
-      path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-      omittedShowcases: ["Outside Show"],
-    }));
+    const saveArchive = vi.fn(
+      async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
+        filename: "noteharbor-archive-2026-01-01.zip",
+        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+        omittedShowcases: ["Outside Show"],
+      }),
+    );
     window.noteHarborDesktop = { exportArchive: saveArchive };
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -54,13 +58,21 @@ describe("exportArchive", () => {
   });
 
   test("passes a cancelled save dialog through as null", async () => {
-    window.noteHarborDesktop = { exportArchive: vi.fn(async (_collectionIds: number[] | null, _showcaseIds?: number[]) => null) };
+    window.noteHarborDesktop = {
+      exportArchive: vi.fn(
+        async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
+          null,
+      ),
+    };
 
     await expect(exportArchive([1], [])).resolves.toBeNull();
   });
 
   test("falls back to the browser download when the bridge is absent", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
+    );
 
     await expect(exportArchive([1])).resolves.toEqual({
       filename: "noteharbor-archive-2026-01-01.zip",
@@ -75,7 +87,9 @@ describe("exportArchive", () => {
     );
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse({ omittedHeader: header })),
+      vi.fn(async (_url: string, _options?: RequestInit) =>
+        archiveResponse({ omittedHeader: header }),
+      ),
     );
 
     await expect(exportArchive([1])).resolves.toEqual({
@@ -85,7 +99,10 @@ describe("exportArchive", () => {
   });
 
   test("sends the selected showcase ids", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
+    );
     const fetchMock = vi.mocked(globalThis.fetch);
 
     await exportArchive([1, 2], [10, 11]);
@@ -96,7 +113,10 @@ describe("exportArchive", () => {
   });
 
   test("sends an explicit empty showcase selection apart from no filter", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
+    );
     const fetchMock = vi.mocked(globalThis.fetch);
 
     await exportArchive([1], []);
@@ -106,7 +126,10 @@ describe("exportArchive", () => {
   });
 
   test("omits the showcase filter when no selection is given", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
+    );
     const fetchMock = vi.mocked(globalThis.fetch);
 
     await exportArchive([1]);

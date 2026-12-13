@@ -36,7 +36,9 @@ function start(command, args, { env = {}, stdio = "inherit" } = {}) {
 function killTree(child, signal = "SIGTERM") {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   if (isWindows) {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
     return;
   }
   try {

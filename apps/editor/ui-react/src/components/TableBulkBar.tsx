@@ -225,11 +225,7 @@ export function TableBulkBar({
         </>
       ) : null}
       {canMove ? (
-        <button
-          disabled={busy}
-          onClick={onMove}
-          type="button"
-        >
+        <button disabled={busy} onClick={onMove} type="button">
           Move to…
         </button>
       ) : null}

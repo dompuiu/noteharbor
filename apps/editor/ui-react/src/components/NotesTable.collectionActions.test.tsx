@@ -130,9 +130,7 @@ describe("collection actions in the table header", () => {
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
     expect(
-      Array.from(
-        field.closest("form")?.querySelectorAll("button") ?? [],
-      ).map(
+      Array.from(field.closest("form")?.querySelectorAll("button") ?? []).map(
         (button) => button.textContent.trim(),
       ),
     ).toEqual(["Save", "Cancel"]);
@@ -214,9 +212,7 @@ describe("collection actions in the table header", () => {
     expect(onRenameCollection).not.toHaveBeenCalled();
     expect(field).toBeInTheDocument();
     expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(field).toHaveAccessibleDescription(
-      "A collection name is required.",
-    );
+    expect(field).toHaveAccessibleDescription("A collection name is required.");
   });
 
   test("Escape cannot abandon a rename that is already saving", async () => {
@@ -261,7 +257,9 @@ describe("collection actions in the table header", () => {
     const user = userEvent.setup();
     const onRenameCollection = vi
       .fn()
-      .mockRejectedValue(new Error("A collection with that name already exists."));
+      .mockRejectedValue(
+        new Error("A collection with that name already exists."),
+      );
     renderTable({ onRenameCollection });
 
     await user.click(
@@ -289,7 +287,9 @@ describe("collection actions in the table header", () => {
       await screen.findByRole("button", { name: "Collection actions" }),
     );
 
-    expect(screen.getByRole("menuitem", { name: "Rename" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitem", { name: "Rename" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete collection…" }),
     ).toBeInTheDocument();
@@ -312,7 +312,9 @@ describe("collection actions in the table header", () => {
     await user.click(
       await screen.findByRole("button", { name: "Collection actions" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Delete collection…" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete collection…" }),
+    );
 
     expect(await screen.findByRole("dialog")).toHaveTextContent(
       'Delete "Test"?',
@@ -333,7 +335,9 @@ describe("collection actions in the table header", () => {
     await user.click(
       await screen.findByRole("button", { name: "Collection actions" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Delete collection…" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Delete collection…" }),
+    );
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(onDeleteCollection).not.toHaveBeenCalled();

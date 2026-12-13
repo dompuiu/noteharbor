@@ -9,7 +9,8 @@ const shortcutGroups = [
       { keys: ["/"], description: "Focus the filter field" },
       {
         keys: ["Ctrl/Cmd", "F"],
-        description: "Find in the current view (filters, sort and selection stay put)",
+        description:
+          "Find in the current view (filters, sort and selection stay put)",
       },
       {
         keys: ["Enter", "Shift+Enter"],
@@ -26,9 +27,13 @@ const shortcutGroups = [
       },
       {
         keys: ["j", "k"],
-        description: "Move focus between rows (alternative; k from the first row → filter field)",
+        description:
+          "Move focus between rows (alternative; k from the first row → filter field)",
       },
-      { keys: ["PgUp", "PgDn"], description: "Scroll one page and focus the first row in view" },
+      {
+        keys: ["PgUp", "PgDn"],
+        description: "Scroll one page and focus the first row in view",
+      },
       { keys: ["Home", "End"], description: "Focus the first / last row" },
       {
         keys: ["←", "→", "h", "l"],
@@ -45,12 +50,24 @@ const shortcutGroups = [
       },
       { keys: ["Enter"], description: "Open the focused note" },
       { keys: ["Space"], description: "Select / deselect the focused note" },
-      { keys: ["e"], description: "Edit the focused note (or rename the collection when no row is focused)" },
+      {
+        keys: ["e"],
+        description:
+          "Edit the focused note (or rename the collection when no row is focused)",
+      },
       { keys: ["d"], description: "Delete the focused note" },
       { keys: ["c"], description: "Copy the focused note's details" },
       { keys: ["o"], description: "Open the focused note's actions menu" },
-      { keys: ["a"], description: "Add a new note (in the Table screen, after the focused row when one is focused; otherwise at the end)" },
-      { keys: ["↓"], description: "Jump from a filter field to the first row (Tags opens its suggestions first)" },
+      {
+        keys: ["a"],
+        description:
+          "Add a new note (in the Table screen, after the focused row when one is focused; otherwise at the end)",
+      },
+      {
+        keys: ["↓"],
+        description:
+          "Jump from a filter field to the first row (Tags opens its suggestions first)",
+      },
       {
         keys: ["Esc"],
         description:
@@ -161,7 +178,8 @@ const shortcutGroups = [
       },
       {
         keys: ["↓"],
-        description: "Move focus from the showcase name or photo size to the cards",
+        description:
+          "Move focus from the showcase name or photo size to the cards",
       },
       {
         keys: ["a"],

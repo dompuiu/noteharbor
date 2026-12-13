@@ -1,5 +1,12 @@
 import type { ComponentProps } from "react";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Slideshow } from "./Slideshow";
@@ -146,17 +153,22 @@ describe("Slideshow slide card", () => {
   test("a front plate paints its thumbnail before the full scan loads", () => {
     slideshow({
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/front-thumb.jpg" }),
-        makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/front-thumb.jpg",
+        }),
+        makeImage({
+          type: "front",
+          variant: "full",
+          localPath: "/front-full.jpg",
+        }),
       ],
     });
 
     expect(
       screen.getByRole("img", { name: "1 Leu - P-1, Front" }),
-    ).toHaveAttribute(
-      "src",
-      "/front-thumb.jpg?v=2026-01-01T00%3A00%3A00Z",
-    );
+    ).toHaveAttribute("src", "/front-thumb.jpg?v=2026-01-01T00%3A00%3A00Z");
 
     const full = required(document.querySelector(".slide-plate-full"));
     expect(full).toHaveAttribute(
@@ -178,16 +190,32 @@ describe("Slideshow slide card", () => {
     const first = note({
       id: 1,
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/front-thumb.jpg" }),
-        makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/front-thumb.jpg",
+        }),
+        makeImage({
+          type: "front",
+          variant: "full",
+          localPath: "/front-full.jpg",
+        }),
       ],
     });
     const second = note({
       id: 2,
       denomination: "5 Lei",
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/next-thumb.jpg" }),
-        makeImage({ type: "front", variant: "full", localPath: "/next-full.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/next-thumb.jpg",
+        }),
+        makeImage({
+          type: "front",
+          variant: "full",
+          localPath: "/next-full.jpg",
+        }),
       ],
     });
     const { rerender } = render(
@@ -231,8 +259,16 @@ describe("Slideshow slide card", () => {
       slideshow(
         {
           images: [
-            makeImage({ type: "front", variant: "thumbnail", localPath: "/front-thumb.jpg" }),
-            makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+            makeImage({
+              type: "front",
+              variant: "thumbnail",
+              localPath: "/front-thumb.jpg",
+            }),
+            makeImage({
+              type: "front",
+              variant: "full",
+              localPath: "/front-full.jpg",
+            }),
           ],
         },
         { previewKind: "front" },
@@ -253,8 +289,16 @@ describe("Slideshow slide card", () => {
     slideshow(
       {
         images: [
-          makeImage({ type: "front", variant: "thumbnail", localPath: "/front-thumb.jpg" }),
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/front-thumb.jpg",
+          }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
         ],
       },
       { previewKind: "front" },
@@ -278,7 +322,9 @@ describe("Slideshow slide card", () => {
       { onOpenPreview },
     );
 
-    const summary = required(document.querySelector<HTMLElement>(".scraped-details-more summary"));
+    const summary = required(
+      document.querySelector<HTMLElement>(".scraped-details-more summary"),
+    );
     summary.focus();
     fireEvent.keyDown(summary, { key: "Enter" });
 
@@ -320,14 +366,26 @@ describe("Image popover over the slideshow", () => {
       note({
         id: 1,
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
-          makeImage({ type: "back", variant: "full", localPath: "/back-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
+          makeImage({
+            type: "back",
+            variant: "full",
+            localPath: "/back-full.jpg",
+          }),
         ],
       }),
       note({
         id: 2,
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/second-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/second-full.jpg",
+          }),
         ],
       }),
     ];
@@ -388,8 +446,16 @@ describe("Image popover over the slideshow", () => {
       note({
         id: 1,
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
-          makeImage({ type: "back", variant: "full", localPath: "/back-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
+          makeImage({
+            type: "back",
+            variant: "full",
+            localPath: "/back-full.jpg",
+          }),
         ],
       }),
     ];
@@ -406,10 +472,9 @@ describe("Image popover over the slideshow", () => {
     );
 
     fireEvent.click(
-      within(required(document.querySelector<HTMLElement>(".image-popover-overlay"))).getByRole(
-        "button",
-        { name: "Back" },
-      ),
+      within(
+        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+      ).getByRole("button", { name: "Back" }),
     );
 
     expect(onMovePreview).toHaveBeenCalledWith(1);
@@ -426,10 +491,9 @@ describe("Image popover over the slideshow", () => {
     );
 
     fireEvent.click(
-      within(required(document.querySelector<HTMLElement>(".image-popover-overlay"))).getByRole(
-        "button",
-        { name: "Front" },
-      ),
+      within(
+        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+      ).getByRole("button", { name: "Front" }),
     );
 
     // A second move inside the pacing interval lands on the trailing edge.
@@ -446,7 +510,11 @@ describe("Image popover over the slideshow", () => {
       note({
         id: 1,
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
         ],
       }),
     ];
@@ -470,10 +538,9 @@ describe("Image popover over the slideshow", () => {
       "1 / 2",
     );
     fireEvent.click(
-      within(required(document.querySelector<HTMLElement>(".image-popover-overlay"))).getByRole(
-        "button",
-        { name: "Show next image" },
-      ),
+      within(
+        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+      ).getByRole("button", { name: "Show next image" }),
     );
     expect(onMovePreview).toHaveBeenCalledWith(1);
 
@@ -494,9 +561,7 @@ describe("Image popover over the slideshow", () => {
       required(document.querySelector<HTMLElement>(".image-popover-overlay")),
     );
 
-    expect(
-      document.querySelector(".image-popover-empty-state"),
-    ).not.toBeNull();
+    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
     expect(popover.queryByRole("group", { name: "Image zoom" })).toBeNull();
 
     const back = popover.getByRole("button", { name: "Back" });
@@ -520,14 +585,17 @@ describe("Slideshow catalogue page", () => {
       note({ id: 3, denomination: "10 Lei", issue_date: "1910" }),
     ];
 
-    slideshow({}, {
-      collectionName: "John's collection",
-      currentIndex: 2,
-      filterConditions: [
-        { id: "chip-1", field: "grade", value: "65", negated: false },
-      ],
-      notes: entries,
-    });
+    slideshow(
+      {},
+      {
+        collectionName: "John's collection",
+        currentIndex: 2,
+        filterConditions: [
+          { id: "chip-1", field: "grade", value: "65", negated: false },
+        ],
+        notes: entries,
+      },
+    );
 
     expect(
       screen.getByText("Collection · walking 3 notes"),
@@ -552,11 +620,14 @@ describe("Slideshow catalogue page", () => {
       note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
     ];
 
-    const { rerender } = slideshow({}, {
-      collectionName: "All notes",
-      notes: entries,
-      perNoteCollection: true,
-    });
+    const { rerender } = slideshow(
+      {},
+      {
+        collectionName: "All notes",
+        notes: entries,
+        perNoteCollection: true,
+      },
+    );
 
     const header = () => document.querySelector(".slideshow-collection-name");
 
@@ -578,13 +649,18 @@ describe("Slideshow catalogue page", () => {
   });
 
   test("a Showcase's header keeps its set label instead of a note's collection", () => {
-    const entries = [note({ id: 1, collection_id: 7, collection_name: "Vault" })];
+    const entries = [
+      note({ id: 1, collection_id: 7, collection_name: "Vault" }),
+    ];
 
-    slideshow({}, {
-      collectionName: "A showcase",
-      collectionNames: { 7: "Vault" },
-      notes: entries,
-    });
+    slideshow(
+      {},
+      {
+        collectionName: "A showcase",
+        collectionNames: { 7: "Vault" },
+        notes: entries,
+      },
+    );
 
     expect(
       document.querySelector(".slideshow-collection-name"),
@@ -594,12 +670,15 @@ describe("Slideshow catalogue page", () => {
   test("All notes' header falls back to the caller's collection-name map", () => {
     const entries = [note({ id: 1, collection_id: 7 })];
 
-    slideshow({}, {
-      collectionName: "All notes",
-      collectionNames: { 7: "Vault" },
-      notes: entries,
-      perNoteCollection: true,
-    });
+    slideshow(
+      {},
+      {
+        collectionName: "All notes",
+        collectionNames: { 7: "Vault" },
+        notes: entries,
+        perNoteCollection: true,
+      },
+    );
 
     expect(
       document.querySelector(".slideshow-collection-name"),
@@ -613,7 +692,11 @@ describe("Slideshow catalogue page", () => {
         collection_id: 7,
         collection_name: "Vault",
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
         ],
       }),
     ];
@@ -640,7 +723,11 @@ describe("Slideshow catalogue page", () => {
         id: 1,
         collection_id: 7,
         images: [
-          makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
         ],
       }),
     ];
@@ -702,9 +789,12 @@ describe("Slideshow catalogue page", () => {
   });
 
   test("the first note's previous turn is inert and says the set starts", () => {
-    slideshow({}, {
-      notes: [note({ id: 1 }), note({ id: 2 })],
-    });
+    slideshow(
+      {},
+      {
+        notes: [note({ id: 1 }), note({ id: 2 })],
+      },
+    );
 
     const previous = screen.getByRole("button", { name: /^Previous note/ });
     expect(previous).toBeDisabled();
@@ -714,10 +804,13 @@ describe("Slideshow catalogue page", () => {
   test("End reaches the last note even though the turns stop there", () => {
     const onChangeIndex = vi.fn();
 
-    slideshow({}, {
-      notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
-      onChangeIndex,
-    });
+    slideshow(
+      {},
+      {
+        notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
+        onChangeIndex,
+      },
+    );
 
     fireEvent.keyDown(window, { key: "End" });
     expect(onChangeIndex).toHaveBeenCalledWith(2);
@@ -729,8 +822,16 @@ describe("Slideshow catalogue page", () => {
     slideshow(
       {
         images: [
-          makeImage({ type: "front", variant: "thumbnail", localPath: "/missing/front-thumb.jpg" }),
-          makeImage({ type: "back", variant: "thumbnail", localPath: "/back-thumb.jpg" }),
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/missing/front-thumb.jpg",
+          }),
+          makeImage({
+            type: "back",
+            variant: "thumbnail",
+            localPath: "/back-thumb.jpg",
+          }),
         ],
       },
       { onOpenPreview },
@@ -811,7 +912,11 @@ describe("Slideshow catalogue page", () => {
   test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
     slideshow({
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/missing/front-thumb.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/missing/front-thumb.jpg",
+        }),
       ],
     });
 
@@ -858,10 +963,13 @@ describe("Slideshow walking", () => {
     vi.useFakeTimers();
     const onChangeIndex = vi.fn();
 
-    slideshow({}, {
-      onChangeIndex,
-      notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
-    });
+    slideshow(
+      {},
+      {
+        onChangeIndex,
+        notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
+      },
+    );
 
     act(() => {
       for (let press = 0; press < 5; press += 1) {
@@ -886,11 +994,7 @@ describe("Slideshow walking", () => {
   test("Home cancels a pending walk move", () => {
     vi.useFakeTimers();
     const onChangeIndex = vi.fn();
-    const entries = [
-      note({ id: 1 }),
-      note({ id: 2 }),
-      note({ id: 3 }),
-    ];
+    const entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })];
     const { rerender } = render(
       <Slideshow
         currentIndex={0}
@@ -932,16 +1036,32 @@ describe("Slideshow walking", () => {
     const first = note({
       id: 1,
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/front-thumb.jpg" }),
-        makeImage({ type: "front", variant: "full", localPath: "/front-full.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/front-thumb.jpg",
+        }),
+        makeImage({
+          type: "front",
+          variant: "full",
+          localPath: "/front-full.jpg",
+        }),
       ],
     });
     const second = note({
       id: 2,
       denomination: "5 Lei",
       images: [
-        makeImage({ type: "front", variant: "thumbnail", localPath: "/next-thumb.jpg" }),
-        makeImage({ type: "front", variant: "full", localPath: "/next-full.jpg" }),
+        makeImage({
+          type: "front",
+          variant: "thumbnail",
+          localPath: "/next-thumb.jpg",
+        }),
+        makeImage({
+          type: "front",
+          variant: "full",
+          localPath: "/next-full.jpg",
+        }),
       ],
     });
     const { rerender } = render(

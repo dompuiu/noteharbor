@@ -163,7 +163,11 @@ async function expectFindCount(text: string): Promise<void> {
   });
 }
 
-async function commitChip(user: UserEvent, label: string, value: string): Promise<void> {
+async function commitChip(
+  user: UserEvent,
+  label: string,
+  value: string,
+): Promise<void> {
   await chooseFilterField(user, label);
   await user.type(
     screen.getByRole("searchbox", { name: `Filter ${label}` }),
@@ -273,9 +277,9 @@ describe("NotesTable find", () => {
     ).toContain("Find 1 of 3");
     // Three matching rows, each marking the term in both the catalog number
     // (literally) and the denomination (as its normalised `2,300` spelling).
-    expect(container.querySelectorAll("tbody tr.table-row-link mark")).toHaveLength(
-      6,
-    );
+    expect(
+      container.querySelectorAll("tbody tr.table-row-link mark"),
+    ).toHaveLength(6);
     expect(currentFindRow(container)?.textContent).toContain("Fr. 2,300 Alpha");
     expect(currentFindRow(container)).toHaveAttribute("aria-current", "true");
     // A mounted match is revealed in place, not by asking the virtualizer.
@@ -437,9 +441,13 @@ describe("NotesTable find", () => {
 
     await user.type(input, "{Escape}");
 
-    expect(screen.queryByRole("search", { name: "Find in this view" })).toBeNull();
+    expect(
+      screen.queryByRole("search", { name: "Find in this view" }),
+    ).toBeNull();
     expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-    expect(container.querySelector("tr.table-row-link--find-current")).toBeNull();
+    expect(
+      container.querySelector("tr.table-row-link--find-current"),
+    ).toBeNull();
     expect(rowFor(container, "Fr. 2,300 Gamma")).toHaveFocus();
 
     // Reopening starts empty; the closed query is not remembered.
@@ -561,7 +569,8 @@ describe("NotesTable find", () => {
     expect(currentFindRow(container)?.textContent).toContain("Fr. 2,300 Gamma");
   });
 
-  test("does not offer Search all notes when no note matches at all", async () => {    const user = userEvent.setup();
+  test("does not offer Search all notes when no note matches at all", async () => {
+    const user = userEvent.setup();
     renderTable();
 
     await screen.findByText("Fr. 2,300 Alpha");

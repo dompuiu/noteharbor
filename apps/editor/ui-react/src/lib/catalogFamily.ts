@@ -5,13 +5,17 @@
 // `M1a`, and `MA`, because the digit is part of the number rather than a longer
 // base. Matching is case-insensitive. An empty query matches everything.
 function matchesCatalogFamily(catalogNumber: unknown, query: unknown): boolean {
-  const base = String(query ?? "").trim().toUpperCase();
+  const base = String(query ?? "")
+    .trim()
+    .toUpperCase();
 
   if (!base) {
     return true;
   }
 
-  const catalog = String(catalogNumber ?? "").trim().toUpperCase();
+  const catalog = String(catalogNumber ?? "")
+    .trim()
+    .toUpperCase();
 
   if (!catalog) {
     return false;

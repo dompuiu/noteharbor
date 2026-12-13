@@ -4,10 +4,10 @@ import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { NoteCounter } from "./NoteCounter";
 
-function renderCounter(props: Partial<ComponentProps<typeof NoteCounter>> = {}) {
-  return render(
-    <NoteCounter position={3} total={9} {...props} />,
-  );
+function renderCounter(
+  props: Partial<ComponentProps<typeof NoteCounter>> = {},
+) {
+  return render(<NoteCounter position={3} total={9} {...props} />);
 }
 
 function renderedValue(container: HTMLElement) {
@@ -33,7 +33,9 @@ describe("NoteCounter", () => {
     const user = userEvent.setup();
     renderCounter({ onNext, onPrevious });
 
-    await user.click(screen.getByRole("button", { name: "Edit previous note" }));
+    await user.click(
+      screen.getByRole("button", { name: "Edit previous note" }),
+    );
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
 
     expect(onPrevious).toHaveBeenCalledTimes(1);
@@ -165,7 +167,10 @@ describe("NoteCounter's editable number", () => {
   });
 
   test("? cannot be typed", async () => {
-    const { onJump, user } = await openEditable({ addMode: true, position: null });
+    const { onJump, user } = await openEditable({
+      addMode: true,
+      position: null,
+    });
 
     const input = screen.getByRole<HTMLInputElement>("textbox", {
       name: "Note position",

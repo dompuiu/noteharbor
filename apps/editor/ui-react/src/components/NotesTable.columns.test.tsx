@@ -437,9 +437,7 @@ describe("NotesTable columns", () => {
       expect(savedState.visibleColumnKeys).toContain("serial");
     });
 
-    expect(
-      readSavedTableState(1).visibleColumnKeys,
-    ).not.toContain("serial");
+    expect(readSavedTableState(1).visibleColumnKeys).not.toContain("serial");
 
     rerender(tableScreen(1));
 
@@ -553,8 +551,9 @@ describe("NotesTable columns", () => {
     expect(
       screen.queryByRole("columnheader", { name: "Serial" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: /^#/ }),
-    ).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /^#/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
   });
 });

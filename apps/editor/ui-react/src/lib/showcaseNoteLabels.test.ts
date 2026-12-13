@@ -84,6 +84,8 @@ describe("showcaseNoteTitleParts", () => {
     expect(
       showcaseNoteTitleParts({ denomination: "1 leu", issue_date: "1917" }),
     ).toEqual(["1917", "1 leu"]);
-    expect(showcaseNoteTitleParts({ denomination: "1 leu" })).toEqual(["1 leu"]);
+    expect(showcaseNoteTitleParts({ denomination: "1 leu" })).toEqual([
+      "1 leu",
+    ]);
   });
 });

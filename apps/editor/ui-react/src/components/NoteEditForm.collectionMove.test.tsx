@@ -66,12 +66,7 @@ function renderEditor(props = {}) {
   return render(
     <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
       <LocationProbe />
-      <NoteEditForm
-        noteId={1}
-        overlay
-        selectedCollectionId={1}
-        {...props}
-      />
+      <NoteEditForm noteId={1} overlay selectedCollectionId={1} {...props} />
     </MemoryRouter>,
   );
 }
@@ -153,7 +148,9 @@ describe("changing a note's collection in the editor", () => {
     await screen.findByLabelText("Denomination");
     await user.type(screen.getByLabelText("Denomination"), "NEW");
     await chooseSelectOption(user, "Collection", "Other");
-    await user.click(await screen.findByRole("button", { name: "Add & close" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add & close" }),
+    );
 
     await waitFor(() => {
       expect(createNote).toHaveBeenCalledTimes(1);
@@ -191,7 +188,9 @@ describe("changing a note's collection in the editor", () => {
 
     await screen.findByLabelText("Denomination");
     await user.type(screen.getByLabelText("Denomination"), "NEW");
-    await user.click(await screen.findByRole("button", { name: "Add & close" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Add & close" }),
+    );
 
     await waitFor(() => {
       expect(onSaveSuccess).toHaveBeenCalledTimes(1);

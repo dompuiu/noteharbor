@@ -171,7 +171,9 @@ describe("useImagePreload", () => {
     vi.stubGlobal("requestIdleCallback", (callback: () => void) =>
       setTimeout(callback, 0),
     );
-    vi.stubGlobal("cancelIdleCallback", (handle: number) => clearTimeout(handle));
+    vi.stubGlobal("cancelIdleCallback", (handle: number) =>
+      clearTimeout(handle),
+    );
   });
 
   afterEach(() => {

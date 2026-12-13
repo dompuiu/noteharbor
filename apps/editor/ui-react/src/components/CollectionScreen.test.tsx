@@ -12,9 +12,7 @@ vi.mock("./ConfirmDialog", () => ({
   useConfirmation: vi.fn(),
 }));
 
-type NotesTableProps = ComponentProps<
-  typeof import("./NotesTable").NotesTable
->;
+type NotesTableProps = ComponentProps<typeof import("./NotesTable").NotesTable>;
 
 vi.mock("./NotesTable", () => ({
   NotesTable: ({
@@ -45,13 +43,17 @@ vi.mock("./NotesTable", () => ({
   }: NotesTableProps) =>
     isNewCollection ? (
       <div data-testid="notes-table" data-new-collection="true">
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          onSaveNewCollection?.();
-        }}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSaveNewCollection?.();
+          }}
+        >
           <input
             aria-label="Collection name"
-            onChange={(event) => onNewCollectionNameChange?.(event.target.value)}
+            onChange={(event) =>
+              onNewCollectionNameChange?.(event.target.value)
+            }
             value={newCollectionName ?? ""}
           />
           <button
@@ -88,10 +90,7 @@ vi.mock("./NotesTable", () => ({
         </button>
       </div>
     ) : isCollectionEditing ? (
-      <div
-        data-collection-id={collectionId ?? ""}
-        data-testid="notes-table"
-      >
+      <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
         <input
           aria-label="Collection name"
           onBlur={() => onCollectionEditNameBlur?.()}
@@ -125,10 +124,7 @@ vi.mock("./NotesTable", () => ({
         Banknotes table
       </div>
     ) : (
-      <div
-        data-collection-id={collectionId ?? ""}
-        data-testid="notes-table"
-      >
+      <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
         Banknotes table
         <button onClick={() => onRenameCollection?.("Renamed")} type="button">
           Mock rename
@@ -202,8 +198,14 @@ function renderAt(path: string, mode: "view" | "edit") {
       <PathnameProbe />
       <ToastProvider>
         <Routes>
-          <Route element={<CollectionScreen mode="view" />} path="/catalog/collections/:id/view" />
-          <Route element={<CollectionScreen mode="edit" />} path="/catalog/collections/:id/edit" />
+          <Route
+            element={<CollectionScreen mode="view" />}
+            path="/catalog/collections/:id/view"
+          />
+          <Route
+            element={<CollectionScreen mode="edit" />}
+            path="/catalog/collections/:id/edit"
+          />
         </Routes>
       </ToastProvider>
     </MemoryRouter>,
@@ -284,7 +286,9 @@ describe("CollectionScreen view mode", () => {
   test("deletes the route collection and lands on the next one", async () => {
     const user = userEvent.setup();
     const context = collectionsContext();
-    vi.mocked(context.deleteCollection).mockResolvedValue({ nextCollectionId: 1 });
+    vi.mocked(context.deleteCollection).mockResolvedValue({
+      nextCollectionId: 1,
+    });
     vi.mocked(useCollections).mockReturnValue(context);
 
     renderView(2);
@@ -303,7 +307,9 @@ describe("CollectionScreen view mode", () => {
   test("deleting the last collection goes back to the collections home", async () => {
     const user = userEvent.setup();
     const context = collectionsContext();
-    vi.mocked(context.deleteCollection).mockResolvedValue({ nextCollectionId: null });
+    vi.mocked(context.deleteCollection).mockResolvedValue({
+      nextCollectionId: null,
+    });
     vi.mocked(useCollections).mockReturnValue(context);
 
     renderView(2);
@@ -334,7 +340,9 @@ describe("CollectionScreen edit mode", () => {
   test("Escape in the title leaves edit mode without saving", async () => {
     const user = userEvent.setup();
     const renameCollection = vi.fn();
-    vi.mocked(useCollections).mockReturnValue(collectionsContext({ renameCollection }));
+    vi.mocked(useCollections).mockReturnValue(
+      collectionsContext({ renameCollection }),
+    );
     renderEdit(2);
 
     const input = screen.getByRole("textbox", { name: "Collection name" });
@@ -357,7 +365,10 @@ describe("CollectionScreen edit mode", () => {
     expect(save).toBeDisabled();
 
     await user.clear(screen.getByRole("textbox", { name: "Collection name" }));
-    await user.type(screen.getByRole("textbox", { name: "Collection name" }), "Renamed");
+    await user.type(
+      screen.getByRole("textbox", { name: "Collection name" }),
+      "Renamed",
+    );
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Save" })).not.toBeDisabled();
@@ -366,8 +377,12 @@ describe("CollectionScreen edit mode", () => {
 
   test("saving a rename goes through the context", async () => {
     const user = userEvent.setup();
-    const renameCollection = vi.fn().mockResolvedValue({ id: 2, name: "Renamed" });
-    vi.mocked(useCollections).mockReturnValue(collectionsContext({ renameCollection }));
+    const renameCollection = vi
+      .fn()
+      .mockResolvedValue({ id: 2, name: "Renamed" });
+    vi.mocked(useCollections).mockReturnValue(
+      collectionsContext({ renameCollection }),
+    );
     renderEdit(2);
 
     const input = screen.getByRole("textbox", { name: "Collection name" });
@@ -392,7 +407,9 @@ describe("CollectionScreen edit mode", () => {
   test("Cancel returns to view without saving", async () => {
     const user = userEvent.setup();
     const renameCollection = vi.fn();
-    vi.mocked(useCollections).mockReturnValue(collectionsContext({ renameCollection }));
+    vi.mocked(useCollections).mockReturnValue(
+      collectionsContext({ renameCollection }),
+    );
     renderEdit(2);
 
     const input = screen.getByRole("textbox", { name: "Collection name" });
@@ -411,8 +428,12 @@ describe("CollectionScreen edit mode", () => {
   test("deleting goes through the context after confirmation", async () => {
     const user = userEvent.setup();
     const deleteCollection = vi.fn().mockResolvedValue({ nextCollectionId: 1 });
-    vi.mocked(useCollections).mockReturnValue(collectionsContext({ deleteCollection }));
-    vi.mocked(useConfirmation).mockReturnValue(confirmControls({ confirm: vi.fn().mockResolvedValue(true) }));
+    vi.mocked(useCollections).mockReturnValue(
+      collectionsContext({ deleteCollection }),
+    );
+    vi.mocked(useConfirmation).mockReturnValue(
+      confirmControls({ confirm: vi.fn().mockResolvedValue(true) }),
+    );
     renderEdit(2);
 
     await user.click(screen.getByRole("button", { name: "Delete collection" }));
@@ -453,7 +474,9 @@ describe("CollectionScreen new draft", () => {
 
   test("an untouched default name omits the name so the server picks a unique one", async () => {
     const user = userEvent.setup();
-    const createCollection = vi.fn().mockResolvedValue({ id: 9, name: "Collection 2" });
+    const createCollection = vi
+      .fn()
+      .mockResolvedValue({ id: 9, name: "Collection 2" });
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },
@@ -472,7 +495,9 @@ describe("CollectionScreen new draft", () => {
 
   test("a typed draft name posts that name", async () => {
     const user = userEvent.setup();
-    const createCollection = vi.fn().mockResolvedValue({ id: 9, name: "Third" });
+    const createCollection = vi
+      .fn()
+      .mockResolvedValue({ id: 9, name: "Third" });
     const discardPendingCollection = vi.fn().mockReturnValue(true);
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({

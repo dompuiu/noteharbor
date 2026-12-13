@@ -86,7 +86,8 @@ function MoveNotesDialog({
       return;
     }
 
-    api.getNotes(destinationCollectionId)
+    api
+      .getNotes(destinationCollectionId)
       .then((payload) => {
         if (requestId !== targetRequestRef.current) {
           return;
@@ -131,7 +132,7 @@ function MoveNotesDialog({
       // table behind the overlay.
       const items = Array.from(
         dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), select:not([disabled]), input:not([disabled])',
+          "button:not([disabled]), select:not([disabled]), input:not([disabled])",
         ) ?? [],
       );
 

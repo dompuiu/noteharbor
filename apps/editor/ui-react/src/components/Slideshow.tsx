@@ -7,14 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  CSSProperties,
-  PointerEvent as ReactPointerEvent,
-} from "react";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-} from "../lib/noteClipboard";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { copyTextToClipboard, formatNoteAsTsvRow } from "../lib/noteClipboard";
 import { isEditableElement } from "../lib/editableElement";
 import {
   getPreloadedImage,
@@ -222,9 +216,10 @@ const scrapedDetailCuration = [
   },
 ];
 
-function getScrapedDetailSections(
-  entries: [string, JsonValue][],
-): { curated: [string, JsonValue][]; more: [string, JsonValue][] } {
+function getScrapedDetailSections(entries: [string, JsonValue][]): {
+  curated: [string, JsonValue][];
+  more: [string, JsonValue][];
+} {
   const values = new Map(entries);
   const curated: [string, JsonValue][] = [];
   const consumed = new Set<string>();
@@ -281,8 +276,7 @@ function getScrapedDetailEntries(
 
   const record = scrapedData as unknown as Record<string, JsonValue>;
   const nested = record.details;
-  const details =
-    nested && typeof nested === "object" ? nested : record;
+  const details = nested && typeof nested === "object" ? nested : record;
 
   return Object.entries(details).filter(([key, value]) => {
     if (key === "images" || key === "details") {
@@ -373,7 +367,10 @@ function focusableWithin(container: HTMLElement | null): HTMLElement[] {
 // dialog, for instance) keeps its own Tab walk; the app behind the room is
 // inert, so focus only needs pulling back when it fell to <body> or when the
 // walk reached the room's own first/last control.
-function trapTabKey(event: KeyboardEvent, container: HTMLElement | null): boolean {
+function trapTabKey(
+  event: KeyboardEvent,
+  container: HTMLElement | null,
+): boolean {
   if (event.key !== "Tab") {
     return false;
   }
@@ -397,7 +394,8 @@ function trapTabKey(event: KeyboardEvent, container: HTMLElement | null): boolea
     return false;
   }
 
-  const wrapBackward = event.shiftKey && (atRoom || !inside || active === first);
+  const wrapBackward =
+    event.shiftKey && (atRoom || !inside || active === first);
   const wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
 
   if (!wrapBackward && !wrapForward) {
@@ -529,9 +527,7 @@ function SlidePlate({
   // competes with the plate the reader opened. Once loaded, keep the layer so
   // closing the preview returns to a settled plate.
   const showFull =
-    Boolean(fullSrc) &&
-    !fullBroken &&
-    (fullLoaded || (!deferFull && !paused));
+    Boolean(fullSrc) && !fullBroken && (fullLoaded || (!deferFull && !paused));
 
   if (failed) {
     return (
@@ -812,8 +808,7 @@ function ImagePopover({
       // plate below its own fit. The zoom view is never smaller than the fit,
       // so clamp the retained scale up to this face's fit rather than dropping
       // the zoom: the front/back switch keeps it.
-      const faceFitScale =
-        natural.width > 0 ? fitted.width / natural.width : 0;
+      const faceFitScale = natural.width > 0 ? fitted.width / natural.width : 0;
 
       if (
         zoomedNow &&
@@ -1700,11 +1695,7 @@ function ImagePopover({
                 </>
               )}
               {onEdit ? (
-                <button
-                  className="icon-link"
-                  onClick={onEdit}
-                  type="button"
-                >
+                <button className="icon-link" onClick={onEdit} type="button">
                   Edit note
                 </button>
               ) : null}
@@ -1914,7 +1905,9 @@ function Slideshow({
     priority: "low",
   });
 
-  function preloadPreviewItem(item: PreviewItem | PreviewSequenceItem | null | undefined): void {
+  function preloadPreviewItem(
+    item: PreviewItem | PreviewSequenceItem | null | undefined,
+  ): void {
     if (item?.src) {
       preloadImage(item.src, { priority: "high" });
     }
@@ -2343,9 +2336,7 @@ function Slideshow({
                       onFocus={() => preloadPreviewItem(item)}
                       onMouseEnter={() => preloadPreviewItem(item)}
                       title={
-                        plateFailed
-                          ? "Image unavailable"
-                          : "Click to enlarge"
+                        plateFailed ? "Image unavailable" : "Click to enlarge"
                       }
                       type="button"
                     >

@@ -11,13 +11,23 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
-export type ShowcaseNodeType = "category" | "grouping" | "note" | "catalog_entry";
+export type ShowcaseNodeType =
+  | "category"
+  | "grouping"
+  | "note"
+  | "catalog_entry";
 
 export type SortDirection = "asc" | "desc";
 
 export type OwnershipState = "owned" | "seen" | "unseen";
 
-export type ColumnKind = "reorder" | "selection" | "order" | "thumbnail" | "data" | "actions";
+export type ColumnKind =
+  | "reorder"
+  | "selection"
+  | "order"
+  | "thumbnail"
+  | "data"
+  | "actions";
 
 export type ColumnAlign = "left" | "center" | "right";
 

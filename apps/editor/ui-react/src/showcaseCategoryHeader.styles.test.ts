@@ -20,7 +20,8 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 
 describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {
-    const gutter = requireMatch(styles, 
+    const gutter = requireMatch(
+      styles,
       /--showcase-category-menu-gutter:\s*36px/,
     );
     expect(gutter).not.toBeNull();

@@ -26,7 +26,6 @@ import { matchesCatalogFamily } from "./catalogFamily";
 
 type ColumnLookup = (key: string) => TableColumn | null;
 
-
 function valueToString(
   note: Note,
   key: string,

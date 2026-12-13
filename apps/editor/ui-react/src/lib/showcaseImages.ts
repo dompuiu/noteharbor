@@ -14,7 +14,10 @@ const IMAGE_SLOTS: [string, string][] = [
   ["back", "full"],
 ];
 
-function versionedImagePath(path: string | null | undefined, version: unknown): string {
+function versionedImagePath(
+  path: string | null | undefined,
+  version: unknown,
+): string {
   if (!path) {
     return "";
   }

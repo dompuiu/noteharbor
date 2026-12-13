@@ -53,7 +53,7 @@ const FOCUSABLE =
 // The Compare tray's arrow walk: the pinned Note's photo and each selectable
 // sibling. Disabled cards (already in this Showcase) are not stops, so the
 // arrows never land on a dead control.
-const TRAY_STOP = '[data-showcase-tray-stop]:not(:disabled)';
+const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)";
 
 function noteLabel(note: Note | null | undefined) {
   return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
@@ -81,7 +81,8 @@ function collectionName(
   id: number | undefined,
 ) {
   return (
-    collections?.find((collection) => collection.id === id)?.name ?? "Collection"
+    collections?.find((collection) => collection.id === id)?.name ??
+    "Collection"
   );
 }
 
@@ -175,7 +176,9 @@ function TrayNoteCard({
     >
       <button
         aria-label={
-          current ? "View images of the current note" : `View images of ${label}`
+          current
+            ? "View images of the current note"
+            : `View images of ${label}`
         }
         className={`showcase-tray-photo${current ? " showcase-tray-current-photo" : ""}`}
         data-showcase-tray-stop={current ? "" : undefined}
@@ -337,7 +340,12 @@ function ShowcaseSiblingTray({
         return;
       }
 
-      if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+      if (
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
         const next = event.key === "ArrowRight" || event.key === "l";
         const previous = event.key === "ArrowLeft" || event.key === "h";
         const down = event.key === "ArrowDown" || event.key === "j";
@@ -486,7 +494,8 @@ function ShowcaseSiblingTray({
   const inShowcase = new Set(inShowcaseNoteIds ?? []);
   const available = siblings.filter((sibling) => !inShowcase.has(sibling.id));
   const alreadyHere = siblings.length - available.length;
-  const selected = siblings.find((sibling) => sibling.id === selectedId) ?? null;
+  const selected =
+    siblings.find((sibling) => sibling.id === selectedId) ?? null;
   const subtitle = traySubtitle({
     alreadyHere,
     available,

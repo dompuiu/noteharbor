@@ -160,7 +160,9 @@ describe("Sidebar navigation groups", () => {
     // Every destination and create action carries its own icon; the grip is
     // an extra icon in reorderable rows, not a replacement.
     expect(
-      container.querySelectorAll(".sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg"),
+      container.querySelectorAll(
+        ".sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
+      ),
     ).toHaveLength(LINKS.length + 2);
     expect(newCollectionButton()).toBeInTheDocument();
     expect(newShowcaseButton()).toBeInTheDocument();
@@ -175,8 +177,9 @@ describe("Sidebar navigation groups", () => {
       ".sidebar-group-label .sidebar-group-ic svg",
     );
     expect(markers).toHaveLength(2);
-    expect(container.querySelectorAll(".sidebar-link .sidebar-group-ic"))
-      .toHaveLength(0);
+    expect(
+      container.querySelectorAll(".sidebar-link .sidebar-group-ic"),
+    ).toHaveLength(0);
 
     const catalogLabel = requireElement(
       container.querySelector("#sidebar-group-catalog"),
@@ -188,7 +191,9 @@ describe("Sidebar navigation groups", () => {
       container.querySelector("#sidebar-group-showcases"),
     );
     expect(showcasesLabel).toHaveTextContent("Showcases");
-    expect(showcasesLabel.querySelector(".sidebar-group-ic svg")).not.toBeNull();
+    expect(
+      showcasesLabel.querySelector(".sidebar-group-ic svg"),
+    ).not.toBeNull();
   });
 
   test("the collections home is the default route", async () => {
@@ -200,29 +205,31 @@ describe("Sidebar navigation groups", () => {
   test("marks the open collection as the current page", async () => {
     await renderSidebar(CATALOG_ROUTES.collection(2));
 
-    expect(
-      screen.getByRole("link", { name: "Archive" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("link", { name: "Default" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   test("highlights the open collection in edit mode too", async () => {
     await renderSidebar(CATALOG_ROUTES.collectionEdit(2));
 
-    expect(
-      screen.getByRole("link", { name: "Archive" }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   test("marks no collection current while the note editor is open", async () => {
     await renderSidebar(CATALOG_ROUTES.noteEdit(7));
 
     // The note editor URL names no collection, so no row claims it.
-    expect(
-      screen.getByRole("link", { name: "Default" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   test("puts All notes first in Catalog and marks it current only on its route", async () => {
@@ -230,21 +237,22 @@ describe("Sidebar navigation groups", () => {
 
     const allNotes = screen.getByRole("link", { name: "All notes" });
     expect(allNotes).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("link", { name: "Default" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+      "aria-current",
+    );
     expect(collectionLabels(container)[0]).toBe("All notes");
   });
 
   test("highlights the open showcase, in view and edit mode", async () => {
     await renderSidebar(SHOWCASE_ROUTES.showcase(2));
 
-    expect(
-      screen.getByRole("link", { name: "Vienna" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("link", { name: "Summer" }),
-    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Vienna" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Summer" })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 
   test("links navigate to the prefixed destinations", async () => {
@@ -272,9 +280,7 @@ describe("Sidebar navigation groups", () => {
         SHOWCASE_ROUTES.showcase(9),
       );
     });
-    expect(
-      screen.getByRole("link", { name: "Showcase" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Showcase" })).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /Unsaved showcase/ }),
     ).not.toBeInTheDocument();
@@ -282,7 +288,9 @@ describe("Sidebar navigation groups", () => {
 
   test("a failed showcase create reports it without leaving the rail", async () => {
     const user = userEvent.setup();
-    vi.mocked(createShowcase).mockRejectedValue(new Error("The server is unreachable."));
+    vi.mocked(createShowcase).mockRejectedValue(
+      new Error("The server is unreachable."),
+    );
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.click(newShowcaseButton());
@@ -358,9 +366,7 @@ describe("Sidebar collapsed identity", () => {
     for (const mark of marks) {
       expect(mark).toHaveAttribute("aria-hidden", "true");
     }
-    expect(
-      screen.getByRole("link", { name: "Default" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Default" })).toBeInTheDocument();
   });
 
   test("a row without a loaded count falls back to two-character initials", async () => {
@@ -396,10 +402,7 @@ describe("Sidebar collapsed identity", () => {
     function CountWriter() {
       const { setCollectionNoteCount } = useCollections();
       return (
-        <button
-          onClick={() => setCollectionNoteCount(1, 12)}
-          type="button"
-        >
+        <button onClick={() => setCollectionNoteCount(1, 12)} type="button">
           Report count
         </button>
       );
@@ -442,13 +445,12 @@ describe("Sidebar pin", () => {
 
     await user.click(pin);
 
-    expect(
-      screen.getByRole("button", { name: "Pin sidebar" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(container.querySelector(".sidebar-dock--pinned")).not.toBeNull();
-    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe(
+    expect(screen.getByRole("button", { name: "Pin sidebar" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
+    expect(container.querySelector(".sidebar-dock--pinned")).not.toBeNull();
+    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("true");
 
     unmount();
 
@@ -466,9 +468,7 @@ describe("Sidebar pin", () => {
     await user.click(screen.getByRole("button", { name: "Pin sidebar" }));
 
     expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
-    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe(
-      "false",
-    );
+    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("false");
   });
 
   test("restoring the pin does not move keyboard focus", async () => {
@@ -496,16 +496,18 @@ describe("Sidebar pin", () => {
     await user.keyboard("{Enter}");
 
     expect(container.querySelector(".sidebar-dock--pinned")).not.toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Pin sidebar" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pin sidebar" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
 
     // A second Enter reads the new state, not the one the listener captured.
     await user.keyboard("{Enter}");
     expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Pin sidebar" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Pin sidebar" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   test("a pinned rail shows saved rows and their grips without hover", async () => {
@@ -634,9 +636,7 @@ describe("Sidebar keyboard cursor", () => {
     // Tab stays in the rail and wraps, matching ArrowDown. The first stop is
     // now the pin in the head.
     expect(
-      container.querySelector(
-        ".sidebar-link--cursor, .sidebar-pin--cursor",
-      ),
+      container.querySelector(".sidebar-link--cursor, .sidebar-pin--cursor"),
     ).not.toBeNull();
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Pin sidebar" }),
@@ -656,9 +656,7 @@ describe("Sidebar keyboard cursor", () => {
     await user.keyboard("{Shift>}{Tab}{/Shift}");
 
     expect(
-      container.querySelector(
-        ".sidebar-link--cursor, .sidebar-pin--cursor",
-      ),
+      container.querySelector(".sidebar-link--cursor, .sidebar-pin--cursor"),
     ).not.toBeNull();
     expect(document.activeElement).toHaveTextContent("New showcase");
   });
@@ -952,7 +950,9 @@ describe("Sidebar keyboard cursor", () => {
     shell.className = "table-shell";
     shell.innerHTML = '<span class="table-focus-anchor" tabindex="-1"></span>';
     document.body.append(shell);
-    const anchor = requireHtmlElement(shell.querySelector(".table-focus-anchor"));
+    const anchor = requireHtmlElement(
+      shell.querySelector(".table-focus-anchor"),
+    );
     anchor.focus();
 
     await user.keyboard("{b}");
@@ -1009,10 +1009,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 });
 
-function dragEvent(
-  type: string,
-  props: Record<string, unknown> = {},
-): Event {
+function dragEvent(type: string, props: Record<string, unknown> = {}): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.assign(event, props);
   return event;
@@ -1098,10 +1095,14 @@ describe("Sidebar collection rows", () => {
     await user.click(screen.getByRole("link", { name: "Default" }));
 
     await waitFor(() => {
-      expect(screen.queryByRole("link", { name: "Unsaved collection: Collection" })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("link", { name: "Unsaved collection: Collection" }),
+      ).not.toBeInTheDocument();
     });
     // The row does not disappear wordlessly.
-    expect(await screen.findByText("Collection draft discarded.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Collection draft discarded."),
+    ).toBeInTheDocument();
     expect(createCollection).not.toHaveBeenCalled();
   });
 });
@@ -1116,9 +1117,9 @@ describe("Sidebar collection reordering", () => {
     ).not.toBeInTheDocument();
 
     // A saved collection row is the draggable unit; its name stays a link.
-    const row = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
+    const row = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
     expect(row).not.toBeNull();
     expect(row).toHaveAttribute("draggable", "true");
     expect(
@@ -1130,7 +1131,11 @@ describe("Sidebar collection reordering", () => {
       screen.getByRole("link", { name: "All notes" }).closest(".sidebar-row"),
     ).toBeNull();
 
-    const catalogGroup = requireElement(container.querySelector('.sidebar-group[aria-labelledby="sidebar-group-catalog"]'));
+    const catalogGroup = requireElement(
+      container.querySelector(
+        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+      ),
+    );
     expect(catalogGroup.querySelectorAll(".sidebar-ic--grip")).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: "Move Default up" }),
@@ -1142,7 +1147,9 @@ describe("Sidebar collection reordering", () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.click(newCollectionButton());
-    const draft = await screen.findByRole("link", { name: "Unsaved collection: Collection" });
+    const draft = await screen.findByRole("link", {
+      name: "Unsaved collection: Collection",
+    });
 
     expect(draft.closest(".sidebar-row")).toBeNull();
     expect(draft.getAttribute("draggable")).toBe("false");
@@ -1176,7 +1183,9 @@ describe("Sidebar collection reordering", () => {
 
     const row = requireElement(link.closest(".sidebar-row"));
     expect(row).not.toBeNull();
-    expect(row.querySelector(".sidebar-link-label")).toHaveTextContent(longName);
+    expect(row.querySelector(".sidebar-link-label")).toHaveTextContent(
+      longName,
+    );
     expect(container.querySelector(".sidebar-nav")).toBeInTheDocument();
   });
 
@@ -1185,7 +1194,11 @@ describe("Sidebar collection reordering", () => {
 
     // Every reorderable row carries both the item icon and the grip; CSS
     // shows one or the other in the same 22px box, so nothing shifts.
-    const catalogGroup = requireElement(container.querySelector('.sidebar-group[aria-labelledby="sidebar-group-catalog"]'));
+    const catalogGroup = requireElement(
+      container.querySelector(
+        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+      ),
+    );
     expect(catalogGroup.querySelectorAll(".sidebar-row")).toHaveLength(2);
     for (const row of catalogGroup.querySelectorAll(".sidebar-row")) {
       expect(row.querySelector(".sidebar-ic--item")).not.toBeNull();
@@ -1193,18 +1206,22 @@ describe("Sidebar collection reordering", () => {
     }
     // Plain rows keep their own icons and gain no wrapper or slot.
     expect(
-      screen.getByRole("button", { name: "New collection" }).closest(".sidebar-row"),
+      screen
+        .getByRole("button", { name: "New collection" })
+        .closest(".sidebar-row"),
     ).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Import / Export" }).closest(".sidebar-row"),
+      screen
+        .getByRole("link", { name: "Import / Export" })
+        .closest(".sidebar-row"),
     ).toBeNull();
   });
 
   test("the pointer leaving the rail does not end a drag", async () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
+    const defaultRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1231,9 +1248,9 @@ describe("Sidebar collection reordering", () => {
 
   test("blur does not end a drag", async () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
+    const defaultRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1253,9 +1270,9 @@ describe("Sidebar collection reordering", () => {
   test("Escape ends an active drag but keeps the rail usable", async () => {
     const user = userEvent.setup();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
+    const defaultRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1275,9 +1292,9 @@ describe("Sidebar collection reordering", () => {
 
   test("a click outside the rail ends an active drag", async () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
+    const defaultRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1286,9 +1303,7 @@ describe("Sidebar collection reordering", () => {
     });
 
     await act(async () => {
-      document.body.dispatchEvent(
-        new Event("pointerdown", { bubbles: true }),
-      );
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
     });
 
     expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(false);
@@ -1403,12 +1418,12 @@ describe("Sidebar collection reordering", () => {
     });
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const defRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
-    const archiveRow = requireElement(screen
-      .getByRole("link", { name: "Archive" })
-      .closest(".sidebar-row"));
+    const defRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
+    const archiveRow = requireElement(
+      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -1420,7 +1435,9 @@ describe("Sidebar collection reordering", () => {
       );
     });
     await act(async () => {
-      archiveRow.dispatchEvent(dragEvent("drop", { clientY: 400, dataTransfer }));
+      archiveRow.dispatchEvent(
+        dragEvent("drop", { clientY: 400, dataTransfer }),
+      );
     });
 
     await waitFor(() => {
@@ -1441,19 +1458,21 @@ describe("Sidebar collection reordering", () => {
     vi.mocked(reorderCollections).mockRejectedValue(new Error("offline"));
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const defRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
-    const archiveRow = requireElement(screen
-      .getByRole("link", { name: "Archive" })
-      .closest(".sidebar-row"));
+    const defRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
+    const archiveRow = requireElement(
+      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
       defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });
     await act(async () => {
-      archiveRow.dispatchEvent(dragEvent("drop", { clientY: 400, dataTransfer }));
+      archiveRow.dispatchEvent(
+        dragEvent("drop", { clientY: 400, dataTransfer }),
+      );
     });
 
     await waitFor(() => {
@@ -1482,12 +1501,12 @@ describe("Sidebar showcase reordering", () => {
     });
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const summerRow = requireElement(screen
-      .getByRole("link", { name: "Summer" })
-      .closest(".sidebar-row"));
-    const viennaRow = requireElement(screen
-      .getByRole("link", { name: "Vienna" })
-      .closest(".sidebar-row"));
+    const summerRow = requireElement(
+      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+    );
+    const viennaRow = requireElement(
+      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -1499,7 +1518,9 @@ describe("Sidebar showcase reordering", () => {
       );
     });
     await act(async () => {
-      viennaRow.dispatchEvent(dragEvent("drop", { clientY: 400, dataTransfer }));
+      viennaRow.dispatchEvent(
+        dragEvent("drop", { clientY: 400, dataTransfer }),
+      );
     });
 
     await waitFor(() => {
@@ -1541,12 +1562,12 @@ describe("Sidebar showcase reordering", () => {
   test("a drop that lands a showcase back where it started persists nothing", async () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const summerRow = requireElement(screen
-      .getByRole("link", { name: "Summer" })
-      .closest(".sidebar-row"));
-    const viennaRow = requireElement(screen
-      .getByRole("link", { name: "Vienna" })
-      .closest(".sidebar-row"));
+    const summerRow = requireElement(
+      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+    );
+    const viennaRow = requireElement(
+      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -1635,12 +1656,12 @@ describe("Sidebar reorder failures", () => {
     );
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const summerRow = requireElement(screen
-      .getByRole("link", { name: "Summer" })
-      .closest(".sidebar-row"));
-    const viennaRow = requireElement(screen
-      .getByRole("link", { name: "Vienna" })
-      .closest(".sidebar-row"));
+    const summerRow = requireElement(
+      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+    );
+    const viennaRow = requireElement(
+      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -1652,7 +1673,9 @@ describe("Sidebar reorder failures", () => {
       );
     });
     await act(async () => {
-      viennaRow.dispatchEvent(dragEvent("drop", { clientY: 400, dataTransfer }));
+      viennaRow.dispatchEvent(
+        dragEvent("drop", { clientY: 400, dataTransfer }),
+      );
     });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
@@ -1676,12 +1699,12 @@ describe("Sidebar reorder failures", () => {
     );
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const defRow = requireElement(screen
-      .getByRole("link", { name: "Default" })
-      .closest(".sidebar-row"));
-    const archiveRow = requireElement(screen
-      .getByRole("link", { name: "Archive" })
-      .closest(".sidebar-row"));
+    const defRow = requireElement(
+      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+    );
+    const archiveRow = requireElement(
+      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+    );
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -1693,7 +1716,9 @@ describe("Sidebar reorder failures", () => {
       );
     });
     await act(async () => {
-      archiveRow.dispatchEvent(dragEvent("drop", { clientY: 400, dataTransfer }));
+      archiveRow.dispatchEvent(
+        dragEvent("drop", { clientY: 400, dataTransfer }),
+      );
     });
 
     // The request hangs; the collector moves on to the page. The rejection
@@ -1767,4 +1792,3 @@ describe("Sidebar reorder failures", () => {
     expect(container.querySelector(".toast")).toBeNull();
   });
 });
-

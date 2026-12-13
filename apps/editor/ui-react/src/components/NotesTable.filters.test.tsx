@@ -168,17 +168,19 @@ beforeEach(() => {
     font: "",
     measureText: (text: string) => ({ width: String(text).length * 8 }),
   } as unknown as CanvasRenderingContext2D);
-  rectMock = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
-    height: 600,
-    top: 0,
-    left: 0,
-    right: 1000,
-    bottom: 600,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-  });
+  rectMock = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      width: 1000,
+      height: 600,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
   vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
 });
 
@@ -434,9 +436,7 @@ describe("NotesTable filter chips", () => {
       within(list).getByRole("option", { name: "BNR: 298b" }),
     ).toBeInTheDocument();
     // Creating a tag belongs to the note editor, not the table filter.
-    expect(
-      within(list).queryByRole("option", { name: /Create/ }),
-    ).toBeNull();
+    expect(within(list).queryByRole("option", { name: /Create/ })).toBeNull();
   });
 
   test("picking a tag suggestion commits its chip", async () => {
@@ -535,9 +535,7 @@ describe("NotesTable filter chips", () => {
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("No matching tags."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No matching tags.")).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Create/ })).toBeNull();
 
     await user.keyboard("{Enter}");
@@ -635,9 +633,7 @@ describe("NotesTable filter chips", () => {
 
     // Nothing was committed and the typed range is still there to shorten.
     expect(filterInput("Catalog")).toHaveValue("1-500");
-    expect(
-      screen.queryByRole("button", { name: /^Edit Catalog/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit Catalog/ })).toBeNull();
     expect(screen.getByText("AAAA")).toBeInTheDocument();
 
     // The refusal takes the commit hint's slot rather than opening a line.
@@ -700,7 +696,9 @@ describe("NotesTable filter chips", () => {
       screen.getByRole("button", { name: "Edit Company filter PCGS" }),
     );
     expect(
-      screen.getByLabelText("Edit Company filter").closest(".table-filter-chip"),
+      screen
+        .getByLabelText("Edit Company filter")
+        .closest(".table-filter-chip"),
     ).toHaveClass("table-filter-chip--negated");
   });
 
@@ -805,7 +803,9 @@ describe("NotesTable filter chips", () => {
     await user.keyboard("{Enter}");
 
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: /^Edit Company/ })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /^Edit Company/ }),
+      ).toBeNull();
     });
     expect(await screen.findByText("BBBB")).toBeInTheDocument();
   });
@@ -847,9 +847,7 @@ describe("NotesTable filter chips", () => {
     await user.click(screen.getByRole("button", { name: /Columns/ }));
     await user.click(screen.getByRole("checkbox", { name: "Company" }));
 
-    expect(
-      screen.queryByRole("button", { name: /^Edit Company/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit Company/ })).toBeNull();
     expect(await screen.findByText("BBBB")).toBeInTheDocument();
   });
 
@@ -907,7 +905,9 @@ describe("NotesTable filter chips", () => {
     await screen.findByText("AAAA");
     await user.keyboard("/");
 
-    expect(screen.getByRole("searchbox", { name: "Filter Catalog" })).toHaveFocus();
+    expect(
+      screen.getByRole("searchbox", { name: "Filter Catalog" }),
+    ).toHaveFocus();
   });
 
   test("filters are never written to saved table state", async () => {
@@ -980,9 +980,7 @@ describe("NotesTable filter chips", () => {
 
     await screen.findByText("AAAA");
     expect(screen.getByText("BBBB")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Edit Company/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit Company/ })).toBeNull();
   });
 });
 
@@ -1233,7 +1231,9 @@ describe("NotesTable filter commit mode", () => {
     const firstList = await screen.findByRole("listbox", {
       name: "Tag suggestions",
     });
-    await user.click(within(firstList).getByRole("option", { name: "2 digits" }));
+    await user.click(
+      within(firstList).getByRole("option", { name: "2 digits" }),
+    );
 
     expect(
       screen.getByRole("button", { name: "Edit Tags filter 2 digits" }),
@@ -1298,9 +1298,7 @@ describe("NotesTable filter commit mode", () => {
     await user.click(screen.getByRole("button", { name: /Columns/ }));
     await user.click(screen.getByRole("checkbox", { name: "Company" }));
 
-    expect(
-      screen.queryByRole("button", { name: /^Edit Company/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit Company/ })).toBeNull();
     expect(filterModeButton("Replace")).toBeInTheDocument();
   });
 
@@ -1395,7 +1393,6 @@ describe("NotesTable filter commit mode", () => {
     );
   });
 });
-
 
 describe("NotesTable filter hint", () => {
   const replaceHint = "New values replace every filter";
@@ -1564,9 +1561,9 @@ describe("NotesTable filter rail", () => {
   // decides how much room is left, so both tests state its measured width.
   function mockRailWidths(railWidth: number, actionsWidth: number): void {
     rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
-        const width = this.classList?.contains("table-rail-actions")
-          ? actionsWidth
-          : railWidth;
+      const width = this.classList?.contains("table-rail-actions")
+        ? actionsWidth
+        : railWidth;
 
       return {
         width,
@@ -1639,7 +1636,9 @@ describe("NotesTable filter rail", () => {
     // The full row holds both, so there is no count to show: `+N` is only a
     // row problem, never the reason for moving down.
     expect(
-      within(chips).getByRole("button", { name: "Edit Catalog filter Fr. 2300" }),
+      within(chips).getByRole("button", {
+        name: "Edit Catalog filter Fr. 2300",
+      }),
     ).toBeInTheDocument();
     expect(
       within(chips).getByRole("button", { name: "Edit Serial filter SER-1" }),

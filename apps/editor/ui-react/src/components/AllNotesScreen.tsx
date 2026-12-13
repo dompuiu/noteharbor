@@ -1,5 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { getAllNotes, getNote } from "../lib/api";
 import {
   allNotesColumns,
@@ -54,9 +59,7 @@ interface ViewInputs {
   sortKey: string | null;
 }
 
-
-const slideshowHashPattern =
-  /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/;
+const slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/;
 const previewKinds: string[] = ["front", "back"];
 // The slideshow prefetches the open note and its two neighbours; a small
 // cache keeps a walk from re-fetching a row the collector steps back to. The
@@ -216,8 +219,7 @@ export function AllNotesScreen() {
   const visibleColumns = useMemo<TableColumn[]>(
     () =>
       allNotesColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
+        (column) => !column.hideable || visibleColumnKeys.includes(column.key),
       ),
     [visibleColumnKeys],
   );
@@ -226,8 +228,7 @@ export function AllNotesScreen() {
   const searchColumns = useMemo<TableColumn[]>(
     () =>
       dataColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
+        (column) => !column.hideable || visibleColumnKeys.includes(column.key),
       ),
     [visibleColumnKeys],
   );
@@ -307,9 +308,8 @@ export function AllNotesScreen() {
   // card.
   const subtitle = `${countText} ${scopeText}`;
   const canResetView = hasActiveFilters || sortKey != null;
-  const lastVisibleDataColumnKey = lastVisibleAllNotesDataColumnKey(
-    visibleColumnKeys,
-  );
+  const lastVisibleDataColumnKey =
+    lastVisibleAllNotesDataColumnKey(visibleColumnKeys);
 
   const slideshowRoute = parseSlideshowHash(location.hash);
   const slideshowNoteId = slideshowRoute?.noteId ?? null;
@@ -478,7 +478,10 @@ export function AllNotesScreen() {
     location.search,
   ]);
 
-  function updateParam(name: string, value: string | number | null | undefined) {
+  function updateParam(
+    name: string,
+    value: string | number | null | undefined,
+  ) {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -723,8 +726,7 @@ export function AllNotesScreen() {
       }
 
       nextNoteIndex =
-        (nextNoteIndex + direction + visibleNotes.length) %
-        visibleNotes.length;
+        (nextNoteIndex + direction + visibleNotes.length) % visibleNotes.length;
       nextItemIndex = direction > 0 ? 0 : previewKinds.length - 1;
       remainingSteps -= 1;
     }
@@ -768,13 +770,12 @@ export function AllNotesScreen() {
 
     const atStart = edge === "start";
     const nextNoteIndex = atStart ? 0 : visibleNotes.length - 1;
-    const nextKind = atStart ? previewKinds[0] : previewKinds[previewKinds.length - 1];
+    const nextKind = atStart
+      ? previewKinds[0]
+      : previewKinds[previewKinds.length - 1];
     const nextNote = visibleNotes[nextNoteIndex];
 
-    if (
-      nextNote.id === slideshowNoteId &&
-      nextKind === previewKind
-    ) {
+    if (nextNote.id === slideshowNoteId && nextKind === previewKind) {
       return false;
     }
 
@@ -846,9 +847,7 @@ export function AllNotesScreen() {
           <TableCard cardClassName="table-load-error">
             <div className="table-load-error-body">
               <div className="table-load-error-copy" role="alert">
-                <h2 className="table-load-error-title">
-                  Couldn’t load notes.
-                </h2>
+                <h2 className="table-load-error-title">Couldn’t load notes.</h2>
                 <p className="table-load-error-detail">{displayError}</p>
               </div>
               <p className="table-load-error-note">

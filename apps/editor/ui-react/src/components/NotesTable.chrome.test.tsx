@@ -174,8 +174,12 @@ describe("NotesTable chrome", () => {
       screen.queryByText(/Reordering is available only in the default/),
     ).not.toBeInTheDocument();
 
-    const hint = screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/);
-    expect(hint).toHaveTextContent("Drag the handle or press Alt+Up/Down to reorder");
+    const hint = screen.getByText(
+      /Drag the handle or press Alt\+Up\/Down to reorder/,
+    );
+    expect(hint).toHaveTextContent(
+      "Drag the handle or press Alt+Up/Down to reorder",
+    );
 
     // The hint is a list of segments sharing one band: each instruction keeps
     // its own node so a narrow window can stack them without clipping.
@@ -240,7 +244,9 @@ describe("NotesTable chrome", () => {
       ).contains(summary),
     ).toBe(false);
 
-    const hint = screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/);
+    const hint = screen.getByText(
+      /Drag the handle or press Alt\+Up\/Down to reorder/,
+    );
     expect(shell.contains(hint)).toBe(false);
   });
 
@@ -435,17 +441,13 @@ describe("NotesTable chrome", () => {
     [
       "a non-default sort",
       async (user: UserEvent) => {
-        await user.click(
-          screen.getByRole("button", { name: "Denomination" }),
-        );
+        await user.click(screen.getByRole("button", { name: "Denomination" }));
       },
     ],
     [
       "a selection",
       async (user: UserEvent) => {
-        await user.click(
-          screen.getByRole("checkbox", { name: "Select AAAA" }),
-        );
+        await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
       },
     ],
   ])("Reset view appears after %s", async (_label, change) => {

@@ -33,7 +33,10 @@ function pastedFileNameToJpeg(name: unknown): string {
 }
 
 function defaultCreateCanvas(): HTMLCanvasElement | null {
-  if (typeof document === "undefined" || typeof document.createElement !== "function") {
+  if (
+    typeof document === "undefined" ||
+    typeof document.createElement !== "function"
+  ) {
     return null;
   }
   return document.createElement("canvas");
@@ -48,11 +51,7 @@ function canvasToJpegBlob(
   }
   return new Promise((resolve, reject) => {
     try {
-      canvas.toBlob(
-        (blob) => resolve(blob),
-        "image/jpeg",
-        quality,
-      );
+      canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
     } catch (error) {
       reject(error);
     }
@@ -70,7 +69,9 @@ async function normalizePastedImageFile(
   const createImageBitmapFn =
     dependencies.createImageBitmap ??
     (typeof window !== "undefined" ? window.createImageBitmap : undefined) ??
-    (typeof globalThis !== "undefined" ? globalThis.createImageBitmap : undefined);
+    (typeof globalThis !== "undefined"
+      ? globalThis.createImageBitmap
+      : undefined);
   if (typeof createImageBitmapFn !== "function") {
     return file;
   }

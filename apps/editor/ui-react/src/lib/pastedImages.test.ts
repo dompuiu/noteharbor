@@ -8,10 +8,14 @@ import {
 describe("shouldConvertPastedImage", () => {
   test("converts clipboard PNGs, keeps JPEGs as-is", () => {
     expect(
-      shouldConvertPastedImage(new File(["x"], "image.png", { type: "image/png" })),
+      shouldConvertPastedImage(
+        new File(["x"], "image.png", { type: "image/png" }),
+      ),
     ).toBe(true);
     expect(
-      shouldConvertPastedImage(new File(["x"], "photo.jpg", { type: "image/jpeg" })),
+      shouldConvertPastedImage(
+        new File(["x"], "photo.jpg", { type: "image/jpeg" }),
+      ),
     ).toBe(false);
     expect(shouldConvertPastedImage(null)).toBe(false);
   });
@@ -33,7 +37,9 @@ describe("normalizePastedImageFile", () => {
   });
 
   test("converts PNG clipboard bitmap to smaller JPEG", async () => {
-    const png = new File(["png-bytes-0123456789"], "image.png", { type: "image/png" });
+    const png = new File(["png-bytes-0123456789"], "image.png", {
+      type: "image/png",
+    });
     const jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" });
 
     const bitmap = { width: 10, height: 8, close: vi.fn() };

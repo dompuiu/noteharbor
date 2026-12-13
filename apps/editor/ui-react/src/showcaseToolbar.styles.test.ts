@@ -58,7 +58,10 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the view controls keep their own width and wrap inside it", () => {
-    const actions = requireMatch(styles, /\n\.showcase-filter-actions\s*\{([^}]*)\}/);
+    const actions = requireMatch(
+      styles,
+      /\n\.showcase-filter-actions\s*\{([^}]*)\}/,
+    );
     expect(actions).not.toBeNull();
     // `none` keeps CARD LAYOUT / PHOTO SIZE / Slideshow from squeezing each
     // other; the cap is what lets the cluster wrap at the canvas edge.
@@ -68,7 +71,10 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the chips absorb the row's spare width", () => {
-    const chips = requireMatch(styles, /\n\.showcase-filter-chips\s*\{([^}]*)\}/);
+    const chips = requireMatch(
+      styles,
+      /\n\.showcase-filter-chips\s*\{([^}]*)\}/,
+    );
     expect(chips).not.toBeNull();
     // Growth here is what keeps the rail and the view controls at the far
     // end: it spends the free space before either auto margin can split it.
@@ -78,7 +84,8 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the owned reading shrinks its meter before it wraps", () => {
-    const progress = requireMatch(styles, 
+    const progress = requireMatch(
+      styles,
       /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
     );
     expect(progress).not.toBeNull();
@@ -98,7 +105,8 @@ describe("showcase toolbar styles", () => {
       "showcase-layout-control",
       "showcase-photo-size-control",
     ]) {
-      const rule = requireMatch(styles, 
+      const rule = requireMatch(
+        styles,
         new RegExp(`\\n\\.${selector}\\s*\\{([^}]*)\\}`),
       );
       expect(rule).not.toBeNull();
@@ -139,7 +147,9 @@ describe("showcase toolbar styles", () => {
     expect(mediaBlocks.length).toBeGreaterThan(0);
 
     for (const block of mediaBlocks) {
-      expect(block).not.toMatch(/\.showcase-filter-(?:bar|chips|progress|actions)/);
+      expect(block).not.toMatch(
+        /\.showcase-filter-(?:bar|chips|progress|actions)/,
+      );
     }
   });
 });

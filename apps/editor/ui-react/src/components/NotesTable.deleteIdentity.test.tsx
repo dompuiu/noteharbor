@@ -72,7 +72,10 @@ function note(
   });
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -143,11 +146,11 @@ describe("a delete confirmation names the note", () => {
 
     const dialog = await openDeleteFor(user, "M2");
 
-    expect(
-      within(dialog).getByText("Delete M2 · 1 Leu?"),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Delete M2 · 1 Leu?")).toBeInTheDocument();
     expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
-    expect(within(dialog).getByText("This cannot be undone.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("This cannot be undone."),
+    ).toBeInTheDocument();
   });
 
   test("the dialog shows the note's own picture", async () => {
@@ -177,9 +180,7 @@ describe("a delete confirmation names the note", () => {
       await user.click(check);
     }
 
-    await user.click(
-      screen.getByRole("button", { name: "Delete" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -193,8 +194,8 @@ describe("a delete confirmation names the note", () => {
     expect(bulkDelete).toHaveTextContent("Delete");
     expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
 
-    const listed = Array.from(dialog.querySelectorAll("li")).map((item) =>
-      item.textContent,
+    const listed = Array.from(dialog.querySelectorAll("li")).map(
+      (item) => item.textContent,
     );
     expect(listed).toHaveLength(3);
     expect(listed[0]).toContain("M1");

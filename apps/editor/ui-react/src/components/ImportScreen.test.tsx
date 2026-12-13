@@ -87,12 +87,8 @@ describe("ImportScreen CSV removal", () => {
 
     await screen.findByText("Archive Import and Export");
 
-    expect(
-      screen.queryByText(/CSV Import/i),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /Import CSV/i }),
-    ).toBeNull();
+    expect(screen.queryByText(/CSV Import/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Import CSV/i })).toBeNull();
     expect(screen.queryByLabelText("Active collection")).toBeNull();
     expect(screen.queryByText(/\.csv/i)).toBeNull();
   });
@@ -173,7 +169,9 @@ describe("ImportScreen showcase export", () => {
     await user.click(screen.getByRole("button", { name: "Download archive" }));
 
     expect(exportArchive).toHaveBeenCalledWith([1, 2], [10]);
-    expect(await screen.findByText(/Showcases included: 1/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Showcases included: 1/),
+    ).toBeInTheDocument();
   });
 
   test("a cancelled save dialog leaves no result card", async () => {
@@ -251,15 +249,16 @@ describe("ImportScreen import mode", () => {
     await screen.findByText("Archive Import and Export");
 
     expect(screen.getByRole("radio", { name: /replace/i })).toBeChecked();
-    expect(
-      screen.getByRole("radio", { name: /merge/i }),
-    ).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /merge/i })).not.toBeChecked();
   });
 
   test("a replace import passes the replace mode", async () => {
     const user = userEvent.setup();
     const assign = stubNavigation();
-    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "replace" });
+    vi.mocked(importArchive).mockResolvedValue({
+      success: true,
+      mode: "replace",
+    });
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
@@ -278,7 +277,10 @@ describe("ImportScreen import mode", () => {
   test("a merge import passes the merge mode and also forgets the saved table structure", async () => {
     const user = userEvent.setup();
     stubNavigation();
-    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "merge" });
+    vi.mocked(importArchive).mockResolvedValue({
+      success: true,
+      mode: "merge",
+    });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -310,7 +312,10 @@ describe("ImportScreen import mode", () => {
   test("a successful import forgets the saved table structure", async () => {
     const user = userEvent.setup();
     const assign = stubNavigation();
-    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "replace" });
+    vi.mocked(importArchive).mockResolvedValue({
+      success: true,
+      mode: "replace",
+    });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -334,9 +339,9 @@ describe("ImportScreen import mode", () => {
     expect(
       window.localStorage.getItem("noteharbor.notesTableState.1"),
     ).toBeNull();
-    expect(
-      window.localStorage.getItem("noteharbor.lastVisitedRoute"),
-    ).toBe("/elsewhere");
+    expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
+      "/elsewhere",
+    );
     expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
       "large",
     );
@@ -346,7 +351,10 @@ describe("ImportScreen import mode", () => {
   test("a cancelled import keeps the saved table structure", async () => {
     const user = userEvent.setup();
     stubNavigation();
-    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "replace" });
+    vi.mocked(importArchive).mockResolvedValue({
+      success: true,
+      mode: "replace",
+    });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -372,7 +380,9 @@ describe("ImportScreen import mode", () => {
   test("a failed import keeps the saved table structure", async () => {
     const user = userEvent.setup();
     stubNavigation();
-    vi.mocked(importArchive).mockRejectedValue(new Error("Archive is corrupt."));
+    vi.mocked(importArchive).mockRejectedValue(
+      new Error("Archive is corrupt."),
+    );
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({

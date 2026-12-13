@@ -18,7 +18,9 @@ const explicit = args.filter((arg) => !arg.startsWith("--"));
 const stagedMode = args.includes("--staged") && explicit.length === 0;
 
 if (stagedMode && fix) {
-  console.error("check-docs: --staged checks the index and cannot apply fixes.");
+  console.error(
+    "check-docs: --staged checks the index and cannot apply fixes.",
+  );
   process.exit(2);
 }
 

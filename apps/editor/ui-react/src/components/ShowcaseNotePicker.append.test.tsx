@@ -90,9 +90,7 @@ describe("ShowcaseNotePicker append mode", () => {
       .getAllByRole("checkbox")
       .filter((box) => box.closest(".showcase-note-row"));
     expect(boxes).toHaveLength(2);
-    expect(
-      boxes.map((box) => box.getAttribute("aria-label")),
-    ).toEqual([
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
       "Note 1 · 1917 22 Kingdom",
       "Note 3 · 1917 22 Kingdom",
     ]);
@@ -175,9 +173,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    fireEvent.click(
-      within(dialog).getByRole("heading", { name: /Add notes/ }),
-    );
+    fireEvent.click(within(dialog).getByRole("heading", { name: /Add notes/ }));
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(

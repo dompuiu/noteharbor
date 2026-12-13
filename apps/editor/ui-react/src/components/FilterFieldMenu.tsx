@@ -1,8 +1,6 @@
 import { handleMenuNavigation } from "../lib/menuNavigation";
 import { AnchoredPopover } from "./AnchoredPopover";
 
-
-
 interface FilterFieldOption {
   key: string;
   label: string;
@@ -38,11 +36,7 @@ export function FilterFieldMenu({
       }
       panelLabel="Filter field"
       onKeyDown={(event, panel) =>
-        handleMenuNavigation(
-          event.nativeEvent,
-          panel,
-          '[role="menuitemradio"]',
-        )
+        handleMenuNavigation(event.nativeEvent, panel, '[role="menuitemradio"]')
       }
       renderTrigger={({ open, triggerProps }) => (
         <button

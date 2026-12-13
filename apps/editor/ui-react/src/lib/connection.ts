@@ -3,10 +3,10 @@ import type { ConnectionReason } from "../types/api";
 // The two failures the shell can explain: nothing answered at all ('server'),
 // or the server answered but its database did not ('database'). Everything else
 // stays with the screen that made the request.
-const CONNECTION_REASONS = new Set<string>(['server', 'database']);
+const CONNECTION_REASONS = new Set<string>(["server", "database"]);
 
 function isConnectionReason(reason: unknown): reason is ConnectionReason {
-  return typeof reason === 'string' && CONNECTION_REASONS.has(reason);
+  return typeof reason === "string" && CONNECTION_REASONS.has(reason);
 }
 
 // Screens report a failed *load* here rather than through props, so the shell's

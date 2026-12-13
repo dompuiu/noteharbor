@@ -12,10 +12,7 @@ interface ShowcaseFlipControlProps {
   swapped: boolean;
 }
 
-function ShowcaseFlipControl({
-  onToggle,
-  swapped,
-}: ShowcaseFlipControlProps) {
+function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
   function handleKeyDown(event: ReactKeyboardEvent<HTMLSpanElement>) {
     if (event.key === "Tab") {
       const cell = event.currentTarget.closest(".showcase-catalog-cell");

@@ -31,7 +31,9 @@ afterEach(() => {
 
 describe("showcase API calls", () => {
   test("getShowcases reads the list", async () => {
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) => jsonResponse(200, { showcases: [] }));
+    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(200, { showcases: [] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(getShowcases()).resolves.toEqual({ showcases: [] });
@@ -86,7 +88,9 @@ describe("showcase API calls", () => {
   });
 
   test("deleteShowcase DELETEs the showcase", async () => {
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) => jsonResponse(200, { success: true }));
+    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(200, { success: true }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(deleteShowcase(3)).resolves.toEqual({ success: true });
@@ -96,7 +100,9 @@ describe("showcase API calls", () => {
   });
 
   test("reorderShowcases PUTs the full id order", async () => {
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) => jsonResponse(200, { showcases: [] }));
+    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(200, { showcases: [] }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await reorderShowcases([2, 1, 3]);

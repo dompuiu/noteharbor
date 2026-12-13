@@ -45,10 +45,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   }),
 }));
 
-import {
-  getNotes,
-  reorderNotes,
-} from "../lib/api";
+import { getNotes, reorderNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}
@@ -84,7 +81,10 @@ function currentHash() {
   return screen.getByTestId("route-hash").textContent;
 }
 
-function requireElement<T extends Element>(element: T | null, label: string): T {
+function requireElement<T extends Element>(
+  element: T | null,
+  label: string,
+): T {
   if (element === null) {
     throw new Error(`missing ${label}`);
   }
@@ -1187,9 +1187,7 @@ describe("Arrow modifiers and h/j/k/l aliases", () => {
     expect(image.style.transform).toBe("translate(-25px, 0px)");
 
     await user.keyboard("{Control>}{ArrowDown}{/Control}");
-    expect(image.style.transform).toMatch(
-      /^translate\(-25px, -11\.66\d*px\)$/,
-    );
+    expect(image.style.transform).toMatch(/^translate\(-25px, -11\.66\d*px\)$/);
 
     await user.keyboard("{Shift>}k{/Shift}");
     expect(image.style.transform).toBe("translate(-25px, 0px)");
@@ -1257,9 +1255,7 @@ describe("Arrow modifiers and h/j/k/l aliases", () => {
       "↓",
     ]);
     expect(keysOf("Zoom in / out at the pointer")).toEqual(["Wheel"]);
-    expect(keysOf("Zoom in, or fit the image again")).toEqual([
-      "Double-click",
-    ]);
+    expect(keysOf("Zoom in, or fit the image again")).toEqual(["Double-click"]);
   });
 
   test("the shortcut help notes Shift+Up/Down is inert without advertising it", async () => {
@@ -1305,7 +1301,9 @@ describe("Selection actions tab cycle", () => {
     vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     renderTable();
 
-    await user.click(await screen.findByRole("checkbox", { name: "Select AAAA" }));
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select AAAA" }),
+    );
 
     const bar = await screen.findByRole("region", {
       name: "Selection actions",
@@ -1324,7 +1322,9 @@ describe("Selection actions tab cycle", () => {
     vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     renderTable();
 
-    await user.click(await screen.findByRole("checkbox", { name: "Select AAAA" }));
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select AAAA" }),
+    );
 
     const bar = await screen.findByRole("region", {
       name: "Selection actions",
@@ -1481,7 +1481,9 @@ describe("Selection actions tab cycle", () => {
     vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     renderTable();
 
-    await user.click(await screen.findByRole("checkbox", { name: "Select AAAA" }));
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select AAAA" }),
+    );
 
     const bar = await screen.findByRole("region", {
       name: "Selection actions",
