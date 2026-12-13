@@ -37,11 +37,7 @@ import {
 import { collectionDeleteConfirmation } from "../lib/collectionActions";
 import { reportConnectionFailure } from "../lib/connection";
 import { isEmptyLibrary } from "../lib/libraryState";
-import {
-  CATALOG_ROUTES,
-  noteEditorHash,
-  parseNoteEditorHash,
-} from "../lib/routes";
+import { CATALOG_ROUTES } from "../lib/routes";
 import {
   clearLegacyTableState,
   defaultTableState,
@@ -55,13 +51,27 @@ import {
   COLUMN_SCROLL_STEP,
 } from "../lib/tableColumnPan";
 import {
+  buildTableHash,
+  conditionsFromRoute,
+  emptyTableRoute,
+  hasSlideshowContext,
+  isCreateRoute,
+  isEditNoteRoute,
+  parseTableHash,
+  validPreviewKinds,
+} from "../lib/tableRoute";
+import type {
+  TableRoute,
+  TableRouteInput,
+  TableSlideshowContext,
+} from "../lib/tableRoute";
+import {
   dataColumns,
   defaultSortKey,
   getTableColumn,
   hideableColumnKeys,
   hideableColumns,
   hideableDataColumns,
-  slideshowFilterKeys,
   tableColumns,
   validSortKeys,
 } from "../lib/tableColumns";
@@ -102,51 +112,6 @@ import type {
 } from "../types/domain";
 import type { ApiError } from "../types/api";
 import type { ToastHandle } from "./Toast";
-
-const validPreviewKinds = new Set<string>(["front", "back"]);
-
-type TableRouteKind = "table" | "create" | "edit" | "slideshow";
-
-interface TableRoute {
-  afterId: number | null;
-  beforeId: number | null;
-  kind: TableRouteKind;
-  noteId: number | null;
-  overlayCreate: boolean;
-  overlayEdit: boolean;
-  previewKind: string | null;
-  slideshowCollectionId: number | null;
-  slideshowConditions: FilterCondition[] | null;
-  slideshowFilters: Record<string, string> | null;
-  slideshowQuery: string | null;
-  slideshowSortDirection: SortDirection | null;
-  slideshowSortKey: string | null;
-}
-
-interface TableView {
-  sortKey: string | null;
-  sortDirection: SortDirection;
-  visibleColumnKeys: string[];
-}
-
-interface NoteRun {
-  start: number;
-  end: number;
-  length: number;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-}
-
-/** A route input: any subset of the full route plus the one required kind. */
-type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
-
-type TableSlideshowContext = Pick<
-  TableRoute,
-  | "slideshowCollectionId"
-  | "slideshowConditions"
-  | "slideshowSortDirection"
-  | "slideshowSortKey"
->;
 
 interface MoveRequest {
   noteIds: number[];
@@ -224,8 +189,19 @@ export interface NotesTableProps {
 }
 
 
-const slideshowFilterParamPrefix = "f_";
+interface NoteRun {
+  start: number;
+  end: number;
+  length: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}
 
+interface TableView {
+  sortKey: string | null;
+  sortDirection: SortDirection;
+  visibleColumnKeys: string[];
+}
 // A slideshow URL that carries sort context owns the sort for the render it
 // opens on; a plain visit uses the collection's saved structure.
 function initialTableView(
@@ -256,7 +232,6 @@ function initialTableView(
         : savedState.sortDirection,
   };
 }
-
 // never `note.denomination`.
 function noteDisplayName(note: Note | null | undefined): string {
   const catalog = String(note?.catalog_number ?? "").trim();
@@ -362,42 +337,6 @@ function noteIdentityDetails(note: Note | null | undefined): string {
     .filter(Boolean)
     .join(" · ");
 }
-
-// The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
-// Older links carry `f_<column>` filters and `q`; both still parse.
-function conditionsFromRoute(route: TableRoute): FilterCondition[] {
-  if (route?.kind !== "slideshow") {
-    return [];
-  }
-
-  const parsed = [...(route.slideshowConditions ?? [])];
-
-  for (const [key, raw] of Object.entries(route.slideshowFilters ?? {})) {
-    const field = key as FilterField;
-    const { conditions, tooWide } = parseFilterInput(field, raw);
-
-    // A hand-written link can only carry a range past the cap by accident;
-    // there is no field to keep the draft in, so keep its text as written
-    // rather than opening to no filter at all.
-    parsed.push(
-      ...(tooWide
-        ? parseFilterInput(field, raw, { expandRanges: false }).conditions
-        : conditions),
-    );
-  }
-
-  if (route.slideshowQuery) {
-    parsed.push(makeCondition("all", route.slideshowQuery));
-  }
-
-  return parsed;
-}
-
-// A chip editor should not offer a field the table no longer shows.
-function isConditionVisible(condition: FilterCondition, visibleColumnKeys: string[]): boolean {
-  return condition.field === "all" || visibleColumnKeys.includes(condition.field);
-}
-
 // Where a delete leaves the cursor, resolved against the list the delete is
 // applied to. `rowNoteId` is the note that slides into the highest removed
 // slot, or the new last row when the removals ran past the end; it is null
@@ -492,214 +431,6 @@ function clearTimer(timer: number | null): void {
 function parsePositiveInteger(value: unknown): number | null {
   const parsedValue = Number.parseInt(String(value ?? ""), 10);
   return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : null;
-}
-
-function emptyTableRoute(): TableRoute {
-  return {
-    afterId: null,
-    beforeId: null,
-    kind: "table",
-    noteId: null,
-    overlayCreate: false,
-    overlayEdit: false,
-    previewKind: null,
-    slideshowCollectionId: null,
-    slideshowConditions: null,
-    slideshowFilters: null,
-    slideshowQuery: null,
-    slideshowSortDirection: null,
-    slideshowSortKey: null,
-  };
-}
-
-// A route whose overlay is creating a new Note, or a top-level create route.
-function isCreateRoute(route: TableRoute): boolean {
-  return route.kind === "create" || Boolean(route.overlayCreate);
-}
-
-// A route that edits an existing Note, either directly or over the slideshow.
-function isEditNoteRoute(route: TableRoute): boolean {
-  return (
-    (route.kind === "edit" || Boolean(route.overlayEdit)) &&
-    !route.overlayCreate
-  );
-}
-
-function hasSlideshowContext(route: TableRoute | null): boolean {
-  return Boolean(
-    route &&
-    route.kind === "slideshow" &&
-    (route.slideshowCollectionId != null ||
-      route.slideshowConditions != null ||
-      route.slideshowFilters != null ||
-      route.slideshowQuery != null ||
-      route.slideshowSortKey != null ||
-      route.slideshowSortDirection != null),
-  );
-}
-
-function parseSlideshowFilters(params: URLSearchParams): Record<string, string> | null {
-  let hasFilterParam = false;
-  const filters: Record<string, string> = {};
-
-  for (const key of slideshowFilterKeys) {
-    if (!params.has(`${slideshowFilterParamPrefix}${key}`)) {
-      continue;
-    }
-
-    hasFilterParam = true;
-    const value = String(
-      params.get(`${slideshowFilterParamPrefix}${key}`) ?? "",
-    );
-
-    if (value.trim()) {
-      filters[key] = value;
-    }
-  }
-
-  return hasFilterParam ? filters : null;
-}
-
-function parseSlideshowSortKey(value: unknown): string | null {
-  const normalized = String(value ?? "").trim();
-  return validSortKeys.has(normalized) ? normalized : null;
-}
-
-function parseSlideshowSortDirection(value: unknown): SortDirection | null {
-  const normalized = String(value ?? "")
-    .trim()
-    .toLowerCase();
-  if (normalized === "asc" || normalized === "desc") {
-    return normalized;
-  }
-  return null;
-}
-
-function parseSlideshowQuery(value: unknown): string | null {
-  const normalized = String(value ?? "").trim();
-  return normalized ? normalized : null;
-}
-
-function parseTableHash(hash: string): TableRoute {
-  const normalizedHash = String(hash ?? "").replace(/^#/, "");
-
-  if (!normalizedHash) {
-    return emptyTableRoute();
-  }
-
-  const editedNoteId = parseNoteEditorHash(normalizedHash);
-
-  if (editedNoteId != null) {
-    return {
-      ...emptyTableRoute(),
-      kind: "edit",
-      noteId: editedNoteId,
-    };
-  }
-
-  const [rawPath, rawQuery = ""] = normalizedHash.split("?");
-  const segments = rawPath.split("/").filter(Boolean);
-  const params = new URLSearchParams(rawQuery);
-
-  if (segments[0] === "new") {
-    return {
-      ...emptyTableRoute(),
-      afterId: parsePositiveInteger(params.get("after")),
-      beforeId: parsePositiveInteger(params.get("before")),
-      kind: "create",
-    };
-  }
-
-  if (segments[0] === "slideshow") {
-    const noteId = parsePositiveInteger(segments[1]);
-
-    if (!noteId) {
-      return emptyTableRoute();
-    }
-
-    const previewKind =
-      segments[2] === "preview" && segments[3]
-        ? String(segments[3]).toLowerCase()
-        : null;
-
-    return {
-      ...emptyTableRoute(),
-      kind: "slideshow",
-      noteId,
-      overlayCreate: params.get("overlay") === "create",
-      overlayEdit: params.get("overlay") === "edit",
-      previewKind,
-      slideshowCollectionId: parsePositiveInteger(params.get("collection")),
-      slideshowConditions: params.has("fc")
-        ? parseConditionsParam(params.get("fc"))
-        : null,
-      slideshowFilters: parseSlideshowFilters(params),
-      slideshowQuery: parseSlideshowQuery(params.get("q")),
-      slideshowSortDirection: parseSlideshowSortDirection(params.get("dir")),
-      slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
-    };
-  }
-
-  return emptyTableRoute();
-}
-
-function buildTableHash(route: TableRouteInput | null): string {
-  if (!route || route.kind === "table") {
-    return "";
-  }
-
-  if (route.kind === "create") {
-    const params = new URLSearchParams();
-
-    if (route.afterId) {
-      params.set("after", String(route.afterId));
-    } else if (route.beforeId) {
-      params.set("before", String(route.beforeId));
-    }
-
-    const query = params.toString();
-    return `#new${query ? `?${query}` : ""}`;
-  }
-
-  if (route.kind === "edit" && route.noteId) {
-    return noteEditorHash(route.noteId);
-  }
-
-  if (route.kind === "slideshow" && route.noteId) {
-    const params = new URLSearchParams();
-    let path = `#slideshow/${route.noteId}`;
-
-    if (route.previewKind) {
-      path += `/preview/${route.previewKind}`;
-    }
-
-    if (route.overlayEdit) {
-      params.set("overlay", "edit");
-    } else if (route.overlayCreate) {
-      params.set("overlay", "create");
-    }
-
-    if (Number.isInteger(route.slideshowCollectionId)) {
-      params.set("collection", String(route.slideshowCollectionId));
-    }
-
-    if (route.slideshowConditions) {
-      params.set("fc", serializeConditions(route.slideshowConditions));
-    }
-
-    if (route.slideshowSortKey) {
-      params.set("sort", String(route.slideshowSortKey));
-    }
-
-    if (route.slideshowSortDirection) {
-      params.set("dir", String(route.slideshowSortDirection));
-    }
-
-    const query = params.toString();
-    return `${path}${query ? `?${query}` : ""}`;
-  }
-
-  return "";
 }
 
 interface CollectionCommitPairProps {
