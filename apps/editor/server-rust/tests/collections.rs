@@ -433,7 +433,7 @@ async fn health_answers_through_a_real_pool() {
     assert_eq!(body, json!({ "ok": true }));
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn mutating_requests_wait_for_another_instances_write() {
     use std::time::Duration;
 
@@ -473,7 +473,7 @@ async fn mutating_requests_wait_for_another_instances_write() {
     assert_eq!(status, StatusCode::CREATED);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn hand_gated_note_writes_still_wait_for_another_instances_write() {
     use std::time::Duration;
 

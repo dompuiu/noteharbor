@@ -16,9 +16,11 @@ use std::{
     io,
     path::{Path, PathBuf},
     sync::Arc,
-    thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
+
+/// Poll interval for the lock file; runs on the Tokio clock, so tests can pause time.
+const POLL_INTERVAL: Duration = Duration::from_millis(25);
 
 /// Shared write gate. Cloning shares the in-process mutex, so requests in one
 /// instance queue instead of contending for the file lock.
@@ -57,10 +59,7 @@ impl WriteGate {
             Ok(guard) => guard,
             Err(_) => return Err(WriteGateError::Busy),
         };
-        let path = self.path.clone();
-        let file = tokio::task::spawn_blocking(move || lock_with_timeout(&path, timeout))
-            .await
-            .map_err(|_| WriteGateError::Cancelled)??;
+        let file = lock_with_timeout(&self.path, timeout).await?;
         Ok(WriteGuard {
             _local: local,
             _file: file,
@@ -81,7 +80,6 @@ pub enum WriteGateError {
     /// Another instance held the write slot for the whole timeout.
     Busy,
     Io(io::Error),
-    Cancelled,
 }
 
 impl std::fmt::Display for WriteGateError {
@@ -89,7 +87,6 @@ impl std::fmt::Display for WriteGateError {
         match self {
             Self::Busy => formatter.write_str("another instance is writing"),
             Self::Io(error) => write!(formatter, "write gate I/O error: {error}"),
-            Self::Cancelled => formatter.write_str("write gate task cancelled"),
         }
     }
 }
@@ -106,22 +103,24 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     hash
 }
 
-fn lock_with_timeout(path: &Path, timeout: Duration) -> Result<File, WriteGateError> {
+/// Opens the lock file and polls it. Both the open and `try_lock` are cheap:
+/// the path lives under the local temp directory (see the module docs).
+async fn lock_with_timeout(path: &Path, timeout: Duration) -> Result<File, WriteGateError> {
     let file = OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
         .open(path)
         .map_err(WriteGateError::Io)?;
-    let deadline = Instant::now() + timeout;
+    let deadline = tokio::time::Instant::now() + timeout;
     loop {
         match file.try_lock() {
             Ok(()) => return Ok(file),
             Err(TryLockError::WouldBlock) => {
-                if Instant::now() >= deadline {
+                if tokio::time::Instant::now() >= deadline {
                     return Err(WriteGateError::Busy);
                 }
-                thread::sleep(Duration::from_millis(25));
+                tokio::time::sleep(POLL_INTERVAL).await;
             }
             Err(TryLockError::Error(error)) => return Err(WriteGateError::Io(error)),
         }
@@ -138,7 +137,7 @@ mod tests {
         assert_eq!(fnv1a64(b"a"), 0xaf63_dc4c_8601_ec8c);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn second_instance_times_out_while_first_holds_the_gate() {
         let dir = tempfile::tempdir().unwrap();
         let first = WriteGate::new(dir.path());
@@ -156,16 +155,22 @@ mod tests {
             .expect("gate is free after the guard drops");
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn same_instance_writes_queue_instead_of_failing() {
         let dir = tempfile::tempdir().unwrap();
         let gate = WriteGate::new(dir.path());
         let held = gate.acquire(Duration::from_millis(50)).await.unwrap();
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
         let waiter = {
             let gate = gate.clone();
-            tokio::spawn(async move { gate.acquire(Duration::from_millis(500)).await })
+            tokio::spawn(async move {
+                let _ = started_tx.send(());
+                gate.acquire(Duration::from_millis(500)).await
+            })
         };
-        tokio::time::sleep(Duration::from_millis(25)).await;
+        // The send runs immediately before `acquire`, so on the current-thread
+        // test runtime the waiter is queued on the mutex when this resumes.
+        started_rx.await.expect("waiter started");
         drop(held);
         waiter
             .await
