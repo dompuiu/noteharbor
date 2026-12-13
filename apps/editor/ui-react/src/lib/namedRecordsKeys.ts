@@ -1,0 +1,189 @@
+import { isEditableElement } from "./editableElement";
+import type { NamedRecord } from "./namedRecords";
+
+interface NamedRecordsKeyContext<T extends NamedRecord> {
+  anchor: HTMLElement | null;
+  clearCursor: () => void;
+  confirmOpen: boolean;
+  focusRow: (id: number) => void;
+  focusedId: number | null;
+  isAdding: boolean;
+  moveFocus: (offset: number) => void;
+  onAdd: () => void;
+  onDelete: (record: T) => void;
+  onEdit: (record: T) => void;
+  pageFocus: (direction: number) => void;
+  records: T[];
+  rowFor: (id: number) => HTMLTableRowElement | null;
+}
+
+// Editable fields keep their own keys, and the sidebar owns its keys while it
+// holds focus.
+function ownsKeyTarget(event: KeyboardEvent): boolean {
+  return (
+    isEditableElement(event.target) ||
+    (event.target instanceof Element &&
+      event.target.closest("#app-sidebar") !== null)
+  );
+}
+
+function focusedRow<T extends NamedRecord>(
+  context: NamedRecordsKeyContext<T>,
+): HTMLTableRowElement | null {
+  return context.focusedId == null ? null : context.rowFor(context.focusedId);
+}
+
+// Row focus only moves for the plain keys: a held Shift rests the cursor
+// where it is, matching the banknote table.
+function handleVerticalKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (event.shiftKey) {
+    return false;
+  }
+
+  if (event.key === "ArrowDown" || event.key === "j") {
+    context.moveFocus(1);
+    return true;
+  }
+
+  if (event.key === "ArrowUp" || event.key === "k") {
+    context.moveFocus(-1);
+    return true;
+  }
+
+  return false;
+}
+
+function handlePageKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (event.key === "PageDown") {
+    context.pageFocus(1);
+    return true;
+  }
+
+  if (event.key === "PageUp") {
+    context.pageFocus(-1);
+    return true;
+  }
+
+  return false;
+}
+
+function handleEdgeKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (context.records.length === 0) {
+    return false;
+  }
+
+  if (event.key === "Home") {
+    context.focusRow(context.records[0].id);
+    return true;
+  }
+
+  if (event.key === "End") {
+    context.focusRow(context.records[context.records.length - 1].id);
+    return true;
+  }
+
+  return false;
+}
+
+// Escape parks the cursor on the table anchor and hands focus back, so the
+// page can pick the keys up again.
+function handleEscapeKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (event.key !== "Escape") {
+    return false;
+  }
+
+  const row = focusedRow(context);
+
+  if (!row || document.activeElement !== row) {
+    return false;
+  }
+
+  context.anchor?.focus({ preventScroll: true });
+  context.clearCursor();
+  return true;
+}
+
+function handleAddKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (event.key !== "a" || context.isAdding) {
+    return false;
+  }
+
+  context.onAdd();
+  return true;
+}
+
+// e/d only fire on the focused row itself; a control inside the row keeps its
+// own keys.
+function handleRowActionKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): boolean {
+  if (event.key !== "e" && event.key !== "d") {
+    return false;
+  }
+
+  const row = focusedRow(context);
+
+  if (!row || document.activeElement !== row) {
+    return false;
+  }
+
+  const record = context.records.find(
+    (entry) => entry.id === context.focusedId,
+  );
+
+  if (!record) {
+    return false;
+  }
+
+  if (event.key === "e") {
+    context.onEdit(record);
+  } else {
+    context.onDelete(record);
+  }
+
+  return true;
+}
+
+// The banknote table's window-level key handling, scaled to a list that never
+// virtualizes. Editable fields keep their own keys; nested controls hold focus
+// so their Enter/Space wins.
+export function handleNamedRecordsKey<T extends NamedRecord>(
+  event: KeyboardEvent,
+  context: NamedRecordsKeyContext<T>,
+): void {
+  if (context.confirmOpen) {
+    return;
+  }
+
+  if (event.metaKey || event.ctrlKey || event.altKey || ownsKeyTarget(event)) {
+    return;
+  }
+
+  const handled =
+    handleVerticalKey(event, context) ||
+    handlePageKey(event, context) ||
+    handleEdgeKey(event, context) ||
+    handleEscapeKey(event, context) ||
+    handleAddKey(event, context) ||
+    handleRowActionKey(event, context);
+
+  if (handled) {
+    event.preventDefault();
+  }
+}

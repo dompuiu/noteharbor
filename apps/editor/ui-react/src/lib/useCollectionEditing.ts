@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { CATALOG_ROUTES, DEFAULT_DESTINATION } from "./routes";
+import { collectionDeleteConfirmation } from "./collectionActions";
+import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
+import type { Collection } from "../types/domain";
+import type { Ref } from "react";
+import type { ToastHandle } from "../components/Toast";
+import type { CollectionsContextValue } from "./collections";
+
+interface ConfirmationOptions {
+  body?: string;
+  confirmLabel?: string;
+  title: string;
+}
+
+interface UseCollectionEditingOptions {
+  beginPendingCollection: () => void;
+  collection: Collection | null;
+  collectionId: number;
+  collections: Collection[];
+  confirm: (options: ConfirmationOptions) => Promise<boolean>;
+  confirmOpen: boolean;
+  createCollection: CollectionsContextValue["createCollection"];
+  deleteCollection: CollectionsContextValue["deleteCollection"];
+  discardPendingCollection: () => boolean;
+  editMode: boolean;
+  isNew: boolean;
+  loadingCollections: boolean;
+  pendingCollection: { name: string } | null;
+  renameCollection: CollectionsContextValue["renameCollection"];
+  toastHost: Ref<ToastHandle> | null;
+  updatePendingCollectionName: (name: string) => void;
+}
+
+// Everything the collection screen does to one collection: the name draft
+// and its field, Save, Cancel, Delete, and the two rename/delete paths the
+// notes table's own header drives in view mode. The screen keeps only the
+// routing between its three shapes (draft, view, edit).
+export function useCollectionEditing({
+  beginPendingCollection,
+  collection,
+  collectionId,
+  collections,
+  confirm,
+  confirmOpen,
+  createCollection,
+  deleteCollection,
+  discardPendingCollection,
+  editMode,
+  isNew,
+  loadingCollections,
+  pendingCollection,
+  renameCollection,
+  toastHost,
+  updatePendingCollectionName,
+}: UseCollectionEditingOptions) {
+  const navigate = useNavigate();
+  const nameFieldRef = useRef<HTMLInputElement>(null);
+  const currentName = isNew
+    ? (pendingCollection?.name ?? "Collection")
+    : (collection?.name ?? "Collection");
+  const [nameDraft, setNameDraft] = useState(currentName);
+  const [nameError, setNameError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Entering edit mode lands the cursor in the title field (focused and
+  // selected) so the name can be retyped at once. The `e` shortcut from view
+  // relies on this; Esc in the field leaves edit mode again. A not-yet-saved
+  // collection renders its own field, so a missing ref is simply a no-op here.
+  useEffect(() => {
+    if (!editMode) {
+      return;
+    }
+
+    const field = nameFieldRef.current;
+
+    if (field) {
+      field.focus();
+      field.select?.();
+    }
+  }, [editMode, isNew, collectionId]);
+
+  // The heading and the sidebar both read the provider's row, so a rename is
+  // reflected everywhere from one applied server row. Keep the local draft in
+  // step with it, but never clobber text the user is typing.
+  useEffect(() => {
+    if (document.activeElement === nameFieldRef.current) {
+      return;
+    }
+
+    setNameDraft(currentName);
+  }, [currentName]);
+
+  // A direct load of the draft URL (reload, share) has no provider draft yet;
+  // stage one so the sidebar row and the canvas agree. Entry only: after a
+  // Save clears the draft, the rail already shows the real row, and staging a
+  // fresh draft in the gap before the view route lands would be a ghost.
+  useEffect(() => {
+    if (isNew) {
+      beginPendingCollection();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew]);
+
+  function clearErrors() {
+    setNameError("");
+    setSaveError("");
+  }
+
+  function changeName(value: string) {
+    setNameDraft(value);
+    clearErrors();
+  }
+
+  // The draft route's name is the provider's too, so the sidebar row follows
+  // every keystroke.
+  function changeNewCollectionName(value: string) {
+    changeName(value);
+    updatePendingCollectionName(value);
+  }
+
+  // In edit mode the name field is part of the draft: blur/Enter only validate
+  // locally, and Save persists the rename.
+  function commitName() {
+    if (!collection && !isNew) {
+      return;
+    }
+
+    const trimmed = nameDraft.trim();
+
+    if (!trimmed) {
+      setNameError("A collection name is required.");
+      return;
+    }
+
+    if (trimmed === currentName) {
+      setNameDraft(currentName);
+      setNameError("");
+      return;
+    }
+
+    setNameDraft(trimmed);
+    setNameError("");
+  }
+
+  function handleNameKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      commitName();
+      event.currentTarget?.blur?.();
+      return;
+    }
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      // Escape leaves edit mode entirely, exactly like Cancel: the draft is
+      // discarded and the view returns.
+      handleCancel();
+    }
+  }
+
+  const nameDirty =
+    editMode && !isNew && collection
+      ? nameDraft.trim() !== "" && nameDraft.trim() !== collection.name
+      : false;
+  // A draft collection is itself unsaved, so Save stays enabled whenever the
+  // name is non-empty — even with nothing else changed.
+  const dirty = editMode && (isNew ? nameDraft.trim() !== "" : nameDirty);
+
+  async function handleSave() {
+    if ((!editMode && !isNew) || saving || loadingCollections || confirmOpen) {
+      return;
+    }
+
+    const trimmedName = nameDraft.trim();
+
+    if (!trimmedName) {
+      setNameError("A collection name is required.");
+      return;
+    }
+
+    setSaving(true);
+    setSaveError("");
+    setNameError("");
+
+    try {
+      if (isNew) {
+        // Deferred creation: the POST happens here, not on `+ New collection`.
+        // An untouched "Collection" name omits the name so the server picks a
+        // unique default instead of hitting the duplicate-name error.
+        const created = await createCollection(
+          trimmedName.toLowerCase() === "collection" ? undefined : trimmedName,
+        );
+
+        if (created?.id == null) {
+          throw new Error("Could not save the collection.");
+        }
+
+        // createCollection clears the pending draft; land on the real view.
+        navigate(CATALOG_ROUTES.collection(created.id));
+        return;
+      }
+
+      if (collection && trimmedName !== collection.name) {
+        await renameCollection(collection.id, trimmedName);
+      }
+
+      navigate(CATALOG_ROUTES.collection(collectionId));
+    } catch (error: unknown) {
+      setSaveError(errorMessage(error) || "Could not save the collection.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleCancel() {
+    if (saving) {
+      return;
+    }
+
+    // A draft collection has no view to return to: discard it and land on the
+    // last collection in the list (or home when the list is empty) so the
+    // sidebar row disappears with it.
+    if (isNew) {
+      if (discardPendingCollection()) {
+        if (toastHost && typeof toastHost !== "function") {
+          toastHost.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
+        }
+      }
+
+      const lastCollection = collections[collections.length - 1] ?? null;
+
+      navigate(
+        lastCollection
+          ? CATALOG_ROUTES.collection(lastCollection.id)
+          : DEFAULT_DESTINATION,
+      );
+      return;
+    }
+
+    navigate(CATALOG_ROUTES.collection(collectionId));
+  }
+
+  // View mode edits the collection in place: the table's header owns the
+  // rename field and its menu owns the delete confirmation, so these just
+  // apply the change and let a failure surface back in that header.
+  async function handleInlineRename(name: string) {
+    if (!collection) {
+      throw new Error("That collection no longer exists.");
+    }
+
+    await renameCollection(collection.id, name);
+  }
+
+  async function handleInlineDelete() {
+    if (!collection) {
+      throw new Error("That collection no longer exists.");
+    }
+
+    const { nextCollectionId } = await deleteCollection(collection.id);
+
+    navigate(
+      nextCollectionId != null
+        ? CATALOG_ROUTES.collection(nextCollectionId)
+        : DEFAULT_DESTINATION,
+    );
+  }
+
+  async function handleDelete() {
+    if (!collection || deleting) {
+      return;
+    }
+
+    const confirmed = await confirm(
+      collectionDeleteConfirmation(collection.name),
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeleting(true);
+
+    try {
+      const { nextCollectionId } = await deleteCollection(collection.id);
+
+      navigate(
+        nextCollectionId != null
+          ? CATALOG_ROUTES.collection(nextCollectionId)
+          : DEFAULT_DESTINATION,
+      );
+    } catch (error: unknown) {
+      setNameError(errorMessage(error));
+      setDeleting(false);
+    }
+  }
+
+  return {
+    changeName,
+    changeNewCollectionName,
+    commitName,
+    deleting,
+    dirty,
+    handleCancel,
+    handleDelete,
+    handleInlineDelete,
+    handleInlineRename,
+    handleNameKeyDown,
+    handleSave,
+    nameDraft,
+    nameError,
+    nameFieldRef,
+    saveError,
+    saving,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

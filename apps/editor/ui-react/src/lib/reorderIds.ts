@@ -1,0 +1,82 @@
+export type DropPlacement = "before" | "after";
+
+interface Identified {
+  id: number | string;
+}
+
+// The order a list takes after one row is dropped above or below another.
+// Returns null when the drop changes nothing: an unknown row, a drop on the
+// row's own edge, or an order that lands the same. The caller hands the ids to
+// the provider and lets the server's order paint.
+export function droppedOrder<T extends Identified>(
+  records: T[],
+  draggedId: T["id"] | null | undefined,
+  targetId: T["id"],
+  placement: DropPlacement,
+): T["id"][] | null {
+  if (draggedId == null) {
+    return null;
+  }
+
+  const startIndex = records.findIndex((record) => record.id === draggedId);
+  const targetIndex = records.findIndex((record) => record.id === targetId);
+
+  if (startIndex < 0 || targetIndex < 0) {
+    return null;
+  }
+
+  const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
+
+  // Dropping on your own top or bottom edge is a no-op the pointer cannot see
+  // any other way.
+  if (
+    (placement === "before" && startIndex === targetIndex) ||
+    (placement === "after" && startIndex === targetIndex + 1)
+  ) {
+    return null;
+  }
+
+  const next = [...records];
+  const [moved] = next.splice(startIndex, 1);
+  const insertIndex =
+    startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+
+  next.splice(insertIndex, 0, moved);
+
+  // A drop further away can still resolve to the same order.
+  if (next.every((record, index) => record.id === records[index].id)) {
+    return null;
+  }
+
+  return next.map((record) => record.id);
+}
+
+// The order after a Move button or a Shift+arrow jump moves one row by
+// `direction` places, or straight to the matching edge with `jump`.
+export function steppedOrder<T extends Identified>(
+  records: T[],
+  id: T["id"] | null | undefined,
+  direction: number,
+  { jump = false }: { jump?: boolean } = {},
+): T["id"][] | null {
+  const index = records.findIndex((record) => record.id === id);
+
+  if (index < 0) {
+    return null;
+  }
+
+  const targetIndex = jump
+    ? (direction < 0 ? 0 : records.length - 1)
+    : index + direction;
+
+  if (targetIndex === index || targetIndex < 0 || targetIndex >= records.length) {
+    return null;
+  }
+
+  const next = [...records];
+  const [moved] = next.splice(index, 1);
+
+  next.splice(targetIndex, 0, moved);
+
+  return next.map((record) => record.id);
+}

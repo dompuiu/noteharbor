@@ -1,0 +1,217 @@
+import { describe, expect, test } from "vitest";
+import {
+  activeStopIndex,
+  cursorStopsFor,
+  dropPlacementFor,
+  initialsOf,
+  isItemActive,
+  isReorderableItem,
+  railIdentity,
+  rowTarget,
+  sameRow,
+  sidebarGroups,
+  stopIndexForRow,
+} from "./sidebarModel";
+import type { SidebarItem } from "./sidebarModel";
+import { makeCollection, makeShowcase } from "../test/fixtures";
+
+const collections = [
+  makeCollection({ id: 1, name: "Default", note_count: 4 }),
+  makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+];
+const showcases = [
+  makeShowcase({ id: 10, name: "Show One", note_count: 3 }),
+  makeShowcase({ id: 11, name: "Show Two", note_count: 0 }),
+];
+
+describe("initialsOf", () => {
+  test("reads one word as its first two letters and two as the initials", () => {
+    expect(initialsOf("Default")).toBe("DE");
+    expect(initialsOf("World Notes")).toBe("WN");
+    expect(initialsOf("Bank of England")).toBe("BE");
+  });
+
+  test("gives a blank name a mark instead of nothing", () => {
+    expect(initialsOf("")).toBe("?");
+    expect(initialsOf(null)).toBe("?");
+    expect(initialsOf("   ")).toBe("?");
+  });
+});
+
+describe("railIdentity", () => {
+  test("prefers a count, then a showcase's fraction, then initials", () => {
+    expect(railIdentity({ icon: "banknote", key: "a", label: "Default", count: 4 })).toBe("4");
+    expect(
+      railIdentity({
+        icon: "showcases",
+        key: "b",
+        label: "Show One",
+        count: "2 / 7",
+        showcaseId: 10,
+      }),
+    ).toBe("2/7");
+    expect(
+      railIdentity({ icon: "banknote", key: "c", label: "Default", count: null }),
+    ).toBe("DE");
+  });
+});
+
+describe("isItemActive", () => {
+  const item: SidebarItem = {
+    icon: "banknote",
+    key: "collection-1",
+    label: "Default",
+    to: "/catalog/collections/1/view",
+  };
+
+  test("matches the route and its children, not a sibling route", () => {
+    expect(isItemActive(item, "/catalog/collections/1/view")).toBe(true);
+    expect(isItemActive(item, "/catalog/collections/1/view/extra")).toBe(true);
+    expect(isItemActive(item, "/catalog/collections/10/view")).toBe(false);
+  });
+
+  test("uses a custom matcher when the item has one", () => {
+    expect(
+      isItemActive(
+        {
+          ...item,
+          matches: (pathname) => pathname === "/elsewhere",
+        },
+        "/elsewhere",
+      ),
+    ).toBe(true);
+  });
+
+  test("never matches an item without a route", () => {
+    expect(
+      isItemActive({ icon: "plus", key: "new", label: "New" }, "/anything"),
+    ).toBe(false);
+  });
+});
+
+describe("isReorderableItem", () => {
+  test("accepts saved collection and showcase rows only", () => {
+    expect(isReorderableItem({ icon: "banknote", key: "a", label: "A", collectionId: 1 })).toBe(true);
+    expect(isReorderableItem({ icon: "showcases", key: "b", label: "B", showcaseId: 2 })).toBe(true);
+    expect(
+      isReorderableItem({
+        icon: "banknote",
+        key: "c",
+        label: "C",
+        collectionId: "new",
+        pending: true,
+      }),
+    ).toBe(false);
+    expect(isReorderableItem({ icon: "swap", key: "d", label: "D" })).toBe(false);
+  });
+});
+
+describe("rowTarget and sameRow", () => {
+  test("names a row by scope and provider id", () => {
+    expect(
+      rowTarget({ icon: "showcases", key: "a", label: "A", showcaseId: 10 }),
+    ).toEqual({ scope: "showcase", id: 10 });
+    expect(
+      rowTarget({ icon: "banknote", key: "b", label: "B", collectionId: 2 }),
+    ).toEqual({ scope: "collection", id: 2 });
+  });
+
+  test("matches both the scope and the id", () => {
+    const target = { scope: "collection" as const, id: 2 };
+
+    expect(sameRow(target, "collection", 2)).toBe(true);
+    expect(sameRow(target, "showcase", 2)).toBe(false);
+    expect(sameRow(target, "collection", 3)).toBe(false);
+    expect(sameRow(null, "collection", 2)).toBe(false);
+  });
+});
+
+describe("sidebarGroups", () => {
+  test("puts All notes, collections, the create action and Import / Export in Catalog", () => {
+    const [catalog] = sidebarGroups({
+      collections,
+      pendingCollection: null,
+      showcases,
+    });
+
+    expect(catalog.items.map((item) => item.label)).toEqual([
+      "All notes",
+      "Default",
+      "Archive",
+      "New collection",
+      "Import / Export",
+    ]);
+  });
+
+  test("adds a pending collection as a draft row and lists showcases after", () => {
+    const groups = sidebarGroups({
+      collections,
+      pendingCollection: { name: "  " },
+      showcases,
+    });
+
+    expect(groups[0].items.map((item) => item.label)).toContain("Collection");
+    expect(
+      groups[0].items.find((item) => item.key === "collection-new")?.ariaLabel,
+    ).toBe("Unsaved collection: Collection");
+    expect(groups[1].items.map((item) => item.label)).toEqual([
+      "Show One",
+      "Show Two",
+      "New showcase",
+    ]);
+  });
+});
+
+describe("cursorStopsFor", () => {
+  test("starts at the pin and then walks every row in order", () => {
+    const stops = cursorStopsFor(
+      sidebarGroups({ collections, pendingCollection: null, showcases }),
+    );
+
+    expect(stops[0].kind).toBe("pin");
+    expect(
+      stops.slice(1).map((stop) =>
+        stop.kind === "item" ? stop.item.key : stop.key,
+      ),
+    ).toEqual([
+      "all-notes",
+      "collection-1",
+      "collection-2",
+      "new-collection",
+      "import-export",
+      "showcase-10",
+      "showcase-11",
+      "new-showcase",
+    ]);
+  });
+
+  test("opens on the current route and falls back to the first stop", () => {
+    const stops = cursorStopsFor(
+      sidebarGroups({ collections, pendingCollection: null, showcases }),
+    );
+
+    expect(activeStopIndex(stops, "/catalog/collections/2/view")).toBe(3);
+    expect(activeStopIndex(stops, "/nowhere")).toBe(0);
+  });
+
+  test("finds a row's stop by id and scope", () => {
+    const stops = cursorStopsFor(
+      sidebarGroups({ collections, pendingCollection: null, showcases }),
+    );
+
+    expect(stopIndexForRow(stops, "collection", 2)).toBe(3);
+    expect(stopIndexForRow(stops, "showcase", 11)).toBe(7);
+    expect(stopIndexForRow(stops, "showcase", 2)).toBe(-1);
+  });
+});
+
+describe("dropPlacementFor", () => {
+  test("shows the edge only on the hovered row", () => {
+    const target = { scope: "collection" as const, id: 2, placement: "before" as const };
+
+    expect(dropPlacementFor(target, "collection", 2)).toBe("before");
+    expect(dropPlacementFor(target, "collection", 1)).toBeNull();
+    expect(dropPlacementFor(target, "showcase", 2)).toBeNull();
+    expect(dropPlacementFor(null, "collection", 2)).toBeNull();
+  });
+});

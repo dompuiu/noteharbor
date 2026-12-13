@@ -1,0 +1,47 @@
+import type { DragEvent as ReactDragEvent } from "react";
+import type { ExportArchiveResult } from "../types/api";
+
+// An archive is a .zip, and the browser's MIME guess is not reliable enough to
+// trust alone: a file dragged from a file manager can arrive with an empty
+// type, and the extension is what the import expects.
+export function isArchiveFile(file: File | null | undefined): boolean {
+  return Boolean(
+    file &&
+      (file.type === "application/zip" ||
+        file.name.toLowerCase().endsWith(".zip")),
+  );
+}
+
+// A drop can carry several files; the first archive among them is the one the
+// import takes. Anything else on the drop is ignored.
+export function getDroppedArchiveFile(
+  event: ReactDragEvent<HTMLDivElement>,
+): File | null {
+  const files = Array.from(event.dataTransfer?.files ?? []);
+
+  return files.find((file) => isArchiveFile(file)) ?? null;
+}
+
+export function formatOperationLabel(operation: string): string {
+  return String(operation || "idle").replace(/_/g, " ");
+}
+
+// Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
+// non-empty file never reads "0 KB". A negative or non-numeric size has no
+// label at all.
+export function formatFileSize(bytes: number | null | undefined): string {
+  if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) {
+    return "";
+  }
+
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// The desktop shell reports the file it saved; a browser download has no path.
+export function exportedPath(result: ExportArchiveResult): string {
+  return result.path ?? "";
+}

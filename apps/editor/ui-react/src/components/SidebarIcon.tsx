@@ -1,0 +1,38 @@
+import { iconSvg, railIdentity } from "../lib/sidebarModel";
+import type { IconName, SidebarItem } from "../lib/sidebarModel";
+
+export function ItemIcon({
+  className = "sidebar-ic",
+  icon,
+}: {
+  className?: string;
+  icon: IconName;
+}) {
+  return (
+    <span aria-hidden="true" className={className}>
+      <svg
+        dangerouslySetInnerHTML={{ __html: iconSvg(icon) }}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+        viewBox="0 0 24 24"
+      />
+    </span>
+  );
+}
+
+// Only collection and showcase rows carry the collapsed identity mark; All
+// notes, Import / Export and the create actions stay plain icons.
+export function RailMark({ item }: { item: SidebarItem }) {
+  if (item.collectionId == null && item.showcaseId == null) {
+    return null;
+  }
+
+  return (
+    <span aria-hidden="true" className="sidebar-link-mark">
+      {railIdentity(item)}
+    </span>
+  );
+}

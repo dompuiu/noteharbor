@@ -1,0 +1,54 @@
+import type { ReactNode } from "react";
+
+interface GlyphProps {
+  children?: ReactNode;
+  strokeWidth?: number;
+}
+
+/* Shared line-art shell: every glyph on the Import screen draws on the same
+   24px grid, so only the paths and the stroke weight differ. */
+export function Glyph({ children, strokeWidth = 1.7 }: GlyphProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={strokeWidth}
+      viewBox="0 0 24 24"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function ImportGlyph() {
+  return (
+    <Glyph>
+      <path d="M12 3v10.5" />
+      <path d="m8 9.5 4 4 4-4" />
+      <path d="M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" />
+    </Glyph>
+  );
+}
+
+export function ExportGlyph() {
+  return (
+    <Glyph>
+      <path d="M12 13.5V3" />
+      <path d="m8 7 4-4 4 4" />
+      <path d="M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" />
+    </Glyph>
+  );
+}
+
+export function ArchiveGlyph() {
+  return (
+    <Glyph strokeWidth={1.6}>
+      <path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5Z" />
+      <path d="M3 4h18v3.5H3z" />
+      <path d="M10 12h4" />
+    </Glyph>
+  );
+}

@@ -1,0 +1,96 @@
+import { describe, expect, test } from "vitest";
+import {
+  exportedPath,
+  formatFileSize,
+  formatOperationLabel,
+  getDroppedArchiveFile,
+  isArchiveFile,
+} from "./archiveFiles";
+
+function file(name: string, type = ""): File {
+  return new File(["data"], name, { type });
+}
+
+function dropEvent(files: File[]): Parameters<typeof getDroppedArchiveFile>[0] {
+  return {
+    dataTransfer: { files },
+  } as unknown as Parameters<typeof getDroppedArchiveFile>[0];
+}
+
+describe("isArchiveFile", () => {
+  test("accepts a zip by MIME type or by extension, in any case", () => {
+    expect(isArchiveFile(file("archive", "application/zip"))).toBe(true);
+    expect(isArchiveFile(file("archive.zip"))).toBe(true);
+    expect(isArchiveFile(file("ARCHIVE.ZIP"))).toBe(true);
+  });
+
+  test("rejects other files and a missing file", () => {
+    expect(isArchiveFile(file("archive.rar", "application/vnd.rar"))).toBe(false);
+    expect(isArchiveFile(file("notes.txt", "text/plain"))).toBe(false);
+    expect(isArchiveFile(null)).toBe(false);
+    expect(isArchiveFile(undefined)).toBe(false);
+  });
+});
+
+describe("getDroppedArchiveFile", () => {
+  test("takes the first archive in the drop", () => {
+    const dropped = file("archive.zip");
+
+    expect(
+      getDroppedArchiveFile(
+        dropEvent([file("photo.png", "image/png"), dropped]),
+      ),
+    ).toBe(dropped);
+  });
+
+  test("returns null when the drop holds no archive", () => {
+    expect(getDroppedArchiveFile(dropEvent([file("photo.png")]))).toBeNull();
+    expect(getDroppedArchiveFile(dropEvent([]))).toBeNull();
+  });
+});
+
+describe("formatOperationLabel", () => {
+  test("reads a server operation as words", () => {
+    expect(formatOperationLabel("import_archive")).toBe("import archive");
+    expect(formatOperationLabel("idle")).toBe("idle");
+  });
+
+  test("falls back to idle for an empty operation", () => {
+    expect(formatOperationLabel("")).toBe("idle");
+  });
+});
+
+describe("formatFileSize", () => {
+  test("reads whole kilobytes under a megabyte, with a 1 KB floor", () => {
+    expect(formatFileSize(512)).toBe("1 KB");
+    expect(formatFileSize(2048)).toBe("2 KB");
+    expect(formatFileSize(1024 * 900)).toBe("900 KB");
+  });
+
+  test("reads megabytes to one decimal", () => {
+    expect(formatFileSize(1024 * 1024)).toBe("1.0 MB");
+    expect(formatFileSize(1024 * 1024 * 1.5)).toBe("1.5 MB");
+  });
+
+  test("has no label for a missing or impossible size", () => {
+    expect(formatFileSize(null)).toBe("");
+    expect(formatFileSize(undefined)).toBe("");
+    expect(formatFileSize(-1)).toBe("");
+    expect(formatFileSize(Number.NaN)).toBe("");
+  });
+});
+
+describe("exportedPath", () => {
+  test("reports the saved path when there is one and an empty string otherwise", () => {
+    expect(
+      exportedPath({
+        filename: "archive.zip",
+        path: "/downloads/archive.zip",
+        omittedShowcases: [],
+      }),
+    ).toBe("/downloads/archive.zip");
+    expect(
+      exportedPath({ filename: "archive.zip", omittedShowcases: [] }),
+    ).toBe("");
+  });
+});

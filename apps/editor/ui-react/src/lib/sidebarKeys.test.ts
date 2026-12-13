@@ -1,0 +1,81 @@
+import { describe, expect, test } from "vitest";
+import {
+  shiftArrowDirection,
+  shouldIgnoreSidebarKey,
+  sidebarKeyCommand,
+} from "./sidebarKeys";
+
+function key(
+  keyName: string,
+  modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
+): KeyboardEvent {
+  return {
+    key: keyName,
+    shiftKey: false,
+    metaKey: false,
+    ctrlKey: false,
+    altKey: false,
+    ...modifiers,
+  } as KeyboardEvent;
+}
+
+describe("shouldIgnoreSidebarKey", () => {
+  test("ignores shortcuts the browser or the page owns", () => {
+    expect(shouldIgnoreSidebarKey(key("b", { metaKey: true }))).toBe(true);
+    expect(shouldIgnoreSidebarKey(key("b", { shiftKey: true }))).toBe(true);
+  });
+
+  test("lets the rail's own shifted keys through", () => {
+    expect(shouldIgnoreSidebarKey(key("Tab", { shiftKey: true }))).toBe(false);
+    expect(shouldIgnoreSidebarKey(key("ArrowUp", { shiftKey: true }))).toBe(
+      false,
+    );
+    expect(shouldIgnoreSidebarKey(key("b"))).toBe(false);
+  });
+});
+
+describe("shiftArrowDirection", () => {
+  test("reads a shifted arrow as a jump direction", () => {
+    expect(shiftArrowDirection(key("ArrowDown", { shiftKey: true }))).toBe(1);
+    expect(shiftArrowDirection(key("ArrowUp", { shiftKey: true }))).toBe(-1);
+  });
+
+  test("ignores unshifted arrows and other shifted keys", () => {
+    expect(shiftArrowDirection(key("ArrowDown"))).toBeNull();
+    expect(shiftArrowDirection(key("Tab", { shiftKey: true }))).toBeNull();
+  });
+});
+
+describe("sidebarKeyCommand", () => {
+  const inside = { cursorOpen: true, inSidebar: true };
+  const outside = { cursorOpen: false, inSidebar: false };
+
+  test("opens the rail on b from the page", () => {
+    expect(sidebarKeyCommand(key("b"), outside)).toBe("open");
+    expect(sidebarKeyCommand(key("x"), outside)).toBe("none");
+  });
+
+  test("moves the cursor through its stops", () => {
+    expect(sidebarKeyCommand(key("ArrowDown"), inside)).toBe("next");
+    expect(sidebarKeyCommand(key("j"), inside)).toBe("next");
+    expect(sidebarKeyCommand(key("ArrowUp"), inside)).toBe("previous");
+    expect(sidebarKeyCommand(key("k"), inside)).toBe("previous");
+    expect(sidebarKeyCommand(key("Home"), inside)).toBe("first");
+    expect(sidebarKeyCommand(key("End"), inside)).toBe("last");
+  });
+
+  test("takes Tab over only once the cursor is open", () => {
+    expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
+    expect(
+      sidebarKeyCommand(key("Tab", { shiftKey: true }), inside),
+    ).toBe("previous");
+    expect(
+      sidebarKeyCommand(key("Tab"), { cursorOpen: false, inSidebar: true }),
+    ).toBe("none");
+  });
+
+  test("activates the cursor stop on Enter or Space", () => {
+    expect(sidebarKeyCommand(key("Enter"), inside)).toBe("activate");
+    expect(sidebarKeyCommand(key(" "), inside)).toBe("activate");
+  });
+});
