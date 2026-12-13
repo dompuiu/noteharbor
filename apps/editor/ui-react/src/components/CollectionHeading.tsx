@@ -1,0 +1,305 @@
+import type {
+  FormEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+  RefObject,
+} from "react";
+import { ActionsMenu } from "./ActionsMenu";
+import type { Collection } from "../types/domain";
+
+interface ActionMenuItem {
+  danger?: boolean;
+  icon: string;
+  key: string;
+  label: string;
+  onSelect: () => void;
+  separated?: boolean;
+}
+
+// The save/cancel pair under every collection name form. One component keeps
+// the three drafts (edit, new, rename) reading alike.
+function CollectionCommitPair({
+  cancelDisabled,
+  onCancel,
+  saveDisabled,
+  saving,
+}: {
+  cancelDisabled: boolean;
+  onCancel: () => void;
+  saveDisabled: boolean;
+  saving: boolean;
+}) {
+  return (
+    <>
+      <button
+        className="button button-primary"
+        disabled={saveDisabled}
+        title="Save (Enter)"
+        type="submit"
+      >
+        {saving ? "Saving…" : "Save"}
+      </button>
+      <button
+        className="button"
+        disabled={cancelDisabled}
+        onClick={onCancel}
+        title="Cancel (Esc)"
+        type="button"
+      >
+        Cancel
+      </button>
+    </>
+  );
+}
+
+export interface CollectionHeadingProps {
+  canSaveCollectionEdit: boolean;
+  collection: Collection | null;
+  collectionActionError: string;
+  collectionActionItems: ActionMenuItem[];
+  collectionEditDialog: ReactNode;
+  collectionEditError: string;
+  collectionEditFieldRef?: RefObject<HTMLInputElement | null> | null;
+  collectionEditName: string;
+  collectionNameFieldRef: RefObject<HTMLInputElement | null>;
+  collectionRenameDraft: string;
+  collectionRenameErrorId: string;
+  collectionRenameFieldRef: RefObject<HTMLInputElement | null>;
+  collectionTitleButtonRef: RefObject<HTMLButtonElement | null>;
+  deletingCollectionEdit: boolean;
+  handleCollectionRenameKeyDown: (
+    event: ReactKeyboardEvent<HTMLInputElement>,
+  ) => void;
+  handleNewCollectionNameKeyDown: (
+    event: ReactKeyboardEvent<HTMLInputElement>,
+  ) => void;
+  handleNewCollectionSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  isCollectionEditing: boolean;
+  isNewCollection: boolean;
+  loadingCollections: boolean;
+  newCollectionError: string;
+  newCollectionName: string;
+  onCancelCollectionEdit?: (() => void) | null;
+  onCancelNewCollection?: (() => void) | null;
+  onCollectionEditNameBlur?: (() => void) | null;
+  onCollectionEditNameChange?: ((name: string) => void) | null;
+  onCollectionEditNameKeyDown?:
+    | ((event: ReactKeyboardEvent<HTMLInputElement>) => void)
+    | null;
+  onDeleteCollection?: (() => void | Promise<void>) | null;
+  onDeleteCollectionEdit?: (() => void | Promise<void>) | null;
+  onNewCollectionNameChange?: ((name: string) => void) | null;
+  onRenameCollection?: ((name: string) => void | Promise<void>) | null;
+  onSaveCollectionEdit?: (() => void | Promise<void>) | null;
+  renamingCollection: boolean;
+  savingCollectionEdit: boolean;
+  savingCollectionRename: boolean;
+  savingNewCollection: boolean;
+  setCollectionActionError: (message: string) => void;
+  setCollectionRenameDraft: (name: string) => void;
+  showingNewCollectionForm: boolean;
+  startCollectionRename: () => void;
+  submitCollectionRename: (event: FormEvent<HTMLFormElement>) => void;
+  cancelCollectionRename: () => void;
+}
+
+// The collection's name, its rename and new-collection forms, and the notice
+// under them. The card's rail carries only the view controls.
+export function CollectionHeading({
+  canSaveCollectionEdit,
+  cancelCollectionRename,
+  collection,
+  collectionActionError,
+  collectionActionItems,
+  collectionEditDialog,
+  collectionEditError,
+  collectionEditFieldRef,
+  collectionEditName,
+  collectionNameFieldRef,
+  collectionRenameDraft,
+  collectionRenameErrorId,
+  collectionRenameFieldRef,
+  collectionTitleButtonRef,
+  deletingCollectionEdit,
+  handleCollectionRenameKeyDown,
+  handleNewCollectionNameKeyDown,
+  handleNewCollectionSubmit,
+  isCollectionEditing,
+  isNewCollection,
+  loadingCollections,
+  newCollectionError,
+  newCollectionName,
+  onCancelCollectionEdit,
+  onCancelNewCollection,
+  onCollectionEditNameBlur,
+  onCollectionEditNameChange,
+  onCollectionEditNameKeyDown,
+  onDeleteCollection,
+  onDeleteCollectionEdit,
+  onNewCollectionNameChange,
+  onRenameCollection,
+  onSaveCollectionEdit,
+  renamingCollection,
+  savingCollectionEdit,
+  savingCollectionRename,
+  savingNewCollection,
+  setCollectionActionError,
+  setCollectionRenameDraft,
+  showingNewCollectionForm,
+  startCollectionRename,
+  submitCollectionRename,
+}: CollectionHeadingProps) {
+  const heading = isCollectionEditing ? (
+    <form
+      className="collection-rename-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSaveCollectionEdit?.();
+      }}
+    >
+      <input
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={savingCollectionEdit}
+        onBlur={onCollectionEditNameBlur ?? undefined}
+        onChange={(event) =>
+          onCollectionEditNameChange?.(event.target.value)
+        }
+        onKeyDown={onCollectionEditNameKeyDown ?? undefined}
+        ref={collectionEditFieldRef}
+        value={collectionEditName}
+      />
+      <CollectionCommitPair
+        cancelDisabled={savingCollectionEdit}
+        onCancel={onCancelCollectionEdit ?? (() => {})}
+        saveDisabled={
+          !canSaveCollectionEdit || savingCollectionEdit || loadingCollections
+        }
+        saving={savingCollectionEdit}
+      />
+    </form>
+  ) : showingNewCollectionForm ? (
+    <form
+      className="collection-rename-form"
+      onSubmit={handleNewCollectionSubmit}
+    >
+      <input
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={savingNewCollection}
+        onChange={(event) => {
+          onNewCollectionNameChange?.(event.target.value);
+        }}
+        onKeyDown={handleNewCollectionNameKeyDown}
+        ref={collectionNameFieldRef}
+        value={newCollectionName}
+      />
+      <CollectionCommitPair
+        cancelDisabled={savingNewCollection}
+        onCancel={onCancelNewCollection ?? (() => {})}
+        saveDisabled={savingNewCollection}
+        saving={savingNewCollection}
+      />
+    </form>
+  ) : renamingCollection ? (
+    <form className="collection-rename-form" onSubmit={submitCollectionRename}>
+      <input
+        aria-describedby={
+          collectionActionError ? collectionRenameErrorId : undefined
+        }
+        aria-invalid={collectionActionError ? true : undefined}
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={savingCollectionRename}
+        onChange={(event) => {
+          setCollectionRenameDraft(event.target.value);
+          setCollectionActionError("");
+        }}
+        onKeyDown={handleCollectionRenameKeyDown}
+        ref={collectionRenameFieldRef}
+        value={collectionRenameDraft}
+      />
+      <CollectionCommitPair
+        cancelDisabled={savingCollectionRename}
+        onCancel={cancelCollectionRename}
+        saveDisabled={savingCollectionRename}
+        saving={savingCollectionRename}
+      />
+    </form>
+  ) : (
+    <div className="collection-title-row">
+      {collection && onRenameCollection && !isNewCollection ? (
+        // The heading keeps the plain collection name; the button inside it
+        // owns the rename action and its fuller label.
+        <h1 aria-label={collection.name}>
+          <button
+            aria-label={`Rename collection: ${collection.name}`}
+            className="collection-title-button"
+            onClick={startCollectionRename}
+            ref={collectionTitleButtonRef}
+            title="Rename collection (e)"
+            type="button"
+          >
+            {collection.name}
+          </button>
+        </h1>
+      ) : (
+        <h1>{collection?.name ?? "Notes"}</h1>
+      )}
+      {collection &&
+      !isNewCollection &&
+      (onRenameCollection || onDeleteCollection) ? (
+        <ActionsMenu items={collectionActionItems} label="Collection actions" />
+      ) : null}
+    </div>
+  );
+
+  const headingActions = isCollectionEditing ? (
+    <div className="inline-actions">
+      <button
+        className="button button-danger"
+        disabled={deletingCollectionEdit}
+        onClick={onDeleteCollectionEdit ?? undefined}
+        type="button"
+      >
+        Delete collection
+      </button>
+    </div>
+  ) : null;
+
+  // The error a collection form owns, computed once: only one of the three
+  // drafts can be open, and the line under the heading is absent when there is
+  // nothing to say.
+  const headingErrorText = showingNewCollectionForm
+    ? newCollectionError
+    : isCollectionEditing
+      ? collectionEditError
+      : collectionActionError;
+  const headingNotice =
+    (isCollectionEditing && collectionEditDialog) || headingErrorText ? (
+      <>
+        {isCollectionEditing && collectionEditDialog
+          ? collectionEditDialog
+          : null}
+        {headingErrorText ? (
+          <p
+            className="error-text"
+            id={renamingCollection ? collectionRenameErrorId : undefined}
+            role="alert"
+          >
+            {headingErrorText}
+          </p>
+        ) : null}
+      </>
+    ) : null;
+
+  return (
+    <div className="panel-heading panel-heading--compact">
+      <div className="panel-heading-copy">
+        {heading}
+        {headingNotice}
+      </div>
+      {headingActions}
+    </div>
+  );
+}

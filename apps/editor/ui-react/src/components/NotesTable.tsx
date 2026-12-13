@@ -46,6 +46,7 @@ import {
   saveTableState,
 } from "../lib/notesTableState";
 import { selectedRunFor } from "../lib/noteRuns";
+import { useCollectionRename } from "../lib/useCollectionRename";
 import { useNotesTable } from "../lib/useNotesTable";
 import { useTableShortcuts } from "../lib/useTableShortcuts";
 import { useTableNotes } from "../lib/useTableNotes";
@@ -94,9 +95,11 @@ import { collectTagNames } from "../lib/tagNames";
 import { AddNoteButton } from "./AddNoteButton";
 import { useConfirmation } from "./ConfirmDialog";
 import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
+import { CollectionHeading } from "./CollectionHeading";
 import { BulkTagPanel } from "./BulkTagPanel";
 import { NoteEditForm } from "./NoteEditForm";
-import { NoCollectionsPrompt } from "./NoCollectionsPrompt";
+import { NoteEditorOverlay } from "./NoteEditorOverlay";
+
 import { NotesTableView } from "./NotesTableView";
 import type {
   ActionsMenuHandle,
@@ -108,6 +111,7 @@ import type {
 import { ActionsMenu } from "./ActionsMenu";
 import { Slideshow } from "./Slideshow";
 import { TableBulkBar } from "./TableBulkBar";
+import { TableEmptyContent } from "./TableEmptyContent";
 import { ToastHost, useToastHost } from "./Toast";
 import { MoveNotesDialog } from "./MoveNotesDialog";
 import type {
@@ -276,42 +280,6 @@ function dropNoteAndRenumber(noteList: Note[], removedId: number): Note[] {
 function parsePositiveInteger(value: unknown): number | null {
   const parsedValue = Number.parseInt(String(value ?? ""), 10);
   return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : null;
-}
-
-interface CollectionCommitPairProps {
-  cancelDisabled: boolean;
-  onCancel: () => void;
-  saveDisabled: boolean;
-  saving: boolean;
-}
-
-function CollectionCommitPair({
-  cancelDisabled,
-  onCancel,
-  saveDisabled,
-  saving,
-}: CollectionCommitPairProps) {
-  return (
-    <>
-      <button
-        className="button button-primary"
-        disabled={saveDisabled}
-        title="Save (Enter)"
-        type="submit"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
-      <button
-        className="button"
-        disabled={cancelDisabled}
-        onClick={onCancel}
-        title="Cancel (Esc)"
-        type="button"
-      >
-        Cancel
-      </button>
-    </>
-  );
 }
 
 function NotesTable({
@@ -582,17 +550,6 @@ function NotesTable({
   const editorImagePreviewOpenRef = useRef<boolean>(false);
   const confirmOpenRef = useRef<boolean>(false);
   const closeEditorRef = useRef<(() => void) | null>(null);
-  const collectionNameFieldRef = useRef<HTMLInputElement | null>(null);
-  // Inline collection rename in the view header. Edit mode keeps its own
-  // draft and form props; this state is only ever used from the view route.
-  const [renamingCollection, setRenamingCollection] = useState(false);
-  const [collectionRenameDraft, setCollectionRenameDraft] = useState("");
-  const [collectionActionError, setCollectionActionError] = useState("");
-  const [savingCollectionRename, setSavingCollectionRename] = useState(false);
-  const collectionRenameFieldRef = useRef<HTMLInputElement | null>(null);
-  const collectionTitleButtonRef = useRef<HTMLButtonElement | null>(null);
-  const collectionRenameErrorId = useId();
-  const wasRenamingCollectionRef = useRef<boolean>(false);
   const {
     confirm: requestConfirmation,
     dialog: confirmDialog,
@@ -606,159 +563,35 @@ function NotesTable({
     editorImagePreviewOpenRef.current = open;
   }, []);
 
-  // A not-yet-saved collection has no view to rename: its header is the
-  // draft form from the start, focused so the name can be typed at once.
-  const showingNewCollectionForm = isNewCollection;
-  useEffect(() => {
-    if (!showingNewCollectionForm) {
-      return;
-    }
-
-    const field = collectionNameFieldRef.current;
-
-    if (field) {
-      field.focus();
-      field.select?.();
-    }
-  }, [showingNewCollectionForm]);
-
-  function handleNewCollectionSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void onSaveNewCollection?.();
-  }
-
-  function handleNewCollectionNameKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-  ) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      onCancelNewCollection?.();
-    }
-  }
-
-  // Inline rename lands the cursor in the title field, selected, so the name
-  // can be retyped at once. `e` from the table opens this same state.
-  useEffect(() => {
-    if (!renamingCollection) {
-      return;
-    }
-
-    const field = collectionRenameFieldRef.current;
-
-    if (field) {
-      field.focus();
-      field.select?.();
-    }
-  }, [renamingCollection]);
-
-  // Closing the field hands focus back to the title: saving, cancelling and a
-  // dismissed confirm all unmount the control that had focus.
-  useEffect(() => {
-    if (wasRenamingCollectionRef.current && !renamingCollection) {
-      collectionTitleButtonRef.current?.focus();
-    }
-
-    wasRenamingCollectionRef.current = renamingCollection;
-  }, [renamingCollection]);
-
-  // A collection switch abandons an open rename: its draft belongs to the
-  // collection that was on screen.
-  useEffect(() => {
-    setRenamingCollection(false);
-    setCollectionRenameDraft("");
-    setCollectionActionError("");
-  }, [collectionId]);
-
-  function startCollectionRename() {
-    if (!collection || !onRenameCollection) {
-      return;
-    }
-
-    setRenamingCollection(true);
-    setCollectionRenameDraft(collection.name);
-    setCollectionActionError("");
-  }
-
-  function cancelCollectionRename() {
-    if (savingCollectionRename) {
-      return;
-    }
-
-    setRenamingCollection(false);
-    setCollectionRenameDraft("");
-    setCollectionActionError("");
-  }
-
-  async function submitCollectionRename(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!collection || !onRenameCollection || savingCollectionRename) {
-      return;
-    }
-
-    const trimmed = collectionRenameDraft.trim();
-
-    if (!trimmed) {
-      setCollectionActionError("A collection name is required.");
-      return;
-    }
-
-    if (trimmed === collection.name) {
-      cancelCollectionRename();
-      return;
-    }
-
-    setSavingCollectionRename(true);
-    setCollectionActionError("");
-
-    try {
-      await onRenameCollection(trimmed);
-      setRenamingCollection(false);
-      setCollectionRenameDraft("");
-    } catch (error) {
-      setCollectionActionError(
-        (error as ApiError).message || "Could not rename the collection.",
-      );
-    } finally {
-      setSavingCollectionRename(false);
-    }
-  }
-
-  function handleCollectionRenameKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-  ) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      cancelCollectionRename();
-    }
-  }
-
-  async function handleDeleteCollectionAction() {
-    if (!collection || !onDeleteCollection) {
-      return;
-    }
-
-    setCollectionActionError("");
-
-    const confirmed = await requestConfirmation(
-      collectionDeleteConfirmation(collection.name),
-    );
-
-    if (!confirmed) {
-      collectionTitleButtonRef.current?.focus();
-      return;
-    }
-
-    try {
-      await onDeleteCollection();
-    } catch (error) {
-      setCollectionActionError(
-        (error as ApiError).message || "Could not delete the collection.",
-      );
-    }
-  }
+  const {
+    cancelCollectionRename,
+    collectionActionError,
+    collectionNameFieldRef,
+    collectionRenameDraft,
+    collectionRenameErrorId,
+    collectionRenameFieldRef,
+    collectionTitleButtonRef,
+    handleCollectionRenameKeyDown,
+    handleDeleteCollectionAction,
+    handleNewCollectionNameKeyDown,
+    handleNewCollectionSubmit,
+    renamingCollection,
+    savingCollectionRename,
+    setCollectionActionError,
+    setCollectionRenameDraft,
+    showingNewCollectionForm,
+    startCollectionRename,
+    submitCollectionRename,
+  } = useCollectionRename({
+    collection,
+    collectionId,
+    confirm: (options) => requestConfirmation(options),
+    isNewCollection,
+    onCancelNewCollection,
+    onDeleteCollection,
+    onRenameCollection,
+    onSaveNewCollection,
+  });
 
   const collectionActionItems = [
     onRenameCollection
@@ -2438,52 +2271,15 @@ function NotesTable({
   // The empty view is the one body row the screen still owns: it is not a note
   // and it only exists while the list is empty.
   const emptyTableContent = !orderedNotes.length ? (
-    noCollections ? (
-      <NoCollectionsPrompt />
-    ) : notes.length ? (
-      // A filter that matches nothing is the most travelled error path in
-      // the screen: say the view is empty, not the collection, and put a
-      // recovery next to it.
-      <div className="table-empty-state">
-        <p className="table-empty-title">No notes match the active filters.</p>
-        <div className="table-empty-actions">
-          {hasActiveFilters ? (
-            <button className="button" onClick={clearAllFilters} type="button">
-              Clear filters
-            </button>
-          ) : null}
-        </div>
-        <p className="table-empty-hint">
-          A chip filters one field. Same field values are ORed; different fields
-          are ANDed.
-        </p>
-      </div>
-    ) : (
-      // An empty collection is a first-run moment, not a failed query: it
-      // names itself, offers both ways a note can arrive, and says where the
-      // new note will land. The filtered-empty state above explains the filter
-      // model instead, so the two never read alike.
-      <div className="table-empty-state">
-        <p className="table-empty-title">No notes in this collection yet.</p>
-        {!isCollectionEditing && !showingNewCollectionForm ? (
-          <div className="table-empty-actions">
-            <button
-              className="button button-primary"
-              onClick={openCreateNote}
-              type="button"
-            >
-              Add the first note
-            </button>
-            <Link className="button" to={CATALOG_ROUTES.importExport}>
-              Import / Export
-            </Link>
-          </div>
-        ) : null}
-        <p className="table-empty-hint">
-          A new note lands at the end of the collection’s order.
-        </p>
-      </div>
-    )
+    <TableEmptyContent
+      hasActiveFilters={hasActiveFilters}
+      isCollectionEditing={isCollectionEditing}
+      isNewCollection={isNewCollection}
+      noCollections={noCollections}
+      notesCount={notes.length}
+      onClearFilters={clearAllFilters}
+      onCreateNote={openCreateNote}
+    />
   ) : null;
 
   rowHandlerImplRef.current = {
@@ -2531,150 +2327,6 @@ function NotesTable({
 
   // The collection's name (or its rename form) sits above the card, as the
   // screen's heading; the card's rail carries only the view's controls.
-  const collectionHeading = isCollectionEditing ? (
-    <form
-      className="collection-rename-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSaveCollectionEdit?.();
-      }}
-    >
-      <input
-        aria-label="Collection name"
-        className="showcase-name-field"
-        disabled={savingCollectionEdit}
-        onBlur={onCollectionEditNameBlur ?? undefined}
-        onChange={(event) =>
-          onCollectionEditNameChange?.(event.target.value)
-        }
-        onKeyDown={onCollectionEditNameKeyDown ?? undefined}
-        ref={collectionEditFieldRef}
-        value={collectionEditName}
-      />
-      <CollectionCommitPair
-        cancelDisabled={savingCollectionEdit}
-        onCancel={onCancelCollectionEdit ?? (() => {})}
-        saveDisabled={
-          !canSaveCollectionEdit || savingCollectionEdit || loadingCollections
-        }
-        saving={savingCollectionEdit}
-      />
-    </form>
-  ) : showingNewCollectionForm ? (
-    <form
-      className="collection-rename-form"
-      onSubmit={handleNewCollectionSubmit}
-    >
-      <input
-        aria-label="Collection name"
-        className="showcase-name-field"
-        disabled={savingNewCollection}
-        onChange={(event) => {
-          onNewCollectionNameChange?.(event.target.value);
-        }}
-        onKeyDown={handleNewCollectionNameKeyDown}
-        ref={collectionNameFieldRef}
-        value={newCollectionName}
-      />
-      <CollectionCommitPair
-        cancelDisabled={savingNewCollection}
-        onCancel={onCancelNewCollection ?? (() => {})}
-        saveDisabled={savingNewCollection}
-        saving={savingNewCollection}
-      />
-    </form>
-  ) : renamingCollection ? (
-    <form className="collection-rename-form" onSubmit={submitCollectionRename}>
-      <input
-        aria-describedby={
-          collectionActionError ? collectionRenameErrorId : undefined
-        }
-        aria-invalid={collectionActionError ? true : undefined}
-        aria-label="Collection name"
-        className="showcase-name-field"
-        disabled={savingCollectionRename}
-        onChange={(event) => {
-          setCollectionRenameDraft(event.target.value);
-          setCollectionActionError("");
-        }}
-        onKeyDown={handleCollectionRenameKeyDown}
-        ref={collectionRenameFieldRef}
-        value={collectionRenameDraft}
-      />
-      <CollectionCommitPair
-        cancelDisabled={savingCollectionRename}
-        onCancel={cancelCollectionRename}
-        saveDisabled={savingCollectionRename}
-        saving={savingCollectionRename}
-      />
-    </form>
-  ) : (
-    <div className="collection-title-row">
-      {collection && onRenameCollection && !isNewCollection ? (
-        // The heading keeps the plain collection name; the button inside it
-        // owns the rename action and its fuller label.
-        <h1 aria-label={collection.name}>
-          <button
-            aria-label={`Rename collection: ${collection.name}`}
-            className="collection-title-button"
-            onClick={startCollectionRename}
-            ref={collectionTitleButtonRef}
-            title="Rename collection (e)"
-            type="button"
-          >
-            {collection.name}
-          </button>
-        </h1>
-      ) : (
-        <h1>{collection?.name ?? "Notes"}</h1>
-      )}
-      {collection &&
-      !isNewCollection &&
-      (onRenameCollection || onDeleteCollection) ? (
-        <ActionsMenu items={collectionActionItems} label="Collection actions" />
-      ) : null}
-    </div>
-  );
-
-  const collectionHeadingActions = isCollectionEditing ? (
-    <div className="inline-actions">
-      <button
-        className="button button-danger"
-        disabled={deletingCollectionEdit}
-        onClick={onDeleteCollectionEdit ?? undefined}
-        type="button"
-      >
-        Delete collection
-      </button>
-    </div>
-  ) : null;
-
-  // The error a collection form owns, computed once: only one of the three
-  // drafts can be open, and the line under the heading is absent when there is
-  // nothing to say.
-  const headingErrorText = showingNewCollectionForm
-    ? newCollectionError
-    : isCollectionEditing
-      ? collectionEditError
-      : collectionActionError;
-  const headingNotice =
-    (isCollectionEditing && collectionEditDialog) || headingErrorText ? (
-      <>
-        {isCollectionEditing && collectionEditDialog
-          ? collectionEditDialog
-          : null}
-        {headingErrorText ? (
-          <p
-            className="error-text"
-            id={renamingCollection ? collectionRenameErrorId : undefined}
-            role="alert"
-          >
-            {headingErrorText}
-          </p>
-        ) : null}
-      </>
-    ) : null;
-
   // One card in every state: the rail and the collection's name stay mounted
   // while the rows load or fail, so a collection switch never swaps the head
   // out from under the reader (or under a pointer already on it).
@@ -2769,39 +2421,34 @@ function NotesTable({
       ) : null}
 
       {editorOverlayOpen ? (
-        <section className="edit-note-overlay" ref={editorOverlayRef}>
-          <div className="edit-note-overlay-frame">
-            <NoteEditForm
-              selectedCollectionId={collectionId}
-              cancelLabel="Close"
-              currentNotePosition={currentEditingNotePosition}
-              initialPositionMode={createPositionMode}
-              initialPositionReferenceId={createPositionReferenceId}
-              nextNoteId={nextEditingNoteId}
-              noteId={editingNoteId}
-              onAddBefore={handleAddBeforeEditingNote}
-              onCancel={() => guardEditorExit(() => closeEditorRef.current?.())}
-              onDelete={handleDeleteEditingNote}
-              onDirtyChange={handleEditorDirtyChange}
-              onImagePreviewChange={handleEditorImagePreviewChange}
-              onJumpToPosition={jumpEditorToPosition}
-              onNavigateNext={() =>
-                guardEditorExit(() => navigateToAdjacentEdit(nextEditingNoteId))
-              }
-              onNavigatePrevious={() =>
-                guardEditorExit(() =>
-                  navigateToAdjacentEdit(previousEditingNoteId),
-                )
-              }
-              onReady={resetEditorOverlayScroll}
-              onSaveSuccess={handleSaveEditedNote}
-              overlay
-              previousNoteId={previousEditingNoteId}
-              shortcutsDisabled={confirmOpen}
-              totalNotesInView={totalNotesInEditorList}
-            />
-          </div>
-        </section>
+        <NoteEditorOverlay
+          collectionId={collectionId}
+          currentNotePosition={currentEditingNotePosition}
+          editorOverlayRef={editorOverlayRef}
+          initialPositionMode={createPositionMode}
+          initialPositionReferenceId={createPositionReferenceId}
+          nextNoteId={nextEditingNoteId}
+          noteId={editingNoteId}
+          onAddBefore={handleAddBeforeEditingNote}
+          onCancel={() => guardEditorExit(() => closeEditorRef.current?.())}
+          onDelete={handleDeleteEditingNote}
+          onDirtyChange={handleEditorDirtyChange}
+          onImagePreviewChange={handleEditorImagePreviewChange}
+          onJumpToPosition={jumpEditorToPosition}
+          onNavigateNext={() =>
+            guardEditorExit(() => navigateToAdjacentEdit(nextEditingNoteId))
+          }
+          onNavigatePrevious={() =>
+            guardEditorExit(() =>
+              navigateToAdjacentEdit(previousEditingNoteId),
+            )
+          }
+          onReady={resetEditorOverlayScroll}
+          onSaveSuccess={handleSaveEditedNote}
+          previousNoteId={previousEditingNoteId}
+          shortcutsDisabled={confirmOpen}
+          totalNotesInView={totalNotesInEditorList}
+        />
       ) : null}
 
       <div
@@ -2866,13 +2513,50 @@ function NotesTable({
           />
         ) : null}
 
-        <div className="panel-heading panel-heading--compact">
-          <div className="panel-heading-copy">
-            {collectionHeading}
-            {headingNotice}
-          </div>
-          {collectionHeadingActions}
-        </div>
+        <CollectionHeading
+          canSaveCollectionEdit={canSaveCollectionEdit}
+          cancelCollectionRename={cancelCollectionRename}
+          collection={collection}
+          collectionActionError={collectionActionError}
+          collectionActionItems={collectionActionItems}
+          collectionEditDialog={collectionEditDialog}
+          collectionEditError={collectionEditError}
+          collectionEditFieldRef={collectionEditFieldRef}
+          collectionEditName={collectionEditName}
+          collectionNameFieldRef={collectionNameFieldRef}
+          collectionRenameDraft={collectionRenameDraft}
+          collectionRenameErrorId={collectionRenameErrorId}
+          collectionRenameFieldRef={collectionRenameFieldRef}
+          collectionTitleButtonRef={collectionTitleButtonRef}
+          deletingCollectionEdit={deletingCollectionEdit}
+          handleCollectionRenameKeyDown={handleCollectionRenameKeyDown}
+          handleNewCollectionNameKeyDown={handleNewCollectionNameKeyDown}
+          handleNewCollectionSubmit={handleNewCollectionSubmit}
+          isCollectionEditing={isCollectionEditing}
+          isNewCollection={isNewCollection}
+          loadingCollections={loadingCollections}
+          newCollectionError={newCollectionError}
+          newCollectionName={newCollectionName}
+          onCancelCollectionEdit={onCancelCollectionEdit}
+          onCancelNewCollection={onCancelNewCollection}
+          onCollectionEditNameBlur={onCollectionEditNameBlur}
+          onCollectionEditNameChange={onCollectionEditNameChange}
+          onCollectionEditNameKeyDown={onCollectionEditNameKeyDown}
+          onDeleteCollection={onDeleteCollection}
+          onDeleteCollectionEdit={onDeleteCollectionEdit}
+          onNewCollectionNameChange={onNewCollectionNameChange}
+          onRenameCollection={onRenameCollection}
+          onSaveCollectionEdit={onSaveCollectionEdit}
+          renamingCollection={renamingCollection}
+          savingCollectionEdit={savingCollectionEdit}
+          savingCollectionRename={savingCollectionRename}
+          savingNewCollection={savingNewCollection}
+          setCollectionActionError={setCollectionActionError}
+          setCollectionRenameDraft={setCollectionRenameDraft}
+          showingNewCollectionForm={showingNewCollectionForm}
+          startCollectionRename={startCollectionRename}
+          submitCollectionRename={submitCollectionRename}
+        />
 
         <NotesTableView
           body={tableBody}

@@ -1,0 +1,79 @@
+import { Link } from "react-router-dom";
+import { NoCollectionsPrompt } from "./NoCollectionsPrompt";
+import { CATALOG_ROUTES } from "../lib/routes";
+
+interface TableEmptyContentProps {
+  hasActiveFilters: boolean;
+  isCollectionEditing: boolean;
+  isNewCollection: boolean;
+  noCollections: boolean;
+  notesCount: number;
+  onClearFilters: () => void;
+  onCreateNote: () => void;
+}
+
+// The one body row the screen still owns: the empty view. It says which kind
+// of empty this is, because a failed filter and a fresh collection need
+// different recoveries.
+export function TableEmptyContent({
+  hasActiveFilters,
+  isCollectionEditing,
+  isNewCollection,
+  noCollections,
+  notesCount,
+  onClearFilters,
+  onCreateNote,
+}: TableEmptyContentProps) {
+  if (noCollections) {
+    return <NoCollectionsPrompt />;
+  }
+
+  if (notesCount) {
+    // A filter that matches nothing is the most travelled error path in the
+    // screen: say the view is empty, not the collection, and put a recovery
+    // next to it.
+    return (
+      <div className="table-empty-state">
+        <p className="table-empty-title">No notes match the active filters.</p>
+        <div className="table-empty-actions">
+          {hasActiveFilters ? (
+            <button className="button" onClick={onClearFilters} type="button">
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+        <p className="table-empty-hint">
+          A chip filters one field. Same field values are ORed; different fields
+          are ANDed.
+        </p>
+      </div>
+    );
+  }
+
+  // An empty collection is a first-run moment, not a failed query: it names
+  // itself, offers both ways a note can arrive, and says where the new note
+  // will land. The filtered-empty state above explains the filter model
+  // instead, so the two never read alike.
+  return (
+    <div className="table-empty-state">
+      <p className="table-empty-title">No notes in this collection yet.</p>
+      {!(isCollectionEditing || isNewCollection) ? (
+        <div className="table-empty-actions">
+          <button
+            className="button button-primary"
+            onClick={onCreateNote}
+            type="button"
+          >
+            Add the first note
+          </button>
+          <Link className="button" to={CATALOG_ROUTES.importExport}>
+            Import / Export
+          </Link>
+        </div>
+      ) : null}
+      <p className="table-empty-hint">
+        A new note lands at the end of the collection’s order.
+      </p>
+    </div>
+  );
+}
