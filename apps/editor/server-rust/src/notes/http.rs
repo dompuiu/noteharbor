@@ -567,6 +567,10 @@ struct MoveTarget {
     reference_id: Option<i64>,
 }
 
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
 async fn read_move_target(
     pool: &db::DbPool,
     body: &Value,

@@ -2,6 +2,10 @@
 # trailing CR, so a CRLF copy would silently break the patterns below.
 .gitattributes text eol=lf
 
+# Hooks run under Git's bundled shell; a CRLF checkout would break the shebang.
+.githooks/* text eol=lf
+scripts/post-checkout text eol=lf
+
 # Flutter regenerates these plugin registrants with LF endings. On Windows,
 # where core.autocrlf=true, a `flutter` run would otherwise rewrite them to CRLF
 # and leave them looking modified. Pin them to LF so the working tree matches.

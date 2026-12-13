@@ -58,7 +58,7 @@ fn parse_id(raw: &str) -> Option<i64> {
 async fn list_collections(
     State(state): State<AppState>,
 ) -> Result<Response, crate::error::AppError> {
-    let collections = db::with_conn(&state.pool, |conn| db::get_all_collections(conn)).await?;
+    let collections = db::with_conn(&state.pool, db::get_all_collections).await?;
     Ok(ok(json!({ "collections": collections })))
 }
 

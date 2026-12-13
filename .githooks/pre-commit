@@ -1,0 +1,43 @@
+#!/bin/sh
+# Gate Rust changes before they are committed.
+#
+# Runs from Git's own shell (bundled with Git for Windows), so this file may
+# only use POSIX shell, Git, and Node's npm. The commands themselves live in
+# package.json `check:rust`, which is also what a developer runs by hand.
+#
+# npm is always installed with Node and runs the script without pnpm's
+# dependency reconciliation, which a fresh worktree has not done yet; this gate
+# is pure cargo and must not need node_modules.
+#
+# Docs-only and other non-Rust commits exit immediately; only staged Rust
+# sources, Cargo files, or a rustfmt config trigger cargo.
+
+set -eu
+
+staged_rust=0
+while IFS= read -r path; do
+    case "${path##*/}" in
+        *.rs|Cargo.toml|Cargo.lock|rustfmt.toml) staged_rust=1 ;;
+    esac
+done <<EOF
+$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACDMR)
+EOF
+
+[ "$staged_rust" -eq 1 ] || exit 0
+
+for tool in npm cargo; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "pre-commit: $tool is not on PATH; cannot run the Rust gate." >&2
+        exit 1
+    }
+done
+
+echo "pre-commit: Rust changes staged, running check:rust"
+if ! npm run --silent check:rust; then
+    echo "" >&2
+    echo "pre-commit: Rust gate failed; nothing was committed." >&2
+    echo "  Format: cargo fmt --all" >&2
+    echo "  Lint:   cargo clippy --fix --allow-dirty -p editor_server_rust --all-targets" >&2
+    echo "  Rerun:  npm run check:rust" >&2
+    exit 1
+fi

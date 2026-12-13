@@ -221,14 +221,12 @@ fn ensure_collections_table(conn: &mut Connection) -> Result<(), DbError> {
         .map_err(classify)?;
 
     let tx = conn.transaction().map_err(classify)?;
-    let mut next_order = max_order + 1;
-    for id in missing {
+    for (next_order, id) in (max_order + 1..).zip(missing) {
         tx.execute(
             "UPDATE collections SET display_order = ?1 WHERE id = ?2",
             params![next_order, id],
         )
         .map_err(classify)?;
-        next_order += 1;
     }
     tx.commit().map_err(classify)?;
     Ok(())
@@ -812,14 +810,12 @@ fn initialize_schema(conn: &mut Connection) -> Result<(), DbError> {
             )
             .map_err(classify)?;
 
-        let mut next_order = max_order + 1;
-        for id in missing {
+        for (next_order, id) in (max_order + 1..).zip(missing) {
             tx.execute(
                 "UPDATE banknotes SET display_order = ?1 WHERE id = ?2",
                 params![next_order, id],
             )
             .map_err(classify)?;
-            next_order += 1;
         }
     }
     tx.commit().map_err(classify)?;

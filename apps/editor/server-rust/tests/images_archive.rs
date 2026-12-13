@@ -326,7 +326,7 @@ fn zip_names(bytes: &[u8]) -> Vec<String> {
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("valid zip");
     (0..archive.len())
         .map(|index| {
-            let mut entry = archive.by_index(index).expect("entry");
+            let entry = archive.by_index(index).expect("entry");
             entry.name().expect("entry name").to_string()
         })
         .collect()

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Entry point for the shared post-checkout hook.
+#
+# Git runs hooks from core.hooksPath; the data-link logic stays in
+# scripts/post-checkout so it is reviewable and runnable by hand.
+
+exec sh "$(dirname "$0")/../scripts/post-checkout" "$@"

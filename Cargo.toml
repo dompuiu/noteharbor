@@ -2,6 +2,16 @@
 resolver = "2"
 members = ["apps/editor/server-rust", "apps/editor/desktop-tauri/src-tauri"]
 
+[workspace.lints.rust]
+# `forbid` would be stronger, but the Windows-only `IsZoomed` read in the Tauri
+# shell needs one audited `unsafe` block; everything else stays unsafe-free.
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
 # Note saves decode and re-encode each photo, and the unoptimized dev profile
 # makes that take seconds per photo. Optimizing only the dependency graph keeps
 # saves usable in `cargo run` while this workspace's own crates still build

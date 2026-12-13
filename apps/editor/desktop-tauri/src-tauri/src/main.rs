@@ -199,6 +199,10 @@ fn write_window_state(app: &tauri::AppHandle, state: &window_state::WindowState)
 /// which is already set when the window is resized. A window minimized from
 /// maximized also reports true here; the merge ignores minimized readings.
 #[cfg(windows)]
+#[allow(
+    unsafe_code,
+    reason = "IsZoomed is a read-only Win32 query with no safe wrapper"
+)]
 fn window_is_maximized(window: &tauri::WebviewWindow) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
 

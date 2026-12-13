@@ -5,8 +5,8 @@
 # Sharing the primary checkout's `data` keeps collections and images identical
 # across worktrees.
 #
-# Install once per clone:
-#   ln -sf ../../scripts/post-checkout .git/hooks/post-checkout
+# Installed with the other hooks by `pnpm install` (scripts/install-hooks.mjs)
+# and run from `.githooks/post-checkout`.
 
 # $3 == 1 means a branch checkout (including `git worktree add`); 0 is a file
 # checkout and must not trigger any work.

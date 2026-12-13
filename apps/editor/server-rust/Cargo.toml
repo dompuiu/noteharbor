@@ -5,6 +5,9 @@ edition = "2021"
 description = "Note Harbor editor backend (Axum)"
 license = "MIT"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "editor_server_rust"
 path = "src/main.rs"

@@ -1727,7 +1727,7 @@ async fn a_legacy_specimen_table_is_dropped_on_open() {
 
 // --- moves ------------------------------------------------------------------------
 
-fn find_tree_node<'a>(nodes: &'a [Value], id: i64) -> Option<&'a Value> {
+fn find_tree_node(nodes: &[Value], id: i64) -> Option<&Value> {
     for node in nodes {
         if node["id"].as_i64() == Some(id) {
             return Some(node);

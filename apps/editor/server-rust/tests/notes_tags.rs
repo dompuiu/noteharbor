@@ -1497,7 +1497,7 @@ async fn bulk_tags_find_or_create_stays_inside_the_collection() {
         first_collection["id"].as_i64().unwrap(),
         second_collection["id"].as_i64().unwrap(),
     );
-    let first_note = create_note(app.clone(), first_id, json!({ "tags": ["Shared"] })).await;
+    create_note(app.clone(), first_id, json!({ "tags": ["Shared"] })).await;
     let second_note = create_note(app.clone(), second_id, json!({})).await;
 
     let (status, body) = call(
