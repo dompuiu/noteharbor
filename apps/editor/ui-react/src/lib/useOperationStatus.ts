@@ -25,13 +25,12 @@ export function useOperationStatus(
     async function loadStatus() {
       try {
         const payload = await getOperationStatus();
+
         if (active) {
           setOperationStatus(payload);
         }
       } catch {
-        if (active) {
-          setOperationStatus((current) => current);
-        }
+        // Keep the last known status; the next poll tries again.
       }
     }
 

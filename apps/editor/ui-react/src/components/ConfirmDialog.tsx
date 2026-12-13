@@ -112,7 +112,7 @@ function ConfirmDialog({
   );
 }
 
-interface ConfirmationOptions {
+export interface ConfirmationOptions {
   body?: string;
   cancelLabel?: string;
   children?: ReactNode;

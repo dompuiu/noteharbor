@@ -9,12 +9,12 @@ export function useSidebarPin() {
 
   // Pinning never moves focus: the toggle is only reachable while the rail is
   // open, so the click or Enter that flips it already has focus where the
-  // collector put it.
+  // collector put it. The write stays out of the state updater so a double
+  // invoke cannot toggle twice.
   function togglePinned() {
-    setPinned((current) => {
-      saveSidebarPinned(!current);
-      return !current;
-    });
+    const next = !pinned;
+    setPinned(next);
+    saveSidebarPinned(next);
   }
 
   return { pinned, togglePinned };

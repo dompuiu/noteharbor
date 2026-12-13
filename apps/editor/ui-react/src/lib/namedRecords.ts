@@ -14,6 +14,21 @@ export interface NamedRecordsColumn<T extends NamedRecord> {
   render: (record: T) => ReactNode;
 }
 
+// Where the cursor has to land once a change has been applied: on a row by id,
+// back on the Add button, or on the table anchor. A missing row means "not
+// yet", so the request survives until it lands.
+export interface FocusRequest {
+  add?: boolean;
+  anchor?: boolean;
+  id?: number | null;
+}
+
+// The edge a drag hovers on one record row.
+export interface NamedRecordDropTarget {
+  recordId: number;
+  placement: DropPlacement;
+}
+
 // The banknote table's page keys land on the first row of the next screenful.
 // A records table is short enough not to need virtualization, so paging is a
 // plain offset of one viewport of rows; this is the fallback when the viewport
@@ -60,7 +75,7 @@ export function pageRowCount(wrap: HTMLElement | null): number {
 
 // Which side of a row shows the drop line, or null when no drag hovers it.
 export function placeholderSide(
-  dropTarget: { recordId: number; placement: DropPlacement } | null,
+  dropTarget: NamedRecordDropTarget | null,
   recordId: number,
 ): DropPlacement | null {
   return dropTarget?.recordId === recordId ? dropTarget.placement : null;

@@ -1,21 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import type { NamedRecord } from "./namedRecords";
-
-interface ConfirmOptions {
-  body?: string;
-  confirmLabel?: string;
-  title: string;
-}
-
-interface FocusRequest {
-  add?: boolean;
-  anchor?: boolean;
-  id?: number | null;
-}
+import { errorMessage } from "./errors";
+import type { FocusRequest, NamedRecord } from "./namedRecords";
+import type { ConfirmationOptions } from "../components/ConfirmDialog";
 
 interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
-  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  confirm: (options: ConfirmationOptions) => Promise<boolean>;
   onCreate: (name: string) => Promise<T | null> | T | null;
   onDelete: (id: number) => void | Promise<void>;
   onSetDefault: (id: number) => void | Promise<void>;
@@ -43,12 +33,6 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // The id of the row being edited, reachable from handlers without rebuilding
-  // their closures on every keystroke.
-  const editingIdRef = useRef<number | null>(null);
-
-  editingIdRef.current = editingId;
-
   // The trimmed draft, or null after reporting a missing name. Both commit
   // paths (a row edit and the add row) open with the same guard.
   function readDraftName(): string | null {
@@ -74,12 +58,11 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
   // back; it stays false when the edit is abandoned because focus left the
   // row, so a click elsewhere is not undone by a jump back to the row.
   function cancelEdit({ refocus = false }: { refocus?: boolean } = {}) {
-    const id = editingIdRef.current;
     setEditingId(null);
     setDraftName("");
 
     if (refocus) {
-      requestFocus({ id });
+      requestFocus({ id: editingId });
     }
   }
 
@@ -242,7 +225,6 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     commitEdit,
     draftName,
     editingId,
-    editingIdRef,
     error,
     handleAddKeyDown,
     handleEditKeyDown,
@@ -254,8 +236,4 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     setDraftName,
     setError,
   };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

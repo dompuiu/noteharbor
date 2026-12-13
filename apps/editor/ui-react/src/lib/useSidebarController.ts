@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
 import { ownsPrintableShortcut } from "./editableElement";
 import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
-import { droppedOrder, steppedOrder } from "./reorderIds";
+import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
 import {
   activeStopIndex,
   cursorStopsFor,
@@ -32,8 +32,6 @@ import { useSidebarPin } from "./useSidebarPin";
 import type { ToastHandle } from "../components/Toast";
 import type { Collection, Showcase } from "../types/domain";
 
-type ToastHandleRef = { current: ToastHandle | null };
-
 interface UseSidebarControllerOptions {
   beginPendingCollection: () => void;
   collections: Collection[];
@@ -44,7 +42,7 @@ interface UseSidebarControllerOptions {
   reorderCollections: (ids: number[]) => Promise<unknown>;
   reorderShowcases: (ids: number[]) => Promise<unknown>;
   showcases: Showcase[];
-  toastHost: ToastHandleRef | null;
+  toastHost: RefObject<ToastHandle | null> | null;
 }
 
 // The rail's behaviour: the keyboard cursor, the drag-to-reorder state and the
@@ -93,7 +91,7 @@ export function useSidebarController({
     cursorStops.map((stop, index) => [stop.key, index]),
   );
   // The pin is the first stop, in the head above every group.
-  const pinIndex = stopIndexByKey.get("pin") ?? 0;
+  const pinIndex = 0;
   linksRef.current.length = cursorStops.length;
 
   const newCollectionTo = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
@@ -325,9 +323,7 @@ export function useSidebarController({
 
     event.preventDefault();
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const placement =
-      event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    const placement = dropPlacementAt(event, event.currentTarget);
 
     setDropTarget((current) =>
       sameRow(current, scope, id) && current?.placement === placement
@@ -372,6 +368,12 @@ export function useSidebarController({
     return scope === "showcase" ? showcases : collections;
   }
 
+  function reorderFor(
+    scope: RowScope,
+  ): (ids: number[]) => Promise<unknown> {
+    return scope === "showcase" ? reorderShowcases : reorderCollections;
+  }
+
   // Commit a drop by handing the new id order to the provider. The sidebar
   // never reorders its own copy; the provider applies the server's order, so a
   // failed request leaves the visible order untouched.
@@ -399,12 +401,7 @@ export function useSidebarController({
       return;
     }
 
-    const reorder =
-      scope === "showcase" ? reorderShowcases : reorderCollections;
-    const landed = await requestReorder(
-      order.map((id) => Number(id)),
-      reorder,
-    );
+    const landed = await requestReorder(order, reorderFor(scope));
 
     if (landed === false) {
       reportReorderFailure(scope, movedId);
@@ -423,28 +420,17 @@ export function useSidebarController({
       return;
     }
 
-    const scope: RowScope = item.showcaseId != null ? "showcase" : "collection";
-    const id = scope === "showcase" ? item.showcaseId : item.collectionId;
-    const order = steppedOrder(
-      listFor(scope),
-      id == null ? null : Number(id),
-      direction,
-      { jump },
-    );
+    const { scope, id: rawId } = rowTarget(item);
+    const id = Number(rawId);
+    const order = steppedOrder(listFor(scope), id, direction, { jump });
 
     if (!order) {
       return;
     }
 
-    const reorder =
-      scope === "showcase" ? reorderShowcases : reorderCollections;
-
     pendingMoveFocusRef.current = rowTarget(item);
 
-    const landed = await requestReorder(
-      order.map((id) => Number(id)),
-      reorder,
-    );
+    const landed = await requestReorder(order, reorderFor(scope));
 
     // A failed request leaves the order unchanged, so no rebuild will consume
     // the parked focus; report it and drop the parked row before a later
@@ -466,8 +452,7 @@ export function useSidebarController({
     canMoveDown: boolean;
     canMoveUp: boolean;
   } {
-    const scope: RowScope = item.showcaseId != null ? "showcase" : "collection";
-    const id = item.showcaseId ?? item.collectionId;
+    const { scope, id } = rowTarget(item);
     const list = listFor(scope);
     const index = list.findIndex((entry) => entry.id === Number(id));
 
@@ -518,17 +503,18 @@ export function useSidebarController({
     leaveCursor({ restoreFocus: true });
   }
 
-  function handleJump(direction: number): void {
+  function handleJump(direction: number): boolean {
     // Shift+↑/↓ jumps the focused row to the top or bottom of its group,
     // beside the 24px Move up/down buttons that step one place at a time.
     // Rows that cannot reorder keep the browser's own shifted-key behavior.
     const stop = keyboardReorderStop();
 
     if (!stop || !isReorderableItem(stop.item)) {
-      return;
+      return false;
     }
 
     void moveRow(stop.item, direction, { jump: true });
+    return true;
   }
 
   function stepCursor(command: "next" | "previous" | "first" | "last"): void {
@@ -571,8 +557,9 @@ export function useSidebarController({
       inSidebar,
     });
 
-    if (!inSidebar) {
-      if (command !== "open" || ownsPrintableShortcut(document.activeElement)) {
+    if (command === "open") {
+      // Text-entry controls keep the letter for typing.
+      if (ownsPrintableShortcut(document.activeElement)) {
         return;
       }
 
@@ -620,8 +607,10 @@ export function useSidebarController({
       const jump = shiftArrowDirection(event);
 
       if (jump != null && inSidebar) {
-        event.preventDefault();
-        handleJump(jump);
+        if (handleJump(jump)) {
+          event.preventDefault();
+        }
+
         return;
       }
 
@@ -697,7 +686,6 @@ export function useSidebarController({
     groups,
     handleActionClick,
     handleLinkClick,
-      leaveCursor,
     leaveDropTarget,
     linksRef,
     moveBounds,

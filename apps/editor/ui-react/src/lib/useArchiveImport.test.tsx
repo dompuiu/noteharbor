@@ -1,0 +1,231 @@
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("./api", () => ({
+  importArchive: vi.fn(),
+}));
+
+vi.mock("./notesTableState", () => ({
+  clearAllTableStates: vi.fn(),
+}));
+
+import { importArchive } from "./api";
+import { clearAllTableStates } from "./notesTableState";
+import { useArchiveImport } from "./useArchiveImport";
+
+function zipFile(name = "archive.zip"): File {
+  return new File(["data"], name, { type: "application/zip" });
+}
+
+function options(
+  overrides: Partial<Parameters<typeof useArchiveImport>[0]> = {},
+): Parameters<typeof useArchiveImport>[0] {
+  return {
+    busyMessage: "busy now",
+    isBusy: false,
+    onClearResult: vi.fn(),
+    onImported: vi.fn(),
+    requestConfirmation: vi.fn().mockResolvedValue(true),
+    setError: vi.fn(),
+    setSubmittingArchive: vi.fn(),
+    submittingArchive: false,
+    ...overrides,
+  };
+}
+
+function pick(transfer: ReturnType<typeof useArchiveImport>, file: File) {
+  transfer.handlePickerChange({
+    currentTarget: { files: [file] },
+  } as unknown as Parameters<typeof transfer.handlePickerChange>[0]);
+}
+
+function submitEvent() {
+  return { preventDefault: vi.fn() } as unknown as Parameters<
+    ReturnType<typeof useArchiveImport>["submitImport"]
+  >[0];
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("useArchiveImport guards", () => {
+  test("asks for a file before importing", async () => {
+    const setError = vi.fn();
+    const { result } = renderHook(() =>
+      useArchiveImport(options({ setError })),
+    );
+
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+
+    expect(setError).toHaveBeenCalledWith(
+      "Choose a .zip archive before importing.",
+    );
+    expect(importArchive).not.toHaveBeenCalled();
+  });
+
+  test("refuses to import while the server is busy", async () => {
+    const setError = vi.fn();
+    const { result } = renderHook(() =>
+      useArchiveImport(options({ isBusy: true, setError })),
+    );
+
+    act(() => pick(result.current, zipFile()));
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+
+    expect(setError).toHaveBeenCalledWith("busy now");
+    expect(importArchive).not.toHaveBeenCalled();
+  });
+
+  test("keeps a non-zip file out of the picker", () => {
+    const { result } = renderHook(() => useArchiveImport(options()));
+
+    act(() => pick(result.current, new File(["x"], "notes.txt")));
+
+    expect(result.current.archiveSource).toBeNull();
+  });
+});
+
+describe("useArchiveImport run", () => {
+  test("imports the chosen file in the chosen mode and reports success", async () => {
+    const onImported = vi.fn();
+    const setSubmittingArchive = vi.fn();
+    const onClearResult = vi.fn();
+    vi.mocked(importArchive).mockResolvedValue({ success: true, mode: "merge" });
+    const { result } = renderHook(() =>
+      useArchiveImport(
+        options({ onImported, onClearResult, setSubmittingArchive }),
+      ),
+    );
+    const file = zipFile();
+
+    act(() => {
+      pick(result.current, file);
+      result.current.setImportMode("merge");
+    });
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+
+    expect(importArchive).toHaveBeenCalledWith(
+      file,
+      expect.any(Function),
+      "merge",
+    );
+    // The old per-collection table state names ids the import renumbers.
+    expect(clearAllTableStates).toHaveBeenCalled();
+    expect(onImported).toHaveBeenCalled();
+    expect(setSubmittingArchive).toHaveBeenCalledWith(true);
+    expect(setSubmittingArchive).toHaveBeenLastCalledWith(false);
+  });
+
+  test("does nothing when the confirmation is refused", async () => {
+    const onImported = vi.fn();
+    const { result } = renderHook(() =>
+      useArchiveImport(
+        options({
+          onImported,
+          requestConfirmation: vi.fn().mockResolvedValue(false),
+        }),
+      ),
+    );
+
+    act(() => pick(result.current, zipFile()));
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+
+    expect(importArchive).not.toHaveBeenCalled();
+    expect(onImported).not.toHaveBeenCalled();
+    expect(clearAllTableStates).not.toHaveBeenCalled();
+  });
+
+  test("reports a failed import and still releases the transfer flag", async () => {
+    const setError = vi.fn();
+    const setSubmittingArchive = vi.fn();
+    vi.mocked(importArchive).mockRejectedValue(new Error("Archive is corrupt."));
+    const { result } = renderHook(() =>
+      useArchiveImport(options({ setError, setSubmittingArchive })),
+    );
+
+    act(() => pick(result.current, zipFile()));
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+
+    expect(setError).toHaveBeenCalledWith("Archive is corrupt.");
+    expect(setSubmittingArchive).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("useArchiveImport drop zone", () => {
+  function dragEvent(files: File[], relatedTarget: Node | null = null) {
+    return {
+      currentTarget: { contains: vi.fn(() => relatedTarget != null) },
+      dataTransfer: { files },
+      preventDefault: vi.fn(),
+      relatedTarget,
+    };
+  }
+
+  test("highlights while a drag is over the zone and stops on leave", () => {
+    const { result } = renderHook(() => useArchiveImport(options()));
+
+    act(() => {
+      result.current.dropHandlers.onDragEnter(
+        dragEvent([]) as unknown as Parameters<
+          typeof result.current.dropHandlers.onDragEnter
+        >[0],
+      );
+    });
+    expect(result.current.archiveDropActive).toBe(true);
+
+    act(() => {
+      result.current.dropHandlers.onDragLeave(
+        dragEvent([]) as unknown as Parameters<
+          typeof result.current.dropHandlers.onDragLeave
+        >[0],
+      );
+    });
+    expect(result.current.archiveDropActive).toBe(false);
+  });
+
+  test("takes the first archive in a drop and ignores other files", () => {
+    const { result } = renderHook(() => useArchiveImport(options()));
+    const archive = zipFile();
+
+    act(() => {
+      result.current.dropHandlers.onDrop(
+        dragEvent([
+          new File(["x"], "photo.png"),
+          archive,
+        ]) as unknown as Parameters<
+          typeof result.current.dropHandlers.onDrop
+        >[0],
+      );
+    });
+
+    expect(result.current.archiveSource).toBe(archive);
+    expect(result.current.archiveDropActive).toBe(false);
+  });
+
+  test("ignores a drop while the server is busy", () => {
+    const { result } = renderHook(() =>
+      useArchiveImport(options({ isBusy: true })),
+    );
+
+    act(() => {
+      result.current.dropHandlers.onDrop(
+        dragEvent([zipFile()]) as unknown as Parameters<
+          typeof result.current.dropHandlers.onDrop
+        >[0],
+      );
+    });
+
+    expect(result.current.archiveSource).toBeNull();
+  });
+});

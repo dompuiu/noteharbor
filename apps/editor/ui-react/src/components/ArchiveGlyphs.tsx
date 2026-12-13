@@ -7,7 +7,7 @@ interface GlyphProps {
 
 /* Shared line-art shell: every glyph on the Import screen draws on the same
    24px grid, so only the paths and the stroke weight differ. */
-export function Glyph({ children, strokeWidth = 1.7 }: GlyphProps) {
+function Glyph({ children, strokeWidth = 1.7 }: GlyphProps) {
   return (
     <svg
       aria-hidden="true"

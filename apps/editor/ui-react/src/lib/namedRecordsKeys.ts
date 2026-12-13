@@ -77,21 +77,21 @@ function handleEdgeKey<T extends NamedRecord>(
   event: KeyboardEvent,
   context: NamedRecordsKeyContext<T>,
 ): boolean {
-  if (context.records.length === 0) {
-    return false;
+  const target =
+    event.key === "Home"
+      ? context.records[0]
+      : event.key === "End"
+        ? context.records[context.records.length - 1]
+        : null;
+
+  if (!target) {
+    // Home and End still belong to the table when it has no rows, so the page
+    // does not scroll under it.
+    return context.records.length === 0 && (event.key === "Home" || event.key === "End");
   }
 
-  if (event.key === "Home") {
-    context.focusRow(context.records[0].id);
-    return true;
-  }
-
-  if (event.key === "End") {
-    context.focusRow(context.records[context.records.length - 1].id);
-    return true;
-  }
-
-  return false;
+  context.focusRow(target.id);
+  return true;
 }
 
 // Escape parks the cursor on the table anchor and hands focus back, so the

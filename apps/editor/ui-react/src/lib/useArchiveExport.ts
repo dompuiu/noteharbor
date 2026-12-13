@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { exportArchive } from "./api";
 import { exportedPath } from "./archiveFiles";
+import { errorMessage } from "./errors";
 import type { Collection, Showcase } from "../types/domain";
 
 // What the result card reports: the exported file, where the desktop shell
 // saved it, and what the export left out.
 export interface ArchiveResult {
-  success?: boolean;
   exported?: string;
   path?: string;
   selectedCount?: number;
@@ -48,9 +48,7 @@ function retainIds(validIds: number[], current: number[]): number[] {
   return retained;
 }
 
-function usableIds(
-  records: { id: number | string }[],
-): number[] {
+function usableIds(records: { id: number | string }[]): number[] {
   return records
     .map((record) => Number(record.id))
     .filter((id) => Number.isInteger(id) && id > 0);
@@ -103,28 +101,27 @@ export function useArchiveExport({
   const collectionNameById = new Map(
     collections.map((collection) => [Number(collection.id), collection.name]),
   );
-  const blockedShowcases = showcases.filter((showcase) => {
-    if (!selectedExportShowcaseIds.includes(Number(showcase.id))) {
-      return false;
-    }
 
-    const required =
-      requiredCollectionIdsByShowcaseId.get(Number(showcase.id)) ?? [];
-
-    return required.some(
-      (collectionId) => !selectedExportCollectionIds.includes(collectionId),
+  // The collections a selected showcase still misses, with their names.
+  function missingCollections(showcaseId: number): number[] {
+    return (requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []).filter(
+      (id) => !selectedExportCollectionIds.includes(id),
     );
-  });
+  }
+
+  const blockedShowcases = showcases.filter(
+    (showcase) =>
+      selectedExportShowcaseIds.includes(Number(showcase.id)) &&
+      missingCollections(Number(showcase.id)).length > 0,
+  );
   const blockedExportMessage = blockedShowcases.length
     ? blockedShowcases
         .map((showcase) => {
-          const missing = (
-            requiredCollectionIdsByShowcaseId.get(Number(showcase.id)) ?? []
-          )
-            .filter((id) => !selectedExportCollectionIds.includes(id))
-            .map((id) => collectionNameById.get(id) ?? `#${id}`);
+          const missing = missingCollections(Number(showcase.id))
+            .map((id) => collectionNameById.get(id) ?? `#${id}`)
+            .map((name) => `"${name}"`);
 
-          return `Showcase "${showcase.name}" needs ${missing.map((name) => `"${name}"`).join(", ")}`;
+          return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
         })
         .join("; ") + ". Select the missing collections or deselect the showcase."
     : "";
@@ -220,8 +217,4 @@ export function useArchiveExport({
     selectedExportShowcaseIds,
     summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
   };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

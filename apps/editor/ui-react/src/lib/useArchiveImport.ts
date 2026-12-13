@@ -6,13 +6,9 @@ import type {
 import { importArchive } from "./api";
 import { getDroppedArchiveFile, isArchiveFile } from "./archiveFiles";
 import { clearAllTableStates } from "./notesTableState";
+import { errorMessage } from "./errors";
+import type { ConfirmationOptions } from "../components/ConfirmDialog";
 import type { UploadProgressEvent } from "../types/api";
-
-interface ConfirmOptions {
-  body?: string;
-  confirmLabel?: string;
-  title: string;
-}
 
 interface UseArchiveImportOptions {
   busyMessage: string;
@@ -20,7 +16,7 @@ interface UseArchiveImportOptions {
   /** Drops a result card from an earlier export, which a new import makes stale. */
   onClearResult: () => void;
   onImported: () => void;
-  requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
+  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
   setError: (message: string) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
   setSubmittingArchive: (submitting: boolean) => void;
@@ -194,8 +190,4 @@ export function useArchiveImport({
     submittingArchive,
     handlePickerChange,
   };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -80,3 +80,14 @@ export function steppedOrder<T extends Identified>(
 
   return next.map((record) => record.id);
 }
+
+// Which edge of a row the pointer sits on. The caller passes the dragging
+// event and the element it hovers.
+export function dropPlacementAt(
+  event: { clientY: number },
+  element: { getBoundingClientRect: () => { height: number; top: number } },
+): DropPlacement {
+  const bounds = element.getBoundingClientRect();
+
+  return event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+}

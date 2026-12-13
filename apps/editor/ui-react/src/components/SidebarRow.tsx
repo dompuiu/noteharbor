@@ -6,6 +6,7 @@ import {
   isReorderableItem,
   sameRow,
 } from "../lib/sidebarModel";
+import { dropPlacementAt } from "../lib/reorderIds";
 import type { RowScope, SidebarItem } from "../lib/sidebarModel";
 import type { useSidebarController } from "../lib/useSidebarController";
 import { ItemIcon, RailMark } from "./SidebarIcon";
@@ -67,9 +68,7 @@ function SidebarActionRow({
       type="button"
     >
       <ItemIcon icon={item.icon} />
-      <span className="sidebar-link-label">
-        {item.visibleLabel ?? item.label}
-      </span>
+      <span className="sidebar-link-label">{item.label}</span>
     </button>
   );
 }
@@ -107,12 +106,11 @@ function SidebarReorderableRow({
   function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
     event.preventDefault();
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const placement =
-      dropPlacement ??
-      (event.clientY < bounds.top + bounds.height / 2 ? "before" : "after");
-
-    void dropRow(scope, rowId, placement);
+    void dropRow(
+      scope,
+      rowId,
+      dropPlacement ?? dropPlacementAt(event, event.currentTarget),
+    );
   }
 
   return (

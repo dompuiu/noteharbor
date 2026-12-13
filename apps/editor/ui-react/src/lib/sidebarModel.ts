@@ -50,10 +50,9 @@ export interface SidebarItem {
   pending?: boolean;
   type?: "action";
   actionKind?: "new-collection" | "new-showcase";
-  visibleLabel?: string;
 }
 
-export interface SidebarGroup {
+interface SidebarGroup {
   id: string;
   icon: IconName;
   label: string;
@@ -66,18 +65,12 @@ export interface CursorItemStop {
   key: string;
 }
 
-export interface CursorPinStop {
+interface CursorPinStop {
   kind: "pin";
   key: string;
 }
 
 export type CursorStop = CursorItemStop | CursorPinStop;
-
-// Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
-export const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
-  ArrowDown: 1,
-  ArrowUp: -1,
-};
 
 const SIDEBAR_PIN_STOP = "pin";
 
@@ -110,7 +103,6 @@ const NEW_COLLECTION_ITEM: SidebarItem = {
   label: "New collection",
   type: "action",
   actionKind: "new-collection",
-  visibleLabel: "New collection",
 };
 
 const NEW_SHOWCASE_ITEM: SidebarItem = {
@@ -119,7 +111,6 @@ const NEW_SHOWCASE_ITEM: SidebarItem = {
   label: "New showcase",
   type: "action",
   actionKind: "new-showcase",
-  visibleLabel: "New showcase",
 };
 
 export function iconSvg(icon: IconName): string {
@@ -305,7 +296,7 @@ export function cursorStopsFor(groups: SidebarGroup[]): CursorStop[] {
 
   for (const group of groups) {
     for (const item of group.items) {
-      stops.push({ kind: "item", item, key: item.key ?? item.to ?? "" });
+      stops.push({ kind: "item", item, key: item.key });
     }
   }
 

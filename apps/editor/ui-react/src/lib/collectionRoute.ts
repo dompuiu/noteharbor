@@ -25,7 +25,5 @@ export function collectionRouteNotFound({
     return true;
   }
 
-  return (
-    !collection && !loadingCollections && !collectionsError
-  );
+  return !collection && !loadingCollections && !collectionsError;
 }

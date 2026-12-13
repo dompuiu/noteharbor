@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { droppedOrder, steppedOrder } from "./reorderIds";
+import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
 
 const rows = [{ id: 1 }, { id: 2 }, { id: 3 }];
 
@@ -55,5 +55,15 @@ describe("steppedOrder", () => {
   test("refuses an unknown or missing row", () => {
     expect(steppedOrder(rows, 9, 1)).toBeNull();
     expect(steppedOrder(rows, null, 1)).toBeNull();
+  });
+});
+
+describe("dropPlacementAt", () => {
+  const row = { getBoundingClientRect: () => ({ top: 100, height: 40 }) };
+
+  test("puts the line above the row's midpoint and below the rest", () => {
+    expect(dropPlacementAt({ clientY: 110 }, row)).toBe("before");
+    expect(dropPlacementAt({ clientY: 120 }, row)).toBe("after");
+    expect(dropPlacementAt({ clientY: 121 }, row)).toBe("after");
   });
 });

@@ -1,8 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { FocusEvent as ReactFocusEvent } from "react";
 import { useConfirmation } from "./ConfirmDialog";
-import { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } from "../lib/namedRecords";
+import {
+  nextFocusIndex,
+  pageRowCount,
+  placeholderSide,
+  showsEmptyRow,
+} from "../lib/namedRecords";
 import type {
+  FocusRequest,
   NamedRecord,
   NamedRecordsColumn,
 } from "../lib/namedRecords";
@@ -12,12 +18,6 @@ import { useNamedRecordsEditing } from "../lib/useNamedRecordsEditing";
 import { NamedRecordRow } from "./NamedRecordRow";
 import { NamedRecordsAddRow } from "./NamedRecordsAddRow";
 import { NamedRecordsToolbar } from "./NamedRecordsToolbar";
-
-interface FocusRequest {
-  add?: boolean;
-  anchor?: boolean;
-  id?: number | null;
-}
 
 interface NamedRecordsTableProps<T extends NamedRecord> {
   ariaLabel?: string;
@@ -110,7 +110,6 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     commitEdit,
     draftName,
     editingId,
-    editingIdRef,
     error,
     handleAddKeyDown,
     handleEditKeyDown,
@@ -130,6 +129,11 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     onError: setError,
     onReorder,
     records,
+    // The window mouseup listener below covers most releases; a drag that ends
+    // on its own must clear the latch as well.
+    releaseFocusLatch: () => {
+      mouseFocusSuppressRef.current = false;
+    },
     rowRefs,
   });
 
@@ -262,7 +266,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
       focusedIdRef.current === record.id ? null : focusedIdRef.current;
     setFocusedId((current) => (current === record.id ? null : current));
 
-    if (editingIdRef.current === record.id) {
+    if (editingId === record.id) {
       cancelEdit();
     }
   }

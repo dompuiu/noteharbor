@@ -5,7 +5,6 @@ import { useShowcases } from "../lib/showcases";
 import { useSidebarController } from "../lib/useSidebarController";
 import { APP_VERSION } from "../lib/version";
 import { useToastHost } from "./Toast";
-import type { ToastHandle } from "./Toast";
 import { ItemIcon } from "./SidebarIcon";
 import { SidebarRow } from "./SidebarRow";
 
@@ -54,8 +53,6 @@ interface SidebarProps {
   pageFocusRef?: RefObject<HTMLElement | null>;
 }
 
-type ToastHandleRef = { current: ToastHandle | null };
-
 function Sidebar({ pageFocusRef }: SidebarProps) {
   const { pathname } = useLocation();
   const { showcases, createShowcase, reorderShowcases } = useShowcases();
@@ -69,7 +66,6 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
   // The shell owns the one toast host; the rail only tells it when a reorder
   // failed. A rail rendered on its own (a test) raises no message rather than
   // mounting a second host.
-  const toastHost = useToastHost() as ToastHandleRef | null;
   const controller = useSidebarController({
     beginPendingCollection,
     collections,
@@ -80,7 +76,7 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
     reorderCollections,
     reorderShowcases,
     showcases,
-    toastHost,
+    toastHost: useToastHost(),
   });
   const {
     cursorIndex,
@@ -182,7 +178,7 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
                   <SidebarRow
                     controller={controller}
                     item={item}
-                    key={item.key ?? item.to}
+                    key={item.key}
                     pathname={pathname}
                     stopIndex={stopIndexByKey.get(item.key) ?? 0}
                   />

@@ -3,17 +3,13 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, DEFAULT_DESTINATION } from "./routes";
 import { collectionDeleteConfirmation } from "./collectionActions";
+import { errorMessage } from "./errors";
 import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { Collection } from "../types/domain";
-import type { Ref } from "react";
+import type { RefObject } from "react";
 import type { ToastHandle } from "../components/Toast";
+import type { ConfirmationOptions } from "../components/ConfirmDialog";
 import type { CollectionsContextValue } from "./collections";
-
-interface ConfirmationOptions {
-  body?: string;
-  confirmLabel?: string;
-  title: string;
-}
 
 interface UseCollectionEditingOptions {
   beginPendingCollection: () => void;
@@ -30,7 +26,7 @@ interface UseCollectionEditingOptions {
   loadingCollections: boolean;
   pendingCollection: { name: string } | null;
   renameCollection: CollectionsContextValue["renameCollection"];
-  toastHost: Ref<ToastHandle> | null;
+  toastHost: RefObject<ToastHandle | null> | null;
   updatePendingCollectionName: (name: string) => void;
 }
 
@@ -228,9 +224,7 @@ export function useCollectionEditing({
     // sidebar row disappears with it.
     if (isNew) {
       if (discardPendingCollection()) {
-        if (toastHost && typeof toastHost !== "function") {
-          toastHost.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
-        }
+        toastHost?.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
       }
 
       const lastCollection = collections[collections.length - 1] ?? null;
@@ -246,29 +240,37 @@ export function useCollectionEditing({
     navigate(CATALOG_ROUTES.collection(collectionId));
   }
 
-  // View mode edits the collection in place: the table's header owns the
-  // rename field and its menu owns the delete confirmation, so these just
-  // apply the change and let a failure surface back in that header.
-  async function handleInlineRename(name: string) {
+  function requireCollection(): Collection {
     if (!collection) {
       throw new Error("That collection no longer exists.");
     }
 
-    await renameCollection(collection.id, name);
+    return collection;
   }
 
-  async function handleInlineDelete() {
-    if (!collection) {
-      throw new Error("That collection no longer exists.");
-    }
-
-    const { nextCollectionId } = await deleteCollection(collection.id);
-
+  // After a delete the screen lands on the neighbour the server picked, or on
+  // home when the last collection went away.
+  function landAfterDelete(nextCollectionId: number | null): void {
     navigate(
       nextCollectionId != null
         ? CATALOG_ROUTES.collection(nextCollectionId)
         : DEFAULT_DESTINATION,
     );
+  }
+
+  // View mode edits the collection in place: the table's header owns the
+  // rename field and its menu owns the delete confirmation, so these just
+  // apply the change and let a failure surface back in that header.
+  async function handleInlineRename(name: string) {
+    await renameCollection(requireCollection().id, name);
+  }
+
+  async function handleInlineDelete() {
+    const { nextCollectionId } = await deleteCollection(
+      requireCollection().id,
+    );
+
+    landAfterDelete(nextCollectionId);
   }
 
   async function handleDelete() {
@@ -289,11 +291,7 @@ export function useCollectionEditing({
     try {
       const { nextCollectionId } = await deleteCollection(collection.id);
 
-      navigate(
-        nextCollectionId != null
-          ? CATALOG_ROUTES.collection(nextCollectionId)
-          : DEFAULT_DESTINATION,
-      );
+      landAfterDelete(nextCollectionId);
     } catch (error: unknown) {
       setNameError(errorMessage(error));
       setDeleting(false);
@@ -318,8 +316,4 @@ export function useCollectionEditing({
     saveError,
     saving,
   };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

@@ -1,10 +1,11 @@
-import { SHIFT_ARROW_DIRECTIONS } from "./sidebarModel";
+const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+};
 
-export type SidebarKeyCommand =
+type SidebarKeyCommand =
   | "none"
   | "open"
-  | "jump-down"
-  | "jump-up"
   | "next"
   | "previous"
   | "first"
@@ -16,27 +17,28 @@ interface SidebarKeyState {
   inSidebar: boolean;
 }
 
-// Shift is part of Shift+Tab and the Shift+↑/↓ row jump, which the rail
-// handles; every other shifted key is left to the browser.
-export function shouldIgnoreSidebarKey(event: KeyboardEvent): boolean {
-  const jump = event.shiftKey
-    ? SHIFT_ARROW_DIRECTIONS[event.key] != null
-    : true;
-
-  return (
-    event.metaKey ||
-    event.ctrlKey ||
-    event.altKey ||
-    (event.shiftKey && event.key !== "Tab" && !jump)
-  );
-}
-
+// Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
 export function shiftArrowDirection(event: KeyboardEvent): number | null {
   return event.shiftKey ? (SHIFT_ARROW_DIRECTIONS[event.key] ?? null) : null;
 }
 
+// Shift is part of Shift+Tab and the Shift+↑/↓ row jump, which the rail
+// handles; every other shifted key is left to the browser.
+export function shouldIgnoreSidebarKey(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return true;
+  }
+
+  if (!event.shiftKey || event.key === "Tab") {
+    return false;
+  }
+
+  return shiftArrowDirection(event) == null;
+}
+
 // What a key means to the rail, given where focus sits. Escape is handled
-// before this because it can both end a drag and close the cursor.
+// before this because it can both end a drag and close the cursor, and a
+// Shift+arrow jump is resolved first because it is not a cursor move.
 export function sidebarKeyCommand(
   event: KeyboardEvent,
   { cursorOpen, inSidebar }: SidebarKeyState,
@@ -54,11 +56,19 @@ export function sidebarKeyCommand(
   // the arrows and wraps off the ends, so Escape is the way out.
   const tabActive = event.key === "Tab" && cursorOpen;
 
-  if (event.key === "ArrowDown" || event.key === "j" || (tabActive && !event.shiftKey)) {
+  if (
+    event.key === "ArrowDown" ||
+    event.key === "j" ||
+    (tabActive && !event.shiftKey)
+  ) {
     return "next";
   }
 
-  if (event.key === "ArrowUp" || event.key === "k" || (tabActive && event.shiftKey)) {
+  if (
+    event.key === "ArrowUp" ||
+    event.key === "k" ||
+    (tabActive && event.shiftKey)
+  ) {
     return "previous";
   }
 

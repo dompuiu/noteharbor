@@ -5,7 +5,6 @@ import type { Collection, Showcase } from "../types/domain";
 type ArchiveExportController = ReturnType<typeof useArchiveExport>;
 
 interface ExportSelectionListProps {
-  ariaLabel: string;
   disabled: boolean;
   emptyText: string;
   items: { id: number | string; name: string }[];
@@ -20,7 +19,6 @@ interface ExportSelectionListProps {
    written once. `onToggle` owns the selection rules, including the showcase's
    pull on its collections. */
 function ExportSelectionList({
-  ariaLabel,
   disabled,
   emptyText,
   items,
@@ -40,7 +38,7 @@ function ExportSelectionList({
       <div
         className="export-collection-list"
         role="group"
-        aria-label={ariaLabel}
+        aria-label={label}
       >
         {items.length ? (
           items.map((item) => {
@@ -113,7 +111,6 @@ export function ExportArchivePanel({
       </div>
 
       <ExportSelectionList
-        ariaLabel="Collections to export"
         disabled={frozen}
         emptyText="No collections yet. Import an archive, or create a collection first."
         items={collections}
@@ -123,7 +120,6 @@ export function ExportArchivePanel({
       />
 
       <ExportSelectionList
-        ariaLabel="Showcases to export"
         disabled={frozen}
         emptyText="No showcases yet. A showcase exports together with the collections it uses."
         help="Picking a showcase also picks the collections it needs. The export waits until every one of them is selected."

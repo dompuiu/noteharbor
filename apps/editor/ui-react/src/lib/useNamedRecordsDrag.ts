@@ -1,19 +1,17 @@
 import { useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { droppedOrder } from "./reorderIds";
+import { dropPlacementAt, droppedOrder } from "./reorderIds";
 import type { DropPlacement } from "./reorderIds";
-import type { NamedRecord } from "./namedRecords";
-
-interface DropTarget {
-  recordId: number;
-  placement: DropPlacement;
-}
+import { errorMessage } from "./errors";
+import type { NamedRecord, NamedRecordDropTarget } from "./namedRecords";
 
 interface UseNamedRecordsDragOptions<T extends NamedRecord> {
   canReorder: boolean;
   onError: (message: string) => void;
   onReorder?: (ids: number[]) => void | Promise<void>;
   records: T[];
+  /** Clears the table's "this focus came from a press" latch. */
+  releaseFocusLatch: () => void;
   rowRefs: RefObject<Map<number, HTMLTableRowElement>>;
 }
 
@@ -25,10 +23,11 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   onError,
   onReorder,
   records,
+  releaseFocusLatch,
   rowRefs,
 }: UseNamedRecordsDragOptions<T>) {
   const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(null);
   // The floating clone shown under the pointer while a row is dragged.
   const dragPreviewRef = useRef<HTMLElement | null>(null);
 
@@ -43,6 +42,10 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     clearPreview();
     setDraggedId(null);
     setDropTarget(null);
+    // A drag can end without a mouseup over the row (Escape, a release
+    // outside the window), so release the press-suppresses-highlight latch
+    // here too.
+    releaseFocusLatch();
   }
 
   function beginDrag(
@@ -79,9 +82,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
       return;
     }
 
-    const bounds = row.getBoundingClientRect();
-    const placement =
-      event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    const placement = dropPlacementAt(event, row);
 
     setDropTarget((current) =>
       current?.recordId === recordId && current?.placement === placement
@@ -190,15 +191,12 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   ) {
     event.preventDefault();
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const placement =
+    void reorderAt(
+      recordId,
       dropTarget?.recordId === recordId
         ? dropTarget.placement
-        : event.clientY < bounds.top + bounds.height / 2
-          ? "before"
-          : "after";
-
-    void reorderAt(recordId, placement);
+        : dropPlacementAt(event, event.currentTarget),
+    );
   }
 
   return {
@@ -212,8 +210,4 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     handleRowDrop,
     leaveRow,
   };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

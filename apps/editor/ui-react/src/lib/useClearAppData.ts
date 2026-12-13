@@ -1,19 +1,15 @@
 import { useState } from "react";
 import { clearAppData } from "./api";
 import { assignLocation } from "./navigation";
+import type { ConfirmationOptions } from "../components/ConfirmDialog";
 import { CATALOG_ROUTES } from "./routes";
-
-interface ConfirmOptions {
-  body?: string;
-  confirmLabel?: string;
-  title: string;
-}
+import { errorMessage } from "./errors";
 
 interface UseClearAppDataOptions {
   busyMessage: string;
   isBusy: boolean;
   onClearResult: () => void;
-  requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
+  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
   setError: (message: string) => void;
 }
 
@@ -60,8 +56,4 @@ export function useClearAppData({
   }
 
   return { clearData, clearingData };
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
