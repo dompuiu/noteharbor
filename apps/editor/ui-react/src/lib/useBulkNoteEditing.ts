@@ -1,0 +1,350 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  Dispatch,
+  ReactNode,
+  RefObject,
+  SetStateAction,
+} from "react";
+import { getTags, updateNotesOwned, updateNotesTags } from "./api";
+import { dropNotesAndRenumber } from "./noteRows";
+import type { Note } from "../types/domain";
+import type { ApiError } from "../types/api";
+
+interface ConfirmOptions {
+  body?: string;
+  children?: ReactNode;
+  confirmLabel?: string;
+  title: string;
+}
+
+interface UseBulkNoteEditingOptions {
+  canMoveNotes: boolean;
+  clearSelection: () => void;
+  collectionId: number | null;
+  loadNotes: () => Promise<Note[]>;
+  orderedNotes: Note[];
+  requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
+  selectedIds: number[];
+  selectedIdsRef: RefObject<number[]>;
+  selectedNotes: Note[];
+  setActionError: (message: string) => void;
+  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setSlideshowNotes: Dispatch<SetStateAction<Note[]>>;
+  showToast: (message: ReactNode) => void;
+}
+
+// The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
+// panels. Each one stages a change against the selection and makes one write.
+export function useBulkNoteEditing({
+  canMoveNotes,
+  clearSelection,
+  collectionId,
+  loadNotes,
+  orderedNotes,
+  requestConfirmation,
+  selectedIds,
+  selectedIdsRef,
+  selectedNotes,
+  setActionError,
+  setNotes,
+  setSlideshowNotes,
+  showToast,
+}: UseBulkNoteEditingOptions) {
+  // The one Move dialog, opened by the bulk bar or a row menu. It holds the
+  // notes as an ordered list, because a bulk move keeps the order the
+  // collector sees in the table.
+  const [moveRequest, setMoveRequest] = useState<{ noteIds: number[] } | null>(
+    null,
+  );
+  // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
+  // the write; the panel only stages an add/remove set against the selection.
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [tagVocabulary, setTagVocabulary] = useState<string[]>([]);
+  const [tagVocabularyLoading, setTagVocabularyLoading] = useState(false);
+  const [tagVocabularyError, setTagVocabularyError] = useState("");
+  const [tagsSaving, setTagsSaving] = useState(false);
+  const [tagsError, setTagsError] = useState("");
+  const bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null);
+  // The bulk Ownership panel follows the same shape: one panel, one staged
+  // choice, one write. It replaces the old Mark owned / Mark unowned pair.
+  const [ownershipOpen, setOwnershipOpen] = useState(false);
+  const [ownershipSaving, setOwnershipSaving] = useState(false);
+  const [ownershipError, setOwnershipError] = useState("");
+  const bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // A staged change belongs to the selection it was built against: any row
+  // checkbox or Select all change closes the open panel and discards it.
+  useEffect(() => {
+    setTagsOpen(false);
+    setTagsError("");
+    setOwnershipOpen(false);
+    setOwnershipError("");
+  }, [selectedIds]);
+
+  useEffect(() => {
+    if (!tagsOpen || !Number.isInteger(collectionId)) {
+      return undefined;
+    }
+
+    let active = true;
+    setTagVocabularyLoading(true);
+    setTagVocabularyError("");
+
+    getTags(collectionId as number)
+      .then((payload) => {
+        if (active) {
+          setTagVocabulary(
+            (payload.tags ?? []).map((tag) => tag.name).filter(Boolean),
+          );
+        }
+      })
+      .catch((fetchError) => {
+        if (active) {
+          // The panel merges the selection's own Tags in, so a failed fetch
+          // degrades the suggestions instead of blocking the edit.
+          setTagVocabulary([]);
+          setTagVocabularyError(fetchError.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setTagVocabularyLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [collectionId, tagsOpen]);
+
+  function openMoveDialog(noteIds: number[]) {
+    if (!canMoveNotes || !noteIds.length) {
+      return;
+    }
+
+    setActionError("");
+    setMoveRequest({ noteIds });
+  }
+
+  function openMoveForSelection() {
+    // The dialog moves the selection in the order the table shows it, not in
+    // the order the checkboxes were ticked.
+    const selected = new Set(selectedIdsRef.current);
+    openMoveDialog(
+      orderedNotes
+        .filter((note) => selected.has(note.id))
+        .map((note) => note.id),
+    );
+  }
+
+  function openMoveForNote(noteId: number) {
+    openMoveDialog([noteId]);
+  }
+
+  function openTagsPanel() {
+    setTagVocabulary([]);
+    setTagVocabularyError("");
+    setTagsError("");
+    // One anchored panel at a time: the bar can carry two now, and stacking
+    // them would hide the table they both describe.
+    setOwnershipOpen(false);
+    setOwnershipError("");
+    setTagsOpen(true);
+  }
+
+  function closeTagsPanel() {
+    setTagsOpen(false);
+    setTagsError("");
+    requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
+  }
+
+  function toggleTagsPanel() {
+    if (tagsOpen) {
+      closeTagsPanel();
+      return;
+    }
+
+    openTagsPanel();
+  }
+
+  function openOwnershipPanel() {
+    setOwnershipError("");
+    setTagsOpen(false);
+    setTagsError("");
+    setOwnershipOpen(true);
+  }
+
+  function closeOwnershipPanel() {
+    setOwnershipOpen(false);
+    setOwnershipError("");
+    requestAnimationFrame(() => bulkOwnershipButtonRef.current?.focus());
+  }
+
+  function toggleOwnershipPanel() {
+    if (ownershipOpen) {
+      closeOwnershipPanel();
+      return;
+    }
+
+    openOwnershipPanel();
+  }
+
+  async function applyTags({
+    add,
+    remove,
+  }: {
+    add: string[];
+    remove: string[];
+  }) {
+    if (
+      collectionId == null ||
+      tagsSaving ||
+      (!add.length && !remove.length)
+    ) {
+      return;
+    }
+
+    const noteIds = selectedNotes.map((note) => note.id);
+    setTagsError("");
+    setTagsSaving(true);
+
+    try {
+      await updateNotesTags(collectionId, noteIds, add, remove);
+    } catch (actionError) {
+      // Keep the panel and its staged lists so the collector can retry without
+      // rebuilding the change.
+      setTagsError((actionError as ApiError).message);
+      setTagsSaving(false);
+      return;
+    }
+
+    try {
+      // Repaint from the server rather than patching the rows locally: the
+      // request may have created Tags this table has never seen.
+      await loadNotes();
+    } catch (loadFailure) {
+      // The write landed; a failed repaint must not read as a failed write.
+      setActionError((loadFailure as ApiError).message);
+    }
+
+    setTagsOpen(false);
+    setTagsSaving(false);
+    showToast(
+      `Tags updated on ${noteIds.length} note${noteIds.length === 1 ? "" : "s"}`,
+    );
+    requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
+  }
+
+  async function applyOwnership(owned: boolean) {
+    if (ownershipSaving || collectionId == null) {
+      return;
+    }
+
+    const noteIds = selectedNotes.map((note) => note.id);
+
+    if (!noteIds.length) {
+      return;
+    }
+
+    setActionError("");
+    setOwnershipError("");
+    setOwnershipSaving(true);
+
+    try {
+      await updateNotesOwned(collectionId, noteIds, owned);
+    } catch (actionError) {
+      // Keep the panel and its staged choice so the collector can retry.
+      setOwnershipError((actionError as ApiError).message);
+      setOwnershipSaving(false);
+      return;
+    }
+
+    try {
+      // Repaint from the server so the rows carry the flag the write landed,
+      // not just the one the panel asked for.
+      await loadNotes();
+    } catch (loadFailure) {
+      // The write landed; a failed repaint must not read as a failed write.
+      setActionError((loadFailure as ApiError).message);
+    }
+
+    setOwnershipOpen(false);
+    setOwnershipSaving(false);
+    showToast(
+      `Marked ${noteIds.length} note${noteIds.length === 1 ? "" : "s"} as ${owned ? "owned" : "unowned"}`,
+    );
+    requestAnimationFrame(() => bulkOwnershipButtonRef.current?.focus());
+  }
+
+  async function handleClearAllTags(tagNames: string[]) {
+    if (tagsSaving || !tagNames.length) {
+      return;
+    }
+
+    // The dialog is modal but the selection that opened it is not frozen:
+    // abort if it changed underneath, rather than wiping Tags from rows the
+    // collector no longer has selected.
+    const expectedIds = selectedNotes.map((note) => note.id).join(",");
+    const confirmed = await requestConfirmation({
+      title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
+      body: "Every selected note loses every tag.",
+      confirmLabel: "Remove all tags",
+    });
+
+    if (confirmed && selectedIdsRef.current.join(",") === expectedIds) {
+      await applyTags({ add: [], remove: tagNames });
+    }
+  }
+
+  // A move that stays on this table: the rows are gone, so the selection goes
+  // with them, and the toast names the destination. A same-collection no-op
+  // passes no ids, so nothing leaves the table.
+  function handleMoveStayed(
+    message: ReactNode | null,
+    movedIds: number[] = [],
+  ) {
+    if (movedIds.length) {
+      // Renumber like a delete: the backend closes the source gap, so the ID
+      // column must not keep stale values.
+      setNotes((current) => dropNotesAndRenumber(current, movedIds));
+      setSlideshowNotes((current) =>
+        dropNotesAndRenumber(current, movedIds),
+      );
+    }
+
+    clearSelection();
+
+    if (message) {
+      showToast(message);
+    }
+  }
+
+  return {
+    applyOwnership,
+    applyTags,
+    bulkOwnershipButtonRef,
+    bulkTagsButtonRef,
+    closeOwnershipPanel,
+    closeTagsPanel,
+    handleClearAllTags,
+    handleMoveStayed,
+    moveRequest,
+    openMoveDialog,
+    openMoveForNote,
+    openMoveForSelection,
+    openOwnershipPanel,
+    openTagsPanel,
+    ownershipError,
+    ownershipOpen,
+    ownershipSaving,
+    setMoveRequest,
+    tagVocabulary,
+    tagVocabularyError,
+    tagVocabularyLoading,
+    tagsError,
+    tagsOpen,
+    tagsSaving,
+    toggleOwnershipPanel,
+    toggleTagsPanel,
+  };
+}
