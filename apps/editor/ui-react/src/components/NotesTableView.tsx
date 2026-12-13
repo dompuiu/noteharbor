@@ -2,9 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ComponentRef,
   DragEventHandler,
-  FocusEvent as ReactFocusEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
   ReactNode,
   Ref,
   RefObject,
@@ -28,14 +25,13 @@ import { TableFindBar } from "./TableFindBar";
 import { TableOverflowMenu } from "./TableOverflowMenu";
 import { TableSurface } from "./TableSurface";
 import type {
-  ActionsMenuHandle,
   ConditionsUpdater,
   DragState,
   RowHandlers,
 } from "../types/tableView";
 
+export type { ActionsMenuHandle } from "../types/tableView";
 export type {
-  ActionsMenuHandle,
   ConditionsUpdater,
   DragState,
   RowHandlers,
@@ -202,7 +198,7 @@ export function NotesTableView({
   // while every one of them fits there. The first `+N` the inline line would
   // need sends them to their own row.
   const chipUnits = useMemo(
-    () => filterChipUnits(filterBar.conditions ?? []),
+    () => filterChipUnits(filterBar.conditions),
     [filterBar.conditions],
   );
   const chipLayout = computeFilterChipBudget({

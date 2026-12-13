@@ -46,7 +46,7 @@ vi.mock("./NotesTable", () => ({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            onSaveNewCollection?.();
+            void onSaveNewCollection?.();
           }}
         >
           <input
@@ -192,12 +192,15 @@ function PathnameProbe() {
   return <output data-testid="pathname">{pathname}</output>;
 }
 
-function renderAt(path: string, mode: "view" | "edit") {
+function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <PathnameProbe />
       <ToastProvider>
         <Routes>
+          {/* Deleting the last collection lands here; the app's home redirect
+              owns the real screen. */}
+          <Route element={<></>} path="/catalog/collections" />
           <Route
             element={<CollectionScreen mode="view" />}
             path="/catalog/collections/:id/view"
@@ -213,11 +216,11 @@ function renderAt(path: string, mode: "view" | "edit") {
 }
 
 function renderView(id: number | string) {
-  return renderAt(CATALOG_ROUTES.collection(id), "view");
+  return renderAt(CATALOG_ROUTES.collection(id));
 }
 
 function renderEdit(id: number | string) {
-  return renderAt(CATALOG_ROUTES.collectionEdit(id), "edit");
+  return renderAt(CATALOG_ROUTES.collectionEdit(id));
 }
 
 beforeEach(() => {

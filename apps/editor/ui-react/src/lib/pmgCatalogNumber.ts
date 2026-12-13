@@ -1,3 +1,4 @@
+import { textValue } from "./text";
 // Reads the catalog number out of PMG's note reference. PMG lists the note
 // as the region code followed by the catalog number ("ROMM8" is Romanian
 // M8, "ROM112a1" is Romanian 112a1), so the region has to come off before
@@ -7,12 +8,12 @@ function extractCatalogNumberFromPmNote(
   noteValue: unknown,
   regionValue?: unknown,
 ): string | null {
-  const normalized = String(noteValue ?? "").trim();
+  const normalized = textValue(noteValue ?? "").trim();
   if (!normalized) {
     return null;
   }
 
-  const region = String(regionValue ?? "").trim();
+  const region = textValue(regionValue ?? "").trim();
   if (region && normalized.toUpperCase().startsWith(region.toUpperCase())) {
     const catalogNumber = normalized.slice(region.length).trim();
     if (catalogNumber) {

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { RefObject } from "react";
 import { getNotes } from "./api";
 import { reportConnectionFailure } from "./connection";
+import { errorMessage } from "./errors";
+import type { ApiError } from "../types/api";
 import type { Collection, Note } from "../types/domain";
 
 interface UseTableNotesOptions {
@@ -87,11 +89,13 @@ export function useTableNotes({
         // An unreachable server or database is the shell's card, not this
         // table's: hand it up and paint no second "Couldn't load" panel, which
         // would hide the one recovery that also reconnects every other screen.
-        if (reportConnectionFailure(fetchError?.reason)) {
+        const error = fetchError as ApiError;
+
+        if (reportConnectionFailure(error.reason)) {
           return;
         }
 
-        setLoadError(fetchError.message);
+        setLoadError(errorMessage(error));
       })
       .finally(() => {
         if (active) {
@@ -134,13 +138,12 @@ export function useTableNotes({
     delta: number,
   ) {
     const destination =
-      collections?.find((entry) => entry.id === destinationCollectionId) ??
-      null;
+      collections.find((entry) => entry.id === destinationCollectionId) ?? null;
 
     if (destination) {
       onNoteCountChange?.(
         destinationCollectionId,
-        Number(destination.note_count ?? 0) + delta,
+        Number(destination.note_count) + delta,
       );
     }
   }

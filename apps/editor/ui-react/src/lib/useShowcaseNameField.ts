@@ -45,7 +45,7 @@ export function useShowcaseNameField({
 
     if (field) {
       field.focus();
-      field.select?.();
+      field.select();
     }
   }, [renamingName]);
 
@@ -67,11 +67,11 @@ export function useShowcaseNameField({
     setRenamingName(false);
     setNameDraft(showcaseName);
     setNameError("");
-    requestAnimationFrame(() => nameTitleButtonRef.current?.focus?.());
+    requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
   }
 
   async function submitRename(event: FormEvent<HTMLFormElement>) {
-    event?.preventDefault?.();
+    event.preventDefault();
 
     if (!showcase || savingName) {
       return;
@@ -96,7 +96,7 @@ export function useShowcaseNameField({
       await renameShowcase(showcase.id, trimmed);
       setNameDraft(trimmed);
       setRenamingName(false);
-      requestAnimationFrame(() => nameTitleButtonRef.current?.focus?.());
+      requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
     } catch (error) {
       setNameError(errorText(error, "Could not rename the showcase."));
     } finally {

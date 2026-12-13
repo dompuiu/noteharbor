@@ -1,5 +1,6 @@
 import { jsonObjectEntries } from "../../lib/noteForm";
 import type { JsonValue } from "../../types/domain";
+import { textValue } from "../../lib/text";
 
 interface ScrapedDetailsPanelProps {
   scrapeDetails: JsonValue | null;
@@ -29,7 +30,7 @@ export function ScrapedDetailsPanel({
                     {value}
                   </a>
                 ) : (
-                  String(value)
+                  textValue(value)
                 )}
               </dd>
             </div>

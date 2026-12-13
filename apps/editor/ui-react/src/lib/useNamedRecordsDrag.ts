@@ -87,7 +87,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     const placement = dropPlacementAt(event, row);
 
     setDropTarget((current) =>
-      current?.recordId === recordId && current?.placement === placement
+      current?.recordId === recordId && current.placement === placement
         ? current
         : { recordId, placement },
     );

@@ -58,5 +58,3 @@ declare global {
     noteHarborDesktop?: NoteHarborDesktop;
   }
 }
-
-export {};

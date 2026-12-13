@@ -334,6 +334,9 @@ export function AllNotesTable({
     // first row. The painted conditions land with the rows they mark.
     cursor.cancelPendingFocus();
     cursor.clearRowCursor();
+    // The cursor object is rebuilt each render; the row order is what says
+    // whether a pending focus is stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paintedConditions, sortDirection, sortKey, visibleColumnKeys]);
 
   useEffect(() => {
@@ -363,6 +366,8 @@ export function AllNotesTable({
 
     document.addEventListener("focusin", handleFocusIn);
     return () => document.removeEventListener("focusin", handleFocusIn);
+    // Subscribed once; `clearRowCursor` only touches the cursor's setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -483,7 +488,12 @@ export function AllNotesTable({
         return;
       }
 
-      if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
+      if (
+        event.getModifierState("Shift") ||
+        event.getModifierState("Meta") ||
+        event.getModifierState("Control") ||
+        event.getModifierState("Alt")
+      ) {
         return;
       }
 

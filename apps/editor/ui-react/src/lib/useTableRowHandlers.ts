@@ -195,7 +195,7 @@ export function useTableRowHandlers({
     },
     onApplyTagFilter: applyTagFilter,
     onCopyNote(note) {
-      void handleCopyNoteDetails(note);
+      handleCopyNoteDetails(note);
     },
     onDeleteNote(noteId) {
       void handleDeleteNote(noteId);

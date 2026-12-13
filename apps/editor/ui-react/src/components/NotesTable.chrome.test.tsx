@@ -94,10 +94,6 @@ function resetViewButton() {
   return screen.queryByRole("button", { name: "Reset view" });
 }
 
-async function openFilters(user: UserEvent): Promise<void> {
-  await user.click(await screen.findByRole("button", { name: /^Filters/ }));
-}
-
 async function hideSerialColumn(user: UserEvent): Promise<void> {
   await user.click(await screen.findByRole("button", { name: "Columns" }));
   const dialog = await screen.findByRole("dialog", {
@@ -125,7 +121,7 @@ function makeDataTransfer() {
 function rowFor(container: HTMLElement, denomination: string): HTMLElement {
   const row = Array.from(
     container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-  ).find((candidate) => candidate.textContent?.includes(denomination));
+  ).find((candidate) => candidate.textContent.includes(denomination));
 
   if (!row) {
     throw new Error(`missing table row: ${denomination}`);
@@ -261,7 +257,9 @@ describe("NotesTable chrome", () => {
       screen.getByRole("searchbox", { name: "Filter Denomination" }),
       "AAAA{Enter}",
     );
-    await screen.findByText("Showing 1 of 3 notes · sorted by # ascending");
+    expect(
+      await screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
+    ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Company" }));
     await screen.findByText(

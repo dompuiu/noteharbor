@@ -26,7 +26,9 @@ vi.mock("@tanstack/react-virtual", () => ({
     getTotalSize: () => count * 43,
     measureElement: () => {},
     scrollToIndex: () => {},
-    scrollToOffset: (...args: [number]) => scrollToOffsetMock(...args),
+    scrollToOffset: (...args: [number]) => {
+      scrollToOffsetMock(...args);
+    },
   }),
 }));
 

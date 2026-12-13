@@ -31,7 +31,6 @@ interface UseTableFocusGlueOptions {
   pendingHighlightNoteIdsRef: RefObject<number[] | null>;
   pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | null>;
   resetColumnScroll: () => void;
-  rowElementMapRef: RefObject<Map<number, HTMLElement>>;
   rowVirtualizer: { scrollToOffset: (offset: number) => void };
   rowsPending: boolean;
   selectAllRef: RefObject<HTMLInputElement | null>;
@@ -68,7 +67,6 @@ export function useTableFocusGlue({
   pendingHighlightNoteIdsRef,
   pendingSlideshowLandingRef,
   resetColumnScroll,
-  rowElementMapRef,
   rowVirtualizer,
   rowsPending,
   selectAllRef,
@@ -125,6 +123,9 @@ export function useTableFocusGlue({
     editorCloseFocusRef.current = null;
     lastRowFocusNoteIdRef.current = null;
     clearRowCursor();
+    // The cursor object is rebuilt each render; the order inputs are what
+    // says whether a pending focus is stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearRowCursor, collectionId, conditions, sortDirection, sortKey]);
 
   useEffect(() => {
@@ -288,5 +289,10 @@ export function useTableFocusGlue({
 
     document.addEventListener("focusin", handleFocusIn);
     return () => document.removeEventListener("focusin", handleFocusIn);
-  }, [clearRowCursor]);
+  }, [
+    clearRowCursor,
+    escapeResumeNoteIdRef,
+    selectionTabArmedRef,
+    tableFocusAnchorRef,
+  ]);
 }

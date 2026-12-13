@@ -66,7 +66,7 @@ function rowFor(
   denomination: string,
 ): HTMLTableRowElement {
   const row = rowsInOrder(container).find((candidate) =>
-    candidate.textContent?.includes(denomination),
+    candidate.textContent.includes(denomination),
   );
   if (!row) throw new Error(`Missing row for ${denomination}`);
   return row;

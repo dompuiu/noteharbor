@@ -39,7 +39,8 @@ function ConnectionError({
   reason,
 }: ConnectionErrorProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { label, heading, body } = COPY[reason] ?? COPY.generic;
+  const copy = COPY[reason] as (typeof COPY)[ConnectionReason] | undefined;
+  const { label, heading, body } = copy ?? COPY.generic;
 
   // The message replaces the page, so move focus to it; otherwise a keyboard
   // or screen-reader user is left on an element that no longer exists.

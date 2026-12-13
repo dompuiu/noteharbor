@@ -2,6 +2,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { firstAvailableNoteImage } from "../lib/showcaseImages";
 import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
 import type { Collection, Note } from "../types/domain";
+import { textValue } from "../lib/text";
 
 export interface NoteImage {
   path: string;
@@ -24,7 +25,7 @@ export function noteLabel(note: Note | null | undefined) {
 }
 
 function text(value: unknown) {
-  return String(value ?? "").trim();
+  return textValue(value ?? "").trim();
 }
 
 function gradeLabel(note: Note | null | undefined) {
@@ -36,7 +37,7 @@ function gradeLabel(note: Note | null | undefined) {
 
 function tagNames(note: Note | null | undefined): string[] {
   return (Array.isArray(note?.tags) ? note.tags : [])
-    .map((tag) => (typeof tag === "string" ? tag : tag?.name))
+    .map((tag) => (typeof tag === "string" ? tag : tag.name))
     .filter((tag): tag is string => Boolean(tag));
 }
 

@@ -392,12 +392,10 @@ export function noteField(note: Note, key: string): unknown {
 
 export function columnSearchValue(note: Note, column: TableColumn): string {
   if (column.isTags) {
-    return (note.tags ?? [])
-      .map((tag) => String(tag.name ?? "").trim())
-      .join(" ");
+    return note.tags.map((tag) => String(tag.name).trim()).join(" ");
   }
 
-  return String(noteField(note, column.key) ?? "");
+  return String(noteField(note, column.key));
 }
 
 export function columnSearchMatches(

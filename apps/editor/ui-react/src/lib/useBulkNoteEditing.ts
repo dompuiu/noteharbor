@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { getTags, updateNotesOwned, updateNotesTags } from "./api";
+import { errorMessage } from "./errors";
 import { dropNotesAndRenumber } from "./noteRows";
 import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
@@ -88,9 +89,7 @@ export function useBulkNoteEditing({
     getTags(collectionId)
       .then((payload) => {
         if (active) {
-          setTagVocabulary(
-            (payload.tags ?? []).map((tag) => tag.name).filter(Boolean),
-          );
+          setTagVocabulary(payload.tags.map((tag) => tag.name).filter(Boolean));
         }
       })
       .catch((fetchError) => {
@@ -98,7 +97,7 @@ export function useBulkNoteEditing({
           // The panel merges the selection's own Tags in, so a failed fetch
           // degrades the suggestions instead of blocking the edit.
           setTagVocabulary([]);
-          setTagVocabularyError(fetchError.message);
+          setTagVocabularyError(errorMessage(fetchError));
         }
       })
       .finally(() => {

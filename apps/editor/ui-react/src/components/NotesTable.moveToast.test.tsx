@@ -163,16 +163,14 @@ let notesDb: Note[];
 // dismissal path, not about wall-clock time. Every other timer passes through.
 const realSetTimeout = globalThis.setTimeout;
 const dismissTimers: Array<(...args: unknown[]) => void> = [];
-vi.spyOn(globalThis, "setTimeout").mockImplementation(
-  (callback, delay, ...args) => {
-    if (delay === 4000) {
-      dismissTimers.push(callback);
-      return realSetTimeout(() => {}, 0);
-    }
+vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
+  if (delay === 4000) {
+    dismissTimers.push(callback);
+    return realSetTimeout(() => {}, 0);
+  }
 
-    return realSetTimeout(callback, delay, ...args);
-  },
-);
+  return realSetTimeout(callback, delay);
+});
 
 beforeEach(() => {
   vi.clearAllMocks();

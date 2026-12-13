@@ -110,7 +110,7 @@ export function useNoteScrape({
     );
 
     setForm((current) => ({ ...current, ...updates }));
-    setScrapeUndo((current) => ({ ...(current ?? {}), ...previousValues }));
+    setScrapeUndo((current) => ({ ...current, ...previousValues }));
 
     return fieldNames.length;
   }
@@ -423,7 +423,9 @@ export function useNoteScrape({
   }
 
   useEffect(() => {
-    refreshScrapeBrowserAvailability();
+    void refreshScrapeBrowserAvailability();
+    // A mount-time probe only; the helper reads the bridge and a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(

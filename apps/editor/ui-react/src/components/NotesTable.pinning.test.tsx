@@ -91,7 +91,7 @@ beforeEach(() => {
     function (this: HTMLElement) {
       // The scroller stands in for a wide window; the table's width follows it
       // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-      const width = this.classList?.contains("table-scroll-x") ? 1600 : 1000;
+      const width = this.classList.contains("table-scroll-x") ? 1600 : 1000;
 
       return {
         width,

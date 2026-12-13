@@ -309,7 +309,16 @@ export const TableFilterBar = forwardRef<
   // here: creating one is the note editor's job.
   function pickTagSuggestion(tag: string) {
     commitFilterDraft(tag);
-    requestAnimationFrame(() => searchInputRef.current?.focus());
+    // The option that was clicked unmounts with the list, so focus falls to
+    // the body; hand it back to the field. If the click already moved focus
+    // to another control (the field menu, say), leave it there.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+
+      if (!active || active === document.body) {
+        searchInputRef.current?.focus();
+      }
+    });
   }
 
   function removeCondition(id: string) {
@@ -566,9 +575,6 @@ export const TableFilterBar = forwardRef<
           aria-autocomplete={filterField === tagsColumnKey ? "list" : undefined}
           aria-controls={
             tagListVisible ? "table-filter-tag-suggestions" : undefined
-          }
-          aria-expanded={
-            filterField === tagsColumnKey ? tagListVisible : undefined
           }
           aria-label={`Filter ${filterFieldLabel(filterField)}`}
           autoComplete="off"

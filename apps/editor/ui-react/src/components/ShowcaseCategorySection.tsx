@@ -99,7 +99,7 @@ function ShowcaseCategorySection({
   onSetCover,
   onClearCover,
 }: ShowcaseCategorySectionProps) {
-  const children = category.children ?? [];
+  const children = category.children;
   const meta = categoryMeta(children);
 
   return (

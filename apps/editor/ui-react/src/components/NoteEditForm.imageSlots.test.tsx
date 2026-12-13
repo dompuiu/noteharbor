@@ -27,6 +27,7 @@ vi.mock("../lib/collections", () => ({
 
 import { getNote, getNotes, getTags, updateNote } from "../lib/api";
 import { makeImage, makeNote } from "../test/fixtures";
+import { stubImageDecode } from "../test/imageDecode";
 import type { Note } from "../types/domain";
 
 const SLOT_LABELS = [
@@ -541,8 +542,7 @@ describe("Note editor image viewing", () => {
     });
     // jsdom never decodes an image, and the popover only paints a source it
     // has decoded, so stand in for the decode.
-    const originalDecode = window.HTMLImageElement.prototype.decode;
-    window.HTMLImageElement.prototype.decode = () => Promise.resolve();
+    const restoreDecode = stubImageDecode();
 
     try {
       await renderForm();
@@ -556,7 +556,7 @@ describe("Note editor image viewing", () => {
         ).toMatch(/^\/images\/front\.jpg/);
       });
     } finally {
-      window.HTMLImageElement.prototype.decode = originalDecode;
+      restoreDecode();
     }
   });
 

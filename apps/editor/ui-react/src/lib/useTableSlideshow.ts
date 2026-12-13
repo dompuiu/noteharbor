@@ -192,6 +192,9 @@ export function useTableSlideshow({
     }
 
     setSlideshowNotes(refreshSlideshowNotes);
+    // The helper rebuilds from the same live rows; `notes` is the input that
+    // decides whether the list changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notes, slideshowNotes.length, slideshowRouteActive]);
 
   // Keep the route and the slideshow list in step: a route naming a note the
@@ -298,6 +301,9 @@ export function useTableSlideshow({
     }
   }
 
+  // The route fields are the data the helpers read; adding the helpers
+  // themselves would rerun this on every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncSlideshowToRoute, [
     collectionId,
     currentRoute,
@@ -310,7 +316,7 @@ export function useTableSlideshow({
 
   function openSlideshow(startId?: number | null) {
     setActiveNoteId(null);
-    const noteId = startId ?? orderedNotes[0]?.id ?? null;
+    const noteId = startId ?? null;
 
     if (!noteId) {
       return;
@@ -341,7 +347,7 @@ export function useTableSlideshow({
     const boundedIndex =
       ((resolvedIndex % slideshowNotes.length) + slideshowNotes.length) %
       slideshowNotes.length;
-    const nextNote = slideshowNotes[boundedIndex];
+    const nextNote = slideshowNotes.at(boundedIndex);
 
     if (!nextNote) {
       return;
@@ -442,7 +448,7 @@ export function useTableSlideshow({
     );
     const nextNoteIndex = Math.floor((target - 1) / perNote);
     const nextItemIndex = (target - 1) % perNote;
-    const nextNote = slideshowNotes[nextNoteIndex];
+    const nextNote = slideshowNotes.at(nextNoteIndex);
 
     if (!nextNote) {
       return;
@@ -471,7 +477,7 @@ export function useTableSlideshow({
     const atStart = edge === "start";
     const nextNoteIndex = atStart ? 0 : slideshowNotes.length - 1;
     const nextKind = atStart ? "front" : "back";
-    const nextNote = slideshowNotes[nextNoteIndex];
+    const nextNote = slideshowNotes.at(nextNoteIndex);
 
     if (
       !nextNote ||

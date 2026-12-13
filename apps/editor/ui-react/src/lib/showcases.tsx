@@ -43,7 +43,7 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
 
     try {
       const payload = await getShowcases();
-      setShowcases(payload.showcases ?? []);
+      setShowcases((payload.showcases as typeof showcases | undefined) ?? []);
     } catch (error) {
       setShowcasesError(showcaseErrorMessage(error));
     } finally {
@@ -52,20 +52,20 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    refreshShowcases();
+    void refreshShowcases();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleCreateShowcase(name?: string): Promise<Showcase> {
     const payload = await createShowcaseRequest(name);
-    const createdShowcase = payload.showcase;
+    const createdShowcase = payload.showcase as Showcase | undefined;
 
     if (createdShowcase) {
       // A new showcase has the highest display_order, so it appends.
       setShowcases((current) => [...current, createdShowcase]);
     }
 
-    return createdShowcase;
+    return createdShowcase!;
   }
 
   // Reconcile the list from a single server row after a mutation, rather than
@@ -98,7 +98,8 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
 
   async function handleReorderShowcases(ids: number[]): Promise<Showcase[]> {
     const payload = await reorderShowcasesRequest(ids);
-    const nextShowcases = payload.showcases ?? [];
+    const nextShowcases =
+      (payload.showcases as typeof showcases | undefined) ?? [];
     // Apply the server's order directly instead of refetching: a reorder is
     // not a load, and flipping the loading flag would blank the list mid-drag.
     setShowcases(nextShowcases);
@@ -112,7 +113,7 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
     showcaseId: number,
   ): Promise<{ nextShowcaseId: number | null }> {
     const index = showcases.findIndex((showcase) => showcase.id === showcaseId);
-    const nextShowcase = showcases[index + 1] ?? null;
+    const nextShowcase = (showcases[index + 1] as Showcase | undefined) ?? null;
 
     await deleteShowcaseRequest(showcaseId);
     setShowcases((current) =>
@@ -133,6 +134,9 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
       renameShowcase: handleRenameShowcase,
       reorderShowcases: handleReorderShowcases,
     }),
+    // The handlers close over the state above, so keying the value on that
+    // state keeps the context stable when nothing has changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [showcases, loadingShowcases, showcasesError],
   );
 

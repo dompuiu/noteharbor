@@ -218,7 +218,20 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       return () => document.removeEventListener("mousedown", handlePointerDown);
     }, [isOpen]);
 
-    const focusInput = () => inputRef.current?.focus();
+    const focusInput = () => {
+      const active = document.activeElement;
+
+      // The deferred focus returns from a click whose control may unmount.
+      // If the click already moved focus elsewhere, leave it there instead of
+      // pulling it back into this field.
+      if (
+        !active ||
+        active === document.body ||
+        containerRef.current?.contains(active)
+      ) {
+        inputRef.current?.focus();
+      }
+    };
 
     function closeSuggestions() {
       setIsOpen(false);
@@ -353,7 +366,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     }
 
     function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
-      const text = event.clipboardData?.getData("text") ?? "";
+      const text = event.clipboardData.getData("text");
       if (text.includes(",")) {
         event.preventDefault();
         commitRaw(input + text);

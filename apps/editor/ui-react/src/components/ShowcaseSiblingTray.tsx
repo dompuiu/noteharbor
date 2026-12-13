@@ -83,7 +83,7 @@ function ShowcaseSiblingTray({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [replacing, setReplacing] = useState(false);
-  const note = node?.note ?? null;
+  const note = node.note ?? null;
   const noteId = note?.id ?? null;
   const {
     data: siblings,
@@ -125,7 +125,7 @@ function ShowcaseSiblingTray({
     // A keyboard or screen-reader activation (detail 0) hands focus to the
     // now-enabled Replace note, so the two-step swap needs no Tab walk. A
     // pointer click keeps focus where the pointer left it.
-    if (event?.detail === 0) {
+    if (event.detail === 0) {
       requestAnimationFrame(() => replaceButtonRef.current?.focus());
     }
   }
@@ -164,7 +164,7 @@ function ShowcaseSiblingTray({
 
   function closePreview() {
     setPreviewIndex(null);
-    requestAnimationFrame(() => previewReturnRef.current?.focus?.());
+    requestAnimationFrame(() => previewReturnRef.current?.focus());
   }
 
   function stepPreview(offset: number) {
@@ -306,7 +306,7 @@ function ShowcaseSiblingTray({
           canGoPrevious={previewItems.length > 1}
           collectionName={collectionName(
             collections,
-            previewItem.note?.collection_id,
+            previewItem.note.collection_id,
           )}
           counterPosition={(previewIndex ?? 0) + 1}
           counterTotal={previewItems.length}

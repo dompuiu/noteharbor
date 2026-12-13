@@ -241,9 +241,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       if (event.key === "Home" || event.key === "End") {
         event.preventDefault();
         const note =
-          event.key === "Home"
-            ? orderedNotes[0]
-            : orderedNotes[orderedNotes.length - 1];
+          event.key === "Home" ? orderedNotes.at(0) : orderedNotes.at(-1);
 
         if (note) {
           focusRowByNoteId(note.id, {
@@ -709,7 +707,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       if (event.key === "c") {
         event.preventDefault();
-        void handleCopyNoteDetails(focusedNote);
+        handleCopyNoteDetails(focusedNote);
       }
     }
 
@@ -910,6 +908,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+    // The handlers close over the latest props and refs; the deps name the
+    // state that changes the keymap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeNoteId,
     canRenameCollection,

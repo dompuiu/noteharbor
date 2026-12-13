@@ -44,7 +44,7 @@ export function useTableFilters({
 
     setConditions([]);
     filterBarRef.current?.reset();
-  }, [collectionId]);
+  }, [collectionId, currentRouteRef, filterBarRef, resetColumnScrollRef]);
 
   useEffect(() => {
     // Clearing the filters brings the whole table back: return the columns to
@@ -55,7 +55,7 @@ export function useTableFilters({
     }
 
     hadConditionsRef.current = conditions.length > 0;
-  }, [conditions]);
+  }, [conditions, resetColumnScrollRef]);
 
   function handleConditionsChange(next: ConditionsUpdater) {
     setConditions(next);

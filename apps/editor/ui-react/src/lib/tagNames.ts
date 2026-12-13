@@ -9,8 +9,8 @@ export function collectTagNames(
   const seen = new Map<string, string>();
 
   (notes ?? []).forEach((note) => {
-    (note.tags ?? []).forEach((tag) => {
-      const name = String(tag.name ?? "").trim();
+    note.tags.forEach((tag) => {
+      const name = String(tag.name).trim();
       const key = name.toLowerCase();
 
       if (name && !seen.has(key)) {

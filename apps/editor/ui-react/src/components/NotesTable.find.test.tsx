@@ -126,7 +126,7 @@ function renderTable(overrides: Partial<NotesTableProps> = {}) {
 function rowFor(container: HTMLElement, text: string): HTMLElement {
   const row = Array.from(
     container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-  ).find((candidate) => candidate.textContent?.includes(text));
+  ).find((candidate) => candidate.textContent.includes(text));
 
   if (!row) {
     throw new Error(`missing table row: ${text}`);

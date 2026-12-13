@@ -48,7 +48,7 @@ import {
 import { allNotesListFields } from "./lib/noteFields";
 import { makeCollection, makeNote } from "./test/fixtures";
 import type { Collection, Note } from "./types/domain";
-import type { NotePayload, NotesPayload } from "./types/api";
+import type { NotesPayload } from "./types/api";
 import { chooseFilterField, filterFieldButton } from "./test/filterBar";
 import { chooseSelectOption, openSelect } from "./test/selectField";
 
@@ -650,11 +650,11 @@ describe("All notes screen", () => {
       screen.queryByRole("columnheader", { name: "Serial" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
-    expect(
-      JSON.parse(
-        required(window.localStorage.getItem("noteharbor.allNotesTableState")),
-      ).visibleColumnKeys,
-    ).not.toContain("serial");
+    const tableState = JSON.parse(
+      required(window.localStorage.getItem("noteharbor.allNotesTableState")),
+    ) as { visibleColumnKeys: string[] };
+
+    expect(tableState.visibleColumnKeys).not.toContain("serial");
 
     await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
     expect(screen.getByText("SER-1")).toBeInTheDocument();

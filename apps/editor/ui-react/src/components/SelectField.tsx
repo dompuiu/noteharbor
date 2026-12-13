@@ -198,7 +198,7 @@ export function SelectField({
     }
 
     if (event.key === "Delete" && freeText && isOpen && highlighted >= 0) {
-      const target = filtered[highlighted];
+      const target = filtered.at(highlighted);
 
       if (target && onDeleteOption) {
         event.preventDefault();

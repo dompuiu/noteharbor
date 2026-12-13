@@ -71,7 +71,9 @@ export function slideshowLandingNoteId(
   }
 
   const landing =
-    remaining[removedIndex] ?? remaining[removedIndex - 1] ?? remaining[0];
+    (remaining[removedIndex] as Note | undefined) ??
+    (remaining[removedIndex - 1] as Note | undefined) ??
+    remaining[0];
 
   return landing.id;
 }

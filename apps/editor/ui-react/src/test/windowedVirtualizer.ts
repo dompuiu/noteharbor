@@ -149,10 +149,9 @@ export function makeWindowedVirtualizer({
         },
         scrollToIndex: (index: number) => {
           const state = stateRef.current;
-          const element = state?.scroller;
 
-          if (element && state) {
-            element.scrollTop = index * state.rowHeight;
+          if (state?.scroller) {
+            state.scroller.scrollTop = index * state.rowHeight;
           }
         },
         scrollToOffset: (offset: number) => {

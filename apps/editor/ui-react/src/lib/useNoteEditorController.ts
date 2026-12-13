@@ -280,7 +280,7 @@ export function useNoteEditorController({
 
     const route = currentRouteRef.current ?? emptyTableRoute();
     const isCreate = isCreateRoute(route);
-    requestConfirmation({
+    void requestConfirmation({
       title: isCreate ? "Discard new note?" : "Discard changes?",
       body: isCreate
         ? "Your new note will be lost."
@@ -319,7 +319,7 @@ export function useNoteEditorController({
   }
 
   function jumpEditorToPosition(position: number) {
-    const target = editorList[position - 1];
+    const target = editorList.at(position - 1);
 
     if (!target) {
       return;
@@ -417,6 +417,9 @@ export function useNoteEditorController({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
+    // The handler reads the latest refs and the confirm callback; only the
+    // overlay being open changes the keymap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorOverlayOpen]);
 
   useEffect(() => {
@@ -431,7 +434,7 @@ export function useNoteEditorController({
     });
 
     return () => window.cancelAnimationFrame(frameId);
-  }, [editorOverlayOpen]);
+  }, [editorOverlayOpen, editorOverlayRef]);
 
   function handleSaveEditedNote(
     updatedNote: Note,

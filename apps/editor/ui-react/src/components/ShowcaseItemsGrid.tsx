@@ -55,7 +55,7 @@ export interface ShowcaseItemsGridProps {
 }
 
 function isContainer(node: ShowcaseNode): boolean {
-  return node?.node_type === "grouping";
+  return node.node_type === "grouping";
 }
 
 // One level's cards in the always-editable canvas. Every item is draggable and
@@ -98,7 +98,9 @@ function ShowcaseItemsGrid({
     nodes: items,
     onDragState,
     onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
-    onMove,
+    onMove: (sourceId, parentId, position) => {
+      void onMove(sourceId, parentId, position);
+    },
   });
   const isGroupingParent = parent?.node_type === "grouping";
 
@@ -111,7 +113,7 @@ function ShowcaseItemsGrid({
       <ShowcaseSpringDrawer
         drawerTarget={reorder.drawerTarget}
         draggedId={reorder.draggedId}
-        items={node.children ?? []}
+        items={node.children}
         label={node.name}
         onDragOverSurface={reorder.handleDrawerSurfaceDragOver}
         onDragOverInto={reorder.handleDrawerIntoDragOver}
@@ -254,7 +256,7 @@ function ShowcaseItemsGrid({
               drawer={reorderEnabled ? drawerFor(node) : null}
               reorder={reorderEnabled ? reorder : null}
               springing={reorderEnabled && reorder.springId === node.id}
-              targetChildren={node.children ?? []}
+              targetChildren={node.children}
             >
               {({ grip, menu }) => (
                 <ShowcaseGroupingCard

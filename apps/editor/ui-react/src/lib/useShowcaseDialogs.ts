@@ -189,7 +189,7 @@ export function useShowcaseDialogs({
       (
         cell?.querySelector<HTMLElement>('[data-showcase-focus="siblings"]') ??
         cell?.querySelector<HTMLElement>(".showcase-card")
-      )?.focus?.();
+      )?.focus();
     });
   }, [sectionRef, siblingTrayNodeId]);
 
@@ -221,15 +221,14 @@ export function useShowcaseDialogs({
   const availableCategories = categories.filter(
     (category) =>
       !placedCategoryIds.has(category.id) &&
-      !placedCategoryNames.has(String(category.name ?? "").toLowerCase()),
+      !placedCategoryNames.has(String(category.name).toLowerCase()),
   );
   // A category name field is a pool picker, whether it creates or renames; a
   // grouping name field has no pool. Read live so the delete action updates it.
   const nameDialogSuggestions = !nameDialog
     ? []
     : nameDialog.kind === "add-category" ||
-        (nameDialog.kind === "rename" &&
-          nameDialog.node?.node_type === "category")
+        nameDialog.node.node_type === "category"
       ? availableCategories
       : (nameDialog.suggestions ?? []);
 

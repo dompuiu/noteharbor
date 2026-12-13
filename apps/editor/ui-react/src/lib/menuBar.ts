@@ -4,6 +4,7 @@
 // macOS (whose menu is global) never toggle.
 
 import type { NoteHarborDesktop } from "../types/desktop";
+import { textValue } from "./text";
 
 type MenuBarBridge = Omit<NoteHarborDesktop, "toggleMenuBar"> & {
   toggleMenuBar: () => unknown;
@@ -50,7 +51,7 @@ function createMenuBarToggle() {
 }
 
 function menuToggleSupportedOnPlatform(platformLabel: unknown): boolean {
-  const normalized = String(platformLabel ?? "").toLowerCase();
+  const normalized = textValue(platformLabel ?? "").toLowerCase();
   if (!normalized) {
     return false;
   }
@@ -71,7 +72,7 @@ function currentPlatformLabel(): string {
     return "";
   }
   const nav = navigator as Navigator & { userAgentData?: NavigatorUADataLike };
-  return nav.userAgentData?.platform ?? nav.platform ?? "";
+  return nav.userAgentData?.platform ?? "";
 }
 
 function hasMenuBarBridgeMethod(

@@ -80,7 +80,7 @@ function normalizeLastVisitedRoute(value: unknown): string | null {
     return null;
   }
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f \\\"<>\`]/.test(raw)) {
+  if (/[\u0000-\u001f\u007f \\"<>`]/.test(raw)) {
     return null;
   }
   const pathEnd = raw.search(/[?#]/);
@@ -171,7 +171,7 @@ function LastVisitedRouteSync() {
     writeStoredLastVisitedRoute(route);
     getDesktopLastVisitedRouteBridge()
       ?.setLastVisitedRoute(route)
-      ?.catch(() => {});
+      .catch(() => {});
   }, [location.pathname, location.search, location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -189,7 +189,7 @@ function LastVisitedRouteSync() {
         .then((stored) => {
           const route = normalizeLastVisitedRoute(stored);
           if (route) {
-            navigate(route, { replace: true });
+            void navigate(route, { replace: true });
           }
         })
         .catch(() => {});
@@ -197,7 +197,7 @@ function LastVisitedRouteSync() {
     }
     const stored = readStoredLastVisitedRoute();
     if (stored) {
-      navigate(stored, { replace: true });
+      void navigate(stored, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

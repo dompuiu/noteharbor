@@ -1,5 +1,6 @@
+import { textValue } from "./text";
 function parseBooleanEnv(value: unknown): boolean {
-  const normalized = String(value ?? "")
+  const normalized = textValue(value ?? "")
     .trim()
     .toLowerCase();
 

@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -42,15 +43,6 @@ import { NotesTableLayers } from "./NotesTableLayers";
 import type { NotesTableController } from "./NotesTableView";
 import { useToastHost } from "./Toast";
 import type { ToastHandle } from "./Toast";
-
-interface MoveRequest {
-  noteIds: number[];
-}
-
-interface DeleteFocus {
-  rowNoteId: number | null;
-  emptiesView: boolean;
-}
 
 import type { NotesTableProps } from "./NotesTable.types";
 
@@ -185,7 +177,10 @@ function NotesTable({
   // also reopens the destination fresh: default sort, no filters, no search.
   // The route state is cleared at once so a refresh or a back-navigation does
   // not replay it.
-  const handoffState = location.state;
+  const handoffState = location.state as {
+    toast?: ReactNode;
+    highlightNoteIds?: number[];
+  } | null;
   useEffect(() => {
     if (!handoffState) {
       return;
@@ -202,7 +197,7 @@ function NotesTable({
 
     resetSort();
 
-    navigate(`${location.pathname}${location.search}${location.hash}`, {
+    void navigate(`${location.pathname}${location.search}${location.hash}`, {
       replace: true,
       state: null,
     });
@@ -334,14 +329,7 @@ function NotesTable({
     searchColumns,
   }) as NotesTableController;
   const {
-    columnPan: {
-      columnPanAvailable,
-      panColumnsBy,
-      panColumnsToEdge,
-      resetColumnScroll,
-      scrollHandlers,
-      syncColumnScroll,
-    },
+    columnPan: { panColumnsBy, panColumnsToEdge, resetColumnScroll },
     cursor,
     find,
     rowModelsByNoteId,
@@ -398,7 +386,7 @@ function NotesTable({
     currentRoute,
     focusRestoreNoteIdRef,
     loading,
-    navigate,
+    navigate: (url, options) => void navigate(url, options),
     notes,
     orderedNotes,
     pathname: location.pathname,
@@ -425,7 +413,6 @@ function NotesTable({
     moveCursorFocus,
     orderedNotes,
     pageCursor,
-    resetColumnScroll,
     selectedIdsRef,
   });
 
@@ -460,8 +447,6 @@ function NotesTable({
     moveRequest,
     openMoveForNote,
     openMoveForSelection,
-    openOwnershipPanel,
-    openTagsPanel,
     ownershipError,
     ownershipOpen,
     ownershipSaving,
@@ -491,11 +476,9 @@ function NotesTable({
   });
 
   const {
-    closeEditor,
     closeEditorRef,
     createPositionMode,
     createPositionReferenceId,
-    creatingNote,
     currentEditingNotePosition,
     editingNoteId,
     editorOverlayOpen,
@@ -510,7 +493,6 @@ function NotesTable({
     nextEditingNoteId,
     openCreateNote,
     openCreateNoteAfter,
-    openCreateNoteBefore,
     openCreateNoteOverSlideshow,
     openEditor,
     previousEditingNoteId,
@@ -575,7 +557,7 @@ function NotesTable({
   const { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
     applyTagFilter,
     focusedRowIdRef,
-    handleCopyNoteDetails,
+    handleCopyNoteDetails: (note) => void handleCopyNoteDetails(note),
     handleDeleteNote,
     handleRowReorder,
     hideThumbPreview,
@@ -613,7 +595,6 @@ function NotesTable({
     pendingHighlightNoteIdsRef,
     pendingSlideshowLandingRef,
     resetColumnScroll,
-    rowElementMapRef,
     rowVirtualizer,
     rowsPending,
     selectAllRef,
@@ -647,7 +628,7 @@ function NotesTable({
     focusRowByNoteId,
     focusTableAnchor,
     focusedRowIdRef,
-    handleCopyNoteDetails,
+    handleCopyNoteDetails: (note) => void handleCopyNoteDetails(note),
     handleDeleteNote,
     handleKeyboardReorder,
     hasActiveFilters,
@@ -834,7 +815,9 @@ function NotesTable({
           setCollectionRenameDraft,
           showingNewCollectionForm,
           startCollectionRename,
-          submitCollectionRename,
+          submitCollectionRename: (event) => {
+            void submitCollectionRename(event);
+          },
         }}
         inert={editorOverlayOpen || slideshowOpen}
         localToastRef={localToastRef}

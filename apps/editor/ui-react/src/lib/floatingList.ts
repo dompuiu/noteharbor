@@ -18,12 +18,9 @@ export function floatingListLayout(
   width: number;
 } {
   const bounds = anchor.getBoundingClientRect();
-  const top = bounds.top ?? 0;
-  const bottom = bounds.bottom ?? top + (bounds.height ?? 0);
-  const width = Math.min(
-    bounds.width ?? 0,
-    window.innerWidth - VIEWPORT_MARGIN * 2,
-  );
+  const top = bounds.top;
+  const bottom = bounds.bottom;
+  const width = Math.min(bounds.width, window.innerWidth - VIEWPORT_MARGIN * 2);
   const spaceBelow = window.innerHeight - bottom - LIST_GAP - VIEWPORT_MARGIN;
   const spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN;
   const desired = Math.min(contentHeight, FLOATING_LIST_MAX_HEIGHT);
@@ -33,7 +30,7 @@ export function floatingListLayout(
     Math.min(FLOATING_LIST_MAX_HEIGHT, openUp ? spaceAbove : spaceBelow),
   );
   const left = Math.min(
-    Math.max(VIEWPORT_MARGIN, bounds.left ?? 0),
+    Math.max(VIEWPORT_MARGIN, bounds.left),
     Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
   );
 

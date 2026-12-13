@@ -24,7 +24,6 @@ import type {
   Note,
   ShowcaseNode,
   SortDirection,
-  TableColumn,
 } from "../types/domain";
 
 // One picker surface for every "pick a library note" task: the Add dialog's

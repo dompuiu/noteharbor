@@ -1,9 +1,7 @@
-import type { DragState } from "../lib/showcaseScreen";
 import type { ShowcaseNode } from "../types/domain";
 
 interface ShowcaseDragDockProps {
   displayPath: ShowcaseNode[];
-  dragState: DragState;
   outcomeLabel: string;
   onDropAtLevel: (levelId: number | null) => void;
 }
@@ -12,7 +10,6 @@ interface ShowcaseDragDockProps {
 // outdent gesture when the target level's cards are not on screen.
 export function ShowcaseDragDock({
   displayPath,
-  dragState,
   outcomeLabel,
   onDropAtLevel,
 }: ShowcaseDragDockProps) {

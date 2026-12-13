@@ -56,7 +56,7 @@ function ShowcaseNameField({
   function canDelete(suggestion: Category) {
     // Older payloads may omit the count; treat an unknown count as unused so
     // the action stays reachable, and let the server reject a used label.
-    return Boolean(onDelete) && (suggestion?.showcase_count ?? 0) === 0;
+    return Boolean(onDelete) && suggestion.showcase_count === 0;
   }
 
   function suggestionFor(option: SelectOption): Category | undefined {

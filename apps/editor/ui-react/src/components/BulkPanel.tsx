@@ -16,7 +16,7 @@ const maxPanelHeight = 560;
 // keeps the panel attached when its content grows or shrinks.
 function panelLayout(anchor: Element | null, width: number) {
   const clampedWidth = Math.min(width, window.innerWidth - viewportMargin * 2);
-  const barBox = anchor?.getBoundingClientRect?.() ?? null;
+  const barBox = anchor?.getBoundingClientRect() ?? null;
   const centre = barBox
     ? barBox.left + barBox.width / 2
     : window.innerWidth / 2;
@@ -80,11 +80,11 @@ export function BulkPanel({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const [layout, setLayout] = useState(() =>
-    panelLayout(anchorRef?.current, width),
+    panelLayout(anchorRef.current, width),
   );
 
   useLayoutEffect(() => {
-    const update = () => setLayout(panelLayout(anchorRef?.current, width));
+    const update = () => setLayout(panelLayout(anchorRef.current, width));
 
     update();
     window.addEventListener("resize", update);
@@ -97,7 +97,7 @@ export function BulkPanel({
   }, [anchorRef, width]);
 
   useEffect(() => {
-    focusRef?.current?.focus();
+    focusRef.current?.focus();
   }, [focusRef]);
 
   // A failed write leaves the panel open for a retry, but the disabled Apply

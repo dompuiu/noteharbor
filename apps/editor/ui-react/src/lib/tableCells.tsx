@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Note, TableColumn } from "../types/domain";
+import { textValue } from "./text";
 
 // Alignment travels with the column model (`align`: text left, display order
 // right, selection/thumbnail/actions centered) and is emitted as a class on
@@ -168,7 +169,7 @@ export function highlightTerms(
   text: unknown,
   terms: readonly string[] | null | undefined,
 ): ReactNode {
-  const raw = String(text ?? "");
+  const raw = textValue(text ?? "");
   const pattern = compileHighlightTerms(terms);
 
   if (!pattern) {

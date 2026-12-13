@@ -151,16 +151,16 @@ function neighbouringImageSources(
   items: readonly ImageSource[] | null | undefined,
   index: number,
 ): string[] {
-  if (!Array.isArray(items) || items.length < 2 || index < 0) {
+  if (!items || items.length < 2 || index < 0) {
     return [];
   }
 
   const count = items.length;
-  const current = items[index];
+  const current = items.at(index);
   const sources: string[] = [];
 
   [1, -1].forEach((offset) => {
-    const neighbour = items[(index + offset + count) % count];
+    const neighbour = items.at((index + offset + count) % count);
 
     if (neighbour?.src && neighbour.src !== current?.src) {
       sources.push(neighbour.src);
@@ -231,6 +231,9 @@ function useImagePreload(
         clearTimeout(timer);
       }
     };
+    // The callers pass fresh arrays each render; `key` is what says whether
+    // the set of sources actually changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cache, decode, delay, key, priority]);
 }
 

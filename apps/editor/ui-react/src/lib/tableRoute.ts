@@ -7,6 +7,7 @@ import type {
   FilterField,
   SortDirection,
 } from "../types/domain";
+import { textValue } from "./text";
 
 // The Table screen's URL: what the hash names, and how a route becomes a hash
 // again. Parsing and building live together so a link the screen writes always
@@ -97,7 +98,7 @@ export function hasSlideshowContext(route: TableRoute | null): boolean {
 // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
 // Older links carry `f_<column>` filters and `q`; both still parse.
 export function conditionsFromRoute(route: TableRoute): FilterCondition[] {
-  if (route?.kind !== "slideshow") {
+  if (route.kind !== "slideshow") {
     return [];
   }
 
@@ -125,7 +126,7 @@ export function conditionsFromRoute(route: TableRoute): FilterCondition[] {
 }
 
 function parsePositiveInteger(value: unknown): number | null {
-  const parsedValue = Number.parseInt(String(value ?? ""), 10);
+  const parsedValue = Number.parseInt(textValue(value ?? ""), 10);
   return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : null;
 }
 
@@ -154,12 +155,12 @@ function parseSlideshowFilters(
 }
 
 function parseSlideshowSortKey(value: unknown): string | null {
-  const normalized = String(value ?? "").trim();
+  const normalized = textValue(value ?? "").trim();
   return validSortKeys.has(normalized) ? normalized : null;
 }
 
 function parseSlideshowSortDirection(value: unknown): SortDirection | null {
-  const normalized = String(value ?? "")
+  const normalized = textValue(value ?? "")
     .trim()
     .toLowerCase();
   if (normalized === "asc" || normalized === "desc") {
@@ -169,12 +170,12 @@ function parseSlideshowSortDirection(value: unknown): SortDirection | null {
 }
 
 function parseSlideshowQuery(value: unknown): string | null {
-  const normalized = String(value ?? "").trim();
+  const normalized = textValue(value ?? "").trim();
   return normalized ? normalized : null;
 }
 
 export function parseTableHash(hash: string): TableRoute {
-  const normalizedHash = String(hash ?? "").replace(/^#/, "");
+  const normalizedHash = String(hash).replace(/^#/, "");
 
   if (!normalizedHash) {
     return emptyTableRoute();

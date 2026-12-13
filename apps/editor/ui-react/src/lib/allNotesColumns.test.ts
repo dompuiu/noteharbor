@@ -102,7 +102,8 @@ describe("all notes table state", () => {
   });
 
   test("mirrors every save through the desktop bridge", () => {
-    const bridge = installBridge();
+    const setTableState = vi.fn().mockResolvedValue(null);
+    installBridge({ setTableState });
 
     saveAllNotesTableState({
       sortKey: "issue_date",
@@ -110,7 +111,7 @@ describe("all notes table state", () => {
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
 
-    expect(bridge.setTableState).toHaveBeenCalledWith(
+    expect(setTableState).toHaveBeenCalledWith(
       "allNotes",
       storedJson(allNotesTableStateStorageKey),
     );

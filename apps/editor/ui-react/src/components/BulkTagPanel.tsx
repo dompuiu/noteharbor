@@ -19,7 +19,7 @@ function tagUnion(notes: Note[]): TagUnionRow[] {
   for (const note of notes) {
     const seen = new Set();
 
-    for (const tag of note.tags ?? []) {
+    for (const tag of note.tags) {
       const name = normalizeTag(tag.name);
       const key = name.toLowerCase();
 
@@ -82,7 +82,7 @@ export function BulkTagPanel({
     const everyNoteKeys = new Set(
       union.filter((row) => row.count === selectedCount).map((row) => row.key),
     );
-    const byKey = new Map();
+    const byKey = new Map<string, string>();
 
     for (const name of [...vocabulary, ...union.map((row) => row.name)]) {
       const normalized = normalizeTag(name);

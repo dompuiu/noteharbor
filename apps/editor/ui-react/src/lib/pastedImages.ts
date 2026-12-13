@@ -1,3 +1,4 @@
+import { textValue } from "./text";
 // Clipboard pastes of web images arrive as decoded `image/png` bitmaps
 // (the original JPEG bytes are lost), so a 1.7 MB JPEG photo can become an
 // ~8 MB PNG. Converting pasted PNGs back to JPEG keeps uploads small while
@@ -23,7 +24,7 @@ function shouldConvertPastedImage(file: File | null | undefined): boolean {
 }
 
 function pastedFileNameToJpeg(name: unknown): string {
-  const base = String(name ?? "").trim();
+  const base = textValue(name ?? "").trim();
   if (!base) {
     return PASTED_IMAGE_FALLBACK_NAME;
   }
@@ -105,7 +106,7 @@ async function normalizePastedImageFile(
         type: "image/jpeg",
       });
     } finally {
-      bitmap?.close?.();
+      bitmap.close();
     }
   } catch {
     return file;

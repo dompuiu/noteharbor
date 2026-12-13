@@ -54,7 +54,7 @@ export function useShowcaseView({
     currentNode?.node_type === "category" ? null : currentNode;
   const displayPath: ShowcaseNode[] = displayNode ? currentPath : [];
   const displayChildren: ShowcaseNode[] = displayNode
-    ? (displayNode.children ?? [])
+    ? displayNode.children
     : nodes;
   const filterActive = cardFilter !== "all";
   const filteredDisplayChildren: ShowcaseNode[] = filterActive
@@ -92,7 +92,7 @@ export function useShowcaseView({
     }
 
     restoreFocusNodeIdRef.current = node.id;
-    navigate({ search: showcaseNodeSearch(node.id) });
+    void navigate({ search: showcaseNodeSearch(node.id) });
   }
 
   function navigateTo(targetIndex: number) {
@@ -102,14 +102,14 @@ export function useShowcaseView({
     const target =
       rawTargetId == null ? null : findNodeById(nodes, rawTargetId);
     const targetId = target?.node_type === "category" ? null : rawTargetId;
-    navigate({ search: showcaseNodeSearch(targetId) });
+    void navigate({ search: showcaseNodeSearch(targetId) });
   }
 
   // The hub-owned `new` draft route is retired: a showcase row exists before
   // its view opens, so a non-numeric id can only be a stale bookmark.
   useEffect(() => {
     if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
-      navigate(SHOWCASE_ROUTES.showcases, { replace: true });
+      void navigate(SHOWCASE_ROUTES.showcases, { replace: true });
     }
   }, [navigate, showcaseId]);
 
@@ -124,7 +124,7 @@ export function useShowcaseView({
       const params = new URLSearchParams(location.search);
       params.delete("node");
       const text = params.toString();
-      navigate(
+      void navigate(
         {
           pathname: location.pathname,
           search: text ? `?${text}` : "",

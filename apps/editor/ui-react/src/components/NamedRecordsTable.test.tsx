@@ -50,7 +50,6 @@ function Harness({
       ariaLabel="Collections"
       emptyText="No collections yet."
       itemLabel="collection"
-      itemLabelPlural="collections"
       records={records}
       onCreate={async (name) => {
         const created = { id: (nextId.current += 1), isDefault: false, name };
@@ -162,7 +161,7 @@ describe("NamedRecordsTable rendering", () => {
 
   test("renders caller-provided extra columns", () => {
     render(
-      <NamedRecordsTable
+      <NamedRecordsTable<NamedRecord>
         ariaLabel="Records"
         extraColumns={[
           {

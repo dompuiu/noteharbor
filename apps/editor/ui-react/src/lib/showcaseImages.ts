@@ -6,6 +6,7 @@
 // cache-busts with the note's `updated_at`.
 
 import type { Note } from "../types/domain";
+import { textValue } from "./text";
 
 const IMAGE_SLOTS: [string, string][] = [
   ["front", "thumbnail"],
@@ -24,7 +25,7 @@ function versionedImagePath(
 
   const separator = path.includes("?") ? "&" : "?";
   return version
-    ? `${path}${separator}v=${encodeURIComponent(String(version))}`
+    ? `${path}${separator}v=${encodeURIComponent(textValue(version))}`
     : path;
 }
 
@@ -34,7 +35,7 @@ function pickNoteImage(
   variant = "full",
 ): string {
   const localPath =
-    note?.images?.find(
+    note?.images.find(
       (image) => image.type === type && image.variant === variant,
     )?.localPath ?? null;
 

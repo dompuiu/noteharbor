@@ -75,7 +75,7 @@ export function useShowcaseNoteEditor({
     const note = findNodeById(nodes, nodeId)?.note;
 
     return note
-      ? { id: editingNoteId, collectionId: note.collection_id ?? null, nodeId }
+      ? { id: editingNoteId, collectionId: note.collection_id, nodeId }
       : null;
   }, [editingNoteId, nodes]);
 
@@ -84,7 +84,7 @@ export function useShowcaseNoteEditor({
     { replace = false }: { replace?: boolean } = {},
   ) {
     const hash = noteId == null ? "" : noteEditorHash(noteId);
-    navigate(
+    void navigate(
       {
         pathname: location.pathname,
         search: location.search,
@@ -119,7 +119,7 @@ export function useShowcaseNoteEditor({
       return;
     }
 
-    confirm({
+    void confirm({
       title: "Discard changes?",
       body: "Your changes will be lost.",
       cancelLabel: "Keep editing",
@@ -147,7 +147,7 @@ export function useShowcaseNoteEditor({
 
     try {
       const tree = await getShowcaseTree(showcaseId);
-      onTreeLoaded(tree.nodes ?? []);
+      onTreeLoaded(tree.nodes);
     } catch (error) {
       reportActionError(error, "Could not refresh the showcase.");
     }
@@ -190,7 +190,7 @@ export function useShowcaseNoteEditor({
       return;
     }
 
-    navigate(
+    void navigate(
       {
         pathname: location.pathname,
         search: location.search,

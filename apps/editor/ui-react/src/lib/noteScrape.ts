@@ -5,6 +5,7 @@ import { extractPmgDescriptionFields } from "./pmgDescription";
 import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
 import type { NoteFormState, TextFieldName } from "./noteForm";
 import type { JsonValue } from "../types/domain";
+import { textValue } from "./text";
 
 export type ConflictDecision = "keep" | "replace";
 export type ScrapeSummaryReason = "filled" | "match" | "kept";
@@ -38,10 +39,10 @@ export function inferGradingCompany(
 function normalizePcgsGrade(
   scrapedData: Record<string, unknown>,
 ): string | null {
-  const displayGrade = String(scrapedData.display_grade ?? "").trim();
-  const explicitGrade = String(scrapedData.grade ?? "").trim();
+  const displayGrade = textValue(scrapedData.display_grade ?? "").trim();
+  const explicitGrade = textValue(scrapedData.grade ?? "").trim();
   const hasPpq =
-    String(scrapedData.grade_desc ?? "").includes("PPQ") ||
+    textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
     explicitGrade.includes("PPQ") ||
     scrapedData.opq === true;
 
@@ -64,7 +65,7 @@ function normalizePcgsGrade(
 function extractWatermarkFromPmSignaturesVignettes(
   value: unknown,
 ): string | null {
-  const normalized = String(value ?? "").trim();
+  const normalized = textValue(value ?? "").trim();
   if (!normalized) {
     return null;
   }
@@ -232,7 +233,7 @@ export function resolveScrapeUpdates(
     conflicts: ScrapeConflict[];
   }>(
     (result, [fieldName, scrapedValue]) => {
-      const nextValue = String(scrapedValue ?? "").trim();
+      const nextValue = textValue(scrapedValue ?? "").trim();
 
       if (!nextValue) {
         return result;
@@ -251,7 +252,7 @@ export function resolveScrapeUpdates(
 
       result.conflicts.push({
         fieldName,
-        label: NOTE_FIELD_LABELS[fieldName as TextFieldName] ?? fieldName,
+        label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
         currentValue,
         scrapedValue: nextValue,
       });
@@ -307,7 +308,7 @@ export function planScrapeResult({
   const pageFieldNames = Object.keys(mappedUpdates).filter(
     (fieldName) => fieldName !== "grading_company",
   );
-  const details = Object.keys(result.scraped_data ?? {}).length
+  const details = Object.keys(result.scraped_data).length
     ? (result.scraped_data as JsonValue)
     : null;
   const source = inferGradingCompany(url) || urlHostname(url) || "the page";

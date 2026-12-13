@@ -50,15 +50,7 @@ export interface NoteInput {
   owned: boolean;
   tags: string[];
   scraped_data?: JsonValue | null;
-  [key: string]:
-    | string
-    | boolean
-    | string[]
-    | File
-    | Blob
-    | JsonValue
-    | null
-    | undefined;
+  [key: string]: JsonValue | File | Blob | undefined;
 }
 
 export interface PositionInput {

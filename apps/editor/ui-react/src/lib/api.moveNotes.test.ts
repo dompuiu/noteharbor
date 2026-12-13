@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { moveNotes } from "./api";
+import { textValue } from "./text";
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -27,7 +28,7 @@ describe("moveNotes", () => {
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/collections/7/notes/move");
     expect(options.method).toBe("POST");
-    expect(JSON.parse(String(options.body ?? "{}"))).toEqual({
+    expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
       note_ids: [2, 1],
       target_collection_id: 9,
       position_mode: "before",
@@ -43,7 +44,7 @@ describe("moveNotes", () => {
 
     await moveNotes([1], 7, 9, { mode: "end" });
 
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+    expect(JSON.parse(textValue(fetchMock.mock.calls[0][1]?.body))).toEqual({
       note_ids: [1],
       target_collection_id: 9,
       position_mode: "end",

@@ -48,7 +48,7 @@ function initialTableView(
   const savedState =
     collectionId == null ? defaultTableState() : loadTableState(collectionId);
 
-  if (route?.kind !== "slideshow") {
+  if (route.kind !== "slideshow") {
     return savedState;
   }
 

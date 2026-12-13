@@ -105,7 +105,7 @@ describe("getShowcasePreviewItems", () => {
       "401:front",
     ]);
     // Every item carries its note for the popover heading, including backs.
-    expect(items.map((i) => i.note?.id)).toEqual([1, 1, 2]);
+    expect(items.map((i) => i.note.id)).toEqual([1, 1, 2]);
     expect(showcasePreviewLabel(items[1].note)).toBe("1");
   });
 

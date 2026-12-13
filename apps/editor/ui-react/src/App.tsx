@@ -30,6 +30,7 @@ import {
   SHOWCASE_ROUTES,
 } from "./lib/routes";
 import type { ConnectionReason } from "./types/api";
+import type { Collection } from "./types/domain";
 
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
@@ -81,7 +82,7 @@ function CollectionHomeRedirect() {
     );
   }
 
-  const target = collections[0] ?? null;
+  const target = collections.at(0) ?? null;
 
   if (!target) {
     return (
@@ -245,7 +246,8 @@ function ShellContent() {
   // The standalone note editor URL names no collection, so scope it to the
   // first collection in sidebar order — the same destination the home
   // resolves to.
-  const noteEditorCollection = collections[0] ?? null;
+  const noteEditorCollection =
+    (collections[0] as Collection | undefined) ?? null;
 
   return (
     <ToastProvider>

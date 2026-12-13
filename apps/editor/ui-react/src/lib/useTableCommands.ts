@@ -32,7 +32,6 @@ interface UseTableCommandsOptions {
     direction: number,
     options: { onAfterFocus?: (noteId: number) => void },
   ) => void;
-  resetColumnScroll: () => void;
   selectedIdsRef: RefObject<number[]>;
 }
 
@@ -50,7 +49,6 @@ export function useTableCommands({
   moveCursorFocus,
   orderedNotes,
   pageCursor,
-  resetColumnScroll,
   selectedIdsRef,
 }: UseTableCommandsOptions) {
   function landFocusAfterDelete({ rowNoteId, emptiesView }: DeleteFocus) {

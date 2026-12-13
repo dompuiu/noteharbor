@@ -18,6 +18,7 @@ import {
   showcaseNoteDisplayParts,
   showcaseNoteTitleParts,
 } from "./showcaseNoteLabels";
+import { textValue } from "./text";
 
 // Walk the tree by the drilled node ids. A stale id (e.g. a node removed in
 // another tab) stops the walk at the last resolvable level.
@@ -33,7 +34,7 @@ function findNodePath(nodes: ShowcaseNode[], ids: number[]): ShowcaseNode[] {
     }
 
     path.push(node);
-    level = node.children ?? [];
+    level = node.children;
   }
 
   return path;
@@ -47,7 +48,7 @@ function findNodeIdPath(nodes: ShowcaseNode[], targetId: number): number[] {
       return [node.id];
     }
 
-    const nested = findNodeIdPath(node.children ?? [], targetId);
+    const nested = findNodeIdPath(node.children, targetId);
 
     if (nested.length) {
       return [node.id, ...nested];
@@ -87,7 +88,7 @@ function findNodeById(
       return node;
     }
 
-    const found = findNodeById(node.children ?? [], nodeId);
+    const found = findNodeById(node.children, nodeId);
 
     if (found) {
       return found;
@@ -138,7 +139,7 @@ function findParentId(
   nodeId: number,
 ): number | null {
   for (const node of nodes ?? []) {
-    if ((node.children ?? []).some((child) => child.id === nodeId)) {
+    if (node.children.some((child) => child.id === nodeId)) {
       return node.id;
     }
 
@@ -180,18 +181,15 @@ function updateNodeTree(
   nodeId: number,
   update: (node: ShowcaseNode) => ShowcaseNode,
 ): ShowcaseNode[] {
-  let changed = false;
   const next = nodes.map((node) => {
     if (node.id === nodeId) {
-      changed = true;
       return update(node);
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       const children = updateNodeTree(node.children, nodeId, update);
 
       if (children !== node.children) {
-        changed = true;
         return { ...node, children };
       }
     }
@@ -199,33 +197,30 @@ function updateNodeTree(
     return node;
   });
 
-  return changed ? next : nodes;
+  return next.some((node, index) => node !== nodes[index]) ? next : nodes;
 }
 
 function removeNodeTree(nodes: ShowcaseNode[], nodeId: number): ShowcaseNode[] {
-  let changed = false;
-  const next: ShowcaseNode[] = [];
-
-  for (const node of nodes) {
+  const next = nodes.flatMap((node) => {
     if (node.id === nodeId) {
-      changed = true;
-      continue;
+      return [];
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       const children = removeNodeTree(node.children, nodeId);
 
       if (children !== node.children) {
-        changed = true;
-        next.push({ ...node, children });
-        continue;
+        return [{ ...node, children }];
       }
     }
 
-    next.push(node);
-  }
+    return [node];
+  });
 
-  return changed ? next : nodes;
+  return next.length === nodes.length &&
+    next.every((node, index) => node === nodes[index])
+    ? nodes
+    : next;
 }
 
 // Apply a batch of just-added children under their parent, anywhere in the tree,
@@ -237,10 +232,10 @@ function appendChildren(
 ): ShowcaseNode[] {
   return nodes.map((node) => {
     if (node.id === parentId) {
-      return { ...node, children: [...(node.children ?? []), ...added] };
+      return { ...node, children: [...node.children, ...added] };
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       return {
         ...node,
         children: appendChildren(node.children, parentId, added),
@@ -283,7 +278,7 @@ function reorderNodeTree(
 
   return updateNodeTree(nodes, parentId, (parent) => ({
     ...parent,
-    children: applyChildOrder(parent.children ?? [], orderedIds),
+    children: applyChildOrder(parent.children, orderedIds),
   }));
 }
 
@@ -302,7 +297,7 @@ function insertNodeTree(
   }
 
   return updateNodeTree(nodes, parentId, (parent) => {
-    const children = [...(parent.children ?? [])];
+    const children = [...parent.children];
     children.splice(Math.max(0, Math.min(index, children.length)), 0, node);
     return { ...parent, children };
   });
@@ -359,7 +354,7 @@ function collectShowcaseNoteIds(
       ids.push(node.note_id);
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       ids.push(...collectShowcaseNoteIds(node.children));
     }
   }
@@ -375,7 +370,7 @@ function countNoteNodes(nodes: ShowcaseNode[]): number {
       total += 1;
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       total += countNoteNodes(node.children);
     }
   }
@@ -390,7 +385,7 @@ function isPresentable(node: ShowcaseNode): boolean {
   return (
     node.node_type === "note" ||
     isCatalogEntry(node) ||
-    (node.children ?? []).some(isPresentable)
+    node.children.some(isPresentable)
   );
 }
 
@@ -406,7 +401,7 @@ function visibleChildNodes(
     return children;
   }
 
-  return (children ?? []).filter(
+  return children.filter(
     (node) => node.node_type !== "grouping" || isPresentable(node),
   );
 }
@@ -600,7 +595,7 @@ function catalogEntryLabel(
 function normalizeCatalogEntry(
   entry: Partial<CatalogEntry> | null | undefined,
 ): CatalogEntry {
-  const text = (value: unknown): string => String(value ?? "").trim();
+  const text = (value: unknown): string => textValue(value).trim();
 
   return {
     catalog_number: text(entry?.catalog_number),
@@ -635,7 +630,6 @@ function setNoteOwned(
   owned: boolean,
 ): ShowcaseNode[] {
   const list = nodes ?? [];
-  let changed = false;
 
   const next = list.map((node) => {
     let updated = node;
@@ -648,7 +642,7 @@ function setNoteOwned(
       updated = { ...node, note: { ...node.note, owned } };
     }
 
-    if (node.children?.length) {
+    if (node.children.length) {
       const children = setNoteOwned(node.children, noteId, owned);
 
       if (children !== node.children) {
@@ -656,14 +650,10 @@ function setNoteOwned(
       }
     }
 
-    if (updated !== node) {
-      changed = true;
-    }
-
     return updated;
   });
 
-  return changed ? next : list;
+  return next.some((node, index) => node !== list[index]) ? next : list;
 }
 
 // The Note's owned flag as the tree currently holds it. An ownership write

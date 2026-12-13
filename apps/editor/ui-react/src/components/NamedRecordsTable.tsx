@@ -24,7 +24,6 @@ interface NamedRecordsTableProps<T extends NamedRecord> {
   emptyText?: string;
   extraColumns?: NamedRecordsColumn<T>[];
   itemLabel?: string;
-  itemLabelPlural?: string;
   loading?: boolean;
   onCreate: (name: string) => Promise<T | null> | T | null;
   onDelete: (id: number) => void | Promise<void>;
@@ -61,7 +60,6 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
   emptyText = "No records yet.",
   extraColumns = [],
   itemLabel = "record",
-  itemLabelPlural = "records",
   loading = false,
   onCreate,
   onDelete,

@@ -59,7 +59,7 @@ export function useCollectionRename({
 
     if (field) {
       field.focus();
-      field.select?.();
+      field.select();
     }
   }, [showingNewCollectionForm]);
 
@@ -89,7 +89,7 @@ export function useCollectionRename({
 
     if (field) {
       field.focus();
-      field.select?.();
+      field.select();
     }
   }, [renamingCollection]);
 

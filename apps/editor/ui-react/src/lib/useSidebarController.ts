@@ -105,9 +105,10 @@ export function useSidebarController({
     // editable view. There is no draft route to save.
     try {
       const created = await createShowcase();
+      const createdId = created.id as number | null | undefined;
 
-      if (created?.id != null) {
-        navigate(SHOWCASE_ROUTES.showcase(created.id));
+      if (createdId != null) {
+        void navigate(SHOWCASE_ROUTES.showcase(createdId));
       }
     } catch (error) {
       toast(
@@ -123,7 +124,7 @@ export function useSidebarController({
     // edit canvas. Nothing POSTs until Save; Cancel or leaving the route
     // discards the draft.
     beginPendingCollection();
-    navigate(newCollectionTo, { state: { justCreated: true } });
+    void navigate(newCollectionTo, { state: { justCreated: true } });
   }
 
   function runNewAction(actionKind: SidebarItem["actionKind"]) {
@@ -205,7 +206,7 @@ export function useSidebarController({
     }
 
     discardPendingFor(item.to);
-    navigate(item.to);
+    void navigate(item.to);
   }
 
   // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
@@ -460,7 +461,7 @@ export function useSidebarController({
 
   function keyboardReorderStop(): CursorItemStop | null {
     if (cursorIndex != null) {
-      const stop = cursorStops[cursorIndex];
+      const stop = cursorStops.at(cursorIndex);
 
       return stop?.kind === "item" ? stop : null;
     }
@@ -537,7 +538,7 @@ export function useSidebarController({
       return;
     }
 
-    const stop = cursorStops[cursorIndex];
+    const stop = cursorStops.at(cursorIndex);
 
     if (stop?.kind === "pin") {
       togglePinned();
@@ -575,14 +576,7 @@ export function useSidebarController({
       return;
     }
 
-    if (
-      command === "next" ||
-      command === "previous" ||
-      command === "first" ||
-      command === "last"
-    ) {
-      stepCursor(command);
-    }
+    stepCursor(command);
   }
 
   useEffect(() => {

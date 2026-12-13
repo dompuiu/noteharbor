@@ -158,7 +158,7 @@ export function resolveNoteCollectionName(
     return mappedName;
   }
 
-  return String(collectionName ?? "").trim();
+  return String(collectionName).trim();
 }
 
 // The flattened image sequence the popover pages through: front/back for every

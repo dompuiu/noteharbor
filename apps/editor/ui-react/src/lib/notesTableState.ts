@@ -40,8 +40,11 @@ export async function hydrateDesktopTableStates(): Promise<void> {
     return;
   }
 
-  for (const [rawCollectionId, tableState] of Object.entries(storedStates)) {
+  for (const [rawCollectionId, storedTableState] of Object.entries(
+    storedStates,
+  )) {
     const collectionId = Number.parseInt(rawCollectionId, 10);
+    const tableState: unknown = storedTableState;
 
     if (
       String(collectionId) !== rawCollectionId ||

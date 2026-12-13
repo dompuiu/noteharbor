@@ -221,9 +221,9 @@ function useShowcaseReorder({
     const margin = 80;
 
     if (clientY < top + margin) {
-      scroller.scrollBy?.(0, -18);
+      scroller.scrollBy(0, -18);
     } else if (clientY > bottom - margin) {
-      scroller.scrollBy?.(0, 18);
+      scroller.scrollBy(0, 18);
     }
   }
 
@@ -333,7 +333,7 @@ function useShowcaseReorder({
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     setDropTarget((current) =>
-      current?.nodeId === nodeId && current?.placement === placement
+      current?.nodeId === nodeId && current.placement === placement
         ? current
         : { nodeId, placement },
     );
@@ -448,8 +448,8 @@ function useShowcaseReorder({
 
     setDrawerTarget((current) =>
       current?.childId === childId &&
-      current?.parentId === targetParent &&
-      current?.placement === placement
+      current.parentId === targetParent &&
+      current.placement === placement
         ? current
         : { childId, parentId: targetParent, placement },
     );
@@ -510,7 +510,7 @@ function useShowcaseReorder({
     setDrawerTarget((current) =>
       current?.childId == null &&
       current?.parentId === drawerId &&
-      current?.placement === "into"
+      current.placement === "into"
         ? current
         : { childId: null, parentId: drawerId, placement: "into" },
     );
@@ -550,8 +550,8 @@ function useShowcaseReorder({
     event.dataTransfer.dropEffect = "move";
     setDrawerTarget((current) =>
       current?.childId === parentId &&
-      current?.parentId === parentId &&
-      current?.placement === "into"
+      current.parentId === parentId &&
+      current.placement === "into"
         ? current
         : { childId: parentId, parentId, placement: "into" },
     );

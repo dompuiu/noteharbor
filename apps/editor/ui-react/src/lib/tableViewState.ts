@@ -130,10 +130,10 @@ function getDesktopTableStateBridge(): DesktopTableStateBridge | null {
   }
 
   return {
-    getTableStates: bridge.getTableStates,
-    setTableState: bridge.setTableState,
-    removeTableState: bridge.removeTableState,
-    clearCollectionTableStates: bridge.clearCollectionTableStates,
+    getTableStates: () => bridge.getTableStates!(),
+    setTableState: (key, state) => bridge.setTableState!(key, state),
+    removeTableState: (key) => bridge.removeTableState!(key),
+    clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
   };
 }
 
@@ -148,13 +148,13 @@ export async function readDesktopTableStates(): Promise<Record<
   }
 
   try {
-    const states = await bridge.getTableStates();
+    const states: unknown = await bridge.getTableStates();
 
     if (!states || typeof states !== "object" || Array.isArray(states)) {
       return null;
     }
 
-    return states;
+    return states as Record<string, TableStateRecord>;
   } catch {
     return null;
   }
@@ -166,17 +166,17 @@ export function writeDesktopTableState(
 ): void {
   getDesktopTableStateBridge()
     ?.setTableState(key, value)
-    ?.catch(() => {});
+    .catch(() => {});
 }
 
 export function removeDesktopTableState(key: string): void {
   getDesktopTableStateBridge()
     ?.removeTableState(key)
-    ?.catch(() => {});
+    .catch(() => {});
 }
 
 export function clearDesktopCollectionTableStates(): void {
   getDesktopTableStateBridge()
     ?.clearCollectionTableStates()
-    ?.catch(() => {});
+    .catch(() => {});
 }

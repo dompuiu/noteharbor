@@ -9,11 +9,14 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { MockInstance } from "vitest";
 import { NotesTable } from "./NotesTable";
 import { chooseFilterField } from "../test/filterBar";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { NotesPayload } from "../types/api";
+
+let getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -126,17 +129,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
-    height: 600,
-    top: 0,
-    left: 0,
-    right: 1000,
-    bottom: 600,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-  });
+  getBoundingClientRectSpy = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      width: 1000,
+      height: 600,
+      top: 0,
+      left: 0,
+      right: 1000,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")],
   });
@@ -154,7 +159,7 @@ function rowFor(
   denomination: string,
 ): HTMLTableRowElement {
   const row = rowsInOrder(container).find((candidate) =>
-    candidate.textContent?.includes(denomination),
+    candidate.textContent.includes(denomination),
   );
   if (!row) throw new Error(`Missing row for ${denomination}`);
   return row;
@@ -162,7 +167,7 @@ function rowFor(
 
 function rowDenominations(container: HTMLElement): string[] {
   return rowsInOrder(container).map(
-    (row) => row.textContent?.match(/[A-E]{4}/)?.[0] ?? "",
+    (row) => row.textContent.match(/[A-E]{4}/)?.[0] ?? "",
   );
 }
 
@@ -280,17 +285,15 @@ describe("NotesTable row reordering", () => {
     // The rail is 48px tall, so the scrollport starts that far below the
     // card's top edge. This is the geometry that used to make the rail a
     // scroll hot zone.
-    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(
-      function (this: HTMLElement) {
-        if (this === shell) {
-          return bounds(100, 700);
-        }
-        if (this === scroller) {
-          return bounds(148, 700);
-        }
-        return bounds(0, 43);
-      },
-    );
+    getBoundingClientRectSpy.mockImplementation(function (this: HTMLElement) {
+      if (this === shell) {
+        return bounds(100, 700);
+      }
+      if (this === scroller) {
+        return bounds(148, 700);
+      }
+      return bounds(0, 43);
+    });
 
     scroller.scrollTop = 100;
     const dataTransfer = makeDataTransfer();

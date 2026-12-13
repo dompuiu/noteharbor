@@ -32,8 +32,11 @@ export function useOperationStatus(isTransferring: boolean): OperationStatus {
       }
     }
 
-    loadStatus();
-    const timer = window.setInterval(loadStatus, isTransferring ? 500 : 2000);
+    void loadStatus();
+    const timer = window.setInterval(
+      () => void loadStatus(),
+      isTransferring ? 500 : 2000,
+    );
 
     return () => {
       active = false;

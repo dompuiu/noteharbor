@@ -144,7 +144,7 @@ export function noteToForm(note: Note): NoteFormState {
     serial: note.serial ?? "",
     url: note.url ?? "",
     notes: note.notes ?? "",
-    owned: note.owned ?? false,
+    owned: note.owned,
     tags: note.tags.map((tag) => tag.name),
   };
 }
@@ -213,7 +213,7 @@ export function slotOriginLabel(origin: string | undefined): string {
 // destination Collection). Focus, blur, opening pickers, and async loads
 // finishing are absent on purpose, so they never arm the unsaved prompt.
 export function serializeEditorState(state: EditorState): string {
-  const deletedSlots = Object.keys(state.deletedSlots ?? {})
+  const deletedSlots = Object.keys(state.deletedSlots)
     .filter((key) => state.deletedSlots[key])
     .sort();
 
@@ -222,13 +222,13 @@ export function serializeEditorState(state: EditorState): string {
     destinationCollectionId: state.destinationCollectionId ?? null,
     form: state.form,
     generatedThumbnails: state.generatedThumbnails,
-    images: (state.currentImages ?? [])
-      .map((image) => `${image.type}:${image.variant}:${image.localPath ?? ""}`)
+    images: state.currentImages
+      .map((image) => `${image.type}:${image.variant}:${image.localPath}`)
       .sort(),
-    pendingImages: Object.entries(state.pendingImages ?? {})
+    pendingImages: Object.entries(state.pendingImages)
       .map(([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`)
       .sort(),
-    pendingScrapedImages: Object.keys(state.pendingScrapedImages ?? {}).sort(),
+    pendingScrapedImages: Object.keys(state.pendingScrapedImages).sort(),
     positionMode: state.positionMode,
     positionReferenceId: state.positionReferenceId ?? null,
     scrapeDetails: state.scrapeDetails ?? null,
@@ -333,7 +333,7 @@ export async function orderNotesAfterSave({
   }
 
   const result = await reorderNotes(nextOrder, collectionId);
-  return result.notes ?? null;
+  return result.notes;
 }
 
 interface SaveNoteDraftInput {

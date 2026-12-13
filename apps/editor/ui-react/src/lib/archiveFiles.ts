@@ -17,7 +17,7 @@ export function isArchiveFile(file: File | null | undefined): boolean {
 export function getDroppedArchiveFile(
   event: ReactDragEvent<HTMLDivElement>,
 ): File | null {
-  const files = Array.from(event.dataTransfer?.files ?? []);
+  const files = Array.from(event.dataTransfer.files);
 
   return files.find((file) => isArchiveFile(file)) ?? null;
 }

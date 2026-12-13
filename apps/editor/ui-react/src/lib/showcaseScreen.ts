@@ -157,7 +157,7 @@ export function focusShowcaseControl(
       return;
     }
 
-    sectionRef.current?.querySelector<HTMLElement>(selector)?.focus?.();
+    sectionRef.current?.querySelector<HTMLElement>(selector)?.focus();
   });
 }
 
@@ -274,7 +274,7 @@ export function noteOwnershipPayload(note: Note, owned: boolean): NoteInput {
     scraped_data: note.scraped_data ?? null,
     serial: note.serial ?? "",
     tags: (Array.isArray(note.tags) ? note.tags : [])
-      .map((tag) => (typeof tag === "string" ? tag : tag?.name))
+      .map((tag) => (typeof tag === "string" ? tag : tag.name))
       .filter(Boolean),
     url: note.url ?? "",
     watermark: note.watermark ?? "",

@@ -55,6 +55,7 @@ export function ImportArchivePanel({
         >
           <label className="import-mode-option">
             <input
+              aria-label="Replace everything"
               checked={importMode === "replace"}
               disabled={frozen}
               name="import-mode"
@@ -72,6 +73,7 @@ export function ImportArchivePanel({
           </label>
           <label className="import-mode-option">
             <input
+              aria-label="Merge by name"
               checked={importMode === "merge"}
               disabled={frozen}
               name="import-mode"

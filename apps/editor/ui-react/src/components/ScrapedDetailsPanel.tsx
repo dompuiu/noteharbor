@@ -1,7 +1,8 @@
 import type { JsonValue, Note } from "../types/domain";
+import { textValue } from "../lib/text";
 
 function formatScrapedLabel(label: string): string {
-  return String(label ?? "")
+  return textValue(label)
     .split("_")
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -9,7 +10,7 @@ function formatScrapedLabel(label: string): string {
 }
 
 function isHttpUrl(value: unknown): boolean {
-  return /^https?:\/\//i.test(String(value ?? "").trim());
+  return /^https?:\/\//i.test(textValue(value ?? "").trim());
 }
 
 function getScrapePanelTitle(note: Note | null | undefined): string {
@@ -65,7 +66,7 @@ function getScrapedDetailSections(entries: [string, JsonValue][]): {
     keys.forEach((candidate) => {
       if (
         values.has(candidate) &&
-        String(values.get(candidate)) === String(value)
+        textValue(values.get(candidate)) === textValue(value)
       ) {
         consumed.add(candidate);
       }
@@ -80,7 +81,7 @@ function getScrapedDetailSections(entries: [string, JsonValue][]): {
 
 function getSourceHost(value: JsonValue | null | undefined): string {
   try {
-    return new URL(String(value)).host || "View source page";
+    return new URL(textValue(value)).host || "View source page";
   } catch {
     return "View source page";
   }
@@ -104,11 +105,11 @@ function getScrapedDetailEntries(
       return false;
     }
 
-    if (value === null || value === undefined) {
+    if (value === null) {
       return false;
     }
 
-    return String(value).trim() !== "";
+    return textValue(value).trim() !== "";
   });
 }
 
@@ -135,9 +136,9 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
               <p
                 className={isComment ? "scraped-detail-comment" : undefined}
                 key={label}
-                title={isComment ? String(value) : undefined}
+                title={isComment ? textValue(value) : undefined}
               >
-                <strong>{label}:</strong> {String(value)}
+                <strong>{label}:</strong> {textValue(value)}
               </p>
             );
           })}
@@ -160,15 +161,15 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
                   </strong>{" "}
                   {isSource && isHttpUrl(value) ? (
                     <a
-                      href={String(value)}
+                      href={textValue(value)}
                       rel="noreferrer"
                       target="_blank"
-                      title={String(value)}
+                      title={textValue(value)}
                     >
                       {getSourceHost(value)}
                     </a>
                   ) : (
-                    String(value)
+                    textValue(value)
                   )}
                 </p>
               );

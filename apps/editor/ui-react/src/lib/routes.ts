@@ -1,3 +1,4 @@
+import { textValue } from "./text";
 export const CATALOG_ROUTES = {
   allNotes: "/catalog/all-notes",
   collections: "/catalog/collections",
@@ -35,7 +36,7 @@ export function noteEditorHash(noteId: number | string): string {
 
 // The Note id in a `#edit/<noteId>` hash, or null for any other hash.
 export function parseNoteEditorHash(hash: unknown): number | null {
-  const [path] = String(hash ?? "")
+  const [path] = textValue(hash ?? "")
     .replace(/^#/, "")
     .split("?");
   const match = path.match(/^edit\/(\d+)$/);

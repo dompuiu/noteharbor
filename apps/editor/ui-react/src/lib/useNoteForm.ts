@@ -136,6 +136,8 @@ export function useNoteForm({
     }
 
     baselineSignatureRef.current = editorSnapshot();
+    // The baseline is taken once per load, not on every form edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
 
   // The scrape resolves asynchronously, so it reads the latest form from a
@@ -202,7 +204,7 @@ export function useNoteForm({
           }
         }
         setSuggestions(tagsPayload.tags.map((tag) => tag.name));
-        placement.setAllNotes(notesPayload.notes ?? []);
+        placement.setAllNotes(notesPayload.notes);
       })
       .catch((fetchError: unknown) => {
         if (active) {
@@ -219,6 +221,9 @@ export function useNoteForm({
       active = false;
       scrape.cancelPendingBrowser();
     };
+    // The scrape and placement helpers are reset per load; their identities
+    // change with the form but must not restart the fetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     initialPositionMode,
     initialPositionReferenceId,
@@ -307,7 +312,7 @@ export function useNoteForm({
       const pastedDetails = parseNoteDetailsFromClipboardText(clipboardValue);
       const textValue = (name: TextFieldName): string => {
         const value = pastedDetails[name];
-        return Array.isArray(value) ? value.join(", ") : String(value ?? "");
+        return Array.isArray(value) ? value.join(", ") : String(value);
       };
       const pastedTags = pastedDetails.tags;
       const tags = Array.isArray(pastedTags) ? pastedTags : [];
@@ -358,7 +363,7 @@ export function useNoteForm({
     reportLandedCounts(collectionId, { removing });
 
     if (placement.showCollectionAfterSave) {
-      navigate(CATALOG_ROUTES.collection(collectionId), {
+      void navigate(CATALOG_ROUTES.collection(collectionId), {
         state: { highlightNoteIds: [note.id], toast: message },
       });
       return;
@@ -369,7 +374,7 @@ export function useNoteForm({
       return;
     }
 
-    navigate(CATALOG_ROUTES.collection(collectionId));
+    void navigate(CATALOG_ROUTES.collection(collectionId));
   }
 
   // A cross-collection save leaves the rail behind: with "show after" on, this
@@ -395,7 +400,7 @@ export function useNoteForm({
       if (source) {
         setCollectionNoteCount(
           sourceCollectionId,
-          Math.max(0, Number(source.note_count ?? 0) - 1),
+          Math.max(0, Number(source.note_count) - 1),
         );
       }
     }
@@ -404,10 +409,7 @@ export function useNoteForm({
       collections.find((entry) => entry.id === collectionId) ?? null;
 
     if (destination) {
-      setCollectionNoteCount(
-        collectionId,
-        Number(destination.note_count ?? 0) + 1,
-      );
+      setCollectionNoteCount(collectionId, Number(destination.note_count) + 1);
     }
   }
 
@@ -503,7 +505,7 @@ export function useNoteForm({
         return;
       }
 
-      navigate(
+      void navigate(
         isCollectionId(selectedCollectionId)
           ? CATALOG_ROUTES.collection(selectedCollectionId)
           : CATALOG_ROUTES.collections,

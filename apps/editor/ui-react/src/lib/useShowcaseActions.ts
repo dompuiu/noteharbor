@@ -119,7 +119,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   } = dialogs;
 
   async function handleAddCategory(name: string) {
-    const trimmed = String(name ?? "").trim();
+    const trimmed = String(name).trim();
 
     if (!trimmed) {
       throw new Error("Category name is required.");
@@ -139,11 +139,12 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       throw new Error("This category is already in the showcase.");
     }
 
-    const { node } = (await createShowcaseNode(showcaseId, {
-      ...(match
+    const { node } = (await createShowcaseNode(
+      showcaseId,
+      match
         ? { type: "category", category_id: match.id }
-        : { type: "category", name: trimmed }),
-    })) as ShowcaseNodePayload;
+        : { type: "category", name: trimmed },
+    )) as ShowcaseNodePayload;
     setNodes((current) => [...current, node]);
     setActionError("");
 
@@ -257,7 +258,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       toastHost?.current?.show(message, "success", {
         label: "Undo",
         onClick: () => {
-          handleMoveNode(sourceId, previousParentId, previousIndex, {
+          void handleMoveNode(sourceId, previousParentId, previousIndex, {
             silent: true,
           });
         },
@@ -305,16 +306,16 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     const destination = findNodeById(current, destinationId);
     const position = appendPositionFor(destination?.children ?? [], node.id);
 
-    handleMoveNode(node.id, destinationId, position);
+    void handleMoveNode(node.id, destinationId, position);
   }
 
   async function handleAddNotes(noteIds: number[], allNotes: Note[]) {
-    if (!addTarget?.parent?.id) {
+    if (!addTarget?.parent.id) {
       throw new Error("Notes need a category or grouping.");
     }
 
-    const byId = new Map((allNotes ?? []).map((note) => [note.id, note]));
-    const orderedIds = (noteIds ?? []).filter(
+    const byId = new Map(allNotes.map((note) => [note.id, note]));
+    const orderedIds = noteIds.filter(
       (noteId) => Number.isInteger(noteId) && byId.has(noteId),
     );
 
@@ -328,11 +329,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
         parent_id: addTarget.parent.id,
         note_ids: orderedIds,
       })) as ShowcaseNodesPayload;
-      await placeCreated(
-        addTarget.parent.id,
-        addTarget.afterId,
-        result.nodes ?? [],
-      );
+      await placeCreated(addTarget.parent.id, addTarget.afterId, result.nodes);
       setActionError("");
     } catch (error) {
       reportActionError(error, "Could not add the notes.");
@@ -341,14 +338,14 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   }
 
   async function handleAddShells(entries: CatalogEntry[]) {
-    if (!addTarget?.parent?.id) {
+    if (!addTarget?.parent.id) {
       throw new Error("A placeholder needs a category or grouping.");
     }
 
     const created: ShowcaseNode[] = [];
 
     try {
-      for (const entry of entries ?? []) {
+      for (const entry of entries) {
         const { node } = (await createCatalogEntry(showcaseId, {
           parentId: addTarget.parent.id,
           entry,
@@ -365,7 +362,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   }
 
   async function handleAddGrouping(name: string) {
-    if (!addTarget?.parent?.id) {
+    if (!addTarget?.parent.id) {
       throw new Error("A grouping needs a category or grouping.");
     }
 
@@ -427,7 +424,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     const { node } = await duplicateNode(source.id, targetShowcaseId, parentId);
     setActionError("");
     toastHost?.current?.show(
-      `Duplicated ${node?.name ?? source.name} to ${target?.name ?? "showcase"}`,
+      `Duplicated ${node.name ?? source.name} to ${target?.name ?? "showcase"}`,
       "success",
     );
 
@@ -482,7 +479,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       const onCurrentPath = urlDrillIds.includes(node.id);
 
       if (onCurrentPath) {
-        navigate({ search: showcaseNodeSearch(parentId) });
+        void navigate({ search: showcaseNodeSearch(parentId) });
       }
     } catch (error) {
       reportActionError(error, "Could not remove the item.");
@@ -550,14 +547,14 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       ? await replaceCatalogEntryWithNote(nodeId, noteId)
       : await updateNode(nodeId, { note_id: noteId });
     let replaced =
-      node?.node_type === "note" && node.note_id === noteId ? node : null;
+      node.node_type === "note" && node.note_id === noteId ? node : null;
 
     if (!replaced) {
       const tree = await getShowcaseTree(showcaseId).catch(() => null);
 
       if (tree) {
-        setNodes(tree.nodes ?? []);
-        replaced = findNodeById(tree.nodes ?? [], nodeId);
+        setNodes(tree.nodes);
+        replaced = findNodeById(tree.nodes, nodeId);
       }
     }
 
@@ -582,7 +579,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       replaceNodeId == null
         ? null
         : findNodeById(nodesRef.current, replaceNodeId);
-    const noteId = noteIds?.[0];
+    const noteId = noteIds.at(0);
 
     if (!target || noteId == null) {
       return;
@@ -647,7 +644,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
         {
           label: "Undo",
           onClick: () => {
-            applyNoteOwnership(note, previous, {
+            void applyNoteOwnership(note, previous, {
               announce: false,
               nodeId: targetNodeId,
             });
@@ -669,7 +666,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     nodeId: number | null = null,
   ) {
     if (note) {
-      applyNoteOwnership(note, owned, { nodeId });
+      void applyNoteOwnership(note, owned, { nodeId });
     }
   }
 
@@ -694,7 +691,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     const target = findNodeById(nodesRef.current, siblingTrayNodeId);
     const previousNoteId = target?.note_id;
 
-    if (!target || previousNoteId == null || sibling?.id == null) {
+    if (!target || previousNoteId == null) {
       return;
     }
 
@@ -708,21 +705,20 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       setSiblingTrayNodeId(null);
       setActionError("");
       refreshShowcases?.().catch(() => {});
+      const undoSwap = () => {
+        swapNodeNote(target.id, previousNoteId).catch((error: unknown) => {
+          toastHost?.current?.show(
+            errorText(error, "Could not undo the replacement."),
+            "danger",
+          );
+        });
+      };
       toastHost?.current?.show(
         `Replaced ${oldLabel} with ${newLabel}.`,
         "success",
         {
           label: "Undo",
-          onClick: async () => {
-            try {
-              await swapNodeNote(target.id, previousNoteId);
-            } catch (error) {
-              toastHost?.current?.show(
-                errorText(error, "Could not undo the replacement."),
-                "danger",
-              );
-            }
-          },
+          onClick: undoSwap,
         },
       );
     } catch (error) {

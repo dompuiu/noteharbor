@@ -101,7 +101,7 @@ export function useNotePlacement({
     getNotes(nextCollectionId)
       .then((payload) => {
         if (!isCurrentRequest()) return;
-        setDestinationNotesOverride(payload.notes ?? []);
+        setDestinationNotesOverride(payload.notes);
       })
       .catch((fetchError: unknown) => {
         if (!isCurrentRequest()) return;
@@ -120,7 +120,7 @@ export function useNotePlacement({
       getTags(nextCollectionId)
         .then((payload) => {
           if (!isCurrentRequest()) return;
-          setSuggestions((payload.tags ?? []).map((tag) => tag.name));
+          setSuggestions(payload.tags.map((tag) => tag.name));
         })
         .catch(() => {
           // A missing suggestion list never blocks the save.

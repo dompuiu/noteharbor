@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
 import { NotesTable } from "./NotesTable";
 import { makeCollection, makeImage, makeNote } from "../test/fixtures";
+import { stubImageDecode } from "../test/imageDecode";
 import type { Note } from "../types/domain";
 
 vi.mock("../lib/api", () => ({
@@ -647,7 +648,6 @@ describe("Active row highlight", () => {
   });
 
   test("focusing a filter clears the active row highlight", async () => {
-    const user = userEvent.setup();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
     });
@@ -1116,11 +1116,8 @@ describe("Arrow modifiers and h/j/k/l aliases", () => {
 
   test("modified arrows pan the zoomed image while Alt stays inert", async () => {
     // jsdom never loads images; let the popover's off-screen decode settle.
-    const originalDecode = window.HTMLImageElement.prototype.decode;
-    window.HTMLImageElement.prototype.decode = () => Promise.resolve();
-    onTestFinished(() => {
-      window.HTMLImageElement.prototype.decode = originalDecode;
-    });
+    const restoreDecode = stubImageDecode();
+    onTestFinished(restoreDecode);
     const user = userEvent.setup();
     const imageNote = notePayload(1, "AAAA", [
       makeImage({

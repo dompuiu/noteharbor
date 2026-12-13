@@ -143,12 +143,6 @@ const SECOND_OWNED_ENTRY_NOTE = note(105, {
   denomination: "2 lei",
   issue_date: "1919",
 });
-const REFERENCE_NOTE = note(102, {
-  catalog_number: "22a",
-  denomination: "1 leu reference",
-  issue_date: "1917",
-  owned: false,
-});
 const SEEN_NOTE = note(103, {
   catalog_number: "24c",
   denomination: "5 lei",

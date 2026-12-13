@@ -16,6 +16,7 @@ const hiddenScroll = {
 // thumb drag, so a scroll tick updates this component alone; the table only
 // hears about a visibility change, which changes the gutter width.
 interface TableScrollbarProps {
+  ariaControls: string;
   loading: boolean;
   onFirstRow?: () => void;
   onLastRow?: () => void;
@@ -27,6 +28,7 @@ interface TableScrollbarProps {
 }
 
 export function TableScrollbar({
+  ariaControls,
   loading,
   onFirstRow,
   onLastRow,
@@ -168,13 +170,7 @@ export function TableScrollbar({
     const scroller = scrollRef.current;
     const metrics = metricsRef.current;
 
-    if (
-      !drag ||
-      !scroller ||
-      !metrics ||
-      metrics.max <= 0 ||
-      metrics.range <= 0
-    ) {
+    if (!drag || !scroller || metrics.max <= 0 || metrics.range <= 0) {
       return;
     }
 
@@ -195,7 +191,7 @@ export function TableScrollbar({
     const scroller = scrollRef.current;
     const metrics = metricsRef.current;
 
-    if (!scroller || !metrics || metrics.max <= 0 || metrics.range <= 0) {
+    if (!scroller || metrics.max <= 0 || metrics.range <= 0) {
       return;
     }
 
@@ -259,6 +255,7 @@ export function TableScrollbar({
         aria-label="Scroll notes table vertically"
         aria-orientation="vertical"
         aria-valuemax={100}
+        aria-controls={ariaControls}
         aria-valuemin={0}
         aria-valuenow={scroll.valueNow}
         className="table-vthumb"

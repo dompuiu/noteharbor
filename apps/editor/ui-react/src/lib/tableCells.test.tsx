@@ -10,7 +10,7 @@ function markElements(node: ReactNode): MarkElement[] {
   }
 
   return node.filter(
-    (part): part is MarkElement =>
+    (part: unknown): part is MarkElement =>
       typeof part === "object" &&
       part !== null &&
       "type" in part &&
@@ -27,7 +27,7 @@ describe("highlight terms", () => {
     const cells = Array.from({ length: 200 }, (_, index) => `NOTE-${index}`);
 
     for (const cell of cells) {
-      highlightTerms(cell, terms);
+      void highlightTerms(cell, terms);
     }
 
     // Same matcher object, so no cell recompiled the query.

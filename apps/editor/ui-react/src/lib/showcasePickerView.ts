@@ -56,7 +56,7 @@ const pickerColumn = (
       "includes") as TableColumn["matchMode"],
     multiple: false,
     normalize: base.normalize ?? null,
-    isTags: base.isTags ?? false,
+    isTags: base.isTags,
     sortValue: overrides.sortValue ?? base.sortValue ?? null,
   };
 };

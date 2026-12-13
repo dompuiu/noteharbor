@@ -20,16 +20,26 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
-function shortcut(overrides: Partial<KeyboardEvent> = {}): KeyboardEvent {
+// The pressed key and its `preventDefault` spy kept apart, so an assertion
+// names the mock instead of reaching it through the KeyboardEvent method.
+function shortcut(overrides: Partial<KeyboardEvent> = {}): {
+  event: KeyboardEvent;
+  preventDefault: ReturnType<typeof vi.fn>;
+} {
+  const preventDefault = vi.fn();
+
   return {
-    altKey: false,
-    ctrlKey: false,
-    key: "",
-    metaKey: false,
-    preventDefault: vi.fn(),
-    shiftKey: false,
-    ...overrides,
-  } as unknown as KeyboardEvent;
+    event: {
+      altKey: false,
+      ctrlKey: false,
+      key: "",
+      metaKey: false,
+      preventDefault,
+      shiftKey: false,
+      ...overrides,
+    } as unknown as KeyboardEvent,
+    preventDefault,
+  };
 }
 
 type FindOptions = Parameters<typeof useTableFind>[0];
@@ -173,35 +183,42 @@ describe("useTableFind", () => {
 
   test("handles Ctrl+F, F3 and Escape", async () => {
     const { result, onCloseFocus } = setup();
-    const openEvent = shortcut({ ctrlKey: true, key: "f" });
+    const { event: openEvent, preventDefault: openPreventDefault } = shortcut({
+      ctrlKey: true,
+      key: "f",
+    });
     let handled = false;
 
     act(() => {
       handled = result.current.handleShortcut(openEvent);
     });
     expect(handled).toBe(true);
-    expect(openEvent.preventDefault).toHaveBeenCalled();
+    expect(openPreventDefault).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(true);
 
     act(() => result.current.setQuery("alpha"));
     await waitFor(() => expect(result.current.currentMatchId).toBe(1));
 
-    const nextEvent = shortcut({ key: "F3" });
+    const { event: nextEvent, preventDefault: nextPreventDefault } = shortcut({
+      key: "F3",
+    });
 
     act(() => {
       handled = result.current.handleShortcut(nextEvent);
     });
     expect(handled).toBe(true);
-    expect(nextEvent.preventDefault).toHaveBeenCalled();
+    expect(nextPreventDefault).toHaveBeenCalled();
     expect(result.current.currentMatchId).toBe(3);
 
-    const closeEvent = shortcut({ key: "Escape" });
+    const { event: closeEvent, preventDefault: closePreventDefault } = shortcut(
+      { key: "Escape" },
+    );
 
     act(() => {
       handled = result.current.handleShortcut(closeEvent);
     });
     expect(handled).toBe(true);
-    expect(closeEvent.preventDefault).toHaveBeenCalled();
+    expect(closePreventDefault).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(false);
     expect(onCloseFocus).toHaveBeenCalledWith(3);
   });
@@ -209,11 +226,15 @@ describe("useTableFind", () => {
   test("ignores keys it does not own", () => {
     const { result } = setup();
 
-    expect(result.current.handleShortcut(shortcut({ key: "a" }))).toBe(false);
-    expect(result.current.handleShortcut(shortcut({ key: "F3" }))).toBe(false);
-    expect(result.current.handleShortcut(shortcut({ key: "Escape" }))).toBe(
+    expect(result.current.handleShortcut(shortcut({ key: "a" }).event)).toBe(
       false,
     );
+    expect(result.current.handleShortcut(shortcut({ key: "F3" }).event)).toBe(
+      false,
+    );
+    expect(
+      result.current.handleShortcut(shortcut({ key: "Escape" }).event),
+    ).toBe(false);
   });
 
   test("resets when the reset key changes", async () => {

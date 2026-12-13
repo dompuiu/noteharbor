@@ -160,9 +160,9 @@ function ShowcaseScreen() {
       const { nextShowcaseId } = await deleteShowcase(showcase.id);
 
       if (nextShowcaseId != null) {
-        navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
+        void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
       } else {
-        navigate(DEFAULT_DESTINATION);
+        void navigate(DEFAULT_DESTINATION);
       }
     } catch (error) {
       name.setNameError(errorText(error, "Could not delete the showcase."));
@@ -199,10 +199,7 @@ function ShowcaseScreen() {
   const collectionNames = useMemo<Record<number, string>>(
     () =>
       Object.fromEntries(
-        (collections ?? []).map((collection) => [
-          collection.id,
-          collection.name,
-        ]),
+        collections.map((collection) => [collection.id, collection.name]),
       ),
     [collections],
   );
@@ -258,7 +255,9 @@ function ShowcaseScreen() {
           danger: true,
           disabled: deleting,
           separated: true,
-          onSelect: handleDelete,
+          onSelect: () => {
+            void handleDelete();
+          },
         },
       ]
     : [];
@@ -341,7 +340,6 @@ function ShowcaseScreen() {
       {dnd.dragState ? (
         <ShowcaseDragDock
           displayPath={view.displayPath}
-          dragState={dnd.dragState}
           outcomeLabel={dragOutcomeLabel(dnd.dragState, nodes)}
           onDropAtLevel={dnd.handleDropAtLevel}
         />
@@ -408,7 +406,6 @@ function ShowcaseScreen() {
         onReplaceSibling={actions.handleSiblingReplace}
         onSelectPreviewSide={preview.selectShowcaseSide}
         onSetPresentIndex={preview.changePresentIndex}
-        onShowPreview={preview.openShowcasePreview}
         onShowShortcutsHelp={setShowShortcutsHelp}
         onClosePreview={preview.closeShowcasePreview}
       />

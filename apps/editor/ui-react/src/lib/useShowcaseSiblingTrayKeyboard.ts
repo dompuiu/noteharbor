@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
 import { resolveListboxMove } from "./listboxMove";
+import { scrollIntoViewIfSupported } from "./scrollIntoView";
 import { useFocusTrap } from "./useFocusTrap";
 import { useWindowShortcuts } from "./useWindowShortcuts";
 import type { Note } from "../types/domain";
@@ -33,9 +34,10 @@ function focusTrayStop(stop: HTMLElement | null) {
   }
 
   stop.focus({ preventScroll: true });
-  stop
-    .closest(".showcase-tray-card")
-    ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  scrollIntoViewIfSupported(stop.closest(".showcase-tray-card"), {
+    block: "nearest",
+    inline: "nearest",
+  });
 }
 
 function focusTrayStopAt(panel: HTMLElement | null, index: number) {
@@ -160,7 +162,7 @@ export function useShowcaseSiblingTrayKeyboard({
 
   const focusTrap = useFocusTrap(panelRef, {
     enabled: !previewShown,
-    onDismiss: () => onClose?.(),
+    onDismiss: () => onClose(),
   });
   useWindowShortcuts([
     (event) => {

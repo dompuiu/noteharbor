@@ -100,7 +100,7 @@ export function ShowcaseNotePickerList({
             style={{ height: `${list.totalSize}px` }}
           >
             {list.virtualRows.map((virtualRow) => {
-              const note = visible[virtualRow.index];
+              const note = visible.at(virtualRow.index);
 
               if (!note) {
                 return null;

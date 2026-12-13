@@ -1255,8 +1255,8 @@ describe("table styles", () => {
   test("the actions menu clears the edit-note overlay", () => {
     const menu = requireMatch(styles, /\.row-actions-menu\s*\{([^}]*)\}/);
     const overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/);
-    const menuZ = Number(menu?.[1].match(/z-index:\s*(\d+)/)?.[1]);
-    const overlayZ = Number(overlay?.[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const menuZ = Number(menu[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const overlayZ = Number(overlay[1].match(/z-index:\s*(\d+)/)?.[1]);
     expect(menuZ).toBeGreaterThan(overlayZ);
   });
 
@@ -1430,9 +1430,10 @@ describe("table styles", () => {
   // The edge shadow marks the pinned block while it is panned; at rest the
   // permanent hairline on the last pinned cell is the only separator.
   test("the pan shadow only exists while the table is horizontally scrolled", () => {
-    const rules =
-      requireMatch(styles, /[^{}]*\.table-sticky-end::after[^{]*\{[^}]*\}/g) ??
-      [];
+    const rules = requireMatch(
+      styles,
+      /[^{}]*\.table-sticky-end::after[^{]*\{[^}]*\}/g,
+    );
     // The resting hairline is one of these rules; the shadow must belong only
     // to the scrolled state.
     const shadowRules = rules.filter((rule) => /box-shadow:/.test(rule));
@@ -2320,7 +2321,7 @@ describe("sidebar styles", () => {
   // editor's form grids do stack at a narrow width (see the note editor
   // suite); no width-based query may reach the shell.
   test("width-based queries never reshape the shell", () => {
-    const headers = requireMatch(styles, /@media[^{]*\bwidth\b[^{]*\{/g) ?? [];
+    const headers = requireMatch(styles, /@media[^{]*\bwidth\b[^{]*\{/g);
 
     // The Note editor's one query exists; the shell stays out of all of them.
     expect(headers.length).toBeGreaterThan(0);

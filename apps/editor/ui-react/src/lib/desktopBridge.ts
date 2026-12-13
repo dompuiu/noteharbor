@@ -30,7 +30,7 @@ export function handleNoteEditorTextContextMenu(
   }
 
   event.preventDefault();
-  bridge.showNoteEditorTextMenu?.({
+  bridge.showNoteEditorTextMenu({
     hasSelection:
       event.currentTarget.selectionStart !== event.currentTarget.selectionEnd,
   });

@@ -28,9 +28,9 @@ its `package.json` scripts through `npm`:
 - A staged `Cargo.lock` also runs `lint:deps` (`cargo deny --offline check`
   with `deny.toml`). It needs cargo-deny 0.22 or newer on PATH and an advisory
   database from `cargo deny fetch`.
-- `*.ts`, `*.tsx`, the root `package.json`,
-  `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml` run `lint:ui` and
-  `test:ui`.
+- `*.ts`, `*.tsx`, `.oxlintrc.json`, the UI `tsconfig.json`, the root
+  `package.json`, `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml`
+  run `lint:ui` and `test:ui`.
 - `*.md` runs `lint:docs` against the index contents. `pnpm lint:docs` lints
   every tracked Markdown file; `pnpm fix:docs` formats it with Prettier and
   applies markdownlint's automatic fixes, which then need re-staging.
@@ -54,10 +54,18 @@ of `preserve` keeps that wrapping.
 reports drift without writing. Neither is part of `check`, and the commit hook
 does not run them.
 
+`lint:ui` is two named steps: `lint:ui:oxlint` runs `oxlint --type-aware`
+over the UI app with the root `.oxlintrc.json`, then `lint:ui:tsc` runs the
+React project's `tsc --noEmit`. tsc stays the type authority; oxlint adds the
+type-aware lint rules. The config gates on correctness, keeps noisy rules at
+warn, and turns off rules whose patterns the app uses deliberately, each with
+a comment.
+
 `lint:ui` and `test:ui` call npm in `apps/editor/ui-react` instead of
 `pnpm --filter` because the filtered script aborted with
 `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN` when that project's dependencies were
-unresolved. The app still needs `pnpm install` once per worktree.
+unresolved. `pnpm install` once per worktree installs both the root `oxlint`
+binary and the app's dependencies.
 
 ## Package manager
 

@@ -236,7 +236,7 @@ export function useImagePanZoom({
   function wrapRect(): DOMRect | null {
     const rect = imageWrapRef.current?.getBoundingClientRect();
 
-    return rect?.width && rect?.height ? rect : null;
+    return rect?.width && rect.height ? rect : null;
   }
 
   function measureViewport(): void {
@@ -490,6 +490,8 @@ export function useImagePanZoom({
   const onImageWheelRef = useRef(onImageWheel);
   useLayoutEffect(() => {
     onImageWheelRef.current = onImageWheel;
+    // The latest handler is mirrored into the ref every render on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onImageWheel]);
 
   useEffect(() => {
@@ -553,6 +555,8 @@ export function useImagePanZoom({
     }
 
     return () => resizeObserver.disconnect();
+    // The measured node and the measure helper are stable for one plate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayedSrc]);
 
   // A zoom step moves the plate inside the well without moving its edges, so
@@ -564,6 +568,8 @@ export function useImagePanZoom({
     }
 
     measureViewport();
+    // Only the viewport is re-read; the helper reads the current plate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayedSrc, zoomScale]);
 
   useEffect(() => {
@@ -572,6 +578,8 @@ export function useImagePanZoom({
     }
 
     setOffset((currentOffset) => clampOffset(currentOffset));
+    // The clamp reads the current viewport on every scale or overflow change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overflowX, overflowY, zoomScale]);
 
   const imageWrapClassName = getImageWrapClassName({

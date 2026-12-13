@@ -3,6 +3,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   SetStateAction,
 } from "react";
+import { scrollIntoViewIfSupported } from "./scrollIntoView";
 
 export type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
@@ -130,9 +131,7 @@ export function useListboxNavigation({
   return {
     handleKeyDown,
     scrollOptionIntoView: (element) => {
-      // jsdom (tests) has no scrollIntoView; the guard keeps the highlight
-      // paint working there while browsers still scroll the option into view.
-      element?.scrollIntoView?.({ block: "nearest" });
+      scrollIntoViewIfSupported(element, { block: "nearest" });
     },
   };
 }

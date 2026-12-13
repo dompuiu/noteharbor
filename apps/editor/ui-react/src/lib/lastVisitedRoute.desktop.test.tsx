@@ -110,8 +110,11 @@ describe("LastVisitedRouteSync in the desktop app", () => {
   });
 
   test("restores the remembered page when booting on /", async () => {
+    const getLastVisitedRoute = vi
+      .fn()
+      .mockResolvedValue("/catalog/import-export");
     window.noteHarborDesktop = {
-      getLastVisitedRoute: vi.fn().mockResolvedValue("/catalog/import-export"),
+      getLastVisitedRoute,
       setLastVisitedRoute: vi.fn().mockResolvedValue(null),
     };
 
@@ -122,9 +125,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
         "/catalog/import-export",
       ),
     );
-    expect(window.noteHarborDesktop.getLastVisitedRoute).toHaveBeenCalledTimes(
-      1,
-    );
+    expect(getLastVisitedRoute).toHaveBeenCalledTimes(1);
   });
 
   test("restores from localStorage when no desktop bridge exists", async () => {

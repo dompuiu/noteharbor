@@ -71,7 +71,7 @@ export function useColumnPan({
       return false;
     }
 
-    const scrollLeft = scroller.scrollLeft ?? 0;
+    const scrollLeft = scroller.scrollLeft;
     const maxScrollLeft = Math.max(
       0,
       scroller.scrollWidth - scroller.clientWidth,

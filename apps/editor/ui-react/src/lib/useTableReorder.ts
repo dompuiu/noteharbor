@@ -442,7 +442,7 @@ export function useTableReorder({
 
     const nextNotes = moveNotesRun(currentNotes, run, direction);
 
-    if (!nextNotes || !run) {
+    if (!nextNotes) {
       // The run is already against the edge: a no-op, not a request.
       return;
     }
@@ -497,7 +497,7 @@ export function useTableReorder({
     }
 
     const nextNotes = [...currentNotes];
-    const [movedNote] = nextNotes.splice(startIndex, 1);
+    const movedNote = nextNotes.splice(startIndex, 1).at(0);
 
     if (!movedNote) {
       return;

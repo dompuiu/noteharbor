@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type {
   FocusEvent as ReactFocusEvent,
   HTMLAttributes,
@@ -166,6 +167,8 @@ export function TableSurface({
   totalColumnCount,
   virtualRows,
 }: TableSurfaceProps) {
+  const scrollId = useId();
+
   // The selection header cell is the select-all hit target; a click on the box
   // itself lands on the input's own change.
   function handleSelectAllClick(event: ReactMouseEvent<HTMLTableCellElement>) {
@@ -182,6 +185,7 @@ export function TableSurface({
       <div
         aria-label={ariaLabel}
         className="table-scroll-x"
+        id={scrollId}
         role={ariaLabel ? "region" : undefined}
         {...scrollHandlers}
         onScroll={onScroll}
@@ -198,7 +202,7 @@ export function TableSurface({
                 <col
                   key={column.key}
                   style={{
-                    width: `${columnWidths[column.key] ?? column.width ?? 0}px`,
+                    width: `${columnWidths[column.key] ?? 0}px`,
                   }}
                 />
               ))}
@@ -334,6 +338,7 @@ export function TableSurface({
         </div>
       </div>
       <TableScrollbar
+        ariaControls={scrollId}
         loading={loading}
         onFirstRow={onFirstRow}
         onLastRow={onLastRow}

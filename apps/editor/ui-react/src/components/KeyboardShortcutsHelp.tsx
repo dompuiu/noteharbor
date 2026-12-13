@@ -257,7 +257,7 @@ function KeyboardShortcutsHelp({ onClose }: KeyboardShortcutsHelpProps) {
                 <h3>{group.title}</h3>
                 <ul>
                   {group.items.map((item) => (
-                    <li key={item.description}>
+                    <li key={`${item.description}|${item.keys.join("+")}`}>
                       <span className="shortcuts-keys">
                         {item.keys.map((key) => (
                           <kbd key={key}>{key}</kbd>

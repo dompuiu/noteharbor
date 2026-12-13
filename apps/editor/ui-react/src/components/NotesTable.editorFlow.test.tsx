@@ -707,7 +707,7 @@ describe("Leaving a changed Note editor", () => {
     });
     await user.click(screen.getByRole("button", { name: "Close" }));
 
-    const dialog = await screen.findByRole("dialog");
+    await screen.findByRole("dialog");
     // Escape closes the confirmation without discarding anything.
     await user.keyboard("{Escape}");
 

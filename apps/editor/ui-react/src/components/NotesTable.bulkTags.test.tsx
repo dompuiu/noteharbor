@@ -152,7 +152,6 @@ beforeEach(() => {
       add: string[],
       remove: string[],
     ) => {
-      const addKeys = new Set(add.map((name) => name.toLowerCase()));
       const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
       notesDb = notesDb.map((entry) => {
@@ -376,7 +375,7 @@ describe("bulk Tag editing from the selection bar", () => {
     await waitFor(() => {
       const row = Array.from(
         container.querySelectorAll("tbody tr.table-row-link"),
-      ).find((entry) => entry.textContent?.includes("AAAA"));
+      ).find((entry) => entry.textContent.includes("AAAA"));
       expect(row).toBeDefined();
 
       if (!row) {

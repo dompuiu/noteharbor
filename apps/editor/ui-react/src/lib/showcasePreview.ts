@@ -8,6 +8,7 @@ import type { Note, ShowcaseNode } from "../types/domain";
 import { countNoteNodes, findNodeById, findNodeIdPath } from "./showcaseTree";
 import { pickNoteImage } from "./showcaseImages";
 import { showcaseNoteDisplayParts } from "./showcaseNoteLabels";
+import { textValue } from "./text";
 
 interface ShowcasePreviewNote {
   nodeId: number;
@@ -45,7 +46,7 @@ function collectShowcasePreviewNotes(
         if (countNoteNodes([node]) === 0) {
           continue;
         }
-        walk(node.children ?? []);
+        walk(node.children);
         continue;
       }
     }
@@ -196,8 +197,8 @@ function buildShowcasePreviewSearch({
 }): string {
   const params = new URLSearchParams();
 
-  if (node != null && String(node).trim() !== "") {
-    params.set("node", String(node).trim());
+  if (node != null && textValue(node).trim() !== "") {
+    params.set("node", textValue(node).trim());
   }
 
   if (previewNodeId != null && previewKind != null) {

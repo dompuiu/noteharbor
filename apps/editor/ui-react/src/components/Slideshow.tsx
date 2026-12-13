@@ -111,8 +111,9 @@ function Slideshow({
   // The open note's two faces, used by the slide plates, the popover, and the
   // keyboard hand-off. One derivation per note change.
   const previewItems = useMemo(
-    () => (note ? getPreviewItems(note, { includeMissingSides: true }) : []),
-    [note],
+    () =>
+      notes.length ? getPreviewItems(note, { includeMissingSides: true }) : [],
+    [note, notes.length],
   );
 
   // The flattened image sequence the popover pages through. One memo drives
@@ -123,7 +124,7 @@ function Slideshow({
     [notes, previewKind],
   );
   const previewIndex = findPreviewIndex(previewSequence, note, previewKind);
-  const previewItem = previewSequence[previewIndex] ?? null;
+  const previewItem = previewIndex >= 0 ? previewSequence[previewIndex] : null;
 
   // The next/previous slides are what a held arrow key reaches for. Preload
   // their 500px thumbnails at idle: cheap enough that a walk is instant, and

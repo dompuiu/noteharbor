@@ -121,7 +121,7 @@ function CollectionEditForm({
       className="collection-rename-form"
       onSubmit={(event) => {
         event.preventDefault();
-        onSaveCollectionEdit?.();
+        void onSaveCollectionEdit?.();
       }}
     >
       <input

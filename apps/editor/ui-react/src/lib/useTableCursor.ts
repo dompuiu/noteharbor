@@ -289,7 +289,7 @@ export function useTableCursor({
       Math.max(baseIndex + direction * pageSize, 0),
       navigationRows.length - 1,
     );
-    const target = navigationRows[targetIndex];
+    const target = navigationRows.at(targetIndex);
 
     // Focus drives the scrolling (scrollToIndex for virtualized rows, top-pin
     // for mounted ones) so the target lands as the first row below the sticky

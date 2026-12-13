@@ -1561,7 +1561,7 @@ describe("NotesTable filter rail", () => {
   // decides how much room is left, so both tests state its measured width.
   function mockRailWidths(railWidth: number, actionsWidth: number): void {
     rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
-      const width = this.classList?.contains("table-rail-actions")
+      const width = this.classList.contains("table-rail-actions")
         ? actionsWidth
         : railWidth;
 
@@ -1613,7 +1613,6 @@ describe("NotesTable filter rail", () => {
     await screen.findByText("AAAA");
     await commitChip(user, "Catalog", "Fr. 2300");
 
-    const chips = filterChips();
     expect(rail()).not.toHaveClass("table-rail--chips-own-line");
   });
 

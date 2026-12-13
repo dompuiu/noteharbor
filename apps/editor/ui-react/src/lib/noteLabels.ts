@@ -1,7 +1,8 @@
 import type { Note } from "../types/domain";
+import { textValue } from "./text";
 
 function noteText(value: unknown): string {
-  return String(value ?? "").trim();
+  return textValue(value ?? "").trim();
 }
 
 export function getNoteDisplayLabel(note: Note | null | undefined): string {

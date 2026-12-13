@@ -64,8 +64,8 @@ export function useShowcaseTree({
           return;
         }
 
-        setNodes(tree.nodes ?? []);
-        setCategories(pool.categories ?? []);
+        setNodes(tree.nodes);
+        setCategories(pool.categories);
         setActionError("");
       } catch (error) {
         if (active) {
@@ -78,7 +78,7 @@ export function useShowcaseTree({
       }
     }
 
-    load();
+    void load();
     return () => {
       active = false;
     };
@@ -93,7 +93,7 @@ export function useShowcaseTree({
   }
 
   function replaceServerNode(updated: ShowcaseNode) {
-    if (!updated?.id) {
+    if (!updated.id) {
       return;
     }
 
@@ -144,7 +144,7 @@ export function useShowcaseTree({
         // the canvas never claims an order the server did not accept.
         try {
           const tree = await getShowcaseTree(showcaseId);
-          setNodes(tree.nodes ?? []);
+          setNodes(tree.nodes);
         } catch {
           // The action error is already on screen.
         }
@@ -170,7 +170,7 @@ export function useShowcaseTree({
   async function refreshCategoryPool() {
     try {
       const pool = await getCategories();
-      setCategories(pool.categories ?? []);
+      setCategories(pool.categories);
     } catch {
       // The canvas keeps its current suggestions.
     }

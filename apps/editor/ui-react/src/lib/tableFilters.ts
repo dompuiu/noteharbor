@@ -1,4 +1,5 @@
 import type { FilterCondition, FilterField } from "../types/domain";
+import { textValue } from "./text";
 
 // The filter bar's chip model, shared by the Table screen and the filter bar
 // component. A condition is one chip: a field, a value, and an optional
@@ -18,7 +19,7 @@ const filterFieldLabels: Record<FilterField, string> = {
 };
 
 export function filterFieldLabel(field: FilterField): string {
-  return filterFieldLabels[field] ?? "All fields";
+  return filterFieldLabels[field];
 }
 
 export function filterPlaceholderFor(field: FilterField): string {
@@ -135,7 +136,7 @@ export function parseFilterInput(
 ): { conditions: FilterCondition[]; tooWide: boolean } {
   const parsed: FilterCondition[] = [];
 
-  for (const token of String(raw ?? "").split(",")) {
+  for (const token of textValue(raw ?? "").split(",")) {
     const trimmed = token.trim();
     if (!trimmed) {
       continue;

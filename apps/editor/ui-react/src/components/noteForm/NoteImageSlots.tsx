@@ -25,7 +25,7 @@ interface NoteImageSlotCardProps {
 function getPastedImageFile(
   event: ClipboardEvent<HTMLButtonElement>,
 ): File | null {
-  const items = Array.from(event.clipboardData?.items ?? []);
+  const items = Array.from(event.clipboardData.items);
   const imageItem = items.find((item) => item.type.startsWith("image/"));
   return imageItem?.getAsFile() ?? null;
 }
@@ -192,7 +192,7 @@ function NoteImageSlotCard({
         }}
         onDrop={(event) => {
           event.preventDefault();
-          images.setSlotFile(slot, event.dataTransfer.files?.[0]);
+          images.setSlotFile(slot, event.dataTransfer.files[0]);
         }}
         onFocus={() => images.setActivePasteSlot(slot.key)}
         onPaste={async (event) => {

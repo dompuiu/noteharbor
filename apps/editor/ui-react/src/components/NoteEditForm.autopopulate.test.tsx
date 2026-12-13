@@ -254,7 +254,7 @@ describe("Note editor Autopopulate browser handling", () => {
     );
     await user.click(button);
 
-    const status = await findScrapeStatus("Filled 3 fields from PMG.");
+    await findScrapeStatus("Filled 3 fields from PMG.");
     expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
     expect(screen.getByLabelText("Serial")).toHaveValue("123456");
     expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");

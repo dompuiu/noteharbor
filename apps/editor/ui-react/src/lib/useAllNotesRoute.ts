@@ -41,7 +41,7 @@ function parseSlideshowHash(
 
   return {
     noteId: Number.parseInt(match[1], 10),
-    previewKind: match[2] ?? null,
+    previewKind: match[2],
   };
 }
 
@@ -222,11 +222,11 @@ export function useAllNotesRoute({
   const slideshowActive = slideshowNoteId != null;
 
   function openSlideshow(noteId: number) {
-    navigate(allNotesUrl(`#slideshow/${noteId}`));
+    void navigate(allNotesUrl(`#slideshow/${noteId}`));
   }
 
   function handleCloseSlideshow() {
-    navigate(allNotesUrl(), { replace: true });
+    void navigate(allNotesUrl(), { replace: true });
   }
 
   function handleChangeSlideshowIndex(
@@ -245,19 +245,21 @@ export function useAllNotesRoute({
       typeof updater === "function" ? updater(slideshowIndex) : updater;
     const count = visibleNotes.length;
     const boundedIndex = ((resolvedIndex % count) + count) % count;
-    const nextNote = visibleNotes[boundedIndex];
+    const nextNote = visibleNotes.at(boundedIndex);
 
     if (nextNote) {
-      navigate(allNotesUrl(`#slideshow/${nextNote.id}`), { replace: true });
+      void navigate(allNotesUrl(`#slideshow/${nextNote.id}`), {
+        replace: true,
+      });
     }
   }
 
   function handleOpenPreview(noteId: number, kind: string) {
-    navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
+    void navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
   }
 
   function handleClosePreview(noteId: number) {
-    navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
+    void navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
   }
 
   function movePreview(offset: number, visibleNotes: { id: number }[]) {
@@ -299,7 +301,7 @@ export function useAllNotesRoute({
       remainingSteps -= 1;
     }
 
-    navigate(
+    void navigate(
       allNotesUrl(
         `#slideshow/${visibleNotes[nextNoteIndex].id}/preview/${previewKinds[nextItemIndex]}`,
       ),
@@ -319,10 +321,10 @@ export function useAllNotesRoute({
     );
     const nextNoteIndex = Math.floor((target - 1) / perNote);
     const nextItemIndex = (target - 1) % perNote;
-    const nextNote = visibleNotes[nextNoteIndex];
+    const nextNote = visibleNotes.at(nextNoteIndex);
 
     if (nextNote) {
-      navigate(
+      void navigate(
         allNotesUrl(
           `#slideshow/${nextNote.id}/preview/${previewKinds[nextItemIndex]}`,
         ),
@@ -344,15 +346,22 @@ export function useAllNotesRoute({
     const nextKind = atStart
       ? previewKinds[0]
       : previewKinds[previewKinds.length - 1];
-    const nextNote = visibleNotes[nextNoteIndex];
+    const nextNote = visibleNotes.at(nextNoteIndex);
+
+    if (!nextNote) {
+      return false;
+    }
 
     if (nextNote.id === slideshowNoteId && nextKind === previewKind) {
       return false;
     }
 
-    navigate(allNotesUrl(`#slideshow/${nextNote.id}/preview/${nextKind}`), {
-      replace: true,
-    });
+    void navigate(
+      allNotesUrl(`#slideshow/${nextNote.id}/preview/${nextKind}`),
+      {
+        replace: true,
+      },
+    );
 
     return true;
   }

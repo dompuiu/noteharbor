@@ -178,7 +178,7 @@ export function useShowcaseShortcuts({
   function addAfterFocusedCard(): boolean {
     const card = focusedCard();
     const nodeId =
-      card?.dataset?.showcaseNodeId != null
+      card?.dataset.showcaseNodeId != null
         ? Number(card.dataset.showcaseNodeId)
         : null;
     const node = Number.isInteger(nodeId)

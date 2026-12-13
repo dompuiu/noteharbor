@@ -8,6 +8,7 @@ import {
 import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
 import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
 import type { CatalogEntry } from "../types/domain";
+import { textValue } from "../lib/text";
 
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's
 // identity and the card grid passes no identity.
@@ -28,7 +29,7 @@ interface ShowcaseCatalogShellFormProps {
 // is only a planned position: catalog metadata and its own reminder, never a
 // library note. Commas split several shells that share the remaining fields.
 function parseCatalogNumbers(raw: unknown): string[] {
-  return String(raw ?? "")
+  return textValue(raw ?? "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);

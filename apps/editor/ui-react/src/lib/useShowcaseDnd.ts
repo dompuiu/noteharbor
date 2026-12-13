@@ -41,7 +41,7 @@ export function useShowcaseDnd({
     const sourceId = dragState.sourceId;
 
     setDragState(null);
-    onMoveNode(sourceId, levelId, position);
+    void onMoveNode(sourceId, levelId, position);
   }
 
   return { dragState, handleDragState, handleDropAtLevel };

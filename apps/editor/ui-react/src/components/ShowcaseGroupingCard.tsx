@@ -96,7 +96,7 @@ function ShowcaseGroupingCard({
   springing = false,
 }: ShowcaseGroupingCardProps) {
   const coverImage = firstAvailableNoteImage(resolveGroupingCover(node));
-  const counts = countContents(node.children ?? []);
+  const counts = countContents(node.children);
   const contents = groupingContents(counts);
   const total = counts.notes + counts.entries;
   const contentsId = useId();

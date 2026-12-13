@@ -90,7 +90,7 @@ export function useShowcasePreview({
     const item = nodeItems.find((entry) => entry.kind === kind) ?? nodeItems[0];
     restorePreviewFocusNodeIdRef.current = node.id;
     const nodeRaw = new URLSearchParams(location.search).get("node");
-    navigate({
+    void navigate({
       search: buildShowcasePreviewSearch({
         node: nodeRaw,
         previewKind: item.kind,
@@ -102,7 +102,7 @@ export function useShowcasePreview({
   function replaceShowcasePreview(item: ShowcasePreviewItem) {
     const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
     restorePreviewFocusNodeIdRef.current = item.nodeId;
-    navigate(
+    void navigate(
       {
         search: buildShowcasePreviewSearch({
           node: levelId,
@@ -119,10 +119,9 @@ export function useShowcasePreview({
       return;
     }
 
-    const next =
-      previewItems[
-        (previewIndex + offset + previewItems.length) % previewItems.length
-      ];
+    const next = previewItems.at(
+      (previewIndex + offset + previewItems.length) % previewItems.length,
+    );
 
     if (next) {
       replaceShowcasePreview(next);
@@ -144,7 +143,7 @@ export function useShowcasePreview({
   }
 
   function jumpShowcasePreview(position: number) {
-    const target = previewItems[position - 1];
+    const target = previewItems.at(position - 1);
 
     if (target) {
       replaceShowcasePreview(target);
@@ -155,7 +154,7 @@ export function useShowcasePreview({
   }
 
   function startShowcasePreview() {
-    const first = previewItems[0];
+    const first = previewItems.at(0);
 
     if (first && previewIndex !== 0) {
       replaceShowcasePreview(first);
@@ -166,7 +165,7 @@ export function useShowcasePreview({
   }
 
   function endShowcasePreview() {
-    const last = previewItems[previewItems.length - 1];
+    const last = previewItems.at(-1);
 
     if (last && previewIndex !== previewItems.length - 1) {
       replaceShowcasePreview(last);
@@ -185,7 +184,7 @@ export function useShowcasePreview({
     if (nodeResolves) {
       params.delete("preview");
       const text = params.toString();
-      navigate({ search: text ? `?${text}` : "" }, { replace: true });
+      void navigate({ search: text ? `?${text}` : "" }, { replace: true });
       return;
     }
 
@@ -193,7 +192,7 @@ export function useShowcasePreview({
       activePreviewItem != null
         ? getShowcasePreviewContainingLevelId(nodes, activePreviewItem.nodeId)
         : null;
-    navigate({ search: showcaseNodeSearch(levelId) }, { replace: true });
+    void navigate({ search: showcaseNodeSearch(levelId) }, { replace: true });
   }
 
   function openPresentation(nodeId: number | null = null) {
@@ -248,7 +247,7 @@ export function useShowcasePreview({
         requestAnimationFrame(() => {
           sectionRef.current
             ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
-            ?.focus?.();
+            ?.focus();
         });
       } else if (nodeId != null) {
         focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
@@ -269,7 +268,7 @@ export function useShowcasePreview({
       const params = new URLSearchParams(location.search);
       params.delete("preview");
       const text = params.toString();
-      navigate(
+      void navigate(
         {
           pathname: location.pathname,
           search: text ? `?${text}` : "",

@@ -47,7 +47,7 @@ function ShowcaseItemMenu({ label, ...props }: ShowcaseItemMenuProps) {
           aria-label={`Actions for ${label}`}
           className="showcase-item-menu-trigger"
           onKeyDown={(event) => {
-            triggerProps.onKeyDown?.(event);
+            triggerProps.onKeyDown(event);
 
             if (event.defaultPrevented) {
               return;

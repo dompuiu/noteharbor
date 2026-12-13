@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { scrapePreview } from "./api";
+import { textValue } from "./text";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -12,9 +13,9 @@ describe("scrapePreview timeout", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(
-        (_url, options) =>
+        (_url: string, options: RequestInit) =>
           new Promise((_resolve, reject) => {
-            options.signal.addEventListener("abort", () => {
+            options.signal?.addEventListener("abort", () => {
               const abortError = new Error("aborted");
               abortError.name = "AbortError";
               reject(abortError);
@@ -26,12 +27,11 @@ describe("scrapePreview timeout", () => {
     const request = scrapePreview("https://www.pmgnotes.com/certlookup/123", {
       timeoutMs: 1000,
     });
-    const outcome = expect(request).rejects.toThrow(/timed out/i);
-
-    // The client aborts after timeoutMs plus its buffer.
-    await vi.advanceTimersByTimeAsync(6000);
-
-    await outcome;
+    await Promise.all([
+      expect(request).rejects.toThrow(/timed out/i),
+      // The client aborts after timeoutMs plus its buffer.
+      vi.advanceTimersByTimeAsync(6000),
+    ]);
   });
 
   test("forwards the timeout to the server and does not abort a fast response", async () => {
@@ -47,7 +47,7 @@ describe("scrapePreview timeout", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(String(options.body ?? "{}"))).toEqual({
+    expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
       url: "https://www.pmgnotes.com/certlookup/123",
       timeoutMs: 45000,
     });

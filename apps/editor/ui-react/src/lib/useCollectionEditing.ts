@@ -76,7 +76,7 @@ export function useCollectionEditing({
 
     if (field) {
       field.focus();
-      field.select?.();
+      field.select();
     }
   }, [editMode, isNew, collectionId]);
 
@@ -147,7 +147,7 @@ export function useCollectionEditing({
     if (event.key === "Enter") {
       event.preventDefault();
       commitName();
-      event.currentTarget?.blur?.();
+      event.currentTarget.blur();
       return;
     }
 
@@ -193,12 +193,14 @@ export function useCollectionEditing({
           trimmedName.toLowerCase() === "collection" ? undefined : trimmedName,
         );
 
-        if (created?.id == null) {
+        const createdId = created.id as number | null | undefined;
+
+        if (createdId == null) {
           throw new Error("Could not save the collection.");
         }
 
         // createCollection clears the pending draft; land on the real view.
-        navigate(CATALOG_ROUTES.collection(created.id));
+        void navigate(CATALOG_ROUTES.collection(created.id));
         return;
       }
 
@@ -206,7 +208,7 @@ export function useCollectionEditing({
         await renameCollection(collection.id, trimmedName);
       }
 
-      navigate(CATALOG_ROUTES.collection(collectionId));
+      void navigate(CATALOG_ROUTES.collection(collectionId));
     } catch (error: unknown) {
       setSaveError(errorMessage(error) || "Could not save the collection.");
     } finally {
@@ -227,9 +229,9 @@ export function useCollectionEditing({
         toastHost?.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
       }
 
-      const lastCollection = collections[collections.length - 1] ?? null;
+      const lastCollection = collections.at(-1) ?? null;
 
-      navigate(
+      void navigate(
         lastCollection
           ? CATALOG_ROUTES.collection(lastCollection.id)
           : DEFAULT_DESTINATION,
@@ -237,7 +239,7 @@ export function useCollectionEditing({
       return;
     }
 
-    navigate(CATALOG_ROUTES.collection(collectionId));
+    void navigate(CATALOG_ROUTES.collection(collectionId));
   }
 
   function requireCollection(): Collection {
@@ -251,7 +253,7 @@ export function useCollectionEditing({
   // After a delete the screen lands on the neighbour the server picked, or on
   // home when the last collection went away.
   function landAfterDelete(nextCollectionId: number | null): void {
-    navigate(
+    void navigate(
       nextCollectionId != null
         ? CATALOG_ROUTES.collection(nextCollectionId)
         : DEFAULT_DESTINATION,

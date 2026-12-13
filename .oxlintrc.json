@@ -1,0 +1,87 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The react plugin carries the react-hooks rules; oxlint has no separate
+  // react-hooks plugin. style stays off because Prettier owns layout.
+  "plugins": [
+    "eslint",
+    "oxc",
+    "typescript",
+    "react",
+    "jsx-a11y",
+    "import",
+    "unicorn",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error",
+    "style": "off"
+  },
+  "rules": {
+    // rules-of-hooks is pedantic in oxlint, so it needs naming. exhaustive-deps
+    // is already correctness, but this names it to downgrade it to warn.
+    "react/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    // Type-aware rules. tsc stays the type authority; this is the lint layer
+    // that catches promise and narrowing mistakes tsc accepts. The promise
+    // rules are errors on purpose: an ignored promise is the bug class this
+    // gate exists to stop, so they are stricter than the brief's warn list.
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": [
+      "error",
+      // React ignores a promise returned by an event handler, so only the
+      // non-attribute checks stay on.
+      { "checksVoidReturn": { "attributes": false } }
+    ],
+    "typescript/await-thenable": "error",
+    // The remaining type-aware rules are a backlog, not a gate. Some
+    // no-unnecessary-condition hits are false positives while the UI tsconfig
+    // leaves noUncheckedIndexedAccess off; clear that first when working them
+    // down.
+    "typescript/no-unnecessary-condition": "warn",
+    "typescript/no-unsafe-argument": "warn",
+    "typescript/no-unsafe-assignment": "warn",
+    "typescript/no-unsafe-call": "warn",
+    "typescript/no-unsafe-declaration-merging": "warn",
+    "typescript/no-unsafe-member-access": "warn",
+    "typescript/no-unsafe-return": "warn",
+    "typescript/no-unsafe-unary-minus": "warn",
+    "typescript/no-base-to-string": "warn",
+    "typescript/unbound-method": "warn",
+    // The React Compiler is not enabled, so these compiler-contract rules
+    // reject patterns the app relies on (ref mirrors, TanStack virtual).
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "react/globals": "off",
+    "react/incompatible-library": "off",
+    // These jsx-a11y rules fire on patterns the markup uses deliberately:
+    // explicit ARIA roles, dialog autoFocus, empty table cells, and bubbled
+    // handlers on drag surfaces and popover wrappers.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-autofocus": "off",
+    "jsx-a11y/control-has-associated-label": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "jsx-a11y/no-static-element-interactions": "off",
+    // A typed vi.fn is worth enforcing, but the tree has 800+ call sites and
+    // adopting the rule needs its own change.
+    "vitest/require-mock-type-parameters": "off",
+    // Vitest prints the second expect argument on failure.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    // Assertions live in these local helpers, which the rule cannot see.
+    "vitest/expect-expect": [
+      "error",
+      {
+        "assertFunctionNames": [
+          "expect",
+          "expectFindCount",
+          "waitForFirstSiblingFocus"
+        ]
+      }
+    ]
+  },
+  "env": {
+    "browser": true,
+    "es2022": true,
+    "node": true
+  },
+  "ignorePatterns": ["**/dist", "**/node_modules"]
+}

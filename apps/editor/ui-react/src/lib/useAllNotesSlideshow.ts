@@ -88,12 +88,14 @@ export function useAllNotesSlideshow({
           .then((payload) => {
             detailRequestsRef.current.delete(target.id);
 
-            if (!detailMountedRef.current || !payload?.note) {
+            const note = payload.note as Note | undefined;
+
+            if (!detailMountedRef.current || !note) {
               return;
             }
 
             setNoteDetails((current) => {
-              const next = new Map(current).set(target.id, payload.note);
+              const next = new Map(current).set(target.id, note);
 
               // Bound the cache: only the open note and its neighbours are
               // needed, so a long slideshow walk cannot hold the whole

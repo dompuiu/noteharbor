@@ -396,7 +396,7 @@ describe("showcase nesting", () => {
     const source = cellFor("2020 · 1");
     const target = cellFor("Open grouping Gold");
     mockRect(target);
-    const dataTransfer = await drag(source, target);
+    await drag(source, target);
 
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 520));
@@ -514,7 +514,7 @@ describe("showcase nesting", () => {
       .getAllByRole("radio")
       .find(
         (radio) =>
-          radio.closest("label")?.textContent?.includes("Gold") ?? false,
+          radio.closest("label")?.textContent.includes("Gold") ?? false,
       );
     await user.click(requireElement(option));
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
@@ -629,7 +629,7 @@ describe("showcase nesting", () => {
           .getAllByRole("radio")
           .find(
             (radio) =>
-              radio.closest("label")?.textContent?.includes(name) ?? false,
+              radio.closest("label")?.textContent.includes(name) ?? false,
           ),
       );
 

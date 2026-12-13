@@ -397,7 +397,7 @@ function MenuIcon({
   className = "row-actions-menu-icon",
   name,
 }: MenuIconProps) {
-  const glyph = MENU_ICONS[name];
+  const glyph = MENU_ICONS[name] as ReactElement | undefined;
 
   if (!glyph) {
     return null;

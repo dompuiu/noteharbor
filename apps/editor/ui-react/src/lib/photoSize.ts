@@ -120,7 +120,7 @@ function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
           return;
         }
         // A change made before hydration finished wins over the stored value.
-        if (value !== undefined && value !== null) {
+        if (value !== null) {
           const normalized = normalizePhotoSize(value);
           if (
             photoSizeRef.current === initialPhotoSizeRef.current &&
@@ -148,7 +148,7 @@ function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
     if (desktopReadyRef.current) {
       getDesktopPhotoSizeBridge()
         ?.setShowcasePhotoSize(photoSize)
-        ?.catch(() => {});
+        .catch(() => {});
     }
   }, [photoSize]);
 

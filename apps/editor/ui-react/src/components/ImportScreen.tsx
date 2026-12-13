@@ -327,11 +327,11 @@ function TransferProgressOverlay({
         {uploading ? (
           <div className="import-progress-meter">
             <progress
-              value={uploadProgress?.percent ?? 0}
+              value={uploadProgress.percent ?? 0}
               max="100"
               aria-label="Upload progress"
             />
-            <span className="muted">{uploadProgress?.percent}% uploaded</span>
+            <span className="muted">{uploadProgress.percent}% uploaded</span>
           </div>
         ) : (
           <p className="muted import-progress-detail">

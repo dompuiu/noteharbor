@@ -137,7 +137,7 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     }
 
     const index = records.findIndex((entry) => entry.id === record.id);
-    const neighbour = records[index + 1] ?? records[index - 1] ?? null;
+    const neighbour = records.at(index + 1) ?? null;
 
     setBusyId(record.id);
     setError("");

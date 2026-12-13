@@ -47,7 +47,6 @@ interface ShowcaseScreenOverlaysProps {
   onReplaceSibling: (note: Note) => Promise<void> | void;
   onSelectPreviewSide: (kind: string) => void;
   onSetPresentIndex: (updater: number | ((current: number) => number)) => void;
-  onShowPreview: (node: ShowcaseNode, kind: "front" | "back") => void;
   onShowShortcutsHelp: (show: boolean) => void;
   onClosePreview: () => void;
 }
@@ -87,7 +86,6 @@ export function ShowcaseScreenOverlays({
   onReplaceSibling,
   onSelectPreviewSide,
   onSetPresentIndex,
-  onShowPreview,
   onShowShortcutsHelp,
   onClosePreview,
 }: ShowcaseScreenOverlaysProps) {
@@ -150,8 +148,8 @@ export function ShowcaseScreenOverlays({
           canGoNext={previewItems.length > 1}
           canGoPrevious={previewItems.length > 1}
           collectionName={
-            String(activePreviewItem.note?.collection_name ?? "").trim() ||
-            collectionNames[activePreviewItem.note?.collection_id] ||
+            String(activePreviewItem.note.collection_name ?? "").trim() ||
+            collectionNames[activePreviewItem.note.collection_id] ||
             ""
           }
           counterPosition={previewIndex + 1}

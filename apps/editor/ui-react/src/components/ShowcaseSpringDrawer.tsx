@@ -77,7 +77,7 @@ function ShowcaseSpringDrawer({
     !empty &&
     drawerTarget?.childId == null &&
     drawerTarget?.parentId === parentId &&
-    drawerTarget?.placement === "into";
+    drawerTarget.placement === "into";
 
   return (
     <div
@@ -101,7 +101,7 @@ function ShowcaseSpringDrawer({
           {items.map((node) => {
             const placement =
               drawerTarget?.childId === node.id &&
-              drawerTarget?.parentId === parentId
+              drawerTarget.parentId === parentId
                 ? drawerTarget.placement
                 : null;
             return (
@@ -127,14 +127,14 @@ function ShowcaseSpringDrawer({
                   <span
                     className={`showcase-spring-into${
                       drawerTarget?.parentId === node.id &&
-                      drawerTarget?.placement === "into"
+                      drawerTarget.placement === "into"
                         ? " showcase-spring-into--target"
                         : ""
                     }`}
                     onDragOver={(event) => onDragOverInto?.(event, node.id)}
                     onDrop={(event) =>
                       onDropInto?.(event, node.id, {
-                        children: node.children ?? [],
+                        children: node.children,
                       })
                     }
                   >

@@ -18,6 +18,7 @@ import {
 } from "./tableColumns";
 import { makeCondition } from "./tableFilters";
 import { matchesCatalogFamily } from "./catalogFamily";
+import { textValue } from "./text";
 
 // Filtering, sorting, and URL-condition helpers shared by the Table screen,
 // the All notes screen, and the Showcase note picker. The logic used to live
@@ -32,10 +33,10 @@ function valueToString(
   getColumn: ColumnLookup = getTableColumn,
 ): string {
   if (getColumn(key)?.isTags) {
-    return (note.tags ?? []).map((tag) => tag.name).join(", ");
+    return note.tags.map((tag) => tag.name).join(", ");
   }
 
-  return String(noteField(note, key) ?? "");
+  return textValue(noteField(note, key) ?? "");
 }
 
 export function serializeConditions(
@@ -52,7 +53,7 @@ export function serializeConditions(
 export function parseConditionsParam(raw: unknown): FilterCondition[] {
   const parsed: FilterCondition[] = [];
 
-  for (const part of String(raw ?? "").split(";")) {
+  for (const part of textValue(raw ?? "").split(";")) {
     const separator = part.indexOf(":");
 
     if (separator <= 0) {
@@ -86,7 +87,7 @@ function parseFilterValue(
   rawValue: unknown,
   normalizeValue: ((value: string) => string) | null | undefined,
 ): { negated: boolean; value: string } {
-  const normalized = String(rawValue ?? "")
+  const normalized = textValue(rawValue ?? "")
     .trim()
     .toLowerCase();
   if (!normalized) {
@@ -105,7 +106,7 @@ function parseScalarFilters(
   rawFilterValue: unknown,
   normalizeValue?: ((value: string) => string) | null,
 ): Array<{ negated: boolean; value: string }> {
-  return String(rawFilterValue ?? "")
+  return textValue(rawFilterValue ?? "")
     .split(",")
     .map((value) => parseFilterValue(value, normalizeValue))
     .filter(({ value }) => value);
@@ -171,7 +172,7 @@ function matchesFilterValue(
     normalizeFilterValue?: ((value: string) => string) | null;
   } = {},
 ): boolean {
-  const normalizedNoteValue = String(noteValue ?? "").toLowerCase();
+  const normalizedNoteValue = String(noteValue).toLowerCase();
   const filters = options.multiple
     ? parseScalarFilters(rawFilterValue, options.normalizeFilterValue)
     : [parseFilterValue(rawFilterValue, options.normalizeFilterValue)].filter(
@@ -207,10 +208,8 @@ function matchesTagFilter(note: Note, rawFilterValue: unknown): boolean {
     return true;
   }
 
-  const noteTagNames = (note.tags ?? []).map((tag) =>
-    String(tag.name ?? "")
-      .trim()
-      .toLowerCase(),
+  const noteTagNames = note.tags.map((tag) =>
+    String(tag.name).trim().toLowerCase(),
   );
   return filters.every(({ negated, value }) => {
     const hasMatch = noteTagNames.some((tagName) => tagName.startsWith(value));

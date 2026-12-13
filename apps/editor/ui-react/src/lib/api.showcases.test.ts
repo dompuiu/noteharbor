@@ -8,7 +8,6 @@ import {
   moveNode,
   renameShowcase,
   reorderShowcases,
-  updateCatalogEntry,
 } from "./api";
 
 function stubFetch(implementation: () => Promise<unknown>) {

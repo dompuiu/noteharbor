@@ -28,7 +28,7 @@ export function useAllNotes({
     () =>
       collections.length
         ? getAllNotes(collections, allNotesListFields).then(
-            (payload) => payload.notes ?? [],
+            (payload) => payload.notes,
           )
         : null,
     [collections],

@@ -124,7 +124,7 @@ function ImagePopover({
     availability = null;
   }
 
-  const collection = String(collectionName ?? "").trim();
+  const collection = String(collectionName).trim();
   const announcement = [
     noteLabel,
     collection,

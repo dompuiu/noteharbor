@@ -74,8 +74,9 @@ function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
   }
 
   return {
-    getShowcaseCatalogLayout: bridge.getShowcaseCatalogLayout,
-    setShowcaseCatalogLayout: bridge.setShowcaseCatalogLayout,
+    getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
+    setShowcaseCatalogLayout: (layout) =>
+      bridge.setShowcaseCatalogLayout!(layout),
   };
 }
 
@@ -111,14 +112,16 @@ function useCatalogLayout(): [
           return;
         }
         // A change made before hydration finished wins over the stored value.
-        if (value !== undefined && value !== null) {
-          const normalized = normalizeCatalogLayout(value);
-          if (
-            catalogLayoutRef.current === initialCatalogLayoutRef.current &&
-            normalized !== catalogLayoutRef.current
-          ) {
-            setCatalogLayout(normalized);
-          }
+        if (value == null) {
+          return;
+        }
+
+        const normalized = normalizeCatalogLayout(value);
+        if (
+          catalogLayoutRef.current === initialCatalogLayoutRef.current &&
+          normalized !== catalogLayoutRef.current
+        ) {
+          setCatalogLayout(normalized);
         }
       })
       .catch(() => {})
@@ -139,7 +142,7 @@ function useCatalogLayout(): [
     if (desktopReadyRef.current) {
       getDesktopCatalogLayoutBridge()
         ?.setShowcaseCatalogLayout(catalogLayout)
-        ?.catch(() => {});
+        .catch(() => {});
     }
   }, [catalogLayout]);
 

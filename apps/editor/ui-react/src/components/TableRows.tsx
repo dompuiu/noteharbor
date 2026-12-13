@@ -180,7 +180,7 @@ export function TableRows({
         event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
       const current = dragStateRef.current.dropTarget;
 
-      if (current?.noteId === noteId && current?.placement === placement) {
+      if (current?.noteId === noteId && current.placement === placement) {
         return;
       }
 

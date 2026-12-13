@@ -3,7 +3,11 @@
 // identity when the well is not already titled from elsewhere (the shell form's
 // preview). The card grid passes no identity because the cell's title bar
 // carries it.
-function ShowcaseCatalogWell({ identity = null }) {
+function ShowcaseCatalogWell({
+  identity = null,
+}: {
+  identity?: string | null;
+}) {
   return (
     <span className="showcase-catalog-well">
       <span className="showcase-catalog-eyebrow">Unseen</span>

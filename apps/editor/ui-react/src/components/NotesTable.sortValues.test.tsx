@@ -72,7 +72,7 @@ function columnValues(container: HTMLElement, columnKey: string): string[] {
     container.querySelectorAll<HTMLTableCellElement>(
       `tbody td.table-col-${columnKey}`,
     ),
-  ).map((cell) => (cell.textContent ?? "").trim());
+  ).map((cell) => cell.textContent.trim());
 }
 
 beforeEach(() => {

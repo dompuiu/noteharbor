@@ -24,6 +24,7 @@ import type {
   UploadProgressHandler,
 } from "../types/api";
 import type { Category, Collection, Note } from "../types/domain";
+import { textValue } from "./text";
 
 const headers = {
   "Content-Type": "application/json",
@@ -78,7 +79,7 @@ function buildNoteRequestOptions(
 
     if (key === "tags" && Array.isArray(value)) {
       value.forEach((tag) => {
-        formData.append("tags", String(tag));
+        formData.append("tags", textValue(tag));
       });
       return;
     }
@@ -107,7 +108,7 @@ function buildNoteRequestOptions(
       return;
     }
 
-    formData.append(key, String(value));
+    formData.append(key, textValue(value));
   });
 
   return {
@@ -157,7 +158,9 @@ async function request(url: string, options?: RequestInit): Promise<Response> {
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
-  const payload = await response.json().catch(() => ({}));
+  const payload = (await response.json().catch(() => ({}))) as {
+    error?: string;
+  };
 
   if (!response.ok) {
     throw connectionError(reasonForStatus(response.status), payload.error);
@@ -193,7 +196,7 @@ function toUploadProgressEvent(event: ProgressEvent): UploadProgressEvent {
   }
 
   return {
-    loaded: event.loaded ?? 0,
+    loaded: event.loaded,
     total: null,
     percent: null,
     phase: "uploading",
@@ -209,7 +212,7 @@ function postFormDataWithUploadProgress<T>(
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
 
-    if (xhr.upload && typeof onProgress === "function") {
+    if (typeof onProgress === "function") {
       xhr.upload.onprogress = (event) => {
         onProgress(toUploadProgressEvent(event));
       };
@@ -236,7 +239,7 @@ function postFormDataWithUploadProgress<T>(
       reject(
         connectionError(
           reasonForStatus(xhr.status),
-          String(payload.error ?? ""),
+          textValue(payload.error ?? ""),
         ),
       );
     };
@@ -291,7 +294,7 @@ async function getHealth(): Promise<HealthResult> {
   }
 
   const payload = (await response.json().catch(() => ({}))) as { ok?: unknown };
-  return payload?.ok === true
+  return payload.ok === true
     ? { connected: true }
     : { connected: false, reason: "generic" };
 }
@@ -360,12 +363,13 @@ async function getAllNotes(
   fields?: string[] | null,
 ): Promise<NotesPayload> {
   const perCollection = await Promise.all(
-    (collections ?? []).map(async (collection, index) => {
+    collections.map(async (collection, index) => {
       const payload = await getNotes(collection.id, fields);
 
-      return (payload.notes ?? []).map((note) => ({
+      return ((payload.notes as Note[] | undefined) ?? []).map((note) => ({
         ...note,
-        collection_id: note.collection_id ?? collection.id,
+        collection_id:
+          (note.collection_id as number | undefined) ?? collection.id,
         collection: collection.name,
         collection_name: collection.name,
         collection_order: index + 1,
@@ -402,7 +406,7 @@ async function getNote(
 async function getNoteSiblings(id: number): Promise<Note[]> {
   const response = await request(`/api/notes/${id}/siblings`);
   const data = await handleResponse<SiblingPayload>(response);
-  return data.siblings ?? [];
+  return (data.siblings as Note[] | undefined) ?? [];
 }
 
 async function createNote(
@@ -586,7 +590,7 @@ async function exportArchive(
 
   const blob = await response.blob();
   const contentDisposition = response.headers.get("content-disposition") || "";
-  const filenameMatch = contentDisposition.match(/filename="?([^\"]+)"?/i);
+  const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/i);
   const filename = filenameMatch?.[1] || "noteharbor-archive.zip";
   const objectUrl = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -606,9 +610,9 @@ async function exportArchive(
 
   if (omittedHeader) {
     try {
-      const parsed = JSON.parse(decodeURIComponent(omittedHeader));
+      const parsed: unknown = JSON.parse(decodeURIComponent(omittedHeader));
       if (Array.isArray(parsed)) {
-        omittedShowcases = parsed.map((name) => String(name));
+        omittedShowcases = parsed.map(textValue);
       }
     } catch {
       omittedShowcases = [];

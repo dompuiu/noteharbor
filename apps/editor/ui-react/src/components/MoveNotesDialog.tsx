@@ -34,7 +34,7 @@ function firstOtherCollection(
 ): Collection | null {
   return (
     collections.find((collection) => collection.id !== currentCollectionId) ??
-    collections[0] ??
+    (collections[0] as Collection | undefined) ??
     null
   );
 }
@@ -97,7 +97,9 @@ function MoveNotesDialog({
 
         const movingIds = new Set(noteIds);
         setTargetNotes(
-          (payload.notes ?? []).filter((note) => !movingIds.has(note.id)),
+          ((payload.notes as Note[] | undefined) ?? []).filter(
+            (note) => !movingIds.has(note.id),
+          ),
         );
       })
       .catch((fetchError: unknown) => {
@@ -169,7 +171,7 @@ function MoveNotesDialog({
       if (showCollectionAfter) {
         // The destination table shows the moved note and the toast; it opens
         // fresh because the collection switch owns the filter and view reset.
-        navigate(CATALOG_ROUTES.collection(destinationCollectionId), {
+        void navigate(CATALOG_ROUTES.collection(destinationCollectionId), {
           state: { highlightNoteIds: noteIds, toast: message },
         });
         return;

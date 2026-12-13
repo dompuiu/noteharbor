@@ -198,10 +198,6 @@ function groupingCard(name: string) {
   return screen.getByRole("button", { name: `Open grouping ${name}` });
 }
 
-async function openSub() {
-  await userEvent.click(groupingCard("Sub"));
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(duplicateNode).mockReset();

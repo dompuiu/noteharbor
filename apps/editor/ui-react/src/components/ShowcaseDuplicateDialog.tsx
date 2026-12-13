@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import { getShowcaseTree } from "../lib/api";
+import { errorMessage } from "../lib/errors";
 import { placesCategory } from "../lib/showcaseDuplicate";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
 import { containerNodes } from "../lib/showcaseTree";
@@ -31,7 +32,7 @@ function initialShowcaseId(
   }
 
   return (
-    showcases.find((showcase) => !placesCategory(showcase, source?.category_id))
+    showcases.find((showcase) => !placesCategory(showcase, source.category_id))
       ?.id ?? null
   );
 }
@@ -47,7 +48,7 @@ function ShowcaseDuplicateDialog({
 }: ShowcaseDuplicateDialogProps) {
   const headingId = useId();
   const parentHeadingId = useId();
-  const isGrouping = source?.node_type === "grouping";
+  const isGrouping = source.node_type === "grouping";
   const noun = isGrouping ? "grouping" : "category";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +78,7 @@ function ShowcaseDuplicateDialog({
           return;
         }
 
-        const choices = containerNodes(payload?.nodes);
+        const choices = containerNodes(payload.nodes);
         setTree({ status: "ready", choices, error: "" });
         setParentId(choices[0]?.id ?? null);
       })
@@ -89,7 +90,7 @@ function ShowcaseDuplicateDialog({
         setTree({
           status: "failed",
           choices: [],
-          error: loadError.message || "Could not load the showcase.",
+          error: errorMessage(loadError) || "Could not load the showcase.",
         });
       });
 
@@ -136,11 +137,11 @@ function ShowcaseDuplicateDialog({
     <ShowcaseDialog
       onClose={busy ? undefined : onClose}
       subtitle={`Copies the ${noun} and everything inside it. The copy is independent.`}
-      title={`Duplicate “${source?.name ?? `this ${noun}`}”`}
+      title={`Duplicate “${source.name ?? `this ${noun}`}”`}
     >
       <form className="showcase-name-dialog" onSubmit={submit}>
         <p className="muted" id={headingId}>
-          {`Copy “${source?.name ?? `this ${noun}`}” into another showcase.`}
+          {`Copy “${source.name ?? `this ${noun}`}” into another showcase.`}
         </p>
 
         <ShowcaseDuplicateChoices

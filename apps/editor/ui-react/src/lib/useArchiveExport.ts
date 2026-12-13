@@ -93,7 +93,7 @@ export function useArchiveExport({
   const requiredCollectionIdsByShowcaseId = new Map(
     showcases.map((showcase) => [
       Number(showcase.id),
-      (showcase.required_collection_ids ?? [])
+      showcase.required_collection_ids
         .map((id) => Number(id))
         .filter((id) => Number.isInteger(id) && id > 0),
     ]),
@@ -197,7 +197,7 @@ export function useArchiveExport({
         path: exportedPath(payload),
         selectedCount: selectedExportCollectionIds.length,
         selectedShowcaseCount: selectedExportShowcaseIds.length,
-        omittedShowcases: payload.omittedShowcases ?? [],
+        omittedShowcases: payload.omittedShowcases,
       });
     } catch (exportError: unknown) {
       setError(errorMessage(exportError));

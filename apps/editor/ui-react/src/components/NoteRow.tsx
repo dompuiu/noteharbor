@@ -12,6 +12,7 @@ import { ActionsMenu } from "./ActionsMenu";
 import { highlightTerms } from "../lib/tableCells";
 import { gradeTier, noteField } from "../lib/tableColumns";
 import { noteRowLabel } from "../lib/noteRowModel";
+import { textValue } from "../lib/text";
 
 // One note row. The memo boundary lives here: props are plain values plus one
 // stable `handlers` object, so moving the cursor, ticking a checkbox or
@@ -322,11 +323,11 @@ export const NoteRow = memo(function NoteRow({
     // grow the row past the virtualizer's fixed height. The title carries the
     // whole value to a pointer; an empty field gets no tooltip.
     const value = noteField(note, column.key);
-    const title = String(value ?? "").trim() || undefined;
+    const title = textValue(value ?? "").trim() || undefined;
     // An empty field reads as the same muted dash the tags, grade and
     // thumbnail cells use, so one absence never looks like two different
     // things across a row.
-    const empty = !String(value ?? "").trim();
+    const empty = !textValue(value ?? "").trim();
 
     if (column.isTags) {
       return (

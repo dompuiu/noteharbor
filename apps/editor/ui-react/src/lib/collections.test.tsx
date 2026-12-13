@@ -33,7 +33,7 @@ function Probe() {
       </output>
       <output data-testid="counts">
         {context.collections
-          .map((c) => `${c.id}:${c.note_count ?? ""}`)
+          .map((c) => `${c.id}:${(c.note_count as number | undefined) ?? ""}`)
           .join(",")}
       </output>
       <output data-testid="pending">

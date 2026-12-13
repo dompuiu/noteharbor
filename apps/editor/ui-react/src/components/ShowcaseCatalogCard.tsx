@@ -20,6 +20,7 @@ import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
 import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
 import { ShowcaseFlipControl } from "./ShowcaseFlipControl";
 import type { Note, OwnershipState, ShowcaseNode } from "../types/domain";
+import { textValue } from "../lib/text";
 
 interface CatalogCardImage {
   path: string;
@@ -125,11 +126,11 @@ function noteLabel(
 function cardLabel(node: ShowcaseNode) {
   return isCatalogEntry(node)
     ? catalogEntryCaption(node.entry)
-    : showcaseNoteTitleParts(node?.note).join(" · ") || "Untitled note";
+    : showcaseNoteTitleParts(node.note).join(" · ") || "Untitled note";
 }
 
 function text(value: unknown) {
-  return String(value ?? "").trim();
+  return textValue(value).trim();
 }
 
 // The grade belongs to the note. An entry holds no note, so it has none.
@@ -322,7 +323,7 @@ function CatalogCardFrame({
       // change.
       aria-pressed={state === "unseen" || !toggleable ? undefined : pressed}
       className={`showcase-card showcase-card--catalog showcase-card--${variant} showcase-card--${state}${pressed ? " showcase-card--back" : ""}`}
-      data-showcase-node-id={node?.id}
+      data-showcase-node-id={node.id}
       onClick={onClick}
       onKeyDown={onKeyDown}
       type="button"
@@ -356,7 +357,7 @@ function ShowcaseCatalogCard({
   // Cards render catalog entries and notes only; a container never reaches
   // this component, so the null state never reaches the DOM.
   const state: OwnershipState = nodeCatalogState(node) ?? "unseen";
-  const note = node?.note;
+  const note = node.note;
   const image = firstAvailableNoteImage(note);
   const backPath = pickBackImage(note);
   // A distinct back is a front primary with a back beside it. A back-only note
@@ -374,7 +375,7 @@ function ShowcaseCatalogCard({
   const notes = text(note?.notes);
   // A placeholder's own reminder is not the specimen's notes: it lives on the
   // entry and reads only while the slot is unseen. It shares the block above.
-  const placeholderNotes = text(node?.entry?.notes);
+  const placeholderNotes = text(node.entry?.notes);
   const notesDescriptionId = notes || placeholderNotes ? notesId : undefined;
 
   function handleMouseEnter() {
@@ -482,7 +483,7 @@ function ShowcaseCatalogCard({
       return (
         <div
           className="showcase-cell showcase-catalog-cell"
-          data-showcase-node-id={node?.id}
+          data-showcase-node-id={node.id}
         >
           <CatalogCardFrame
             describedBy={notesDescriptionId}
@@ -530,7 +531,7 @@ function ShowcaseCatalogCard({
     return (
       <div
         className="showcase-cell showcase-catalog-cell"
-        data-showcase-node-id={node?.id}
+        data-showcase-node-id={node.id}
       >
         <CatalogCardFrame
           describedBy={notesDescriptionId}
@@ -574,7 +575,7 @@ function ShowcaseCatalogCard({
     return (
       <div
         className="showcase-cell showcase-catalog-cell"
-        data-showcase-node-id={node?.id}
+        data-showcase-node-id={node.id}
         onBlur={handleBlur}
         onFocus={handleFocus}
         onMouseEnter={handleMouseEnter}
@@ -644,7 +645,7 @@ function ShowcaseCatalogCard({
   return (
     <div
       className="showcase-cell showcase-catalog-cell"
-      data-showcase-node-id={node?.id}
+      data-showcase-node-id={node.id}
       onBlur={handleBlur}
       onFocus={handleFocus}
       onMouseEnter={handleMouseEnter}

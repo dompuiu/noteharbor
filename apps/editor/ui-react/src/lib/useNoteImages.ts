@@ -151,7 +151,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   // The popover speaks in one-based positions ("image 2 of 2"); the items
   // array is zero-based, and this is the single place the two meet.
   function showImagePreview(itemPosition: number): boolean {
-    const item = imagePreviewItems[itemPosition];
+    const item = imagePreviewItems.at(itemPosition);
 
     if (!item) {
       return false;
@@ -229,7 +229,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   }
 
   function loadNote(note: Note): void {
-    setCurrentImages(note.images ?? []);
+    setCurrentImages(note.images);
     setNoteVersion(note.updated_at ?? "");
   }
 

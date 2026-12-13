@@ -97,7 +97,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
 
     try {
       const payload = await getCollections();
-      const nextCollections = payload.collections ?? [];
+      const nextCollections =
+        (payload.collections as typeof collections | undefined) ?? [];
       setCollections(nextCollections);
       // A load that lands proves the connection is back.
       setConnectionLostReason(null);
@@ -121,7 +122,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    refreshCollections();
+    void refreshCollections();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -181,17 +182,15 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     }
 
     setCollections((current) => {
-      let changed = false;
-      const next = current.map((collection) => {
-        if (collection.id !== collectionId || collection.note_count === count) {
-          return collection;
-        }
+      const next = current.map((collection) =>
+        collection.id !== collectionId || collection.note_count === count
+          ? collection
+          : { ...collection, note_count: count },
+      );
 
-        changed = true;
-        return { ...collection, note_count: count };
-      });
-
-      return changed ? next : current;
+      return next.some((collection, index) => collection !== current[index])
+        ? next
+        : current;
     });
   }
 
@@ -204,7 +203,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
 
   async function handleCreateCollection(name?: string): Promise<Collection> {
     const payload = await createCollection(name);
-    const createdCollection = payload.collection;
+    const createdCollection = payload.collection as Collection | undefined;
 
     if (createdCollection) {
       applyCollectionRow(createdCollection);
@@ -214,7 +213,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
       stagePendingCollection(null);
     }
 
-    return createdCollection;
+    return createdCollection!;
   }
 
   function beginPendingCollection(): void {
@@ -256,7 +255,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     ids: number[],
   ): Promise<Collection[]> {
     const payload = await reorderCollections(ids);
-    const nextCollections = payload.collections ?? [];
+    const nextCollections =
+      (payload.collections as typeof collections | undefined) ?? [];
     // Apply the server's order directly instead of round-tripping through
     // refreshCollections: a reorder is not a load, and flipping the loading
     // flag would blank the table mid-drag.
@@ -271,8 +271,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
       (collection) => collection.id === collectionId,
     );
     const nextCollection =
-      collections[index + 1] ??
-      collections[index - 1] ??
+      (collections.at(index + 1) as Collection | undefined) ??
+      (collections.at(index - 1) as Collection | undefined) ??
       collections.find((collection) => collection.id !== collectionId) ??
       null;
 
@@ -305,6 +305,9 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
       reorderCollections: handleReorderCollections,
       setCollectionNoteCount,
     }),
+    // The handlers close over the state above, so keying the value on that
+    // state keeps the context stable when nothing has changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       collections,
       collectionsError,

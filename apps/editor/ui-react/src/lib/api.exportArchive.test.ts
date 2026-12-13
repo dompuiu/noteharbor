@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { MockInstance } from "vitest";
 import { exportArchive } from "./api";
 
 function archiveResponse({
@@ -22,10 +23,16 @@ function archiveResponse({
   };
 }
 
+let download: MockInstance<() => void>;
+
 beforeEach(() => {
   window.URL.createObjectURL = vi.fn(() => "blob:mock");
   window.URL.revokeObjectURL = vi.fn();
-  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  // The browser download path clicks a real anchor; jsdom would otherwise
+  // try to navigate the document on every export.
+  download = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -54,7 +61,7 @@ describe("exportArchive", () => {
     });
     expect(saveArchive).toHaveBeenCalledWith([1, 2], [10]);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
   });
 
   test("passes a cancelled save dialog through as null", async () => {
@@ -66,6 +73,7 @@ describe("exportArchive", () => {
     };
 
     await expect(exportArchive([1], [])).resolves.toBeNull();
+    expect(download).not.toHaveBeenCalled();
   });
 
   test("falls back to the browser download when the bridge is absent", async () => {
@@ -78,7 +86,7 @@ describe("exportArchive", () => {
       filename: "noteharbor-archive-2026-01-01.zip",
       omittedShowcases: [],
     });
-    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+    expect(download).toHaveBeenCalled();
   });
 
   test("parses the omitted-showcases response header", async () => {
