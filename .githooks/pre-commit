@@ -1,20 +1,23 @@
 #!/bin/sh
-# Gate Rust, dependency, and Markdown changes before they are committed.
+# Gate Rust, UI, dependency, and Markdown changes before they are committed.
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and npm (which ships with Node). The commands
-# themselves live in package.json `lint:rust`, `test:rust`, `lint:deps`, and
-# `lint:docs`, which are also what a developer runs by hand.
+# themselves live in package.json `lint:rust`, `test:rust`, `lint:ui`,
+# `test:ui`, `lint:deps`, and `lint:docs`, which are also what a developer runs
+# by hand.
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
-# and dependency gates use only npm, cargo, and cargo-deny. The Markdown gate
-# needs the pinned markdownlint-cli2 in node_modules, so run `pnpm install` once
-# per worktree.
+# and dependency gates use only npm, cargo, and cargo-deny. The UI and Markdown
+# gates need the packages in node_modules, so run `pnpm install` once per
+# worktree.
 #
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
-# run cargo; a staged Cargo.lock also runs the dependency audit; staged Markdown
-# runs markdownlint against the index contents. Anything else exits immediately.
+# run cargo; a staged Cargo.lock also runs the dependency audit; TypeScript
+# sources, a package manifest, or the pnpm lockfile run the UI gate; staged
+# Markdown runs markdownlint against the index contents. Anything else exits
+# immediately.
 
 set -eu
 
@@ -24,10 +27,14 @@ staged_rust=$(git -c core.quotepath=false diff --cached --name-only \
     'rustfmt.toml' '**/rustfmt.toml')
 staged_lock=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACDMR -- 'Cargo.lock' '**/Cargo.lock')
+staged_ui=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACDMR -- \
+    '*.ts' '*.tsx' 'package.json' 'apps/editor/ui-react/package.json' \
+    'pnpm-lock.yaml')
 staged_docs=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACMR -- '*.md')
 
-[ -n "$staged_rust" ] || [ -n "$staged_docs" ] || exit 0
+[ -n "$staged_rust" ] || [ -n "$staged_ui" ] || [ -n "$staged_docs" ] || exit 0
 
 command -v npm >/dev/null 2>&1 || {
     echo "pre-commit: npm is not on PATH; cannot run the commit gates." >&2
@@ -37,6 +44,14 @@ command -v npm >/dev/null 2>&1 || {
 if [ -n "$staged_rust" ]; then
     command -v cargo >/dev/null 2>&1 || {
         echo "pre-commit: cargo is not on PATH; cannot run the Rust gate." >&2
+        exit 1
+    }
+fi
+
+if [ -n "$staged_ui" ]; then
+    [ -d apps/editor/ui-react/node_modules ] || {
+        echo "pre-commit: UI dependencies are not installed; cannot run the UI gate." >&2
+        echo "  Install: pnpm install" >&2
         exit 1
     }
 fi
@@ -77,6 +92,22 @@ if [ -n "$staged_rust" ]; then
         echo "" >&2
         echo "pre-commit: Rust tests failed; nothing was committed." >&2
         echo "  Rerun:  npm run test:rust" >&2
+        exit 1
+    fi
+fi
+
+if [ -n "$staged_ui" ]; then
+    echo "pre-commit: UI changes staged, running lint:ui and test:ui"
+    if ! npm run --silent lint:ui; then
+        echo "" >&2
+        echo "pre-commit: UI typecheck failed; nothing was committed." >&2
+        echo "  Rerun: npm run lint:ui" >&2
+        exit 1
+    fi
+    if ! npm run --silent test:ui; then
+        echo "" >&2
+        echo "pre-commit: UI tests failed; nothing was committed." >&2
+        echo "  Rerun: npm run test:ui" >&2
         exit 1
     fi
 fi

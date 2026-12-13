@@ -20,18 +20,25 @@ Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See
 ## Commit hooks
 
 `pnpm install` runs `scripts/install-hooks.mjs`, which points `core.hooksPath`
-at `.githooks/`. `.githooks/pre-commit` runs `lint:rust` and `test:rust` (via
-`npm`, so a fresh worktree with no `node_modules` can still commit) when the
-staged paths include Rust sources, Cargo files, or `rustfmt.toml`. A staged
-`Cargo.lock` also runs `lint:deps` (`cargo deny --offline check` with
-`deny.toml`). It needs cargo-deny 0.22 or newer on PATH and an advisory
-database from `cargo deny fetch`. It runs `lint:docs` when the staged paths
-include `*.md`; that gate checks the index and needs `pnpm install` once per
-worktree because `markdownlint-cli2` is a devDependency. `pnpm lint:docs` lints
-every tracked Markdown file and `pnpm fix:docs` applies the automatic fixes,
-which then need re-staging. Other commits run nothing. Fix failures rather than
-using `git commit --no-verify`; the Rust toolchain is not pinned, so an upgrade
-may redden the gate and is fixed forward in one commit.
+at `.githooks/`. `.githooks/pre-commit` selects a gate by staged path and runs
+its `package.json` scripts through `npm`:
+
+- Rust sources, Cargo files, or `rustfmt.toml` run `lint:rust` and `test:rust`.
+  A fresh worktree with no `node_modules` can still commit Rust changes.
+- A staged `Cargo.lock` also runs `lint:deps` (`cargo deny --offline check`
+  with `deny.toml`). It needs cargo-deny 0.22 or newer on PATH and an advisory
+  database from `cargo deny fetch`.
+- `*.ts`, `*.tsx`, the root `package.json`,
+  `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml` run `lint:ui` and
+  `test:ui`.
+- `*.md` runs `lint:docs` against the index contents. `pnpm lint:docs` lints
+  every tracked Markdown file and `pnpm fix:docs` applies the automatic fixes,
+  which then need re-staging.
+
+The UI and Markdown gates need `pnpm install` once per worktree; the Rust and
+dependency gates need only Node and cargo. Other commits run nothing. Fix
+failures rather than using `git commit --no-verify`; the Rust toolchain is not
+pinned, so an upgrade may redden the gate and is fixed forward in one commit.
 
 `.markdownlint.json` keeps the default rules. The docs use 80-column wrapping
 and lists where a wide table would not fit, so `pnpm lint:docs` passes with no
