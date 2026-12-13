@@ -243,11 +243,22 @@ function errorText(error: unknown, fallback: string): string {
 
 // Focus a control inside the showcase canvas on the next frame. Closers and
 // state flips remount the trigger, so the lookup waits for the committed DOM.
+// The frame can also carry the collector somewhere else first — opening a
+// card's actions menu, say — so the hand-off only fires while focus is still
+// where the change left it, or on the body once the old control is gone.
 function focusShowcaseControl(
   sectionRef: RefObject<HTMLElement | null>,
   selector: string,
 ) {
+  const focusedWhenScheduled = document.activeElement;
+
   requestAnimationFrame(() => {
+    const focused = document.activeElement;
+
+    if (focused !== document.body && focused !== focusedWhenScheduled) {
+      return;
+    }
+
     sectionRef.current?.querySelector<HTMLElement>(selector)?.focus?.();
   });
 }
