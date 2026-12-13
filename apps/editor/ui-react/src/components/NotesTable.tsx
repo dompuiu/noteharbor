@@ -21,7 +21,6 @@ import {
   deleteNote,
   getNotes,
   getTags,
-  reorderNotes as saveNotesOrder,
   updateNotesOwned,
   updateNotesTags,
 } from "../lib/api";
@@ -46,7 +45,11 @@ import {
   pruneTableStates,
   saveTableState,
 } from "../lib/notesTableState";
+import { selectedRunFor } from "../lib/noteRuns";
 import { useNotesTable } from "../lib/useNotesTable";
+import { useTableShortcuts } from "../lib/useTableShortcuts";
+import { useTableReorder } from "../lib/useTableReorder";
+import { useTableSelection } from "../lib/useTableSelection";
 import {
   COLUMN_SCROLL_STEP,
 } from "../lib/tableColumnPan";
@@ -117,24 +120,6 @@ interface MoveRequest {
   noteIds: number[];
 }
 
-interface ReorderUndo {
-  committedIds: number[];
-  noteId: number;
-  position: number;
-  previousNotes: Note[];
-}
-
-interface PendingReorder {
-  notes: Note[];
-  collectionId: number;
-  positionNoteId: number;
-}
-
-interface ReorderRollback {
-  notes: Note[];
-  collectionId: number;
-}
-
 interface ThumbPreviewState {
   noteId: number;
   top: number | null;
@@ -189,14 +174,6 @@ export interface NotesTableProps {
 }
 
 
-interface NoteRun {
-  start: number;
-  end: number;
-  length: number;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
-}
-
 interface TableView {
   sortKey: string | null;
   sortDirection: SortDirection;
@@ -239,91 +216,6 @@ function noteDisplayName(note: Note | null | undefined): string {
   const name = [catalog, denomination].filter(Boolean).join(" · ");
 
   return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
-}
-
-// A single row's run: one step up or down, bounded by the table's edges.
-function rowRunAt(notes: Note[], index: number): NoteRun {
-  return {
-    start: index,
-    end: index,
-    length: 1,
-    canMoveUp: index > 0,
-    canMoveDown: index < notes.length - 1,
-  };
-}
-
-// The whole selection as one run, but only when it is contiguous. A gapped
-// selection has no unambiguous bulk move, so it is refused rather than
-// partially moving. This is the one unit the bulk bar and the shortcut share.
-function selectedRunFor(notes: Note[], selectedIdSet: Set<number>): NoteRun | null {
-  let first = -1;
-  let last = -1;
-  let count = 0;
-
-  notes.forEach((note, index) => {
-    if (!selectedIdSet.has(note.id)) {
-      return;
-    }
-
-    if (first < 0) {
-      first = index;
-    }
-
-    last = index;
-    count += 1;
-  });
-
-  if (count === 0 || last - first + 1 !== count) {
-    return null;
-  }
-
-  return {
-    start: first,
-    end: last,
-    length: count,
-    canMoveUp: first > 0,
-    canMoveDown: last < notes.length - 1,
-  };
-}
-
-// One step of a run: past its predecessor for up, past its successor for down.
-// A run at the boundary has nowhere to go and returns null, which the callers
-// read as a no-op (no save, no request).
-function moveNotesRun(notes: Note[], run: NoteRun | null, direction: number): Note[] | null {
-  if (!run) {
-    return null;
-  }
-
-  if (direction < 0) {
-    if (!run.canMoveUp) {
-      return null;
-    }
-
-    return [
-      ...notes.slice(0, run.start - 1),
-      ...notes.slice(run.start, run.end + 1),
-      notes[run.start - 1],
-      ...notes.slice(run.end + 1),
-    ];
-  }
-
-  if (!run.canMoveDown) {
-    return null;
-  }
-
-  return [
-    ...notes.slice(0, run.start),
-    notes[run.end + 1],
-    ...notes.slice(run.start, run.end + 1),
-    ...notes.slice(run.end + 2),
-  ];
-}
-
-function withDisplayOrder(notes: Note[]): Note[] {
-  return notes.map((note, index) => ({
-    ...note,
-    display_order: index + 1,
-  }));
 }
 
 function noteIdentityDetails(note: Note | null | undefined): string {
@@ -422,12 +314,6 @@ function dropNoteAndRenumber(noteList: Note[], removedId: number): Note[] {
   return dropNotesAndRenumber(noteList, [removedId]);
 }
 
-function clearTimer(timer: number | null): void {
-  if (timer != null) {
-    window.clearTimeout(timer);
-  }
-}
-
 function parsePositiveInteger(value: unknown): number | null {
   const parsedValue = Number.parseInt(String(value ?? ""), 10);
   return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : null;
@@ -523,14 +409,6 @@ function NotesTable({
   const editorOverlayRef = useRef<HTMLElement | null>(null);
   const tableFocusAnchorRef = useRef<HTMLElement | null>(null);
   const currentRouteRef = useRef<TableRoute | null>(null);
-  // The bar's own buttons come before the rows in the intended tab cycle
-  // once a selection exists. The ref tracks whether the next Tab should
-  // honour that, and the live selection size so the window-level handler
-  // can read it without re-subscribing on every toggle.
-  const selectionTabArmedRef = useRef<boolean>(false);
-  const selectedIdsRef = useRef<number[]>([]);
-  const userSelectionChangeRef = useRef<boolean>(false);
-  const prevHasSelectionRef = useRef<boolean>(false);
   const bulkBarRef = useRef<HTMLDivElement | null>(null);
   // A mouse-made selection leaves focus on a checkbox but paints no row
   // cursor. Escape drops that focus to the anchor, and this remembers the
@@ -652,29 +530,6 @@ function NotesTable({
     focus: () => void;
     reset: () => void;
   } | null>(null);
-  // Selection is deliberately memory-only: restoring a stale bulk-delete
-  // queue after a reload is worse than starting clean, and it leaves a bar
-  // on screen with no row cursor to return to.
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  useEffect(() => {
-    // Arming is deliberately tied to user actions: the bar appearing and a
-    // checkbox/select-all toggle. A background refresh that prunes deleted
-    // rows must not make an unrelated Tab jump backwards to the bar.
-    selectedIdsRef.current = selectedIds;
-    const hasSelection = selectedIds.length > 0;
-
-    if (!hasSelection) {
-      selectionTabArmedRef.current = false;
-    } else if (
-      userSelectionChangeRef.current ||
-      !prevHasSelectionRef.current
-    ) {
-      selectionTabArmedRef.current = true;
-    }
-
-    userSelectionChangeRef.current = false;
-    prevHasSelectionRef.current = hasSelection;
-  }, [selectedIds]);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   // The toast owns its message and timer; the table only tells it when to
@@ -707,15 +562,6 @@ function NotesTable({
   const [ownershipSaving, setOwnershipSaving] = useState(false);
   const [ownershipError, setOwnershipError] = useState("");
   const bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  // A staged change belongs to the selection it was built against: any row
-  // checkbox or Select all change closes the open panel and discards it.
-  useEffect(() => {
-    setTagsOpen(false);
-    setTagsError("");
-    setOwnershipOpen(false);
-    setOwnershipError("");
-  }, [selectedIds]);
 
   useEffect(() => {
     if (!tagsOpen || !Number.isInteger(collectionId)) {
@@ -801,25 +647,6 @@ function NotesTable({
   // manual trigger: collection switches and the first mount change the other
   // dependencies.
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [reorderLoading, setReorderLoading] = useState(false);
-  // The one step of undo the footer offers after a committed reorder. It holds
-  // the order to restore, not the order on screen, and the committed ids are
-  // kept so a later delete, move or create invalidates it instead of offering
-  // an order the server no longer has.
-  const [reorderUndo, setReorderUndo] = useState<ReorderUndo | null>(null);
-  // Reorder feedback — a landed position or a blocked move — explains itself
-  // through this polite live region instead of failing silently.
-  const [reorderAnnouncement, setReorderAnnouncement] = useState("");
-  const reorderAnnouncementTimerRef = useRef<number | null>(null);
-  // Keyboard moves apply locally at once and save once the burst settles.
-  // `pendingReorderRef` holds the order still to post, so a move that lands
-  // while a save is in flight queues behind it instead of being dropped.
-  const reorderSaveTimerRef = useRef<number | null>(null);
-  const reorderSaveInFlightRef = useRef<boolean>(false);
-  const pendingReorderRef = useRef<PendingReorder | null>(null);
-  // The order before a keyboard burst began: the one rollback restores when
-  // any save in the burst fails.
-  const reorderRollbackRef = useRef<ReorderRollback | null>(null);
   const [slideshowNotes, setSlideshowNotes] = useState<Note[]>([]);
   const [thumbPreviewState, setThumbPreviewState] =
     useState<ThumbPreviewState | null>(null);
@@ -1062,6 +889,30 @@ function NotesTable({
       }),
     [conditions, notes, searchColumns, sortDirection, sortKey],
   );
+  const {
+    allVisibleSelected,
+    clearSelection,
+    selectedIdSet,
+    selectedIds,
+    selectedIdsRef,
+    selectedNotes,
+    selectionTabArmedRef,
+    setSelectedIds,
+    someVisibleSelected,
+    toggleAllVisible,
+    toggleNote,
+    userSelectionChangeRef,
+  } = useTableSelection({ notes, orderedNotes });
+
+  // A staged change belongs to the selection it was built against: any row
+  // checkbox or Select all change closes the open panel and discards it.
+  useEffect(() => {
+    setTagsOpen(false);
+    setTagsError("");
+    setOwnershipOpen(false);
+    setOwnershipError("");
+  }, [selectedIds]);
+
   // A note handed over by a move or create in another collection is revealed
   // once this table's own list has landed (see the reveal effect after the
   // collection-switch scroll reset: the reset must run first, or it takes the
@@ -1388,18 +1239,6 @@ function NotesTable({
     }
   }
 
-  useEffect(() => {
-    setSelectedIds((current) => {
-      const next = current.filter((id) =>
-        notes.some((note) => note.id === id),
-      );
-
-      // Keep the same array when nothing was pruned: a refetch must not look
-      // like a user selection change (and must not re-render the table).
-      return next.length === current.length ? current : next;
-    });
-  }, [notes]);
-
   // Filters reset only when the viewed collection actually changes. Route
   // changes (opening/closing the slideshow) leave them alone, and while a
   // slideshow URL with filter+sort context is open the URL owns them.
@@ -1703,10 +1542,6 @@ function NotesTable({
   // the view fact behind the grips: does the current view have a manual order
   // to show at all?
   const reorderRail = !deferredConditions.length && isDefaultOrder;
-  // A save in flight only stops the grips from taking a drop; it must not
-  // unmount them, or every reorder would blank the whole reorder rail for the
-  // length of the round trip.
-  const canReorder = reorderRail && !reorderLoading;
   // The footer names the reorder action only while the grips are on screen.
   // When the view has no manual order to show, it names what is in the way
   // instead of pointing at handles that are not there. An empty view has
@@ -1719,42 +1554,38 @@ function NotesTable({
         ? "Clear filters to reorder"
         : `Sort by ${getTableColumn(defaultSortKey)?.label ?? "#"} ascending to reorder`;
 
-  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  // The bulk Tag panel counts and writes against the whole selection, not only
-  // the rows a filter or sort currently shows: a selection made before
-  // filtering must still be honoured.
-  const selectedNotes = useMemo(
-    () => notes.filter((note) => selectedIdSet.has(note.id)),
-    [notes, selectedIdSet],
-  );
-  // Undo belongs to the manual-order view and to the list the reorder
-  // committed. A filter, another sort, a delete, move, create or refetch
-  // changes either, so the offer disappears rather than saving an order the
-  // collector cannot see or the server cannot have any more.
-  const reorderUndoAvailable = useMemo(
-    () =>
-      reorderUndo != null &&
-      reorderRail &&
-      notes.length === reorderUndo.committedIds.length &&
-      notes.every((note, index) => note.id === reorderUndo.committedIds[index]),
-    [notes, reorderRail, reorderUndo],
-  );
+  const {
+    announceReorder,
+    announceReorderBlock,
+    canReorder,
+    handleKeyboardReorder,
+    handleReorder,
+    handleRowReorder,
+    handleSelectionReorder,
+    handleUndoReorder,
+    reorderAnnouncement,
+    reorderLoading,
+    reorderSaveInFlightRef,
+    reorderUndo,
+    reorderUndoAvailable,
+  } = useTableReorder({
+    collectionId,
+    focusRowByNoteId,
+    focusedRowIdRef,
+    notes,
+    notesCollectionIdRef,
+    notesRef,
+    reorderRail,
+    selectedIdsRef,
+    setActionError,
+    setNotes,
+  });
   // The bulk bar and Alt+Up/Down share one unit: the whole selection when it
   // is contiguous, nothing when it has gaps. The run stays computed while an
   // order save is in flight so the bar's arrows never unmount under focus.
   const selectionReorderRun = useMemo(
     () => (reorderRail ? selectedRunFor(notes, selectedIdSet) : null),
     [notes, reorderRail, selectedIdSet],
-  );
-  const allVisibleSelected = useMemo(
-    () =>
-      orderedNotes.length > 0 &&
-      orderedNotes.every((note) => selectedIdSet.has(note.id)),
-    [orderedNotes, selectedIdSet],
-  );
-  const someVisibleSelected = useMemo(
-    () => orderedNotes.some((note) => selectedIdSet.has(note.id)),
-    [orderedNotes, selectedIdSet],
   );
   // Reset view only undoes view state; the column choice is structure and
   // stays put, so it must not offer a reset that would change nothing.
@@ -1808,35 +1639,6 @@ function NotesTable({
         someVisibleSelected && !allVisibleSelected;
     }
   }, [allVisibleSelected, someVisibleSelected]);
-
-  // A collection switch abandons a burst: the queued order names the previous
-  // collection's rows, so it must not land under the new collection.
-  useEffect(() => {
-    clearTimer(reorderSaveTimerRef.current);
-    reorderSaveTimerRef.current = null;
-    pendingReorderRef.current = null;
-    reorderRollbackRef.current = null;
-    setReorderUndo(null);
-  }, [collectionId]);
-
-  useEffect(
-    () => () => {
-      // Leaving the screen mid-burst still persists the last applied order;
-      // there is no state left to roll back into.
-      clearTimer(reorderSaveTimerRef.current);
-      clearTimer(reorderAnnouncementTimerRef.current);
-      const pending = pendingReorderRef.current;
-      pendingReorderRef.current = null;
-
-      if (pending) {
-        void saveNotesOrder(
-          pending.notes.map((note) => note.id),
-          pending.collectionId,
-        ).catch(() => {});
-      }
-    },
-    [],
-  );
 
   useEffect(() => {
     const saved = savedTableViewRef.current;
@@ -2122,627 +1924,63 @@ function NotesTable({
     return () => document.removeEventListener("focusin", handleFocusIn);
   }, [clearRowCursor]);
 
-  useEffect(() => {
-    // The row-navigation keys share one meaning whether the row itself or a
-    // checkbox inside it holds focus: arrows/j/k move the cursor, Page and
-    // Home/End jump, and a held Shift rests where it is. Returns whether the
-    // key was one of them.
-    function armSelectionTabForRowMove(noteId: number | null) {
-      // With a selection on screen, moving the row cursor makes the bar the
-      // next Tab stop again. The cursor calls this after the target row has
-      // focus, including a virtualized row that had to mount first.
-      if (noteId == null || !selectedIdsRef.current.length) {
-        return;
-      }
-
-      selectionTabArmedRef.current = true;
-    }
-
-    function isPageBackgroundTarget(target: EventTarget | null): boolean {
-      // A click on non-focusable chrome leaves the document's active
-      // element on <body> / <html>.
-      return target === document.body || target === document.documentElement;
-    }
-
-    function isScreenChromeTarget(target: EventTarget | null): boolean {
-      // Escape above the table must still reach the table's state. The page
-      // background counts, and so does the screen's own chrome (title row,
-      // toolbar, footer) outside the table card. Controls inside the card
-      // keep their own keys, and modal surfaces own every key. The rail is
-      // chrome too: it holds the view controls, not row content, so Escape
-      // there keeps reaching the table even though it lives on the card.
-      if (isPageBackgroundTarget(target)) {
-        return true;
-      }
-
-      return (
-        target instanceof Element &&
-        Boolean(tableScreenRef.current?.contains(target)) &&
-        (!tableShellRef.current?.contains(target) ||
-          Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
-        !target.closest(MODAL_SURFACE_SELECTOR)
-      );
-    }
-
-    function handleRowNavigation(event: KeyboardEvent): boolean {
-      // After Escape dropped a mouse-only selection to the anchor, the
-      // first arrow press paints the row the pointer last touched rather
-      // than walking from the top of the table.
-      const resumeId = escapeResumeNoteIdRef.current;
-
-      if (
-        resumeId != null &&
-        document.activeElement === tableFocusAnchorRef.current &&
-        !event.shiftKey &&
-        (event.key === "ArrowDown" ||
-          event.key === "ArrowUp" ||
-          event.key === "j" ||
-          event.key === "k")
-      ) {
-        escapeResumeNoteIdRef.current = null;
-        event.preventDefault();
-        focusRowByNoteId(resumeId);
-        return true;
-      }
-
-      if (!event.shiftKey && (event.key === "ArrowDown" || event.key === "j")) {
-        event.preventDefault();
-        moveRowFocus(1, armSelectionTabForRowMove);
-        return true;
-      }
-
-      if (!event.shiftKey && (event.key === "ArrowUp" || event.key === "k")) {
-        event.preventDefault();
-        moveRowFocus(-1, armSelectionTabForRowMove);
-        return true;
-      }
-
-      if (event.key === "PageDown" || event.key === "PageUp") {
-        event.preventDefault();
-        pageTable(
-          event.key === "PageDown" ? 1 : -1,
-          armSelectionTabForRowMove,
-        );
-        return true;
-      }
-
-      if (event.key === "Home" || event.key === "End") {
-        event.preventDefault();
-        const note =
-          event.key === "Home"
-            ? orderedNotes[0]
-            : orderedNotes[orderedNotes.length - 1];
-
-        if (note) {
-          focusRowByNoteId(note.id, {
-            after: () => armSelectionTabForRowMove(note.id),
-          });
-        }
-        return true;
-      }
-
-      return false;
-    }
-
-    function handleRowEscape(event: KeyboardEvent): boolean {
-      // Escape anywhere in a row — the row itself or a control inside it,
-      // such as the checkbox, the denomination link or the actions button —
-      // drops the row cursor and returns focus to the table anchor. Menus
-      // and popovers that own Escape stop the event before it reaches here,
-      // so they still close first. The anchor is focused explicitly (rather
-      // than just blurring) so a following Tab press lands on the header's
-      // "select all" checkbox, and a further Escape can still clear filters.
-      if (
-        event.key !== "Escape" ||
-        !(event.target instanceof HTMLElement) ||
-        !event.target.closest("tr.table-row-link")
-      ) {
-        return false;
-      }
-
-      event.preventDefault();
-      focusTableAnchor();
-      clearRowCursor();
-      return true;
-    }
-
-    function handleSelectionEscape(event: KeyboardEvent): boolean {
-      // Selection is a level above the row cursor. Escape with a selection
-      // on screen drops the selection and leaves focus (and the cursor)
-      // alone, so a second Escape is what sends the cursor to the anchor.
-      // Only surfaces that belong to the table's selection respond: rows,
-      // the selection bar, the header's select-all checkbox, the anchor,
-      // and the screen chrome above the table. Text fields keep their own
-      // Escape.
-      if (
-        event.key !== "Escape" ||
-        !selectedIdsRef.current.length ||
-        !(event.target instanceof Element)
-      ) {
-        return false;
-      }
-
-      const pageBackgroundFocused = isPageBackgroundTarget(event.target);
-
-      // A text field inside a row still owns its own Escape.
-      const isCheckbox =
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "checkbox";
-
-      if (!isCheckbox && isEditableElement(event.target)) {
-        return false;
-      }
-
-      const inBulkBar = Boolean(event.target.closest(".table-bulk-bar"));
-      const inRow = Boolean(event.target.closest("tr.table-row-link"));
-      const isSelectAll = event.target === selectAllRef.current;
-      const onAnchor = event.target === tableFocusAnchorRef.current;
-      const onScreenChrome = isScreenChromeTarget(event.target);
-
-      if (!inBulkBar && !inRow && !isSelectAll && !onAnchor && !onScreenChrome) {
-        return false;
-      }
-
-      // A mouse-made selection has no painted row cursor, but the last
-      // clicked checkbox still holds focus. Remember that row so the next
-      // arrow press can paint it once the user is back on the keyboard.
-      const mouseOnlyResumeId =
-        activeNoteId == null
-          ? selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null
-          : null;
-
-      event.preventDefault();
-      clearSelection();
-
-      if (inBulkBar) {
-        // The bar unmounts with the selection, so hand focus back before it
-        // goes. With a live row cursor (the painted highlight, not just the
-        // focus memory a mouse click leaves) the cursor survives and the
-        // next Escape drops it; without one (select-all, then Tab) the
-        // anchor is the only sensible place left.
-        const cursorId =
-          activeNoteId != null &&
-          orderedNotes.some((note) => note.id === activeNoteId)
-            ? activeNoteId
-            : null;
-
-        if (cursorId != null) {
-          focusRowByNoteId(cursorId);
-        } else {
-          if (mouseOnlyResumeId != null) {
-            escapeResumeNoteIdRef.current = mouseOnlyResumeId;
-          }
-          focusTableAnchor();
-        }
-
-        return true;
-      }
-
-      if (mouseOnlyResumeId != null && !isSelectAll) {
-        escapeResumeNoteIdRef.current = mouseOnlyResumeId;
-      }
-
-      if (pageBackgroundFocused) {
-        // A click above the table dropped focus to <body>. Land on the
-        // anchor so the next Escape can clear filters and the remembered
-        // mouse row is still there for the arrow keys.
-        focusTableAnchor();
-      } else if (inRow && mouseOnlyResumeId != null) {
-        // No painted cursor to keep, so drop the focus ring too: a
-        // keyboard Escape would otherwise make the mouse-focused
-        // checkbox focus-visible and repaint the row.
-        focusTableAnchor();
-      }
-
-      return true;
-    }
-
-    function overlayOwnsReorderKeys(target: EventTarget | null): boolean {
-      // A row menu or any other open menu/listbox claims the arrows while it
-      // is on screen, even if focus has returned to its trigger. Modal
-      // surfaces (row menu dialogs, the editor, the slideshow) already stop
-      // the table through `tableKeysActive`; this also covers the panel's
-      // own focused items.
-      return (
-        (target instanceof Element &&
-          Boolean(target.closest(MODAL_SURFACE_SELECTOR))) ||
-        Boolean(document.querySelector("[role='menu'], [role='listbox']"))
-      );
-    }
-
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      if (showShortcutsHelp || confirmOpenRef.current) {
-        return;
-      }
-
-      // Only an arrow press may consume the post-Escape resume intent;
-      // anything else means the user moved on.
-      if (
-        event.key !== "ArrowDown" &&
-        event.key !== "ArrowUp" &&
-        event.key !== "j" &&
-        event.key !== "k"
-      ) {
-        escapeResumeNoteIdRef.current = null;
-      }
-
-      // A checkbox is a form control but has no caret or text of its own, so
-      // it must not swallow the table's single-key shortcuts. Scope this to
-      // checkboxes inside the table: checkboxes in dialogs and other screens
-      // keep their existing behaviour.
-      const tableCheckboxFocused =
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "checkbox" &&
-        Boolean(event.target.closest("table"));
-      const editable = !tableCheckboxFocused && isEditableElement(event.target);
-      const tableKeysActive = !slideshowRouteActive && !editorOverlayOpen;
-      // Find owns its shortcuts from anywhere on the screen, including the
-      // sidebar and the filter field. Menus, dialogs and the editor still win.
-      const findKeysOwned =
-        tableKeysActive && !overlayOwnsReorderKeys(event.target);
-
-      if (findKeysOwned && find.handleShortcut(event)) {
-        return;
-      }
-
-      // The sidebar owns its keys while it holds focus. Bail before any of the
-      // table's single-key handling so the rail's cursor and navigation win.
-      if (
-        event.target instanceof Element &&
-        event.target.closest("#app-sidebar")
-      ) {
-        return;
-      }
-
-      // Alt+Up/Down reorders the focused row (or its contiguous selected
-      // run). It sits above the column jump because both are modified arrows
-      // that must be read before the modifier guard below swallows them. A
-      // menu, popover or modal surface owns the keys while it is open.
-      const reorderDirection =
-        event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
-
-      if (
-        tableKeysActive &&
-        reorderDirection != null &&
-        event.altKey &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.shiftKey &&
-        !editable &&
-        event.target instanceof Element &&
-        event.target.closest("tr.table-row-link") &&
-        !overlayOwnsReorderKeys(event.target)
-      ) {
-        event.preventDefault();
-
-        if (!reorderRail) {
-          announceReorderBlock();
-        } else if (canReorder || reorderSaveInFlightRef.current) {
-          // A keyboard burst may queue behind its own save; a drag save keeps
-          // the table closed to reordering until it lands.
-          handleKeyboardReorder(reorderDirection);
-        }
-
-        return;
-      }
-
-      // Cmd/Ctrl/Shift + Left/Right (or h/l) jumps to the first/last column,
-      // like the Viewer. Checked before the modifier guard below so it is not
-      // swallowed. The uppercase spellings cover a held Shift and Caps Lock.
-      const pointsToEnd =
-        event.key === "ArrowRight" || event.key === "l" || event.key === "L";
-      const pointsToStart =
-        event.key === "ArrowLeft" || event.key === "h" || event.key === "H";
-
-      if (
-        tableKeysActive &&
-        (event.metaKey || event.ctrlKey || event.shiftKey) &&
-        !event.altKey &&
-        !editable &&
-        (pointsToEnd || pointsToStart) &&
-        panColumnsToEdge(pointsToEnd)
-      ) {
-        event.preventDefault();
-        return;
-      }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-
-      if (event.key === "?" && !editable) {
-        event.preventDefault();
-        setShowShortcutsHelp(true);
-        return;
-      }
-
-      if (slideshowRouteActive || editorOverlayOpen) {
-        return;
-      }
-
-      if (event.key === "/" && !editable) {
-        event.preventDefault();
-        filterBarRef.current?.focus();
-        return;
-      }
-
-      // Esc closes an inline rename even after focus moved out of its field.
-      // The field itself handles the press while focused, before this runs.
-      // Mid-save, the request wins: the name is already on its way.
-      if (event.key === "Escape" && renamingCollection) {
-        if (savingCollectionRename) {
-          return;
-        }
-
-        event.preventDefault();
-        setRenamingCollection(false);
-        setCollectionRenameDraft("");
-        setCollectionActionError("");
-        return;
-      }
-
-      if (handleSelectionEscape(event)) {
-        return;
-      }
-
-      if (handleRowEscape(event)) {
-        return;
-      }
-
-      if (
-        event.key === "Tab" &&
-        !event.shiftKey &&
-        tableKeysActive &&
-        event.target instanceof Node &&
-        tableShellRef.current?.contains(event.target) &&
-        selectionTabArmedRef.current &&
-        selectedIdsRef.current.length > 0
-      ) {
-        // A fresh selection (or a row-cursor move while one exists) puts
-        // the selection bar at the front of the table's tab cycle: the
-        // next Tab enters its first enabled control instead of walking
-        // the row's checkbox and links.
-        const firstBarItem = bulkBarRef.current?.querySelector(
-          "button:not([disabled]):not([tabindex='-1'])",
-        );
-
-        if (firstBarItem instanceof HTMLElement) {
-          event.preventDefault();
-          selectionTabArmedRef.current = false;
-          firstBarItem.focus();
-          return;
-        }
-      }
-
-      if (
-        event.key === "Escape" &&
-        (editable || tableCheckboxFocused) &&
-        event.target instanceof Element &&
-        event.target.closest("thead")
-      ) {
-        event.preventDefault();
-        // Leave the filter (or the select-all checkbox) and land straight on
-        // the first row (Esc behaves like ArrowDown here). With no rows to
-        // land on, fall back to the focus anchor so a further Escape can
-        // still clear the filters.
-        if (orderedNotes[0]) {
-          focusRowByNoteId(orderedNotes[0].id);
-        } else {
-          focusTableAnchor();
-          clearRowCursor();
-        }
-        return;
-      }
-
-      if (editable) {
-        // Text fields keep their own keys: caret movement, dropdowns and
-        // native editing must win over the table's single-key shortcuts.
-        return;
-      }
-
-      if (handleRowNavigation(event)) {
-        return;
-      }
-
-      if (pointsToStart || pointsToEnd) {
-        const delta = pointsToStart ? -COLUMN_SCROLL_STEP : COLUMN_SCROLL_STEP;
-
-        if (panColumnsBy(delta)) {
-          event.preventDefault();
-        }
-        return;
-      }
-
-      const onAnchor = event.target === tableFocusAnchorRef.current;
-      const pageBackgroundFocused = isPageBackgroundTarget(event.target);
-
-      if (
-        event.key === "Escape" &&
-        (onAnchor || isScreenChromeTarget(event.target))
-      ) {
-        // Deselected-row state (see above): one more Escape clears the
-        // filters, if any are set. Focus stays where the press came from,
-        // except on the page background, where it lands on the anchor.
-        if (hasActiveFilters) {
-          event.preventDefault();
-          setConditions([]);
-
-          if (pageBackgroundFocused) {
-            focusTableAnchor();
-          }
-        }
-
-        if (onAnchor || hasActiveFilters) {
-          return;
-        }
-      }
-
-      const focusedRowElement = focusedRowIdRef.current
-        ? rowElementMapRef.current.get(focusedRowIdRef.current)
-        : null;
-      const activeElement = document.activeElement;
-      // A row checkbox is a nested control with no text of its own. Treat it
-      // like the row for the single-key shortcuts, while Space keeps toggling
-      // the selection and the arrow keys keep walking the table.
-      const rowCheckboxFocused =
-        tableCheckboxFocused &&
-        focusedRowElement != null &&
-        focusedRowElement.contains(activeElement);
-      // Focusing any control inside a row bubbles focus to the row, so the
-      // row cursor can still be "on" a row while a nested button holds focus.
-      // `contains` keeps `a` inserting after that row instead of treating it
-      // as no row at all.
-      const focusWithinFocusedRow =
-        focusedRowElement != null &&
-        focusedRowElement.contains(activeElement);
-      const rowHasFocus =
-        Boolean(focusedRowElement) &&
-        (activeElement === focusedRowElement || rowCheckboxFocused);
-
-      // "a" opens the create form after the focused row when the cursor is
-      // on (or inside) one, otherwise it falls back to the rail's Add note
-      // action so the shortcut still works from an empty focus state or right
-      // after the row cursor was cleared. This matches the row menu's
-      // "Insert note below" item, which advertises the same shortcut.
-      if (event.key === "a") {
-        // An empty library has no collection to create a note in. The Add
-        // note button is disabled; the shortcut has to match it. A not-yet-saved
-        // collection has no id to create a note in either.
-        if (noCollections || isNewCollection) {
-          return;
-        }
-
-        event.preventDefault();
-
-        if (
-          focusWithinFocusedRow &&
-          focusedRowIdRef.current != null
-        ) {
-          openCreateNoteAfter(focusedRowIdRef.current);
-        } else {
-          openCreateNote();
-        }
-
-        return;
-      }
-
-      // "o" opens the focused row's actions menu through the menu's own
-      // imperative handle, so it shares the button's open path. Focus may sit
-      // on the row or on a control inside it — after Escape returns focus to
-      // the actions button, pressing `o` must still reopen the menu.
-      if (
-        event.key === "o" &&
-        focusWithinFocusedRow &&
-        focusedRowIdRef.current != null
-      ) {
-        const actionsMenu = rowActionsMenuMapRef.current.get(
-          focusedRowIdRef.current,
-        );
-
-        if (!actionsMenu) {
-          return;
-        }
-
-        event.preventDefault();
-        actionsMenu.open();
-        return;
-      }
-
-      if (!rowHasFocus) {
-        // No row cursor: Esc leaves the collection edit mode (the title
-        // field itself handles this with its own key handler), and `e`
-        // opens it instead of a note. A not-yet-saved collection already
-        // shows its name field.
-        if (
-          event.key === "Escape" &&
-          !focusWithinFocusedRow &&
-          isCollectionEditing &&
-          onCancelCollectionEdit
-        ) {
-          event.preventDefault();
-          onCancelCollectionEdit();
-          return;
-        }
-        if (
-          event.key === "e" &&
-          !focusWithinFocusedRow &&
-          collection &&
-          Number.isInteger(collectionId) &&
-          !isNewCollection &&
-          !isCollectionEditing &&
-          !renamingCollection &&
-          onRenameCollection
-        ) {
-          event.preventDefault();
-          setRenamingCollection(true);
-          setCollectionRenameDraft(collection.name);
-          setCollectionActionError("");
-        }
-        return;
-      }
-
-      const focusedNote = orderedNotes.find(
-        (note) => note.id === focusedRowIdRef.current,
-      );
-
-      if (!focusedNote) {
-        return;
-      }
-
-      // Enter on a row checkbox opens the note, matching Enter on the row
-      // itself. The checkbox's own Space keeps toggling the selection.
-      if (rowCheckboxFocused && event.key === "Enter") {
-        event.preventDefault();
-        openSlideshow(focusedNote.id);
-        return;
-      }
-
-      if (event.key === "e") {
-        event.preventDefault();
-        openEditor(focusedNote.id);
-        return;
-      }
-
-      if (event.key === "d") {
-        event.preventDefault();
-        void handleDeleteNote(focusedNote.id);
-        return;
-      }
-
-      if (event.key === "c") {
-        event.preventDefault();
-        void handleCopyNoteDetails(focusedNote);
-      }
-    }
-
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [
+  // The window-level shortcuts live in one hook: the screen passes the view it
+  // owns, the handler decides which surface a key belongs to.
+  useTableShortcuts({
     activeNoteId,
+    announceReorderBlock,
+    bulkBarRef,
+    cancelCollectionRename,
     canReorder,
     clearRowCursor,
     clearSelection,
     collection,
     collectionId,
-    creatingNote,
-    editingNoteId,
-    find.handleShortcut,
+    confirmOpenRef,
+    editorOverlayOpen,
+    escapeResumeNoteIdRef,
+    findHandleShortcut: find.handleShortcut,
+    focusFilterBar: () => filterBarRef.current?.focus(),
+    focusRowByNoteId,
+    focusTableAnchor,
+    focusedRowIdRef,
+    handleCopyNoteDetails,
+    handleDeleteNote,
+    handleKeyboardReorder,
     hasActiveFilters,
     isCollectionEditing,
     isNewCollection,
-    navigate,
+    moveRowFocus,
     noCollections,
     onCancelCollectionEdit,
-    onRenameCollection,
+    openCreateNote,
+    openCreateNoteAfter,
+    openEditor,
+    openSlideshow,
     orderedNotes,
+    pageTable,
+    panColumnsBy,
+    panColumnsToEdge,
     renamingCollection,
     reorderHint,
     reorderRail,
-    rowVirtualizer,
+    reorderSaveInFlightRef,
+    reorderTrigger: rowVirtualizer,
+    rowActionsMenuMapRef,
+    rowElementMapRef,
     savingCollectionRename,
-    slideshowRouteActive,
+    selectAllRef,
+    selectedIdsRef,
+    selectionTabArmedRef,
+    setConditions,
+    setShowShortcutsHelp,
     showShortcutsHelp,
-  ]);
+    slideshowRouteActive,
+    startCollectionRename,
+    tableFocusAnchorRef,
+    tableScreenRef,
+    tableShellRef,
+  });
 
   function handleConditionsChange(next: ConditionsUpdater) {
     setConditions(next);
@@ -3220,33 +2458,6 @@ function NotesTable({
     navigateToTableRoute(emptyTableRoute(), { replace: true });
   }
 
-  function toggleNote(noteId: number) {
-    userSelectionChangeRef.current = true;
-    setSelectedIds((current) =>
-      current.includes(noteId)
-        ? current.filter((id) => id !== noteId)
-        : [...current, noteId],
-    );
-  }
-
-  function toggleAllVisible() {
-    userSelectionChangeRef.current = true;
-
-    if (allVisibleSelected) {
-      const visibleIds = new Set(orderedNotes.map((note) => note.id));
-      setSelectedIds((current) => current.filter((id) => !visibleIds.has(id)));
-      return;
-    }
-
-    setSelectedIds((current) => [
-      ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
-    ]);
-  }
-
-  function clearSelection() {
-    setSelectedIds([]);
-  }
-
   function openMoveDialog(noteIds: number[]) {
     if (!canMoveNotes || !noteIds.length) {
       return;
@@ -3473,391 +2684,6 @@ function NotesTable({
       const ratio = (event.clientY - (bottom - threshold)) / threshold;
       scroller.scrollTop += Math.ceil(maxStep * Math.min(1, ratio));
     }
-  }
-
-  // Apply an order locally at once, so the rows, the cursor and the next key
-  // press all see it before the save round trip.
-  function applyReorderLocally(nextNotes: Note[], movedNoteId: number | null) {
-    const reorderedNotes = withDisplayOrder(nextNotes);
-
-    notesRef.current = reorderedNotes;
-    setActionError("");
-    setNotes(reorderedNotes);
-
-    if (movedNoteId != null) {
-      // Focus follows the moved row: its key is stable, so React moves the
-      // same DOM node and focus travels with it.
-      focusRowByNoteId(movedNoteId);
-    }
-
-    return reorderedNotes;
-  }
-
-  // A committed save is the one place the landed position, the announcement
-  // and the undo target are read from: the server's echo, not the optimistic
-  // order, so a keyboard burst, a drag and the menu all say the same thing.
-  function recordCommittedReorder(
-    committedNotes: Note[],
-    previousNotes: Note[],
-    positionNoteId: number | null,
-    offerUndo: boolean,
-  ) {
-    const position =
-      committedNotes.findIndex((note) => note.id === positionNoteId) + 1;
-
-    setReorderUndo(
-      offerUndo && position > 0 && positionNoteId != null
-        ? {
-            committedIds: committedNotes.map((note) => note.id),
-            noteId: positionNoteId,
-            position,
-            previousNotes,
-          }
-        : null,
-    );
-
-    if (position > 0) {
-      announceReorder(
-        `Moved to position ${position} of ${committedNotes.length}`,
-      );
-    }
-  }
-
-  // The one save path shared by a drag, a keyboard move, the menu and Undo,
-  // including the one rollback: a rejection restores the order from before
-  // the change. The result carries the acknowledged order so a burst can move
-  // its rollback baseline forward after each successful save.
-  async function persistReorder(
-    reorderedNotes: Note[],
-    previousNotes: Note[],
-    ownerCollectionId: number,
-    {
-      positionNoteId = null,
-      offerUndo = true,
-    }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
-  ): Promise<{ notes: Note[]; ok: boolean }> {
-    setReorderLoading(true);
-
-    try {
-      const payload = await saveNotesOrder(
-        reorderedNotes.map((note) => note.id),
-        ownerCollectionId,
-      );
-
-      // A newer keyboard move queued while this save was in flight owns the
-      // list now; its save will adopt the server's echo instead.
-      if (
-        notesCollectionIdRef.current === ownerCollectionId &&
-        !pendingReorderRef.current
-      ) {
-        notesRef.current = payload.notes;
-        setNotes(payload.notes);
-        recordCommittedReorder(
-          payload.notes,
-          previousNotes,
-          positionNoteId,
-          offerUndo,
-        );
-      }
-
-      return { notes: payload.notes, ok: true };
-    } catch (reorderError) {
-      if (notesCollectionIdRef.current === ownerCollectionId) {
-        notesRef.current = previousNotes;
-        setNotes(previousNotes);
-        setActionError((reorderError as ApiError).message);
-      }
-
-      return { notes: previousNotes, ok: false };
-    } finally {
-      setReorderLoading(false);
-    }
-  }
-
-  function scheduleReorderSave() {
-    clearTimer(reorderSaveTimerRef.current);
-    reorderSaveTimerRef.current = window.setTimeout(() => {
-      reorderSaveTimerRef.current = null;
-      void flushPendingReorder();
-    }, 250);
-  }
-
-  // Reads the ref fresh: an assignment inside this module narrows the ref's
-  // type to `null` across awaits, which the queued-save hand-off must escape.
-  function readPendingReorder(): PendingReorder | null {
-    return pendingReorderRef.current;
-  }
-
-  async function flushPendingReorder() {
-    if (reorderSaveInFlightRef.current) {
-      return;
-    }
-
-    const pending = pendingReorderRef.current;
-
-    if (!pending) {
-      return;
-    }
-
-    pendingReorderRef.current = null;
-    reorderSaveInFlightRef.current = true;
-
-    const rollbackNotes = reorderRollbackRef.current?.notes ?? pending.notes;
-    const result = await persistReorder(
-      pending.notes,
-      rollbackNotes,
-      pending.collectionId,
-      { positionNoteId: pending.positionNoteId },
-    );
-
-    reorderSaveInFlightRef.current = false;
-
-    let queued = readPendingReorder();
-
-    if (!result.ok) {
-      // Drop what queued behind a failed save: that order was built on the
-      // one just rolled back. A different collection's burst can survive — it
-      // did not share this rollback baseline.
-      if (!queued || queued.collectionId === pending.collectionId) {
-        queued = null;
-        pendingReorderRef.current = null;
-        reorderRollbackRef.current = null;
-      }
-    } else if (!queued) {
-      reorderRollbackRef.current = null;
-    } else if (queued.collectionId === pending.collectionId) {
-      // Move the baseline to what the server just acknowledged, so a later
-      // failure in the same burst cannot discard this save. A queued burst in
-      // another collection keeps its own baseline.
-      reorderRollbackRef.current = {
-        notes: result.notes,
-        collectionId: pending.collectionId,
-      };
-    }
-
-    if (queued) {
-      scheduleReorderSave();
-    }
-  }
-
-  // A drag is one step with its own drop feedback, so it saves at once rather
-  // than waiting for a burst to settle.
-  async function commitOrder(
-    nextNotes: Note[],
-    movedNoteId: number | null,
-    {
-      positionNoteId = movedNoteId,
-      offerUndo = true,
-    }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
-  ) {
-    if (collectionId == null) {
-      return;
-    }
-
-    const previousNotes =
-      reorderRollbackRef.current?.notes ?? notesRef.current;
-
-    clearTimer(reorderSaveTimerRef.current);
-    reorderSaveTimerRef.current = null;
-    pendingReorderRef.current = null;
-    reorderRollbackRef.current = null;
-
-    const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
-
-    await persistReorder(reorderedNotes, previousNotes, collectionId, {
-      positionNoteId,
-      offerUndo,
-    });
-  }
-
-  // Undo saves the one order the footer offers, through the same commit path
-  // and with no second offer behind it: a single step back, never a stack.
-  function handleUndoReorder() {
-    if (
-      reorderLoading ||
-      pendingReorderRef.current ||
-      !reorderUndoAvailable ||
-      !reorderUndo
-    ) {
-      return;
-    }
-
-    void commitOrder(reorderUndo.previousNotes, reorderUndo.noteId, {
-      offerUndo: false,
-    });
-  }
-
-  function handleRowReorder(noteId: number, direction: number) {
-    const currentNotes = notesRef.current;
-    const index = currentNotes.findIndex((note) => note.id === noteId);
-
-    if (index < 0) {
-      return;
-    }
-
-    const nextNotes = moveNotesRun(
-      currentNotes,
-      rowRunAt(currentNotes, index),
-      direction,
-    );
-
-    if (!nextNotes) {
-      return;
-    }
-
-    void commitOrder(nextNotes, noteId);
-  }
-
-  function handleSelectionReorder(direction: number) {
-    if (!canReorder) {
-      // An order save is in flight; the arrows stay mounted so focus survives
-      // it, but a press must not start a second save.
-      return;
-    }
-
-    const currentNotes = notesRef.current;
-    const run = selectedRunFor(
-      currentNotes,
-      new Set(selectedIdsRef.current),
-    );
-    const nextNotes = moveNotesRun(currentNotes, run, direction);
-
-    if (!nextNotes || !run) {
-      return;
-    }
-
-    // The bar's arrow keeps focus, so a repeated press lands on the same
-    // control. The announcement names the top of the run, which both the bar
-    // and Alt+Up/Down move.
-    void commitOrder(nextNotes, null, {
-      positionNoteId: currentNotes[run.start].id,
-    });
-  }
-
-  function handleKeyboardReorder(direction: number) {
-    if (collectionId == null) {
-      return;
-    }
-
-    const currentNotes = notesRef.current;
-    const selectedIds = selectedIdsRef.current;
-    let run: NoteRun | null;
-    let focusNoteId: number | null;
-
-    if (selectedIds.length) {
-      // A selection is the command's scope, exactly like the bar.
-      run = selectedRunFor(currentNotes, new Set(selectedIds));
-
-      if (!run) {
-        announceReorderBlock("Select a continuous range to reorder");
-        return;
-      }
-
-      const cursorId = focusedRowIdRef.current;
-      const cursorIndex = currentNotes.findIndex(
-        (note) => note.id === cursorId,
-      );
-      const cursorInRun =
-        cursorIndex >= run.start && cursorIndex <= run.end;
-
-      focusNoteId = cursorInRun ? cursorId : currentNotes[run.start].id;
-    } else {
-      // No selection: the focused row is the unit.
-      const cursorId = focusedRowIdRef.current;
-      const index = currentNotes.findIndex((note) => note.id === cursorId);
-
-      if (index < 0) {
-        return;
-      }
-
-      run = rowRunAt(currentNotes, index);
-      focusNoteId = cursorId;
-    }
-
-    const nextNotes = moveNotesRun(currentNotes, run, direction);
-
-    if (!nextNotes || !run) {
-      // The run is already against the edge: a no-op, not a request.
-      return;
-    }
-
-    if (!reorderRollbackRef.current) {
-      reorderRollbackRef.current = {
-        notes: currentNotes,
-        collectionId,
-      };
-    }
-
-    const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
-
-    pendingReorderRef.current = {
-      notes: reorderedNotes,
-      collectionId,
-      positionNoteId: currentNotes[run.start].id,
-    };
-    scheduleReorderSave();
-  }
-
-  function announceReorder(message: string) {
-    // Clearing first makes a repeated sentence re-announce itself.
-    setReorderAnnouncement("");
-    clearTimer(reorderAnnouncementTimerRef.current);
-    reorderAnnouncementTimerRef.current = window.setTimeout(() => {
-      reorderAnnouncementTimerRef.current = null;
-      setReorderAnnouncement(message);
-    }, 0);
-  }
-
-  function announceReorderBlock(message: string | null = reorderHint) {
-    if (message) {
-      announceReorder(message);
-    }
-  }
-
-  // The rows hand the drag back here once the drop lands; they own the
-  // placeholder and the preview, so all that is left is the reorder itself.
-  async function handleReorder(
-    draggedNoteId: number | null,
-    targetNoteId: number | null,
-    placement: "before" | "after",
-  ) {
-    if (!canReorder || draggedNoteId === null) {
-      return;
-    }
-
-    const currentNotes = notesRef.current;
-    const startIndex = currentNotes.findIndex(
-      (note) => note.id === draggedNoteId,
-    );
-    const targetIndex = currentNotes.findIndex(
-      (note) => note.id === targetNoteId,
-    );
-
-    if (startIndex < 0 || targetIndex < 0) {
-      return;
-    }
-
-    const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
-
-    if (
-      (placement === "before" && startIndex === targetIndex) ||
-      (placement === "after" && startIndex === targetIndex + 1)
-    ) {
-      return;
-    }
-
-    const nextNotes = [...currentNotes];
-    const [movedNote] = nextNotes.splice(startIndex, 1);
-
-    if (!movedNote) {
-      return;
-    }
-
-    const insertIndex =
-      startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
-    nextNotes.splice(insertIndex, 0, movedNote);
-
-    await commitOrder(nextNotes, draggedNoteId);
   }
 
   async function handleBulkDelete(reportWorkStarted?: () => void) {

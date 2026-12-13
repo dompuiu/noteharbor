@@ -1,0 +1,534 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import { reorderNotes as saveNotesOrder } from "./api";
+import {
+  moveNotesRun,
+  rowRunAt,
+  selectedRunFor,
+  withDisplayOrder,
+} from "./noteRuns";
+import type { NoteRun } from "./noteRuns";
+import type { Note } from "../types/domain";
+import type { ApiError } from "../types/api";
+
+interface ReorderUndo {
+  committedIds: number[];
+  noteId: number;
+  position: number;
+  previousNotes: Note[];
+}
+
+interface PendingReorder {
+  notes: Note[];
+  collectionId: number;
+  positionNoteId: number;
+}
+
+interface ReorderRollback {
+  notes: Note[];
+  collectionId: number;
+}
+
+interface UseTableReorderOptions {
+  collectionId: number | null;
+  focusRowByNoteId: (noteId: number) => void;
+  focusedRowIdRef: RefObject<number | null>;
+  notes: Note[];
+  notesCollectionIdRef: RefObject<number | null>;
+  notesRef: RefObject<Note[]>;
+  reorderRail: boolean;
+  selectedIdsRef: RefObject<number[]>;
+  setActionError: (message: string) => void;
+  setNotes: Dispatch<SetStateAction<Note[]>>;
+}
+
+function clearTimer(timer: number | null): void {
+  if (timer != null) {
+    window.clearTimeout(timer);
+  }
+}
+
+// The order controller: the local order change, the one save path and its
+// single rollback, the keyboard burst queue, the drag commit and Undo. The
+// screen supplies the list, the cursor and the focus callback; the module owns
+// the timers and the refs that outlive a render.
+export function useTableReorder({
+  collectionId,
+  focusRowByNoteId,
+  focusedRowIdRef,
+  notes,
+  notesCollectionIdRef,
+  notesRef,
+  reorderRail,
+  selectedIdsRef,
+  setActionError,
+  setNotes,
+}: UseTableReorderOptions) {
+  const [reorderLoading, setReorderLoading] = useState(false);
+  // The one step of undo the footer offers after a committed reorder. It holds
+  // the order to restore, not the order on screen, and the committed ids are
+  // kept so a later delete, move or create invalidates it instead of offering
+  // an order the server no longer has.
+  const [reorderUndo, setReorderUndo] = useState<ReorderUndo | null>(null);
+  // Reorder feedback — a landed position or a blocked move — explains itself
+  // through this polite live region instead of failing silently.
+  const [reorderAnnouncement, setReorderAnnouncement] = useState("");
+  const reorderAnnouncementTimerRef = useRef<number | null>(null);
+  // Keyboard moves apply locally at once and save once the burst settles.
+  // `pendingReorderRef` holds the order still to post, so a move that lands
+  // while a save is in flight queues behind it instead of being dropped.
+  const reorderSaveTimerRef = useRef<number | null>(null);
+  const reorderSaveInFlightRef = useRef<boolean>(false);
+  const pendingReorderRef = useRef<PendingReorder | null>(null);
+  // The order before a keyboard burst began: the one rollback restores when
+  // any save in the burst fails.
+  const reorderRollbackRef = useRef<ReorderRollback | null>(null);
+
+  // A save in flight only stops the grips from taking a drop; it must not
+  // unmount them, or every reorder would blank the whole reorder rail for the
+  // length of the round trip.
+  const canReorder = reorderRail && !reorderLoading;
+  // Undo belongs to the manual-order view and to the list the reorder
+  // committed. A filter, another sort, a delete, move, create or refetch
+  // changes either, so the offer disappears rather than saving an order the
+  // collector cannot see or the server cannot have any more.
+  const reorderUndoAvailable = useMemo(
+    () =>
+      reorderUndo != null &&
+      reorderRail &&
+      notes.length === reorderUndo.committedIds.length &&
+      notes.every((note, index) => note.id === reorderUndo.committedIds[index]),
+    [notes, reorderRail, reorderUndo],
+  );
+
+  // A collection switch abandons a burst: the queued order names the previous
+  // collection's rows, so it must not land under the new collection.
+  useEffect(() => {
+    clearTimer(reorderSaveTimerRef.current);
+    reorderSaveTimerRef.current = null;
+    pendingReorderRef.current = null;
+    reorderRollbackRef.current = null;
+    setReorderUndo(null);
+  }, [collectionId]);
+
+  useEffect(
+    () => () => {
+      // Leaving the screen mid-burst still persists the last applied order;
+      // there is no state left to roll back into.
+      clearTimer(reorderSaveTimerRef.current);
+      clearTimer(reorderAnnouncementTimerRef.current);
+      const pending = pendingReorderRef.current;
+      pendingReorderRef.current = null;
+
+      if (pending) {
+        void saveNotesOrder(
+          pending.notes.map((note) => note.id),
+          pending.collectionId,
+        ).catch(() => {});
+      }
+    },
+    [],
+  );
+
+  // Apply an order locally at once, so the rows, the cursor and the next key
+  // press all see it before the save round trip.
+  function applyReorderLocally(nextNotes: Note[], movedNoteId: number | null) {
+    const reorderedNotes = withDisplayOrder(nextNotes);
+
+    notesRef.current = reorderedNotes;
+    setActionError("");
+    setNotes(reorderedNotes);
+
+    if (movedNoteId != null) {
+      // Focus follows the moved row: its key is stable, so React moves the
+      // same DOM node and focus travels with it.
+      focusRowByNoteId(movedNoteId);
+    }
+
+    return reorderedNotes;
+  }
+
+  function announceReorder(message: string) {
+    // Clearing first makes a repeated sentence re-announce itself.
+    setReorderAnnouncement("");
+    clearTimer(reorderAnnouncementTimerRef.current);
+    reorderAnnouncementTimerRef.current = window.setTimeout(() => {
+      reorderAnnouncementTimerRef.current = null;
+      setReorderAnnouncement(message);
+    }, 0);
+  }
+
+  function announceReorderBlock(message: string | null) {
+    if (message) {
+      announceReorder(message);
+    }
+  }
+
+  // A committed save is the one place the landed position, the announcement
+  // and the undo target are read from: the server's echo, not the optimistic
+  // order, so a keyboard burst, a drag and the menu all say the same thing.
+  function recordCommittedReorder(
+    committedNotes: Note[],
+    previousNotes: Note[],
+    positionNoteId: number | null,
+    offerUndo: boolean,
+  ) {
+    const position =
+      committedNotes.findIndex((note) => note.id === positionNoteId) + 1;
+
+    setReorderUndo(
+      offerUndo && position > 0 && positionNoteId != null
+        ? {
+            committedIds: committedNotes.map((note) => note.id),
+            noteId: positionNoteId,
+            position,
+            previousNotes,
+          }
+        : null,
+    );
+
+    if (position > 0) {
+      announceReorder(
+        `Moved to position ${position} of ${committedNotes.length}`,
+      );
+    }
+  }
+
+  // The one save path shared by a drag, a keyboard move, the menu and Undo,
+  // including the one rollback: a rejection restores the order from before
+  // the change. The result carries the acknowledged order so a burst can move
+  // its rollback baseline forward after each successful save.
+  async function persistReorder(
+    reorderedNotes: Note[],
+    previousNotes: Note[],
+    ownerCollectionId: number,
+    {
+      positionNoteId = null,
+      offerUndo = true,
+    }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
+  ): Promise<{ notes: Note[]; ok: boolean }> {
+    setReorderLoading(true);
+
+    try {
+      const payload = await saveNotesOrder(
+        reorderedNotes.map((note) => note.id),
+        ownerCollectionId,
+      );
+
+      // A newer keyboard move queued while this save was in flight owns the
+      // list now; its save will adopt the server's echo instead.
+      if (
+        notesCollectionIdRef.current === ownerCollectionId &&
+        !pendingReorderRef.current
+      ) {
+        notesRef.current = payload.notes;
+        setNotes(payload.notes);
+        recordCommittedReorder(
+          payload.notes,
+          previousNotes,
+          positionNoteId,
+          offerUndo,
+        );
+      }
+
+      return { notes: payload.notes, ok: true };
+    } catch (reorderError) {
+      if (notesCollectionIdRef.current === ownerCollectionId) {
+        notesRef.current = previousNotes;
+        setNotes(previousNotes);
+        setActionError((reorderError as ApiError).message);
+      }
+
+      return { notes: previousNotes, ok: false };
+    } finally {
+      setReorderLoading(false);
+    }
+  }
+
+  function scheduleReorderSave() {
+    clearTimer(reorderSaveTimerRef.current);
+    reorderSaveTimerRef.current = window.setTimeout(() => {
+      reorderSaveTimerRef.current = null;
+      void flushPendingReorder();
+    }, 250);
+  }
+
+  // Reads the ref fresh: an assignment inside this module narrows the ref's
+  // type to `null` across awaits, which the queued-save hand-off must escape.
+  function readPendingReorder(): PendingReorder | null {
+    return pendingReorderRef.current;
+  }
+
+  async function flushPendingReorder() {
+    if (reorderSaveInFlightRef.current) {
+      return;
+    }
+
+    const pending = pendingReorderRef.current;
+
+    if (!pending) {
+      return;
+    }
+
+    pendingReorderRef.current = null;
+    reorderSaveInFlightRef.current = true;
+
+    const rollbackNotes = reorderRollbackRef.current?.notes ?? pending.notes;
+    const result = await persistReorder(
+      pending.notes,
+      rollbackNotes,
+      pending.collectionId,
+      { positionNoteId: pending.positionNoteId },
+    );
+
+    reorderSaveInFlightRef.current = false;
+
+    let queued = readPendingReorder();
+
+    if (!result.ok) {
+      // Drop what queued behind a failed save: that order was built on the
+      // one just rolled back. A different collection's burst can survive — it
+      // did not share this rollback baseline.
+      if (!queued || queued.collectionId === pending.collectionId) {
+        queued = null;
+        pendingReorderRef.current = null;
+        reorderRollbackRef.current = null;
+      }
+    } else if (!queued) {
+      reorderRollbackRef.current = null;
+    } else if (queued.collectionId === pending.collectionId) {
+      // Move the baseline to what the server just acknowledged, so a later
+      // failure in the same burst cannot discard this save. A queued burst in
+      // another collection keeps its own baseline.
+      reorderRollbackRef.current = {
+        notes: result.notes,
+        collectionId: pending.collectionId,
+      };
+    }
+
+    if (queued) {
+      scheduleReorderSave();
+    }
+  }
+
+  // A drag is one step with its own drop feedback, so it saves at once rather
+  // than waiting for a burst to settle.
+  async function commitOrder(
+    nextNotes: Note[],
+    movedNoteId: number | null,
+    {
+      positionNoteId = movedNoteId,
+      offerUndo = true,
+    }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
+  ) {
+    if (collectionId == null) {
+      return;
+    }
+
+    const previousNotes =
+      reorderRollbackRef.current?.notes ?? notesRef.current;
+
+    clearTimer(reorderSaveTimerRef.current);
+    reorderSaveTimerRef.current = null;
+    pendingReorderRef.current = null;
+    reorderRollbackRef.current = null;
+
+    const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
+
+    await persistReorder(reorderedNotes, previousNotes, collectionId, {
+      positionNoteId,
+      offerUndo,
+    });
+  }
+
+  // Undo saves the one order the footer offers, through the same commit path
+  // and with no second offer behind it: a single step back, never a stack.
+  function handleUndoReorder() {
+    if (
+      reorderLoading ||
+      pendingReorderRef.current ||
+      !reorderUndoAvailable ||
+      !reorderUndo
+    ) {
+      return;
+    }
+
+    void commitOrder(reorderUndo.previousNotes, reorderUndo.noteId, {
+      offerUndo: false,
+    });
+  }
+
+  function handleRowReorder(noteId: number, direction: number) {
+    const currentNotes = notesRef.current;
+    const index = currentNotes.findIndex((note) => note.id === noteId);
+
+    if (index < 0) {
+      return;
+    }
+
+    const nextNotes = moveNotesRun(
+      currentNotes,
+      rowRunAt(currentNotes, index),
+      direction,
+    );
+
+    if (!nextNotes) {
+      return;
+    }
+
+    void commitOrder(nextNotes, noteId);
+  }
+
+  function handleSelectionReorder(direction: number) {
+    if (!canReorder) {
+      // An order save is in flight; the arrows stay mounted so focus survives
+      // it, but a press must not start a second save.
+      return;
+    }
+
+    const currentNotes = notesRef.current;
+    const run = selectedRunFor(
+      currentNotes,
+      new Set(selectedIdsRef.current),
+    );
+    const nextNotes = moveNotesRun(currentNotes, run, direction);
+
+    if (!nextNotes || !run) {
+      return;
+    }
+
+    // The bar's arrow keeps focus, so a repeated press lands on the same
+    // control. The announcement names the top of the run, which both the bar
+    // and Alt+Up/Down move.
+    void commitOrder(nextNotes, null, {
+      positionNoteId: currentNotes[run.start].id,
+    });
+  }
+
+  function handleKeyboardReorder(direction: number) {
+    if (collectionId == null) {
+      return;
+    }
+
+    const currentNotes = notesRef.current;
+    const selectedIds = selectedIdsRef.current;
+    let run: NoteRun | null;
+    let focusNoteId: number | null;
+
+    if (selectedIds.length) {
+      // A selection is the command's scope, exactly like the bar.
+      run = selectedRunFor(currentNotes, new Set(selectedIds));
+
+      if (!run) {
+        announceReorderBlock("Select a continuous range to reorder");
+        return;
+      }
+
+      const cursorId = focusedRowIdRef.current;
+      const cursorIndex = currentNotes.findIndex(
+        (note) => note.id === cursorId,
+      );
+      const cursorInRun =
+        cursorIndex >= run.start && cursorIndex <= run.end;
+
+      focusNoteId = cursorInRun ? cursorId : currentNotes[run.start].id;
+    } else {
+      // No selection: the focused row is the unit.
+      const cursorId = focusedRowIdRef.current;
+      const index = currentNotes.findIndex((note) => note.id === cursorId);
+
+      if (index < 0) {
+        return;
+      }
+
+      run = rowRunAt(currentNotes, index);
+      focusNoteId = cursorId;
+    }
+
+    const nextNotes = moveNotesRun(currentNotes, run, direction);
+
+    if (!nextNotes || !run) {
+      // The run is already against the edge: a no-op, not a request.
+      return;
+    }
+
+    if (!reorderRollbackRef.current) {
+      reorderRollbackRef.current = {
+        notes: currentNotes,
+        collectionId,
+      };
+    }
+
+    const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
+
+    pendingReorderRef.current = {
+      notes: reorderedNotes,
+      collectionId,
+      positionNoteId: currentNotes[run.start].id,
+    };
+    scheduleReorderSave();
+  }
+
+  // The rows hand the drag back here once the drop lands; they own the
+  // placeholder and the preview, so all that is left is the reorder itself.
+  async function handleReorder(
+    draggedNoteId: number | null,
+    targetNoteId: number | null,
+    placement: "before" | "after",
+  ) {
+    if (!canReorder || draggedNoteId === null) {
+      return;
+    }
+
+    const currentNotes = notesRef.current;
+    const startIndex = currentNotes.findIndex(
+      (note) => note.id === draggedNoteId,
+    );
+    const targetIndex = currentNotes.findIndex(
+      (note) => note.id === targetNoteId,
+    );
+
+    if (startIndex < 0 || targetIndex < 0) {
+      return;
+    }
+
+    const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
+
+    if (
+      (placement === "before" && startIndex === targetIndex) ||
+      (placement === "after" && startIndex === targetIndex + 1)
+    ) {
+      return;
+    }
+
+    const nextNotes = [...currentNotes];
+    const [movedNote] = nextNotes.splice(startIndex, 1);
+
+    if (!movedNote) {
+      return;
+    }
+
+    const insertIndex =
+      startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+    nextNotes.splice(insertIndex, 0, movedNote);
+
+    await commitOrder(nextNotes, draggedNoteId);
+  }
+
+  return {
+    announceReorder,
+    announceReorderBlock,
+    canReorder,
+    commitOrder,
+    handleKeyboardReorder,
+    handleReorder,
+    handleRowReorder,
+    handleSelectionReorder,
+    handleUndoReorder,
+    reorderAnnouncement,
+    reorderLoading,
+    reorderSaveInFlightRef,
+    reorderUndo,
+    reorderUndoAvailable,
+  };
+}
