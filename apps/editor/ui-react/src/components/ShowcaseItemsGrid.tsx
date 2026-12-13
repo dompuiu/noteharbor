@@ -14,7 +14,7 @@ import { ShowcaseReorderableCell } from "./ShowcaseReorderableCell";
 import { ShowcaseSpringDrawer } from "./ShowcaseSpringDrawer";
 import type { Note, ShowcaseNode } from "../types/domain";
 
-interface ShowcaseItemsGridProps {
+export interface ShowcaseItemsGridProps {
   parent: ShowcaseNode | null;
   items: ShowcaseNode[];
   catalogLayout?: string;

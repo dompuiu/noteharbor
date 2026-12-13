@@ -633,6 +633,15 @@ describe("the note card in view mode", () => {
     );
   });
 
+  test("a reload with ?preview= opens the popover", async () => {
+    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
+
+    expect(
+      await screen.findByRole("heading", { name: "1 leu, 1917" }),
+    ).toBeInTheDocument();
+    expect(currentSearch()).toBe("?preview=400%3Afront");
+  });
+
   test("the side toggle switches faces inside the note", async () => {
     const card = await openWithNote();
     fireEvent.click(card);

@@ -483,13 +483,17 @@ function catalogPresentationNotes(
 // Header and filter counts over every card in the tree: Catalog entries and
 // note leaves. `complete` means nothing is missing (no seen and no unseen).
 // The sidebar row is entry-based instead (see `showcaseCountLabel`).
-function catalogCounts(nodes: ShowcaseNode[] | null | undefined): {
+export type CatalogCounts = {
   owned: number;
   seen: number;
   unseen: number;
   total: number;
   complete: boolean;
-} {
+};
+
+function catalogCounts(
+  nodes: ShowcaseNode[] | null | undefined,
+): CatalogCounts {
   const counts = { owned: 0, seen: 0, unseen: 0, total: 0, complete: false };
 
   function visit(list: ShowcaseNode[] | null | undefined) {

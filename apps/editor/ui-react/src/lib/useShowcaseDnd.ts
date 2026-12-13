@@ -1,0 +1,45 @@
+import { useCallback, useState } from "react";
+import type { RefObject } from "react";
+import { findNodeById, isDragState } from "./showcaseScreen";
+import type { DragState } from "./showcaseScreen";
+import { appendPositionFor } from "./showcaseTree";
+import type { ShowcaseNode } from "../types/domain";
+
+interface UseShowcaseDndOptions {
+  nodesRef: RefObject<ShowcaseNode[]>;
+  onMoveNode: (
+    sourceId: number,
+    parentId: number | null,
+    position: number,
+  ) => Promise<boolean> | void;
+}
+
+// Drag state for the canvas. The grids own the move itself; this hook keeps
+// the one snapshot the outcome line and the ancestor rail read, and resolves
+// the rail's drop into an append at the chosen level.
+export function useShowcaseDnd({ nodesRef, onMoveNode }: UseShowcaseDndOptions) {
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const handleDragState = useCallback((next: unknown) => {
+    setDragState(isDragState(next) ? next : null);
+  }, []);
+
+  // The ancestor rail's drop: append to the chosen level, which is the only
+  // outdent gesture when the target level's cards are not on screen.
+  function handleDropAtLevel(levelId: number | null) {
+    if (dragState?.sourceId == null) {
+      return;
+    }
+
+    const level =
+      levelId == null ? null : findNodeById(nodesRef.current, levelId);
+    const siblings =
+      levelId == null ? nodesRef.current : (level?.children ?? []);
+    const position = appendPositionFor(siblings, dragState.sourceId);
+    const sourceId = dragState.sourceId;
+
+    setDragState(null);
+    onMoveNode(sourceId, levelId, position);
+  }
+
+  return { dragState, handleDragState, handleDropAtLevel };
+}

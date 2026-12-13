@@ -1,33 +1,21 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { getNoteSiblings } from "../lib/api";
-import { firstAvailableNoteImage } from "../lib/showcaseImages";
 import {
   findShowcasePreviewIndex,
   getSiblingPreviewItems,
 } from "../lib/showcasePreview";
-import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
+import { useShowcaseSiblingTrayKeyboard } from "../lib/useShowcaseSiblingTrayKeyboard";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { ImagePopover } from "./Slideshow";
+import { ShowcaseSiblingTrayBody } from "./ShowcaseSiblingTrayBody";
+import {
+  collectionName,
+  noteLabel,
+} from "./ShowcaseTrayNoteCard";
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
 
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
-
-interface NoteImage {
-  path: string;
-  type: string;
-  variant: string;
-}
-
-interface TrayNoteCardProps {
-  collections: Collection[];
-  current?: boolean;
-  inShowcase?: boolean;
-  note: Note;
-  onOpenPhoto?: (trigger: HTMLElement | null, image: NoteImage | null) => void;
-  onSelect?: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
-  selected?: boolean;
-}
 
 interface ShowcaseSiblingTrayProps {
   collections: Collection[];
@@ -38,55 +26,6 @@ interface ShowcaseSiblingTrayProps {
   onOpenCurrentImage?: (node: ShowcaseNode) => void;
   onReplace?: (note: Note) => Promise<void> | void;
   previewOpen?: boolean;
-}
-
-// The Compare tray: a bottom sheet with the current Note pinned on the left
-// and its siblings in a filmstrip. It fetches its own fresh list when it opens
-// (the tree's count can be stale), marks siblings already presented by another
-// Note card in this Showcase, and replaces the pinned Note in place through the
-// Showcase screen. A pinned Note and a sibling share one card anatomy; only the
-// pinned state and the select action differ. Sibling photos open the shared
-// Image popover over the sibling set; the current Note's photo keeps the
-// Showcase preview.
-const FOCUSABLE =
-  'button:not(:disabled), input:not(:disabled), [href], select, textarea, [tabindex]:not([tabindex="-1"])';
-// The Compare tray's arrow walk: the pinned Note's photo and each selectable
-// sibling. Disabled cards (already in this Showcase) are not stops, so the
-// arrows never land on a dead control.
-const TRAY_STOP = '[data-showcase-tray-stop]:not(:disabled)';
-
-function noteLabel(note: Note | null | undefined) {
-  return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
-}
-
-function text(value: unknown) {
-  return String(value ?? "").trim();
-}
-
-function gradeLabel(note: Note | null | undefined) {
-  const grade = text(note?.grade);
-  const company = text(note?.grading_company);
-
-  return [grade, company].filter(Boolean).join(" ") || "No grade";
-}
-
-function tagNames(note: Note | null | undefined): string[] {
-  return (Array.isArray(note?.tags) ? note.tags : [])
-    .map((tag) => (typeof tag === "string" ? tag : tag?.name))
-    .filter((tag): tag is string => Boolean(tag));
-}
-
-function collectionName(
-  collections: Collection[] | null | undefined,
-  id: number | undefined,
-) {
-  return (
-    collections?.find((collection) => collection.id === id)?.name ?? "Collection"
-  );
-}
-
-function plural(count: number, noun: string) {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 interface TraySubtitleArgs {
@@ -113,7 +52,7 @@ function traySubtitle({
   }
 
   return [
-    plural(siblings.length, "sibling"),
+    `${siblings.length} ${siblings.length === 1 ? "sibling" : "siblings"}`,
     `${available.length} available`,
     alreadyHere ? `${alreadyHere} already in this showcase` : null,
   ]
@@ -121,101 +60,14 @@ function traySubtitle({
     .join(" · ");
 }
 
-// One sibling card, and the pinned current Note in the same anatomy. The
-// current card has no select action; it names itself instead.
-function TrayNoteCard({
-  collections,
-  current = false,
-  inShowcase = false,
-  note,
-  onOpenPhoto,
-  onSelect,
-  selected = false,
-}: TrayNoteCardProps) {
-  const image: NoteImage | null = firstAvailableNoteImage(note);
-  const label = noteLabel(note);
-  const tags = tagNames(note);
-
-  const body = (
-    <>
-      <span className="showcase-tray-collection">
-        {collectionName(collections, note.collection_id)}
-      </span>
-      <span className="showcase-tray-serial">
-        {text(note.serial) || "No serial"}
-      </span>
-      <span className="showcase-tray-grade">{gradeLabel(note)}</span>
-      {tags.length ? (
-        <span className="showcase-tray-tags">
-          {tags.map((tag) => (
-            <span className="showcase-tray-tag" key={tag}>
-              {tag}
-            </span>
-          ))}
-        </span>
-      ) : null}
-      <span className="showcase-tray-select-foot">
-        <span>{note.owned ? "Owned" : "Seen"}</span>
-        <span className="showcase-tray-check">
-          {current
-            ? "Current note"
-            : inShowcase
-              ? "In this showcase"
-              : selected
-                ? "Selected"
-                : "Select"}
-        </span>
-      </span>
-    </>
-  );
-
-  return (
-    <article
-      className={`showcase-tray-card${current ? " showcase-tray-card--current" : ""}${selected ? " is-selected" : ""}${inShowcase ? " is-in-showcase" : ""}`}
-    >
-      <button
-        aria-label={
-          current ? "View images of the current note" : `View images of ${label}`
-        }
-        className={`showcase-tray-photo${current ? " showcase-tray-current-photo" : ""}`}
-        data-showcase-tray-stop={current ? "" : undefined}
-        disabled={!image}
-        onClick={(event) => onOpenPhoto?.(event.currentTarget, image)}
-        type="button"
-      >
-        {image ? (
-          <img alt="" draggable="false" src={image.path} />
-        ) : (
-          <span className="showcase-tray-no-image">No image</span>
-        )}
-      </button>
-      {current ? (
-        <div className="showcase-tray-select showcase-tray-select--current">
-          {body}
-        </div>
-      ) : (
-        <button
-          aria-label={
-            inShowcase
-              ? `${label} is in this showcase`
-              : selected
-                ? `${label} selected`
-                : `Select ${label}`
-          }
-          aria-pressed={selected}
-          className="showcase-tray-select"
-          data-showcase-tray-stop=""
-          disabled={inShowcase}
-          onClick={(event) => onSelect?.(note, event)}
-          type="button"
-        >
-          {body}
-        </button>
-      )}
-    </article>
-  );
-}
-
+// The Compare tray: a bottom sheet with the current Note pinned on the left
+// and its siblings in a filmstrip. It fetches its own fresh list when it opens
+// (the tree's count can be stale), marks siblings already presented by another
+// Note card in this Showcase, and replaces the pinned Note in place through the
+// Showcase screen. A pinned Note and a sibling share one card anatomy; only the
+// pinned state and the select action differ. Sibling photos open the shared
+// Image popover over the sibling set; the current Note's photo keeps the
+// Showcase preview.
 function ShowcaseSiblingTray({
   collections,
   inShowcaseNoteIds,
@@ -245,6 +97,15 @@ function ShowcaseSiblingTray({
   );
   const previewItem =
     previewIndex == null ? null : (previewItems[previewIndex] ?? null);
+
+  useShowcaseSiblingTrayKeyboard({
+    loading,
+    onClose,
+    panelRef,
+    previewIndex,
+    previewOpen,
+    siblings,
+  });
 
   useEffect(() => {
     let active = true;
@@ -281,189 +142,6 @@ function ShowcaseSiblingTray({
       active = false;
     };
   }, [attempt, noteId]);
-
-  useEffect(() => {
-    panelRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  // The tray opens with the first available sibling focused, so the arrows
-  // and a quick Enter work without a Tab. A reload (Try again) lands here too:
-  // its button unmounts, so focus would otherwise fall to the page behind the
-  // scrim. A user already moving inside the tray keeps their place. With no
-  // available sibling, or on an error, the panel takes focus and still owns
-  // Esc and the Tab trap.
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    const panel = panelRef.current;
-
-    if (!panel) {
-      return;
-    }
-
-    const active = document.activeElement;
-    const userInsideTray =
-      active instanceof Node && panel !== active && panel.contains(active);
-
-    if (userInsideTray) {
-      return;
-    }
-
-    const first = panel.querySelector<HTMLElement>(
-      `.showcase-tray-list ${TRAY_STOP}`,
-    );
-
-    if (first) {
-      focusTrayStop(first);
-      return;
-    }
-
-    panel.focus({ preventScroll: true });
-  }, [loading, siblings]);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (previewIndex != null || previewOpen) {
-        // The Image popover owns Escape and its own focus while it is open.
-        return;
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose?.();
-        return;
-      }
-
-      if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-        const next = event.key === "ArrowRight" || event.key === "l";
-        const previous = event.key === "ArrowLeft" || event.key === "h";
-        const down = event.key === "ArrowDown" || event.key === "j";
-        const up = event.key === "ArrowUp" || event.key === "k";
-
-        if (next || down) {
-          event.preventDefault();
-          moveTrayFocus(1);
-          return;
-        }
-
-        if (previous || up) {
-          event.preventDefault();
-          moveTrayFocus(-1);
-          return;
-        }
-
-        if (event.key === "Home") {
-          event.preventDefault();
-          focusTrayStopAt(0);
-          return;
-        }
-
-        if (event.key === "End") {
-          event.preventDefault();
-          focusTrayStopAt(trayStops().length - 1);
-          return;
-        }
-      }
-
-      if (event.key !== "Tab" || !panelRef.current) {
-        return;
-      }
-
-      const focusables = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
-      );
-
-      if (!focusables.length) {
-        return;
-      }
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      // Focus starts on the panel itself, so Shift+Tab there must wrap to the
-      // last control inside the tray, not escape behind the scrim.
-      const atPanel = document.activeElement === panelRef.current;
-
-      if (event.shiftKey && (atPanel || document.activeElement === first)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, previewIndex, previewOpen]);
-
-  function trayStops(): HTMLElement[] {
-    if (!panelRef.current) {
-      return [];
-    }
-
-    return Array.from(
-      panelRef.current.querySelectorAll<HTMLElement>(TRAY_STOP),
-    );
-  }
-
-  function focusTrayStop(stop: HTMLElement | null) {
-    if (!stop) {
-      return;
-    }
-
-    stop.focus({ preventScroll: true });
-    stop
-      .closest(".showcase-tray-card")
-      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }
-
-  function focusTrayStopAt(index: number) {
-    const stops = trayStops();
-
-    if (!stops.length) {
-      return;
-    }
-
-    const clamped = Math.min(Math.max(index, 0), stops.length - 1);
-    focusTrayStop(stops[clamped]);
-  }
-
-  // Clamped, not wrapped, matching the Showcase canvas walk. Arrows pressed
-  // in the footer jump back to the filmstrip, so the selected sibling stays
-  // one key away after focus moves to Replace note.
-  function moveTrayFocus(offset: number) {
-    const stops = trayStops();
-
-    if (!stops.length) {
-      return;
-    }
-
-    const activeElement = document.activeElement;
-    const currentIndex =
-      activeElement instanceof HTMLElement ? stops.indexOf(activeElement) : -1;
-
-    if (currentIndex < 0) {
-      // Enter hands focus to Replace note; an arrow brings it back to the
-      // pick instead of restarting the filmstrip. With no pick yet, the
-      // walking direction still decides which end to enter from.
-      const selectedStop = panelRef.current?.querySelector<HTMLElement>(
-        `.showcase-tray-card.is-selected ${TRAY_STOP}`,
-      );
-
-      if (selectedStop) {
-        focusTrayStop(selectedStop);
-        return;
-      }
-
-      focusTrayStopAt(offset > 0 ? 0 : stops.length - 1);
-      return;
-    }
-
-    focusTrayStopAt(currentIndex + offset);
-  }
 
   function selectSibling(
     sibling: Note,
@@ -600,58 +278,21 @@ function ShowcaseSiblingTray({
         </button>
       </header>
 
-      <div className="showcase-tray-body">
-        <TrayNoteCard
-          collections={collections}
-          current
-          note={note}
-          onOpenPhoto={() => onOpenCurrentImage?.(node)}
-        />
-
-        <div className="showcase-tray-list">
-          {loading ? (
-            <p className="showcase-tray-state">Loading siblings…</p>
-          ) : null}
-          {!loading && error ? (
-            <div className="showcase-tray-error" role="alert">
-              <p>{error}</p>
-              <button
-                className="button"
-                onClick={() => setAttempt((current) => current + 1)}
-                type="button"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
-          {!loading && !error && siblings.length === 0 ? (
-            <p className="showcase-tray-state">No siblings found.</p>
-          ) : null}
-          {!loading && !error
-            ? siblings.map((sibling) => {
-                const isHere = inShowcase.has(sibling.id);
-
-                return (
-                  <TrayNoteCard
-                    collections={collections}
-                    inShowcase={isHere}
-                    key={sibling.id}
-                    note={sibling}
-                    onOpenPhoto={(trigger, image) =>
-                      openPreview(
-                        sibling,
-                        image?.type === "back" ? "back" : "front",
-                        trigger,
-                      )
-                    }
-                    onSelect={selectSibling}
-                    selected={sibling.id === selectedId}
-                  />
-                );
-              })
-            : null}
-        </div>
-      </div>
+      <ShowcaseSiblingTrayBody
+        collections={collections}
+        error={error}
+        inShowcase={inShowcase}
+        loading={loading}
+        note={note}
+        selectedId={selectedId}
+        siblings={siblings}
+        onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
+        onOpenSiblingPhoto={(sibling, trigger, image) =>
+          openPreview(sibling, image?.type === "back" ? "back" : "front", trigger)
+        }
+        onRetry={() => setAttempt((current) => current + 1)}
+        onSelect={selectSibling}
+      />
 
       <footer className="showcase-tray-foot">
         <button

@@ -5,7 +5,7 @@ import type { Note, ShowcaseNode } from "../types/domain";
 // One top-level Category rendered always expanded: a section header plus the
 // inline grid of its direct children. Groupings inside still drill (they nest);
 // only the Category level is expanded, so a Category never needs an `onOpen`.
-interface ShowcaseCategorySectionProps {
+export interface ShowcaseCategorySectionProps {
   category: ShowcaseNode;
   catalogLayout?: string;
   photoSize: string;

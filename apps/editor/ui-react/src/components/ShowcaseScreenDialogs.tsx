@@ -1,0 +1,172 @@
+import { ShowcaseAddDialog } from "./ShowcaseAddDialog";
+import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
+import { ShowcaseDialog } from "./ShowcaseDialog";
+import { ShowcaseDuplicateDialog } from "./ShowcaseDuplicateDialog";
+import { ShowcaseMoveDialog } from "./ShowcaseMoveDialog";
+import { ShowcaseNameDialog } from "./ShowcaseNameDialog";
+import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
+import {
+  catalogEntryIdentity,
+  isCatalogEntry,
+  isNoteNode,
+} from "../lib/showcaseTree";
+import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
+import type {
+  AddTarget,
+  NameDialogState,
+} from "../lib/showcaseScreen";
+import type {
+  CatalogEntry,
+  Category,
+  Collection,
+  Note,
+  Showcase,
+  ShowcaseNode,
+} from "../types/domain";
+
+interface ShowcaseScreenDialogsProps {
+  addTarget: AddTarget | null;
+  collections?: Collection[];
+  duplicateSourceNode: ShowcaseNode | null;
+  editShellNode: ShowcaseNode | null;
+  moveTargetNode: ShowcaseNode | null;
+  nameDialog: NameDialogState | null;
+  nameDialogSuggestions: Category[];
+  nodes: ShowcaseNode[];
+  otherShowcases: Showcase[];
+  replaceNode: ShowcaseNode | null;
+  onAddGrouping: (name: string) => Promise<void> | void;
+  onAddNotes: (noteIds: number[], notes: Note[]) => Promise<void> | void;
+  onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
+  onCloseAdd: () => void;
+  onCloseDuplicate: () => void;
+  onCloseEditShell: () => void;
+  onCloseMove: () => void;
+  onCloseName: () => void;
+  onCloseReplace: () => void;
+  onDuplicate: (showcaseId: number, parentId?: number | null) => Promise<void> | void;
+  onEditShell: (entries: CatalogEntry[]) => Promise<void> | void;
+  onMove: (
+    sourceId: number,
+    parentId: number | null,
+    position: number,
+  ) => Promise<boolean> | boolean;
+  onReplaceNode: (noteIds: number[]) => Promise<void> | void;
+  onSubmitName: (name: string) => Promise<void> | void;
+}
+
+// The six forms a card or the rail can open. Each one closes itself on a
+// successful write; the screen keeps only which one is open.
+export function ShowcaseScreenDialogs({
+  addTarget,
+  collections,
+  duplicateSourceNode,
+  editShellNode,
+  moveTargetNode,
+  nameDialog,
+  nameDialogSuggestions,
+  nodes,
+  otherShowcases,
+  replaceNode,
+  onAddGrouping,
+  onAddNotes,
+  onAddShells,
+  onCloseAdd,
+  onCloseDuplicate,
+  onCloseEditShell,
+  onCloseMove,
+  onCloseName,
+  onCloseReplace,
+  onDuplicate,
+  onEditShell,
+  onMove,
+  onReplaceNode,
+  onSubmitName,
+}: ShowcaseScreenDialogsProps) {
+  return (
+    <>
+      {addTarget ? (
+        <ShowcaseAddDialog
+          afterId={addTarget.afterId}
+          collections={collections}
+          initialMode={addTarget.mode}
+          onAddGrouping={onAddGrouping}
+          onAddNotes={onAddNotes}
+          onAddShells={onAddShells}
+          onClose={onCloseAdd}
+          parent={addTarget.parent}
+        />
+      ) : null}
+
+      {replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
+        <ShowcaseNotePicker
+          collections={collections}
+          excludeNoteIds={
+            isNoteNode(replaceNode) && replaceNode.note_id != null
+              ? [replaceNode.note_id]
+              : undefined
+          }
+          node={{
+            ...replaceNode,
+            name: isCatalogEntry(replaceNode)
+              ? catalogEntryIdentity(replaceNode.entry)
+              : showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") ||
+                "note",
+          }}
+          onAdd={onReplaceNode}
+          onClose={onCloseReplace}
+          singleSelect
+        />
+      ) : null}
+
+      {duplicateSourceNode ? (
+        <ShowcaseDuplicateDialog
+          source={duplicateSourceNode}
+          onClose={onCloseDuplicate}
+          onDuplicate={onDuplicate}
+          showcases={otherShowcases}
+        />
+      ) : null}
+
+      {nameDialog ? (
+        <ShowcaseNameDialog
+          initialValue={nameDialog.initialValue}
+          label={nameDialog.label}
+          onClose={onCloseName}
+          onDeleteSuggestion={nameDialog.onDeleteSuggestion}
+          onSubmit={onSubmitName}
+          submitLabel={nameDialog.submitLabel}
+          subtitle={nameDialog.subtitle}
+          suggestions={nameDialogSuggestions}
+          suggestionsLabel={nameDialog.suggestionsLabel}
+          title={nameDialog.title}
+        />
+      ) : null}
+
+      {moveTargetNode ? (
+        <ShowcaseMoveDialog
+          nodes={nodes}
+          onClose={onCloseMove}
+          onMove={onMove}
+          source={moveTargetNode}
+        />
+      ) : null}
+
+      {editShellNode && isCatalogEntry(editShellNode) ? (
+        <ShowcaseDialog
+          className="showcase-shell-dialog"
+          onClose={onCloseEditShell}
+          subtitle="Only this planned card's catalog metadata changes."
+          title="Edit placeholder"
+        >
+          <ShowcaseCatalogShellForm
+            entry={editShellNode.entry ?? null}
+            onAdd={onEditShell}
+            onClose={onCloseEditShell}
+            submitLabel="Save details"
+          />
+        </ShowcaseDialog>
+      ) : null}
+    </>
+  );
+}

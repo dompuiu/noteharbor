@@ -1,0 +1,55 @@
+interface ShowcaseStatusProps {
+  actionError: string;
+  announcement: string;
+  loadError: string;
+  loading: boolean;
+  onRetry: () => void;
+}
+
+// The screen's spoken status and its three page-level states: the live region,
+// the action banner, the loading line and the failed-load card with its one
+// retry.
+export function ShowcaseStatus({
+  actionError,
+  announcement,
+  loadError,
+  loading,
+  onRetry,
+}: ShowcaseStatusProps) {
+  return (
+    <>
+      <p aria-live="polite" className="showcase-announcer" role="status">
+        {announcement}
+      </p>
+
+      {actionError ? (
+        <p className="showcase-error" role="alert">
+          {actionError}
+        </p>
+      ) : null}
+
+      {loading ? (
+        <p className="muted showcase-empty">Loading showcase…</p>
+      ) : null}
+
+      {!loading && loadError ? (
+        <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
+          <div className="showcase-load-error-copy" role="alert">
+            <p className="showcase-empty-title">
+              Could not load this showcase.
+            </p>
+            <p className="showcase-empty-text muted">{loadError}</p>
+            <p className="showcase-empty-text muted">
+              The saved Showcase is untouched. Try the request again.
+            </p>
+          </div>
+          <div className="showcase-empty-actions">
+            <button className="button button-primary" onClick={onRetry} type="button">
+              Try again
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -45,7 +45,7 @@ import {
 
 
 
-interface TableFilterBarHandle {
+export interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
 }
@@ -68,7 +68,7 @@ type ConditionsUpdater =
   | FilterCondition[]
   | ((current: FilterCondition[]) => FilterCondition[]);
 
-interface TableFilterBarProps {
+export interface TableFilterBarProps {
   availableWidth?: number | null;
   chipUnits?: FilterChipUnit[] | null;
   conditions: FilterCondition[];
@@ -78,7 +78,7 @@ interface TableFilterBarProps {
   onEscape?: (() => void) | null;
   onFirstRow?: () => void;
   popoverClassName?: string;
-  searchColumns: TableColumn[];
+  searchColumns: readonly TableColumn[];
   tagNames: string[];
 }
 

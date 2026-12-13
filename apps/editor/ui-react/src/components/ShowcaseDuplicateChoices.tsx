@@ -1,0 +1,149 @@
+import { entryCountLabel, placesCategory } from "../lib/showcaseDuplicate";
+import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
+import type { Showcase, ShowcaseNode } from "../types/domain";
+
+interface ShowcaseDuplicateChoicesProps {
+  busy: boolean;
+  headingId: string;
+  isGrouping: boolean;
+  selectedId: number | null;
+  showcases: Showcase[];
+  source: ShowcaseNode;
+  onSelect: (showcaseId: number) => void;
+}
+
+// The target Showcase list. A Category copy disables a target that already
+// places the same category label.
+export function ShowcaseDuplicateChoices({
+  busy,
+  headingId,
+  isGrouping,
+  selectedId,
+  showcases,
+  source,
+  onSelect,
+}: ShowcaseDuplicateChoicesProps) {
+  return (
+    <div
+      aria-labelledby={headingId}
+      className="showcase-manager-list"
+      role="radiogroup"
+    >
+      {showcases.map((showcase) => {
+        const placed =
+          !isGrouping && placesCategory(showcase, source?.category_id);
+        const reasonId = `${headingId}-placed-${showcase.id}`;
+
+        return (
+          <div className="showcase-manager-row" key={showcase.id}>
+            <label className="showcase-manager-choice">
+              <input
+                aria-describedby={placed ? reasonId : undefined}
+                autoFocus={selectedId === showcase.id}
+                checked={selectedId === showcase.id}
+                disabled={placed || busy}
+                name="duplicate-showcase"
+                onChange={() => onSelect(showcase.id)}
+                type="radio"
+                value={showcase.id}
+              />
+              <span className="showcase-manager-note">{showcase.name}</span>
+              <span className="showcase-manager-chip">
+                {entryCountLabel(showcase)}
+              </span>
+            </label>
+            {placed ? (
+              <span className="muted" id={reasonId}>
+                Already in this showcase
+              </span>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface ShowcaseDuplicateParentsProps {
+  busy: boolean;
+  headingId: string;
+  parentId: number | null;
+  selectedShowcaseName?: string;
+  tree: DuplicateTreeState;
+  onRetry: () => void;
+  onSelect: (parentId: number) => void;
+}
+
+// A Grouping copy is not top-level, so it asks for the container that will
+// hold it in the chosen Showcase.
+export function ShowcaseDuplicateParents({
+  busy,
+  headingId,
+  parentId,
+  selectedShowcaseName,
+  tree,
+  onRetry,
+  onSelect,
+}: ShowcaseDuplicateParentsProps) {
+  return (
+    <div className="showcase-duplicate-parents">
+      <p className="muted" id={headingId}>
+        {`Copy into ${selectedShowcaseName ?? "the chosen showcase"}`}
+      </p>
+
+      {tree.status === "loading" ? (
+        <p className="muted" role="status">
+          Loading showcase contents…
+        </p>
+      ) : null}
+
+      {tree.status === "failed" ? (
+        <div className="showcase-duplicate-load-error">
+          <p className="showcase-error" role="alert">
+            {tree.error}
+          </p>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={onRetry}
+            type="button"
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+
+      {tree.status === "ready" && tree.choices.length === 0 ? (
+        <p className="muted">
+          This showcase has no category or grouping to hold the copy.
+        </p>
+      ) : null}
+
+      {tree.status === "ready" && tree.choices.length > 0 ? (
+        <div
+          aria-labelledby={headingId}
+          className="showcase-manager-list"
+          role="radiogroup"
+        >
+          {tree.choices.map((choice) => (
+            <div className="showcase-manager-row" key={choice.id}>
+              <label className="showcase-manager-choice">
+                <input
+                  checked={parentId === choice.id}
+                  disabled={busy}
+                  name="duplicate-parent"
+                  onChange={() => onSelect(choice.id)}
+                  type="radio"
+                  value={choice.id}
+                />
+                <span className="showcase-manager-note">
+                  {choice.path.join(" › ")}
+                </span>
+              </label>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
