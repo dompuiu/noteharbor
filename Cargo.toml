@@ -16,8 +16,16 @@ unimplemented = "deny"
 # makes that take seconds per photo. Optimizing only the dependency graph keeps
 # saves usable in `cargo run` while this workspace's own crates still build
 # fast and unoptimized.
+#
+# Dependencies also carry full DWARF by default, which is most of the size of
+# `target/debug`: every one of the eight test binaries relinks the optimized
+# graph with debug info. Line tables keep file:line frames in dependency
+# backtraces and cut those artifacts to a fraction. The wildcard never matches
+# this workspace's own crates, so server code keeps the default full debug
+# info that coverage and stepping rely on.
 [profile.dev.package."*"]
 opt-level = 3
+debug = "line-tables-only"
 
 # libwebp is C compiled by a build script, and `cc` reads the optimization
 # level from the build-script profile, so the override has to reach it too.
