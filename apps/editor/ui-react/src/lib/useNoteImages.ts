@@ -1,0 +1,291 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  hasEffectiveImage,
+  imageSlots,
+  pickImage,
+  pickSlot,
+  slotOriginLabel,
+  versionedImagePath,
+} from "./noteForm";
+import type { ImageSlot, ThumbSide } from "./noteForm";
+import type { ImageRecord, Note } from "../types/domain";
+
+interface UseNoteImagesOptions {
+  denomination: string;
+}
+
+export function useNoteImages({ denomination }: UseNoteImagesOptions) {
+  const [currentImages, setCurrentImages] = useState<ImageRecord[]>([]);
+  const [noteVersion, setNoteVersion] = useState("");
+  const [pendingImages, setPendingImages] = useState<
+    Record<string, File | undefined>
+  >({});
+  const [deletedSlots, setDeletedSlots] = useState<
+    Record<string, boolean | undefined>
+  >({});
+  const [generatedThumbnails, setGeneratedThumbnails] = useState<
+    Record<ThumbSide, boolean>
+  >({
+    front: false,
+    back: false,
+  });
+  const [activePasteSlot, setActivePasteSlot] = useState<string | null>(null);
+  // The slot whose full scan the Image popover has open, or null. The popover
+  // is the editor's read-only way to inspect an image: it never writes, so the
+  // slot preview underneath stays the place edits are made.
+  const [imagePreviewKey, setImagePreviewKey] = useState<string | null>(null);
+  const [pendingScrapedImages, setPendingScrapedImages] = useState<
+    Record<string, string | null | undefined>
+  >({});
+  const imagePreviewTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const imagePreviews = useMemo<Record<string, string>>(() => {
+    const nextPreviews: Record<string, string> = {};
+
+    imageSlots.forEach((slot) => {
+      const file = pendingImages[slot.key];
+      if (file) {
+        nextPreviews[slot.key] = URL.createObjectURL(file);
+      }
+    });
+
+    return nextPreviews;
+  }, [pendingImages]);
+
+  useEffect(
+    () => () => {
+      Object.values(imagePreviews).forEach((url) => URL.revokeObjectURL(url));
+    },
+    [imagePreviews],
+  );
+
+  // What a slot currently paints: a pending file, a scraped image, or the
+  // stored scan. An empty string means there is nothing to show (the slot is
+  // empty or marked for deletion), which is the same test the card applies.
+  function slotPreviewSrc(slot: ImageSlot | null): string {
+    if (!slot || deletedSlots[slot.key]) {
+      return "";
+    }
+
+    return (
+      imagePreviews[slot.key] ||
+      pendingScrapedImages[slot.key] ||
+      versionedImagePath(
+        pickImage(currentImages, slot.type, slot.variant)?.localPath,
+        noteVersion,
+      )
+    );
+  }
+
+  // The Image popover pages are the note's two full scans — the same domain
+  // its Front | Back toggle and "Image n of m" counter name in the slideshow.
+  // A thumbnail is derived convenience, not a scan to inspect at 1:1, so it
+  // gets no page.
+  const previewNoteLabel = denomination.trim() || "Untitled note";
+  const imagePreviewItems = imageSlots
+    .filter((slot) => slot.variant === "full")
+    .map((slot) => {
+      const src = slotPreviewSrc(slot);
+      const pendingFull = Boolean(
+        imagePreviews[slot.key] || pendingScrapedImages[slot.key],
+      );
+      const thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail");
+
+      return {
+        alt: `${previewNoteLabel}, ${slot.type === "front" ? "Front" : "Back"}`,
+        key: slot.key,
+        src,
+        // A pending upload has no stored thumbnail yet; painting the note's
+        // old one while the new file loads would show a different scan.
+        thumb: (pendingFull ? "" : slotPreviewSrc(thumbSlot)) || src,
+        type: slot.type,
+      };
+    })
+    .filter((item) => item.src);
+  const imagePreviewIndex = imagePreviewItems.findIndex(
+    (item) => item.key === imagePreviewKey,
+  );
+  const imagePreviewItem =
+    imagePreviewIndex >= 0 ? imagePreviewItems[imagePreviewIndex] : null;
+  const canPageImagePreview = imagePreviewItems.length > 1;
+
+  // A slot edit can remove the image the popover was showing; the key then
+  // names no page. The layer is gone, so its guard on the editor's shortcuts
+  // must go with it.
+  useEffect(() => {
+    if (imagePreviewKey != null && imagePreviewIndex < 0) {
+      setImagePreviewKey(null);
+    }
+  }, [imagePreviewIndex, imagePreviewKey]);
+
+  // Closing the popover hands focus back to the View action that opened it,
+  // so keyboard work continues where it left off instead of dropping to the
+  // page.
+  useEffect(() => {
+    if (imagePreviewKey != null) {
+      return;
+    }
+
+    const trigger = imagePreviewTriggerRef.current;
+    imagePreviewTriggerRef.current = null;
+
+    if (!trigger?.isConnected) {
+      return;
+    }
+
+    trigger.focus();
+  }, [imagePreviewKey]);
+
+  function clearScrapedImage(slotKey: string): void {
+    setPendingScrapedImages((current) => {
+      if (!current[slotKey]) return current;
+      const next = { ...current };
+      delete next[slotKey];
+      return next;
+    });
+  }
+
+  // The Image popover only reads the slots, so opening it never touches the
+  // draft; its trigger is kept so closing can hand focus back.
+  function openImagePreview(slot: ImageSlot, trigger: HTMLButtonElement): void {
+    imagePreviewTriggerRef.current = trigger;
+    setImagePreviewKey(slot.key);
+  }
+
+  // The popover speaks in one-based positions ("image 2 of 2"); the items
+  // array is zero-based, and this is the single place the two meet.
+  function showImagePreview(itemPosition: number): boolean {
+    const item = imagePreviewItems[itemPosition];
+
+    if (!item) {
+      return false;
+    }
+
+    setImagePreviewKey(item.key);
+    return true;
+  }
+
+  // Paging wraps, so the two scans keep both arrows live; a note with one
+  // scan disables them, exactly like a slideshow with one note.
+  function moveImagePreview(offset: number): void {
+    if (!imagePreviewItems.length) {
+      return;
+    }
+
+    const next =
+      imagePreviewItems[
+        (imagePreviewIndex + offset + imagePreviewItems.length) %
+          imagePreviewItems.length
+      ];
+
+    setImagePreviewKey(next.key);
+  }
+
+  function selectImagePreviewSide(type: string): void {
+    const item = imagePreviewItems.find(
+      (candidate) => candidate.type === type,
+    );
+
+    if (item) {
+      setImagePreviewKey(item.key);
+    }
+  }
+
+  function closeImagePreview(): void {
+    setImagePreviewKey(null);
+  }
+
+  function setSlotFile(
+    slot: ImageSlot,
+    file: File | null | undefined,
+  ): void {
+    if (!file || !file.type.startsWith("image/")) {
+      return;
+    }
+
+    setPendingImages((current) => ({ ...current, [slot.key]: file }));
+    setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
+    clearScrapedImage(slot.key);
+    if (slot.variant === "thumbnail") {
+      setGeneratedThumbnails((current) => ({ ...current, [slot.type]: false }));
+    }
+    setActivePasteSlot(slot.key);
+  }
+
+  function clearSlotFile(slot: ImageSlot): void {
+    setPendingImages((current) => {
+      const nextImages = { ...current };
+      delete nextImages[slot.key];
+      return nextImages;
+    });
+  }
+
+  function markSlotDeleted(slot: ImageSlot): void {
+    clearSlotFile(slot);
+    clearScrapedImage(slot.key);
+    setDeletedSlots((current) => ({ ...current, [slot.key]: true }));
+    if (slot.variant === "thumbnail") {
+      setGeneratedThumbnails((current) => ({ ...current, [slot.type]: false }));
+    }
+  }
+
+  function undoSlotDelete(slot: ImageSlot): void {
+    setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
+  }
+
+  function setGeneratedThumbnail(type: ThumbSide, checked: boolean): void {
+    setGeneratedThumbnails((current) => ({ ...current, [type]: checked }));
+  }
+
+  function loadNote(note: Note): void {
+    setCurrentImages(note.images ?? []);
+    setNoteVersion(note.updated_at ?? "");
+  }
+
+  function reset(): void {
+    setCurrentImages([]);
+    setNoteVersion("");
+    setPendingImages({});
+    setDeletedSlots({});
+    setGeneratedThumbnails({ front: false, back: false });
+    setActivePasteSlot(null);
+    setImagePreviewKey(null);
+    setPendingScrapedImages({});
+  }
+
+  return {
+    activePasteSlot,
+    canPageImagePreview,
+    clearScrapedImage,
+    clearSlotFile,
+    closeImagePreview,
+    currentImages,
+    deletedSlots,
+    generatedThumbnails,
+    hasEffectiveImage,
+    imagePreviewIndex,
+    imagePreviewItem,
+    imagePreviewItems,
+    imagePreviewKey,
+    imagePreviews,
+    loadNote,
+    markSlotDeleted,
+    moveImagePreview,
+    openImagePreview,
+    pendingImages,
+    pendingScrapedImages,
+    previewNoteLabel,
+    reset,
+    selectImagePreviewSide,
+    setActivePasteSlot,
+    setGeneratedThumbnail,
+    setPendingScrapedImages,
+    setSlotFile,
+    showImagePreview,
+    slotOriginLabel,
+    slotPreviewSrc,
+    undoSlotDelete,
+  };
+}
+
+export type NoteImagesController = ReturnType<typeof useNoteImages>;

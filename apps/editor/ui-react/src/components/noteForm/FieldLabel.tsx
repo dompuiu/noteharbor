@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+
+export interface FieldLabelProps {
+  children?: ReactNode;
+  htmlFor: string;
+  label: string;
+  scrapedFrom?: string;
+  sourceId?: string;
+}
+
+export function FieldLabel({
+  children,
+  htmlFor,
+  label,
+  scrapedFrom,
+  sourceId,
+}: FieldLabelProps) {
+  return (
+    <div className="field-label-row">
+      <label htmlFor={htmlFor}>{label}</label>
+      {scrapedFrom ? (
+        <span
+          className="field-source-badge"
+          id={sourceId}
+          title={`Scraped from ${scrapedFrom}`}
+        >
+          <span aria-hidden="true">Scraped</span>
+          <span className="field-source-detail">
+            Scraped from {scrapedFrom}
+          </span>
+        </span>
+      ) : null}
+      {children}
+    </div>
+  );
+}

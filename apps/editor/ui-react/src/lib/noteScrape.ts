@@ -1,0 +1,312 @@
+import { errorMessage } from "./errors";
+import { extractCatalogNumberFromPmNote } from "./pmgCatalogNumber";
+import { extractPmgDescriptionFields } from "./pmgDescription";
+import type { ScrapePreviewImage } from "../types/api";
+import type { NoteFormState } from "./noteForm";
+
+export type ConflictDecision = "keep" | "replace";
+export type ScrapeSummaryReason = "filled" | "match" | "kept";
+
+export interface ScrapeConflict {
+  fieldName: string;
+  label: string;
+  currentValue: string;
+  scrapedValue: string;
+}
+
+export interface ScrapeProgress {
+  source: string;
+  count: number;
+}
+
+export interface ScrapeSummary {
+  reason: ScrapeSummaryReason;
+}
+
+export const SCRAPE_FIELD_LABELS: Record<string, string> = {
+  denomination: "Denomination",
+  issue_date: "Date",
+  catalog_number: "Catalog #",
+  grading_company: "Grading Company",
+  grade: "Grade",
+  watermark: "Watermark",
+  serial: "Serial",
+  notes: "Notes",
+};
+
+export function inferGradingCompany(url: string): "PMG" | "PCGS" | "TQG" | null {
+  const lower = url.toLowerCase();
+  if (lower.includes("pmgnotes.com")) return "PMG";
+  if (lower.includes("pcgs.com/banknotes/cert/")) return "PCGS";
+  if (lower.includes("tqggrading.com")) return "TQG";
+  return null;
+}
+
+export function normalizePcgsGrade(
+  scrapedData: Record<string, unknown>,
+): string | null {
+  const displayGrade = String(scrapedData.display_grade ?? "").trim();
+  const explicitGrade = String(scrapedData.grade ?? "").trim();
+  const hasPpq =
+    String(scrapedData.grade_desc ?? "").includes("PPQ") ||
+    explicitGrade.includes("PPQ") ||
+    scrapedData.opq === true;
+
+  if (displayGrade) {
+    return [displayGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+  }
+
+  if (!explicitGrade) {
+    return null;
+  }
+
+  const numericGrade = explicitGrade.match(/\b(\d{1,3})\b/)?.[1] ?? null;
+  if (!numericGrade) {
+    return explicitGrade;
+  }
+
+  return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+}
+
+export function extractWatermarkFromPmSignaturesVignettes(
+  value: unknown,
+): string | null {
+  const normalized = String(value ?? "").trim();
+  if (!normalized) {
+    return null;
+  }
+
+  const match = normalized.match(/\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i);
+  return match?.[1]?.trim() || null;
+}
+
+function pickGrade({
+  company,
+  data,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+}): unknown {
+  const pcgsGrade = company === "PCGS" ? normalizePcgsGrade(data) : null;
+  if (pcgsGrade) {
+    return pcgsGrade;
+  }
+
+  if (company === "TQG") {
+    return [data.grade, data.designation].filter(Boolean).join(" ");
+  }
+
+  return data.grade;
+}
+
+function pickSerial({
+  company,
+  data,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+}): unknown {
+  if (company === "PCGS") return data.serial_number;
+  if (company === "TQG") return data.serial_no;
+  return data.serial_number ?? data.serial;
+}
+
+function pickCatalogNumber({
+  company,
+  data,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+}): unknown {
+  const pmgNoteCatalogNumber = extractCatalogNumberFromPmNote(
+    data.note,
+    data.region,
+  );
+
+  if (company === "PCGS") return data.catalog_number;
+  if (company === "TQG") return data.world_pick;
+
+  return (
+    pmgNoteCatalogNumber ??
+    data.pmg_cert ??
+    data.cert_no ??
+    data.certificate_no ??
+    data.certificate_number ??
+    data.cert
+  );
+}
+
+function pickDenomination({
+  company,
+  data,
+  pmgDescriptionFields,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+  pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+}): unknown {
+  if (data.denomination != null) return data.denomination;
+  if (company === "TQG" && data.face_value != null) return data.face_value;
+  return pmgDescriptionFields.denomination;
+}
+
+function pickIssueDate({
+  company,
+  data,
+  pmgDescriptionFields,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+  pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+}): unknown {
+  if (company === "PCGS" && data.date != null) return data.date;
+  if (data.issue_date != null) return data.issue_date;
+  if (data.year != null) return data.year;
+  if (data.date != null) return data.date;
+  if (company === "TQG" && data.years != null) return data.years;
+  return pmgDescriptionFields.issueDate;
+}
+
+function pickWatermark(data: Record<string, unknown>): unknown {
+  if (data.watermark != null) return data.watermark;
+  return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
+}
+
+function pickNotes({
+  company,
+  data,
+}: {
+  company: ReturnType<typeof inferGradingCompany>;
+  data: Record<string, unknown>;
+}): unknown {
+  if (company !== "PCGS") return null;
+  return data.banknote_details ?? data.details ?? null;
+}
+
+export function mapScrapedFields(
+  scrapedData: Record<string, unknown>,
+  url: string,
+): Record<string, unknown> {
+  const updates: Record<string, unknown> = {};
+  const company = inferGradingCompany(url);
+  const pmgDescriptionFields =
+    company === "PMG"
+      ? extractPmgDescriptionFields(scrapedData.note_description ?? scrapedData.description)
+      : {};
+
+  const grade = pickGrade({ company, data: scrapedData });
+  if (grade) updates.grade = grade;
+
+  const serial = pickSerial({ company, data: scrapedData });
+  if (serial) updates.serial = serial;
+
+  const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
+  if (catalogNumber) updates.catalog_number = catalogNumber;
+
+  const denomination = pickDenomination({
+    company,
+    data: scrapedData,
+    pmgDescriptionFields,
+  });
+  if (denomination) updates.denomination = denomination;
+
+  const issueDate = pickIssueDate({
+    company,
+    data: scrapedData,
+    pmgDescriptionFields,
+  });
+  if (issueDate) updates.issue_date = issueDate;
+
+  const watermark = pickWatermark(scrapedData);
+  if (watermark) updates.watermark = watermark;
+
+  const notes = pickNotes({ company, data: scrapedData });
+  if (notes) updates.notes = notes;
+
+  if (company) updates.grading_company = company;
+
+  return updates;
+}
+
+export function resolveScrapeUpdates(
+  currentForm: NoteFormState,
+  scrapedUpdates: Record<string, unknown>,
+): { autoFillUpdates: Record<string, string>; conflicts: ScrapeConflict[] } {
+  return Object.entries(scrapedUpdates).reduce<{
+    autoFillUpdates: Record<string, string>;
+    conflicts: ScrapeConflict[];
+  }>(
+    (result, [fieldName, scrapedValue]) => {
+      const nextValue = String(scrapedValue ?? "").trim();
+
+      if (!nextValue) {
+        return result;
+      }
+
+      const currentValue = String(currentForm[fieldName] ?? "").trim();
+
+      if (!currentValue) {
+        result.autoFillUpdates[fieldName] = nextValue;
+        return result;
+      }
+
+      if (currentValue === nextValue) {
+        return result;
+      }
+
+      result.conflicts.push({
+        fieldName,
+        label: SCRAPE_FIELD_LABELS[fieldName] ?? fieldName,
+        currentValue,
+        scrapedValue: nextValue,
+      });
+      return result;
+    },
+    { autoFillUpdates: {}, conflicts: [] },
+  );
+}
+
+export function urlHostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export function pendingScrapedImagesFromPreview(
+  images: ScrapePreviewImage[],
+): Record<string, string | null> {
+  const pendingImages: Record<string, string | null> = {};
+
+  for (const image of images) {
+    pendingImages[`image_${image.type}_${image.variant}`] = image.sourceUrl;
+  }
+
+  return pendingImages;
+}
+
+export function formatScrapeSummary({
+  count,
+  reason,
+  source,
+}: {
+  count: number;
+  reason: ScrapeSummaryReason;
+  source: string;
+}): string {
+  if (count) {
+    return `Filled ${count} ${count === 1 ? "field" : "fields"} from ${source}.`;
+  }
+
+  return reason === "kept"
+    ? "No fields changed; the current values were kept."
+    : `No fields changed; the note already matches ${source}.`;
+}
+
+export function isCdpUnreachableError(error: unknown): boolean {
+  const message = errorMessage(error);
+  return /Unable to reach the configured CDP|CDP browser .* unavailable|json\/version|Received no response from the chromium|Browser tab vanished/i.test(
+    message,
+  );
+}

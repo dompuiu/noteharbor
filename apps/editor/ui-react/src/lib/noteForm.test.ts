@@ -1,0 +1,220 @@
+import { describe, expect, test, vi } from "vitest";
+import {
+  buildNotePayload,
+  emptyNoteForm,
+  noteToForm,
+  orderNotesAfterSave,
+  saveNoteDraft,
+  serializeEditorState,
+  validateNoteDraft,
+} from "./noteForm";
+import type { EditorState, NoteDraftImages } from "./noteForm";
+import { createNote, getNotes, moveNote, reorderNotes, updateNote } from "./api";
+import { makeNote } from "../test/fixtures";
+
+vi.mock("./api", () => ({
+  createNote: vi.fn(),
+  getNotes: vi.fn(),
+  moveNote: vi.fn(),
+  reorderNotes: vi.fn(),
+  updateNote: vi.fn(),
+}));
+
+function draftImages(
+  overrides: Partial<NoteDraftImages> = {},
+): NoteDraftImages {
+  return {
+    currentImages: [],
+    deletedSlots: {},
+    generatedThumbnails: { front: false, back: false },
+    pendingImages: {},
+    pendingScrapedImages: {},
+    ...overrides,
+  };
+}
+
+describe("note form state", () => {
+  test("turns a note into the editable form and defaults null fields", () => {
+    expect(
+      noteToForm(
+        makeNote({
+          denomination: "5 Lei",
+          issue_date: null,
+          tags: [{ id: 1, name: "Romania" }],
+          owned: true,
+        }),
+      ),
+    ).toEqual({
+      ...emptyNoteForm,
+      denomination: "5 Lei",
+      tags: ["Romania"],
+      owned: true,
+    });
+  });
+
+  test("ignores focus and async UI state when comparing drafts", () => {
+    const state: EditorState = {
+      ...draftImages(),
+      destinationCollectionId: 1,
+      form: { ...emptyNoteForm, denomination: "5 Lei" },
+      positionMode: "end",
+      positionReferenceId: null,
+      scrapeDetails: null,
+    };
+
+    expect(serializeEditorState(state)).toBe(serializeEditorState(state));
+    expect(
+      serializeEditorState({
+        ...state,
+        form: { ...state.form, denomination: "10 Lei" },
+      }),
+    ).not.toBe(serializeEditorState(state));
+  });
+
+  test("accepts only a real collection id as the save target", () => {
+    expect(validateNoteDraft({ targetCollectionId: null })).toBe(
+      "Select a collection before saving the note.",
+    );
+    expect(validateNoteDraft({ targetCollectionId: 1.5 })).toBe(
+      "Select a collection before saving the note.",
+    );
+    expect(validateNoteDraft({ targetCollectionId: 2 })).toBeNull();
+  });
+});
+
+describe("note payload", () => {
+  test("adds deleted, scraped, pending and generated image fields", () => {
+    const pendingFile = new File(["bytes"], "back.jpg", {
+      type: "image/jpeg",
+    });
+    const payload = buildNotePayload({
+      ...draftImages({
+        currentImages: [],
+        deletedSlots: { image_front_full: true },
+        generatedThumbnails: { front: true, back: false },
+        pendingImages: { image_back_full: pendingFile },
+        pendingScrapedImages: {
+          image_back_full: "https://example.com/back.jpg",
+          image_front_thumbnail: "https://example.com/thumb.jpg",
+        },
+      }),
+      form: { ...emptyNoteForm, denomination: "5 Lei", tags: ["Romania"] },
+      scrapeDetails: { grade: "65 EPQ" },
+    });
+
+    expect(payload).toMatchObject({
+      denomination: "5 Lei",
+      tags: ["Romania"],
+      scraped_data: { grade: "65 EPQ" },
+      delete_image_front_full: true,
+      generate_image_front_thumbnail_from_full: true,
+      image_back_full: pendingFile,
+      image_front_thumbnail_url: "https://example.com/thumb.jpg",
+    });
+    // A pending upload replaces the scraped URL for the same slot.
+    expect(payload.image_back_full_url).toBeUndefined();
+  });
+});
+
+describe("saving a note draft", () => {
+  const draft = {
+    ...draftImages(),
+    form: { ...emptyNoteForm, denomination: "5 Lei" },
+    scrapeDetails: null,
+  };
+
+  test("creates a note and returns the reordered list", async () => {
+    const saved = makeNote({ id: 4, denomination: "5 Lei" });
+    vi.mocked(createNote).mockResolvedValue({ note: saved });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [saved] });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [saved] });
+
+    const result = await saveNoteDraft({
+      destinationCollectionId: 1,
+      draft,
+      isCreateMode: true,
+      movingToDifferentCollection: false,
+      noteId: null,
+      positionMode: "end",
+      positionReferenceId: null,
+      selectedCollectionId: 1,
+      targetCollectionId: 1,
+    });
+
+    expect(createNote).toHaveBeenCalledWith(
+      expect.objectContaining({ denomination: "5 Lei" }),
+      1,
+    );
+    expect(result).toEqual({
+      moved: false,
+      note: saved,
+      reorderedNotes: [saved],
+    });
+  });
+
+  test("moves an edited note without reordering the source", async () => {
+    const saved = makeNote({ id: 1, denomination: "5 Lei" });
+    const moved = makeNote({
+      id: 1,
+      collection_id: 2,
+      denomination: "5 Lei",
+    });
+    vi.mocked(updateNote).mockResolvedValue({ note: saved });
+    vi.mocked(moveNote).mockResolvedValue({ note: moved });
+
+    const result = await saveNoteDraft({
+      destinationCollectionId: 2,
+      draft,
+      isCreateMode: false,
+      movingToDifferentCollection: true,
+      noteId: 1,
+      positionMode: "before",
+      positionReferenceId: 9,
+      selectedCollectionId: 1,
+      targetCollectionId: 2,
+    });
+
+    expect(moveNote).toHaveBeenCalledWith(1, 1, 2, {
+      mode: "before",
+      referenceId: 9,
+    });
+    expect(reorderNotes).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      moved: true,
+      note: moved,
+      reorderedNotes: null,
+    });
+  });
+});
+
+describe("ordering after a save", () => {
+  test("keeps the server order when the mode is keep", async () => {
+    await expect(
+      orderNotesAfterSave({
+        collectionId: 1,
+        positionMode: "keep",
+        positionReferenceId: null,
+        savedNoteId: 4,
+      }),
+    ).resolves.toBeNull();
+    expect(getNotes).not.toHaveBeenCalled();
+  });
+
+  test("inserts before the reference note", async () => {
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [makeNote({ id: 1 }), makeNote({ id: 2 }), makeNote({ id: 3 })],
+    });
+    vi.mocked(reorderNotes).mockResolvedValue({
+      notes: [makeNote({ id: 1 }), makeNote({ id: 2 }), makeNote({ id: 4 })],
+    });
+
+    await orderNotesAfterSave({
+      collectionId: 1,
+      positionMode: "before",
+      positionReferenceId: 3,
+      savedNoteId: 4,
+    });
+
+    expect(reorderNotes).toHaveBeenCalledWith([1, 2, 4, 3], 1);
+  });
+});
