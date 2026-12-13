@@ -2,9 +2,10 @@
 //
 // `pnpm lint:docs` lints every tracked Markdown file. `--staged` lints the
 // Markdown blobs in the index, which is what the pre-commit hook checks, so an
-// unstaged edit cannot hide a staged problem. `pnpm fix:docs` applies
-// markdownlint's automatic fixes to tracked files and leaves them unstaged; the
-// hook never passes --fix, so a commit cannot rewrite the working tree.
+// unstaged edit cannot hide a staged problem. `pnpm fix:docs` formats tracked
+// files with Prettier and then applies markdownlint's automatic fixes, leaving
+// both unstaged; the hook never passes --fix, so a commit cannot rewrite the
+// working tree.
 // `node scripts/check-docs.mjs <file>...` lints just those files on disk.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -103,6 +104,24 @@ const missing = files.filter((file) => !existsSync(resolve(repoRoot, file)));
 if (missing.length > 0) {
   console.error(`check-docs: file not found: ${missing.join(", ")}`);
   process.exit(1);
+}
+
+if (fix) {
+  const prettier = join(
+    repoRoot,
+    "node_modules",
+    "prettier",
+    "bin",
+    "prettier.cjs",
+  );
+  if (!existsSync(prettier)) {
+    console.error("check-docs: prettier is not installed; run pnpm install.");
+    process.exit(1);
+  }
+  execFileSync(process.execPath, [prettier, "--write", ...files], {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
 }
 
 const cliArgs = fix ? ["--fix", ...files] : files;

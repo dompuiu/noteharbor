@@ -32,8 +32,8 @@ its `package.json` scripts through `npm`:
   `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml` run `lint:ui` and
   `test:ui`.
 - `*.md` runs `lint:docs` against the index contents. `pnpm lint:docs` lints
-  every tracked Markdown file and `pnpm fix:docs` applies the automatic fixes,
-  which then need re-staging.
+  every tracked Markdown file; `pnpm fix:docs` formats it with Prettier and
+  applies markdownlint's automatic fixes, which then need re-staging.
 
 The UI and Markdown gates need `pnpm install` once per worktree; the Rust and
 dependency gates need only Node and cargo. Other commits run nothing. Fix
