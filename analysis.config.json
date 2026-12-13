@@ -1,3 +1,23 @@
 {
-  "ignore": ["coupling/internal-leak"]
+  "ignore": ["coupling/internal-leak"],
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/target/**",
+    "**/coverage/**",
+    "**/*.d.ts",
+    "**/venv/**",
+    "**/venv-*/**",
+    "**/.venv/**",
+    "**/site-packages/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.git/**",
+    "**/_archive/**",
+    "**/.opencode/**",
+    "**/.agents/**",
+    "**/.scratch/**",
+    "**/.archify/**"
+  ]
 }
