@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -13,23 +12,16 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { isEmptyLibrary } from "../lib/libraryState";
 import { selectedRunFor } from "../lib/noteRuns";
-import { applyNoteView } from "../lib/noteView";
+import { useNoteView } from "../lib/useNoteView";
+import { useTableRefs } from "../lib/useTableRefs";
+import { useTableFilters } from "../lib/useTableFilters";
 import {
   conditionsFromRoute,
   emptyTableRoute,
-  hasSlideshowContext,
   parseTableHash,
 } from "../lib/tableRoute";
 import type { TableRoute } from "../lib/tableRoute";
-import {
-  dataColumns,
-  defaultSortKey,
-  getTableColumn,
-  hideableColumns,
-  hideableDataColumns,
-  tableColumns,
-} from "../lib/tableColumns";
-import { collectTagNames } from "../lib/tagNames";
+import { defaultSortKey, hideableColumns } from "../lib/tableColumns";
 import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
 import { useCollectionRename } from "../lib/useCollectionRename";
 import { useNoteEditorController } from "../lib/useNoteEditorController";
@@ -104,63 +96,42 @@ function NotesTable({
       ? emptyTableRoute()
       : parseTableHash(window.location.hash),
   );
-  // Drag feedback lives in the rows (see TableRows.jsx), which are its only
-  // writer; this ref mirrors it synchronously so the shell's edge auto-scroll
-  // can ask whether a note is in the air without a table render.
-  const dragStateRef = useRef<DragState>({
-    draggedNoteId: null,
-    dropTarget: null,
-  });
-  const tableScreenRef = useRef<HTMLElement | null>(null);
-  const tableShellRef = useRef<HTMLDivElement | null>(null);
-  const editorOverlayRef = useRef<HTMLElement | null>(null);
-  const tableFocusAnchorRef = useRef<HTMLElement | null>(null);
-  const currentRouteRef = useRef<TableRoute | null>(null);
-  const bulkBarRef = useRef<HTMLDivElement | null>(null);
-  // A mouse-made selection leaves focus on a checkbox but paints no row
-  // cursor. Escape drops that focus to the anchor, and this remembers the
-  // row the next arrow press should paint so navigation resumes where the
-  // pointer left off instead of jumping to the first row.
-  const escapeResumeNoteIdRef = useRef<number | null>(null);
-  const focusRestoreNoteIdRef = useRef<number | null>(null);
-  // The row to hand the cursor back to once the Note editor closes. The
-  // request is held rather than focused on the spot: `closeEditor` runs while
-  // the overlay — and the inert table behind it — is still mounted, so a focus
-  // call there is refused and focus falls to <body> even though the cursor
-  // paints. A null noteId means the table anchor.
-  const editorCloseFocusRef = useRef<{ noteId: number | null } | null>(null);
-  // The row the keyboard cursor last landed on, kept apart from
-  // `focusedRowIdRef` because it has to outlive focus leaving the table:
-  // opening the note editor moves focus into the overlay and drops the live
-  // cursor, but closing the editor hands the cursor back to this row. Only a
-  // change of row order invalidates it.
-  const lastRowFocusNoteIdRef = useRef<number | null>(null);
-  // A focus request that has to wait for `orderedNotes` to reflect the
-  // change that produced it — a newly created note, or a deleted row's
-  // neighbour. `focusRowByNoteId` cannot resolve a note the current list
-  // does not contain yet, so the request is held until the next list, then
-  // dropped if the note never arrives (filtered out, or moved to another
-  // collection).
-  const deferredRowFocusNoteIdRef = useRef<number | null>(null);
-  // The sibling of the deferred row focus: a delete that empties the table
-  // still has the editor overlay mounted when it runs, so the anchor it needs
-  // to focus is inert. The request is held until the list settles.
-  const deferredAnchorFocusRef = useRef<boolean>(false);
-  // A mouse press focuses the row before any drag or click resolves. The
-  // flag marks that focus as mouse-driven so it claims focus memory but
-  // not the cursor paint: selection happens on drop, keyboard moves, and
-  // slideshow return — never on mouse down.
-  const mouseFocusSuppressRef = useRef<boolean>(false);
+  const {
+    bulkBarRef,
+    currentRouteRef,
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
+    dragStateRef,
+    editorCloseFocusRef,
+    editorOverlayRef,
+    escapeResumeNoteIdRef,
+    filterBarRef,
+    focusRestoreNoteIdRef,
+    lastRowFocusNoteIdRef,
+    mouseFocusSuppressRef,
+    resetColumnScrollRef,
+    tableFocusAnchorRef,
+    tableScreenRef,
+    tableShellRef,
+  } = useTableRefs();
   const location = useLocation();
   const navigate = useNavigate();
-
-  // Filter chips: view state only. A cold-opened slideshow URL carries the
-  // chips so closing the slideshow returns to the same filtered table.
-  const [conditions, setConditions] = useState<FilterCondition[]>(() =>
-    conditionsFromRoute(initialRouteRef.current),
-  );
-  const hadConditionsRef = useRef(conditions.length > 0);
-// Table structure — sort and visible columns — is one saved, per-collection
+  const {
+    applyTagFilter,
+    clearAllFilters,
+    clearFiltersAndResetDraft,
+    conditions,
+    handleConditionsChange,
+    hasActiveFilters,
+    setConditions,
+  } = useTableFilters({
+    collectionId,
+    currentRouteRef,
+    filterBarRef,
+    initialConditions: conditionsFromRoute(initialRouteRef.current),
+    resetColumnScrollRef,
+  });
+  // Table structure — sort and visible columns — is one saved, per-collection
   // preference. Filters, search and selection are not: they are seeded from a
   // slideshow URL when it carries context and otherwise start empty.
   const {
@@ -179,17 +150,6 @@ function NotesTable({
     setConditions,
   });
 
-  // The All-fields chip searches only the columns the collector can see, so a
-  // hidden column can never keep hiding rows.
-  const searchColumns = useMemo(
-    () =>
-      dataColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
-    [visibleColumnKeys],
-  );
-
   const {
     bumpCollectionNoteCount,
     loadError,
@@ -207,12 +167,6 @@ function NotesTable({
     onNoteCountChange,
   });
 
-  // The filter bar owns its draft and field; this ref is only the table's way
-  // to focus it (the `/` shortcut) or reset it (Reset view, collection switch).
-  const filterBarRef = useRef<{
-    focus: () => void;
-    reset: () => void;
-  } | null>(null);
   const [actionError, setActionError] = useState("");
   // The toast owns its message and timer; the table only tells it when to
   // show one. Messages go through the shell's host, so the sidebar and every
@@ -315,10 +269,6 @@ function NotesTable({
     collectionsError,
     loadingCollections,
   });
-  // Tag names offered as suggestions when the Tags field is selected. The
-  // chips still commit with Enter; the list only saves typing.
-  const tagNames = useMemo(() => collectTagNames(notes), [notes]);
-
   const currentRoute = useMemo(
     () => parseTableHash(location.hash),
     [location.hash],
@@ -326,16 +276,25 @@ function NotesTable({
   // Latest route for effects that must not re-run on route changes (e.g.
   // the filter reset below, which answers only to collection changes).
   currentRouteRef.current = currentRoute;
-  const orderedNotes = useMemo(
-    () =>
-      applyNoteView(notes, {
-        conditions,
-        searchColumns,
-        sortDirection,
-        sortKey,
-      }),
-    [conditions, notes, searchColumns, sortDirection, sortKey],
-  );
+  const {
+    deferredConditions,
+    deferredOrderedNotes,
+    lastVisibleDataColumnKey,
+    orderedNotes,
+    reorderHint,
+    reorderRail,
+    rowsPending,
+    searchColumns,
+    visibleColumns,
+  } = useNoteView({
+    conditions,
+    isDefaultOrder:
+      sortKey === defaultSortKey && sortDirection === "asc",
+    notes,
+    sortDirection,
+    sortKey,
+    visibleColumnKeys,
+  });
   const {
     allVisibleSelected,
     clearSelection,
@@ -359,67 +318,6 @@ function NotesTable({
   // chips, and counts stay instant while the heavy row re-mount happens in
   // a background render. Everything that reads note *identity* (selection,
   // nav, slideshow) keeps using the urgent list.
-  // The painted row list and the marks that explain it lag one step behind the
-  // filter state, together: input, chips and counts stay instant while the
-  // heavy row re-mount happens in a background render. Deferring them as one
-  // value keeps a commit to a single repaint of the new row set.
-  const paintedView = useMemo(
-    () => ({ conditions, notes: orderedNotes }),
-    [conditions, orderedNotes],
-  );
-  const deferredView = useDeferredValue(paintedView);
-  const deferredOrderedNotes = deferredView.notes;
-  const deferredConditions = deferredView.conditions;
-  const rowsPending = deferredView !== paintedView;
-
-  // Filters reset only when the viewed collection actually changes. Route
-  // changes (opening/closing the slideshow) leave them alone, and while a
-  // slideshow URL with filter+sort context is open the URL owns them.
-  useEffect(() => {
-    resetColumnScroll();
-
-    const route = currentRouteRef.current;
-
-    if (route?.kind === "slideshow" && hasSlideshowContext(route)) {
-      return;
-    }
-
-    setConditions([]);
-    filterBarRef.current?.reset();
-  }, [collectionId]);
-
-  useEffect(() => {
-    // Clearing the filters brings the whole table back: return the columns to
-    // their start edge so the collector sees the widest table, not the pan
-    // position that belonged to the filtered view.
-    if (hadConditionsRef.current && !conditions.length) {
-      resetColumnScroll();
-    }
-
-    hadConditionsRef.current = conditions.length > 0;
-  }, [conditions]);
-
-  const hasActiveFilters = conditions.length > 0;
-  // Permanent columns are always rendered; a hideable column is rendered only
-  // while the collector's per-collection choice includes it.
-  const visibleColumns = useMemo(
-    () =>
-      tableColumns.filter(
-        (column) =>
-          !column.hideable || visibleColumnKeys.includes(column.key),
-      ),
-    [visibleColumnKeys],
-  );
-  // The one field column that must stay visible: once it is alone, its
-  // checkbox is disabled so the collector cannot reduce the table to
-  // identity columns only.
-  const lastVisibleDataColumnKey = useMemo(() => {
-    const visibleDataKeys = hideableDataColumns
-      .filter((column) => visibleColumnKeys.includes(column.key))
-      .map((column) => column.key);
-
-    return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
-  }, [visibleColumnKeys]);
   function focusTableAnchor() {
     // With no rows left there is no row to land on. Keeping focus on the
     // anchor rather than letting it fall to <body> preserves the table's
@@ -427,9 +325,12 @@ function NotesTable({
     tableFocusAnchorRef.current?.focus({ preventScroll: true });
   }
 
-  function clearFiltersAndResetDraft() {
-    setConditions([]);
-    filterBarRef.current?.reset();
+  // Reset view only undoes view state; the column choice is structure and
+  // stays put.
+  function resetTableState() {
+    clearFiltersAndResetDraft();
+    resetSort();
+    setSelectedIds([]);
   }
 
   // The table controller is shared with the All notes screen: cursor, find,
@@ -477,6 +378,7 @@ function NotesTable({
     scrollRef: tableScrollRef,
     setActiveNoteId,
   } = cursor;
+  resetColumnScrollRef.current = resetColumnScroll;
   const {
     hideThumbPreview,
     setThumbPreviewState,
@@ -528,16 +430,12 @@ function NotesTable({
   });
 
   const {
-    applyTagFilter,
     bulkBarExitNoteId,
-    clearAllFilters,
     focusRowActionsButtonByNoteId,
     focusRowCheckboxByNoteId,
-    handleConditionsChange,
     landFocusAfterDelete,
     moveRowFocus,
     pageTable,
-    resetTableState,
   } = useTableCommands({
     activeNoteId,
     cursor,
@@ -549,10 +447,7 @@ function NotesTable({
     orderedNotes,
     pageCursor,
     resetColumnScroll,
-    resetSort,
     selectedIdsRef,
-    setConditions,
-    setSelectedIds,
   });
 
   const {
@@ -670,25 +565,6 @@ function NotesTable({
     slideshowRouteActive,
   });
 
-  const isDefaultOrder =
-    sortKey === defaultSortKey && sortDirection === "asc";
-  // Follow the painted view: flipping the drag handles off in the urgent
-  // render would repaint every old row before the filtered list lands. This is
-  // the view fact behind the grips: does the current view have a manual order
-  // to show at all?
-  const reorderRail = !deferredConditions.length && isDefaultOrder;
-  // The footer names the reorder action only while the grips are on screen.
-  // When the view has no manual order to show, it names what is in the way
-  // instead of pointing at handles that are not there. An empty view has
-  // nothing to reorder, so it names nothing at all, whatever the sort.
-  const reorderHint = !deferredOrderedNotes.length
-    ? null
-    : reorderRail
-      ? "Drag the handle or press Alt+Up/Down to reorder"
-      : deferredConditions.length
-        ? "Clear filters to reorder"
-        : `Sort by ${getTableColumn(defaultSortKey)?.label ?? "#"} ascending to reorder`;
-
   const {
     announceReorder,
     announceReorderBlock,
@@ -721,16 +597,6 @@ function NotesTable({
   const selectionReorderRun = useMemo(
     () => (reorderRail ? selectedRunFor(notes, selectedIdSet) : null),
     [notes, reorderRail, selectedIdSet],
-  );
-  // Reset view only undoes view state; the column choice is structure and
-  // stays put, so it must not offer a reset that would change nothing.
-  const canResetView = useMemo(
-    () =>
-      hasActiveFilters ||
-      sortKey !== defaultSortKey ||
-      sortDirection !== "asc" ||
-      selectedIds.length > 0,
-    [hasActiveFilters, selectedIds, sortDirection, sortKey],
   );
   const { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
     applyTagFilter,
@@ -870,14 +736,6 @@ function NotesTable({
     }
   }
 
-  // Rows render from the deferred list while the empty row keys off the urgent
-  // one, so for the frame after a filter empties the view both can be on
-  // screen. Stretch the table only once both are empty, or that frame would
-  // stretch stale rows to the scrollport's height.
-  const emptyViewSettled = !orderedNotes.length && !deferredOrderedNotes.length;
-  const sortLabel = (sortKey ? getTableColumn(sortKey)?.label : null) ?? "#";
-  const sortWord = sortDirection === "asc" ? "ascending" : "descending";
-
   return (
     <section className="screen-stack" ref={tableScreenRef}>
       <NotesTableLayers
@@ -972,13 +830,12 @@ function NotesTable({
           loading,
           loadingCollections,
           noCollections,
+          notes,
           notesCount: notes.length,
           onClearFilters: clearAllFilters,
           onCreateNote: openCreateNote,
           onRetryLoad: retryNotesLoad,
           shownCount: deferredOrderedNotes.length,
-          sortLabel,
-          sortWord,
         }}
         handlers={rowHandlers}
         heading={{
@@ -1073,11 +930,9 @@ function NotesTable({
           allVisibleSelected,
           canMove: canMoveNotes,
           canReorder,
-          canResetView,
           columns: visibleColumns,
           conditions,
           dragStateRef,
-          emptyView: emptyViewSettled,
           filterBarRef,
           findStatus: find.status,
           focusAnchorRef: tableFocusAnchorRef,
@@ -1130,7 +985,6 @@ function NotesTable({
           sortDirection,
           sortKey,
           table,
-          tagNames,
           deferredRowsCount: deferredOrderedNotes.length,
           toggleAllVisible,
           toggleSort,

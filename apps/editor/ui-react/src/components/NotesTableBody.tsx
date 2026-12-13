@@ -8,6 +8,8 @@ import { NotesTableView } from "./NotesTableView";
 import type { RowHandlers } from "./NotesTableView";
 import { TableBulkBar } from "./TableBulkBar";
 import { TableEmptyContent } from "./TableEmptyContent";
+import { collectTagNames } from "../lib/tagNames";
+import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
 import { ToastHost } from "./Toast";
 import type { ToastHandle } from "./Toast";
 import type {
@@ -83,11 +85,9 @@ interface TableModel {
   allVisibleSelected: boolean;
   canMove: boolean;
   canReorder: boolean;
-  canResetView: boolean;
   columns: TableColumn[];
   conditions: FilterCondition[];
   dragStateRef: RefObject<DragState>;
-  emptyView: boolean;
   findStatus: ReactNode;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
   focusAnchorRef: RefObject<HTMLElement | null>;
@@ -121,7 +121,6 @@ interface TableModel {
   sortDirection: "asc" | "desc";
   sortKey: string | null;
   table: NotesTableController;
-  tagNames: string[];
   deferredRowsCount: number;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
@@ -130,6 +129,7 @@ interface TableModel {
 
 interface ContainerModel {
   hasActiveFilters: boolean;
+  notes: Note[];
   isCollectionEditing: boolean;
   isNewCollection: boolean;
   loadError: string;
@@ -141,8 +141,6 @@ interface ContainerModel {
   onCreateNote: () => void;
   onRetryLoad: () => void;
   shownCount: number;
-  sortLabel: string;
-  sortWord: string;
 }
 
 interface NotesTableBodyProps {
@@ -212,6 +210,16 @@ export function NotesTableBody({
     : container.loadError
       ? "table-load-error"
       : "";
+  const tagNames = collectTagNames(container.notes);
+  const sortLabel =
+    (table.sortKey ? getTableColumn(table.sortKey)?.label : null) ?? "#";
+  const sortWord = table.sortDirection === "asc" ? "ascending" : "descending";
+  const emptyView = table.rowsCount === 0 && table.rows.length === 0;
+  const canResetView =
+    container.hasActiveFilters ||
+    table.sortKey !== defaultSortKey ||
+    table.sortDirection !== "asc" ||
+    table.selectedIdsCount > 0;
   // The empty view is the one body row the card still owns: it is not a note
   // and it only exists while the list is empty.
   const emptyContent =
@@ -312,16 +320,16 @@ export function NotesTableBody({
             />
           ) : null
         }
-        canResetView={table.canResetView}
+        canResetView={canResetView}
         columns={table.columns}
         emptyContent={emptyContent}
-        emptyView={table.emptyView}
+        emptyView={emptyView}
         filterBar={{
           conditions: table.conditions,
           hasRows: table.deferredRowsCount > 0,
           onConditionsChange: table.onConditionsChange,
           searchColumns: table.searchColumns,
-          tagNames: table.tagNames,
+          tagNames,
         }}
         filterBarRef={table.filterBarRef}
         focusAnchorRef={table.focusAnchorRef}
@@ -339,7 +347,7 @@ export function NotesTableBody({
           <>
             Showing {container.shownCount} of {container.notesCount}{" "}
             {container.notesCount === 1 ? "note" : "notes"} · sorted by{" "}
-            {container.sortLabel} {container.sortWord}
+            {sortLabel} {sortWord}
             {table.findStatus}
             {table.selectedIdsCount
               ? ` · ${table.selectedIdsCount} selected`

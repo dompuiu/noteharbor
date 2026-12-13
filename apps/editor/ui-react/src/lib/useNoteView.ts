@@ -1,0 +1,123 @@
+import { useDeferredValue, useMemo } from "react";
+import { applyNoteView } from "./noteView";
+import {
+  dataColumns,
+  defaultSortKey,
+  getTableColumn,
+  hideableDataColumns,
+  tableColumns,
+} from "./tableColumns";
+import type {
+  FilterCondition,
+  Note,
+  SortDirection,
+  TableColumn,
+} from "../types/domain";
+
+interface UseNoteViewOptions {
+  conditions: FilterCondition[];
+  isDefaultOrder: boolean;
+  notes: Note[];
+  sortDirection: SortDirection;
+  sortKey: string | null;
+  visibleColumnKeys: string[];
+}
+
+// The table's view of the list: the columns it searches and paints, the sorted
+// and filtered rows, and the deferred copy the rows render from. Inputs, chips
+// and counts stay instant while the heavy row set lands in a background
+// render.
+export function useNoteView({
+  conditions,
+  isDefaultOrder,
+  notes,
+  sortDirection,
+  sortKey,
+  visibleColumnKeys,
+}: UseNoteViewOptions) {
+  // The All-fields chip searches only the columns the collector can see, so a
+  // hidden column can never keep hiding rows.
+  const searchColumns = useMemo(
+    () =>
+      dataColumns.filter(
+        (column) =>
+          !column.hideable || visibleColumnKeys.includes(column.key),
+      ),
+    [visibleColumnKeys],
+  );
+  // Permanent columns are always rendered; a hideable column is rendered only
+  // while the collector's per-collection choice includes it.
+  const visibleColumns = useMemo<TableColumn[]>(
+    () =>
+      tableColumns.filter(
+        (column) =>
+          !column.hideable || visibleColumnKeys.includes(column.key),
+      ),
+    [visibleColumnKeys],
+  );
+  // The one field column that must stay visible: once it is alone, its
+  // checkbox is disabled so the collector cannot reduce the table to
+  // identity columns only.
+  const lastVisibleDataColumnKey = useMemo(() => {
+    const visibleDataKeys = hideableDataColumns
+      .filter((column) => visibleColumnKeys.includes(column.key))
+      .map((column) => column.key);
+
+    return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
+  }, [visibleColumnKeys]);
+
+  const orderedNotes = useMemo(
+    () =>
+      applyNoteView(notes, {
+        conditions,
+        searchColumns,
+        sortDirection,
+        sortKey,
+      }),
+    [conditions, notes, searchColumns, sortDirection, sortKey],
+  );
+
+  // The painted row list and the marks that explain it lag one step behind the
+  // filter state, together: input, chips and counts stay instant while the
+  // heavy row re-mount happens in a background render. Deferring them as one
+  // value keeps a commit to a single repaint of the new row set. Everything
+  // that reads note *identity* (selection, nav, slideshow) keeps using the
+  // urgent list.
+  const paintedView = useMemo(
+    () => ({ conditions, notes: orderedNotes }),
+    [conditions, orderedNotes],
+  );
+  const deferredView = useDeferredValue(paintedView);
+  const deferredOrderedNotes = deferredView.notes;
+  const deferredConditions = deferredView.conditions;
+  const rowsPending = deferredView !== paintedView;
+
+  // Follow the painted view: flipping the drag handles off in the urgent
+  // render would repaint every old row before the filtered list lands. This is
+  // the view fact behind the grips: does the current view have a manual order
+  // to show at all?
+  const reorderRail = !deferredConditions.length && isDefaultOrder;
+  // The footer names the reorder action only while the grips are on screen.
+  // When the view has no manual order to show, it names what is in the way
+  // instead of pointing at handles that are not there. An empty view has
+  // nothing to reorder, so it names nothing at all, whatever the sort.
+  const reorderHint = !deferredOrderedNotes.length
+    ? null
+    : reorderRail
+      ? "Drag the handle or press Alt+Up/Down to reorder"
+      : deferredConditions.length
+        ? "Clear filters to reorder"
+        : `Sort by ${getTableColumn(defaultSortKey)?.label ?? "#"} ascending to reorder`;
+
+  return {
+    deferredConditions,
+    deferredOrderedNotes,
+    lastVisibleDataColumnKey,
+    orderedNotes,
+    reorderHint,
+    reorderRail,
+    rowsPending,
+    searchColumns,
+    visibleColumns,
+  };
+}

@@ -1,7 +1,5 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { addTagCondition } from "./noteView";
-import type { ConditionsUpdater } from "../components/NotesTableView";
-import type { FilterCondition, Note } from "../types/domain";
+import type { RefObject } from "react";
+import type { Note } from "../types/domain";
 
 interface DeleteFocus {
   rowNoteId: number | null;
@@ -35,10 +33,7 @@ interface UseTableCommandsOptions {
     options: { onAfterFocus?: (noteId: number) => void },
   ) => void;
   resetColumnScroll: () => void;
-  resetSort: () => void;
   selectedIdsRef: RefObject<number[]>;
-  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
-  setSelectedIds: Dispatch<SetStateAction<number[]>>;
 }
 
 // The filter, focus and paging commands the screen's chrome calls. Each one
@@ -56,41 +51,8 @@ export function useTableCommands({
   orderedNotes,
   pageCursor,
   resetColumnScroll,
-  resetSort,
   selectedIdsRef,
-  setConditions,
-  setSelectedIds,
 }: UseTableCommandsOptions) {
-  function handleConditionsChange(next: ConditionsUpdater) {
-    setConditions(next);
-  }
-
-  function clearFiltersAndResetDraft() {
-    setConditions([]);
-    filterBarRef.current?.reset();
-  }
-
-  function resetTableState() {
-    clearFiltersAndResetDraft();
-    resetSort();
-    setSelectedIds([]);
-  }
-
-  function clearAllFilters() {
-    setConditions([]);
-  }
-
-  function applyTagFilter(
-    tagName: string,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    setConditions((current) =>
-      addTagCondition(current, tagName, { replace }),
-    );
-
-    resetColumnScroll();
-  }
-
   function landFocusAfterDelete({ rowNoteId, emptiesView }: DeleteFocus) {
     if (rowNoteId != null) {
       deferredRowFocusNoteIdRef.current = rowNoteId;
@@ -155,16 +117,11 @@ export function useTableCommands({
   }
 
   return {
-    applyTagFilter,
     bulkBarExitNoteId,
-    clearAllFilters,
-    clearFiltersAndResetDraft,
     focusRowActionsButtonByNoteId,
     focusRowCheckboxByNoteId,
-    handleConditionsChange,
     landFocusAfterDelete,
     moveRowFocus,
     pageTable,
-    resetTableState,
   };
 }

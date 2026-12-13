@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { addTagCondition } from "./noteView";
+import { hasSlideshowContext } from "./tableRoute";
+import type { TableRoute } from "./tableRoute";
+import type { ConditionsUpdater } from "../components/NotesTableView";
+import type { FilterCondition } from "../types/domain";
+
+interface UseTableFiltersOptions {
+  collectionId: number | null;
+  currentRouteRef: RefObject<TableRoute | null>;
+  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
+  initialConditions: FilterCondition[];
+  resetColumnScrollRef: RefObject<(() => void) | null>;
+}
+
+// The Table screen's filter chips: the state, the two resets they answer to,
+// and the updaters the chip rail and the rows call.
+export function useTableFilters({
+  collectionId,
+  currentRouteRef,
+  filterBarRef,
+  initialConditions,
+  resetColumnScrollRef,
+}: UseTableFiltersOptions) {
+  // Filter chips: view state only. A cold-opened slideshow URL carries the
+  // chips so closing the slideshow returns to the same filtered table.
+  const [conditions, setConditions] =
+    useState<FilterCondition[]>(initialConditions);
+  const hadConditionsRef = useRef(conditions.length > 0);
+  const hasActiveFilters = conditions.length > 0;
+
+  // Filters reset only when the viewed collection actually changes. Route
+  // changes (opening/closing the slideshow) leave them alone, and while a
+  // slideshow URL with filter+sort context is open the URL owns them.
+  useEffect(() => {
+    resetColumnScrollRef.current?.();
+
+    const route = currentRouteRef.current;
+
+    if (route?.kind === "slideshow" && hasSlideshowContext(route)) {
+      return;
+    }
+
+    setConditions([]);
+    filterBarRef.current?.reset();
+  }, [collectionId]);
+
+  useEffect(() => {
+    // Clearing the filters brings the whole table back: return the columns to
+    // their start edge so the collector sees the widest table, not the pan
+    // position that belonged to the filtered view.
+    if (hadConditionsRef.current && !conditions.length) {
+      resetColumnScrollRef.current?.();
+    }
+
+    hadConditionsRef.current = conditions.length > 0;
+  }, [conditions]);
+
+  function handleConditionsChange(next: ConditionsUpdater) {
+    setConditions(next);
+  }
+
+  function clearFiltersAndResetDraft() {
+    setConditions([]);
+    filterBarRef.current?.reset();
+  }
+
+  function clearAllFilters() {
+    setConditions([]);
+  }
+
+  function applyTagFilter(
+    tagName: string,
+    { replace = false }: { replace?: boolean } = {},
+  ) {
+    setConditions((current) =>
+      addTagCondition(current, tagName, { replace }),
+    );
+
+    resetColumnScrollRef.current?.();
+  }
+
+  return {
+    applyTagFilter,
+    clearAllFilters,
+    clearFiltersAndResetDraft,
+    conditions,
+    handleConditionsChange,
+    hasActiveFilters,
+    setConditions,
+  };
+}
