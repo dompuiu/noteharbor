@@ -37,6 +37,18 @@ redden the gate and is fixed forward in one commit.
 and lists where a wide table would not fit, so `pnpm check:docs` passes with no
 rule overrides.
 
+## Checks
+
+`check:ui` calls npm in `apps/editor/ui-react` instead of `pnpm --filter`
+because the filtered script aborted with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN`
+when that project's dependencies were unresolved. The app still needs
+`pnpm install` once per worktree.
+
+## Package manager
+
+The `packageManager` pin feeds Corepack. `pmOnFail: ignore` stops pnpm 12 from
+adding a boot document with its own resolution to `pnpm-lock.yaml`.
+
 ## Rust coverage
 
 Run `pnpm check:cov` by hand before handing off Rust changes; it is not part of

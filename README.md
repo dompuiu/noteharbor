@@ -72,6 +72,20 @@ already-running browser over CDP (see
 [Use a Windows Chrome from WSL via CDP](#use-a-windows-chrome-from-wsl-via-cdp));
 it never launches a Playwright-managed browser.
 
+### Run the checks
+
+Run `pnpm install` once per worktree first: `check:ui` uses the React app's
+`node_modules`.
+
+```bash
+pnpm check
+```
+
+This runs `check:rust` (rustfmt, clippy for `editor_server_rust`, and the Rust
+tests) then `check:ui` (typecheck and Vitest for the React editor). Coverage,
+the dependency audit, and the repo-wide docs lint are separate:
+`pnpm check:cov`, `pnpm check:deps`, and `pnpm check:docs`.
+
 ### Run the editor in development
 
 ```bash

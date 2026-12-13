@@ -1,6 +1,7 @@
 {
   "name": "noteharbor",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:editor:tauri": "pnpm --filter editor_desktop_tauri dev",
@@ -10,9 +11,9 @@
     "build:editor:tauri:macos": "pnpm --filter editor_desktop_tauri build:macos",
     "build:viewer:flutter:windows": "cd apps/viewer/flutter && flutter pub get && flutter build windows",
     "build:viewer:flutter:ios": "cd apps/viewer/flutter && flutter pub get && flutter build ios",
-    "test:editor:ui-react": "pnpm --filter editor_ui_react test",
-    "typecheck:editor:ui-react": "pnpm --filter editor_ui_react typecheck",
+    "check": "npm run check:rust && npm run check:ui",
     "check:rust": "cargo fmt --all --check && cargo clippy -p editor_server_rust --all-targets -- -D warnings && cargo test -p editor_server_rust",
+    "check:ui": "npm --prefix apps/editor/ui-react run typecheck && npm --prefix apps/editor/ui-react run test",
     "check:cov": "node scripts/check-cov.mjs",
     "check:deps": "cargo deny --offline check",
     "check:docs": "node scripts/check-docs.mjs",
@@ -22,10 +23,5 @@
   },
   "devDependencies": {
     "markdownlint-cli2": "0.24.2"
-  },
-  "pnpm": {
-    "overrides": {
-      "undici": "^8.14.0"
-    }
   }
 }
