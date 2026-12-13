@@ -56,7 +56,6 @@ export interface CollectionHeadingProps {
   canSaveCollectionEdit: boolean;
   collection: Collection | null;
   collectionActionError: string;
-  collectionActionItems: ActionMenuItem[];
   collectionEditDialog: ReactNode;
   collectionEditError: string;
   collectionEditFieldRef?: RefObject<HTMLInputElement | null> | null;
@@ -70,6 +69,7 @@ export interface CollectionHeadingProps {
   handleCollectionRenameKeyDown: (
     event: ReactKeyboardEvent<HTMLInputElement>,
   ) => void;
+  handleDeleteCollectionAction: () => void | Promise<void>;
   handleNewCollectionNameKeyDown: (
     event: ReactKeyboardEvent<HTMLInputElement>,
   ) => void;
@@ -110,7 +110,6 @@ export function CollectionHeading({
   cancelCollectionRename,
   collection,
   collectionActionError,
-  collectionActionItems,
   collectionEditDialog,
   collectionEditError,
   collectionEditFieldRef,
@@ -122,6 +121,7 @@ export function CollectionHeading({
   collectionTitleButtonRef,
   deletingCollectionEdit,
   handleCollectionRenameKeyDown,
+  handleDeleteCollectionAction,
   handleNewCollectionNameKeyDown,
   handleNewCollectionSubmit,
   isCollectionEditing,
@@ -149,6 +149,27 @@ export function CollectionHeading({
   startCollectionRename,
   submitCollectionRename,
 }: CollectionHeadingProps) {
+  const collectionActionItems: ActionMenuItem[] = [
+    onRenameCollection
+      ? {
+          key: "rename",
+          label: "Rename",
+          icon: "edit",
+          onSelect: startCollectionRename,
+        }
+      : null,
+    onDeleteCollection
+      ? {
+          key: "delete",
+          label: "Delete collection…",
+          icon: "delete",
+          danger: true,
+          separated: Boolean(onRenameCollection),
+          onSelect: () => void handleDeleteCollectionAction(),
+        }
+      : null,
+  ].filter((item): item is NonNullable<typeof item> => item != null);
+
   const heading = isCollectionEditing ? (
     <form
       className="collection-rename-form"

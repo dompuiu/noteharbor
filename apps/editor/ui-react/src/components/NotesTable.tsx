@@ -2,141 +2,58 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
-  useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type DragEvent as ReactDragEvent,
-  type FocusEvent as ReactFocusEvent,
-  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  deleteNote,
-  getNotes,
-  getTags,
-  updateNotesOwned,
-  updateNotesTags,
-} from "../lib/api";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-} from "../lib/noteClipboard";
-import {
-  isEditableElement,
-  MODAL_SURFACE_SELECTOR,
-  TABLE_RAIL_SELECTOR,
-} from "../lib/editableElement";
-import { collectionDeleteConfirmation } from "../lib/collectionActions";
-import { reportConnectionFailure } from "../lib/connection";
+import { useLocation, useNavigate } from "react-router-dom";
 import { isEmptyLibrary } from "../lib/libraryState";
-import { CATALOG_ROUTES } from "../lib/routes";
-import {
-  clearLegacyTableState,
-  defaultTableState,
-  keepsADataColumn,
-  loadTableState,
-  pruneTableStates,
-  saveTableState,
-} from "../lib/notesTableState";
-import {
-  deleteFocusAfterRemoval,
-  dropNoteAndRenumber,
-  dropNotesAndRenumber,
-  noteDisplayName,
-  noteIdentityDetails,
-  slideshowLandingNoteId,
-} from "../lib/noteRows";
 import { selectedRunFor } from "../lib/noteRuns";
-import { useNoteEditorController } from "../lib/useNoteEditorController";
-import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
-import { useCollectionRename } from "../lib/useCollectionRename";
-import { useNotesTable } from "../lib/useNotesTable";
-import { useTableCommands } from "../lib/useTableCommands";
-import { useTableFocusGlue } from "../lib/useTableFocusGlue";
-import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
-import { useTableRowHandlers } from "../lib/useTableRowHandlers";
-import { useTableShortcuts } from "../lib/useTableShortcuts";
-import { useTableNotes } from "../lib/useTableNotes";
-import { useTableSlideshow } from "../lib/useTableSlideshow";
-import { useTableViewState } from "../lib/useTableViewState";
-import { useThumbPreview } from "../lib/useThumbPreview";
-import { useTableReorder } from "../lib/useTableReorder";
-import { useTableSelection } from "../lib/useTableSelection";
+import { applyNoteView } from "../lib/noteView";
 import {
-  COLUMN_SCROLL_STEP,
-} from "../lib/tableColumnPan";
-import {
-  buildTableHash,
   conditionsFromRoute,
   emptyTableRoute,
   hasSlideshowContext,
-  isCreateRoute,
-  isEditNoteRoute,
   parseTableHash,
-  validPreviewKinds,
 } from "../lib/tableRoute";
-import type {
-  TableRoute,
-  TableRouteInput,
-  TableSlideshowContext,
-} from "../lib/tableRoute";
+import type { TableRoute } from "../lib/tableRoute";
 import {
   dataColumns,
   defaultSortKey,
   getTableColumn,
-  hideableColumnKeys,
   hideableColumns,
   hideableDataColumns,
   tableColumns,
-  validSortKeys,
 } from "../lib/tableColumns";
-import {
-  addTagCondition,
-  applyNoteView,
-  parseConditionsParam,
-  serializeConditions,
-} from "../lib/noteView";
-import { noteThumbnailPath } from "../lib/tableCells";
-import { makeCondition, parseFilterInput } from "../lib/tableFilters";
 import { collectTagNames } from "../lib/tagNames";
+import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
+import { useCollectionRename } from "../lib/useCollectionRename";
+import { useNoteEditorController } from "../lib/useNoteEditorController";
+import { useNotesTable } from "../lib/useNotesTable";
+import { useTableCommands } from "../lib/useTableCommands";
+import { useTableFocusGlue } from "../lib/useTableFocusGlue";
+import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
+import { useTableNotes } from "../lib/useTableNotes";
+import { useTableReorder } from "../lib/useTableReorder";
+import { useTableRowHandlers } from "../lib/useTableRowHandlers";
+import { useTableSelection } from "../lib/useTableSelection";
+import { useTableShortcuts } from "../lib/useTableShortcuts";
+import { useTableSlideshow } from "../lib/useTableSlideshow";
+import { useTableViewState } from "../lib/useTableViewState";
+import { useThumbPreview } from "../lib/useThumbPreview";
 import { AddNoteButton } from "./AddNoteButton";
 import { useConfirmation } from "./ConfirmDialog";
-import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
-import { CollectionHeading } from "./CollectionHeading";
-import { BulkTagPanel } from "./BulkTagPanel";
-import { NoteEditForm } from "./NoteEditForm";
+import { NotesTableBody } from "./NotesTableBody";
 import { NotesTableLayers } from "./NotesTableLayers";
-
 import { NotesTableView } from "./NotesTableView";
-import type {
-  ActionsMenuHandle,
-  ConditionsUpdater,
-  DragState,
-  NotesTableController,
-  RowHandlers,
-} from "./NotesTableView";
-import { ActionsMenu } from "./ActionsMenu";
-import { Slideshow } from "./Slideshow";
-import { TableBulkBar } from "./TableBulkBar";
-import { TableEmptyContent } from "./TableEmptyContent";
-import { ToastHost, useToastHost } from "./Toast";
-import { MoveNotesDialog } from "./MoveNotesDialog";
-import type {
-  Collection,
-  FilterCondition,
-  FilterField,
-  Note,
-  SortDirection,
-} from "../types/domain";
-import type { ApiError } from "../types/api";
+import type { DragState, NotesTableController } from "./NotesTableView";
+import { useToastHost } from "./Toast";
 import type { ToastHandle } from "./Toast";
+import type { Collection, FilterCondition, Note } from "../types/domain";
 
 interface MoveRequest {
   noteIds: number[];
@@ -147,42 +64,8 @@ interface DeleteFocus {
   emptiesView: boolean;
 }
 
-export interface NotesTableProps {
-  collection: Collection | null;
-  /** Null on the unsaved-collection draft route. */
-  collectionId: number | null;
-  collections: Collection[];
-  collectionsError: string;
-  loadingCollections: boolean;
-  onNoteCountChange?:
-    | ((collectionId: number, count: number) => void)
-    | null;
-  isNewCollection?: boolean;
-  newCollectionName?: string;
-  onNewCollectionNameChange?: ((name: string) => void) | null;
-  onSaveNewCollection?: (() => void | Promise<void>) | null;
-  onCancelNewCollection?: (() => void) | null;
-  savingNewCollection?: boolean;
-  newCollectionError?: string;
-  onRenameCollection?: ((name: string) => void | Promise<void>) | null;
-  onDeleteCollection?: (() => void | Promise<void>) | null;
-  isCollectionEditing?: boolean;
-  collectionEditName?: string;
-  onCollectionEditNameChange?: ((name: string) => void) | null;
-  onCollectionEditNameBlur?: (() => void) | null;
-  onCollectionEditNameKeyDown?:
-    | ((event: ReactKeyboardEvent<HTMLInputElement>) => void)
-    | null;
-  collectionEditFieldRef?: RefObject<HTMLInputElement | null> | null;
-  collectionEditError?: string;
-  onSaveCollectionEdit?: (() => void | Promise<void>) | null;
-  onCancelCollectionEdit?: (() => void) | null;
-  onDeleteCollectionEdit?: (() => void) | null;
-  savingCollectionEdit?: boolean;
-  deletingCollectionEdit?: boolean;
-  canSaveCollectionEdit?: boolean;
-  collectionEditDialog?: ReactNode;
-}
+export type { NotesTableProps } from "./NotesTable.types";
+import type { NotesTableProps } from "./NotesTable.types";
 
 
 function NotesTable({
@@ -277,7 +160,7 @@ function NotesTable({
     conditionsFromRoute(initialRouteRef.current),
   );
   const hadConditionsRef = useRef(conditions.length > 0);
-  // Table structure — sort and visible columns — is one saved, per-collection
+// Table structure — sort and visible columns — is one saved, per-collection
   // preference. Filters, search and selection are not: they are seeded from a
   // slideshow URL when it carries context and otherwise start empty.
   const {
@@ -424,27 +307,6 @@ function NotesTable({
     onRenameCollection,
     onSaveNewCollection,
   });
-
-  const collectionActionItems = [
-    onRenameCollection
-      ? {
-          key: "rename",
-          label: "Rename",
-          icon: "edit",
-          onSelect: startCollectionRename,
-        }
-      : null,
-    onDeleteCollection
-      ? {
-          key: "delete",
-          label: "Delete collection…",
-          icon: "delete",
-          danger: true,
-          separated: Boolean(onRenameCollection),
-          onSelect: handleDeleteCollectionAction,
-        }
-      : null,
-  ].filter((item): item is NonNullable<typeof item> => item != null);
 
   // An empty library is not an outage; a failed load keeps its inline
   // `collectionsError` instead.
@@ -757,110 +619,16 @@ function NotesTable({
     showToast: (message) => toastRef.current?.show(message),
   });
 
-
-
-  const creatingNote = isCreateRoute(currentRoute);
-  const editingNoteId = isEditNoteRoute(currentRoute)
-    ? currentRoute.noteId
-    : null;
-  // The editor is a modal overlay: while it is open, the table and the
-  // slideshow behind it must not be reachable, so a stray Tab cannot click
-  // "Edit note", the toolbar, or a row and discard unsaved work silently.
-  const editorOverlayOpen = Boolean(editingNoteId || creatingNote);
-  const createAfterId =
-    creatingNote &&
-    currentRoute.afterId &&
-    notes.some((note) => note.id === currentRoute.afterId)
-      ? currentRoute.afterId
-      : null;
-  const createBeforeId =
-    creatingNote &&
-    currentRoute.beforeId &&
-    notes.some((note) => note.id === currentRoute.beforeId)
-      ? currentRoute.beforeId
-      : null;
-  const createOverlayReferenceId =
-    creatingNote &&
-    currentRoute.overlayCreate &&
-    slideshowNotes.some((note) => note.id === currentRoute.noteId)
-      ? currentRoute.noteId
-      : null;
-  const createPositionReferenceId =
-    createAfterId ?? createBeforeId ?? createOverlayReferenceId;
-  const createPositionMode = createAfterId
-    ? "after"
-    : createPositionReferenceId
-      ? "before"
-      : "end";
-  // The Note editor counts and navigates within the list it was opened from:
-  // the slideshow's frozen list when opened over it, the current table view
-  // otherwise. This is what makes "5" mean the same thing in both places.
-  const editorList =
-    slideshowRouteActive && slideshowNotes.length
-      ? slideshowNotes
-      : orderedNotes;
-  const editingNoteIndex = editingNoteId
-    ? editorList.findIndex((note) => note.id === editingNoteId)
-    : -1;
-  // Where the incoming Note will sit: before or after the reference Note, or
-  // at the end of the list. The arrows and typed jumps move relative to that
-  // slot, wrapping around the ends exactly as edit mode does.
-  const createSlotIndex = creatingNote
-    ? (() => {
-        if (createPositionReferenceId == null) {
-          return editorList.length;
-        }
-
-        const referenceIndex = editorList.findIndex(
-          (note) => note.id === createPositionReferenceId,
-        );
-
-        if (referenceIndex < 0) {
-          return editorList.length;
-        }
-
-        return createPositionMode === "after"
-          ? referenceIndex + 1
-          : referenceIndex;
-      })()
-    : -1;
-  // The note at `index` in the editor's list, wrapping around the ends (only
-  // the Note editor wraps; the Table screen keeps its clamps).
-  function noteAtWrappedIndex(index: number): Note {
-    const length = editorList.length;
-    return editorList[((index % length) + length) % length];
-  }
-  const editorNavigation = (() => {
-    if (creatingNote) {
-      if (!editorList.length) {
-        return { previous: null, next: null };
-      }
-
-      // The incoming Note would sit at `createSlotIndex`; "next" is the note
-      // it lands before, or the first Note when it lands at the end.
-      return {
-        previous: noteAtWrappedIndex(createSlotIndex - 1).id,
-        next: noteAtWrappedIndex(createSlotIndex).id,
-      };
-    }
-
-    if (editingNoteIndex >= 0 && editorList.length > 1) {
-      return {
-        previous: noteAtWrappedIndex(editingNoteIndex - 1).id,
-        next: noteAtWrappedIndex(editingNoteIndex + 1).id,
-      };
-    }
-
-    return { previous: null, next: null };
-  })();
-  const previousEditingNoteId = editorNavigation.previous;
-  const nextEditingNoteId = editorNavigation.next;
-  const currentEditingNotePosition =
-    editingNoteIndex >= 0 ? editingNoteIndex + 1 : null;
-  const totalNotesInEditorList = editorList.length;
   const {
     closeEditor,
     closeEditorRef,
+    createPositionMode,
+    createPositionReferenceId,
+    creatingNote,
+    currentEditingNotePosition,
+    editingNoteId,
+    editorList,
+    editorOverlayOpen,
     editorImagePreviewOpenRef,
     guardEditorExit,
     handleAddBeforeEditingNote,
@@ -870,20 +638,21 @@ function NotesTable({
     handleSaveEditedNote,
     jumpEditorToPosition,
     navigateToAdjacentEdit,
+    nextEditingNoteId,
     openCreateNote,
     openCreateNoteAfter,
     openCreateNoteBefore,
     openCreateNoteOverSlideshow,
     openEditor,
+    previousEditingNoteId,
     resetEditorOverlayScroll,
+    totalNotesInEditorList,
   } = useNoteEditorController({
     confirmOpenRef,
     currentRoute,
     currentRouteRef,
     deferredRowFocusNoteIdRef,
-    editingNoteId,
     editorCloseFocusRef,
-    editorList,
     editorOverlayRef,
     handleDeleteNote,
     isNewCollection,
@@ -896,68 +665,10 @@ function NotesTable({
     setSelectedIds,
     setSlideshowNotes,
     showToast: (message) => toastRef.current?.show(message),
+    slideshowNotes,
     slideshowRoute,
     slideshowRouteActive,
   });
-
-  useEffect(() => {
-    if (!editorOverlayOpen) {
-      return undefined;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      // While a confirmation is open, Escape belongs to the dialog.
-      if (confirmOpenRef.current) {
-        return;
-      }
-
-      // A focused field gets the first Escape: blurring it keeps the user in
-      // the editor, so closing the screen takes a second press.
-      const activeElement = document.activeElement;
-
-      // The editor's Image popover is a layer above the editor and owns
-      // Escape while it is open, whoever holds focus: the press must close
-      // the preview rather than the draft underneath.
-      if (editorImagePreviewOpenRef.current) {
-        return;
-      }
-
-      const fieldFocused =
-        isEditableElement(activeElement) &&
-        editorOverlayRef.current?.contains(activeElement);
-
-      if (fieldFocused && activeElement instanceof HTMLElement) {
-        activeElement.blur();
-        return;
-      }
-
-      guardEditorExit(() => closeEditorRef.current?.());
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [editorOverlayOpen]);
-
-  useEffect(() => {
-    if (!editorOverlayOpen) {
-      return undefined;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      if (editorOverlayRef.current) {
-        editorOverlayRef.current.scrollTop = 0;
-      }
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, [editorOverlayOpen]);
 
   const isDefaultOrder =
     sortKey === defaultSortKey && sortDirection === "asc";
@@ -1075,7 +786,6 @@ function NotesTable({
     tableScrollRef,
   });
 
-
   // The window-level shortcuts live in one hook: the screen passes the view it
   // owns, the handler decides which surface a key belongs to.
   useTableShortcuts({
@@ -1165,64 +875,6 @@ function NotesTable({
   // screen. Stretch the table only once both are empty, or that frame would
   // stretch stale rows to the scrollport's height.
   const emptyViewSettled = !orderedNotes.length && !deferredOrderedNotes.length;
-
-  // The empty view is the one body row the screen still owns: it is not a note
-  // and it only exists while the list is empty.
-  const emptyTableContent = !orderedNotes.length ? (
-    <TableEmptyContent
-      hasActiveFilters={hasActiveFilters}
-      isCollectionEditing={isCollectionEditing}
-      isNewCollection={isNewCollection}
-      noCollections={noCollections}
-      notesCount={notes.length}
-      onClearFilters={clearAllFilters}
-      onCreateNote={openCreateNote}
-    />
-  ) : null;
-
-  // The collection's name (or its rename form) sits above the card, as the
-  // screen's heading; the card's rail carries only the view's controls.
-  // One card in every state: the rail and the collection's name stay mounted
-  // while the rows load or fail, so a collection switch never swaps the head
-  // out from under the reader (or under a pointer already on it).
-  const loadingNotes = loading || loadingCollections;
-  const tableBody = loadingNotes ? (
-    <div className="table-loading-body" role="status">
-      <p className="table-loading-title">Loading notes…</p>
-      <p className="table-loading-detail">
-        Reading the notes stored on this device.
-      </p>
-    </div>
-  ) : loadError ? (
-    <div className="table-load-error-body">
-      <div className="table-load-error-copy" role="alert">
-        <h2 className="table-load-error-title">
-          Couldn’t load this collection’s notes.
-        </h2>
-        <p className="table-load-error-detail">{loadError}</p>
-      </div>
-      <p className="table-load-error-note">
-        Your notes stay on this device and aren’t affected.
-      </p>
-      <button
-        className="button button-primary"
-        onClick={retryNotesLoad}
-        type="button"
-      >
-        Try again
-      </button>
-    </div>
-  ) : null;
-  const tableBodyClassName = loadingNotes
-    ? "table-loading"
-    : loadError
-      ? "table-load-error"
-      : "";
-
-  // The footer's two voices: the full sentence the eye reads and the live
-  // region announces, plus the reorder report beside it.
-  const shownCount = deferredOrderedNotes.length;
-  const noteNoun = notes.length === 1 ? "note" : "notes";
   const sortLabel = (sortKey ? getTableColumn(sortKey)?.label : null) ?? "#";
   const sortWord = sortDirection === "asc" ? "ascending" : "descending";
 
@@ -1280,246 +932,211 @@ function NotesTable({
         totalNotesInEditorList={totalNotesInEditorList}
       />
 
-      <div
-        className="screen-body"
+      <NotesTableBody
+        actionError={actionError}
+        bulk={{
+          barRef: bulkBarRef,
+          canMove: canMoveNotes,
+          canMoveSelectionDown: selectionReorderRun?.canMoveDown ?? false,
+          canMoveSelectionUp: selectionReorderRun?.canMoveUp ?? false,
+          canReorder: reorderRail,
+          onClear: clearSelection,
+          onDelete: handleBulkDelete,
+          onLeaveBackward: () => {
+            selectionTabArmedRef.current = false;
+            focusRowActionsButtonByNoteId(bulkBarExitNoteId());
+          },
+          onLeaveForward: () => {
+            selectionTabArmedRef.current = false;
+            focusRowCheckboxByNoteId(bulkBarExitNoteId());
+          },
+          onMove: openMoveForSelection,
+          onMoveSelectionDown: () => handleSelectionReorder(1),
+          onMoveSelectionUp: () => handleSelectionReorder(-1),
+          onOwnership: toggleOwnershipPanel,
+          onTags: toggleTagsPanel,
+          ownershipOpen,
+          ownershipSaving,
+          reorderLoading,
+          selectedCount: selectedIds.length,
+          selectionContiguous: selectionReorderRun != null,
+          tagsOpen,
+          tagsSaving,
+        }}
+        collectionsError={collectionsError}
+        container={{
+          hasActiveFilters,
+          isCollectionEditing,
+          isNewCollection,
+          loadError,
+          loading,
+          loadingCollections,
+          noCollections,
+          notesCount: notes.length,
+          onClearFilters: clearAllFilters,
+          onCreateNote: openCreateNote,
+          onRetryLoad: retryNotesLoad,
+          shownCount: deferredOrderedNotes.length,
+          sortLabel,
+          sortWord,
+        }}
+        handlers={rowHandlers}
+        heading={{
+          canSaveCollectionEdit,
+          cancelCollectionRename,
+          collection,
+          collectionActionError,
+          collectionEditDialog,
+          collectionEditError,
+          collectionEditFieldRef,
+          collectionEditName,
+          collectionNameFieldRef,
+          collectionRenameDraft,
+          collectionRenameErrorId,
+          collectionRenameFieldRef,
+          collectionTitleButtonRef,
+          deletingCollectionEdit,
+          handleCollectionRenameKeyDown,
+          handleDeleteCollectionAction,
+          handleNewCollectionNameKeyDown,
+          handleNewCollectionSubmit,
+          isCollectionEditing,
+          isNewCollection,
+          loadingCollections,
+          newCollectionError,
+          newCollectionName,
+          onCancelCollectionEdit,
+          onCancelNewCollection,
+          onCollectionEditNameBlur,
+          onCollectionEditNameChange,
+          onCollectionEditNameKeyDown,
+          onDeleteCollection,
+          onDeleteCollectionEdit,
+          onNewCollectionNameChange,
+          onRenameCollection,
+          onSaveCollectionEdit,
+          renamingCollection,
+          savingCollectionEdit,
+          savingCollectionRename,
+          savingNewCollection,
+          setCollectionActionError,
+          setCollectionRenameDraft,
+          showingNewCollectionForm,
+          startCollectionRename,
+          submitCollectionRename,
+        }}
         inert={editorOverlayOpen || slideshowOpen}
-      >
-        {collectionsError ? (
-          <p className="error-text" role="alert">
-            {collectionsError}
-          </p>
-        ) : null}
-        {actionError ? (
-          <p className="error-text" role="alert">
-            {actionError}
-          </p>
-        ) : null}
-        {shellToastRef ? null : <ToastHost toastRef={localToastRef} />}
-
-        {moveRequest && collectionId != null ? (
-          <MoveNotesDialog
-            collections={collections}
-            currentCollectionId={collectionId}
-            noteIds={moveRequest.noteIds}
-            onClose={() => setMoveRequest(null)}
-            onMoved={(destinationId, movedCount) => {
-              // Both sides of the move: this table drops the rows and the
-              // destination gains them, whether the move stays here or opens
-              // the destination's table next.
-              onNoteCountChange?.(
-                collectionId,
-                Math.max(0, notes.length - movedCount),
-              );
-              bumpCollectionNoteCount(destinationId, movedCount);
-            }}
-            onStayed={handleMoveStayed}
-          />
-        ) : null}
-
-        {ownershipOpen && selectedNotes.length ? (
-          <BulkOwnershipPanel
-            anchorRef={bulkBarRef}
-            error={ownershipError}
-            notes={selectedNotes}
-            onApply={applyOwnership}
-            onClose={closeOwnershipPanel}
-            saving={ownershipSaving}
-          />
-        ) : null}
-
-        {tagsOpen && selectedNotes.length ? (
-          <BulkTagPanel
-            anchorRef={bulkBarRef}
-            error={tagsError}
-            notes={selectedNotes}
-            onApply={applyTags}
-            onClearAll={handleClearAllTags}
-            onClose={closeTagsPanel}
-            saving={tagsSaving}
-            vocabulary={tagVocabulary}
-            vocabularyError={tagVocabularyError}
-            vocabularyLoading={tagVocabularyLoading}
-          />
-        ) : null}
-
-        <CollectionHeading
-          canSaveCollectionEdit={canSaveCollectionEdit}
-          cancelCollectionRename={cancelCollectionRename}
-          collection={collection}
-          collectionActionError={collectionActionError}
-          collectionActionItems={collectionActionItems}
-          collectionEditDialog={collectionEditDialog}
-          collectionEditError={collectionEditError}
-          collectionEditFieldRef={collectionEditFieldRef}
-          collectionEditName={collectionEditName}
-          collectionNameFieldRef={collectionNameFieldRef}
-          collectionRenameDraft={collectionRenameDraft}
-          collectionRenameErrorId={collectionRenameErrorId}
-          collectionRenameFieldRef={collectionRenameFieldRef}
-          collectionTitleButtonRef={collectionTitleButtonRef}
-          deletingCollectionEdit={deletingCollectionEdit}
-          handleCollectionRenameKeyDown={handleCollectionRenameKeyDown}
-          handleNewCollectionNameKeyDown={handleNewCollectionNameKeyDown}
-          handleNewCollectionSubmit={handleNewCollectionSubmit}
-          isCollectionEditing={isCollectionEditing}
-          isNewCollection={isNewCollection}
-          loadingCollections={loadingCollections}
-          newCollectionError={newCollectionError}
-          newCollectionName={newCollectionName}
-          onCancelCollectionEdit={onCancelCollectionEdit}
-          onCancelNewCollection={onCancelNewCollection}
-          onCollectionEditNameBlur={onCollectionEditNameBlur}
-          onCollectionEditNameChange={onCollectionEditNameChange}
-          onCollectionEditNameKeyDown={onCollectionEditNameKeyDown}
-          onDeleteCollection={onDeleteCollection}
-          onDeleteCollectionEdit={onDeleteCollectionEdit}
-          onNewCollectionNameChange={onNewCollectionNameChange}
-          onRenameCollection={onRenameCollection}
-          onSaveCollectionEdit={onSaveCollectionEdit}
-          renamingCollection={renamingCollection}
-          savingCollectionEdit={savingCollectionEdit}
-          savingCollectionRename={savingCollectionRename}
-          savingNewCollection={savingNewCollection}
-          setCollectionActionError={setCollectionActionError}
-          setCollectionRenameDraft={setCollectionRenameDraft}
-          showingNewCollectionForm={showingNewCollectionForm}
-          startCollectionRename={startCollectionRename}
-          submitCollectionRename={submitCollectionRename}
-        />
-
-        <NotesTableView
-          body={tableBody}
-          cardClassName={tableBodyClassName}
-          bulkBar={
-            selectedIds.length ? (
-              <TableBulkBar
-                barRef={bulkBarRef}
-                canMove={canMoveNotes}
-                canMoveSelectionDown={selectionReorderRun?.canMoveDown ?? false}
-                canMoveSelectionUp={selectionReorderRun?.canMoveUp ?? false}
-                canReorder={reorderRail}
-                onClear={clearSelection}
-                onDelete={handleBulkDelete}
-                onMove={openMoveForSelection}
-                onMoveSelectionDown={() => handleSelectionReorder(1)}
-                onMoveSelectionUp={() => handleSelectionReorder(-1)}
-                onOwnership={toggleOwnershipPanel}
-                onTags={toggleTagsPanel}
-                onLeaveBackward={() => {
-                  selectionTabArmedRef.current = false;
-                  focusRowActionsButtonByNoteId(bulkBarExitNoteId());
-                }}
-                onLeaveForward={() => {
-                  selectionTabArmedRef.current = false;
-                  focusRowCheckboxByNoteId(bulkBarExitNoteId());
-                }}
-                selectedCount={selectedIds.length}
-                selectionContiguous={selectionReorderRun != null}
-                saving={reorderLoading}
-                ownershipButtonRef={bulkOwnershipButtonRef}
-                ownershipOpen={ownershipOpen}
-                ownershipSaving={ownershipSaving}
-                tagsButtonRef={bulkTagsButtonRef}
-                tagsOpen={tagsOpen}
-                tagsSaving={tagsSaving}
-                />
-              ) : null
-          }
-          canResetView={canResetView}
-          columns={visibleColumns}
-          emptyContent={emptyTableContent}
-          emptyView={emptyViewSettled}
-          filterBar={{
-            conditions,
-            hasRows: deferredOrderedNotes.length > 0,
-            onConditionsChange: handleConditionsChange,
-            searchColumns,
-            tagNames,
-          }}
-          filterBarRef={filterBarRef}
-          focusAnchorRef={tableFocusAnchorRef}
-          footerAnnouncer={
-            <p
-              aria-atomic="true"
-              aria-live="polite"
-              className="table-announcer"
-            >
-              {reorderAnnouncement}
-            </p>
-          }
-          footerHint={
-            reorderHint ? (
-              <span className="table-footer-segment">{reorderHint}</span>
-            ) : null
-          }
-          footerSummary={
-            <>
-              Showing {shownCount} of {notes.length} {noteNoun} · sorted by{" "}
-              {sortLabel} {sortWord}
-              {find.status}
-              {selectedIds.length
-                ? ` · ${selectedIds.length} selected`
-                : ""}
-            </>
-          }
-          footerStatus={
-            reorderLoading ? (
-              <span className="table-footer-status">
-                Saving manual order...
-              </span>
-            ) : reorderUndoAvailable && reorderUndo ? (
-              <span className="table-footer-status">
-                Moved to position {reorderUndo.position}
-                <span aria-hidden="true"> · </span>
-                <button
-                  className="table-footer-undo"
-                  onClick={handleUndoReorder}
-                  title="Restore the order from before the last move"
-                  type="button"
-                >
-                  Undo
-                </button>
-              </span>
-            ) : null
-          }
-          handlers={rowHandlers}
-          hideableColumns={hideableColumns}
-          lastVisibleDataColumnKey={lastVisibleDataColumnKey}
-          onCloseShortcuts={() => setShowShortcutsHelp(false)}
-          onDragOver={autoScrollTableShell}
-          onResetView={resetTableState}
-          onToggleColumn={toggleColumnVisibility}
-          railStart={
+        localToastRef={localToastRef}
+        move={
+          moveRequest && collectionId != null
+            ? {
+                collections,
+                currentCollectionId: collectionId,
+                noteIds: moveRequest.noteIds,
+                onClose: () => setMoveRequest(null),
+                onMoved: (destinationId, movedCount) => {
+                  // Both sides of the move: this table drops the rows and the
+                  // destination gains them, whether the move stays here or
+                  // opens the destination's table next.
+                  onNoteCountChange?.(
+                    collectionId,
+                    Math.max(0, notes.length - movedCount),
+                  );
+                  bumpCollectionNoteCount(destinationId, movedCount);
+                },
+                onStayed: handleMoveStayed,
+              }
+            : null
+        }
+        panels={{
+          bulkBarRef,
+          onApplyOwnership: applyOwnership,
+          onApplyTags: applyTags,
+          onClearAllTags: handleClearAllTags,
+          onCloseOwnership: closeOwnershipPanel,
+          onCloseTags: closeTagsPanel,
+          ownershipButtonRef: bulkOwnershipButtonRef,
+          ownershipError,
+          ownershipOpen,
+          ownershipSaving,
+          selectedNotes,
+          tagsButtonRef: bulkTagsButtonRef,
+          tagVocabulary,
+          tagVocabularyError,
+          tagVocabularyLoading,
+          tagsError,
+          tagsOpen,
+          tagsSaving,
+        }}
+        showLocalToastHost={!shellToastRef}
+        table={{
+          allVisibleSelected,
+          canMove: canMoveNotes,
+          canReorder,
+          canResetView,
+          columns: visibleColumns,
+          conditions,
+          dragStateRef,
+          emptyView: emptyViewSettled,
+          filterBarRef,
+          findStatus: find.status,
+          focusAnchorRef: tableFocusAnchorRef,
+          footerHint: reorderHint ? (
+            <span className="table-footer-segment">{reorderHint}</span>
+          ) : null,
+          footerStatus: reorderLoading ? (
+            <span className="table-footer-status">Saving manual order...</span>
+          ) : reorderUndoAvailable && reorderUndo ? (
+            <span className="table-footer-status">
+              Moved to position {reorderUndo.position}
+              <span aria-hidden="true"> · </span>
+              <button
+                className="table-footer-undo"
+                onClick={handleUndoReorder}
+                title="Restore the order from before the last move"
+                type="button"
+              >
+                Undo
+              </button>
+            </span>
+          ) : null,
+          hideableColumns,
+          lastVisibleDataColumnKey,
+          loading,
+          onCloseShortcuts: () => setShowShortcutsHelp(false),
+          onConditionsChange: handleConditionsChange,
+          onDragOver: autoScrollTableShell,
+          onReorder: handleReorder,
+          onResetView: resetTableState,
+          onToggleColumn: toggleColumnVisibility,
+          railStart:
             !isCollectionEditing && !showingNewCollectionForm ? (
               <AddNoteButton
                 disabled={noCollections || isNewCollection}
                 onClick={openCreateNote}
               />
-            ) : null
-          }
-          rows={deferredOrderedNotes}
-          shellRef={tableShellRef}
-          showShortcutsHelp={showShortcutsHelp}
-          surface={{
-            allVisibleSelected,
-            ariaBusy: rowsPending,
-            canMove: canMoveNotes,
-            canReorder,
-            dragStateRef,
-            loading,
-            onReorder: handleReorder,
-            reorderRail,
-            selectAllRef,
-            selectedIdSet,
-            sortDirection,
-            sortKey,
-            toggleAllVisible,
-            toggleSort,
-          }}
-          table={table}
-          visibleColumnKeys={visibleColumnKeys}
-          />
-      </div>
+            ) : null,
+          reorderAnnouncement,
+          reorderRail,
+          rows: deferredOrderedNotes,
+          rowsCount: orderedNotes.length,
+          rowsPending,
+          searchColumns,
+          selectAllRef,
+          selectedIdSet,
+          selectedIdsCount: selectedIds.length,
+          shellRef: tableShellRef,
+          showShortcutsHelp,
+          sortDirection,
+          sortKey,
+          table,
+          tagNames,
+          deferredRowsCount: deferredOrderedNotes.length,
+          toggleAllVisible,
+          toggleSort,
+          visibleColumnKeys,
+        }}
+      />
     </section>
   );
 }

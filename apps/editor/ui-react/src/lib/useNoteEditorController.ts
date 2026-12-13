@@ -1,14 +1,16 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type {
   Dispatch,
   ReactNode,
   RefObject,
   SetStateAction,
 } from "react";
+import { isEditableElement } from "./editableElement";
 import { dropNoteAndRenumber } from "./noteRows";
 import {
   emptyTableRoute,
   isCreateRoute,
+  isEditNoteRoute,
 } from "./tableRoute";
 import type { TableRoute, TableRouteInput } from "./tableRoute";
 import type { Collection, Note } from "../types/domain";
@@ -26,9 +28,7 @@ interface UseNoteEditorControllerOptions {
   currentRoute: TableRoute;
   currentRouteRef: RefObject<TableRoute | null>;
   deferredRowFocusNoteIdRef: RefObject<number | null>;
-  editingNoteId: number | null;
   editorCloseFocusRef: RefObject<{ noteId: number | null } | null>;
-  editorList: Note[];
   editorOverlayRef: RefObject<HTMLElement | null>;
   handleDeleteNote: (
     noteId: number,
@@ -51,6 +51,7 @@ interface UseNoteEditorControllerOptions {
     noteId: number | null,
     overrides?: Partial<TableRoute>,
   ) => TableRouteInput;
+  slideshowNotes: Note[];
   slideshowRouteActive: boolean;
 }
 
@@ -62,9 +63,7 @@ export function useNoteEditorController({
   currentRoute,
   currentRouteRef,
   deferredRowFocusNoteIdRef,
-  editingNoteId,
   editorCloseFocusRef,
-  editorList,
   editorOverlayRef,
   handleDeleteNote,
   isNewCollection,
@@ -77,9 +76,110 @@ export function useNoteEditorController({
   setSelectedIds,
   setSlideshowNotes,
   showToast,
+  slideshowNotes,
   slideshowRoute,
   slideshowRouteActive,
 }: UseNoteEditorControllerOptions) {
+  const creatingNote = isCreateRoute(currentRoute);
+  const editingNoteId = isEditNoteRoute(currentRoute)
+    ? currentRoute.noteId
+    : null;
+  // The editor is a modal overlay: while it is open, the table and the
+  // slideshow behind it must not be reachable, so a stray Tab cannot click
+  // "Edit note", the toolbar, or a row and discard unsaved work silently.
+  const editorOverlayOpen = Boolean(editingNoteId || creatingNote);
+  const createAfterId =
+    creatingNote &&
+    currentRoute.afterId &&
+    orderedNotes.some((note) => note.id === currentRoute.afterId)
+      ? currentRoute.afterId
+      : null;
+  const createBeforeId =
+    creatingNote &&
+    currentRoute.beforeId &&
+    orderedNotes.some((note) => note.id === currentRoute.beforeId)
+      ? currentRoute.beforeId
+      : null;
+  const createOverlayReferenceId =
+    creatingNote &&
+    currentRoute.overlayCreate &&
+    slideshowNotes.some((note) => note.id === currentRoute.noteId)
+      ? currentRoute.noteId
+      : null;
+  const createPositionReferenceId =
+    createAfterId ?? createBeforeId ?? createOverlayReferenceId;
+  const createPositionMode: "after" | "before" | "end" = createAfterId
+    ? "after"
+    : createPositionReferenceId
+      ? "before"
+      : "end";
+  // The Note editor counts and navigates within the list it was opened from:
+  // the slideshow's frozen list when opened over it, the current table view
+  // otherwise. This is what makes "5" mean the same thing in both places.
+  const editorList =
+    slideshowRouteActive && slideshowNotes.length
+      ? slideshowNotes
+      : orderedNotes;
+  const editingNoteIndex = editingNoteId
+    ? editorList.findIndex((note) => note.id === editingNoteId)
+    : -1;
+  // Where the incoming Note will sit: before or after the reference Note, or
+  // at the end of the list. The arrows and typed jumps move relative to that
+  // slot, wrapping around the ends exactly as edit mode does.
+  const createSlotIndex = creatingNote
+    ? (() => {
+        if (createPositionReferenceId == null) {
+          return editorList.length;
+        }
+
+        const referenceIndex = editorList.findIndex(
+          (note) => note.id === createPositionReferenceId,
+        );
+
+        if (referenceIndex < 0) {
+          return editorList.length;
+        }
+
+        return createPositionMode === "after"
+          ? referenceIndex + 1
+          : referenceIndex;
+      })()
+    : -1;
+  // The note at `index` in the editor's list, wrapping around the ends (only
+  // the Note editor wraps; the Table screen keeps its clamps).
+  function noteAtWrappedIndex(index: number): Note {
+    const length = editorList.length;
+    return editorList[((index % length) + length) % length];
+  }
+  const editorNavigation = (() => {
+    if (creatingNote) {
+      if (!editorList.length) {
+        return { previous: null, next: null };
+      }
+
+      // The incoming Note would sit at `createSlotIndex`; "next" is the note
+      // it lands before, or the first Note when it lands at the end.
+      return {
+        previous: noteAtWrappedIndex(createSlotIndex - 1).id,
+        next: noteAtWrappedIndex(createSlotIndex).id,
+      };
+    }
+
+    if (editingNoteIndex >= 0 && editorList.length > 1) {
+      return {
+        previous: noteAtWrappedIndex(editingNoteIndex - 1).id,
+        next: noteAtWrappedIndex(editingNoteIndex + 1).id,
+      };
+    }
+
+    return { previous: null, next: null };
+  })();
+  const previousEditingNoteId = editorNavigation.previous;
+  const nextEditingNoteId = editorNavigation.next;
+  const currentEditingNotePosition =
+    editingNoteIndex >= 0 ? editingNoteIndex + 1 : null;
+  const totalNotesInEditorList = editorList.length;
+
   const editorDirtyRef = useRef<boolean>(false);
   // Whether the Note editor's Image popover is the layer holding Escape.
   const editorImagePreviewOpenRef = useRef<boolean>(false);
@@ -260,6 +360,66 @@ export function useNoteEditorController({
     }
   }
 
+
+  useEffect(() => {
+    if (!editorOverlayOpen) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      // While a confirmation is open, Escape belongs to the dialog.
+      if (confirmOpenRef.current) {
+        return;
+      }
+
+      // A focused field gets the first Escape: blurring it keeps the user in
+      // the editor, so closing the screen takes a second press.
+      const activeElement = document.activeElement;
+
+      // The editor's Image popover is a layer above the editor and owns
+      // Escape while it is open, whoever holds focus: the press must close
+      // the preview rather than the draft underneath.
+      if (editorImagePreviewOpenRef.current) {
+        return;
+      }
+
+      const fieldFocused =
+        isEditableElement(activeElement) &&
+        editorOverlayRef.current?.contains(activeElement);
+
+      if (fieldFocused && activeElement instanceof HTMLElement) {
+        activeElement.blur();
+        return;
+      }
+
+      guardEditorExit(() => closeEditorRef.current?.());
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editorOverlayOpen]);
+
+  useEffect(() => {
+    if (!editorOverlayOpen) {
+      return undefined;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      if (editorOverlayRef.current) {
+        editorOverlayRef.current.scrollTop = 0;
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [editorOverlayOpen]);
+
   function handleSaveEditedNote(
     updatedNote: Note,
     reorderedNotes: Note[] | null,
@@ -405,6 +565,13 @@ export function useNoteEditorController({
 
   return {
     closeEditor,
+    createPositionMode,
+    createPositionReferenceId,
+    creatingNote,
+    currentEditingNotePosition,
+    editingNoteId,
+    editorList,
+    editorOverlayOpen,
     closeEditorRef,
     editorDirtyRef,
     editorImagePreviewOpenRef,
@@ -416,11 +583,14 @@ export function useNoteEditorController({
     handleSaveEditedNote,
     jumpEditorToPosition,
     navigateToAdjacentEdit,
+    nextEditingNoteId,
     openCreateNote,
     openCreateNoteAfter,
     openCreateNoteBefore,
     openCreateNoteOverSlideshow,
     openEditor,
+    previousEditingNoteId,
     resetEditorOverlayScroll,
+    totalNotesInEditorList,
   };
 }

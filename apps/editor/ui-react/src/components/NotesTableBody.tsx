@@ -1,0 +1,383 @@
+import type { ReactNode, RefObject } from "react";
+import { AddNoteButton } from "./AddNoteButton";
+import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
+import { BulkTagPanel } from "./BulkTagPanel";
+import { CollectionHeading } from "./CollectionHeading";
+import type { CollectionHeadingProps } from "./CollectionHeading";
+import { MoveNotesDialog } from "./MoveNotesDialog";
+import { NotesTableView } from "./NotesTableView";
+import type { RowHandlers } from "./NotesTableView";
+import { TableBulkBar } from "./TableBulkBar";
+import { TableEmptyContent } from "./TableEmptyContent";
+import { ToastHost } from "./Toast";
+import type { ToastHandle } from "./Toast";
+import type {
+  Collection,
+  FilterCondition,
+  Note,
+  TableColumn,
+} from "../types/domain";
+import type { ConditionsUpdater, NotesTableController } from "./NotesTableView";
+import type { DragState } from "./NotesTableView";
+
+interface BulkBarModel {
+  barRef: RefObject<HTMLDivElement | null>;
+  canMove: boolean;
+  canMoveSelectionDown: boolean;
+  canMoveSelectionUp: boolean;
+  canReorder: boolean;
+  onClear: () => void;
+  onDelete: (reportWorkStarted?: () => void) => void | Promise<void>;
+  onLeaveBackward: () => void;
+  onLeaveForward: () => void;
+  onMove: () => void;
+  onMoveSelectionDown: () => void;
+  onMoveSelectionUp: () => void;
+  onOwnership: () => void;
+  onTags: () => void;
+  ownershipOpen: boolean;
+  ownershipSaving: boolean;
+  reorderLoading: boolean;
+  selectedCount: number;
+  selectionContiguous: boolean;
+  tagsOpen: boolean;
+  tagsSaving: boolean;
+}
+
+interface MoveModel {
+  collections: Collection[];
+  currentCollectionId: number | null;
+  noteIds: number[];
+  onClose: () => void;
+  onMoved: (destinationId: number, movedCount: number) => void;
+  onStayed: (
+    message: ReactNode | null,
+    movedIds?: number[],
+  ) => void;
+}
+
+interface PanelsModel {
+  bulkBarRef: RefObject<HTMLDivElement | null>;
+  ownershipButtonRef: RefObject<HTMLButtonElement | null>;
+  onApplyOwnership: (owned: boolean) => void | Promise<void>;
+  onApplyTags: (change: {
+    add: string[];
+    remove: string[];
+  }) => void | Promise<void>;
+  onClearAllTags: (tagNames: string[]) => void | Promise<void>;
+  onCloseOwnership: () => void;
+  onCloseTags: () => void;
+  ownershipError: string;
+  ownershipOpen: boolean;
+  ownershipSaving: boolean;
+  selectedNotes: Note[];
+  tagVocabulary: string[];
+  tagVocabularyError: string;
+  tagVocabularyLoading: boolean;
+  tagsButtonRef: RefObject<HTMLButtonElement | null>;
+  tagsError: string;
+  tagsOpen: boolean;
+  tagsSaving: boolean;
+}
+
+interface TableModel {
+  allVisibleSelected: boolean;
+  canMove: boolean;
+  canReorder: boolean;
+  canResetView: boolean;
+  columns: TableColumn[];
+  conditions: FilterCondition[];
+  dragStateRef: RefObject<DragState>;
+  emptyView: boolean;
+  findStatus: ReactNode;
+  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
+  focusAnchorRef: RefObject<HTMLElement | null>;
+  footerHint: ReactNode;
+  footerStatus: ReactNode;
+  hideableColumns: TableColumn[];
+  lastVisibleDataColumnKey: string | null;
+  loading: boolean;
+  onCloseShortcuts: () => void;
+  onConditionsChange: (next: ConditionsUpdater) => void;
+  onDragOver: (event: React.DragEvent<HTMLElement>) => void;
+  onResetView: () => void;
+  onReorder: (
+    draggedNoteId: number | null,
+    targetNoteId: number | null,
+    placement: "before" | "after",
+  ) => void | Promise<void>;
+  onToggleColumn: (key: string) => void;
+  railStart: ReactNode;
+  reorderAnnouncement: string;
+  reorderRail: boolean;
+  rows: Note[];
+  rowsCount: number;
+  rowsPending: boolean;
+  searchColumns: TableColumn[];
+  selectAllRef: RefObject<HTMLInputElement | null>;
+  selectedIdSet: Set<number>;
+  selectedIdsCount: number;
+  shellRef: RefObject<HTMLDivElement | null>;
+  showShortcutsHelp: boolean;
+  sortDirection: "asc" | "desc";
+  sortKey: string | null;
+  table: NotesTableController;
+  tagNames: string[];
+  deferredRowsCount: number;
+  toggleAllVisible: () => void;
+  toggleSort: (key: string) => void;
+  visibleColumnKeys: string[];
+}
+
+interface ContainerModel {
+  hasActiveFilters: boolean;
+  isCollectionEditing: boolean;
+  isNewCollection: boolean;
+  loadError: string;
+  loading: boolean;
+  loadingCollections: boolean;
+  noCollections: boolean;
+  notesCount: number;
+  onClearFilters: () => void;
+  onCreateNote: () => void;
+  onRetryLoad: () => void;
+  shownCount: number;
+  sortLabel: string;
+  sortWord: string;
+}
+
+interface NotesTableBodyProps {
+  actionError: string;
+  bulk: BulkBarModel;
+  collectionsError: string;
+  container: ContainerModel;
+  handlers: RowHandlers;
+  heading: CollectionHeadingProps;
+  inert: boolean;
+  localToastRef: RefObject<ToastHandle | null>;
+  move: MoveModel | null;
+  panels: PanelsModel;
+  showLocalToastHost: boolean;
+  table: TableModel;
+}
+
+// The screen's body under the overlays: the card's errors, the Move dialog,
+// the bulk panels, the collection heading and the one table view. The screen
+// owns the state; this file owns the arrangement.
+export function NotesTableBody({
+  actionError,
+  bulk,
+  collectionsError,
+  container,
+  handlers,
+  heading,
+  inert,
+  localToastRef,
+  move,
+  panels,
+  showLocalToastHost,
+  table,
+}: NotesTableBodyProps) {
+  // The card's own body: one card in every state, so the rail and the
+  // collection's name stay mounted while the rows load or fail.
+  const loadingNotes = container.loading || container.loadingCollections;
+  const cardBody = loadingNotes ? (
+    <div className="table-loading-body" role="status">
+      <p className="table-loading-title">Loading notes…</p>
+      <p className="table-loading-detail">
+        Reading the notes stored on this device.
+      </p>
+    </div>
+  ) : container.loadError ? (
+    <div className="table-load-error-body">
+      <div className="table-load-error-copy" role="alert">
+        <h2 className="table-load-error-title">
+          Couldn’t load this collection’s notes.
+        </h2>
+        <p className="table-load-error-detail">{container.loadError}</p>
+      </div>
+      <p className="table-load-error-note">
+        Your notes stay on this device and aren’t affected.
+      </p>
+      <button
+        className="button button-primary"
+        onClick={container.onRetryLoad}
+        type="button"
+      >
+        Try again
+      </button>
+    </div>
+  ) : null;
+  const cardClassName = loadingNotes
+    ? "table-loading"
+    : container.loadError
+      ? "table-load-error"
+      : "";
+  // The empty view is the one body row the card still owns: it is not a note
+  // and it only exists while the list is empty.
+  const emptyContent =
+    table.rowsCount === 0 ? (
+      <TableEmptyContent
+        hasActiveFilters={container.hasActiveFilters}
+        isCollectionEditing={container.isCollectionEditing}
+        isNewCollection={container.isNewCollection}
+        noCollections={container.noCollections}
+        notesCount={container.notesCount}
+        onClearFilters={container.onClearFilters}
+        onCreateNote={container.onCreateNote}
+      />
+    ) : null;
+
+  return (
+    <div className="screen-body" inert={inert}>
+      {collectionsError ? (
+        <p className="error-text" role="alert">
+          {collectionsError}
+        </p>
+      ) : null}
+      {actionError ? (
+        <p className="error-text" role="alert">
+          {actionError}
+        </p>
+      ) : null}
+      {showLocalToastHost ? <ToastHost toastRef={localToastRef} /> : null}
+
+      {move && move.currentCollectionId != null ? (
+        <MoveNotesDialog
+          collections={move.collections}
+          currentCollectionId={move.currentCollectionId}
+          noteIds={move.noteIds}
+          onClose={move.onClose}
+          onMoved={move.onMoved}
+          onStayed={move.onStayed}
+        />
+      ) : null}
+
+      {panels.ownershipOpen && panels.selectedNotes.length ? (
+        <BulkOwnershipPanel
+          anchorRef={panels.bulkBarRef}
+          error={panels.ownershipError}
+          notes={panels.selectedNotes}
+          onApply={panels.onApplyOwnership}
+          onClose={panels.onCloseOwnership}
+          saving={panels.ownershipSaving}
+        />
+      ) : null}
+
+      {panels.tagsOpen && panels.selectedNotes.length ? (
+        <BulkTagPanel
+          anchorRef={panels.bulkBarRef}
+          error={panels.tagsError}
+          notes={panels.selectedNotes}
+          onApply={panels.onApplyTags}
+          onClearAll={panels.onClearAllTags}
+          onClose={panels.onCloseTags}
+          saving={panels.tagsSaving}
+          vocabulary={panels.tagVocabulary}
+          vocabularyError={panels.tagVocabularyError}
+          vocabularyLoading={panels.tagVocabularyLoading}
+        />
+      ) : null}
+
+      <CollectionHeading {...heading} />
+
+      <NotesTableView
+        body={cardBody}
+        cardClassName={cardClassName}
+        bulkBar={
+          bulk.selectedCount ? (
+            <TableBulkBar
+              barRef={bulk.barRef}
+              canMove={bulk.canMove}
+              canMoveSelectionDown={bulk.canMoveSelectionDown}
+              canMoveSelectionUp={bulk.canMoveSelectionUp}
+              canReorder={bulk.canReorder}
+              onClear={bulk.onClear}
+              onDelete={bulk.onDelete}
+              onMove={bulk.onMove}
+              onMoveSelectionDown={bulk.onMoveSelectionDown}
+              onMoveSelectionUp={bulk.onMoveSelectionUp}
+              onOwnership={bulk.onOwnership}
+              onTags={bulk.onTags}
+              onLeaveBackward={bulk.onLeaveBackward}
+              onLeaveForward={bulk.onLeaveForward}
+              ownershipButtonRef={panels.ownershipButtonRef}
+              ownershipOpen={bulk.ownershipOpen}
+              ownershipSaving={bulk.ownershipSaving}
+              saving={bulk.reorderLoading}
+              selectedCount={bulk.selectedCount}
+              selectionContiguous={bulk.selectionContiguous}
+              tagsButtonRef={panels.tagsButtonRef}
+              tagsOpen={bulk.tagsOpen}
+              tagsSaving={bulk.tagsSaving}
+            />
+          ) : null
+        }
+        canResetView={table.canResetView}
+        columns={table.columns}
+        emptyContent={emptyContent}
+        emptyView={table.emptyView}
+        filterBar={{
+          conditions: table.conditions,
+          hasRows: table.deferredRowsCount > 0,
+          onConditionsChange: table.onConditionsChange,
+          searchColumns: table.searchColumns,
+          tagNames: table.tagNames,
+        }}
+        filterBarRef={table.filterBarRef}
+        focusAnchorRef={table.focusAnchorRef}
+        footerAnnouncer={
+          <p
+            aria-atomic="true"
+            aria-live="polite"
+            className="table-announcer"
+          >
+            {table.reorderAnnouncement}
+          </p>
+        }
+        footerHint={table.footerHint}
+        footerSummary={
+          <>
+            Showing {container.shownCount} of {container.notesCount}{" "}
+            {container.notesCount === 1 ? "note" : "notes"} · sorted by{" "}
+            {container.sortLabel} {container.sortWord}
+            {table.findStatus}
+            {table.selectedIdsCount
+              ? ` · ${table.selectedIdsCount} selected`
+              : ""}
+          </>
+        }
+        footerStatus={table.footerStatus}
+        handlers={handlers}
+        hideableColumns={table.hideableColumns}
+        lastVisibleDataColumnKey={table.lastVisibleDataColumnKey}
+        onCloseShortcuts={table.onCloseShortcuts}
+        onDragOver={table.onDragOver}
+        onResetView={table.onResetView}
+        onToggleColumn={table.onToggleColumn}
+        railStart={table.railStart}
+        rows={table.rows}
+        shellRef={table.shellRef}
+        showShortcutsHelp={table.showShortcutsHelp}
+        surface={{
+          allVisibleSelected: table.allVisibleSelected,
+          ariaBusy: table.rowsPending,
+          canMove: table.canMove,
+          canReorder: table.canReorder,
+          dragStateRef: table.dragStateRef,
+          loading: table.loading,
+          onReorder: table.onReorder,
+          reorderRail: table.reorderRail,
+          selectAllRef: table.selectAllRef,
+          selectedIdSet: table.selectedIdSet,
+          sortDirection: table.sortDirection,
+          sortKey: table.sortKey,
+          toggleAllVisible: table.toggleAllVisible,
+          toggleSort: table.toggleSort,
+        }}
+        table={table.table}
+        visibleColumnKeys={table.visibleColumnKeys}
+      />
+    </div>
+  );
+}
