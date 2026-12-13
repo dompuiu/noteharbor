@@ -19,6 +19,8 @@
     "lint:ui": "npm --prefix apps/editor/ui-react run typecheck",
     "test:ui": "npm --prefix apps/editor/ui-react run test",
     "test:cov": "node scripts/check-cov.mjs",
+    "test:cov:status": "node scripts/check-cov.mjs --status",
+    "clean:cov": "node scripts/check-cov.mjs --clean",
     "lint:deps": "cargo deny --offline check",
     "lint:docs": "node scripts/check-docs.mjs",
     "fix:docs": "node scripts/check-docs.mjs --fix",

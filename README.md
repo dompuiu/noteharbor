@@ -86,8 +86,23 @@ pnpm check
 `lint` runs rustfmt, clippy for `editor_server_rust`, and the React typecheck.
 `test` runs the Rust tests and the React Vitest suite. `check` runs both.
 `lint:docs` lints every tracked Markdown file, `fix:docs` applies the automatic
-fixes, `lint:deps` audits dependencies, and `test:cov` enforces the coverage
-floors. These four stay outside `lint`, `test`, and `check`.
+fixes, and `lint:deps` audits dependencies. These three stay outside `lint`,
+`test`, and `check`.
+
+Coverage is separate too, because an instrumented build needs its own target
+dir:
+
+```bash
+pnpm test:cov         # run the suite, check floors and the ratchet
+pnpm test:cov:status  # is the last green run still valid for this tree?
+pnpm clean:cov        # drop target/llvm-cov-target and the stamp
+```
+
+`test:cov` fails below the absolute floors and when a row falls more than 0.5
+points below `scripts/coverage-baseline.json`. A green run raises the rows in
+that file and writes `target/coverage-stamp.json`, which `test:cov:status`
+compares against the current Rust tree. The instrumented target measured 7.5
+GB in this worktree.
 
 ### Run the editor in development
 

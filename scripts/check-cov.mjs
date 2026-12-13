@@ -2,17 +2,28 @@
 // Line coverage for the Rust editor server.
 //
 // Instrumented builds need their own target dir, so coverage never runs from
-// the pre-commit hook. Run it by hand before handing off Rust changes:
+// the pre-commit hook. Run it before handing off Rust changes:
 //
-//   pnpm test:cov
+//   pnpm test:cov           run the suite, check floors and the baseline
+//   pnpm test:cov:status    is the last green run still valid for this tree?
+//   pnpm clean:cov          drop target/llvm-cov-target and the stamp
 //
 // The overall floor catches broad regressions. The modules below take
 // untrusted input, so each one carries its own floor: a high global number
 // must not hide a drop there. Files over PER_FILE_MIN_LINES need their own
 // floor too, so a large file cannot ride the aggregate.
+//
+// Floors are the backstop. A green run also records each row in
+// coverage-baseline.json, and a later run fails when a row falls more than
+// RATCHET_TOLERANCE points below its recorded value. The baseline only
+// moves up. To pin a row lower on purpose, edit coverage-baseline.json in the
+// same commit that drops the row and say why in the commit message.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PACKAGE = "editor_server_rust";
 const OVERALL_FLOOR = 95;
@@ -23,6 +34,20 @@ const MODULES = [
 ];
 const PER_FILE_MIN_LINES = 100;
 const PER_FILE_FLOOR = 90;
+const RATCHET_TOLERANCE = 0.5;
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const BASELINE_PATH = new URL("./coverage-baseline.json", import.meta.url);
+const STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url);
+const LLVM_TARGET_PATH = new URL("../target/llvm-cov-target", import.meta.url);
+const KEY_PATHS = [
+  "apps/editor/server-rust/**/*.rs",
+  "apps/editor/server-rust/Cargo.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain",
+  "rust-toolchain.toml",
+];
 
 // Files that cannot be measured by this suite, with the reason each one is
 // left out of the aggregate and the per-file rule.
@@ -38,12 +63,16 @@ const EXEMPTIONS = [
   },
 ];
 
-function cargo(args) {
-  return execFileSync("cargo", args, { encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] });
+function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
+  return execFileSync("cargo", args, { encoding: "utf8", stdio });
 }
 
 function linePercent(lines) {
   return lines.count === 0 ? 0 : (lines.covered / lines.count) * 100;
+}
+
+function round1(value) {
+  return Math.round(value * 10) / 10;
 }
 
 function normalizePath(filename) {
@@ -51,8 +80,11 @@ function normalizePath(filename) {
 }
 
 function isExempt(file) {
-  const path = normalizePath(file.filename);
-  return EXEMPTIONS.some(({ suffix }) => path.endsWith(suffix));
+  return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
+}
+
+function hasSuffix(file, suffix) {
+  return normalizePath(file.filename).endsWith(suffix);
 }
 
 function sumLines(files, path) {
@@ -88,65 +120,229 @@ function perFileFailures(files) {
 
 function missingExemptions(files) {
   return EXEMPTIONS.filter(
-    ({ suffix }) =>
-      !files.some((file) => normalizePath(file.filename).endsWith(suffix)),
+    ({ suffix }) => !files.some((file) => hasSuffix(file, suffix)),
   );
 }
 
-// Run the instrumented suite once, then read the report from the same data.
-cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
-
-const report = cargo(["llvm-cov", "report", "--json", "--summary-only"]);
-const files = JSON.parse(report).data[0].files.filter((file) =>
-  normalizePath(file.filename).includes("/server-rust/"),
-);
-const rows = [
-  { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-  ...MODULES.map(({ name, path, floor }) => ({
-    name,
-    ...sumLines(files, path),
-    floor,
-  })),
-].map((row) => ({ ...row, percent: linePercent(row) }));
-
-console.log(`Rust line coverage (${PACKAGE})`);
-let failed = 0;
-for (const row of rows) {
-  const ok = row.percent >= row.floor;
-  if (!ok) failed += 1;
-  const counts = row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
-  console.log(
-    `${row.name.padEnd(8)} ${row.percent.toFixed(1).padStart(5)}%  ` +
-      `(${counts})  floor ${row.floor}%  ${ok ? "ok" : "FAIL"}`,
+// The stamp answers one question: did the last green run measure this tree?
+// Hash the working tree, not the index, because that is what llvm-cov read.
+function treeKey() {
+  const list = execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...KEY_PATHS,
+    ],
+    { cwd: ROOT, encoding: "utf8" },
   );
+  const paths = list.split("\0").filter(Boolean).sort();
+  const hash = createHash("sha256");
+  for (const path of paths) {
+    hash.update(path);
+    hash.update("\0");
+    try {
+      hash.update(readFileSync(join(ROOT, path)));
+    } catch {
+      hash.update("<missing>");
+    }
+    hash.update("\0");
+  }
+  return hash.digest("hex");
 }
 
-const fileFailures = perFileFailures(files);
-if (fileFailures.length > 0) {
-  failed += fileFailures.length;
-  console.log(`\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`);
-  for (const file of fileFailures) {
+function readBaseline() {
+  if (!existsSync(BASELINE_PATH)) return {};
+  return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
+}
+
+function writeBaseline(rows) {
+  const next = {};
+  for (const row of rows) {
+    next[row.name] = round1(Math.max(row.percent, row.baseline ?? 0));
+  }
+  writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`);
+}
+
+function report(rows, files) {
+  let failed = 0;
+  const ratchetFailures = [];
+  console.log(`Rust line coverage (${PACKAGE})`);
+  for (const row of rows) {
+    const floorOk = row.percent >= row.floor;
+    const drop = row.baseline === null ? 0 : row.baseline - row.percent;
+    const ratchetOk = drop <= RATCHET_TOLERANCE + 1e-9;
+    if (!floorOk || !ratchetOk) failed += 1;
+    if (!ratchetOk) ratchetFailures.push({ ...row, drop });
+    const counts =
+      row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
+    const delta =
+      row.baseline === null ? null : round1(row.percent - row.baseline);
+    const baseline =
+      row.baseline === null
+        ? "no baseline"
+        : `baseline ${row.baseline.toFixed(1)}%  ` +
+          `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
     console.log(
-      `${file.filename} ${file.percent.toFixed(1)}%  (${file.covered}/${file.count})`,
+      `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  ` +
+        `(${counts})  floor ${row.floor}%  ${baseline}  ` +
+        `${floorOk && ratchetOk ? "ok" : "FAIL"}`,
     );
   }
-}
 
-const unmatchedExemptions = missingExemptions(files);
-if (unmatchedExemptions.length > 0) {
-  failed += unmatchedExemptions.length;
-  console.log("\nExemptions that matched no file:");
-  for (const { suffix } of unmatchedExemptions) {
-    console.log(`  ${suffix.replace(/^\//, "")}`);
+  if (ratchetFailures.length > 0) {
+    console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
+    for (const row of ratchetFailures) {
+      console.log(
+        `${row.name} ${row.percent.toFixed(1)}% is ` +
+          `${row.drop.toFixed(2)} points below ` +
+          `baseline ${row.baseline.toFixed(1)}%`,
+      );
+    }
   }
+
+  const fileFailures = perFileFailures(files);
+  if (fileFailures.length > 0) {
+    failed += fileFailures.length;
+    console.log(
+      `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
+    );
+    for (const file of fileFailures) {
+      console.log(
+        `${file.filename} ${file.percent.toFixed(1)}%  ` +
+          `(${file.covered}/${file.count})`,
+      );
+    }
+  }
+
+  const unmatchedExemptions = missingExemptions(files);
+  if (unmatchedExemptions.length > 0) {
+    failed += unmatchedExemptions.length;
+    console.log("\nExemptions that matched no file:");
+    for (const { suffix } of unmatchedExemptions) {
+      console.log(`  ${suffix.replace(/^\//, "")}`);
+    }
+  }
+
+  console.log("\nExempt:");
+  for (const { suffix, reason } of EXEMPTIONS) {
+    console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+  }
+
+  return failed;
 }
 
-console.log("\nExempt:");
-for (const { suffix, reason } of EXEMPTIONS) {
-  console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+function run() {
+  // Run the instrumented suite once, then read the report from the same data.
+  // A thrown run leaves no stamp, so status cannot report an old green result.
+  let reportJson;
+  try {
+    cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
+    reportJson = cargo(["llvm-cov", "report", "--json", "--summary-only"]);
+  } catch (error) {
+    rmSync(STAMP_PATH, { force: true });
+    throw error;
+  }
+
+  const files = JSON.parse(reportJson).data[0].files.filter((file) =>
+    normalizePath(file.filename).includes("/server-rust/"),
+  );
+  const baseline = readBaseline();
+  const rows = [
+    { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
+    ...MODULES.map(({ name, path, floor }) => ({
+      name,
+      ...sumLines(files, path),
+      floor,
+    })),
+  ].map((row) => ({
+    ...row,
+    percent: linePercent(row),
+    baseline:
+      typeof baseline[row.name] === "number" ? baseline[row.name] : null,
+  }));
+
+  const failed = report(rows, files);
+  if (failed > 0) {
+    rmSync(STAMP_PATH, { force: true });
+    console.error(`${failed} coverage check(s) failed.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const raised = rows.filter(
+    (row) => row.baseline === null || round1(row.percent) > row.baseline,
+  );
+  if (raised.length > 0) {
+    writeBaseline(rows);
+    console.log(
+      `\nBaseline updated: ${raised
+        .map((row) =>
+          row.baseline === null
+            ? `${row.name} ${round1(row.percent).toFixed(1)}%`
+            : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
+              `${round1(row.percent).toFixed(1)}%`,
+        )
+        .join(", ")}`,
+    );
+  }
+
+  writeFileSync(
+    STAMP_PATH,
+    `${JSON.stringify(
+      {
+        key: treeKey(),
+        rows: Object.fromEntries(
+          rows.map((row) => [row.name, round1(row.percent)]),
+        ),
+        at: new Date().toISOString(),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  console.log("Coverage stamp: target/coverage-stamp.json");
 }
 
-if (failed > 0) {
-  console.error(`${failed} coverage floor(s) missed.`);
-  process.exitCode = 1;
+function status() {
+  if (!existsSync(STAMP_PATH)) {
+    console.error("coverage: no stamp for this worktree. Run pnpm test:cov.");
+    process.exitCode = 1;
+    return;
+  }
+  const stamp = JSON.parse(readFileSync(STAMP_PATH, "utf8"));
+  if (stamp.key !== treeKey()) {
+    console.error(
+      "coverage: stamp is stale. Rust files changed since the last green " +
+        "run. Run pnpm test:cov.",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const rows = Object.entries(stamp.rows)
+    .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
+    .join(", ");
+  console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
 }
+
+function clean() {
+  rmSync(STAMP_PATH, { force: true });
+  cargo(
+    ["llvm-cov", "clean", "--workspace"],
+    ["inherit", "inherit", "inherit"],
+  );
+  rmSync(LLVM_TARGET_PATH, { recursive: true, force: true });
+  console.log("Coverage artifacts and stamp removed.");
+}
+
+const mode = process.argv[2];
+if (mode === "--status") status();
+else if (mode === "--clean") clean();
+else if (mode) {
+  console.error(`Unknown argument: ${mode}`);
+  process.exitCode = 2;
+} else run();

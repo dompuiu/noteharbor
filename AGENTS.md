@@ -61,11 +61,24 @@ adding a boot document with its own resolution to `pnpm-lock.yaml`.
 
 ## Rust coverage
 
-Run `pnpm test:cov` by hand before handing off Rust changes; it is not part of
-the pre-commit hook. It needs `cargo-llvm-cov` and rustup's
-`llvm-tools-preview`, and enforces 95% overall line coverage, 95% for `archive`,
-95% for `scrape`, and 95% for `images`. Every file over 100 lines also needs
-90% on its own, so a large file cannot ride the aggregate.
+Run `pnpm test:cov` before handing off Rust changes; it is not part of the
+pre-commit hook. It needs `cargo-llvm-cov` and rustup's `llvm-tools-preview`,
+and enforces 95% overall line coverage, 95% for `archive`, 95% for `scrape`,
+and 95% for `images`. Every file over 100 lines also needs 90% on its own, so
+a large file cannot ride the aggregate.
+
+The floors are the backstop. A green run also records each total in
+`scripts/coverage-baseline.json`, and a later run fails when a total sits more
+than 0.5 points below its recorded value. Commit the baseline when a run raises
+a row. To lower a row on purpose, edit the baseline in the same commit as the
+change and say why in the commit message.
+
+A green run writes `target/coverage-stamp.json` with a hash of the Rust
+sources and manifests it read. `pnpm test:cov:status` reads it and exits 0
+while the tree still matches, so a reviewer checks the handoff without
+rerunning the suite.
+`pnpm clean:cov` deletes `target/llvm-cov-target` and the stamp; the
+instrumented target measured 7.5 GB here.
 
 Two files are exempt and left out of those totals:
 
