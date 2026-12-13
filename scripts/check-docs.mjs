@@ -1,6 +1,6 @@
 // Lint Markdown with the repo's markdownlint configuration.
 //
-// `pnpm check:docs` lints every tracked Markdown file. `--staged` lints the
+// `pnpm lint:docs` lints every tracked Markdown file. `--staged` lints the
 // Markdown blobs in the index, which is what the pre-commit hook checks, so an
 // unstaged edit cannot hide a staged problem. `pnpm fix:docs` applies
 // markdownlint's automatic fixes to tracked files and leaves them unstaged; the

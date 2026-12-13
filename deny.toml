@@ -1,6 +1,6 @@
 # Dependency policy for the Rust workspace, checked by cargo-deny 0.22.
 #
-# `check:deps` runs the full check from the cached advisory database, so it
+# `lint:deps` runs the full check from the cached advisory database, so it
 # works offline. Run `cargo deny fetch` before the first check and to refresh
 # the database; a copy older than 90 days fails the check.
 #

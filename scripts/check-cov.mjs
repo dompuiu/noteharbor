@@ -4,7 +4,7 @@
 // Instrumented builds need their own target dir, so coverage never runs from
 // the pre-commit hook. Run it by hand before handing off Rust changes:
 //
-//   pnpm check:cov
+//   pnpm test:cov
 //
 // The overall floor catches broad regressions. The modules below take
 // untrusted input, so each one carries its own floor: a high global number

@@ -74,17 +74,20 @@ it never launches a Playwright-managed browser.
 
 ### Run the checks
 
-Run `pnpm install` once per worktree first: `check:ui` uses the React app's
+Run `pnpm install` once per worktree first: the UI scripts use the React app's
 `node_modules`.
 
 ```bash
+pnpm lint
+pnpm test
 pnpm check
 ```
 
-This runs `check:rust` (rustfmt, clippy for `editor_server_rust`, and the Rust
-tests) then `check:ui` (typecheck and Vitest for the React editor). Coverage,
-the dependency audit, and the repo-wide docs lint are separate:
-`pnpm check:cov`, `pnpm check:deps`, and `pnpm check:docs`.
+`lint` runs rustfmt, clippy for `editor_server_rust`, and the React typecheck.
+`test` runs the Rust tests and the React Vitest suite. `check` runs both.
+`lint:docs` lints every tracked Markdown file, `fix:docs` applies the automatic
+fixes, `lint:deps` audits dependencies, and `test:cov` enforces the coverage
+floors. These four stay outside `lint`, `test`, and `check`.
 
 ### Run the editor in development
 

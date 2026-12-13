@@ -3,8 +3,8 @@
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and npm (which ships with Node). The commands
-# themselves live in package.json `check:rust`, `check:deps`, and `check:docs`,
-# which are also what a developer runs by hand.
+# themselves live in package.json `lint:rust`, `test:rust`, `lint:deps`, and
+# `lint:docs`, which are also what a developer runs by hand.
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
@@ -50,38 +50,44 @@ if [ -n "$staged_lock" ]; then
         exit 1
     }
 
-    echo "pre-commit: Cargo.lock staged, running check:deps"
-    if ! npm run --silent check:deps; then
+    echo "pre-commit: Cargo.lock staged, running lint:deps"
+    if ! npm run --silent lint:deps; then
         echo "" >&2
         echo "pre-commit: dependency audit failed; nothing was committed." >&2
         echo "  Licence:      add it to deny.toml with a reason, or drop the crate" >&2
         echo "  Advisory:     cargo update -p <crate>, or ignore it with a reason" >&2
         echo "  Bans/sources: fix the entry in deny.toml" >&2
         echo "  Database:     cargo deny fetch, then rerun" >&2
-        echo "  Rerun:        npm run check:deps" >&2
+        echo "  Rerun:        npm run lint:deps" >&2
         exit 1
     fi
 fi
 
 if [ -n "$staged_rust" ]; then
-    echo "pre-commit: Rust changes staged, running check:rust"
-    if ! npm run --silent check:rust; then
+    echo "pre-commit: Rust changes staged, running lint:rust and test:rust"
+    if ! npm run --silent lint:rust; then
         echo "" >&2
-        echo "pre-commit: Rust gate failed; nothing was committed." >&2
+        echo "pre-commit: Rust lint failed; nothing was committed." >&2
         echo "  Format: cargo fmt --all" >&2
         echo "  Lint:   cargo clippy --fix --allow-dirty -p editor_server_rust --all-targets" >&2
-        echo "  Rerun:  npm run check:rust" >&2
+        echo "  Rerun:  npm run lint:rust" >&2
+        exit 1
+    fi
+    if ! npm run --silent test:rust; then
+        echo "" >&2
+        echo "pre-commit: Rust tests failed; nothing was committed." >&2
+        echo "  Rerun:  npm run test:rust" >&2
         exit 1
     fi
 fi
 
 if [ -n "$staged_docs" ]; then
-    echo "pre-commit: Markdown staged, running check:docs"
-    if ! npm run --silent check:docs -- --staged; then
+    echo "pre-commit: Markdown staged, running lint:docs"
+    if ! npm run --silent lint:docs -- --staged; then
         echo "" >&2
         echo "pre-commit: Markdown gate failed; nothing was committed." >&2
         echo "  Fix:   pnpm fix:docs (then re-stage the files)" >&2
-        echo "  Rerun: pnpm check:docs" >&2
+        echo "  Rerun: pnpm lint:docs" >&2
         exit 1
     fi
 fi
