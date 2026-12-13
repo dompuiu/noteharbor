@@ -1,0 +1,151 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getNote } from "./api";
+import type { Note } from "../types/domain";
+
+interface UseAllNotesSlideshowOptions {
+  loading: boolean;
+  onMissingNote: () => void;
+  resetKey: unknown;
+  rowsPending: boolean;
+  slideshowActive: boolean;
+  slideshowIndex: number;
+  visibleNotes: Note[];
+}
+
+// The slideshow prefetches the open note and its two neighbours; a small cache
+// keeps a walk from re-fetching a row the collector steps back to. The fetch
+// waits for the last move: the projected list already carries the images, and
+// only the scraped details are missing.
+const noteDetailCacheLimit = 12;
+const noteDetailPrefetchDelayMs = 250;
+
+// The All notes slideshow's data: the scraped details the projected rows lack,
+// the merged list the room walks, and the redirect that closes a hash naming a
+// row the view no longer shows.
+export function useAllNotesSlideshow({
+  loading,
+  onMissingNote,
+  resetKey,
+  rowsPending,
+  slideshowActive,
+  slideshowIndex,
+  visibleNotes,
+}: UseAllNotesSlideshowOptions) {
+  const [noteDetails, setNoteDetails] = useState<Map<number, Note>>(
+    () => new Map(),
+  );
+  const detailRequestsRef = useRef<Set<number>>(new Set());
+  const noteDetailsRef = useRef(noteDetails);
+  const detailMountedRef = useRef(true);
+
+  useEffect(() => {
+    noteDetailsRef.current = noteDetails;
+  }, [noteDetails]);
+
+  // A reload replaces every row, so a detail cached from the old list may be
+  // stale and its request marker would suppress the new one.
+  useEffect(() => {
+    setNoteDetails(new Map());
+    detailRequestsRef.current = new Set();
+  }, [resetKey]);
+
+  useEffect(() => {
+    detailMountedRef.current = true;
+
+    return () => {
+      detailMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!slideshowActive || slideshowIndex < 0) {
+      return undefined;
+    }
+
+    // A held arrow key changes the index faster than the full note can
+    // arrive. Wait for the walk to settle; the projected row already has the
+    // images, so only the scraped details are delayed. The room's walk stops
+    // at the ends, so only the reachable neighbour is warmed.
+    const timer = setTimeout(() => {
+      // Warm the open note and the neighbours the walk can actually reach.
+      const targets = [
+        visibleNotes[slideshowIndex],
+        visibleNotes[slideshowIndex - 1],
+        visibleNotes[slideshowIndex + 1],
+      ].filter(Boolean);
+
+      targets.forEach((target) => {
+        if (
+          noteDetailsRef.current.has(target.id) ||
+          detailRequestsRef.current.has(target.id)
+        ) {
+          return;
+        }
+
+        detailRequestsRef.current.add(target.id);
+
+        getNote(target.id, target.collection_id)
+          .then((payload) => {
+            detailRequestsRef.current.delete(target.id);
+
+            if (!detailMountedRef.current || !payload?.note) {
+              return;
+            }
+
+            setNoteDetails((current) => {
+              const next = new Map(current).set(target.id, payload.note);
+
+              // Bound the cache: only the open note and its neighbours are
+              // needed, so a long slideshow walk cannot hold the whole
+              // library.
+              while (next.size > noteDetailCacheLimit) {
+                const oldest = next.keys().next().value;
+                if (oldest !== undefined) {
+                  next.delete(oldest);
+                }
+              }
+
+              return next;
+            });
+          })
+          .catch(() => {
+            // The projected note still paints; a later open retries.
+            detailRequestsRef.current.delete(target.id);
+          });
+      });
+    }, noteDetailPrefetchDelayMs);
+
+    return () => clearTimeout(timer);
+  }, [slideshowActive, slideshowIndex, visibleNotes]);
+
+  const slideshowNotes = useMemo<Note[]>(() => {
+    if (!noteDetails.size) {
+      return visibleNotes;
+    }
+
+    return visibleNotes.map((note) => {
+      const detail = noteDetails.get(note.id);
+
+      return detail ? { ...note, ...detail } : note;
+    });
+  }, [noteDetails, visibleNotes]);
+
+  // The room only exists once the note resolves in the visible list. The page
+  // behind it is inert on the same condition, so a cold link or a list still
+  // loading can never leave a dead, inert screen.
+  const slideshowOpen = slideshowActive && slideshowIndex >= 0;
+
+  useEffect(() => {
+    // The deferred view can still be one render behind the hash: wait for it
+    // to land before deciding a deep link names no row.
+    if (!slideshowActive || loading || rowsPending) {
+      return;
+    }
+
+    if (slideshowIndex < 0) {
+      onMissingNote();
+    }
+  }, [loading, onMissingNote, rowsPending, slideshowActive, slideshowIndex]);
+
+  return { slideshowNotes, slideshowOpen };
+}

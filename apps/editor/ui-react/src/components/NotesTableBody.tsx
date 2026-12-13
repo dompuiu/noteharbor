@@ -1,5 +1,4 @@
 import type { ReactNode, RefObject } from "react";
-import { AddNoteButton } from "./AddNoteButton";
 import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
 import { BulkTagPanel } from "./BulkTagPanel";
 import { CollectionHeading } from "./CollectionHeading";

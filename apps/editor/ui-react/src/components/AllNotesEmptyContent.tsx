@@ -1,0 +1,50 @@
+import { Link } from "react-router-dom";
+import { CATALOG_ROUTES } from "../lib/routes";
+
+interface AllNotesEmptyContentProps {
+  collectionName: string | null;
+  emptyLibrary: boolean;
+  onClearFilters: () => void;
+}
+
+// The All notes empty view: a library with no notes reads differently from a
+// filter that hid them, so each names its own recovery.
+export function AllNotesEmptyContent({
+  collectionName,
+  emptyLibrary,
+  onClearFilters,
+}: AllNotesEmptyContentProps) {
+  if (emptyLibrary) {
+    return (
+      <div className="table-empty-state">
+        <p className="table-empty-title">No notes yet</p>
+        <p className="table-empty-hint">
+          Notes live inside collections. Import a collection or add a note to
+          get started.
+        </p>
+        <div className="table-empty-actions">
+          <Link className="button" to={CATALOG_ROUTES.collections}>
+            Go to collections
+          </Link>
+          <Link className="button" to={CATALOG_ROUTES.importExport}>
+            Import / Export
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-empty-state">
+      <p className="table-empty-title">No notes match these filters.</p>
+      <p className="table-empty-hint">
+        {collectionName
+          ? `No notes in ${collectionName} match every filter in this view.`
+          : "No note matches every filter in this view."}
+      </p>
+      <button className="button" onClick={onClearFilters} type="button">
+        Clear filters
+      </button>
+    </div>
+  );
+}
