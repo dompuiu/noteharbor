@@ -7,8 +7,8 @@ use axum::extract::Multipart;
 use serde_json::Value;
 
 use crate::images::{
-    self, IMAGE_SLOTS, ImageRecord, delete_flag_field_name, field_name_for_slot,
-    generate_flag_field_name, get_extension_for_mime_type, image_slot_key, parse_boolean_flag,
+    self, delete_flag_field_name, field_name_for_slot, generate_flag_field_name,
+    get_extension_for_mime_type, image_slot_key, parse_boolean_flag, ImageRecord, IMAGE_SLOTS,
 };
 
 use super::writes::node_string;
@@ -47,7 +47,12 @@ pub(super) fn form_to_value(fields: &HashMap<String, Vec<String>>) -> Value {
         if name == "tags" {
             map.insert(
                 name.clone(),
-                Value::Array(values.iter().map(|item| Value::String(item.clone())).collect()),
+                Value::Array(
+                    values
+                        .iter()
+                        .map(|item| Value::String(item.clone()))
+                        .collect(),
+                ),
             );
         } else if let Some(last) = values.last() {
             map.insert(name.clone(), Value::String(last.clone()));
@@ -61,7 +66,9 @@ pub(super) fn form_to_value(fields: &HashMap<String, Vec<String>>) -> Value {
 /// `String(value)`).
 pub(super) fn body_fields(body: &Value) -> HashMap<String, Vec<String>> {
     let mut fields = HashMap::new();
-    let Some(object) = body.as_object() else { return fields };
+    let Some(object) = body.as_object() else {
+        return fields;
+    };
     for (name, value) in object {
         match value {
             Value::String(text) => {
@@ -102,7 +109,11 @@ pub(super) async fn read_multipart(mut multipart: Multipart) -> Result<FormInput
                         Ok(bytes) => {
                             input.files.insert(
                                 name,
-                                UploadedFile { bytes: bytes.to_vec(), mime, filename },
+                                UploadedFile {
+                                    bytes: bytes.to_vec(),
+                                    mime,
+                                    filename,
+                                },
                             );
                         }
                     }
@@ -131,7 +142,9 @@ pub fn normalize_scraped_url(raw: &str) -> Result<url::Url, String> {
     }
     let mut normalized = parsed;
     if normalized.scheme() == "http" {
-        normalized.set_scheme("https").map_err(|_| "Invalid image URL.".to_owned())?;
+        normalized
+            .set_scheme("https")
+            .map_err(|_| "Invalid image URL.".to_owned())?;
     }
     Ok(normalized)
 }
@@ -176,8 +189,11 @@ async fn download_image_url(
     image_url: &str,
 ) -> Result<ImageRecord, String> {
     let normalized = normalize_scraped_url(image_url)?;
-    let response =
-        client.get(normalized.clone()).send().await.map_err(|error| error.to_string())?;
+    let response = client
+        .get(normalized.clone())
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
     let status = response.status();
     let content_type = response
         .headers()
@@ -185,18 +201,28 @@ async fn download_image_url(
         .and_then(|value| value.to_str().ok())
         .unwrap_or("")
         .to_owned();
-    if response.content_length().is_some_and(|len| len > MAX_IMAGE_BYTES as u64) {
-        return Err(format!("Image exceeds maximum allowed size ({MAX_IMAGE_MB_LABEL})."));
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_IMAGE_BYTES as u64)
+    {
+        return Err(format!(
+            "Image exceeds maximum allowed size ({MAX_IMAGE_MB_LABEL})."
+        ));
     }
     if !status.is_success() {
         return match status.canonical_reason() {
-            Some(reason) => Err(format!("Failed to download image: {} {reason}", status.as_u16())),
+            Some(reason) => Err(format!(
+                "Failed to download image: {} {reason}",
+                status.as_u16()
+            )),
             None => Err(format!("Failed to download image: {}", status.as_u16())),
         };
     }
     let bytes = response.bytes().await.map_err(|error| error.to_string())?;
     if bytes.len() > MAX_IMAGE_BYTES {
-        return Err(format!("Downloaded image exceeds maximum allowed size ({MAX_IMAGE_MB_LABEL})."));
+        return Err(format!(
+            "Downloaded image exceeds maximum allowed size ({MAX_IMAGE_MB_LABEL})."
+        ));
     }
     let extension = get_extension_for_mime_type(&content_type, normalized.path());
     ingest_image(
@@ -229,11 +255,15 @@ async fn generate_thumbnail_record(
         let (source_bytes, mime, name) = match upload {
             Some(source) => (source.bytes, source.mime, source.filename),
             None => {
-                let Some(local_path) = existing_full else { return Ok(None) };
+                let Some(local_path) = existing_full else {
+                    return Ok(None);
+                };
                 let Some(path) = images::resolve_local_path(&images_dir, &local_path) else {
                     return Ok(None);
                 };
-                let Ok(bytes) = std::fs::read(path) else { return Ok(None) };
+                let Ok(bytes) = std::fs::read(path) else {
+                    return Ok(None);
+                };
                 (bytes, String::new(), local_path)
             }
         };
@@ -279,9 +309,20 @@ impl<'a> ImagePipeline<'a> {
     ) -> Self {
         let by_slot = existing
             .iter()
-            .map(|image| (image_slot_key(&image.image_type, &image.variant), image.clone()))
+            .map(|image| {
+                (
+                    image_slot_key(&image.image_type, &image.variant),
+                    image.clone(),
+                )
+            })
             .collect();
-        Self { client, images_dir, note_id, by_slot, deleted: HashSet::new() }
+        Self {
+            client,
+            images_dir,
+            note_id,
+            by_slot,
+            deleted: HashSet::new(),
+        }
     }
 
     /// Drop the slot's record and its managed file, so a deletion or a
@@ -294,7 +335,10 @@ impl<'a> ImagePipeline<'a> {
 
     fn apply_deletions(&mut self, fields: &HashMap<String, Vec<String>>) {
         for slot in IMAGE_SLOTS {
-            let flag = field_text(fields, &delete_flag_field_name(slot.image_type, slot.variant));
+            let flag = field_text(
+                fields,
+                &delete_flag_field_name(slot.image_type, slot.variant),
+            );
             if !parse_boolean_flag(flag.as_deref()) {
                 continue;
             }
@@ -304,12 +348,11 @@ impl<'a> ImagePipeline<'a> {
         }
     }
 
-    async fn apply_uploads(
-        &mut self,
-        files: &HashMap<String, UploadedFile>,
-    ) -> Result<(), String> {
+    async fn apply_uploads(&mut self, files: &HashMap<String, UploadedFile>) -> Result<(), String> {
         for slot in IMAGE_SLOTS {
-            let Some(file) = files.get(slot.field) else { continue };
+            let Some(file) = files.get(slot.field) else {
+                continue;
+            };
             if !file.mime.to_lowercase().starts_with("image/") {
                 continue;
             }
@@ -378,7 +421,9 @@ impl<'a> ImagePipeline<'a> {
             if !parse_boolean_flag(flag.as_deref()) {
                 continue;
             }
-            let upload = files.get(field_name_for_slot(image_type, "full").as_str()).cloned();
+            let upload = files
+                .get(field_name_for_slot(image_type, "full").as_str())
+                .cloned();
             let existing_full = self
                 .by_slot
                 .get(&image_slot_key(image_type, "full"))
@@ -402,7 +447,8 @@ impl<'a> ImagePipeline<'a> {
             // `front-thumbnail.webp` path), so deleting the old record's
             // `localPath` here would delete the file just written; the save's
             // stale-file sweep cleans up any other orphan after the write.
-            self.by_slot.insert(image_slot_key(image_type, "thumbnail"), record);
+            self.by_slot
+                .insert(image_slot_key(image_type, "thumbnail"), record);
         }
         Ok(())
     }
@@ -430,7 +476,11 @@ pub(super) async fn build_next_images(
     // Canonical slot order is the saved order, exactly like `normalize_images`.
     Ok(IMAGE_SLOTS
         .iter()
-        .filter_map(|slot| pipeline.by_slot.remove(&image_slot_key(slot.image_type, slot.variant)))
+        .filter_map(|slot| {
+            pipeline
+                .by_slot
+                .remove(&image_slot_key(slot.image_type, slot.variant))
+        })
         .collect())
 }
 

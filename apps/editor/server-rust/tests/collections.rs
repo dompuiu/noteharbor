@@ -1,19 +1,17 @@
-use std::sync::{
-    Arc,
-    atomic::AtomicBool,
-};
+use std::sync::{atomic::AtomicBool, Arc};
 
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
 use serde_json::json;
 use tower::ServiceExt;
 
 use editor_server_rust::{
-    AppState, DbPool, create_app,
+    create_app,
     db::{self},
+    AppState, DbPool,
 };
 
 fn test_state(db_path: &std::path::Path) -> AppState {
@@ -100,13 +98,22 @@ async fn collections_create_rejects_case_insensitive_duplicates() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);
 
-    let (created, _) = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Denver" }))).await;
+    let (created, _) = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Denver" })),
+    )
+    .await;
     assert_eq!(created, StatusCode::CREATED);
 
     for payload in [json!({ "name": "Denver" }), json!({ "name": "  dEnVeR  " })] {
         let (status, body) = call(app.clone(), "POST", "/api/collections", Some(payload)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(body, json!({ "error": "A collection with this name already exists." }));
+        assert_eq!(
+            body,
+            json!({ "error": "A collection with this name already exists." })
+        );
     }
 }
 
@@ -116,7 +123,13 @@ async fn collections_reorder_needs_full_permutation() {
     let app = create_app(state);
 
     for name in ["R One", "R Two", "R Three"] {
-        let _ = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": name }))).await;
+        let _ = call(
+            app.clone(),
+            "POST",
+            "/api/collections",
+            Some(json!({ "name": name })),
+        )
+        .await;
     }
     let (_, listed) = call(app.clone(), "GET", "/api/collections", None).await;
     let ids: Vec<i64> = listed["collections"]
@@ -134,7 +147,10 @@ async fn collections_reorder_needs_full_permutation() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "A full ordered list of collection IDs is required." }));
+    assert_eq!(
+        body,
+        json!({ "error": "A full ordered list of collection IDs is required." })
+    );
 
     let mut dup = ids.clone();
     dup.push(ids[0]);
@@ -147,7 +163,10 @@ async fn collections_reorder_needs_full_permutation() {
         )
         .await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(body, json!({ "error": "Reorder request must include every collection exactly once." }));
+        assert_eq!(
+            body,
+            json!({ "error": "Reorder request must include every collection exactly once." })
+        );
     }
 
     let reversed: Vec<i64> = ids.iter().rev().cloned().collect();
@@ -177,34 +196,77 @@ async fn collections_rename_validates_id_existence_and_name() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);
 
-    let (_, created) = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Original" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Original" })),
+    )
+    .await;
     let id = created["collection"]["id"].as_i64().unwrap();
-    let _ = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Taken" }))).await;
+    let _ = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Taken" })),
+    )
+    .await;
 
     for bad in ["abc", "0", "-3", "2.5"] {
-        let (status, body) =
-            call(app.clone(), "PUT", &format!("/api/collections/{bad}"), Some(json!({ "name": "X" }))).await;
+        let (status, body) = call(
+            app.clone(),
+            "PUT",
+            &format!("/api/collections/{bad}"),
+            Some(json!({ "name": "X" })),
+        )
+        .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "id {bad}");
-        assert_eq!(body, json!({ "error": "A valid collection ID is required." }));
+        assert_eq!(
+            body,
+            json!({ "error": "A valid collection ID is required." })
+        );
     }
 
-    let (status, body) =
-        call(app.clone(), "PUT", "/api/collections/999999", Some(json!({ "name": "X" }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "PUT",
+        "/api/collections/999999",
+        Some(json!({ "name": "X" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "error": "Collection not found." }));
 
-    let (status, body) =
-        call(app.clone(), "PUT", &format!("/api/collections/{id}"), Some(json!({ "name": "  " }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}"),
+        Some(json!({ "name": "  " })),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body, json!({ "error": "Collection name is required." }));
 
-    let (status, body) =
-        call(app.clone(), "PUT", &format!("/api/collections/{id}"), Some(json!({ "name": "taken" }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}"),
+        Some(json!({ "name": "taken" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "A collection with this name already exists." }));
+    assert_eq!(
+        body,
+        json!({ "error": "A collection with this name already exists." })
+    );
 
-    let (status, body) =
-        call(app.clone(), "PUT", &format!("/api/collections/{id}"), Some(json!({ "name": "Renamed" }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}"),
+        Some(json!({ "name": "Renamed" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["collection"]["name"], json!("Renamed"));
 }
@@ -214,21 +276,33 @@ async fn collections_delete_validates_and_removes() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);
 
-    let (_, created) = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Gone" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Gone" })),
+    )
+    .await;
     let id = created["collection"]["id"].as_i64().unwrap();
 
-    let (status, body) =
-        call(app.clone(), "DELETE", "/api/collections/abc", None).await;
+    let (status, body) = call(app.clone(), "DELETE", "/api/collections/abc", None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "A valid collection ID is required." }));
+    assert_eq!(
+        body,
+        json!({ "error": "A valid collection ID is required." })
+    );
 
-    let (status, body) =
-        call(app.clone(), "DELETE", "/api/collections/999999", None).await;
+    let (status, body) = call(app.clone(), "DELETE", "/api/collections/999999", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "error": "Collection not found." }));
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/collections/{id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/collections/{id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 
@@ -242,8 +316,20 @@ async fn collections_list_reports_note_counts() {
     let pool = state.pool.clone();
     let app = create_app(state);
 
-    let (_, a) = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Counts A" }))).await;
-    let (_, b) = call(app.clone(), "POST", "/api/collections", Some(json!({ "name": "Counts B" }))).await;
+    let (_, a) = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Counts A" })),
+    )
+    .await;
+    let (_, b) = call(
+        app.clone(),
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": "Counts B" })),
+    )
+    .await;
     let aid = a["collection"]["id"].as_i64().unwrap();
     let bid = b["collection"]["id"].as_i64().unwrap();
 

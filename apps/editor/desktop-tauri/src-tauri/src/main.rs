@@ -15,8 +15,8 @@
 use std::{
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
     },
 };
 
@@ -115,7 +115,9 @@ pub fn resolve_bundled_data_dir(resource_dir: Option<&Path>) -> PathBuf {
 /// Where the embedded server's static UI comes from: explicit env first,
 /// then the packaged `web-dist` resource, then the dev `ui-react/dist`.
 pub fn resolve_web_dist_dir(resource_dir: Option<&Path>) -> PathBuf {
-    let env_override = std::env::var("NOTE_HARBOR_WEB_DIST_DIR").ok().map(PathBuf::from);
+    let env_override = std::env::var("NOTE_HARBOR_WEB_DIST_DIR")
+        .ok()
+        .map(PathBuf::from);
     paths::resolve_web_dist_dir(
         env_override.as_deref(),
         resource_dir,
@@ -308,21 +310,20 @@ async fn launch_scrape_browser(app: &tauri::AppHandle) -> chrome::ScrapeBrowserS
         chrome::chrome_cdp_url(std::env::var("NOTE_HARBOR_BROWSER_CDP_URL").ok().as_deref());
     let candidates = chrome::chrome_candidate_paths(current_platform(), home_dir().as_deref());
     let configured = std::env::var("NOTE_HARBOR_CHROME_PATH").ok();
-    let chrome_path = match chrome::resolve_chrome_executable_path(
-        &candidates,
-        configured.as_deref(),
-        &|p| Path::new(p).exists(),
-    ) {
-        Ok(path) => path,
-        Err(error) => {
-            return chrome::ScrapeBrowserStatus {
-                supported: true,
-                available: false,
-                launching: false,
-                error: Some(error),
-            };
-        }
-    };
+    let chrome_path =
+        match chrome::resolve_chrome_executable_path(&candidates, configured.as_deref(), &|p| {
+            Path::new(p).exists()
+        }) {
+            Ok(path) => path,
+            Err(error) => {
+                return chrome::ScrapeBrowserStatus {
+                    supported: true,
+                    available: false,
+                    launching: false,
+                    error: Some(error),
+                };
+            }
+        };
     let user_data_dir = app
         .path()
         .temp_dir()
@@ -555,8 +556,7 @@ pub fn run() {
             let resource_dir = app.path().resource_dir().ok();
             let data_dir = data_dir::ensure_data_dir(
                 &resolve_bundled_data_dir(resource_dir.as_deref()),
-                &app
-                    .path()
+                &app.path()
                     .app_data_dir()
                     .map(|dir| dir.join("data"))
                     .unwrap_or_else(|_| PathBuf::from("data")),
@@ -636,10 +636,7 @@ pub fn run() {
             if let (Some(x), Some(y)) = (saved.x, saved.y) {
                 if window_position_is_visible(x, y, saved.width, saved.height, &window) {
                     position_restored = window
-                        .set_position(tauri::Position::Logical(tauri::LogicalPosition {
-                            x,
-                            y,
-                        }))
+                        .set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }))
                         .is_ok();
                 }
             }
@@ -650,8 +647,7 @@ pub fn run() {
                 // position that was never restored, and the window would never
                 // relearn its spot.
                 if let Some(observed) = observe_window(&window) {
-                    persisted_state =
-                        window_state::state_after_observation(&saved, &observed);
+                    persisted_state = window_state::state_after_observation(&saved, &observed);
                 }
             }
             if saved.is_full_screen {

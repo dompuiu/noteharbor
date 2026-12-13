@@ -433,7 +433,11 @@ mod tests {
     fn reuses_same_note_tab_when_grade_suffix_differs() {
         let tabs = pages(&["https://www.pmgnotes.com/certlookup/2258889-039/25/"]);
         assert_eq!(
-            resolve_page_plan(&tabs, "https://www.pmgnotes.com/certlookup/2258889-039/", true),
+            resolve_page_plan(
+                &tabs,
+                "https://www.pmgnotes.com/certlookup/2258889-039/",
+                true
+            ),
             Ok(PagePlan::Reuse(0))
         );
         // And the reverse direction: stored URL has the suffix, tab does not.

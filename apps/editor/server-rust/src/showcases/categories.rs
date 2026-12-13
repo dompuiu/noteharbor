@@ -5,10 +5,10 @@
 //! Notes, Groupings and Catalog entries; deleting a label is refused while any
 //! placement still points at it.
 
-use rusqlite::{Connection, Row, params};
+use rusqlite::{params, Connection, Row};
 
-use super::model::{Category, NodeRow, is_unique_violation, normalize_name};
-use crate::db::{DbError, classify};
+use super::model::{is_unique_violation, normalize_name, Category, NodeRow};
+use crate::db::{classify, DbError};
 
 /// One Showcase places each pool label once, whether it is adding, re-binding,
 /// or copying a subtree.
@@ -89,8 +89,7 @@ fn get_or_create_category(conn: &Connection, name: &str) -> Result<Category, DbE
     ) {
         Ok(_) => {
             let id = conn.last_insert_rowid();
-            get_category(conn, id)?
-                .ok_or_else(|| DbError::Failed("Category not found.".to_owned()))
+            get_category(conn, id)?.ok_or_else(|| DbError::Failed("Category not found.".to_owned()))
         }
         // Another writer created the same name first: adopt its label.
         Err(error) if is_unique_violation(&error) => find_category_by_name(conn, &normalized)?
@@ -103,11 +102,7 @@ pub fn create_category(conn: &mut Connection, name: &str) -> Result<Category, Db
     get_or_create_category(conn, name)
 }
 
-pub fn rename_category(
-    conn: &mut Connection,
-    id: i64,
-    name: &str,
-) -> Result<Category, DbError> {
+pub fn rename_category(conn: &mut Connection, id: i64, name: &str) -> Result<Category, DbError> {
     let normalized = normalize_name(name);
     if normalized.is_empty() {
         return Err(DbError::Failed("Category name is required.".to_owned()));
@@ -151,9 +146,7 @@ pub(crate) fn set_category_placement_label(
     ) {
         Ok(_) => {}
         Err(error) if is_unique_violation(&error) => {
-            return Err(DbError::Failed(
-                CATEGORY_ALREADY_PLACED.to_owned(),
-            ));
+            return Err(DbError::Failed(CATEGORY_ALREADY_PLACED.to_owned()));
         }
         Err(error) => return Err(classify(error)),
     }

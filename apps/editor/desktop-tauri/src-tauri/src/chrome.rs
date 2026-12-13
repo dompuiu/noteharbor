@@ -58,9 +58,8 @@ pub fn chrome_candidate_paths(platform: &str, home_dir: Option<&str>) -> Vec<Str
             "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe".to_owned(),
         ],
         "darwin" => {
-            let mut paths = vec![
-                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".to_owned(),
-            ];
+            let mut paths =
+                vec!["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".to_owned()];
             if let Some(home) = home_dir {
                 paths.push(format!(
                     "{home}/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -93,15 +92,18 @@ pub fn resolve_chrome_executable_path(
             return Ok(configured.to_owned());
         }
     }
-    let mut lines = vec!["Chrome could not be found.".to_owned(), "Checked:".to_owned()];
+    let mut lines = vec![
+        "Chrome could not be found.".to_owned(),
+        "Checked:".to_owned(),
+    ];
     for candidate in candidates {
         lines.push(format!("- {candidate}"));
     }
     match configured_path.map(str::trim).filter(|v| !v.is_empty()) {
         Some(configured) => lines.push(format!("- {configured} (NOTE_HARBOR_CHROME_PATH)")),
-        None => lines.push(
-            "Set NOTE_HARBOR_CHROME_PATH to override the executable path.".to_owned(),
-        ),
+        None => {
+            lines.push("Set NOTE_HARBOR_CHROME_PATH to override the executable path.".to_owned())
+        }
     }
     Err(lines.join("\n"))
 }

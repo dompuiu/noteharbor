@@ -10,10 +10,10 @@ use std::{
 
 use r2d2::{CustomizeConnection, Pool};
 use r2d2_sqlite::SqliteConnectionManager;
-use rusqlite::{Connection, ErrorCode, Row, params};
+use rusqlite::{params, Connection, ErrorCode, Row};
 use serde::Serialize;
 
-use crate::error::{AppError, is_database_unavailable};
+use crate::error::{is_database_unavailable, AppError};
 
 pub type DbPool = Pool<SqliteConnectionManager>;
 
@@ -79,7 +79,9 @@ pub(crate) fn classify(error: rusqlite::Error) -> DbError {
 }
 
 fn is_unique_violation(error: &rusqlite::Error, constraint: &str) -> bool {
-    error.to_string().contains(&format!("UNIQUE constraint failed: {constraint}"))
+    error
+        .to_string()
+        .contains(&format!("UNIQUE constraint failed: {constraint}"))
 }
 
 impl From<DbError> for AppError {
@@ -250,7 +252,9 @@ fn ensure_first_collection(conn: &mut Connection) -> Result<Option<i64>, DbError
     }
 
     let banknotes: i64 = conn
-        .query_row("SELECT COUNT(*) AS value FROM banknotes", [], |row| row.get(0))
+        .query_row("SELECT COUNT(*) AS value FROM banknotes", [], |row| {
+            row.get(0)
+        })
         .map_err(classify)?;
     let tags: i64 = conn
         .query_row("SELECT COUNT(*) AS value FROM tags", [], |row| row.get(0))
@@ -644,10 +648,18 @@ fn ensure_showcase_nodes_table(conn: &mut Connection) -> Result<(), DbError> {
 
     // A database from an intermediate build may carry the new CHECK but miss a
     // metadata column; add it rather than rebuilding again.
-    for column in ["catalog_number", "denomination", "issue_date", "source", "notes"] {
+    for column in [
+        "catalog_number",
+        "denomination",
+        "issue_date",
+        "source",
+        "notes",
+    ] {
         if !has_column(conn, "showcase_nodes", column)? {
-            conn.execute_batch(&format!("ALTER TABLE showcase_nodes ADD COLUMN {column} TEXT"))
-                .map_err(classify)?;
+            conn.execute_batch(&format!(
+                "ALTER TABLE showcase_nodes ADD COLUMN {column} TEXT"
+            ))
+            .map_err(classify)?;
         }
     }
 
@@ -767,11 +779,10 @@ fn initialize_schema(conn: &mut Connection) -> Result<(), DbError> {
             .map_err(classify)?;
     }
 
-    let collection_ids: Vec<i64> = query_all(
-        conn,
-        "SELECT id FROM collections ORDER BY id ASC",
-        |row| row.get(0),
-    )?;
+    let collection_ids: Vec<i64> =
+        query_all(conn, "SELECT id FROM collections ORDER BY id ASC", |row| {
+            row.get(0)
+        })?;
 
     let tx = conn.transaction().map_err(classify)?;
     for collection_id in collection_ids {
@@ -825,9 +836,8 @@ pub fn open_pool(db_path: &Path) -> Result<DbPool, String> {
             data_dir.join("images"),
             data_dir.join("images").join("notes"),
         ] {
-            std::fs::create_dir_all(&dir).map_err(|error| {
-                format!("cannot create {}: {error}", dir.display())
-            })?;
+            std::fs::create_dir_all(&dir)
+                .map_err(|error| format!("cannot create {}: {error}", dir.display()))?;
         }
     }
 
@@ -1012,8 +1022,11 @@ pub fn delete_collection(
     };
 
     let tx = conn.transaction().map_err(classify)?;
-    tx.execute("DELETE FROM banknotes WHERE collection_id = ?1", params![id])
-        .map_err(classify)?;
+    tx.execute(
+        "DELETE FROM banknotes WHERE collection_id = ?1",
+        params![id],
+    )
+    .map_err(classify)?;
     tx.execute("DELETE FROM tags WHERE collection_id = ?1", params![id])
         .map_err(classify)?;
     tx.execute_batch(
@@ -1029,8 +1042,7 @@ pub fn delete_collection(
     for note_id in note_ids {
         let dir = notes_images_dir.join(note_id.to_string());
         if dir.exists() {
-            std::fs::remove_dir_all(&dir)
-                .map_err(|error| DbError::Failed(error.to_string()))?;
+            std::fs::remove_dir_all(&dir).map_err(|error| DbError::Failed(error.to_string()))?;
         }
     }
     Ok(())

@@ -6,13 +6,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rusqlite::{Connection, Row, params};
+use rusqlite::{params, Connection, Row};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    db::{DbError, classify},
-    notes::{Note, node_string},
+    db::{classify, DbError},
+    notes::{node_string, Note},
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,8 +145,7 @@ pub(crate) fn node_rows_sql(tail: &str) -> String {
     format!("{NODE_SELECT}\n      {tail}")
 }
 
-pub(crate) const LIST_NODES_TAIL: &str =
-    "WHERE showcase_nodes.showcase_id = ?1
+pub(crate) const LIST_NODES_TAIL: &str = "WHERE showcase_nodes.showcase_id = ?1
       ORDER BY showcase_nodes.position ASC, showcase_nodes.id ASC";
 
 // ---------------------------------------------------------------------------
@@ -345,10 +344,7 @@ fn next_default_showcase_name(conn: &Connection) -> Result<String, DbError> {
     Ok(format!("Showcase {suffix}"))
 }
 
-pub fn create_showcase(
-    conn: &mut Connection,
-    name: &str,
-) -> Result<Showcase, DbError> {
+pub fn create_showcase(conn: &mut Connection, name: &str) -> Result<Showcase, DbError> {
     let normalized = normalize_name(name);
     let final_name = if normalized.is_empty() {
         next_default_showcase_name(conn)?
@@ -372,11 +368,7 @@ pub fn create_showcase(
     get_showcase(conn, id)?.ok_or_else(|| DbError::Failed("Showcase not found.".to_owned()))
 }
 
-pub fn rename_showcase(
-    conn: &mut Connection,
-    id: i64,
-    name: &str,
-) -> Result<Showcase, DbError> {
+pub fn rename_showcase(conn: &mut Connection, id: i64, name: &str) -> Result<Showcase, DbError> {
     let normalized = normalize_name(name);
     if normalized.is_empty() {
         return Err(DbError::Failed("Showcase name is required.".to_owned()));
@@ -408,7 +400,11 @@ pub fn delete_showcase(conn: &mut Connection, id: i64) -> Result<(), DbError> {
     Ok(())
 }
 
-fn assert_full_permutation(current: &[i64], requested: &[i64], message: &str) -> Result<(), DbError> {
+fn assert_full_permutation(
+    current: &[i64],
+    requested: &[i64],
+    message: &str,
+) -> Result<(), DbError> {
     // Reject partial, duplicated, foreign, or non-positive lists.
     if requested.len() != current.len()
         || requested.iter().any(|id| *id <= 0)

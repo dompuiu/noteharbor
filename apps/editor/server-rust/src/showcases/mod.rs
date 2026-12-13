@@ -31,6 +31,6 @@ mod nodes;
 pub use categories::{create_category, delete_category, rename_category};
 pub use http::{categories_router, nodes_router, showcases_router};
 pub use model::{
-    CatalogEntry, CatalogEntryPayload, Category, Showcase, ShowcaseNode, create_showcase,
-    delete_showcase, normalize_name, rename_showcase, reorder_showcases,
+    create_showcase, delete_showcase, normalize_name, rename_showcase, reorder_showcases,
+    CatalogEntry, CatalogEntryPayload, Category, Showcase, ShowcaseNode,
 };

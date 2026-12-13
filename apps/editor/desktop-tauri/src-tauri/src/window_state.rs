@@ -98,10 +98,7 @@ pub fn is_window_visible_on_any_display(
 }
 
 fn clamp_to_min(width: f64, height: f64) -> (f64, f64) {
-    (
-        width.max(MIN_WINDOW_WIDTH),
-        height.max(MIN_WINDOW_HEIGHT),
-    )
+    (width.max(MIN_WINDOW_WIDTH), height.max(MIN_WINDOW_HEIGHT))
 }
 
 /// Parses + normalizes a `window-state.json` body: size clamped to the
@@ -173,7 +170,10 @@ pub fn write_state_file(path: &Path, state: &WindowState) -> io::Result<()> {
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "state path has no parent"))?;
     fs::create_dir_all(parent)?;
-    let scratch = parent.join(format!(".{WINDOW_STATE_FILENAME}.{}.tmp", std::process::id()));
+    let scratch = parent.join(format!(
+        ".{WINDOW_STATE_FILENAME}.{}.tmp",
+        std::process::id()
+    ));
     if let Err(error) = fs::write(&scratch, &body).and_then(|()| fs::rename(&scratch, path)) {
         let _ = fs::remove_file(&scratch);
         return Err(error);
@@ -279,12 +279,10 @@ mod tests {
     #[test]
     fn keeps_on_screen_position_and_drops_off_screen() {
         let on_screen =
-            load_window_state(r#"{"width":1480,"height":960,"x":100,"y":100}"#, &area())
-                .unwrap();
+            load_window_state(r#"{"width":1480,"height":960,"x":100,"y":100}"#, &area()).unwrap();
         assert_eq!((on_screen.x, on_screen.y), (Some(100.0), Some(100.0)));
         let off_screen =
-            load_window_state(r#"{"width":1480,"height":960,"x":5000,"y":5000}"#, &area())
-                .unwrap();
+            load_window_state(r#"{"width":1480,"height":960,"x":5000,"y":5000}"#, &area()).unwrap();
         assert_eq!((off_screen.x, off_screen.y), (None, None));
     }
 
@@ -311,7 +309,10 @@ mod tests {
             is_full_screen: false,
         };
         let state = trusted_normal_bounds(legacy);
-        assert_eq!((state.width, state.height), (DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT));
+        assert_eq!(
+            (state.width, state.height),
+            (DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
+        );
         assert!(state.is_maximized);
     }
 
@@ -363,7 +364,8 @@ mod tests {
 
     #[test]
     fn normal_observation_replaces_geometry() {
-        let next = state_after_observation(&normal_state(), &observation(300.5, 210.5, 1300.0, 800.0));
+        let next =
+            state_after_observation(&normal_state(), &observation(300.5, 210.5, 1300.0, 800.0));
         assert_eq!((next.x, next.y), (Some(300.5), Some(210.5)));
         assert_eq!((next.width, next.height), (1300.0, 800.0));
     }

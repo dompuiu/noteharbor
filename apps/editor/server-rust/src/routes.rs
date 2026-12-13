@@ -4,14 +4,14 @@
 //! `AppError` (503/500).
 
 use axum::{
-    Json, Router,
-    extract::{Multipart, Path, Query, State, multipart::Field},
+    extract::{multipart::Field, Multipart, Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{delete, get, post, put},
+    Json, Router,
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::path::{Path as FsPath, PathBuf};
@@ -20,11 +20,11 @@ use std::sync::{Mutex, OnceLock};
 use tokio::io::AsyncWriteExt;
 
 use crate::{
-    AppState,
     archive::{self},
     db::{self},
     js_number, js_string,
     ops::with_exclusive_operation,
+    AppState,
 };
 
 pub(crate) fn ok(body: Value) -> Response {
@@ -55,29 +55,19 @@ fn parse_id(raw: &str) -> Option<i64> {
 // Collections
 // ---------------------------------------------------------------------------
 
-async fn list_collections(State(state): State<AppState>) -> Result<Response, crate::error::AppError> {
+async fn list_collections(
+    State(state): State<AppState>,
+) -> Result<Response, crate::error::AppError> {
     let collections = db::with_conn(&state.pool, |conn| db::get_all_collections(conn)).await?;
     Ok(ok(json!({ "collections": collections })))
 }
 
-async fn create_collection(
-    State(state): State<AppState>,
-    body: Option<Json<Value>>,
-) -> Response {
+async fn create_collection(State(state): State<AppState>, body: Option<Json<Value>>) -> Response {
     let payload = body_or_empty(body);
-    let name = payload
-        .get("name")
-        .map(js_string)
-        .unwrap_or_default();
-    match db::with_conn(&state.pool, move |conn| {
-        db::create_collection(conn, &name)
-    })
-    .await
-    {
+    let name = payload.get("name").map(js_string).unwrap_or_default();
+    match db::with_conn(&state.pool, move |conn| db::create_collection(conn, &name)).await {
         Ok(collection) => created(json!({ "collection": collection })),
-        Err(crate::error::AppError::DatabaseUnavailable) => {
-            bad_request("Database unavailable.")
-        }
+        Err(crate::error::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
         Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
     }
 }
@@ -104,18 +94,12 @@ async fn reorder_collections(
             // `Number(x)` is NaN: it can never join the permutation, so the
             // reorder fails exactly like Node's membership check.
             None => {
-                return bad_request(
-                    "Reorder request must include every collection exactly once.",
-                );
+                return bad_request("Reorder request must include every collection exactly once.");
             }
         }
     }
 
-    match db::with_conn(&state.pool, move |conn| {
-        db::reorder_collections(conn, &ids)
-    })
-    .await
-    {
+    match db::with_conn(&state.pool, move |conn| db::reorder_collections(conn, &ids)).await {
         Ok(collections) => ok(json!({ "collections": collections })),
         Err(crate::error::AppError::DatabaseUnavailable) => bad_request("Database unavailable."),
         Err(crate::error::AppError::Http { message, .. }) => bad_request(&message),
@@ -134,12 +118,14 @@ async fn rename_collection(
         return bad_request("A valid collection ID is required.");
     }
 
-    let exists =
-        match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await {
-            Ok(found) => found,
-            Err(crate::error::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
-            Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
-        };
+    let exists = match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await
+    {
+        Ok(found) => found,
+        Err(crate::error::AppError::DatabaseUnavailable) => {
+            return bad_request("Database unavailable.")
+        }
+        Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
+    };
     if !exists {
         return not_found("Collection not found.");
     }
@@ -161,10 +147,7 @@ async fn rename_collection(
     }
 }
 
-async fn delete_collection(
-    State(state): State<AppState>,
-    Path(raw_id): Path<String>,
-) -> Response {
+async fn delete_collection(State(state): State<AppState>, Path(raw_id): Path<String>) -> Response {
     let Some(id) = parse_id(&raw_id) else {
         return bad_request("A valid collection ID is required.");
     };
@@ -172,12 +155,14 @@ async fn delete_collection(
         return bad_request("A valid collection ID is required.");
     }
 
-    let exists =
-        match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await {
-            Ok(found) => found,
-            Err(crate::error::AppError::DatabaseUnavailable) => return bad_request("Database unavailable."),
-            Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
-        };
+    let exists = match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await
+    {
+        Ok(found) => found,
+        Err(crate::error::AppError::DatabaseUnavailable) => {
+            return bad_request("Database unavailable.")
+        }
+        Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
+    };
     if !exists {
         return not_found("Collection not found.");
     }
@@ -283,7 +268,10 @@ fn preview_cache_path(
         let _ = write!(name, "{byte:02x}");
     }
 
-    data_dir.join("cache").join("images").join(format!("{name}.webp"))
+    data_dir
+        .join("cache")
+        .join("images")
+        .join(format!("{name}.webp"))
 }
 
 /// Reads a cached preview or builds one from the source. Returns `None` when
@@ -333,10 +321,7 @@ async fn read_or_build_preview(
     // Two requests for the same key can race; a unique temp name keeps both
     // writes whole and the rename is atomic on the same filesystem.
     let sequence = PREVIEW_TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let temp_path = cache_path.with_extension(format!(
-        "tmp-{}-{sequence}",
-        std::process::id()
-    ));
+    let temp_path = cache_path.with_extension(format!("tmp-{}-{sequence}", std::process::id()));
 
     if tokio::fs::write(&temp_path, &preview).await.is_ok()
         && tokio::fs::rename(&temp_path, &cache_path).await.is_err()
@@ -363,7 +348,9 @@ async fn serve_image(
     // Reuse the managed-path resolver so the traversal rule lives in one
     // place (`images.rs`): anything that does not map inside the images root
     // answers the API 404.
-    let Some(candidate) = crate::images::resolve_local_path(&images_root, &format!("/api/images/{tail}")) else {
+    let Some(candidate) =
+        crate::images::resolve_local_path(&images_root, &format!("/api/images/{tail}"))
+    else {
         return not_found("Not found.");
     };
     let canonical_root = tokio::fs::canonicalize(&images_root).await.ok();
@@ -449,8 +436,7 @@ async fn export_archive(
 ) -> Response {
     let collections =
         archive::parse_selected_ids(query_values(&params, "collectionIds").as_deref());
-    let showcases =
-        archive::parse_selected_ids(query_values(&params, "showcaseIds").as_deref());
+    let showcases = archive::parse_selected_ids(query_values(&params, "showcaseIds").as_deref());
     let pool = state.pool.clone();
     let data_dir = state.data_dir.clone();
     let outcome = with_exclusive_operation(&state.ops, "exporting_archive", None, async move {
@@ -586,7 +572,13 @@ async fn finish_import(
     let data_dir = state.data_dir.clone();
     let outcome = with_exclusive_operation(&state.ops, "importing_archive", None, async move {
         tokio::task::spawn_blocking(move || {
-            archive::run_import(&pool, &data_dir, &path, query_mode.as_deref(), body_mode.as_deref())
+            archive::run_import(
+                &pool,
+                &data_dir,
+                &path,
+                query_mode.as_deref(),
+                body_mode.as_deref(),
+            )
         })
         .await
     })
@@ -595,7 +587,9 @@ async fn finish_import(
         Err(conflict) => operation_conflict(conflict),
         Ok(Err(_)) => join_failed(),
         Ok(Ok(Err(error))) => error.into_response(),
-        Ok(Ok(Ok(mode))) => ok(json!({ "success": true, "mode": mode, "currentOperation": "idle" })),
+        Ok(Ok(Ok(mode))) => {
+            ok(json!({ "success": true, "mode": mode, "currentOperation": "idle" }))
+        }
     }
 }
 
@@ -604,7 +598,9 @@ async fn delete_archive_data(State(state): State<AppState>) -> Response {
     let data_dir = state.data_dir.clone();
     let outcome = with_exclusive_operation(&state.ops, "clearing_data", None, async move {
         tokio::task::spawn_blocking(move || {
-            let mut conn = pool.get().map_err(|_| archive::ArchiveError::unavailable())?;
+            let mut conn = pool
+                .get()
+                .map_err(|_| archive::ArchiveError::unavailable())?;
             archive::clear_live_data(&mut conn, &data_dir)
         })
         .await
@@ -632,7 +628,10 @@ pub fn archive_import_router() -> Router<AppState> {
 
 pub fn collections_router() -> Router<AppState> {
     Router::new()
-        .route("/api/collections", get(list_collections).post(create_collection))
+        .route(
+            "/api/collections",
+            get(list_collections).post(create_collection),
+        )
         .route("/api/collections/reorder", post(reorder_collections))
         .route(
             "/api/collections/{id}",

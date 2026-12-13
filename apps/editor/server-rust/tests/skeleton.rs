@@ -1,16 +1,16 @@
 use std::sync::{
-    Arc, Mutex,
     atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
 };
 
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
 use tower::ServiceExt;
 
-use editor_server_rust::{AppState, DbPool, create_app, db};
+use editor_server_rust::{create_app, db, AppState, DbPool};
 
 fn temp_pool() -> (tempfile::TempDir, DbPool) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -24,7 +24,9 @@ fn live_state() -> (tempfile::TempDir, AppState) {
         static_root: None,
         data_dir: dir.path().to_path_buf(),
         pool,
-        ops: Arc::new(Mutex::new(editor_server_rust::ops::OperationState::default())),
+        ops: Arc::new(Mutex::new(
+            editor_server_rust::ops::OperationState::default(),
+        )),
         write_gate: editor_server_rust::write_gate::WriteGate::new(dir.path()),
         write_gate_timeout: std::time::Duration::from_secs(5),
         db_available: Arc::new(AtomicBool::new(true)),
@@ -58,7 +60,10 @@ async fn health_reports_ok_when_database_answers() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, serde_json::json!({ "ok": true }));
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("application/json"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("application/json"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -115,12 +120,17 @@ async fn unknown_api_route_answers_json_404() {
     let (_dir, state) = live_state();
     let app = create_app(state);
     for method in ["GET", "POST", "PUT", "DELETE"] {
-        let (status, bytes, content_type) =
-            raw(app.clone(), method, "/api/no-such-thing").await;
+        let (status, bytes, content_type) = raw(app.clone(), method, "/api/no-such-thing").await;
         assert_eq!(status, StatusCode::NOT_FOUND, "method {method}");
-        assert_eq!(json_body(&bytes), serde_json::json!({ "error": "Not found." }));
+        assert_eq!(
+            json_body(&bytes),
+            serde_json::json!({ "error": "Not found." })
+        );
         assert!(
-            content_type.as_deref().unwrap_or("").starts_with("application/json"),
+            content_type
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("application/json"),
             "unexpected content-type: {content_type:?}"
         );
     }
@@ -131,7 +141,10 @@ async fn bare_api_prefix_answers_json_404() {
     let (_dir, state) = live_state();
     let (status, bytes, _) = raw(create_app(state), "GET", "/api").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(json_body(&bytes), serde_json::json!({ "error": "Not found." }));
+    assert_eq!(
+        json_body(&bytes),
+        serde_json::json!({ "error": "Not found." })
+    );
 }
 
 /// A near-`/api` prefix must NOT be swallowed by the API 404: like
@@ -145,18 +158,22 @@ async fn api_like_prefix_is_an_spa_route() {
         static_root: Some(dir.path().canonicalize().expect("canonical")),
         data_dir: dir.path().to_path_buf(),
         pool,
-        ops: Arc::new(Mutex::new(editor_server_rust::ops::OperationState::default())),
+        ops: Arc::new(Mutex::new(
+            editor_server_rust::ops::OperationState::default(),
+        )),
         write_gate: editor_server_rust::write_gate::WriteGate::new(dir.path()),
         write_gate_timeout: std::time::Duration::from_secs(5),
         db_available: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true)),
     };
 
-    let (status, bytes, content_type) =
-        raw(create_app(state), "GET", "/apiary-trails").await;
+    let (status, bytes, content_type) = raw(create_app(state), "GET", "/apiary-trails").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(bytes, b"<p>spa</p>");
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("text/html"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("text/html"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -167,7 +184,9 @@ fn serving_state(dir: &tempfile::TempDir) -> (tempfile::TempDir, AppState) {
         static_root: Some(dir.path().canonicalize().expect("canonical")),
         data_dir: dir.path().to_path_buf(),
         pool,
-        ops: Arc::new(Mutex::new(editor_server_rust::ops::OperationState::default())),
+        ops: Arc::new(Mutex::new(
+            editor_server_rust::ops::OperationState::default(),
+        )),
         write_gate: editor_server_rust::write_gate::WriteGate::new(dir.path()),
         write_gate_timeout: std::time::Duration::from_secs(5),
         db_available: Arc::new(AtomicBool::new(true)),
@@ -183,24 +202,31 @@ async fn spa_entry_serves_at_root_and_deep_routes() {
 
     for path in ["/", "/collections/1", "/showcases/abc/notes"] {
         let (_pool_dir, state) = serving_state(&dir);
-        let (status, bytes, content_type) =
-            raw(create_app(state), "GET", path).await;
+        let (status, bytes, content_type) = raw(create_app(state), "GET", path).await;
         assert_eq!(status, StatusCode::OK, "path {path}");
         assert_eq!(bytes, b"<p>spa</p>");
         assert!(
-            content_type.as_deref().unwrap_or("").starts_with("text/html"),
+            content_type
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("text/html"),
             "unexpected content-type: {content_type:?}"
         );
     }
 
     let (_pool_dir, state) = serving_state(&dir);
-    let (status, bytes, content_type) =
-        raw(create_app(state), "GET", "/app.js").await;
+    let (status, bytes, content_type) = raw(create_app(state), "GET", "/app.js").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(bytes, b"console.log(1)");
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("text/javascript")
-            || content_type.as_deref().unwrap_or("").starts_with("application/javascript"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("text/javascript")
+            || content_type
+                .as_deref()
+                .unwrap_or("")
+                .starts_with("application/javascript"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -210,12 +236,17 @@ async fn missing_spa_entry_answers_json_not_html() {
     let dir = tempfile::tempdir().expect("tempdir");
 
     let (_pool_dir, state) = serving_state(&dir);
-    let (status, bytes, content_type) =
-        raw(create_app(state), "GET", "/collections").await;
+    let (status, bytes, content_type) = raw(create_app(state), "GET", "/collections").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(json_body(&bytes), serde_json::json!({ "error": "Not found." }));
+    assert_eq!(
+        json_body(&bytes),
+        serde_json::json!({ "error": "Not found." })
+    );
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("application/json"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("application/json"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -225,7 +256,10 @@ async fn static_serving_disabled_answers_json_404() {
     let (_dir, state) = live_state();
     let (status, bytes, _) = raw(create_app(state), "GET", "/collections").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(json_body(&bytes), serde_json::json!({ "error": "Not found." }));
+    assert_eq!(
+        json_body(&bytes),
+        serde_json::json!({ "error": "Not found." })
+    );
 }
 
 #[tokio::test]
@@ -236,8 +270,7 @@ async fn request_path_cannot_escape_static_root() {
     std::fs::write(&outside, "secret").expect("write outside file");
 
     let (_pool_dir, state) = serving_state(&dir);
-    let (status, bytes, _) =
-        raw(create_app(state), "GET", "/../secret.txt").await;
+    let (status, bytes, _) = raw(create_app(state), "GET", "/../secret.txt").await;
     // Never serve the outside file: fall back to the SPA entry or 404.
     assert_ne!(bytes, b"secret");
     assert!(status == StatusCode::OK || status == StatusCode::NOT_FOUND);
@@ -247,7 +280,7 @@ async fn request_path_cannot_escape_static_root() {
 /// repeated opens must land on the same shape, and an existing presentation
 /// showcase must come through untouched.
 mod catalog_schema {
-    use rusqlite::{Connection, params};
+    use rusqlite::{params, Connection};
 
     fn db_path(dir: &tempfile::TempDir) -> std::path::PathBuf {
         dir.path().join("banknotes.db")
@@ -255,7 +288,8 @@ mod catalog_schema {
 
     fn open(db_path: &std::path::Path) -> Connection {
         let conn = Connection::open(db_path).expect("raw connection");
-        conn.execute_batch("PRAGMA foreign_keys = ON;").expect("foreign keys on");
+        conn.execute_batch("PRAGMA foreign_keys = ON;")
+            .expect("foreign keys on");
         conn
     }
 
@@ -281,9 +315,12 @@ mod catalog_schema {
     }
 
     fn columns(conn: &Connection, table: &str) -> Vec<String> {
-        rows(conn, "SELECT name FROM pragma_table_info(?1)", params![table], |row| {
-            row.get(0)
-        })
+        rows(
+            conn,
+            "SELECT name FROM pragma_table_info(?1)",
+            params![table],
+            |row| row.get(0),
+        )
     }
 
     fn objects(conn: &Connection, kind: &str) -> Vec<String> {
@@ -340,8 +377,12 @@ mod catalog_schema {
     }
 
     fn read_owned(conn: &Connection, id: i64) -> i64 {
-        conn.query_row("SELECT owned FROM banknotes WHERE id = ?1", params![id], |row| row.get(0))
-            .expect("read owned")
+        conn.query_row(
+            "SELECT owned FROM banknotes WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .expect("read owned")
     }
 
     #[test]
@@ -366,7 +407,11 @@ mod catalog_schema {
         );
 
         let fresh = seed_note(&conn, collection_id, "2");
-        assert_eq!(read_owned(&conn, fresh), 0, "the column default stays unowned");
+        assert_eq!(
+            read_owned(&conn, fresh),
+            0,
+            "the column default stays unowned"
+        );
     }
 
     #[test]
@@ -374,7 +419,9 @@ mod catalog_schema {
         let dir = tempfile::tempdir().expect("tempdir");
         let conn = initialized(&dir);
 
-        assert!(columns(&conn, "banknotes").iter().any(|value| value == "owned"));
+        assert!(columns(&conn, "banknotes")
+            .iter()
+            .any(|value| value == "owned"));
 
         assert!(
             table_sql(&conn, "showcase_nodes").contains("CATALOG_ENTRY"),
@@ -387,7 +434,10 @@ mod catalog_schema {
         );
 
         let indexes = objects(&conn, "index");
-        for index in ["idx_showcase_nodes_category_once", "idx_showcase_nodes_parent"] {
+        for index in [
+            "idx_showcase_nodes_category_once",
+            "idx_showcase_nodes_parent",
+        ] {
             assert!(
                 indexes.iter().any(|value| value == index),
                 "missing index {index}"
@@ -402,7 +452,9 @@ mod catalog_schema {
             "a fresh database has no specimen join"
         );
         assert!(
-            !indexes.iter().any(|value| value.starts_with("idx_showcase_catalog_notes")),
+            !indexes
+                .iter()
+                .any(|value| value.starts_with("idx_showcase_catalog_notes")),
             "no specimen indexes"
         );
     }
@@ -418,10 +470,17 @@ mod catalog_schema {
         };
         let unowned = seed_note(&conn, collection_id, "1");
         let owned = seed_note(&conn, collection_id, "2");
-        conn.execute("UPDATE banknotes SET owned = 1 WHERE id = ?1", params![owned])
-            .expect("mark owned");
+        conn.execute(
+            "UPDATE banknotes SET owned = 1 WHERE id = ?1",
+            params![owned],
+        )
+        .expect("mark owned");
 
-        assert_eq!(read_owned(&conn, unowned), 0, "a new note is unowned by default");
+        assert_eq!(
+            read_owned(&conn, unowned),
+            0,
+            "a new note is unowned by default"
+        );
         assert_eq!(read_owned(&conn, owned), 1);
         drop(conn);
 
@@ -539,9 +598,11 @@ mod catalog_schema {
             ]
         );
         assert_eq!(
-            conn.query_row("SELECT cover_note_id FROM showcase_nodes WHERE id = 12", [], |row| {
-                row.get::<_, Option<i64>>(0)
-            })
+            conn.query_row(
+                "SELECT cover_note_id FROM showcase_nodes WHERE id = 12",
+                [],
+                |row| { row.get::<_, Option<i64>>(0) }
+            )
             .expect("cover survives"),
             Some(7)
         );
@@ -553,7 +614,10 @@ mod catalog_schema {
         );
 
         let indexes = objects(&conn, "index");
-        for index in ["idx_showcase_nodes_category_once", "idx_showcase_nodes_parent"] {
+        for index in [
+            "idx_showcase_nodes_category_once",
+            "idx_showcase_nodes_parent",
+        ] {
             assert!(
                 indexes.iter().any(|value| value == index),
                 "missing index {index}"

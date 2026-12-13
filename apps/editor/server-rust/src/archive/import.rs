@@ -5,15 +5,15 @@ use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde_json::Value;
 
 use super::parse::parse_import_mode;
 use super::snapshot::{
-    CopyEntry, NodeRow, column_names, parse_image_records, remap_reference,
-    showcase_table_names_present, table_exists, to_fs_path, to_posix,
+    column_names, parse_image_records, remap_reference, showcase_table_names_present, table_exists,
+    to_fs_path, to_posix, CopyEntry, NodeRow,
 };
-use super::{ArchiveError, IMAGE_API_PREFIX, db_failed, io_failed, zip_failed};
+use super::{db_failed, io_failed, zip_failed, ArchiveError, IMAGE_API_PREFIX};
 
 fn sqlite_literal(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
@@ -21,10 +21,7 @@ fn sqlite_literal(value: &str) -> String {
 
 /// Consistent point-in-time copy of the live database (the `backupDatabase`
 /// counterpart; `VACUUM INTO` copies and compacts in one step).
-pub fn snapshot_live_database(
-    conn: &Connection,
-    snapshot_path: &Path,
-) -> Result<(), ArchiveError> {
+pub fn snapshot_live_database(conn: &Connection, snapshot_path: &Path) -> Result<(), ArchiveError> {
     if let Some(parent) = snapshot_path.parent() {
         std::fs::create_dir_all(parent).map_err(io_failed)?;
     }
@@ -42,7 +39,9 @@ pub fn extract_archive(zip_path: &Path, output_dir: &Path) -> Result<(), Archive
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(zip_failed)?;
         let Some(destination) = entry.enclosed_name() else {
-            return Err(ArchiveError::internal("Archive contains invalid file paths."));
+            return Err(ArchiveError::internal(
+                "Archive contains invalid file paths.",
+            ));
         };
         let destination = output_dir.join(destination);
         if entry.is_dir() {
@@ -68,7 +67,9 @@ pub fn find_archive_data_dir(root: &Path) -> Option<PathBuf> {
         if current.join("banknotes.db").is_file() && current.join("images").is_dir() {
             return Some(current);
         }
-        let Ok(entries) = std::fs::read_dir(&current) else { continue };
+        let Ok(entries) = std::fs::read_dir(&current) else {
+            continue;
+        };
         for entry in entries.filter_map(Result::ok) {
             if entry.path().is_dir() {
                 queue.push(entry.path());
@@ -81,23 +82,33 @@ pub fn find_archive_data_dir(root: &Path) -> Option<PathBuf> {
 pub fn verify_database_file(path: &Path) -> Result<(), ArchiveError> {
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|error| ArchiveError::internal(error.to_string()))?;
-    conn.execute_batch("PRAGMA foreign_keys = ON").map_err(db_failed)?;
+    conn.execute_batch("PRAGMA foreign_keys = ON")
+        .map_err(db_failed)?;
     let mut stmt = conn
         .prepare(
             "SELECT name FROM sqlite_master
              WHERE type = 'table' AND name IN ('banknotes', 'tags', 'banknote_tags')",
         )
         .map_err(db_failed)?;
-    let rows = stmt.query_map([], |row| row.get::<_, String>(0)).map_err(db_failed)?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(db_failed)?;
     let mut tables = HashSet::new();
     for name in rows {
         tables.insert(name.map_err(db_failed)?);
     }
-    if !(tables.contains("banknotes") && tables.contains("tags") && tables.contains("banknote_tags")) {
-        return Err(ArchiveError::internal("Archive database is missing required tables."));
+    if !(tables.contains("banknotes")
+        && tables.contains("tags")
+        && tables.contains("banknote_tags"))
+    {
+        return Err(ArchiveError::internal(
+            "Archive database is missing required tables.",
+        ));
     }
-    conn.query_row("SELECT COUNT(*) FROM banknotes", [], |row| row.get::<_, i64>(0))
-        .map_err(db_failed)?;
+    conn.query_row("SELECT COUNT(*) FROM banknotes", [], |row| {
+        row.get::<_, i64>(0)
+    })
+    .map_err(db_failed)?;
     Ok(())
 }
 
@@ -166,13 +177,17 @@ fn rewrite_image_records_for_import(
 
 fn list_archive_collections(archive: &Connection) -> Result<Vec<(i64, String)>, ArchiveError> {
     if !table_exists(archive, "collections")? {
-        return Err(ArchiveError::internal("Archive must include collections metadata."));
+        return Err(ArchiveError::internal(
+            "Archive must include collections metadata.",
+        ));
     }
     let mut stmt = archive
         .prepare("SELECT id, name FROM collections ORDER BY id ASC")
         .map_err(db_failed)?;
     let rows = stmt
-        .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?)))
+        .query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?))
+        })
         .map_err(db_failed)?;
     let mut collections = Vec::new();
     for row in rows {
@@ -242,7 +257,9 @@ fn import_showcases(
             .prepare("SELECT id, name FROM showcases ORDER BY display_order ASC, id ASC")
             .map_err(db_failed)?;
         let rows = stmt
-            .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?)))
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
             .map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };
@@ -251,12 +268,19 @@ fn import_showcases(
     }
 
     for (_, name) in &showcase_rows {
-        tx.execute("DELETE FROM showcases WHERE lower(name) = lower(?1)", params![name])
-            .map_err(db_failed)?;
+        tx.execute(
+            "DELETE FROM showcases WHERE lower(name) = lower(?1)",
+            params![name],
+        )
+        .map_err(db_failed)?;
     }
 
     let archive_ids: Vec<i64> = showcase_rows.iter().map(|(id, _)| *id).collect();
-    let placeholders = archive_ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+    let placeholders = archive_ids
+        .iter()
+        .map(|_| "?")
+        .collect::<Vec<_>>()
+        .join(", ");
     let node_rows: Vec<NodeRow> = {
         let mut stmt = archive
             .prepare(&format!(
@@ -265,8 +289,10 @@ fn import_showcases(
                  ORDER BY position ASC, id ASC"
             ))
             .map_err(db_failed)?;
-        let params: Vec<&dyn rusqlite::ToSql> =
-            archive_ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+        let params: Vec<&dyn rusqlite::ToSql> = archive_ids
+            .iter()
+            .map(|id| id as &dyn rusqlite::ToSql)
+            .collect();
         #[allow(clippy::type_complexity)]
         let rows = stmt
             .query_map(params.as_slice(), |row| {
@@ -309,8 +335,10 @@ fn import_showcases(
                  WHERE showcase_id IN ({placeholders}) ORDER BY position ASC, id ASC"
             ))
             .map_err(db_failed)?;
-        let params: Vec<&dyn rusqlite::ToSql> =
-            archive_ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+        let params: Vec<&dyn rusqlite::ToSql> = archive_ids
+            .iter()
+            .map(|id| id as &dyn rusqlite::ToSql)
+            .collect();
         let rows = stmt
             .query_map(params.as_slice(), |row| {
                 Ok(FullNodeRow {
@@ -329,18 +357,17 @@ fn import_showcases(
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };
 
-    let mut category_ids: Vec<i64> = node_rows
-        .iter()
-        .filter_map(|row| row.category_id)
-        .collect();
+    let mut category_ids: Vec<i64> = node_rows.iter().filter_map(|row| row.category_id).collect();
     category_ids.sort_unstable();
     category_ids.dedup();
     let mut category_map: HashMap<i64, i64> = HashMap::new();
     for archive_category_id in category_ids {
         let archive_name: Option<String> = archive
-            .query_row("SELECT name FROM categories WHERE id = ?1", params![archive_category_id], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT name FROM categories WHERE id = ?1",
+                params![archive_category_id],
+                |row| row.get(0),
+            )
             .optional()
             .map_err(db_failed)?
             .flatten();
@@ -514,7 +541,9 @@ fn delete_existing_collection(
         )
         .optional()
         .map_err(db_failed)?;
-    let Some(existing_id) = existing else { return Ok(Vec::new()) };
+    let Some(existing_id) = existing else {
+        return Ok(Vec::new());
+    };
 
     let removed_note_ids: Vec<i64> = {
         let mut stmt = tx
@@ -531,10 +560,16 @@ fn delete_existing_collection(
         params![existing_id],
     )
     .map_err(db_failed)?;
-    tx.execute("DELETE FROM banknotes WHERE collection_id = ?1", params![existing_id])
-        .map_err(db_failed)?;
-    tx.execute("DELETE FROM tags WHERE collection_id = ?1", params![existing_id])
-        .map_err(db_failed)?;
+    tx.execute(
+        "DELETE FROM banknotes WHERE collection_id = ?1",
+        params![existing_id],
+    )
+    .map_err(db_failed)?;
+    tx.execute(
+        "DELETE FROM tags WHERE collection_id = ?1",
+        params![existing_id],
+    )
+    .map_err(db_failed)?;
     tx.execute(
         "DELETE FROM banknote_tags
          WHERE tag_id NOT IN (SELECT id FROM tags)
@@ -542,17 +577,17 @@ fn delete_existing_collection(
         [],
     )
     .map_err(db_failed)?;
-    tx.execute("DELETE FROM collections WHERE id = ?1", params![existing_id])
-        .map_err(db_failed)?;
+    tx.execute(
+        "DELETE FROM collections WHERE id = ?1",
+        params![existing_id],
+    )
+    .map_err(db_failed)?;
     Ok(removed_note_ids)
 }
 
 /// Inserts the incoming collection, appending it after the current manual
 /// order, and returns its new live id.
-fn insert_live_collection(
-    tx: &rusqlite::Transaction<'_>,
-    name: &str,
-) -> Result<i64, ArchiveError> {
+fn insert_live_collection(tx: &rusqlite::Transaction<'_>, name: &str) -> Result<i64, ArchiveError> {
     tx.execute(
         "INSERT INTO collections (name, created_at, updated_at)
          VALUES (?1, datetime('now'), datetime('now'))",
@@ -750,8 +785,11 @@ pub fn merge_archive_into_live(
     // Ownership arrived after the first archives: an archive without the
     // column restores its notes unowned, matching the new-note default.
     let archive_note_columns = column_names(&archive, "banknotes")?;
-    let owned_select =
-        if archive_note_columns.contains("owned") { "owned" } else { "0" };
+    let owned_select = if archive_note_columns.contains("owned") {
+        "owned"
+    } else {
+        "0"
+    };
 
     for (archive_collection_id, name) in archive_collections {
         removed_note_ids.extend(delete_existing_collection(&tx, &name)?);
@@ -776,7 +814,10 @@ pub fn merge_archive_into_live(
             .map_err(db_failed)?;
             image_copy_plan.extend(copy_plan);
 
-            let tag_names = tags_by_note.get(&note.id).map(Vec::as_slice).unwrap_or_default();
+            let tag_names = tags_by_note
+                .get(&note.id)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
             copy_note_tags(&tx, new_collection_id, new_note_id, tag_names)?;
         }
     }
@@ -819,7 +860,12 @@ pub fn run_import(
     verify_database_file(&archive_data_dir.join("banknotes.db"))?;
     let mode = parse_import_mode(query_mode.or(body_mode))?;
     let mut pooled = pool.get().map_err(|_| ArchiveError::unavailable())?;
-    merge_archive_into_live(&mut pooled, &data_dir.join("images"), &archive_data_dir, &mode)?;
+    merge_archive_into_live(
+        &mut pooled,
+        &data_dir.join("images"),
+        &archive_data_dir,
+        &mode,
+    )?;
     Ok(mode)
 }
 
@@ -855,7 +901,9 @@ mod tests {
             .expect("seed");
         let error = verify_database_file(&path).expect_err("missing tables");
         assert_eq!(error.status, 500);
-        assert_eq!(error.message, "Archive database is missing required tables.");
+        assert_eq!(
+            error.message,
+            "Archive database is missing required tables."
+        );
     }
 }
-

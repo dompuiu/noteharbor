@@ -19,26 +19,26 @@ use std::{
     env,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
     },
     time::Duration,
 };
 
 use axum::{
-    Json, Router,
     extract::{DefaultBodyLimit, MatchedPath, State},
     http::{Method, StatusCode},
     middleware::Next,
     response::IntoResponse,
     routing::get,
+    Json, Router,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tower_http::{cors::CorsLayer, limit::RequestBodyLimitLayer};
 
 pub use db::DbPool;
-pub use error::{AppError, DATABASE_UNAVAILABLE_PREFIXES, is_database_unavailable};
 use error::json_error;
+pub use error::{is_database_unavailable, AppError, DATABASE_UNAVAILABLE_PREFIXES};
 use ops::OperationState;
 use write_gate::WriteGate;
 
@@ -99,7 +99,9 @@ impl ServerConfig {
             host: env::var("HOST").unwrap_or_else(|_| DEFAULT_HOST.to_owned()),
             port: port.unwrap_or(DEFAULT_PORT),
             port_explicit: port.is_some(),
-            serve_web_dist: Self::parse_bool(env::var("NOTE_HARBOR_SERVE_WEB_DIST").ok().as_deref()),
+            serve_web_dist: Self::parse_bool(
+                env::var("NOTE_HARBOR_SERVE_WEB_DIST").ok().as_deref(),
+            ),
             web_dist_dir,
             data_dir,
         }
@@ -240,7 +242,10 @@ pub fn js_number(value: &Value) -> Option<i64> {
 }
 
 fn finite_integral(value: f64) -> Option<i64> {
-    if value.is_finite() && value.fract() == 0.0 && value >= i64::MIN as f64 && value <= i64::MAX as f64
+    if value.is_finite()
+        && value.fract() == 0.0
+        && value >= i64::MIN as f64
+        && value <= i64::MAX as f64
     {
         Some(value as i64)
     } else {
@@ -264,7 +269,10 @@ pub fn js_string(value: &Value) -> String {
 /// a cheap round-trip proving the database file is open and answering.
 async fn health_handler(State(state): State<AppState>) -> (StatusCode, Json<Value>) {
     if !state.is_db_available() {
-        return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "ok": false })));
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false })),
+        );
     }
     let pool = state.pool.clone();
     let answering = tokio::task::spawn_blocking(move || {
@@ -278,7 +286,10 @@ async fn health_handler(State(state): State<AppState>) -> (StatusCode, Json<Valu
     if answering {
         (StatusCode::OK, Json(json!({ "ok": true })))
     } else {
-        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "ok": false })))
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "ok": false })),
+        )
     }
 }
 
@@ -432,11 +443,12 @@ async fn serve_static(root: &Path, raw_path: &str) -> Option<axum::response::Res
     }
     let bytes = tokio::fs::read(&canonical).await.ok()?;
     let mime = mime_guess::from_path(&canonical).first_or_octet_stream();
-    let content_type = if mime.type_() == mime_guess::mime::TEXT && mime.subtype() == mime_guess::mime::HTML {
-        "text/html; charset=utf-8".to_owned()
-    } else {
-        mime.essence_str().to_owned()
-    };
+    let content_type =
+        if mime.type_() == mime_guess::mime::TEXT && mime.subtype() == mime_guess::mime::HTML {
+            "text/html; charset=utf-8".to_owned()
+        } else {
+            mime.essence_str().to_owned()
+        };
     Some(file_response(bytes, &content_type))
 }
 
@@ -488,7 +500,11 @@ mod tests {
     #[test]
     fn default_data_dir_resolves_to_repo_data() {
         let dir = ServerConfig::default_data_dir();
-        assert!(dir.ends_with("data"), "unexpected default: {}", dir.display());
+        assert!(
+            dir.ends_with("data"),
+            "unexpected default: {}",
+            dir.display()
+        );
         assert_eq!(
             ServerConfig {
                 host: DEFAULT_HOST.to_owned(),

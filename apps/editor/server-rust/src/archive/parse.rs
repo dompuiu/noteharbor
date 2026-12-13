@@ -52,7 +52,8 @@ pub fn encode_omitted_showcases_header(names: &[String]) -> String {
     let encoded_json = serde_json::to_string(names).unwrap_or_else(|_| "[]".to_owned());
     let mut out = String::with_capacity(encoded_json.len());
     for byte in encoded_json.bytes() {
-        if matches!(byte, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')') {
+        if matches!(byte, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')')
+        {
             out.push(byte as char);
         } else {
             out.push_str(&format!("%{byte:02X}"));
@@ -67,9 +68,18 @@ mod tests {
 
     #[test]
     fn import_mode_defaults_to_replace_and_rejects_unknown() {
-        assert_eq!(parse_import_mode(None).expect("default").as_str(), "replace");
-        assert_eq!(parse_import_mode(Some("")).expect("blank").as_str(), "replace");
-        assert_eq!(parse_import_mode(Some("merge")).expect("merge").as_str(), "merge");
+        assert_eq!(
+            parse_import_mode(None).expect("default").as_str(),
+            "replace"
+        );
+        assert_eq!(
+            parse_import_mode(Some("")).expect("blank").as_str(),
+            "replace"
+        );
+        assert_eq!(
+            parse_import_mode(Some("merge")).expect("merge").as_str(),
+            "merge"
+        );
         let error = parse_import_mode(Some("overwrite")).expect_err("unknown mode");
         assert_eq!(error.status, 400);
         assert_eq!(
@@ -81,17 +91,18 @@ mod tests {
     #[test]
     fn selected_ids_coerce_like_number_and_dedupe() {
         assert_eq!(parse_selected_ids(None), None);
-        assert_eq!(parse_selected_ids(Some("1,2, 2,abc,0,-3,2.5")), Some(vec![1, 2]));
+        assert_eq!(
+            parse_selected_ids(Some("1,2, 2,abc,0,-3,2.5")),
+            Some(vec![1, 2])
+        );
         assert_eq!(parse_selected_ids(Some("nope")), Some(vec![]));
     }
 
     #[test]
     fn omitted_header_is_uri_encoded_json_names() {
         let header = encode_omitted_showcases_header(&["A, B".to_owned(), "C\"d".to_owned()]);
-        let decoded: Vec<String> = serde_json::from_str(
-            &percent_decode(&header),
-        )
-        .expect("decodes to names");
+        let decoded: Vec<String> =
+            serde_json::from_str(&percent_decode(&header)).expect("decodes to names");
         assert_eq!(decoded, vec!["A, B", "C\"d"]);
         assert!(!header.contains(',') || header.contains("%2C"));
     }

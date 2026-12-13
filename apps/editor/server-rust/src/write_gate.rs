@@ -106,7 +106,8 @@ fn fnv1a64(bytes: &[u8]) -> u64 {
     hash
 }
 
-fn lock_with_timeout(path: &Path, timeout: Duration) -> Result<File, WriteGateError> {    let file = OpenOptions::new()
+fn lock_with_timeout(path: &Path, timeout: Duration) -> Result<File, WriteGateError> {
+    let file = OpenOptions::new()
         .create(true)
         .truncate(false)
         .write(true)
@@ -145,10 +146,7 @@ mod tests {
         assert_eq!(first.lock_path(), second.lock_path());
 
         let held = first.acquire(Duration::from_millis(50)).await.unwrap();
-        let error = second
-            .acquire(Duration::from_millis(50))
-            .await
-            .unwrap_err();
+        let error = second.acquire(Duration::from_millis(50)).await.unwrap_err();
         assert!(matches!(error, WriteGateError::Busy), "{error:?}");
 
         drop(held);

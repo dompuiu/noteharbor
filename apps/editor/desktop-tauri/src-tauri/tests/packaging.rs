@@ -52,7 +52,9 @@ fn app_identity_matches_shell_metadata() {
 #[test]
 fn frontend_dist_and_build_hook_reuse_tauri_web_build() {
     let config = load_config();
-    let build = config.get("build").expect("tauri.conf.json has a build section");
+    let build = config
+        .get("build")
+        .expect("tauri.conf.json has a build section");
     assert_eq!(
         build.get("frontendDist").and_then(Value::as_str),
         Some("../../ui-react/dist"),
@@ -108,7 +110,9 @@ fn bundle_targets_are_the_explicit_parity_pair() {
 #[test]
 fn bundle_category_matches_linux_category() {
     assert_eq!(
-        bundle(&load_config()).get("category").and_then(Value::as_str),
+        bundle(&load_config())
+            .get("category")
+            .and_then(Value::as_str),
         Some("Utility"),
     );
 }

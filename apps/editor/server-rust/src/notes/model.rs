@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
-    db::{DbError, classify},
+    db::{classify, DbError},
     images::{self, ImageRecord},
 };
 
@@ -89,7 +89,11 @@ pub(crate) fn map_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
         serial: row.get(9)?,
         url: row.get(10)?,
         notes: row.get(11)?,
-        scraped_data: if scraped.is_null() { None } else { Some(scraped) },
+        scraped_data: if scraped.is_null() {
+            None
+        } else {
+            Some(scraped)
+        },
         images: images::normalize_images(&parse_json_text(images_raw)),
         created_at: row.get(14)?,
         updated_at: row.get(15)?,
@@ -99,7 +103,10 @@ pub(crate) fn map_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
 }
 
 /// `buildTagMap`: every note's tags in one query, `ORDER BY name NOCASE`.
-pub(super) fn tag_map(conn: &Connection, collection_id: Option<i64>) -> Result<HashMap<i64, Vec<Tag>>, DbError> {
+pub(super) fn tag_map(
+    conn: &Connection,
+    collection_id: Option<i64>,
+) -> Result<HashMap<i64, Vec<Tag>>, DbError> {
     let sql = match collection_id {
         Some(_) => {
             "SELECT bt.banknote_id, t.id, t.name
@@ -120,14 +127,26 @@ pub(super) fn tag_map(conn: &Connection, collection_id: Option<i64>) -> Result<H
     let rows: Vec<(i64, Tag)> = match collection_id {
         Some(id) => stmt
             .query_map(params![id], |row| {
-                Ok((row.get::<_, i64>(0)?, Tag { id: row.get(1)?, name: row.get(2)? }))
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    Tag {
+                        id: row.get(1)?,
+                        name: row.get(2)?,
+                    },
+                ))
             })
             .map_err(classify)?
             .collect::<Result<Vec<_>, _>>()
             .map_err(classify)?,
         None => stmt
             .query_map([], |row| {
-                Ok((row.get::<_, i64>(0)?, Tag { id: row.get(1)?, name: row.get(2)? }))
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    Tag {
+                        id: row.get(1)?,
+                        name: row.get(2)?,
+                    },
+                ))
             })
             .map_err(classify)?
             .collect::<Result<Vec<_>, _>>()
@@ -197,7 +216,10 @@ pub(super) fn get_note_in_collection(
 }
 
 fn map_tag(row: &rusqlite::Row<'_>) -> rusqlite::Result<Tag> {
-    Ok(Tag { id: row.get(0)?, name: row.get(1)? })
+    Ok(Tag {
+        id: row.get(0)?,
+        name: row.get(1)?,
+    })
 }
 
 pub(super) fn list_tags(conn: &Connection, collection_id: i64) -> Result<Vec<Tag>, DbError> {

@@ -115,13 +115,19 @@ mod tests {
 
         let out = ensure_data_dir(&bundled, &target).unwrap();
         assert_eq!(out, target);
-        assert_eq!(fs::read_to_string(target.join("banknotes.db")).unwrap(), "bundled");
+        assert_eq!(
+            fs::read_to_string(target.join("banknotes.db")).unwrap(),
+            "bundled"
+        );
 
         // Target is now newer than bundled: a stale bundled write must not
         // clobber user data.
         sleep(Duration::from_millis(10));
         fs::write(target.join("banknotes.db"), "user").unwrap();
         let out = ensure_data_dir(&bundled, &target).unwrap();
-        assert_eq!(fs::read_to_string(out.join("banknotes.db")).unwrap(), "user");
+        assert_eq!(
+            fs::read_to_string(out.join("banknotes.db")).unwrap(),
+            "user"
+        );
     }
 }

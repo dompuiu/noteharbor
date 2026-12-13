@@ -1,12 +1,12 @@
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
 use std::io::Write;
 use tower::ServiceExt;
 
-use editor_server_rust::{AppState, DbPool, create_app, db};
+use editor_server_rust::{create_app, db, AppState, DbPool};
 
 fn state_with_images() -> (tempfile::TempDir, AppState, Vec<u8>) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -44,7 +44,10 @@ async fn images_serve_managed_files_with_mime() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, bytes);
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("image/jpeg"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("image/jpeg"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -82,8 +85,7 @@ async fn versioned_images_are_immutable_in_the_browser_cache() {
 #[tokio::test]
 async fn unversioned_images_keep_revalidating() {
     let (_dir, state, _) = state_with_images();
-    let cache_control =
-        cache_control_for(state, "/api/images/notes/1/front-full.jpg").await;
+    let cache_control = cache_control_for(state, "/api/images/notes/1/front-full.jpg").await;
 
     assert_eq!(cache_control.as_deref(), Some("no-cache"));
 }
@@ -99,7 +101,10 @@ async fn images_missing_file_answers_json_404() {
         serde_json::json!({ "error": "Not found." })
     );
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("application/json"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("application/json"),
         "unexpected content-type: {content_type:?}"
     );
 }
@@ -137,19 +142,18 @@ fn cached_preview_count(dir: &tempfile::TempDir) -> usize {
 
 #[tokio::test]
 async fn width_query_serves_a_cached_webp_preview() {
-    let (dir, state, _) = state_with_generated_image(
-        1200,
-        800,
-        image::ImageFormat::Jpeg,
-        "front-full.jpg",
-    );
+    let (dir, state, _) =
+        state_with_generated_image(1200, 800, image::ImageFormat::Jpeg, "front-full.jpg");
     let app = create_app(state);
     let path = "/api/images/notes/1/front-full.jpg?w=500&v=1";
 
     let (status, body, content_type) = raw(app.clone(), path).await;
     assert_eq!(status, StatusCode::OK);
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("image/webp"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("image/webp"),
         "unexpected content-type: {content_type:?}"
     );
 
@@ -165,42 +169,46 @@ async fn width_query_serves_a_cached_webp_preview() {
 
 #[tokio::test]
 async fn preview_request_serves_a_narrow_source_unchanged() {
-    let (_dir, state, source) = state_with_generated_image(
-        320,
-        240,
-        image::ImageFormat::Jpeg,
-        "front-full.jpg",
-    );
+    let (_dir, state, source) =
+        state_with_generated_image(320, 240, image::ImageFormat::Jpeg, "front-full.jpg");
 
-    let (status, body, content_type) =
-        raw(create_app(state), "/api/images/notes/1/front-full.jpg?w=500").await;
+    let (status, body, content_type) = raw(
+        create_app(state),
+        "/api/images/notes/1/front-full.jpg?w=500",
+    )
+    .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, source);
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("image/jpeg"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("image/jpeg"),
         "unexpected content-type: {content_type:?}"
     );
 }
 
 #[tokio::test]
 async fn preview_request_keeps_a_gif_verbatim() {
-    let (dir, state, _) = state_with_generated_image(
-        800,
-        400,
-        image::ImageFormat::Gif,
-        "front-full.gif",
-    );
-    let source = std::fs::read(dir.path().join("images/notes/1/front-full.gif"))
-        .expect("gif reads");
+    let (dir, state, _) =
+        state_with_generated_image(800, 400, image::ImageFormat::Gif, "front-full.gif");
+    let source =
+        std::fs::read(dir.path().join("images/notes/1/front-full.gif")).expect("gif reads");
 
-    let (status, body, content_type) =
-        raw(create_app(state), "/api/images/notes/1/front-full.gif?w=500").await;
+    let (status, body, content_type) = raw(
+        create_app(state),
+        "/api/images/notes/1/front-full.gif?w=500",
+    )
+    .await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, source);
     assert!(
-        content_type.as_deref().unwrap_or("").starts_with("image/gif"),
+        content_type
+            .as_deref()
+            .unwrap_or("")
+            .starts_with("image/gif"),
         "unexpected content-type: {content_type:?}"
     );
     assert_eq!(cached_preview_count(&dir), 0);
@@ -208,12 +216,8 @@ async fn preview_request_keeps_a_gif_verbatim() {
 
 #[tokio::test]
 async fn invalid_preview_widths_serve_the_original() {
-    let (_dir, state, source) = state_with_generated_image(
-        1200,
-        800,
-        image::ImageFormat::Jpeg,
-        "front-full.jpg",
-    );
+    let (_dir, state, source) =
+        state_with_generated_image(1200, 800, image::ImageFormat::Jpeg, "front-full.jpg");
     let app = create_app(state);
 
     for width in ["abc", "0", "32", "99999"] {
@@ -229,12 +233,8 @@ async fn invalid_preview_widths_serve_the_original() {
 
 #[tokio::test]
 async fn replacing_the_source_invalidates_the_preview_cache() {
-    let (dir, state, _) = state_with_generated_image(
-        1200,
-        800,
-        image::ImageFormat::Jpeg,
-        "front-full.jpg",
-    );
+    let (dir, state, _) =
+        state_with_generated_image(1200, 800, image::ImageFormat::Jpeg, "front-full.jpg");
     let app = create_app(state);
     let path = "/api/images/notes/1/front-full.jpg?w=500&v=1";
 
@@ -243,7 +243,10 @@ async fn replacing_the_source_invalidates_the_preview_cache() {
     let pixels = image::RgbImage::from_pixel(900, 900, image::Rgb([20, 160, 220]));
     let mut replacement = Vec::new();
     image::DynamicImage::ImageRgb8(pixels)
-        .write_to(&mut std::io::Cursor::new(&mut replacement), image::ImageFormat::Jpeg)
+        .write_to(
+            &mut std::io::Cursor::new(&mut replacement),
+            image::ImageFormat::Jpeg,
+        )
         .expect("replacement encodes");
     std::fs::write(
         dir.path().join("images/notes/1/front-full.jpg"),
@@ -260,8 +263,7 @@ async fn replacing_the_source_invalidates_the_preview_cache() {
 async fn images_path_cannot_escape_images_root() {
     let (dir, state, _) = state_with_images();
     std::fs::write(dir.path().join("secret.txt"), "secret").expect("write outside file");
-    let (status, body, _) =
-        raw(create_app(state), "/api/images/../secret.txt").await;
+    let (status, body, _) = raw(create_app(state), "/api/images/../secret.txt").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_ne!(body, b"secret");
 }
@@ -321,8 +323,7 @@ fn omitted_names(headers: &axum::http::HeaderMap) -> Vec<String> {
 }
 
 fn zip_names(bytes: &[u8]) -> Vec<String> {
-    let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("valid zip");
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("valid zip");
     (0..archive.len())
         .map(|index| {
             let mut entry = archive.by_index(index).expect("entry");
@@ -344,10 +345,18 @@ async fn seed_showcase_fixture(pool: &DbPool) -> (i64, i64, i64) {
         )
         .expect("collections");
         let keep: i64 = conn
-            .query_row("SELECT id FROM collections WHERE name = 'Keep'", [], |row| row.get(0))
+            .query_row(
+                "SELECT id FROM collections WHERE name = 'Keep'",
+                [],
+                |row| row.get(0),
+            )
             .expect("keep id");
         let drop_id: i64 = conn
-            .query_row("SELECT id FROM collections WHERE name = 'Drop'", [], |row| row.get(0))
+            .query_row(
+                "SELECT id FROM collections WHERE name = 'Drop'",
+                [],
+                |row| row.get(0),
+            )
             .expect("drop id");
         conn.execute(
             "INSERT INTO banknotes (collection_id, display_order, denomination, images)
@@ -371,12 +380,17 @@ async fn seed_showcase_fixture(pool: &DbPool) -> (i64, i64, i64) {
             .expect("dropped note");
         conn.execute("INSERT INTO categories (name) VALUES ('Shared Label')", [])
             .expect("label");
-        conn.execute("INSERT INTO showcases (name, display_order) VALUES ('Outside Show', 1)", [])
-            .expect("showcase");
+        conn.execute(
+            "INSERT INTO showcases (name, display_order) VALUES ('Outside Show', 1)",
+            [],
+        )
+        .expect("showcase");
         let showcase: i64 = conn
-            .query_row("SELECT id FROM showcases WHERE name = 'Outside Show'", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT id FROM showcases WHERE name = 'Outside Show'",
+                [],
+                |row| row.get(0),
+            )
             .expect("showcase id");
         conn.execute(
             "INSERT INTO showcase_nodes
@@ -439,7 +453,11 @@ async fn export_empty_library_downloads_zip_with_no_omissions() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
-        headers.get("content-type").expect("content-type").to_str().expect("ascii"),
+        headers
+            .get("content-type")
+            .expect("content-type")
+            .to_str()
+            .expect("ascii"),
         "application/zip"
     );
     let disposition = headers
@@ -447,7 +465,10 @@ async fn export_empty_library_downloads_zip_with_no_omissions() {
         .expect("disposition")
         .to_str()
         .expect("ascii");
-    assert!(disposition.starts_with("attachment; filename=\"noteharbor-archive-"), "{disposition}");
+    assert!(
+        disposition.starts_with("attachment; filename=\"noteharbor-archive-"),
+        "{disposition}"
+    );
     assert!(disposition.ends_with(".zip\""), "{disposition}");
     assert_eq!(omitted_names(&headers), Vec::<String>::new());
     let names = zip_names(&bytes);
@@ -477,7 +498,9 @@ async fn export_blocked_showcase_selection_answers_400() {
     let (keep, _drop, showcase) = seed_showcase_fixture(&state.pool).await;
 
     let request = Request::builder()
-        .uri(format!("/api/archive/export?collectionIds={keep}&showcaseIds={showcase}"))
+        .uri(format!(
+            "/api/archive/export?collectionIds={keep}&showcaseIds={showcase}"
+        ))
         .body(Body::from(()))
         .expect("request builds");
     let (status, _headers, bytes) = response_parts(send(create_app(state), request).await).await;
@@ -485,7 +508,10 @@ async fn export_blocked_showcase_selection_answers_400() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let body: serde_json::Value = serde_json::from_slice(&bytes).expect("body is JSON");
     assert!(
-        body["error"].as_str().unwrap_or("").contains("Outside Show"),
+        body["error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("Outside Show"),
         "{body:?}"
     );
 }
@@ -501,7 +527,10 @@ async fn export_empty_selection_answers_400() {
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let body: serde_json::Value = serde_json::from_slice(&bytes).expect("body is JSON");
-    assert_eq!(body, serde_json::json!({ "error": "Choose at least one valid collection to export." }));
+    assert_eq!(
+        body,
+        serde_json::json!({ "error": "Choose at least one valid collection to export." })
+    );
 }
 
 #[tokio::test]
@@ -539,14 +568,20 @@ async fn import_requires_a_file_even_when_idle() {
     let request = Request::builder()
         .method("POST")
         .uri("/api/archive/import")
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .body(Body::from(body))
         .expect("request builds");
     let (status, _headers, bytes) = response_parts(send(create_app(state), request).await).await;
 
     assert_eq!(status, StatusCode::BAD_REQUEST);
     let parsed: serde_json::Value = serde_json::from_slice(&bytes).expect("body is JSON");
-    assert_eq!(parsed, serde_json::json!({ "error": "Archive file is required." }));
+    assert_eq!(
+        parsed,
+        serde_json::json!({ "error": "Archive file is required." })
+    );
 }
 
 #[tokio::test]
@@ -558,14 +593,20 @@ async fn import_accepts_bodies_above_old_global_limit() {
     let (_dir, state) = archive_state();
     let boundary = "largeboundary";
     let large = vec![0x41u8; 11 * 1024 * 1024];
-    let body = multipart_body(boundary, vec![("file", Some("big.zip"), &large, "application/zip")]);
+    let body = multipart_body(
+        boundary,
+        vec![("file", Some("big.zip"), &large, "application/zip")],
+    );
     // Browsers and curl send Content-Length, which is what lets the old
     // global cap short-circuit with 413 (surfacing through Vite as EPIPE /
     // ERR_CONNECTION_RESET).
     let request = Request::builder()
         .method("POST")
         .uri("/api/archive/import?mode=replace")
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .header("content-length", body.len())
         .body(Body::from(body))
         .expect("request builds");
@@ -591,9 +632,11 @@ async fn import_round_trip_replace_restores_collections() {
         )
         .expect("collection");
         let collection: i64 = conn
-            .query_row("SELECT id FROM collections WHERE name = 'Round Trip'", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT id FROM collections WHERE name = 'Round Trip'",
+                [],
+                |row| row.get(0),
+            )
             .expect("collection id");
         conn.execute(
             "INSERT INTO banknotes (collection_id, display_order, denomination, images)
@@ -601,16 +644,21 @@ async fn import_round_trip_replace_restores_collections() {
             [collection],
         )
         .expect("note");
-        conn.query_row("SELECT id FROM banknotes WHERE denomination = 'Kept'", [], |row| {
-            row.get::<_, i64>(0)
-        })
+        conn.query_row(
+            "SELECT id FROM banknotes WHERE denomination = 'Kept'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
         .expect("note id")
     })
     .await
     .expect("join");
 
     let data_dir = _dir.path().to_path_buf();
-    let note_images = data_dir.join("images").join("notes").join(note_id.to_string());
+    let note_images = data_dir
+        .join("images")
+        .join("notes")
+        .join(note_id.to_string());
     std::fs::create_dir_all(&note_images).expect("note dir");
     std::fs::write(note_images.join("front-full.jpg"), b"full-bytes").expect("image");
     let images_json = serde_json::json!([
@@ -620,7 +668,8 @@ async fn import_round_trip_replace_restores_collections() {
     let pool = state.pool.clone();
     tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        conn.execute("UPDATE banknotes SET images = ?1", [images_json]).expect("images");
+        conn.execute("UPDATE banknotes SET images = ?1", [images_json])
+            .expect("images");
     })
     .await
     .expect("join");
@@ -630,7 +679,8 @@ async fn import_round_trip_replace_restores_collections() {
         .uri("/api/archive/export")
         .body(Body::from(()))
         .expect("request builds");
-    let (status, _, zip_bytes) = response_parts(send(create_app(state.clone()), export).await).await;
+    let (status, _, zip_bytes) =
+        response_parts(send(create_app(state.clone()), export).await).await;
     assert_eq!(status, StatusCode::OK);
 
     let delete = Request::builder()
@@ -648,16 +698,29 @@ async fn import_round_trip_replace_restores_collections() {
     let boundary = "roundtripboundary";
     let body = multipart_body(
         boundary,
-        vec![("file", Some("noteharbor-archive.zip"), &zip_bytes, "application/zip")],
+        vec![(
+            "file",
+            Some("noteharbor-archive.zip"),
+            &zip_bytes,
+            "application/zip",
+        )],
     );
     let import = Request::builder()
         .method("POST")
         .uri("/api/archive/import?mode=replace")
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .body(Body::from(body))
         .expect("request builds");
     let (status, _, bytes) = response_parts(send(create_app(state.clone()), import).await).await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&bytes).expect("json"),
         serde_json::json!({ "success": true, "mode": "replace", "currentOperation": "idle" })
@@ -667,7 +730,9 @@ async fn import_round_trip_replace_restores_collections() {
     let pool = state.pool.clone();
     let (names, images): (Vec<String>, String) = tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        let mut stmt = conn.prepare("SELECT name FROM collections ORDER BY id").expect("stmt");
+        let mut stmt = conn
+            .prepare("SELECT name FROM collections ORDER BY id")
+            .expect("stmt");
         let names = stmt
             .query_map([], |row| row.get::<_, String>(0))
             .expect("rows")
@@ -683,8 +748,18 @@ async fn import_round_trip_replace_restores_collections() {
     assert_eq!(names, vec!["Round Trip".to_owned()]);
     assert!(images.contains("front-full.jpg"), "{images}");
     assert!(
-        data_dir.join("images").join("notes").join(note_id.to_string()).join("front-full.jpg").is_file()
-            || data_dir.join("images").join("notes").join("1").join("front-full.jpg").is_file()
+        data_dir
+            .join("images")
+            .join("notes")
+            .join(note_id.to_string())
+            .join("front-full.jpg")
+            .is_file()
+            || data_dir
+                .join("images")
+                .join("notes")
+                .join("1")
+                .join("front-full.jpg")
+                .is_file()
     );
 }
 
@@ -703,9 +778,11 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
         )
         .expect("collection");
         let collection: i64 = conn
-            .query_row("SELECT id FROM collections WHERE name = 'Big Trip'", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT id FROM collections WHERE name = 'Big Trip'",
+                [],
+                |row| row.get(0),
+            )
             .expect("collection id");
         conn.execute(
             "INSERT INTO banknotes (collection_id, display_order, denomination, images)
@@ -713,9 +790,11 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
             [collection],
         )
         .expect("note");
-        conn.query_row("SELECT id FROM banknotes WHERE denomination = 'Big'", [], |row| {
-            row.get::<_, i64>(0)
-        })
+        conn.query_row(
+            "SELECT id FROM banknotes WHERE denomination = 'Big'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
         .expect("note id")
     })
     .await
@@ -731,7 +810,10 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
         *byte = (xorshift >> 56) as u8;
     }
     let data_dir = _dir.path().to_path_buf();
-    let note_images = data_dir.join("images").join("notes").join(note_id.to_string());
+    let note_images = data_dir
+        .join("images")
+        .join("notes")
+        .join(note_id.to_string());
     std::fs::create_dir_all(&note_images).expect("note dir");
     std::fs::write(note_images.join("front-full.jpg"), &random).expect("image");
     let images_json = serde_json::json!([
@@ -741,7 +823,8 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
     let pool = state.pool.clone();
     tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        conn.execute("UPDATE banknotes SET images = ?1", [images_json]).expect("images");
+        conn.execute("UPDATE banknotes SET images = ?1", [images_json])
+            .expect("images");
     })
     .await
     .expect("join");
@@ -750,9 +833,14 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
         .uri("/api/archive/export")
         .body(Body::from(()))
         .expect("request builds");
-    let (status, _, zip_bytes) = response_parts(send(create_app(state.clone()), export).await).await;
+    let (status, _, zip_bytes) =
+        response_parts(send(create_app(state.clone()), export).await).await;
     assert_eq!(status, StatusCode::OK);
-    assert!(zip_bytes.len() > 2 * 1024 * 1024, "zip is {} bytes", zip_bytes.len());
+    assert!(
+        zip_bytes.len() > 2 * 1024 * 1024,
+        "zip is {} bytes",
+        zip_bytes.len()
+    );
 
     let delete = Request::builder()
         .method("DELETE")
@@ -765,17 +853,30 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
     let boundary = "bigroundtripboundary";
     let body = multipart_body(
         boundary,
-        vec![("file", Some("noteharbor-archive.zip"), &zip_bytes, "application/zip")],
+        vec![(
+            "file",
+            Some("noteharbor-archive.zip"),
+            &zip_bytes,
+            "application/zip",
+        )],
     );
     let import = Request::builder()
         .method("POST")
         .uri("/api/archive/import?mode=replace")
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .header("content-length", body.len())
         .body(Body::from(body))
         .expect("request builds");
     let (status, _, bytes) = response_parts(send(create_app(state.clone()), import).await).await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&bytes).expect("json"),
         serde_json::json!({ "success": true, "mode": "replace", "currentOperation": "idle" })
@@ -784,7 +885,9 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
     let pool = state.pool.clone();
     let names: Vec<String> = tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        let mut stmt = conn.prepare("SELECT name FROM collections ORDER BY id").expect("stmt");
+        let mut stmt = conn
+            .prepare("SELECT name FROM collections ORDER BY id")
+            .expect("stmt");
         stmt.query_map([], |row| row.get::<_, String>(0))
             .expect("rows")
             .collect::<Result<Vec<_>, _>>()
@@ -794,7 +897,11 @@ async fn import_round_trip_streams_archives_above_old_default_limit() {
     .expect("join");
     assert_eq!(names, vec!["Big Trip".to_owned()]);
     let restored = std::fs::read(
-        data_dir.join("images").join("notes").join("1").join("front-full.jpg"),
+        data_dir
+            .join("images")
+            .join("notes")
+            .join("1")
+            .join("front-full.jpg"),
     )
     .expect("restored image");
     assert_eq!(restored.len(), random.len());
@@ -806,8 +913,11 @@ async fn delete_data_empties_the_workspace() {
     let pool = state.pool.clone();
     tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        conn.execute("INSERT INTO collections (name, display_order) VALUES ('Gone', 1)", [])
-            .expect("insert");
+        conn.execute(
+            "INSERT INTO collections (name, display_order) VALUES ('Gone', 1)",
+            [],
+        )
+        .expect("insert");
     })
     .await
     .expect("join");
@@ -830,7 +940,9 @@ async fn delete_data_empties_the_workspace() {
         .expect("request builds");
     let response = send(create_app(state), get).await;
     assert_eq!(response.status(), StatusCode::OK);
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
     assert_eq!(
         serde_json::from_slice::<serde_json::Value>(&bytes).expect("json"),
         serde_json::json!({ "collections": [] })
@@ -861,12 +973,17 @@ async fn seed_catalog_entry(pool: &DbPool) -> i64 {
         conn.execute("INSERT INTO categories (name) VALUES ('Romania')", [])
             .expect("category");
         let category: i64 = conn.last_insert_rowid();
-        conn.execute("INSERT INTO showcases (name, display_order) VALUES ('Catalog Show', 1)", [])
-            .expect("showcase");
+        conn.execute(
+            "INSERT INTO showcases (name, display_order) VALUES ('Catalog Show', 1)",
+            [],
+        )
+        .expect("showcase");
         let showcase: i64 = conn
-            .query_row("SELECT id FROM showcases WHERE name = 'Catalog Show'", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT id FROM showcases WHERE name = 'Catalog Show'",
+                [],
+                |row| row.get(0),
+            )
             .expect("showcase id");
         conn.execute(
             "INSERT INTO showcase_nodes
@@ -892,8 +1009,7 @@ async fn seed_catalog_entry(pool: &DbPool) -> i64 {
 }
 
 fn archive_db_file(zip_bytes: &[u8]) -> tempfile::NamedTempFile {
-    let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).expect("valid zip");
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).expect("valid zip");
     let mut file = tempfile::NamedTempFile::new().expect("temp db");
     {
         let mut entry = archive.by_name("banknotes.db").expect("banknotes.db entry");
@@ -903,8 +1019,7 @@ fn archive_db_file(zip_bytes: &[u8]) -> tempfile::NamedTempFile {
 }
 
 fn zip_with_modified_db(zip_bytes: &[u8], modify: impl FnOnce(&rusqlite::Connection)) -> Vec<u8> {
-    let mut archive =
-        zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).expect("valid zip");
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).expect("valid zip");
     let db_file = archive_db_file(zip_bytes);
     let mut rebuilt = std::io::Cursor::new(Vec::new());
     {
@@ -913,7 +1028,9 @@ fn zip_with_modified_db(zip_bytes: &[u8], modify: impl FnOnce(&rusqlite::Connect
         let conn = rusqlite::Connection::open(db_file.path()).expect("db opens");
         modify(&conn);
         let db_bytes = std::fs::read(db_file.path()).expect("db reads");
-        writer.start_file("banknotes.db", options).expect("db entry");
+        writer
+            .start_file("banknotes.db", options)
+            .expect("db entry");
         writer.write_all(&db_bytes).expect("db writes");
         for index in 0..archive.len() {
             let mut entry = archive.by_index(index).expect("entry");
@@ -947,12 +1064,20 @@ async fn import_bytes(state: AppState, zip_bytes: &[u8], mode: &str) -> (StatusC
     let boundary = "catalogboundary";
     let body = multipart_body(
         boundary,
-        vec![("file", Some("noteharbor-archive.zip"), zip_bytes, "application/zip")],
+        vec![(
+            "file",
+            Some("noteharbor-archive.zip"),
+            zip_bytes,
+            "application/zip",
+        )],
     );
     let request = Request::builder()
         .method("POST")
         .uri(format!("/api/archive/import?mode={mode}"))
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .body(Body::from(body))
         .expect("request builds");
     let (status, _headers, bytes) = response_parts(send(create_app(state), request).await).await;
@@ -963,10 +1088,17 @@ async fn seed_seen_note(state: &AppState) -> i64 {
     let pool = state.pool.clone();
     tokio::task::spawn_blocking(move || {
         let conn = pool.get().expect("conn");
-        conn.execute("INSERT INTO collections (name, display_order) VALUES ('Ownership', 1)", [])
-            .expect("collection");
+        conn.execute(
+            "INSERT INTO collections (name, display_order) VALUES ('Ownership', 1)",
+            [],
+        )
+        .expect("collection");
         let collection: i64 = conn
-            .query_row("SELECT id FROM collections WHERE name = 'Ownership'", [], |row| row.get(0))
+            .query_row(
+                "SELECT id FROM collections WHERE name = 'Ownership'",
+                [],
+                |row| row.get(0),
+            )
             .expect("collection id");
         conn.execute(
             "INSERT INTO banknotes (collection_id, display_order, denomination, images, owned)
@@ -974,9 +1106,11 @@ async fn seed_seen_note(state: &AppState) -> i64 {
             [collection],
         )
         .expect("note");
-        conn.query_row("SELECT id FROM banknotes WHERE denomination = 'Seen Note'", [], |row| {
-            row.get(0)
-        })
+        conn.query_row(
+            "SELECT id FROM banknotes WHERE denomination = 'Seen Note'",
+            [],
+            |row| row.get(0),
+        )
         .expect("note id")
     })
     .await
@@ -1018,7 +1152,12 @@ async fn import_round_trip_keeps_a_seen_note_seen() {
     wipe_live(&state).await;
 
     let (status, bytes) = import_bytes(state.clone(), &zip_bytes, "replace").await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
     assert_eq!(stored_owned(&state).await, 0);
 }
 
@@ -1030,12 +1169,18 @@ async fn import_leaves_notes_unowned_when_the_archive_predates_the_column() {
     let (status, _headers, zip_bytes) = export_zip(state.clone(), "").await;
     assert_eq!(status, StatusCode::OK);
     let older_zip = zip_with_modified_db(&zip_bytes, |conn| {
-        conn.execute("ALTER TABLE banknotes DROP COLUMN owned", []).expect("column drops");
+        conn.execute("ALTER TABLE banknotes DROP COLUMN owned", [])
+            .expect("column drops");
     });
     wipe_live(&state).await;
 
     let (status, bytes) = import_bytes(state.clone(), &older_zip, "replace").await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
     assert_eq!(stored_owned(&state).await, 0);
 }
 
@@ -1049,7 +1194,12 @@ async fn import_round_trip_keeps_placeholder_notes() {
     wipe_live(&state).await;
 
     let (status, bytes) = import_bytes(state.clone(), &zip_bytes, "replace").await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
 
     let pool = state.pool.clone();
     let (catalog_number, notes): (String, String) = tokio::task::spawn_blocking(move || {
@@ -1077,15 +1227,29 @@ async fn import_accepts_an_archive_without_node_metadata_columns() {
     let (status, _headers, zip_bytes) = export_zip(state.clone(), "").await;
     assert_eq!(status, StatusCode::OK);
     let older_zip = zip_with_modified_db(&zip_bytes, |conn| {
-        for column in ["catalog_number", "denomination", "issue_date", "source", "notes"] {
-            conn.execute(&format!("ALTER TABLE showcase_nodes DROP COLUMN {column}"), [])
-                .expect("column drops");
+        for column in [
+            "catalog_number",
+            "denomination",
+            "issue_date",
+            "source",
+            "notes",
+        ] {
+            conn.execute(
+                &format!("ALTER TABLE showcase_nodes DROP COLUMN {column}"),
+                [],
+            )
+            .expect("column drops");
         }
     });
     wipe_live(&state).await;
 
     let (status, bytes) = import_bytes(state.clone(), &older_zip, "replace").await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
 
     let pool = state.pool.clone();
     let catalog_number: Option<String> = tokio::task::spawn_blocking(move || {
@@ -1116,7 +1280,12 @@ async fn import_keeps_catalog_metadata_from_an_archive_without_notes() {
     wipe_live(&state).await;
 
     let (status, bytes) = import_bytes(state.clone(), &older_zip, "replace").await;
-    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "{}",
+        String::from_utf8_lossy(&bytes)
+    );
 
     let pool = state.pool.clone();
     let (catalog_number, notes): (String, Option<String>) =

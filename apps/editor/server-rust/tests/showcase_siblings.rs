@@ -3,14 +3,14 @@
 //! (Catalog value, Denomination, Issue date), never the Catalog family.
 
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use editor_server_rust::{AppState, DbPool, create_app, db};
+use editor_server_rust::{create_app, db, AppState, DbPool};
 
 fn fresh_state() -> (tempfile::TempDir, AppState) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -82,13 +82,7 @@ async fn create_note(app: Router, collection_id: i64, overrides: Value) -> Value
 }
 
 async fn create_showcase(app: Router, name: &str) -> i64 {
-    let (status, body) = call(
-        app,
-        "POST",
-        "/api/showcases",
-        Some(json!({ "name": name })),
-    )
-    .await;
+    let (status, body) = call(app, "POST", "/api/showcases", Some(json!({ "name": name }))).await;
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     body["showcase"]["id"].as_i64().unwrap()
 }
@@ -105,7 +99,12 @@ async fn place_category(app: Router, showcase_id: i64, name: &str) -> i64 {
     body["node"]["id"].as_i64().unwrap()
 }
 
-async fn place_notes(app: Router, showcase_id: i64, parent_id: i64, note_ids: &[i64]) -> Vec<Value> {
+async fn place_notes(
+    app: Router,
+    showcase_id: i64,
+    parent_id: i64,
+    note_ids: &[i64],
+) -> Vec<Value> {
     let (status, body) = call(
         app,
         "POST",
@@ -145,11 +144,7 @@ async fn tree_notes(app: Router, showcase_id: i64) -> Vec<Value> {
     out
 }
 
-fn triple(
-    catalog_number: &str,
-    denomination: &str,
-    issue_date: &str,
-) -> Value {
+fn triple(catalog_number: &str, denomination: &str, issue_date: &str) -> Value {
     json!({
         "catalog_number": catalog_number,
         "denomination": denomination,
@@ -165,25 +160,18 @@ async fn tree_counts_notes_that_share_the_exact_triple_across_collections() {
     let app = create_app(state);
     let alpha = create_collection(app.clone(), "Alpha").await;
     let beta = create_collection(app.clone(), "Beta").await;
-    let first = create_note(
-        app.clone(),
-        alpha,
-        triple("22a", "1 leu", "1917"),
-    )
-    .await;
-    let second = create_note(
-        app.clone(),
-        beta,
-        triple("22a", "1 leu", "1917"),
-    )
-    .await;
+    let first = create_note(app.clone(), alpha, triple("22a", "1 leu", "1917")).await;
+    let second = create_note(app.clone(), beta, triple("22a", "1 leu", "1917")).await;
     let showcase = create_showcase(app.clone(), "Siblings").await;
     let category = place_category(app.clone(), showcase, "Holder").await;
     place_notes(
         app.clone(),
         showcase,
         category,
-        &[first["id"].as_i64().unwrap(), second["id"].as_i64().unwrap()],
+        &[
+            first["id"].as_i64().unwrap(),
+            second["id"].as_i64().unwrap(),
+        ],
     )
     .await;
 
@@ -197,25 +185,31 @@ async fn tree_count_ignores_catalog_families_other_dates_and_blank_keys() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);
     let collection = create_collection(app.clone(), "Alpha").await;
-    let base = create_note(
-        app.clone(),
-        collection,
-        triple("22a", "1 leu", "1917"),
-    )
-    .await;
+    let base = create_note(app.clone(), collection, triple("22a", "1 leu", "1917")).await;
     // Family sibling only: 22b is a different Catalog value.
     create_note(app.clone(), collection, triple("22b", "1 leu", "1917")).await;
     // Same family and date, different denomination.
     create_note(app.clone(), collection, triple("22a", "2 lei", "1917")).await;
     // Same catalog and denomination, different date rendering of the data.
-    create_note(app.clone(), collection, triple("22a", "1 leu", "1917-01-01")).await;
+    create_note(
+        app.clone(),
+        collection,
+        triple("22a", "1 leu", "1917-01-01"),
+    )
+    .await;
     // A blank Catalog value never groups, even when the rest matches.
     create_note(app.clone(), collection, triple("", "1 leu", "1917")).await;
     create_note(app.clone(), collection, triple("", "1 leu", "1917")).await;
 
     let showcase = create_showcase(app.clone(), "Siblings").await;
     let category = place_category(app.clone(), showcase, "Holder").await;
-    place_notes(app.clone(), showcase, category, &[base["id"].as_i64().unwrap()]).await;
+    place_notes(
+        app.clone(),
+        showcase,
+        category,
+        &[base["id"].as_i64().unwrap()],
+    )
+    .await;
 
     let nodes = tree_notes(app, showcase).await;
     assert_eq!(nodes[0]["sibling_count"], json!(0));
@@ -244,7 +238,10 @@ async fn tree_count_matches_write_normalized_dates_denominations_and_folded_cata
         app.clone(),
         showcase,
         category,
-        &[first["id"].as_i64().unwrap(), second["id"].as_i64().unwrap()],
+        &[
+            first["id"].as_i64().unwrap(),
+            second["id"].as_i64().unwrap(),
+        ],
     )
     .await;
 
@@ -351,8 +348,20 @@ async fn a_note_shown_twice_carries_the_same_count_on_both_cards() {
     create_note(app.clone(), beta, triple("22a", "1 leu", "1917")).await;
     let showcase = create_showcase(app.clone(), "Siblings").await;
     let category = place_category(app.clone(), showcase, "Holder").await;
-    place_notes(app.clone(), showcase, category, &[first["id"].as_i64().unwrap()]).await;
-    place_notes(app.clone(), showcase, category, &[first["id"].as_i64().unwrap()]).await;
+    place_notes(
+        app.clone(),
+        showcase,
+        category,
+        &[first["id"].as_i64().unwrap()],
+    )
+    .await;
+    place_notes(
+        app.clone(),
+        showcase,
+        category,
+        &[first["id"].as_i64().unwrap()],
+    )
+    .await;
 
     let nodes = tree_notes(app, showcase).await;
     assert_eq!(nodes.len(), 2);

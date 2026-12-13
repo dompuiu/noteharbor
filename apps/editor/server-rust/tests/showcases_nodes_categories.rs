@@ -3,14 +3,14 @@
 //! `showcaseNotes.test.js` and `showcaseOrders.test.js`.
 
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use editor_server_rust::{AppState, DbPool, create_app, db};
+use editor_server_rust::{create_app, db, AppState, DbPool};
 
 fn fresh_state() -> (tempfile::TempDir, AppState) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -25,10 +25,14 @@ async fn call(app: Router, method: &str, path: &str, body: Option<Value>) -> (St
     if bytes.is_some() {
         builder = builder.header("content-type", "application/json");
     }
-    let request = builder.body(Body::from(bytes.unwrap_or_default())).expect("request builds");
+    let request = builder
+        .body(Body::from(bytes.unwrap_or_default()))
+        .expect("request builds");
     let response = app.oneshot(request).await.expect("service answers");
     let status = response.status();
-    let raw = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body reads");
+    let raw = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body reads");
     let parsed: Value = serde_json::from_slice(&raw).expect("body is JSON");
     (status, parsed)
 }
@@ -52,7 +56,12 @@ async fn place_category(app: Router, showcase_id: i64, name: &str) -> Value {
     payload["node"].clone()
 }
 
-async fn add_grouping(app: Router, showcase_id: i64, parent_id: i64, name: &str) -> (StatusCode, Value) {
+async fn add_grouping(
+    app: Router,
+    showcase_id: i64,
+    parent_id: i64,
+    name: &str,
+) -> (StatusCode, Value) {
     call(
         app,
         "POST",
@@ -63,7 +72,13 @@ async fn add_grouping(app: Router, showcase_id: i64, parent_id: i64, name: &str)
 }
 
 async fn create_collection(app: Router, name: &str) -> Value {
-    let (status, body) = call(app, "POST", "/api/collections", Some(json!({ "name": name }))).await;
+    let (status, body) = call(
+        app,
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": name })),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     body["collection"].clone()
 }
@@ -182,8 +197,13 @@ async fn showcase_rename_validates_id_and_name() {
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    let (status, _) =
-        call(app.clone(), "PUT", "/api/showcases/999999", Some(json!({ "name": "x" }))).await;
+    let (status, _) = call(
+        app.clone(),
+        "PUT",
+        "/api/showcases/999999",
+        Some(json!({ "name": "x" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -212,8 +232,7 @@ async fn showcase_delete_cascades_and_reports_missing() {
     let id = showcase["id"].as_i64().unwrap();
     place_category(app.clone(), id, "Gone").await;
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/showcases/{id}"), None).await;
+    let (status, body) = call(app.clone(), "DELETE", &format!("/api/showcases/{id}"), None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 
@@ -228,7 +247,12 @@ async fn showcase_order_persists_full_permutation_and_rejects_partial() {
     create_showcase(app.clone(), Some("Order A")).await;
     create_showcase(app.clone(), Some("Order B")).await;
     let (_, before) = call(app.clone(), "GET", "/api/showcases", None).await;
-    let ids: Vec<Value> = before["showcases"].as_array().unwrap().iter().map(|row| row["id"].clone()).collect();
+    let ids: Vec<Value> = before["showcases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].clone())
+        .collect();
     let mut reversed = ids.clone();
     reversed.reverse();
 
@@ -240,8 +264,15 @@ async fn showcase_order_persists_full_permutation_and_rejects_partial() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
-    assert_eq!(body["showcases"].as_array().unwrap().iter().map(|row| &row["id"]).collect::<Vec<_>>(),
-        reversed.iter().collect::<Vec<_>>());
+    assert_eq!(
+        body["showcases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| &row["id"])
+            .collect::<Vec<_>>(),
+        reversed.iter().collect::<Vec<_>>()
+    );
 
     let (status, _) = call(
         app.clone(),
@@ -252,8 +283,7 @@ async fn showcase_order_persists_full_permutation_and_rejects_partial() {
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
-    let (status, _) =
-        call(app.clone(), "PUT", "/api/showcases/order", Some(json!({}))).await;
+    let (status, _) = call(app.clone(), "PUT", "/api/showcases/order", Some(json!({}))).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -268,12 +298,23 @@ async fn categories_pool_creates_lists_and_dedupes_case_insensitively() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "categories": [] }));
 
-    let (status, created) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Themes" }))).await;
+    let (status, created) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Themes" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(created["category"]["name"], json!("Themes"));
 
-    let first = call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Shared" }))).await;
+    let first = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Shared" })),
+    )
+    .await;
     let second = call(
         app.clone(),
         "POST",
@@ -284,8 +325,13 @@ async fn categories_pool_creates_lists_and_dedupes_case_insensitively() {
     assert_eq!(second.0, StatusCode::CREATED);
     assert_eq!(second.1["category"]["id"], first.1["category"]["id"]);
 
-    let (status, body) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "   " }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "   " })),
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body, json!({ "error": "Category name is required." }));
 }
@@ -294,8 +340,13 @@ async fn categories_pool_creates_lists_and_dedupes_case_insensitively() {
 async fn categories_rename_reports_missing() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);
-    let (_, created) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Old name" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Old name" })),
+    )
+    .await;
     let id = created["category"]["id"].as_i64().unwrap();
 
     let (status, body) = call(
@@ -308,8 +359,13 @@ async fn categories_rename_reports_missing() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["category"]["name"], json!("New name"));
 
-    let (status, body) =
-        call(app.clone(), "PUT", "/api/categories/999999", Some(json!({ "name": "Nope" }))).await;
+    let (status, body) = call(
+        app.clone(),
+        "PUT",
+        "/api/categories/999999",
+        Some(json!({ "name": "Nope" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "error": "Category not found." }));
 
@@ -333,13 +389,23 @@ async fn categories_delete_removes_only_unused_labels() {
     let second_id = second["id"].as_i64().unwrap();
 
     // A label with no placement reports zero usage and deletes.
-    let (_, created) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Spare" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Spare" })),
+    )
+    .await;
     let spare_id = created["category"]["id"].as_i64().unwrap();
     assert_eq!(created["category"]["showcase_count"], json!(0));
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/categories/{spare_id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/categories/{spare_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 
@@ -349,10 +415,18 @@ async fn categories_delete_removes_only_unused_labels() {
     // A placed label is refused, counts its showcases, and keeps its row.
     let placed = place_category(app.clone(), first_id, "Shared").await;
     let placed_id = placed["category_id"].as_i64().unwrap();
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/categories/{placed_id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/categories/{placed_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body["error"], json!("This category is placed in 1 showcase."));
+    assert_eq!(
+        body["error"],
+        json!("This category is placed in 1 showcase.")
+    );
 
     let (status, _) = call(
         app.clone(),
@@ -367,15 +441,22 @@ async fn categories_delete_removes_only_unused_labels() {
     assert_eq!(pool["categories"][0]["id"], json!(placed_id));
     assert_eq!(pool["categories"][0]["showcase_count"], json!(2));
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/categories/{placed_id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/categories/{placed_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body["error"], json!("This category is placed in 2 showcases."));
+    assert_eq!(
+        body["error"],
+        json!("This category is placed in 2 showcases.")
+    );
 
     let (status, _) = call(app.clone(), "DELETE", "/api/categories/999999", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _) =
-        call(app.clone(), "DELETE", "/api/categories/not-a-number", None).await;
+    let (status, _) = call(app.clone(), "DELETE", "/api/categories/not-a-number", None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -398,13 +479,23 @@ async fn category_placement_by_name_and_id_with_top_level_rule() {
     assert_eq!(body["node"]["name"], json!("Anniversary"));
     assert_eq!(body["node"]["parent_node_id"], Value::Null);
 
-    let (_, tree) =
-        call(app.clone(), "GET", &format!("/api/showcases/{showcase_id}/tree"), None).await;
+    let (_, tree) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/showcases/{showcase_id}/tree"),
+        None,
+    )
+    .await;
     assert_eq!(tree["nodes"].as_array().unwrap().len(), 1);
 
     // Duplicate placement rejected.
-    let (_, created) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Once" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Once" })),
+    )
+    .await;
     let category_id = created["category"]["id"].clone();
     let payload = json!({ "type": "category", "category_id": category_id });
     let (status, _) = call(
@@ -423,7 +514,11 @@ async fn category_placement_by_name_and_id_with_top_level_rule() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body["error"].as_str().unwrap().to_lowercase().contains("already in the showcase"));
+    assert!(body["error"]
+        .as_str()
+        .unwrap()
+        .to_lowercase()
+        .contains("already in the showcase"));
 
     // Top-level only.
     let (status, _) = call(
@@ -570,8 +665,13 @@ async fn node_delete_keeps_label_and_pool_can_delete_it() {
     let app = create_app(state);
     let showcase = create_showcase(app.clone(), Some("Remove placement")).await;
     let showcase_id = showcase["id"].as_i64().unwrap();
-    let (_, created) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Keep me" }))).await;
+    let (_, created) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Keep me" })),
+    )
+    .await;
     let category_id = created["category"]["id"].clone();
     let (_, placed) = call(
         app.clone(),
@@ -582,23 +682,42 @@ async fn node_delete_keeps_label_and_pool_can_delete_it() {
     .await;
     let node_id = placed["node"]["id"].as_i64().unwrap();
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/nodes/{node_id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/nodes/{node_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 
     let (_, pool) = call(app.clone(), "GET", "/api/categories", None).await;
-    assert!(pool["categories"].as_array().unwrap().iter().any(|row| row["name"] == json!("Keep me")));
+    assert!(pool["categories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["name"] == json!("Keep me")));
 
     // Removing the last placement orphans the label, so the pool can drop it.
-    let (status, _) =
-        call(app.clone(), "DELETE", &format!("/api/categories/{category_id}"), None).await;
+    let (status, _) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/categories/{category_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
 
     let (status, _) = call(app.clone(), "DELETE", "/api/nodes/999999", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    let (status, _) =
-        call(app.clone(), "PUT", "/api/nodes/999999", Some(json!({ "name": "Nope" }))).await;
+    let (status, _) = call(
+        app.clone(),
+        "PUT",
+        "/api/nodes/999999",
+        Some(json!({ "name": "Nope" })),
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -669,8 +788,13 @@ async fn grouping_rename_and_delete() {
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["node"]["name"], json!("After"));
 
-    let (status, body) =
-        call(app.clone(), "DELETE", &format!("/api/nodes/{node_id}"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "DELETE",
+        &format!("/api/nodes/{node_id}"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 }
@@ -764,7 +888,12 @@ async fn notes_batch_appends_dedupes_and_validates() {
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     assert_eq!(body["nodes"].as_array().unwrap().len(), 2);
     assert_eq!(
-        body["nodes"].as_array().unwrap().iter().map(|node| node["position"].clone()).collect::<Vec<_>>(),
+        body["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|node| node["position"].clone())
+            .collect::<Vec<_>>(),
         vec![json!(1), json!(2)]
     );
 
@@ -860,8 +989,7 @@ async fn nodes_order_reorders_children_and_top_level() {
     let showcase_id = showcase["id"].as_i64().unwrap();
     let category = place_category(app.clone(), showcase_id, "Order").await;
     let category_id = category["id"].as_i64().unwrap();
-    let (_, grouped) =
-        add_grouping(app.clone(), showcase_id, category_id, "Group A").await;
+    let (_, grouped) = add_grouping(app.clone(), showcase_id, category_id, "Group A").await;
     let grouping_id = grouped["node"]["id"].as_i64().unwrap();
     let collection = create_collection(app.clone(), "Reorder notes").await;
     let collection_id = collection["id"].as_i64().unwrap();
@@ -893,7 +1021,12 @@ async fn nodes_order_reorders_children_and_top_level() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(
-        body["nodes"].as_array().unwrap().iter().map(|node| node["id"].as_i64().unwrap()).collect::<Vec<_>>(),
+        body["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|node| node["id"].as_i64().unwrap())
+            .collect::<Vec<_>>(),
         vec![note_node_id, grouping_id]
     );
 
@@ -953,19 +1086,22 @@ async fn tree_returns_empty_and_reports_missing_showcase() {
     let showcase = create_showcase(app.clone(), Some("Tree empty")).await;
     let showcase_id = showcase["id"].as_i64().unwrap();
 
-    let (status, body) =
-        call(app.clone(), "GET", &format!("/api/showcases/{showcase_id}/tree"), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/showcases/{showcase_id}/tree"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["showcase_id"], json!(showcase_id));
     assert_eq!(body["nodes"], json!([]));
 
-    let (status, body) =
-        call(app.clone(), "GET", "/api/showcases/999999/tree", None).await;
+    let (status, body) = call(app.clone(), "GET", "/api/showcases/999999/tree", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({ "error": "Showcase not found." }));
 
-    let (status, _) =
-        call(app.clone(), "GET", "/api/showcases/abc/tree", None).await;
+    let (status, _) = call(app.clone(), "GET", "/api/showcases/abc/tree", None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -985,11 +1121,7 @@ fn catalog_entry_body(parent_id: i64) -> Value {
     })
 }
 
-async fn add_catalog_entry(
-    app: Router,
-    showcase_id: i64,
-    parent_id: i64,
-) -> (StatusCode, Value) {
+async fn add_catalog_entry(app: Router, showcase_id: i64, parent_id: i64) -> (StatusCode, Value) {
     call(
         app,
         "POST",
@@ -1227,7 +1359,6 @@ async fn catalog_entry_placement_rules_are_unchanged() {
     )
     .await;
     assert_eq!(missing_entry.0, StatusCode::BAD_REQUEST);
-
 }
 
 #[tokio::test]
@@ -1540,7 +1671,10 @@ async fn replacing_a_cover_note_card_repoints_the_grouping_cover() {
 
     let grouping = tree_child(app, showcase_id, json!(grouping_id)).await;
     assert_eq!(grouping["cover_note_id"], second["id"]);
-    assert_eq!(grouping["cover_note"]["denomination"], second["denomination"]);
+    assert_eq!(
+        grouping["cover_note"]["denomination"],
+        second["denomination"]
+    );
 }
 
 #[tokio::test]
@@ -1675,7 +1809,13 @@ async fn nodes_move_reparents_between_groupings_and_renumbers() {
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["node"]["parent_node_id"], json!(group_b_id));
 
-    let (_, tree) = call(app.clone(), "GET", &format!("/api/showcases/{showcase_id}/tree"), None).await;
+    let (_, tree) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/showcases/{showcase_id}/tree"),
+        None,
+    )
+    .await;
     let roots = tree["nodes"].as_array().unwrap();
     let group_a_node = find_tree_node(roots, group_a_id).unwrap();
     let group_b_node = find_tree_node(roots, group_b_id).unwrap();
@@ -1693,10 +1833,22 @@ async fn nodes_move_reparents_between_groupings_and_renumbers() {
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["node"]["parent_node_id"], json!(group_a_id));
 
-    let (_, tree) = call(app.clone(), "GET", &format!("/api/showcases/{showcase_id}/tree"), None).await;
+    let (_, tree) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/showcases/{showcase_id}/tree"),
+        None,
+    )
+    .await;
     let roots = tree["nodes"].as_array().unwrap();
-    assert_eq!(child_ids(find_tree_node(roots, group_a_id).unwrap()), vec![second_node, first_node]);
-    assert_eq!(child_ids(find_tree_node(roots, group_b_id).unwrap()), vec![third_node]);
+    assert_eq!(
+        child_ids(find_tree_node(roots, group_a_id).unwrap()),
+        vec![second_node, first_node]
+    );
+    assert_eq!(
+        child_ids(find_tree_node(roots, group_b_id).unwrap()),
+        vec![third_node]
+    );
 
     // Position 0 at the same level still works.
     let (status, body) = call(
@@ -1912,10 +2064,7 @@ async fn duplicate_category_copies_the_whole_subtree_and_appends_it() {
     assert_eq!(entry_copy["entry"]["denomination"], json!("20 lei"));
     assert_eq!(entry_copy["entry"]["issue_date"], json!("1877"));
     assert_eq!(entry_copy["entry"]["source"], json!("Pick catalog"));
-    assert_eq!(
-        entry_copy["entry"]["notes"],
-        json!("Watch the overprint")
-    );
+    assert_eq!(entry_copy["entry"]["notes"], json!("Watch the overprint"));
     assert!(entry_copy.get("specimens").is_none());
     // The third level copies too, and its order is position, not id: the entry
     // was created after the nested grouping.
@@ -2086,8 +2235,13 @@ async fn duplicate_category_rolls_back_when_a_copy_clashes() {
     let target_id = target["id"].as_i64().unwrap();
     let root = place_category(app.clone(), source_id, "Root").await;
     let root_id = root["id"].as_i64().unwrap();
-    let (_, nested) =
-        call(app.clone(), "POST", "/api/categories", Some(json!({ "name": "Nested" }))).await;
+    let (_, nested) = call(
+        app.clone(),
+        "POST",
+        "/api/categories",
+        Some(json!({ "name": "Nested" })),
+    )
+    .await;
     let nested_id = nested["category"]["id"].as_i64().unwrap();
     place_category(app.clone(), target_id, "Nested").await;
 

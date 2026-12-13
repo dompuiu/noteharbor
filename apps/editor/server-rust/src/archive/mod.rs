@@ -31,22 +31,22 @@ mod import;
 mod parse;
 mod snapshot;
 
-pub use export::{ExportOutput, build_export_zip, default_archive_filename, run_export};
+pub use export::{build_export_zip, default_archive_filename, run_export, ExportOutput};
 pub use import::{
-    MAX_ARCHIVE_UPLOAD_BYTES, WIPE_SQL, clear_live_data, extract_archive, find_archive_data_dir,
-    merge_archive_into_live, run_import, snapshot_live_database, verify_database_file,
-    wipe_live_data,
+    clear_live_data, extract_archive, find_archive_data_dir, merge_archive_into_live, run_import,
+    snapshot_live_database, verify_database_file, wipe_live_data, MAX_ARCHIVE_UPLOAD_BYTES,
+    WIPE_SQL,
 };
 pub use parse::{encode_omitted_showcases_header, parse_import_mode, parse_selected_ids};
 pub use snapshot::{
-    CopyEntry, FilteredExport, RenumberPlan, build_filtered_export_snapshot, renumber_snapshot,
+    build_filtered_export_snapshot, renumber_snapshot, CopyEntry, FilteredExport, RenumberPlan,
 };
 
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 pub const IMAGE_API_PREFIX: &str = "/api/images/";
 
@@ -59,7 +59,11 @@ pub struct ArchiveError {
 
 impl ArchiveError {
     pub fn bad_request(message: impl Into<String>) -> Self {
-        Self { status: 400, message: message.into(), current_operation: None }
+        Self {
+            status: 400,
+            message: message.into(),
+            current_operation: None,
+        }
     }
 
     /// The staged upload outgrew the streaming cap: answers 413 as JSON so
@@ -73,7 +77,11 @@ impl ArchiveError {
     }
 
     pub fn internal(message: impl Into<String>) -> Self {
-        Self { status: 500, message: message.into(), current_operation: None }
+        Self {
+            status: 500,
+            message: message.into(),
+            current_operation: None,
+        }
     }
 
     pub fn unavailable() -> Self {
@@ -87,8 +95,7 @@ impl ArchiveError {
 
 impl IntoResponse for ArchiveError {
     fn into_response(self) -> Response {
-        let status =
-            StatusCode::from_u16(self.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+        let status = StatusCode::from_u16(self.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         let mut body = serde_json::Map::new();
         body.insert("error".to_owned(), json!(self.message));
         if let Some(op) = self.current_operation {

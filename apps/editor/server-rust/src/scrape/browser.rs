@@ -200,9 +200,7 @@ async fn open_fresh_page(
     let remaining = deadline.saturating_duration_since(Instant::now());
     let navigated = tokio::time::timeout(remaining, page.goto(url.to_owned()))
         .await
-        .map_err(|_| {
-            format!("Navigation timeout of {navigation_timeout}ms exceeded for {url}")
-        });
+        .map_err(|_| format!("Navigation timeout of {navigation_timeout}ms exceeded for {url}"));
     match navigated {
         Ok(Ok(_)) => {}
         Ok(Err(error)) => return Err(error.to_string()),

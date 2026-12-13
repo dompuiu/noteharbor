@@ -4,17 +4,17 @@
 use std::collections::{HashMap, HashSet};
 
 use regex::Regex;
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use serde_json::Value;
 
 use crate::{
-    db::{DbError, classify},
+    db::{classify, DbError},
     images::{self, get_note_images_dir},
 };
 
 use super::model::{
-    NOTE_FIELDS, Note, Tag, attach_tags, get_note, get_note_in_collection, list_notes, map_note,
-    tag_map,
+    attach_tags, get_note, get_note_in_collection, list_notes, map_note, tag_map, Note, Tag,
+    NOTE_FIELDS,
 };
 
 /// `normalizeTagName`: trim + collapse internal whitespace runs.
@@ -36,7 +36,10 @@ fn ensure_tag(conn: &Connection, collection_id: i64, name: &str) -> Result<Optio
         .prepare("SELECT id, name FROM tags WHERE collection_id = ?1 AND lower(name) = lower(?2)")
         .map_err(classify)?;
     match stmt.query_row(params![collection_id, normalized], |row| {
-        Ok(Tag { id: row.get(0)?, name: row.get(1)? })
+        Ok(Tag {
+            id: row.get(0)?,
+            name: row.get(1)?,
+        })
     }) {
         Ok(tag) => Ok(Some(tag)),
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
@@ -52,8 +55,11 @@ fn replace_note_tags(
     tag_names: &[String],
     collection_id: i64,
 ) -> Result<(), DbError> {
-    conn.execute("DELETE FROM banknote_tags WHERE banknote_id = ?1", params![note_id])
-        .map_err(classify)?;
+    conn.execute(
+        "DELETE FROM banknote_tags WHERE banknote_id = ?1",
+        params![note_id],
+    )
+    .map_err(classify)?;
     let mut seen: HashSet<String> = HashSet::new();
     for name in tag_names {
         let normalized = normalize_tag_name(name);
@@ -150,9 +156,8 @@ pub(super) fn update_note_tags_row(
         let mut stmt = tx
             .prepare("SELECT id FROM tags WHERE collection_id = ?1 AND lower(name) = lower(?2)")
             .map_err(classify)?;
-        let tag_id = match stmt.query_row(params![collection_id, name], |row| {
-            row.get::<_, i64>(0)
-        }) {
+        let tag_id = match stmt.query_row(params![collection_id, name], |row| row.get::<_, i64>(0))
+        {
             Ok(id) => Some(id),
             Err(rusqlite::Error::QueryReturnedNoRows) => None,
             Err(error) => return Err(classify(error)),
@@ -243,9 +248,8 @@ pub fn node_string(value: &Value) -> String {
 /// `1,000 Lei`), preserving decimals and suffix text.
 pub fn normalize_denomination(value: &str) -> String {
     static PATTERN: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let pattern = PATTERN.get_or_init(|| {
-        Regex::new(r"^(\d[\d,]*)(\.\d+)?(.*)$").expect("denomination pattern")
-    });
+    let pattern = PATTERN
+        .get_or_init(|| Regex::new(r"^(\d[\d,]*)(\.\d+)?(.*)$").expect("denomination pattern"));
     let trimmed = value.trim();
     let Some(captures) = pattern.captures(trimmed) else {
         return trimmed.to_owned();
@@ -439,7 +443,11 @@ pub fn normalize_tags(value: Option<&Value>) -> Vec<String> {
 }
 
 fn payload_string(body: &Value, key: &str) -> String {
-    body.get(key).map(node_string).unwrap_or_default().trim().to_owned()
+    body.get(key)
+        .map(node_string)
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
 }
 
 /// `owned` is the Note's library-wide flag. A new Note is unowned unless the
@@ -625,8 +633,10 @@ pub(super) fn reorder_notes_row(
     collection_id: i64,
 ) -> Result<Vec<Note>, DbError> {
     const MESSAGE: &str = "Reorder request must include every note exactly once.";
-    let existing: Vec<i64> =
-        list_notes(conn, collection_id)?.iter().map(|note| note.id).collect();
+    let existing: Vec<i64> = list_notes(conn, collection_id)?
+        .iter()
+        .map(|note| note.id)
+        .collect();
     let unique: HashSet<i64> = ids.iter().copied().collect();
     if ids.is_empty() || ids.len() != existing.len() || unique.len() != ids.len() {
         return Err(DbError::Failed(MESSAGE.to_owned()));
@@ -690,9 +700,16 @@ fn insertion_order(
         }
         MoveMode::Before | MoveMode::After => {
             let position = reference_id.and_then(|reference| {
-                target_ids.iter().position(|id| *id == reference).map(|index| {
-                    if mode == MoveMode::Before { index } else { index + 1 }
-                })
+                target_ids
+                    .iter()
+                    .position(|id| *id == reference)
+                    .map(|index| {
+                        if mode == MoveMode::Before {
+                            index
+                        } else {
+                            index + 1
+                        }
+                    })
             });
             match position {
                 None => {
@@ -723,7 +740,9 @@ pub(super) fn move_notes_row(
     reference_id: Option<i64>,
 ) -> Result<Vec<Note>, DbError> {
     if source_collection_id == target_collection_id {
-        return Err(DbError::Failed("Notes are already in this collection.".to_owned()));
+        return Err(DbError::Failed(
+            "Notes are already in this collection.".to_owned(),
+        ));
     }
     let source_notes = list_notes(conn, source_collection_id)?;
     let source_by_id: HashMap<i64, &Note> =
@@ -732,7 +751,9 @@ pub(super) fn move_notes_row(
     let mut tag_names_by_note: Vec<(i64, Vec<String>)> = Vec::with_capacity(note_ids.len());
     for note_id in note_ids {
         if !seen.insert(*note_id) {
-            return Err(DbError::Failed("Each note can only be moved once.".to_owned()));
+            return Err(DbError::Failed(
+                "Each note can only be moved once.".to_owned(),
+            ));
         }
         let note = source_by_id
             .get(note_id)
@@ -848,15 +869,19 @@ mod tests {
         let payload = sanitize_payload(&json!({})).expect("empty sanitizes");
         assert_eq!(payload.scraped_data, None);
         for falsy in [json!(null), json!(""), json!(false), json!(0)] {
-            let payload = sanitize_payload(&json!({ "scraped_data": falsy })).expect("falsy sanitizes");
+            let payload =
+                sanitize_payload(&json!({ "scraped_data": falsy })).expect("falsy sanitizes");
             assert_eq!(payload.scraped_data, None, "{falsy}");
         }
-        let payload = sanitize_payload(&json!({ "scraped_data": "{\"a\":1}" })).expect("string parses");
+        let payload =
+            sanitize_payload(&json!({ "scraped_data": "{\"a\":1}" })).expect("string parses");
         assert_eq!(payload.scraped_data, Some(json!({ "a": 1 })));
         assert!(sanitize_payload(&json!({ "scraped_data": "{oops" })).is_err());
         let object = json!({ "scraped_data": { "a": 1 } });
         assert_eq!(
-            sanitize_payload(&object).expect("object passes").scraped_data,
+            sanitize_payload(&object)
+                .expect("object passes")
+                .scraped_data,
             Some(json!({ "a": 1 }))
         );
     }
@@ -874,10 +899,19 @@ mod tests {
 
     #[test]
     fn move_modes_parse_exactly() {
-        assert_eq!(MoveMode::parse(Some(&json!("start"))), Some(MoveMode::Start));
+        assert_eq!(
+            MoveMode::parse(Some(&json!("start"))),
+            Some(MoveMode::Start)
+        );
         assert_eq!(MoveMode::parse(Some(&json!("end"))), Some(MoveMode::End));
-        assert_eq!(MoveMode::parse(Some(&json!("before"))), Some(MoveMode::Before));
-        assert_eq!(MoveMode::parse(Some(&json!("after"))), Some(MoveMode::After));
+        assert_eq!(
+            MoveMode::parse(Some(&json!("before"))),
+            Some(MoveMode::Before)
+        );
+        assert_eq!(
+            MoveMode::parse(Some(&json!("after"))),
+            Some(MoveMode::After)
+        );
         assert_eq!(MoveMode::parse(Some(&json!("middle"))), None);
         assert_eq!(MoveMode::parse(None), None);
     }

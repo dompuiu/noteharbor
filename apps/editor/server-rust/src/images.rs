@@ -31,10 +31,26 @@ pub struct ImageSlot {
 }
 
 pub const IMAGE_SLOTS: &[ImageSlot] = &[
-    ImageSlot { field: "image_front_full", image_type: "front", variant: "full" },
-    ImageSlot { field: "image_front_thumbnail", image_type: "front", variant: "thumbnail" },
-    ImageSlot { field: "image_back_full", image_type: "back", variant: "full" },
-    ImageSlot { field: "image_back_thumbnail", image_type: "back", variant: "thumbnail" },
+    ImageSlot {
+        field: "image_front_full",
+        image_type: "front",
+        variant: "full",
+    },
+    ImageSlot {
+        field: "image_front_thumbnail",
+        image_type: "front",
+        variant: "thumbnail",
+    },
+    ImageSlot {
+        field: "image_back_full",
+        image_type: "back",
+        variant: "full",
+    },
+    ImageSlot {
+        field: "image_back_thumbnail",
+        image_type: "back",
+        variant: "thumbnail",
+    },
 ];
 
 pub const IMAGE_API_PREFIX: &str = "/api/images/";
@@ -87,7 +103,11 @@ pub fn get_extension_for_mime_type(mime_type: &str, original_name: &str) -> Stri
                 .and_then(|ext| ext.to_str())
                 .map(|ext| format!(".{ext}"))
                 .unwrap_or_default();
-            if ext.is_empty() { ".jpg".to_owned() } else { ext.to_lowercase() }
+            if ext.is_empty() {
+                ".jpg".to_owned()
+            } else {
+                ext.to_lowercase()
+            }
         }
     }
 }
@@ -159,10 +179,7 @@ pub fn normalize_image_record(image: &Value) -> Option<ImageRecord> {
         .get("sourceUrl")
         .and_then(Value::as_str)
         .map(str::to_owned);
-    let origin = normalize_image_origin(
-        obj.get("origin").and_then(Value::as_str),
-        local_path,
-    );
+    let origin = normalize_image_origin(obj.get("origin").and_then(Value::as_str), local_path);
     Some(ImageRecord {
         image_type: image_type.to_owned(),
         variant: variant.to_owned(),
@@ -235,7 +252,11 @@ pub fn list_slot_files(note_images_dir: &Path, image_type: &str, variant: &str) 
 }
 
 pub fn delete_slot_files(images_dir: &Path, note_id: i64, image_type: &str, variant: &str) {
-    for path in list_slot_files(&get_note_images_dir(images_dir, note_id), image_type, variant) {
+    for path in list_slot_files(
+        &get_note_images_dir(images_dir, note_id),
+        image_type,
+        variant,
+    ) {
         let _ = std::fs::remove_file(&path);
     }
 }
@@ -262,12 +283,26 @@ pub fn write_slot_buffer(
     let dir = ensure_note_images_dir(images_dir, note_id)?;
     let normalized = {
         let ext = extension.to_lowercase();
-        if ext.starts_with('.') { ext } else { format!(".{ext}") }
+        if ext.starts_with('.') {
+            ext
+        } else {
+            format!(".{ext}")
+        }
     };
     delete_slot_files(images_dir, note_id, image_type, variant);
-    let target = dir.join(format!("{}{normalized}", get_slot_basename(image_type, variant)));
+    let target = dir.join(format!(
+        "{}{normalized}",
+        get_slot_basename(image_type, variant)
+    ));
     std::fs::write(&target, buffer)?;
-    Ok(slot_record(note_id, image_type, variant, &normalized, origin, source_url))
+    Ok(slot_record(
+        note_id,
+        image_type,
+        variant,
+        &normalized,
+        origin,
+        source_url,
+    ))
 }
 
 /// Reads the container's EXIF orientation without decoding pixels.
@@ -329,15 +364,15 @@ pub fn generate_thumbnail_buffer(input: &[u8]) -> Result<Vec<u8>, String> {
         image::ImageFormat::Gif => {
             resized.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Gif)
         }
-        image::ImageFormat::WebP => {
-            resized.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::WebP)
-        }
+        image::ImageFormat::WebP => resized.write_to(
+            &mut std::io::Cursor::new(&mut out),
+            image::ImageFormat::WebP,
+        ),
         _ => {
-            let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(
-                &mut out,
-                82,
-            );
-            encoder.encode_image(&resized).map_err(|error| error.to_string())?;
+            let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82);
+            encoder
+                .encode_image(&resized)
+                .map_err(|error| error.to_string())?;
             Ok(())
         }
     }
@@ -379,7 +414,11 @@ fn flatten_to_rgb8(image: &image::DynamicImage) -> image::RgbImage {
     for (x, y, pixel) in rgba.enumerate_pixels() {
         let alpha = f32::from(pixel[3]) / 255.0;
         let blend = |foreground: u8| (f32::from(foreground) * alpha + 255.0 * (1.0 - alpha)) as u8;
-        out.put_pixel(x, y, image::Rgb([blend(pixel[0]), blend(pixel[1]), blend(pixel[2])]));
+        out.put_pixel(
+            x,
+            y,
+            image::Rgb([blend(pixel[0]), blend(pixel[1]), blend(pixel[2])]),
+        );
     }
     out
 }
@@ -463,14 +502,7 @@ pub fn store_ingest_buffer(
     };
     match transcode_to_webp(bytes, quality) {
         Some(webp) => write_slot_buffer(
-            images_dir,
-            note_id,
-            image_type,
-            variant,
-            &webp,
-            ".webp",
-            origin,
-            source_url,
+            images_dir, note_id, image_type, variant, &webp, ".webp", origin, source_url,
         ),
         None => write_slot_buffer(
             images_dir,
@@ -573,7 +605,15 @@ mod tests {
             .iter()
             .map(|image| image_slot_key(&image.image_type, &image.variant))
             .collect();
-        assert_eq!(keys, vec!["front:full", "front:thumbnail", "back:full", "back:thumbnail"]);
+        assert_eq!(
+            keys,
+            vec![
+                "front:full",
+                "front:thumbnail",
+                "back:full",
+                "back:thumbnail"
+            ]
+        );
     }
 
     #[test]
@@ -602,7 +642,10 @@ mod tests {
         assert_eq!(get_extension_for_mime_type("image/webp", "a.jpg"), ".webp");
         assert_eq!(get_extension_for_mime_type("image/gif", "a.jpg"), ".gif");
         assert_eq!(get_extension_for_mime_type("image/jpeg", "a.png"), ".jpg");
-        assert_eq!(get_extension_for_mime_type("image/bmp", "photo.PNG"), ".png");
+        assert_eq!(
+            get_extension_for_mime_type("image/bmp", "photo.PNG"),
+            ".png"
+        );
         assert_eq!(get_extension_for_mime_type("image/bmp", "photo"), ".jpg");
     }
 
@@ -616,7 +659,10 @@ mod tests {
             Some(PathBuf::from("/data/images/notes/7/front-full.jpg"))
         );
         assert_eq!(resolve_local_path(images_dir, "https://x/y.jpg"), None);
-        assert_eq!(resolve_local_path(images_dir, "/api/images/notes/../evil"), None);
+        assert_eq!(
+            resolve_local_path(images_dir, "/api/images/notes/../evil"),
+            None
+        );
     }
 
     #[test]
@@ -633,7 +679,10 @@ mod tests {
         let wide = image::RgbImage::from_pixel(1200, 800, image::Rgb([200, 100, 50]));
         let mut input = Vec::new();
         image::DynamicImage::ImageRgb8(wide)
-            .write_to(&mut std::io::Cursor::new(&mut input), image::ImageFormat::Jpeg)
+            .write_to(
+                &mut std::io::Cursor::new(&mut input),
+                image::ImageFormat::Jpeg,
+            )
             .expect("encode");
         let thumb = generate_thumbnail_buffer(&input).expect("thumbnail");
         let decoded = image::load_from_memory(&thumb).expect("decode thumbnail");
@@ -646,7 +695,10 @@ mod tests {
         let small = image::RgbImage::from_pixel(100, 80, image::Rgb([10, 20, 30]));
         let mut input = Vec::new();
         image::DynamicImage::ImageRgb8(small)
-            .write_to(&mut std::io::Cursor::new(&mut input), image::ImageFormat::Jpeg)
+            .write_to(
+                &mut std::io::Cursor::new(&mut input),
+                image::ImageFormat::Jpeg,
+            )
             .expect("encode");
         let thumb = generate_thumbnail_buffer(&input).expect("thumbnail");
         assert_eq!(thumb, input);
@@ -662,7 +714,11 @@ mod tests {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
-            *pixel = image::Rgb([(state >> 56) as u8, (state >> 48) as u8, (state >> 40) as u8]);
+            *pixel = image::Rgb([
+                (state >> 56) as u8,
+                (state >> 48) as u8,
+                (state >> 40) as u8,
+            ]);
         }
         let mut source = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut source, 100)
@@ -703,10 +759,15 @@ mod tests {
         }
         let mut source = Vec::new();
         image::DynamicImage::ImageRgba8(rgba)
-            .write_to(&mut std::io::Cursor::new(&mut source), image::ImageFormat::Png)
+            .write_to(
+                &mut std::io::Cursor::new(&mut source),
+                image::ImageFormat::Png,
+            )
             .expect("png encodes");
         let transcoded = transcode_to_jpeg(&source, 90).expect("transcodes");
-        let decoded = image::load_from_memory(&transcoded).expect("decodes").to_rgb8();
+        let decoded = image::load_from_memory(&transcoded)
+            .expect("decodes")
+            .to_rgb8();
         // Fully transparent pixel lands on white (JPEG lossy: allow rounding).
         for channel in decoded.get_pixel(0, 0).0 {
             assert!(channel > 240, "{channel}");
@@ -723,24 +784,19 @@ mod tests {
         let mut source = Vec::new();
         let pixels = image::RgbImage::from_pixel(320, 240, image::Rgb([180, 40, 60]));
         image::DynamicImage::ImageRgb8(pixels)
-            .write_to(&mut std::io::Cursor::new(&mut source), image::ImageFormat::Png)
+            .write_to(
+                &mut std::io::Cursor::new(&mut source),
+                image::ImageFormat::Png,
+            )
             .expect("png encodes");
         let record = store_ingest_buffer(
-            images_dir,
-            9,
-            "front",
-            "full",
-            &source,
-            ".png",
-            "uploaded",
-            None,
+            images_dir, 9, "front", "full", &source, ".png", "uploaded", None,
         )
         .expect("stores");
         assert_eq!(record.local_path, "/api/images/notes/9/front-full.webp");
         assert_eq!(record.origin, "uploaded");
-        let stored =
-            std::fs::read(images_dir.join("notes").join("9").join("front-full.webp"))
-                .expect("webp file written");
+        let stored = std::fs::read(images_dir.join("notes").join("9").join("front-full.webp"))
+            .expect("webp file written");
         let decoded = image::load_from_memory(&stored).expect("webp decodes");
         assert_eq!((decoded.width(), decoded.height()), (320, 240));
     }
@@ -765,7 +821,12 @@ mod tests {
         )
         .expect("stores");
         assert_eq!(record.local_path, "/api/images/notes/9/back-full.gif");
-        assert!(dir.path().join("notes").join("9").join("back-full.gif").is_file());
+        assert!(dir
+            .path()
+            .join("notes")
+            .join("9")
+            .join("back-full.gif")
+            .is_file());
     }
 
     #[test]
@@ -801,7 +862,10 @@ mod tests {
         let wide = image::RgbImage::from_pixel(1200, 800, image::Rgb([200, 100, 50]));
         let mut input = Vec::new();
         image::DynamicImage::ImageRgb8(wide)
-            .write_to(&mut std::io::Cursor::new(&mut input), image::ImageFormat::Jpeg)
+            .write_to(
+                &mut std::io::Cursor::new(&mut input),
+                image::ImageFormat::Jpeg,
+            )
             .expect("encode");
 
         let preview = resize_to_webp(&input, 500, PREVIEW_WEBP_QUALITY).expect("preview");
@@ -817,7 +881,10 @@ mod tests {
         let small = image::RgbImage::from_pixel(320, 240, image::Rgb([10, 20, 30]));
         let mut input = Vec::new();
         image::DynamicImage::ImageRgb8(small)
-            .write_to(&mut std::io::Cursor::new(&mut input), image::ImageFormat::Jpeg)
+            .write_to(
+                &mut std::io::Cursor::new(&mut input),
+                image::ImageFormat::Jpeg,
+            )
             .expect("encode");
 
         assert!(resize_to_webp(&input, 500, PREVIEW_WEBP_QUALITY).is_err());
@@ -854,7 +921,11 @@ mod tests {
             state ^= state << 13;
             state ^= state >> 7;
             state ^= state << 17;
-            *pixel = image::Rgb([(state >> 56) as u8, (state >> 48) as u8, (state >> 40) as u8]);
+            *pixel = image::Rgb([
+                (state >> 56) as u8,
+                (state >> 48) as u8,
+                (state >> 40) as u8,
+            ]);
         }
         let mut source = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut source, 95)
@@ -862,7 +933,9 @@ mod tests {
             .expect("source encodes");
         let transcoded = transcode_to_webp(&source, 80.0).expect("transcodes");
         assert!(!transcoded.is_empty());
-        let roundtrip = webp::Decoder::new(&transcoded).decode().expect("webp decodes");
+        let roundtrip = webp::Decoder::new(&transcoded)
+            .decode()
+            .expect("webp decodes");
         assert_eq!((roundtrip.width(), roundtrip.height()), (160, 120));
 
         let frame = image::RgbaImage::from_pixel(8, 8, image::Rgba([1, 2, 3, 255]));
@@ -913,7 +986,9 @@ mod tests {
         // come out 80×120 with the red half on top.
         let source = jpeg_with_exif_orientation(120, 80, 6);
         let transcoded = transcode_to_webp(&source, 80.0).expect("transcodes");
-        let roundtrip = webp::Decoder::new(&transcoded).decode().expect("webp decodes");
+        let roundtrip = webp::Decoder::new(&transcoded)
+            .decode()
+            .expect("webp decodes");
         assert_eq!((roundtrip.width(), roundtrip.height()), (80, 120));
         let pixels = roundtrip.to_image().to_rgb8();
         let top = pixels.get_pixel(40, 10).0;
@@ -924,7 +999,9 @@ mod tests {
         // Orientation 1 is the no-op control.
         let plain = jpeg_with_exif_orientation(120, 80, 1);
         let transcoded = transcode_to_webp(&plain, 80.0).expect("transcodes");
-        let roundtrip = webp::Decoder::new(&transcoded).decode().expect("webp decodes");
+        let roundtrip = webp::Decoder::new(&transcoded)
+            .decode()
+            .expect("webp decodes");
         assert_eq!((roundtrip.width(), roundtrip.height()), (120, 80));
     }
 

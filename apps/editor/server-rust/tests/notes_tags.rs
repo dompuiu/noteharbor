@@ -3,14 +3,14 @@
 //! upload/flag coverage from `routes/notes.js`.
 
 use axum::{
-    Router,
     body::Body,
     http::{Request, StatusCode},
+    Router,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tower::ServiceExt;
 
-use editor_server_rust::{AppState, DbPool, create_app, db};
+use editor_server_rust::{create_app, db, AppState, DbPool};
 
 fn fresh_state() -> (tempfile::TempDir, AppState) {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -25,25 +25,39 @@ async fn call(app: Router, method: &str, path: &str, body: Option<Value>) -> (St
     if bytes.is_some() {
         builder = builder.header("content-type", "application/json");
     }
-    let request =
-        builder.body(Body::from(bytes.unwrap_or_default())).expect("request builds");
+    let request = builder
+        .body(Body::from(bytes.unwrap_or_default()))
+        .expect("request builds");
     let response = app.oneshot(request).await.expect("service answers");
     let status = response.status();
-    let raw = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body reads");
+    let raw = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body reads");
     let parsed: Value = serde_json::from_slice(&raw).expect("body is JSON");
     (status, parsed)
 }
 
-async fn call_multipart(app: Router, method: &str, path: &str, body: Vec<u8>, boundary: &str) -> (StatusCode, Value) {
+async fn call_multipart(
+    app: Router,
+    method: &str,
+    path: &str,
+    body: Vec<u8>,
+    boundary: &str,
+) -> (StatusCode, Value) {
     let request = Request::builder()
         .method(method)
         .uri(path)
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .body(Body::from(body))
         .expect("request builds");
     let response = app.oneshot(request).await.expect("service answers");
     let status = response.status();
-    let raw = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body reads");
+    let raw = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body reads");
     let parsed: Value = serde_json::from_slice(&raw).expect("body is JSON");
     (status, parsed)
 }
@@ -54,8 +68,10 @@ fn multipart_body(boundary: &str, parts: Vec<(&str, Option<&str>, &[u8], &str)>)
         body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         if let Some(filename) = filename {
             body.extend_from_slice(
-                format!("Content-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"\r\n")
-                    .as_bytes(),
+                format!(
+                    "Content-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"\r\n"
+                )
+                .as_bytes(),
             );
         } else {
             body.extend_from_slice(
@@ -80,8 +96,13 @@ fn png_bytes(width: u32, height: u32) -> Vec<u8> {
 }
 
 async fn create_collection(app: Router, name: &str) -> Value {
-    let (status, body) =
-        call(app, "POST", "/api/collections", Some(json!({ "name": name }))).await;
+    let (status, body) = call(
+        app,
+        "POST",
+        "/api/collections",
+        Some(json!({ "name": name })),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     body["collection"].clone()
 }
@@ -107,8 +128,13 @@ async fn create_note(app: Router, collection_id: i64, overrides: Value) -> Value
     for (key, value) in overrides.as_object().expect("overrides object") {
         payload[key] = value.clone();
     }
-    let (status, body) =
-        call(app, "POST", &format!("/api/collections/{collection_id}/notes"), Some(payload)).await;
+    let (status, body) = call(
+        app,
+        "POST",
+        &format!("/api/collections/{collection_id}/notes"),
+        Some(payload),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     body["note"].clone()
 }
@@ -122,15 +148,29 @@ async fn note_created_is_retrievable_with_tags() {
     let collection = create_collection(app.clone(), "Notes Retrieve").await;
     let id = collection["id"].as_i64().unwrap();
 
-    let created = create_note(app.clone(), id, json!({ "denomination": "5 Lei", "tags": ["paper", "old"] })).await;
+    let created = create_note(
+        app.clone(),
+        id,
+        json!({ "denomination": "5 Lei", "tags": ["paper", "old"] }),
+    )
+    .await;
     assert_eq!(created["denomination"], json!("5 Lei"));
 
-    let (status, body) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes/{}", created["id"]), None).await;
+    let (status, body) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/{}", created["id"]),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["note"]["denomination"], json!("5 Lei"));
     let mut tags: Vec<String> = body["note"]["tags"]
-        .as_array().unwrap().iter().map(|tag| tag["name"].as_str().unwrap().to_owned()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tag| tag["name"].as_str().unwrap().to_owned())
+        .collect();
     tags.sort();
     assert_eq!(tags, vec!["old", "paper"]);
 }
@@ -145,14 +185,23 @@ async fn note_owned_defaults_false_when_the_payload_omits_it() {
     let created = create_note(app.clone(), id, json!({})).await;
     assert_eq!(created["owned"], json!(false));
 
-    let (_, reread) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes/{}", created["id"]), None)
-            .await;
+    let (_, reread) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/{}", created["id"]),
+        None,
+    )
+    .await;
     assert_eq!(reread["note"]["owned"], json!(false));
 
     // The property is a boolean in the projected list too, not a 0/1 column.
-    let (status, listed) =
-        call(app, "GET", &format!("/api/collections/{id}/notes?fields=id,owned"), None).await;
+    let (status, listed) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/notes?fields=id,owned"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{listed:?}");
     assert_eq!(listed["notes"][0]["owned"], json!(false));
 }
@@ -171,8 +220,13 @@ async fn note_owned_can_be_created_false_and_updated_both_ways() {
 
     // Both directions, so a default cannot mask an ignored write.
     for owned in [true, false] {
-        let (status, body) =
-            call(app.clone(), "PUT", &path, Some(json!({ "denomination": "5 Lei", "owned": owned }))).await;
+        let (status, body) = call(
+            app.clone(),
+            "PUT",
+            &path,
+            Some(json!({ "denomination": "5 Lei", "owned": owned })),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{body:?}");
         assert_eq!(body["note"]["owned"], json!(owned));
 
@@ -193,9 +247,12 @@ async fn note_update_without_owned_restores_the_default() {
     // An update replaces the whole payload, so an omitted flag falls back to
     // the schema default rather than silently keeping the old value.
     let (status, body) = call(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"),
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
         Some(json!({ "denomination": "5 Lei" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["note"]["owned"], json!(false));
 }
@@ -217,9 +274,12 @@ async fn bulk_ownership_marks_several_notes_both_ways() {
     let path = format!("/api/collections/{id}/notes/ownership");
 
     let (status, body) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({ "note_ids": [note_ids[1], note_ids[0]], "owned": true })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["notes"][0]["id"], json!(note_ids[1]));
     assert_eq!(body["notes"][0]["owned"], json!(true));
@@ -227,17 +287,28 @@ async fn bulk_ownership_marks_several_notes_both_ways() {
     assert_eq!(body["notes"][1]["owned"], json!(true));
 
     // Untouched notes keep their flag.
-    let (_, reread) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes/{}", note_ids[2]), None)
-            .await;
+    let (_, reread) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/{}", note_ids[2]),
+        None,
+    )
+    .await;
     assert_eq!(reread["note"]["owned"], json!(false));
 
     let (status, body) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({ "note_ids": note_ids, "owned": false })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
-    assert!(body["notes"].as_array().unwrap().iter().all(|note| note["owned"] == json!(false)));
+    assert!(body["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|note| note["owned"] == json!(false)));
 }
 
 #[tokio::test]
@@ -250,13 +321,21 @@ async fn bulk_ownership_is_all_or_nothing_on_an_unknown_id() {
     let note_id = note["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/ownership"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/ownership"),
         Some(json!({ "note_ids": [note_id, 999_999], "owned": true })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body:?}");
 
-    let (_, reread) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes/{note_id}"), None).await;
+    let (_, reread) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/{note_id}"),
+        None,
+    )
+    .await;
     assert_eq!(reread["note"]["owned"], json!(false));
 }
 
@@ -291,11 +370,20 @@ async fn note_owned_rejects_a_non_boolean_body() {
 
     for bad in [json!("maybe"), json!({}), json!([])] {
         let (status, body) = call(
-            app.clone(), "POST", &format!("/api/collections/{id}/notes"),
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{id}/notes"),
             Some(json!({ "denomination": "5 Lei", "owned": bad })),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{body:?}");
-        assert!(body["error"].as_str().unwrap().contains("owned must be a boolean"), "{body:?}");
+        assert!(
+            body["error"]
+                .as_str()
+                .unwrap()
+                .contains("owned must be a boolean"),
+            "{body:?}"
+        );
     }
 }
 
@@ -307,11 +395,20 @@ async fn note_create_without_denomination_is_rejected() {
     let id = collection["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app, "POST", &format!("/api/collections/{id}/notes"),
+        app,
+        "POST",
+        &format!("/api/collections/{id}/notes"),
         Some(json!({ "denomination": "   " })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body["error"].as_str().unwrap().contains("Denomination is required"), "{body:?}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("Denomination is required"),
+        "{body:?}"
+    );
 }
 
 #[tokio::test]
@@ -322,11 +419,20 @@ async fn note_create_with_unparsable_scraped_data_is_rejected() {
     let id = collection["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app, "POST", &format!("/api/collections/{id}/notes"),
+        app,
+        "POST",
+        &format!("/api/collections/{id}/notes"),
         Some(json!({ "denomination": "5 Lei", "scraped_data": "{oops" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body["error"].as_str().unwrap().contains("Invalid scraped_data payload"), "{body:?}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("Invalid scraped_data payload"),
+        "{body:?}"
+    );
 }
 
 #[tokio::test]
@@ -336,14 +442,23 @@ async fn note_read_unknown_answers_404() {
     let collection = create_collection(app.clone(), "Notes Missing").await;
     let id = collection["id"].as_i64().unwrap();
 
-    let (status, _) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes/999999"), None).await;
+    let (status, _) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/999999"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     for bad_id in ["abc", "2.5", "0", "-3"] {
         let (status, body) = call(
-            app.clone(), "GET", &format!("/api/collections/{id}/notes/{bad_id}"), None,
-        ).await;
+            app.clone(),
+            "GET",
+            &format!("/api/collections/{id}/notes/{bad_id}"),
+            None,
+        )
+        .await;
         assert_eq!(status, StatusCode::NOT_FOUND, "id {bad_id}");
         assert_eq!(body, json!({ "error": "Note not found." }));
     }
@@ -356,7 +471,10 @@ async fn notes_invalid_collection_is_400_and_unknown_is_404() {
 
     let (status, body) = call(app.clone(), "GET", "/api/collections/nope/notes", None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "A valid collection ID is required." }));
+    assert_eq!(
+        body,
+        json!({ "error": "A valid collection ID is required." })
+    );
 
     let (status, body) = call(app.clone(), "GET", "/api/collections/999999/notes", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
@@ -384,13 +502,22 @@ async fn list_projection_returns_only_the_requested_fields() {
     )
     .await;
 
-    let (status, body) =
-        call(app, "GET", &format!("/api/collections/{id}/notes?fields=id,catalog_number,tags"), None)
-            .await;
+    let (status, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/notes?fields=id,catalog_number,tags"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
 
     let note = &body["notes"][0];
-    let mut keys: Vec<&str> = note.as_object().unwrap().keys().map(String::as_str).collect();
+    let mut keys: Vec<&str> = note
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
     keys.sort();
     assert_eq!(keys, vec!["catalog_number", "id", "tags"]);
     assert_eq!(note["catalog_number"], json!("Fr. 1"));
@@ -410,10 +537,17 @@ async fn list_projection_keeps_the_parsed_scraped_data_shape() {
     )
     .await;
 
-    let (_, body) =
-        call(app, "GET", &format!("/api/collections/{id}/notes?fields=id,scraped_data,images"), None)
-            .await;
-    assert_eq!(body["notes"][0]["scraped_data"], json!({ "details": { "grade": "66" } }));
+    let (_, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/notes?fields=id,scraped_data,images"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        body["notes"][0]["scraped_data"],
+        json!({ "details": { "grade": "66" } })
+    );
     assert_eq!(body["notes"][0]["images"], json!([]));
 }
 
@@ -443,16 +577,28 @@ async fn list_projection_rejects_unknown_and_empty_fields() {
     let collection = create_collection(app.clone(), "Projection Errors").await;
     let id = collection["id"].as_i64().unwrap();
 
-    let (status, body) =
-        call(app.clone(), "GET", &format!("/api/collections/{id}/notes?fields=id,secret"), None)
-            .await;
+    let (status, body) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes?fields=id,secret"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body, json!({ "error": "Unknown note field: secret." }));
 
-    let (status, body) =
-        call(app, "GET", &format!("/api/collections/{id}/notes?fields=,"), None).await;
+    let (status, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/notes?fields=,"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "The fields query names no note fields." }));
+    assert_eq!(
+        body,
+        json!({ "error": "The fields query names no note fields." })
+    );
 }
 
 #[tokio::test]
@@ -461,18 +607,31 @@ async fn note_update_persists_through_reread() {
     let app = create_app(state);
     let collection = create_collection(app.clone(), "Notes Update").await;
     let id = collection["id"].as_i64().unwrap();
-    let created = create_note(app.clone(), id, json!({ "denomination": "1 Leu", "notes": "before" })).await;
+    let created = create_note(
+        app.clone(),
+        id,
+        json!({ "denomination": "1 Leu", "notes": "before" }),
+    )
+    .await;
     let note_id = created["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"),
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
         Some(json!({ "denomination": "10 Lei", "notes": "after", "tags": [] })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["note"]["denomination"], json!("10 Lei"));
 
-    let (_, reread) =
-        call(app, "GET", &format!("/api/collections/{id}/notes/{note_id}"), None).await;
+    let (_, reread) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/notes/{note_id}"),
+        None,
+    )
+    .await;
     assert_eq!(reread["note"]["notes"], json!("after"));
 }
 
@@ -484,9 +643,12 @@ async fn note_update_unknown_answers_404() {
     let id = collection["id"].as_i64().unwrap();
 
     let (status, _) = call(
-        app, "PUT", &format!("/api/collections/{id}/notes/999999"),
+        app,
+        "PUT",
+        &format!("/api/collections/{id}/notes/999999"),
         Some(json!({ "denomination": "10 Lei" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -500,16 +662,22 @@ async fn note_delete_stays_deleted_and_compacts_order() {
     let second = create_note(app.clone(), id, json!({ "denomination": "2 Lei" })).await;
 
     let (status, body) = call(
-        app.clone(), "DELETE",
-        &format!("/api/collections/{id}/notes/{}", first["id"]), None,
-    ).await;
+        app.clone(),
+        "DELETE",
+        &format!("/api/collections/{id}/notes/{}", first["id"]),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, json!({ "success": true }));
 
     let (status, _) = call(
-        app.clone(), "GET",
-        &format!("/api/collections/{id}/notes/{}", first["id"]), None,
-    ).await;
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes/{}", first["id"]),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     let (status, listed) = call(app, "GET", &format!("/api/collections/{id}/notes"), None).await;
@@ -529,26 +697,41 @@ async fn notes_reorder_persists_and_rejects_partial() {
     let second = create_note(app.clone(), id, json!({ "denomination": "2 Lei" })).await;
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/reorder"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/reorder"),
         Some(json!({ "ids": [second["id"], first["id"]] })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["notes"][0]["id"], second["id"]);
     assert_eq!(body["notes"][1]["id"], first["id"]);
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/reorder"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/reorder"),
         Some(json!({ "ids": [first["id"]] })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "Reorder request must include every note exactly once." }));
+    assert_eq!(
+        body,
+        json!({ "error": "Reorder request must include every note exactly once." })
+    );
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/reorder"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/reorder"),
         Some(json!({ "ids": "nope" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({ "error": "A full ordered list of note IDs is required." }));
+    assert_eq!(
+        body,
+        json!({ "error": "A full ordered list of note IDs is required." })
+    );
 }
 
 #[tokio::test]
@@ -561,27 +744,45 @@ async fn notes_move_validates_target_and_position_first() {
     let note_id = created["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/{note_id}/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/{note_id}/move"),
         Some(json!({ "target_collection_id": id, "position_mode": "end" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body["error"].as_str().unwrap().contains("already in this collection"), "{body:?}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .contains("already in this collection"),
+        "{body:?}"
+    );
 
     // A bad mode against a missing target is 404: target checks run first.
     let (status, _) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/{note_id}/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/{note_id}/move"),
         Some(json!({ "target_collection_id": id + 1000, "position_mode": "middle" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     let other = create_collection(app.clone(), "Notes Move To").await;
     let other_id = other["id"].as_i64().unwrap();
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes/{note_id}/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes/{note_id}/move"),
         Some(json!({ "target_collection_id": other_id, "position_mode": "before" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert!(body["error"].as_str().unwrap().contains("reference note"), "{body:?}");
+    assert!(
+        body["error"].as_str().unwrap().contains("reference note"),
+        "{body:?}"
+    );
 }
 
 // --- tags.test.js -----------------------------------------------------------
@@ -606,11 +807,20 @@ async fn tags_used_by_notes_listed_once_and_sorted() {
     let id = collection["id"].as_i64().unwrap();
 
     create_note(app.clone(), id, json!({ "tags": ["bimetal", "anchor"] })).await;
-    create_note(app.clone(), id, json!({ "tags": ["anchor", "commemorative"] })).await;
+    create_note(
+        app.clone(),
+        id,
+        json!({ "tags": ["anchor", "commemorative"] }),
+    )
+    .await;
 
     let (_, body) = call(app, "GET", &format!("/api/collections/{id}/tags"), None).await;
     let names: Vec<String> = body["tags"]
-        .as_array().unwrap().iter().map(|tag| tag["name"].as_str().unwrap().to_owned()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tag| tag["name"].as_str().unwrap().to_owned())
+        .collect();
     assert_eq!(names, vec!["anchor", "bimetal", "commemorative"]);
 }
 
@@ -622,8 +832,13 @@ async fn tags_suggestions_mirror_the_list() {
     let id = collection["id"].as_i64().unwrap();
     create_note(app.clone(), id, json!({ "tags": ["paper"] })).await;
 
-    let (status, body) =
-        call(app, "GET", &format!("/api/collections/{id}/tags/suggestions"), None).await;
+    let (status, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{id}/tags/suggestions"),
+        None,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["tags"][0]["name"], json!("paper"));
 }
@@ -635,11 +850,20 @@ async fn tags_are_scoped_per_collection() {
     let first = create_collection(app.clone(), "Tags Scope A").await;
     let second = create_collection(app.clone(), "Tags Scope B").await;
 
-    create_note(app.clone(), first["id"].as_i64().unwrap(), json!({ "tags": ["only-a"] })).await;
+    create_note(
+        app.clone(),
+        first["id"].as_i64().unwrap(),
+        json!({ "tags": ["only-a"] }),
+    )
+    .await;
 
     let (_, body) = call(
-        app, "GET", &format!("/api/collections/{}/tags", second["id"].as_i64().unwrap()), None,
-    ).await;
+        app,
+        "GET",
+        &format!("/api/collections/{}/tags", second["id"].as_i64().unwrap()),
+        None,
+    )
+    .await;
     assert_eq!(body, json!({ "tags": [] }));
 }
 
@@ -658,8 +882,19 @@ async fn tags_invalid_collection_is_400_and_unknown_is_404() {
 // --- move.test.js scenarios (through the route) -----------------------------
 
 async fn ordered_ids(app: Router, collection_id: i64) -> Vec<i64> {
-    let (_, body) = call(app, "GET", &format!("/api/collections/{collection_id}/notes"), None).await;
-    body["notes"].as_array().unwrap().iter().map(|note| note["id"].as_i64().unwrap()).collect()
+    let (_, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{collection_id}/notes"),
+        None,
+    )
+    .await;
+    body["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["id"].as_i64().unwrap())
+        .collect()
 }
 
 #[tokio::test]
@@ -668,14 +903,20 @@ async fn move_appends_to_empty_destination() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Move Source A").await;
     let target = create_collection(app.clone(), "Move Target A").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
     let note = create_note(app.clone(), source_id, json!({ "denomination": "100 Lei" })).await;
     let note_id = note["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{source_id}/notes/{note_id}/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{source_id}/notes/{note_id}/move"),
         Some(json!({ "target_collection_id": target_id, "position_mode": "end" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["note"]["collection_id"], json!(target_id));
     assert_eq!(body["note"]["display_order"], json!(1));
@@ -689,18 +930,24 @@ async fn move_before_unknown_reference_appends() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Move Source B").await;
     let target = create_collection(app.clone(), "Move Target B").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
     let note = create_note(app.clone(), source_id, json!({})).await;
     let note_id = note["id"].as_i64().unwrap();
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{source_id}/notes/{note_id}/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{source_id}/notes/{note_id}/move"),
         Some(json!({
             "target_collection_id": target_id,
             "position_mode": "before",
             "position_reference_id": 999999,
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(ordered_ids(app, target_id).await, vec![note_id]);
 }
@@ -711,7 +958,10 @@ async fn move_positions_and_compacts_source_order() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Move Source C").await;
     let target = create_collection(app.clone(), "Move Target C").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
 
     let note_a = create_note(app.clone(), source_id, json!({ "notes": "A" })).await;
     let note_b = create_note(app.clone(), source_id, json!({ "notes": "B" })).await;
@@ -719,39 +969,72 @@ async fn move_positions_and_compacts_source_order() {
     let note_x = create_note(app.clone(), target_id, json!({ "notes": "X" })).await;
     let note_y = create_note(app.clone(), target_id, json!({ "notes": "Y" })).await;
     let (aid, bid, cid, xid, yid) = (
-        note_a["id"].as_i64().unwrap(), note_b["id"].as_i64().unwrap(),
-        note_c["id"].as_i64().unwrap(), note_x["id"].as_i64().unwrap(),
+        note_a["id"].as_i64().unwrap(),
+        note_b["id"].as_i64().unwrap(),
+        note_c["id"].as_i64().unwrap(),
+        note_x["id"].as_i64().unwrap(),
         note_y["id"].as_i64().unwrap(),
     );
 
-    async fn move_it(app: Router, path: String, target_id: i64, mode: &str, reference: Option<i64>) -> (StatusCode, Value) {
+    async fn move_it(
+        app: Router,
+        path: String,
+        target_id: i64,
+        mode: &str,
+        reference: Option<i64>,
+    ) -> (StatusCode, Value) {
         let reference = reference.map(|id| json!(id)).unwrap_or(Value::Null);
-        call(app, "POST", &path, Some(json!({
-            "target_collection_id": target_id,
-            "position_mode": mode,
-            "position_reference_id": reference,
-        }))).await
+        call(
+            app,
+            "POST",
+            &path,
+            Some(json!({
+                "target_collection_id": target_id,
+                "position_mode": mode,
+                "position_reference_id": reference,
+            })),
+        )
+        .await
     }
     let path_for = |note: i64| format!("/api/collections/{source_id}/notes/{note}/move");
 
     let (status, _) = move_it(app.clone(), path_for(bid), target_id, "before", Some(yid)).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(ordered_ids(app.clone(), target_id).await, vec![xid, bid, yid]);
+    assert_eq!(
+        ordered_ids(app.clone(), target_id).await,
+        vec![xid, bid, yid]
+    );
     assert_eq!(ordered_ids(app.clone(), source_id).await, vec![aid, cid]);
 
     let (status, _) = move_it(app.clone(), path_for(aid), target_id, "start", None).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(ordered_ids(app.clone(), target_id).await, vec![aid, xid, bid, yid]);
+    assert_eq!(
+        ordered_ids(app.clone(), target_id).await,
+        vec![aid, xid, bid, yid]
+    );
 
     let (status, _) = move_it(app.clone(), path_for(cid), target_id, "after", Some(xid)).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(ordered_ids(app.clone(), target_id).await, vec![aid, xid, cid, bid, yid]);
+    assert_eq!(
+        ordered_ids(app.clone(), target_id).await,
+        vec![aid, xid, cid, bid, yid]
+    );
     assert!(ordered_ids(app.clone(), source_id).await.is_empty());
 
     // Source display orders compact to a contiguous 1..N.
-    let (_, body) = call(app, "GET", &format!("/api/collections/{target_id}/notes"), None).await;
+    let (_, body) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{target_id}/notes"),
+        None,
+    )
+    .await;
     let orders: Vec<i64> = body["notes"]
-        .as_array().unwrap().iter().map(|note| note["display_order"].as_i64().unwrap()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["display_order"].as_i64().unwrap())
+        .collect();
     assert_eq!(orders, vec![1, 2, 3, 4, 5]);
 }
 
@@ -761,27 +1044,47 @@ async fn move_rematches_tags_into_destination_scope() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Move Source D").await;
     let target = create_collection(app.clone(), "Move Target D").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
 
     let note1 = create_note(app.clone(), source_id, json!({ "tags": ["Rare"] })).await;
     let note2 = create_note(app.clone(), source_id, json!({ "tags": ["Rare"] })).await;
     create_note(app.clone(), target_id, json!({ "tags": ["Rare"] })).await;
 
     let (status, body) = call(
-        app.clone(), "POST",
-        &format!("/api/collections/{source_id}/notes/{}/move", note1["id"].as_i64().unwrap()),
+        app.clone(),
+        "POST",
+        &format!(
+            "/api/collections/{source_id}/notes/{}/move",
+            note1["id"].as_i64().unwrap()
+        ),
         Some(json!({ "target_collection_id": target_id, "position_mode": "end" })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(body["note"]["tags"][0]["name"], json!("Rare"));
 
-    let (_, tags) = call(app.clone(), "GET", &format!("/api/collections/{target_id}/tags"), None).await;
+    let (_, tags) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{target_id}/tags"),
+        None,
+    )
+    .await;
     assert_eq!(tags["tags"].as_array().unwrap().len(), 1);
 
     let (_, reread) = call(
-        app.clone(), "GET",
-        &format!("/api/collections/{source_id}/notes/{}", note2["id"].as_i64().unwrap()), None,
-    ).await;
+        app.clone(),
+        "GET",
+        &format!(
+            "/api/collections/{source_id}/notes/{}",
+            note2["id"].as_i64().unwrap()
+        ),
+        None,
+    )
+    .await;
     assert_eq!(reread["note"]["tags"][0]["name"], json!("Rare"));
 }
 
@@ -793,7 +1096,10 @@ async fn bulk_move_keeps_the_given_order_and_compacts_the_source() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Bulk Move From").await;
     let target = create_collection(app.clone(), "Bulk Move To").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
 
     let note_a = create_note(app.clone(), source_id, json!({ "notes": "A" })).await;
     let note_b = create_note(app.clone(), source_id, json!({ "notes": "B" })).await;
@@ -802,37 +1108,71 @@ async fn bulk_move_keeps_the_given_order_and_compacts_the_source() {
     let note_x = create_note(app.clone(), target_id, json!({ "notes": "X" })).await;
     let note_y = create_note(app.clone(), target_id, json!({ "notes": "Y" })).await;
     let (aid, bid, cid, did, xid, yid) = (
-        note_a["id"].as_i64().unwrap(), note_b["id"].as_i64().unwrap(),
-        note_c["id"].as_i64().unwrap(), note_d["id"].as_i64().unwrap(),
-        note_x["id"].as_i64().unwrap(), note_y["id"].as_i64().unwrap(),
+        note_a["id"].as_i64().unwrap(),
+        note_b["id"].as_i64().unwrap(),
+        note_c["id"].as_i64().unwrap(),
+        note_d["id"].as_i64().unwrap(),
+        note_x["id"].as_i64().unwrap(),
+        note_y["id"].as_i64().unwrap(),
     );
 
     // D before A is ignored: the request's own order is what the group keeps.
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{source_id}/notes/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{source_id}/notes/move"),
         Some(json!({
             "note_ids": [did, bid],
             "target_collection_id": target_id,
             "position_mode": "before",
             "position_reference_id": yid,
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     assert_eq!(
-        body["notes"].as_array().unwrap().iter().map(|note| note["id"].as_i64().unwrap()).collect::<Vec<_>>(),
+        body["notes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|note| note["id"].as_i64().unwrap())
+            .collect::<Vec<_>>(),
         vec![did, bid],
     );
-    assert_eq!(ordered_ids(app.clone(), target_id).await, vec![xid, did, bid, yid]);
+    assert_eq!(
+        ordered_ids(app.clone(), target_id).await,
+        vec![xid, did, bid, yid]
+    );
     assert_eq!(ordered_ids(app.clone(), source_id).await, vec![aid, cid]);
 
     // Orders stay contiguous on both sides.
-    let (_, source_notes) = call(app.clone(), "GET", &format!("/api/collections/{source_id}/notes"), None).await;
+    let (_, source_notes) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{source_id}/notes"),
+        None,
+    )
+    .await;
     let source_orders: Vec<i64> = source_notes["notes"]
-        .as_array().unwrap().iter().map(|note| note["display_order"].as_i64().unwrap()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["display_order"].as_i64().unwrap())
+        .collect();
     assert_eq!(source_orders, vec![1, 2]);
-    let (_, target_notes) = call(app.clone(), "GET", &format!("/api/collections/{target_id}/notes"), None).await;
+    let (_, target_notes) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{target_id}/notes"),
+        None,
+    )
+    .await;
     let target_orders: Vec<i64> = target_notes["notes"]
-        .as_array().unwrap().iter().map(|note| note["display_order"].as_i64().unwrap()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["display_order"].as_i64().unwrap())
+        .collect();
     assert_eq!(target_orders, vec![1, 2, 3, 4]);
 }
 
@@ -842,25 +1182,35 @@ async fn bulk_move_start_and_end_splice_the_group_whole() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Bulk Splice From").await;
     let target = create_collection(app.clone(), "Bulk Splice To").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
     let note_a = create_note(app.clone(), source_id, json!({})).await;
     let note_b = create_note(app.clone(), source_id, json!({})).await;
     let note_x = create_note(app.clone(), target_id, json!({})).await;
     let (aid, bid, xid) = (
-        note_a["id"].as_i64().unwrap(), note_b["id"].as_i64().unwrap(),
+        note_a["id"].as_i64().unwrap(),
+        note_b["id"].as_i64().unwrap(),
         note_x["id"].as_i64().unwrap(),
     );
 
     let (status, _) = call(
-        app.clone(), "POST", &format!("/api/collections/{source_id}/notes/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{source_id}/notes/move"),
         Some(json!({
             "note_ids": [bid, aid],
             "target_collection_id": target_id,
             "position_mode": "start",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(ordered_ids(app.clone(), target_id).await, vec![bid, aid, xid]);
+    assert_eq!(
+        ordered_ids(app.clone(), target_id).await,
+        vec![bid, aid, xid]
+    );
 }
 
 #[tokio::test]
@@ -869,73 +1219,97 @@ async fn bulk_move_rejects_the_whole_request_and_moves_nothing() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Bulk Reject From").await;
     let target = create_collection(app.clone(), "Bulk Reject To").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
     let note_a = create_note(app.clone(), source_id, json!({})).await;
     let note_b = create_note(app.clone(), source_id, json!({})).await;
-    let (aid, bid) = (note_a["id"].as_i64().unwrap(), note_b["id"].as_i64().unwrap());
+    let (aid, bid) = (
+        note_a["id"].as_i64().unwrap(),
+        note_b["id"].as_i64().unwrap(),
+    );
     let path = format!("/api/collections/{source_id}/notes/move");
 
     // One bad id rejects the whole request: the good id must not move either.
     let (status, body) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [aid, 999999],
             "target_collection_id": target_id,
             "position_mode": "end",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body:?}");
     assert_eq!(ordered_ids(app.clone(), source_id).await, vec![aid, bid]);
     assert!(ordered_ids(app.clone(), target_id).await.is_empty());
 
     let (status, _) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [aid, bid],
             "target_collection_id": source_id,
             "position_mode": "end",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     let (status, _) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [aid],
             "target_collection_id": 999999,
             "position_mode": "end",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     let (status, _) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [aid],
             "target_collection_id": target_id,
             "position_mode": "middle",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     let (status, _) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [aid],
             "target_collection_id": target_id,
             "position_mode": "before",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     let (status, _) = call(
-        app.clone(), "POST", &path,
+        app.clone(),
+        "POST",
+        &path,
         Some(json!({
             "note_ids": [],
             "target_collection_id": target_id,
             "position_mode": "end",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 
     assert_eq!(ordered_ids(app.clone(), source_id).await, vec![aid, bid]);
@@ -948,27 +1322,51 @@ async fn bulk_move_reattaches_tags_and_keeps_them_per_note() {
     let app = create_app(state);
     let source = create_collection(app.clone(), "Bulk Tags From").await;
     let target = create_collection(app.clone(), "Bulk Tags To").await;
-    let (source_id, target_id) = (source["id"].as_i64().unwrap(), target["id"].as_i64().unwrap());
-    let note_a = create_note(app.clone(), source_id, json!({ "tags": ["Rare", "Silver"] })).await;
+    let (source_id, target_id) = (
+        source["id"].as_i64().unwrap(),
+        target["id"].as_i64().unwrap(),
+    );
+    let note_a = create_note(
+        app.clone(),
+        source_id,
+        json!({ "tags": ["Rare", "Silver"] }),
+    )
+    .await;
     let note_b = create_note(app.clone(), source_id, json!({ "tags": ["Rare"] })).await;
-    let (aid, bid) = (note_a["id"].as_i64().unwrap(), note_b["id"].as_i64().unwrap());
+    let (aid, bid) = (
+        note_a["id"].as_i64().unwrap(),
+        note_b["id"].as_i64().unwrap(),
+    );
 
     let (status, body) = call(
-        app.clone(), "POST", &format!("/api/collections/{source_id}/notes/move"),
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{source_id}/notes/move"),
         Some(json!({
             "note_ids": [aid, bid],
             "target_collection_id": target_id,
             "position_mode": "end",
         })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
     let moved = body["notes"].as_array().unwrap();
     assert_eq!(moved[0]["tags"].as_array().unwrap().len(), 2);
     assert_eq!(moved[1]["tags"][0]["name"], json!("Rare"));
 
-    let (_, tags) = call(app, "GET", &format!("/api/collections/{target_id}/tags"), None).await;
+    let (_, tags) = call(
+        app,
+        "GET",
+        &format!("/api/collections/{target_id}/tags"),
+        None,
+    )
+    .await;
     let names: Vec<String> = tags["tags"]
-        .as_array().unwrap().iter().map(|tag| tag["name"].as_str().unwrap().to_owned()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tag| tag["name"].as_str().unwrap().to_owned())
+        .collect();
     assert_eq!(names, vec!["Rare", "Silver"]);
 }
 
@@ -1115,10 +1513,20 @@ async fn bulk_tags_find_or_create_stays_inside_the_collection() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body:?}");
 
-    let (_, first_tags) =
-        call(app.clone(), "GET", &format!("/api/collections/{first_id}/tags"), None).await;
-    let (_, second_tags) =
-        call(app.clone(), "GET", &format!("/api/collections/{second_id}/tags"), None).await;
+    let (_, first_tags) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{first_id}/tags"),
+        None,
+    )
+    .await;
+    let (_, second_tags) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{second_id}/tags"),
+        None,
+    )
+    .await;
     assert_eq!(first_tags["tags"][0]["name"], json!("Shared"));
     assert_eq!(second_tags["tags"][0]["name"], json!("Shared"));
     assert_ne!(first_tags["tags"][0]["id"], second_tags["tags"][0]["id"]);
@@ -1148,10 +1556,7 @@ async fn bulk_tags_rejects_the_whole_request_and_writes_nothing() {
     );
     let path = format!("/api/collections/{id}/notes/tags");
 
-    for note_ids in [
-        json!([first_id, 999999]),
-        json!([first_id, foreign_id]),
-    ] {
+    for note_ids in [json!([first_id, 999999]), json!([first_id, foreign_id])] {
         let (status, body) = call(
             app.clone(),
             "POST",
@@ -1205,7 +1610,10 @@ async fn bulk_tags_rejects_the_whole_request_and_writes_nothing() {
     );
     assert!(note_tag_names(app.clone(), id, second_id).await.is_empty());
     let (_, tags) = call(app, "GET", &format!("/api/collections/{id}/tags"), None).await;
-    assert_eq!(tags, json!({ "tags": [{ "id": tags["tags"][0]["id"], "name": "Hoard" }] }));
+    assert_eq!(
+        tags,
+        json!({ "tags": [{ "id": tags["tags"][0]["id"], "name": "Hoard" }] })
+    );
 }
 
 // --- bare mounts ------------------------------------------------------------
@@ -1217,13 +1625,24 @@ async fn bare_notes_and_tags_resolve_the_first_collection() {
     let first = create_collection(app.clone(), "Bare First").await;
     create_collection(app.clone(), "Bare Second").await;
     let first_id = first["id"].as_i64().unwrap();
-    create_note(app.clone(), first_id, json!({ "denomination": "7 Lei", "tags": ["bare"] })).await;
+    create_note(
+        app.clone(),
+        first_id,
+        json!({ "denomination": "7 Lei", "tags": ["bare"] }),
+    )
+    .await;
 
     let (status, body) = call(app.clone(), "GET", "/api/notes", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["notes"][0]["denomination"], json!("7 Lei"));
 
-    let (status, body) = call(app.clone(), "POST", "/api/notes", Some(note_payload("9 Lei"))).await;
+    let (status, body) = call(
+        app.clone(),
+        "POST",
+        "/api/notes",
+        Some(note_payload("9 Lei")),
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{body:?}");
     assert_eq!(body["note"]["collection_id"], json!(first_id));
 
@@ -1244,11 +1663,17 @@ async fn reorder_route_wins_over_note_id_on_both_mounts() {
     let first = create_note(app.clone(), id, json!({})).await;
     let second = create_note(app.clone(), id, json!({})).await;
 
-    for path in [format!("/api/collections/{id}/notes/reorder"), "/api/notes/reorder".to_owned()] {
+    for path in [
+        format!("/api/collections/{id}/notes/reorder"),
+        "/api/notes/reorder".to_owned(),
+    ] {
         let (status, body) = call(
-            app.clone(), "POST", &path,
+            app.clone(),
+            "POST",
+            &path,
             Some(json!({ "ids": [second["id"], first["id"]] })),
-        ).await;
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{path}: {body:?}");
     }
 }
@@ -1263,9 +1688,11 @@ async fn denomination_and_issue_date_normalize_on_create() {
     let id = collection["id"].as_i64().unwrap();
 
     let created = create_note(
-        app.clone(), id,
+        app.clone(),
+        id,
         json!({ "denomination": "1000 Lei", "issue_date": "1/1/1991" }),
-    ).await;
+    )
+    .await;
     assert_eq!(created["denomination"], json!("1,000 Lei"));
     assert_eq!(created["issue_date"], json!("01/01/1991"));
 }
@@ -1278,10 +1705,15 @@ async fn scraped_data_object_round_trips() {
     let id = collection["id"].as_i64().unwrap();
 
     let created = create_note(
-        app.clone(), id,
+        app.clone(),
+        id,
         json!({ "scraped_data": { "grade": "65", "images": [] } }),
-    ).await;
-    assert_eq!(created["scraped_data"], json!({ "grade": "65", "images": [] }));
+    )
+    .await;
+    assert_eq!(
+        created["scraped_data"],
+        json!({ "grade": "65", "images": [] })
+    );
 }
 
 // --- multipart ----------------------------------------------------------------
@@ -1295,21 +1727,32 @@ async fn multipart_create_uploads_an_image_and_collects_repeated_tags() {
     let bytes = png_bytes(100, 80);
 
     let boundary = "multipartcreate";
-    let mut body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("tags", None, b"paper", "text/plain"),
-        ("image_front_full", Some("front.png"), &bytes, "image/png"),
-    ]);
+    let mut body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("tags", None, b"paper", "text/plain"),
+            ("image_front_full", Some("front.png"), &bytes, "image/png"),
+        ],
+    );
     // A second `tags` field, exactly like the UI's FormData append loop.
-    body.splice(body.len() - format!("--{boundary}--\r\n").len().., Vec::new());
+    body.splice(
+        body.len() - format!("--{boundary}--\r\n").len()..,
+        Vec::new(),
+    );
     body.extend_from_slice(
         format!("--{boundary}\r\nContent-Disposition: form-data; name=\"tags\"\r\nContent-Type: text/plain\r\n\r\nold\r\n").as_bytes(),
     );
     body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
 
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     let note_id = created["note"]["id"].as_i64().unwrap();
     assert_eq!(created["note"]["images"][0]["origin"], json!("uploaded"));
@@ -1318,10 +1761,20 @@ async fn multipart_create_uploads_an_image_and_collects_repeated_tags() {
         json!(format!("/api/images/notes/{note_id}/front-full.webp")),
     );
     let mut tags: Vec<String> = created["note"]["tags"]
-        .as_array().unwrap().iter().map(|tag| tag["name"].as_str().unwrap().to_owned()).collect();
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tag| tag["name"].as_str().unwrap().to_owned())
+        .collect();
     tags.sort();
     assert_eq!(tags, vec!["old", "paper"]);
-    assert!(dir.path().join("images").join("notes").join(note_id.to_string()).join("front-full.webp").is_file());
+    assert!(dir
+        .path()
+        .join("images")
+        .join("notes")
+        .join(note_id.to_string())
+        .join("front-full.webp")
+        .is_file());
 }
 
 #[tokio::test]
@@ -1333,14 +1786,22 @@ async fn multipart_create_reads_owned_false_from_the_form_text() {
     let bytes = png_bytes(20, 20);
 
     let boundary = "multipartowned";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("owned", None, b"false", "text/plain"),
-        ("image_front_full", Some("front.png"), &bytes, "image/png"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("owned", None, b"false", "text/plain"),
+            ("image_front_full", Some("front.png"), &bytes, "image/png"),
+        ],
+    );
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     assert_eq!(created["note"]["owned"], json!(false));
 }
@@ -1353,13 +1814,26 @@ async fn multipart_create_ignores_non_image_mime_types() {
     let id = collection["id"].as_i64().unwrap();
 
     let boundary = "multipartmime";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("note.txt"), b"not an image", "text/plain"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            (
+                "image_front_full",
+                Some("note.txt"),
+                b"not an image",
+                "text/plain",
+            ),
+        ],
+    );
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     assert_eq!(created["note"]["images"], json!([]));
 }
@@ -1373,24 +1847,39 @@ async fn update_delete_flag_removes_the_image_and_prunes_the_dir() {
     let bytes = png_bytes(100, 80);
 
     let boundary = "deleteflagcreate";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("front.png"), &bytes, "image/png"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("image_front_full", Some("front.png"), &bytes, "image/png"),
+        ],
+    );
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     let note_id = created["note"]["id"].as_i64().unwrap();
 
     let (status, updated) = call(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"),
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
         Some(json!({ "denomination": "5 Lei", "delete_image_front_full": true })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{updated:?}");
     assert_eq!(updated["note"]["images"], json!([]));
     assert!(
-        !dir.path().join("images").join("notes").join(note_id.to_string()).exists(),
+        !dir.path()
+            .join("images")
+            .join("notes")
+            .join(note_id.to_string())
+            .exists(),
         "stale note dir pruned"
     );
 }
@@ -1416,27 +1905,53 @@ async fn update_url_download_yields_to_delete_flags_and_uploads() {
     let note_id = created["note"]["id"].as_i64().unwrap();
 
     let boundary = "urlprecedencedelete";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("delete_image_front_full", None, b"true", "text/plain"),
-        ("image_front_full_url", None, b"ftp://example.com/a.jpg", "text/plain"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("delete_image_front_full", None, b"true", "text/plain"),
+            (
+                "image_front_full_url",
+                None,
+                b"ftp://example.com/a.jpg",
+                "text/plain",
+            ),
+        ],
+    );
     let (status, updated) = call_multipart(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"), body, boundary,
-    ).await;
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{updated:?}");
     assert_eq!(updated["note"]["images"], json!([]));
 
     let bytes = png_bytes(100, 80);
     let boundary = "urlprecedenceupload";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("front.png"), &bytes, "image/png"),
-        ("image_front_full_url", None, b"ftp://example.com/a.jpg", "text/plain"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("image_front_full", Some("front.png"), &bytes, "image/png"),
+            (
+                "image_front_full_url",
+                None,
+                b"ftp://example.com/a.jpg",
+                "text/plain",
+            ),
+        ],
+    );
     let (status, updated) = call_multipart(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"), body, boundary,
-    ).await;
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{updated:?}");
     let images = updated["note"]["images"].as_array().unwrap();
     assert_eq!(images.len(), 1);
@@ -1452,25 +1967,37 @@ async fn update_generate_flag_builds_a_thumbnail_from_the_full_image() {
     let bytes = png_bytes(1200, 800);
 
     let boundary = "generateflagcreate";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("front.png"), &bytes, "image/png"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("image_front_full", Some("front.png"), &bytes, "image/png"),
+        ],
+    );
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     let note_id = created["note"]["id"].as_i64().unwrap();
 
     let (status, updated) = call(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"),
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
         Some(json!({ "denomination": "5 Lei", "generate_image_front_thumbnail_from_full": true })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{updated:?}");
     let images = updated["note"]["images"].as_array().unwrap();
     assert_eq!(images.len(), 2);
-    assert!(images.iter().any(|image| image["variant"] == json!("thumbnail")
-        && image["origin"] == json!("generated")));
+    assert!(images.iter().any(
+        |image| image["variant"] == json!("thumbnail") && image["origin"] == json!("generated")
+    ));
 }
 
 #[tokio::test]
@@ -1488,23 +2015,43 @@ async fn update_generate_flag_replaces_an_existing_thumbnail_on_disk() {
     let old_thumbnail = png_bytes(300, 200);
 
     let boundary = "generateoverexisting";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("front.png"), &full, "image/png"),
-        ("image_front_thumbnail", Some("front-thumb.png"), &old_thumbnail, "image/png"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("image_front_full", Some("front.png"), &full, "image/png"),
+            (
+                "image_front_thumbnail",
+                Some("front-thumb.png"),
+                &old_thumbnail,
+                "image/png",
+            ),
+        ],
+    );
     let (status, created) = call_multipart(
-        app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-    ).await;
+        app.clone(),
+        "POST",
+        &format!("/api/collections/{id}/notes"),
+        body,
+        boundary,
+    )
+    .await;
     assert_eq!(status, StatusCode::CREATED, "{created:?}");
     let note_id = created["note"]["id"].as_i64().unwrap();
-    let note_dir = dir.path().join("images").join("notes").join(note_id.to_string());
+    let note_dir = dir
+        .path()
+        .join("images")
+        .join("notes")
+        .join(note_id.to_string());
     assert!(note_dir.join("front-thumbnail.webp").is_file());
 
     let (status, updated) = call(
-        app.clone(), "PUT", &format!("/api/collections/{id}/notes/{note_id}"),
+        app.clone(),
+        "PUT",
+        &format!("/api/collections/{id}/notes/{note_id}"),
         Some(json!({ "denomination": "5 Lei", "generate_image_front_thumbnail_from_full": true })),
-    ).await;
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{updated:?}");
     let images = updated["note"]["images"].as_array().unwrap();
     let thumbnail = images
@@ -1513,7 +2060,10 @@ async fn update_generate_flag_replaces_an_existing_thumbnail_on_disk() {
         .expect("thumbnail record survives");
     assert_eq!(thumbnail["origin"], json!("generated"));
     let local_path = thumbnail["localPath"].as_str().unwrap();
-    assert_eq!(local_path, format!("/api/images/notes/{note_id}/front-thumbnail.webp"));
+    assert_eq!(
+        local_path,
+        format!("/api/images/notes/{note_id}/front-thumbnail.webp")
+    );
     let file_name = local_path.rsplit('/').next().unwrap();
     assert!(
         note_dir.join(file_name).is_file(),
@@ -1536,17 +2086,28 @@ async fn image_url_validation_rejects_before_any_download() {
     let id = collection["id"].as_i64().unwrap();
 
     for (url, message) in [
-        ("ftp://example.com/a.jpg", "Only HTTP(S) image URLs are accepted."),
+        (
+            "ftp://example.com/a.jpg",
+            "Only HTTP(S) image URLs are accepted.",
+        ),
         ("not a url", "Invalid image URL."),
     ] {
         let boundary = "imageurl";
-        let body = multipart_body(boundary, vec![
-            ("denomination", None, b"5 Lei", "text/plain"),
-            ("image_front_full_url", None, url.as_bytes(), "text/plain"),
-        ]);
+        let body = multipart_body(
+            boundary,
+            vec![
+                ("denomination", None, b"5 Lei", "text/plain"),
+                ("image_front_full_url", None, url.as_bytes(), "text/plain"),
+            ],
+        );
         let (status, failed) = call_multipart(
-            app.clone(), "POST", &format!("/api/collections/{id}/notes"), body, boundary,
-        ).await;
+            app.clone(),
+            "POST",
+            &format!("/api/collections/{id}/notes"),
+            body,
+            boundary,
+        )
+        .await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{url}: {failed:?}");
         assert_eq!(failed, json!({ "error": message }));
     }
@@ -1566,23 +2127,41 @@ async fn notes_accept_two_large_images_above_old_10mib_cap() {
     let front = vec![0x89u8; 6 * 1024 * 1024];
     let back = vec![0x89u8; 6 * 1024 * 1024];
     let boundary = "largepasteboundary";
-    let body = multipart_body(boundary, vec![
-        ("denomination", None, b"5 Lei", "text/plain"),
-        ("image_front_full", Some("front.png"), &front, "image/png"),
-        ("image_back_full", Some("back.png"), &back, "image/png"),
-    ]);
+    let body = multipart_body(
+        boundary,
+        vec![
+            ("denomination", None, b"5 Lei", "text/plain"),
+            ("image_front_full", Some("front.png"), &front, "image/png"),
+            ("image_back_full", Some("back.png"), &back, "image/png"),
+        ],
+    );
     // Browsers send Content-Length, which is what lets the small cap
     // short-circuit with 413.
     let request = Request::builder()
         .method("POST")
         .uri(format!("/api/collections/{id}/notes"))
-        .header("content-type", format!("multipart/form-data; boundary={boundary}"))
+        .header(
+            "content-type",
+            format!("multipart/form-data; boundary={boundary}"),
+        )
         .header("content-length", body.len())
         .body(Body::from(body))
         .expect("request builds");
     let response = app.oneshot(request).await.expect("service answers");
     let status = response.status();
-    let raw = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body reads");
-    assert_ne!(status, StatusCode::PAYLOAD_TOO_LARGE, "{}", String::from_utf8_lossy(&raw));
-    assert_eq!(status, StatusCode::CREATED, "{}", String::from_utf8_lossy(&raw));
+    let raw = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body reads");
+    assert_ne!(
+        status,
+        StatusCode::PAYLOAD_TOO_LARGE,
+        "{}",
+        String::from_utf8_lossy(&raw)
+    );
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "{}",
+        String::from_utf8_lossy(&raw)
+    );
 }

@@ -4,7 +4,7 @@
 //! `PORT=0` binds an ephemeral port (how the Tauri shell embeds the server);
 //! the active port is printed so the launcher can point the WebView at it.
 
-use editor_server_rust::{AppState, ServerConfig, create_app, db};
+use editor_server_rust::{create_app, db, AppState, ServerConfig};
 
 #[tokio::main]
 async fn main() {

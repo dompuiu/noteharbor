@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use super::import::snapshot_live_database;
 use super::snapshot::{build_filtered_export_snapshot, to_posix};
-use super::{ArchiveError, io_failed, zip_failed};
+use super::{io_failed, zip_failed, ArchiveError};
 
 fn collect_export_files(dir: &Path) -> Result<Vec<PathBuf>, ArchiveError> {
     let mut files = Vec::new();
@@ -45,7 +45,8 @@ pub fn build_export_zip(
     let options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
         .compression_level(Some(9));
-    zip.start_file("banknotes.db", options).map_err(zip_failed)?;
+    zip.start_file("banknotes.db", options)
+        .map_err(zip_failed)?;
     zip.write_all(&db_bytes).map_err(io_failed)?;
 
     if export_images_dir.is_dir() {
@@ -62,11 +63,15 @@ pub fn build_export_zip(
             let name = format!("images/{}", to_posix(&relative.to_string_lossy()));
             zip.start_file(&name, options).map_err(zip_failed)?;
             let mut content = Vec::new();
-            File::open(&file).map_err(io_failed)?.read_to_end(&mut content).map_err(io_failed)?;
+            File::open(&file)
+                .map_err(io_failed)?
+                .read_to_end(&mut content)
+                .map_err(io_failed)?;
             zip.write_all(&content).map_err(io_failed)?;
         }
     } else {
-        zip.start_file("images/.keep", options).map_err(zip_failed)?;
+        zip.start_file("images/.keep", options)
+            .map_err(zip_failed)?;
     }
     Ok(zip.finish().map_err(zip_failed)?.into_inner())
 }
@@ -112,7 +117,11 @@ pub fn run_export(
     Ok(ExportOutput {
         zip_bytes,
         filename: default_archive_filename(),
-        omitted_names: filtered.omitted_showcases.into_iter().map(|(_, name)| name).collect(),
+        omitted_names: filtered
+            .omitted_showcases
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect(),
     })
 }
 

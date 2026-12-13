@@ -1,11 +1,11 @@
 //! Field projection: the `fields` query that trims a note list to the columns
 //! a screen actually paints.
 
-use rusqlite::{Connection, params};
-use serde_json::{Value, json};
+use rusqlite::{params, Connection};
+use serde_json::{json, Value};
 
 use crate::{
-    db::{DbError, classify},
+    db::{classify, DbError},
     images,
 };
 
@@ -133,7 +133,11 @@ impl Projection {
                     .unwrap_or(0)
             })
             .collect();
-        Ok(Self { fields, columns, indexes })
+        Ok(Self {
+            fields,
+            columns,
+            indexes,
+        })
     }
 }
 
@@ -154,7 +158,11 @@ fn projected_note(
             ProjectedField::Owned => json!(row.get::<_, i64>(*index)? != 0),
             ProjectedField::ScrapedData => {
                 let parsed = parse_json_text(row.get(*index)?);
-                if parsed.is_null() { Value::Null } else { parsed }
+                if parsed.is_null() {
+                    Value::Null
+                } else {
+                    parsed
+                }
             }
             ProjectedField::Images => {
                 json!(images::normalize_images(&parse_json_text(row.get(*index)?)))
@@ -190,7 +198,9 @@ pub(super) fn list_notes_projected(
     );
     let mut stmt = conn.prepare(&sql).map_err(classify)?;
     let rows = stmt
-        .query_map(params![collection_id], |row| projected_note(row, projection))
+        .query_map(params![collection_id], |row| {
+            projected_note(row, projection)
+        })
         .map_err(classify)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(classify)?;

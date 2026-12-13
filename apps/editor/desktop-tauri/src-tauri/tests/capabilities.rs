@@ -103,8 +103,8 @@ fn app_permission_commands() -> Vec<(String, Vec<String>)> {
         "src-tauri/permissions must define allow-permissions for the app commands",
     );
     for path in files {
-        let raw = std::fs::read_to_string(&path)
-            .unwrap_or_else(|_| panic!("{} reads", path.display()));
+        let raw =
+            std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} reads", path.display()));
         let mut identifier: Option<String> = None;
         for line in raw.lines() {
             let line = line.trim();
@@ -142,8 +142,8 @@ fn app_commands_are_allowed_through_capability_permissions() {
     // "<command> not allowed. Plugin not found". Every command in
     // generate_handler! therefore needs a permissions/*.toml allow-entry
     // referenced by the default capability.
-    let main_rs = std::fs::read_to_string(src_tauri_dir().join("src/main.rs"))
-        .expect("src/main.rs reads");
+    let main_rs =
+        std::fs::read_to_string(src_tauri_dir().join("src/main.rs")).expect("src/main.rs reads");
     let handler = main_rs
         .split("generate_handler![")
         .nth(1)

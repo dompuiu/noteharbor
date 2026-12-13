@@ -2,12 +2,12 @@
 //! the three routers merged into the app.
 
 use axum::{
-    Json, Router,
     extract::{Path, State},
     response::Response,
     routing::{get, post, put},
+    Json, Router,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use super::{
     categories::{
@@ -18,13 +18,14 @@ use super::{
         reorder_showcases, route_name, showcase_exists,
     },
     nodes::{
-        AddNodeResult, add_showcase_node, delete_showcase_node, duplicate_node, get_node,
-        get_node_row, get_tree, move_showcase_node, reorder_showcase_nodes, update_showcase_node,
+        add_showcase_node, delete_showcase_node, duplicate_node, get_node, get_node_row, get_tree,
+        move_showcase_node, reorder_showcase_nodes, update_showcase_node, AddNodeResult,
     },
 };
 use crate::{
-    AppState, db, js_number,
+    db, js_number,
     routes::{bad_request, created, not_found, ok},
+    AppState,
 };
 
 fn body_or_empty(body: Option<Json<Value>>) -> Value {
@@ -44,9 +45,10 @@ fn db_failure(error: crate::error::AppError) -> Response {
     }
 }
 
-async fn list_showcases_handler(State(state): State<AppState>) -> Result<Response, crate::error::AppError> {
-    let showcases =
-        db::with_conn(&state.pool, |conn| list_showcases(conn)).await?;
+async fn list_showcases_handler(
+    State(state): State<AppState>,
+) -> Result<Response, crate::error::AppError> {
+    let showcases = db::with_conn(&state.pool, |conn| list_showcases(conn)).await?;
     Ok(ok(json!({ "showcases": showcases })))
 }
 
@@ -138,8 +140,9 @@ async fn get_tree_handler(
     let Some(id) = parse_id(&raw_id) else {
         return Ok(bad_request("Showcase id must be a positive integer."));
     };
-    let exists =
-        db::with_conn(&state.pool, move |conn| get_showcase(conn, id)).await?.is_some();
+    let exists = db::with_conn(&state.pool, move |conn| get_showcase(conn, id))
+        .await?
+        .is_some();
     if !exists {
         return Ok(not_found("Showcase not found."));
     }
@@ -165,8 +168,16 @@ async fn add_node_handler(
     let payload = body_or_empty(body);
     // An empty body has no `type`: the dispatch answers `Unsupported node
     // type: .` exactly like Node.
-    let payload = if payload.is_null() { json!({}) } else { payload };
-    match db::with_conn(&state.pool, move |conn| add_showcase_node(conn, id, &payload)).await {
+    let payload = if payload.is_null() {
+        json!({})
+    } else {
+        payload
+    };
+    match db::with_conn(&state.pool, move |conn| {
+        add_showcase_node(conn, id, &payload)
+    })
+    .await
+    {
         Ok(AddNodeResult::Single(node)) => created(json!({ "node": node })),
         Ok(AddNodeResult::Batch(nodes)) => created(json!({ "nodes": nodes })),
         Err(error) => db_failure(error),
@@ -235,8 +246,16 @@ async fn update_node_handler(
         return not_found("Node not found.");
     }
     let payload = body_or_empty(body);
-    let payload = if payload.is_null() { json!({}) } else { payload };
-    match db::with_conn(&state.pool, move |conn| update_showcase_node(conn, id, &payload)).await {
+    let payload = if payload.is_null() {
+        json!({})
+    } else {
+        payload
+    };
+    match db::with_conn(&state.pool, move |conn| {
+        update_showcase_node(conn, id, &payload)
+    })
+    .await
+    {
         Ok(node) => ok(json!({ "node": node })),
         Err(error) => db_failure(error),
     }
@@ -259,8 +278,16 @@ async fn move_node_handler(
         return not_found("Node not found.");
     }
     let payload = body_or_empty(body);
-    let payload = if payload.is_null() { json!({}) } else { payload };
-    match db::with_conn(&state.pool, move |conn| move_showcase_node(conn, id, &payload)).await {
+    let payload = if payload.is_null() {
+        json!({})
+    } else {
+        payload
+    };
+    match db::with_conn(&state.pool, move |conn| {
+        move_showcase_node(conn, id, &payload)
+    })
+    .await
+    {
         Ok(node) => ok(json!({ "node": node })),
         Err(error) => db_failure(error),
     }
@@ -297,12 +324,14 @@ async fn duplicate_node_handler(
     if !exists {
         return not_found("Node not found.");
     }
-    let target_exists =
-        match db::with_conn(&state.pool, move |conn| showcase_exists(conn, target_showcase_id)).await
-        {
-            Ok(exists) => exists,
-            Err(error) => return db_failure(error),
-        };
+    let target_exists = match db::with_conn(&state.pool, move |conn| {
+        showcase_exists(conn, target_showcase_id)
+    })
+    .await
+    {
+        Ok(exists) => exists,
+        Err(error) => return db_failure(error),
+    };
     if !target_exists {
         return not_found("Showcase not found.");
     }
@@ -408,7 +437,10 @@ async fn delete_category_handler(
 
 pub fn showcases_router() -> Router<AppState> {
     Router::new()
-        .route("/api/showcases", get(list_showcases_handler).post(create_showcase_handler))
+        .route(
+            "/api/showcases",
+            get(list_showcases_handler).post(create_showcase_handler),
+        )
         // `/order` sits before `/:showcaseId` so the literal wins.
         .route("/api/showcases/order", put(reorder_showcases_handler))
         .route(
@@ -423,14 +455,20 @@ pub fn nodes_router() -> Router<AppState> {
     Router::new()
         // `/order` sits before `/:id` so the literal wins.
         .route("/api/nodes/order", put(reorder_nodes_handler))
-        .route("/api/nodes/{id}", put(update_node_handler).delete(delete_node_handler))
+        .route(
+            "/api/nodes/{id}",
+            put(update_node_handler).delete(delete_node_handler),
+        )
         .route("/api/nodes/{id}/move", put(move_node_handler))
         .route("/api/nodes/{id}/duplicate", post(duplicate_node_handler))
 }
 
 pub fn categories_router() -> Router<AppState> {
     Router::new()
-        .route("/api/categories", get(list_categories_handler).post(create_category_handler))
+        .route(
+            "/api/categories",
+            get(list_categories_handler).post(create_category_handler),
+        )
         .route(
             "/api/categories/{id}",
             put(rename_category_handler).delete(delete_category_handler),

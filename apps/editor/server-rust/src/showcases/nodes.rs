@@ -3,24 +3,22 @@
 
 use std::collections::{HashMap, HashSet};
 
-use rusqlite::{Connection, params};
+use rusqlite::{params, Connection};
 use serde_json::Value;
 
 use super::{
     categories::{
-        CATEGORY_ALREADY_PLACED, create_category, get_category,
-        set_category_placement_label,
+        create_category, get_category, set_category_placement_label, CATEGORY_ALREADY_PLACED,
     },
     model::{
-        CatalogEntry, CatalogEntryPayload, LIST_NODES_TAIL, NodeRow, ShowcaseNode,
         ensure_showcase, is_unique_violation, map_node_row, node_rows_sql, normalize_name,
-        route_name,
+        route_name, CatalogEntry, CatalogEntryPayload, NodeRow, ShowcaseNode, LIST_NODES_TAIL,
     },
 };
 use crate::{
-    db::{DbError, classify},
+    db::{classify, DbError},
     js_number,
-    notes::{NOTE_FIELDS, Note, Tag, map_note, node_string, sibling_counts},
+    notes::{map_note, node_string, sibling_counts, Note, Tag, NOTE_FIELDS},
 };
 
 // ---------------------------------------------------------------------------
@@ -51,7 +49,13 @@ fn fetch_notes(conn: &Connection, ids: &[i64]) -> Result<HashMap<i64, Note>, DbE
         .map_err(classify)?;
     let tag_rows: Vec<(i64, Tag)> = tag_stmt
         .query_map(rusqlite::params_from_iter(ids.iter()), |row| {
-            Ok((row.get::<_, i64>(0)?, Tag { id: row.get(1)?, name: row.get(2)? }))
+            Ok((
+                row.get::<_, i64>(0)?,
+                Tag {
+                    id: row.get(1)?,
+                    name: row.get(2)?,
+                },
+            ))
         })
         .map_err(classify)?
         .collect::<Result<Vec<_>, _>>()
@@ -243,7 +247,15 @@ fn insert_node(
            note_id, cover_note_id, position, created_at, updated_at
          )
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7, datetime('now'), datetime('now'))",
-        params![showcase_id, parent_node_id, node_type, category_id, name, note_id, position],
+        params![
+            showcase_id,
+            parent_node_id,
+            node_type,
+            category_id,
+            name,
+            note_id,
+            position
+        ],
     )
     .map_err(classify)?;
     Ok(conn.last_insert_rowid())
@@ -272,7 +284,10 @@ fn add_category_placement(
             "A category is placed at the top level.".to_owned(),
         ));
     }
-    let category = if body.get("category_id").is_some_and(|value| !value.is_null()) {
+    let category = if body
+        .get("category_id")
+        .is_some_and(|value| !value.is_null())
+    {
         let raw = body.get("category_id");
         let Some(category_id) = raw.and_then(js_number) else {
             return Err(DbError::Failed("Category not found.".to_owned()));
@@ -297,15 +312,11 @@ fn add_category_placement(
     ) {
         Ok(id) => id,
         Err(DbError::Failed(message)) if message.contains("UNIQUE constraint failed") => {
-            return Err(DbError::Failed(
-                CATEGORY_ALREADY_PLACED.to_owned(),
-            ));
+            return Err(DbError::Failed(CATEGORY_ALREADY_PLACED.to_owned()));
         }
         Err(error) => {
             if error.user_message().contains("UNIQUE constraint failed") {
-                return Err(DbError::Failed(
-                    CATEGORY_ALREADY_PLACED.to_owned(),
-                ));
+                return Err(DbError::Failed(CATEGORY_ALREADY_PLACED.to_owned()));
             }
             return Err(error);
         }
@@ -331,11 +342,7 @@ fn subtree_rows(conn: &Connection, root: NodeRow) -> Result<Vec<NodeRow>, DbErro
             by_parent.entry(parent_id).or_default().push(row);
         }
     }
-    fn walk(
-        row: NodeRow,
-        by_parent: &mut HashMap<i64, Vec<NodeRow>>,
-        ordered: &mut Vec<NodeRow>,
-    ) {
+    fn walk(row: NodeRow, by_parent: &mut HashMap<i64, Vec<NodeRow>>, ordered: &mut Vec<NodeRow>) {
         let id = row.id;
         ordered.push(row);
         if let Some(children) = by_parent.remove(&id) {
@@ -384,9 +391,9 @@ fn insert_copied_node(
         ],
     ) {
         Ok(_) => Ok(conn.last_insert_rowid()),
-        Err(error) if is_unique_violation(&error) => Err(DbError::Failed(
-            CATEGORY_ALREADY_PLACED.to_owned(),
-        )),
+        Err(error) if is_unique_violation(&error) => {
+            Err(DbError::Failed(CATEGORY_ALREADY_PLACED.to_owned()))
+        }
         Err(error) => Err(classify(error)),
     }
 }
@@ -582,9 +589,7 @@ fn add_notes_batch(
     )?;
     let parent_id = parent.id;
     if parent.node_type == "note" {
-        return Err(DbError::Failed(
-            "A note node cannot hold notes.".to_owned(),
-        ));
+        return Err(DbError::Failed("A note node cannot hold notes.".to_owned()));
     }
     let raw_ids = body.get("note_ids").and_then(Value::as_array);
     let Some(raw_ids) = raw_ids else {
@@ -736,8 +741,9 @@ pub(crate) fn add_showcase_node(
     match kind {
         "category" => add_category_placement(conn, showcase_id, body)
             .map(|node| AddNodeResult::Single(Box::new(node))),
-        "grouping" => add_grouping(conn, showcase_id, body)
-            .map(|node| AddNodeResult::Single(Box::new(node))),
+        "grouping" => {
+            add_grouping(conn, showcase_id, body).map(|node| AddNodeResult::Single(Box::new(node)))
+        }
         "notes" => add_notes_batch(conn, showcase_id, body).map(AddNodeResult::Batch),
         "catalog_entry" => add_catalog_entry(conn, showcase_id, body)
             .map(|node| AddNodeResult::Single(Box::new(node))),
@@ -906,8 +912,8 @@ pub(crate) fn update_showcase_node(
     id: i64,
     body: &Value,
 ) -> Result<ShowcaseNode, DbError> {
-    let existing = get_node_row(conn, id)?
-        .ok_or_else(|| DbError::Failed("Node not found.".to_owned()))?;
+    let existing =
+        get_node_row(conn, id)?.ok_or_else(|| DbError::Failed("Node not found.".to_owned()))?;
     let cover = validate_cover_note(conn, &existing, body)?;
     match existing.node_type.as_str() {
         "category" => {
@@ -994,11 +1000,7 @@ pub(crate) fn reorder_showcase_nodes(
 /// Whether `node_id` sits anywhere inside the subtree rooted at `ancestor_id`
 /// (including the root itself). Used to keep a grouping from moving into its
 /// own subtree.
-fn is_within_subtree(
-    conn: &Connection,
-    node_id: i64,
-    ancestor_id: i64,
-) -> Result<bool, DbError> {
+fn is_within_subtree(conn: &Connection, node_id: i64, ancestor_id: i64) -> Result<bool, DbError> {
     let mut cursor = Some(node_id);
     let mut steps = 0;
     while let Some(current) = cursor {
@@ -1020,10 +1022,7 @@ fn load_node(conn: &Connection, id: i64) -> Result<ShowcaseNode, DbError> {
     get_node(conn, id)?.ok_or_else(|| DbError::Failed("Node not found.".to_owned()))
 }
 
-fn write_sibling_positions(
-    conn: &Connection,
-    ordered: &[i64],
-) -> Result<(), DbError> {
+fn write_sibling_positions(conn: &Connection, ordered: &[i64]) -> Result<(), DbError> {
     for (index, id) in ordered.iter().enumerate() {
         conn.execute(
             "UPDATE showcase_nodes SET position = ?1, updated_at = datetime('now') WHERE id = ?2",
@@ -1064,9 +1063,7 @@ fn parse_move_target(body: &Value) -> Result<(Option<i64>, usize), DbError> {
         _ => None,
     };
     let Some(position) = position else {
-        return Err(DbError::Failed(
-            "A position is required.".to_owned(),
-        ));
+        return Err(DbError::Failed("A position is required.".to_owned()));
     };
     if position < 0 {
         return Err(DbError::Failed(
@@ -1078,10 +1075,7 @@ fn parse_move_target(body: &Value) -> Result<(Option<i64>, usize), DbError> {
 
 /// Placement rules shared with creation: a category stays at the top level,
 /// and a grouping, placeholder, or note needs a category or grouping.
-fn validate_move_placement(
-    node: &NodeRow,
-    parent_node_id: Option<i64>,
-) -> Result<(), DbError> {
+fn validate_move_placement(node: &NodeRow, parent_node_id: Option<i64>) -> Result<(), DbError> {
     if node.node_type == "category" {
         if parent_node_id.is_some() {
             return Err(DbError::Failed(
@@ -1101,11 +1095,7 @@ fn validate_move_placement(
 
 /// The destination parent must exist in the same Showcase, hold items, and not
 /// sit inside the moved node's own subtree.
-fn validate_move_parent(
-    conn: &Connection,
-    node: &NodeRow,
-    parent_id: i64,
-) -> Result<(), DbError> {
+fn validate_move_parent(conn: &Connection, node: &NodeRow, parent_id: i64) -> Result<(), DbError> {
     let Some(parent) = get_node_row(conn, parent_id)? else {
         return Err(DbError::Failed("Parent node not found.".to_owned()));
     };
@@ -1147,9 +1137,7 @@ fn compute_sibling_order(
         child_ids(conn, node.showcase_id, parent_node_id)?
     };
     if position > target.len() {
-        return Err(DbError::Failed(
-            "Position is out of range.".to_owned(),
-        ));
+        return Err(DbError::Failed("Position is out of range.".to_owned()));
     }
     target.insert(position, node.id);
     Ok(SiblingOrder {

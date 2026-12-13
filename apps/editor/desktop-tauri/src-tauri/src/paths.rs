@@ -8,10 +8,7 @@ use std::path::{Path, PathBuf};
 /// Resolves the bundled data dir: the packaged
 /// `bundled-data` dir first, then the `data` resource dir
 /// (Tauri `resources` layout), then the dev fallback (repo `data/`).
-pub fn resolve_bundled_data_dir(
-    resource_dir: Option<&Path>,
-    dev_fallback: &Path,
-) -> PathBuf {
+pub fn resolve_bundled_data_dir(resource_dir: Option<&Path>, dev_fallback: &Path) -> PathBuf {
     if let Some(resource) = resource_dir {
         for candidate in ["bundled-data", "data"] {
             let dir = resource.join(candidate);
@@ -106,10 +103,7 @@ mod tests {
 
         let packaged = resource.join("web-dist");
         fs::create_dir_all(&packaged).unwrap();
-        assert_eq!(
-            resolve_web_dist_dir(None, Some(&resource), &dev),
-            packaged
-        );
+        assert_eq!(resolve_web_dist_dir(None, Some(&resource), &dev), packaged);
         assert_eq!(resolve_web_dist_dir(None, None, &dev), dev);
     }
 }

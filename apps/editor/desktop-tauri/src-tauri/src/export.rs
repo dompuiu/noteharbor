@@ -106,12 +106,7 @@ pub async fn run_export(
     let collection_ids = sanitize_ids(collection_ids);
     let showcase_ids = sanitize_ids(showcase_ids);
     let join_result = tokio::task::spawn_blocking(move || {
-        editor_server_rust::archive::run_export(
-            &pool,
-            &data_dir,
-            collection_ids,
-            showcase_ids,
-        )
+        editor_server_rust::archive::run_export(&pool, &data_dir, collection_ids, showcase_ids)
     })
     .await
     .map_err(|error| format!("Export task failed: {error}"))?;
@@ -155,7 +150,7 @@ pub async fn export_archive_to_path(
 
 #[cfg(test)]
 mod tests {
-    use editor_server_rust::{AppState, db};
+    use editor_server_rust::{db, AppState};
     use serde_json::json;
 
     use super::*;
@@ -248,10 +243,7 @@ mod tests {
         );
 
         drop(claim);
-        assert_eq!(
-            state.ops.lock().expect("lock").current_operation,
-            "idle",
-        );
+        assert_eq!(state.ops.lock().expect("lock").current_operation, "idle",);
     }
 
     #[tokio::test]
@@ -270,7 +262,8 @@ mod tests {
         let bytes = std::fs::read(&path).expect("archive is written");
         assert!(bytes.starts_with(b"PK"), "not a zip: {bytes:?}");
         assert_eq!(
-            state.ops.lock().expect("lock").current_operation, "idle",
+            state.ops.lock().expect("lock").current_operation,
+            "idle",
             "the claim must be released after the export",
         );
     }

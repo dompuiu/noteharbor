@@ -4,12 +4,12 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::Value;
 
 use crate::images::normalize_images;
 
-use super::{ArchiveError, IMAGE_API_PREFIX, db_failed, io_failed};
+use super::{db_failed, io_failed, ArchiveError, IMAGE_API_PREFIX};
 
 pub(super) fn parse_image_records(raw: Option<String>) -> Vec<Value> {
     let Some(raw) = raw else { return Vec::new() };
@@ -23,7 +23,10 @@ pub(super) fn parse_image_records(raw: Option<String>) -> Vec<Value> {
 }
 
 pub(super) fn to_posix(value: &str) -> String {
-    value.split(std::path::MAIN_SEPARATOR).collect::<Vec<_>>().join("/")
+    value
+        .split(std::path::MAIN_SEPARATOR)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 pub(super) fn to_fs_path(root: &Path, relative_posix: &str) -> PathBuf {
@@ -57,10 +60,16 @@ pub(super) fn showcase_table_names_present(conn: &Connection) -> Result<bool, Ar
     Ok(true)
 }
 
-pub(super) fn column_names(conn: &Connection, table: &str) -> Result<HashSet<String>, ArchiveError> {
-    let mut stmt =
-        conn.prepare("SELECT name FROM pragma_table_info(?1)").map_err(db_failed)?;
-    let rows = stmt.query_map(params![table], |row| row.get::<_, String>(0)).map_err(db_failed)?;
+pub(super) fn column_names(
+    conn: &Connection,
+    table: &str,
+) -> Result<HashSet<String>, ArchiveError> {
+    let mut stmt = conn
+        .prepare("SELECT name FROM pragma_table_info(?1)")
+        .map_err(db_failed)?;
+    let rows = stmt
+        .query_map(params![table], |row| row.get::<_, String>(0))
+        .map_err(db_failed)?;
     let mut names = HashSet::new();
     for name in rows {
         names.insert(name.map_err(db_failed)?);
@@ -70,9 +79,13 @@ pub(super) fn column_names(conn: &Connection, table: &str) -> Result<HashSet<Str
 
 fn sanitize_snapshot_images(conn: &Connection) -> Result<(), ArchiveError> {
     let rows: Vec<(i64, Option<String>)> = {
-        let mut stmt = conn.prepare("SELECT id, images FROM banknotes").map_err(db_failed)?;
+        let mut stmt = conn
+            .prepare("SELECT id, images FROM banknotes")
+            .map_err(db_failed)?;
         let mapped = stmt
-            .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?)))
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, Option<String>>(1)?))
+            })
             .map_err(db_failed)?;
         mapped.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };
@@ -80,7 +93,9 @@ fn sanitize_snapshot_images(conn: &Connection) -> Result<(), ArchiveError> {
         let cleaned: Vec<Value> = parse_image_records(raw)
             .into_iter()
             .filter(|image| {
-                let Some(obj) = image.as_object() else { return false };
+                let Some(obj) = image.as_object() else {
+                    return false;
+                };
                 let local = obj
                     .get("localPath")
                     .and_then(Value::as_str)
@@ -96,7 +111,10 @@ fn sanitize_snapshot_images(conn: &Connection) -> Result<(), ArchiveError> {
         let normalized = normalize_images(&Value::Array(cleaned));
         conn.execute(
             "UPDATE banknotes SET images = ?1 WHERE id = ?2",
-            params![serde_json::to_string(&normalized).unwrap_or_else(|_| "[]".to_owned()), id],
+            params![
+                serde_json::to_string(&normalized).unwrap_or_else(|_| "[]".to_owned()),
+                id
+            ],
         )
         .map_err(db_failed)?;
     }
@@ -135,8 +153,11 @@ pub(super) fn remap_reference(map: &HashMap<i64, i64>, value: Option<i64>) -> Op
 
 fn update_sequence(conn: &Connection, table: &str, size: usize) -> Result<(), ArchiveError> {
     if size == 0 {
-        conn.execute("DELETE FROM sqlite_sequence WHERE name = ?1", params![table])
-            .map_err(db_failed)?;
+        conn.execute(
+            "DELETE FROM sqlite_sequence WHERE name = ?1",
+            params![table],
+        )
+        .map_err(db_failed)?;
         return Ok(());
     }
     let changed = conn
@@ -173,17 +194,26 @@ fn renumber_showcase_tables(
     note_map: &HashMap<i64, i64>,
     node_rows: &[NodeRow],
 ) -> Result<(), ArchiveError> {
-    conn.execute_batch("UPDATE categories SET id = -id").map_err(db_failed)?;
-    conn.execute_batch("UPDATE showcases SET id = -id").map_err(db_failed)?;
-    conn.execute_batch("UPDATE showcase_nodes SET id = -id").map_err(db_failed)?;
+    conn.execute_batch("UPDATE categories SET id = -id")
+        .map_err(db_failed)?;
+    conn.execute_batch("UPDATE showcases SET id = -id")
+        .map_err(db_failed)?;
+    conn.execute_batch("UPDATE showcase_nodes SET id = -id")
+        .map_err(db_failed)?;
 
     for (old_id, new_id) in category_map {
-        conn.execute("UPDATE categories SET id = ?1 WHERE id = ?2", params![new_id, -old_id])
-            .map_err(db_failed)?;
+        conn.execute(
+            "UPDATE categories SET id = ?1 WHERE id = ?2",
+            params![new_id, -old_id],
+        )
+        .map_err(db_failed)?;
     }
     for (old_id, new_id) in showcase_map {
-        conn.execute("UPDATE showcases SET id = ?1 WHERE id = ?2", params![new_id, -old_id])
-            .map_err(db_failed)?;
+        conn.execute(
+            "UPDATE showcases SET id = ?1 WHERE id = ?2",
+            params![new_id, -old_id],
+        )
+        .map_err(db_failed)?;
     }
     for row in node_rows {
         conn.execute(
@@ -222,7 +252,9 @@ pub struct RenumberPlan {
 
 fn query_ids(conn: &Connection, sql: &str) -> Result<Vec<i64>, ArchiveError> {
     let mut stmt = conn.prepare(sql).map_err(db_failed)?;
-    let rows = stmt.query_map([], |row| row.get::<_, i64>(0)).map_err(db_failed)?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, i64>(0))
+        .map_err(db_failed)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)
 }
 
@@ -245,7 +277,11 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
             .map_err(db_failed)?;
         let rows = stmt
             .query_map([], |row| {
-                Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?, row.get::<_, Option<String>>(2)?))
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, Option<i64>>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
             })
             .map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
@@ -260,7 +296,9 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
             .prepare("SELECT id, collection_id FROM tags ORDER BY collection_id ASC, id ASC")
             .map_err(db_failed)?;
         let rows = stmt
-            .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?)))
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?))
+            })
             .map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };
@@ -270,8 +308,9 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
     }
 
     let link_rows: Vec<(Option<i64>, Option<i64>)> = {
-        let mut stmt =
-            conn.prepare("SELECT banknote_id, tag_id FROM banknote_tags").map_err(db_failed)?;
+        let mut stmt = conn
+            .prepare("SELECT banknote_id, tag_id FROM banknote_tags")
+            .map_err(db_failed)?;
         let rows = stmt
             .query_map([], |row| {
                 Ok((row.get::<_, Option<i64>>(0)?, row.get::<_, Option<i64>>(1)?))
@@ -327,7 +366,8 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
         node_map.insert(row.id, index as i64 + 1);
     }
 
-    conn.execute_batch("PRAGMA foreign_keys = OFF").map_err(db_failed)?;
+    conn.execute_batch("PRAGMA foreign_keys = OFF")
+        .map_err(db_failed)?;
     let outcome = renumber_snapshot_inner(
         conn,
         &collection_map,
@@ -342,7 +382,8 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
         &node_rows,
         has_showcases,
     );
-    conn.execute_batch("PRAGMA foreign_keys = ON").map_err(db_failed)?;
+    conn.execute_batch("PRAGMA foreign_keys = ON")
+        .map_err(db_failed)?;
     outcome
 }
 
@@ -361,13 +402,19 @@ fn renumber_snapshot_inner(
     node_rows: &[NodeRow],
     has_showcases: bool,
 ) -> Result<RenumberPlan, ArchiveError> {
-    conn.execute_batch("UPDATE collections SET id = -id").map_err(db_failed)?;
-    conn.execute_batch("UPDATE banknotes SET id = -id").map_err(db_failed)?;
-    conn.execute_batch("UPDATE tags SET id = -id").map_err(db_failed)?;
+    conn.execute_batch("UPDATE collections SET id = -id")
+        .map_err(db_failed)?;
+    conn.execute_batch("UPDATE banknotes SET id = -id")
+        .map_err(db_failed)?;
+    conn.execute_batch("UPDATE tags SET id = -id")
+        .map_err(db_failed)?;
 
     for (old_id, new_id) in collection_map {
-        conn.execute("UPDATE collections SET id = ?1 WHERE id = ?2", params![new_id, -old_id])
-            .map_err(db_failed)?;
+        conn.execute(
+            "UPDATE collections SET id = ?1 WHERE id = ?2",
+            params![new_id, -old_id],
+        )
+        .map_err(db_failed)?;
     }
 
     let mut copy_plan = Vec::new();
@@ -398,7 +445,10 @@ fn renumber_snapshot_inner(
             let new_local = remap_note_image_path(&local, *old_id, new_id);
             let old_relative = to_posix(&local[IMAGE_API_PREFIX.len()..]);
             let new_relative = to_posix(&new_local[IMAGE_API_PREFIX.len()..]);
-            if !old_relative.is_empty() && !new_relative.is_empty() && seen_targets.insert(new_relative.clone()) {
+            if !old_relative.is_empty()
+                && !new_relative.is_empty()
+                && seen_targets.insert(new_relative.clone())
+            {
                 copy_plan.push(CopyEntry {
                     from_relative: old_relative,
                     to_relative: new_relative,
@@ -436,7 +486,8 @@ fn renumber_snapshot_inner(
         .map_err(db_failed)?;
     }
 
-    conn.execute("DELETE FROM banknote_tags", []).map_err(db_failed)?;
+    conn.execute("DELETE FROM banknote_tags", [])
+        .map_err(db_failed)?;
     for (note_id, tag_id) in link_rows {
         let (Some(new_note), Some(new_tag)) = (
             note_id.and_then(|id| note_map.get(&id).copied()),
@@ -617,7 +668,9 @@ fn names_by_id(
     }
     let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
     let mut stmt = conn
-        .prepare(&format!("SELECT id, name FROM {table} WHERE id IN ({placeholders})"))
+        .prepare(&format!(
+            "SELECT id, name FROM {table} WHERE id IN ({placeholders})"
+        ))
         .map_err(db_failed)?;
     let params: Vec<&dyn rusqlite::ToSql> =
         ids.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
@@ -647,19 +700,32 @@ fn assert_selected_showcases_have_collections(
     let mut violations = Vec::new();
     for showcase_id in selected {
         let required = requirements.get(showcase_id).cloned().unwrap_or_default();
-        let missing: Vec<i64> =
-            required.into_iter().filter(|id| !kept_set.contains(id)).collect();
+        let missing: Vec<i64> = required
+            .into_iter()
+            .filter(|id| !kept_set.contains(id))
+            .collect();
         if !missing.is_empty() {
             let collection_names = names_by_id(conn, "collections", &missing)?;
             let missing_names: Vec<String> = missing
                 .iter()
-                .map(|id| collection_names.get(id).cloned().unwrap_or_else(|| format!("#{id}")))
+                .map(|id| {
+                    collection_names
+                        .get(id)
+                        .cloned()
+                        .unwrap_or_else(|| format!("#{id}"))
+                })
                 .collect();
-            let name =
-                showcase_names.get(showcase_id).cloned().unwrap_or_else(|| format!("#{showcase_id}"));
+            let name = showcase_names
+                .get(showcase_id)
+                .cloned()
+                .unwrap_or_else(|| format!("#{showcase_id}"));
             violations.push(format!(
                 "Showcase \"{name}\" needs {}",
-                missing_names.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(", ")
+                missing_names
+                    .iter()
+                    .map(|name| format!("\"{name}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ));
         }
     }
@@ -674,13 +740,17 @@ fn assert_selected_showcases_have_collections(
 
 fn omit_unselected_showcases(conn: &Connection, selected: &[i64]) -> Result<(), ArchiveError> {
     if selected.is_empty() {
-        conn.execute("DELETE FROM showcase_nodes", []).map_err(db_failed)?;
-        conn.execute("DELETE FROM showcases", []).map_err(db_failed)?;
+        conn.execute("DELETE FROM showcase_nodes", [])
+            .map_err(db_failed)?;
+        conn.execute("DELETE FROM showcases", [])
+            .map_err(db_failed)?;
         return Ok(());
     }
     let placeholders = selected.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-    let params: Vec<&dyn rusqlite::ToSql> =
-        selected.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+    let params: Vec<&dyn rusqlite::ToSql> = selected
+        .iter()
+        .map(|id| id as &dyn rusqlite::ToSql)
+        .collect();
     conn.execute(
         &format!("DELETE FROM showcase_nodes WHERE showcase_id NOT IN ({placeholders})"),
         params.as_slice(),
@@ -723,14 +793,18 @@ pub fn build_filtered_export_snapshot(
     selected_showcases: Option<Vec<i64>>,
 ) -> Result<FilteredExport, ArchiveError> {
     let conn = Connection::open(snapshot_path).map_err(db_failed)?;
-    conn.execute_batch("PRAGMA foreign_keys = ON").map_err(db_failed)?;
+    conn.execute_batch("PRAGMA foreign_keys = ON")
+        .map_err(db_failed)?;
 
     let all_ids = query_ids(&conn, "SELECT id FROM collections ORDER BY id ASC")?;
-    let selected_set: Option<HashSet<i64>> =
-        selected_collections.as_ref().map(|ids| ids.iter().copied().collect());
+    let selected_set: Option<HashSet<i64>> = selected_collections
+        .as_ref()
+        .map(|ids| ids.iter().copied().collect());
     let kept: Vec<i64> = all_ids
         .iter()
-        .filter(|id| selected_set.as_ref().is_some_and(|set| set.contains(id)) || selected_set.is_none())
+        .filter(|id| {
+            selected_set.as_ref().is_some_and(|set| set.contains(id)) || selected_set.is_none()
+        })
         .copied()
         .collect();
 
@@ -739,8 +813,11 @@ pub fn build_filtered_export_snapshot(
             "Choose at least one valid collection to export.",
         ));
     }
-    let unselected: Vec<i64> =
-        all_ids.iter().filter(|id| !kept.contains(id)).copied().collect();
+    let unselected: Vec<i64> = all_ids
+        .iter()
+        .filter(|id| !kept.contains(id))
+        .copied()
+        .collect();
 
     delete_orphaned_snapshot_rows(&conn)?;
 
@@ -748,25 +825,38 @@ pub fn build_filtered_export_snapshot(
     let has_showcases = showcase_table_names_present(&conn)?;
     if let Some(selected) = selected_showcases.as_ref() {
         if has_showcases {
-            let existing: HashSet<i64> =
-                query_ids(&conn, "SELECT id FROM showcases")?.into_iter().collect();
-            let kept_showcases: Vec<i64> =
-                selected.iter().filter(|id| existing.contains(id)).copied().collect();
+            let existing: HashSet<i64> = query_ids(&conn, "SELECT id FROM showcases")?
+                .into_iter()
+                .collect();
+            let kept_showcases: Vec<i64> = selected
+                .iter()
+                .filter(|id| existing.contains(id))
+                .copied()
+                .collect();
             assert_selected_showcases_have_collections(&conn, &kept_showcases, &kept)?;
             omit_unselected_showcases(&conn, &kept_showcases)?;
             delete_unplaced_categories(&conn)?;
         }
     } else if selected_set.is_some() && has_showcases {
         let stranded = list_showcases_with_unkept_notes(&conn, &kept)?;
-        omit_showcases(&conn, &stranded.iter().map(|(id, _)| *id).collect::<Vec<_>>())?;
+        omit_showcases(
+            &conn,
+            &stranded.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+        )?;
         delete_unplaced_categories(&conn)?;
         omitted = stranded;
     }
 
     if !unselected.is_empty() {
-        let placeholders = unselected.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-        let params: Vec<&dyn rusqlite::ToSql> =
-            unselected.iter().map(|id| id as &dyn rusqlite::ToSql).collect();
+        let placeholders = unselected
+            .iter()
+            .map(|_| "?")
+            .collect::<Vec<_>>()
+            .join(", ");
+        let params: Vec<&dyn rusqlite::ToSql> = unselected
+            .iter()
+            .map(|id| id as &dyn rusqlite::ToSql)
+            .collect();
         conn.execute(
             &format!("DELETE FROM banknotes WHERE collection_id IN ({placeholders})"),
             params.as_slice(),
@@ -796,7 +886,9 @@ pub fn build_filtered_export_snapshot(
     strip_scrape_columns(&conn)?;
 
     let violations: Vec<i64> = {
-        let mut stmt = conn.prepare("PRAGMA foreign_key_check").map_err(db_failed)?;
+        let mut stmt = conn
+            .prepare("PRAGMA foreign_key_check")
+            .map_err(db_failed)?;
         let rows = stmt.query_map([], |_| Ok(0_i64)).map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };
@@ -810,8 +902,10 @@ pub fn build_filtered_export_snapshot(
 
     let selected_showcase_count = if selected_showcases.is_some() && has_showcases {
         Some(
-            conn.query_row("SELECT COUNT(*) FROM showcases", [], |row| row.get::<_, i64>(0))
-                .map_err(db_failed)?,
+            conn.query_row("SELECT COUNT(*) FROM showcases", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .map_err(db_failed)?,
         )
     } else {
         None
@@ -854,7 +948,8 @@ mod tests {
 
     fn memory_db() -> Connection {
         let conn = Connection::open_in_memory().expect("memory db");
-        conn.execute_batch("PRAGMA foreign_keys = OFF").expect("pragma");
+        conn.execute_batch("PRAGMA foreign_keys = OFF")
+            .expect("pragma");
         conn
     }
 
@@ -873,8 +968,9 @@ mod tests {
         strip_scrape_columns(&conn).expect("strip");
         let columns = column_names(&conn, "banknotes").expect("columns");
         assert!(!columns.contains("scrape_status"));
-        let count: i64 =
-            conn.query_row("SELECT COUNT(*) FROM banknotes", [], |row| row.get(0)).expect("count");
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM banknotes", [], |row| row.get(0))
+            .expect("count");
         assert_eq!(count, 1);
         strip_scrape_columns(&conn).expect("idempotent");
     }
@@ -937,22 +1033,32 @@ mod tests {
 
         sanitize_snapshot_images(&conn).expect("sanitize");
         let dirty: String = conn
-            .query_row("SELECT images FROM banknotes WHERE id = 100", [], |row| row.get(0))
+            .query_row("SELECT images FROM banknotes WHERE id = 100", [], |row| {
+                row.get(0)
+            })
             .expect("dirty");
         assert!(dirty.contains("thumbnail"));
 
         let plan = renumber_snapshot(&conn).expect("renumber");
-        let ids: Vec<i64> = query_ids(&conn, "SELECT id FROM collections ORDER BY id").expect("ids");
+        let ids: Vec<i64> =
+            query_ids(&conn, "SELECT id FROM collections ORDER BY id").expect("ids");
         assert_eq!(ids, vec![1, 2]);
         let images: Vec<String> = {
-            let mut stmt =
-                conn.prepare("SELECT images FROM banknotes ORDER BY id").expect("stmt");
-            let rows = stmt.query_map([], |row| row.get::<_, String>(0)).expect("rows");
+            let mut stmt = conn
+                .prepare("SELECT images FROM banknotes ORDER BY id")
+                .expect("stmt");
+            let rows = stmt
+                .query_map([], |row| row.get::<_, String>(0))
+                .expect("rows");
             rows.collect::<Result<Vec<_>, _>>().expect("collect")
         };
         assert!(images[1].contains("/api/images/notes/2/front-thumbnail.jpg"));
         let targets: Vec<String> = {
-            let mut list = plan.copy_plan.iter().map(|entry| entry.to_relative.clone()).collect::<Vec<_>>();
+            let mut list = plan
+                .copy_plan
+                .iter()
+                .map(|entry| entry.to_relative.clone())
+                .collect::<Vec<_>>();
             list.sort();
             list
         };

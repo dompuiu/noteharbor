@@ -94,9 +94,7 @@ pub fn write_showcase_catalog_layout(path: &Path, value: &str) -> std::io::Resul
 }
 
 fn is_positive_integer_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.bytes().all(|b| b.is_ascii_digit())
-        && !id.starts_with('0')
+    !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) && !id.starts_with('0')
 }
 
 /// Table states are keyed by collection id, plus the one All notes entry.
@@ -345,10 +343,7 @@ mod tests {
     fn round_trips_the_chosen_size_across_restarts() {
         let dir = tempfile::tempdir().unwrap();
         let path = temp_path(&dir);
-        assert_eq!(
-            write_showcase_photo_size(&path, "large").unwrap(),
-            "large"
-        );
+        assert_eq!(write_showcase_photo_size(&path, "large").unwrap(), "large");
         assert_eq!(read_showcase_photo_size(&path), "large");
         assert!(!path.with_extension("json.tmp").exists());
     }
@@ -622,16 +617,10 @@ mod tests {
             "http://127.0.0.1:1234/catalog/collections/1/view"
         );
         assert_eq!(
-            initial_app_url(
-                base,
-                Some("/portfolio/showcases/2/view?node=3")
-            ),
+            initial_app_url(base, Some("/portfolio/showcases/2/view?node=3")),
             "http://127.0.0.1:1234/portfolio/showcases/2/view"
         );
-        assert_eq!(
-            initial_app_url(base, Some("/catalog/notes/7/edit")),
-            base
-        );
+        assert_eq!(initial_app_url(base, Some("/catalog/notes/7/edit")), base);
     }
 
     #[test]

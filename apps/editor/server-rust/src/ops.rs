@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 #[derive(Debug)]
 pub struct OperationState {
@@ -62,7 +62,11 @@ impl OperationState {
     }
 
     /// Starts `operation`, failing with a conflict when another one runs.
-    pub fn begin(&mut self, operation: &str, details: Option<Value>) -> Result<(), OperationConflict> {
+    pub fn begin(
+        &mut self,
+        operation: &str,
+        details: Option<Value>,
+    ) -> Result<(), OperationConflict> {
         if self.current_operation != "idle" {
             return Err(self.conflict("This action"));
         }
@@ -164,7 +168,9 @@ mod tests {
         state.begin("exporting_archive", None).expect("begin");
         assert_eq!(state.status()["isBusy"], json!(true));
         assert!(state.status()["startedAt"].is_string());
-        let conflict = state.begin("importing_archive", None).expect_err("second begin conflicts");
+        let conflict = state
+            .begin("importing_archive", None)
+            .expect_err("second begin conflicts");
         assert_eq!(conflict.current_operation, "exporting_archive");
         assert_eq!(
             conflict.message,
@@ -172,7 +178,10 @@ mod tests {
         );
         // Mismatched end keeps the operation; matching end clears it.
         state.end("importing_archive");
-        assert_eq!(state.status()["currentOperation"], json!("exporting_archive"));
+        assert_eq!(
+            state.status()["currentOperation"],
+            json!("exporting_archive")
+        );
         state.end("exporting_archive");
         assert_eq!(state.status()["currentOperation"], json!("idle"));
     }
@@ -191,9 +200,11 @@ mod tests {
     #[tokio::test]
     async fn exclusive_helper_conflicts_while_busy() {
         let ops = Arc::new(Mutex::new(OperationState::default()));
-        ops.lock().expect("lock").begin("exporting_archive", None).expect("begin");
-        let conflict =
-            with_exclusive_operation(&ops, "importing_archive", None, async {}).await;
+        ops.lock()
+            .expect("lock")
+            .begin("exporting_archive", None)
+            .expect("begin");
+        let conflict = with_exclusive_operation(&ops, "importing_archive", None, async {}).await;
         assert!(conflict.is_err());
         let conflict = conflict.expect_err("conflict");
         assert_eq!(conflict.status_code(), axum::http::StatusCode::CONFLICT);

@@ -47,14 +47,7 @@ async fn preview(body: Option<Json<PreviewPayload>>) -> Response {
     // `timeoutMs` is cloned out of the request guard (which is not `Clone`)
     // so the fetch future owns its input.
     let timeout_value: Option<Value> = timeout_ms.cloned();
-    let html = match fetch_html(
-        &url,
-        &browser_cdp_url(),
-        kind,
-        true,
-        timeout_value.as_ref(),
-    )
-    .await
+    let html = match fetch_html(&url, &browser_cdp_url(), kind, true, timeout_value.as_ref()).await
     {
         Ok(html) => html,
         Err(message) => {
