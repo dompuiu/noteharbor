@@ -1,0 +1,140 @@
+/* ── Note editor screen and form fields ──────────────────────────────────── */
+
+.form-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The note editor reads as a workspace rather than a form card: its 900px
+   column left the toolbar flush against the panel's right edge and squeezed
+   the two-column fields. The dedicated width keeps the toolbar clear of the
+   padding and gives the fields room without changing other narrow screens. */
+.note-editor-screen {
+  width: auto;
+  margin: 0 -24px;
+  /* Scroll the whole editor, exactly as the overlay opened from a collection
+     does. The negative gutters carry the scrollbar to the screen edge; the
+     card stays on the editor's own working width. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 24px 28px;
+}
+
+.note-editor-screen > .panel {
+  flex: 0 0 auto;
+  width: min(100%, var(--note-editor-width));
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* The Note editor's header splits context from action: position and its one
+   command on the left, the save path alone on the right. Both halves wrap
+   instead of pushing a control off the panel. */
+.note-editor-heading {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.note-editor-heading > .panel-heading-copy {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* The title block stacks the Collection caption over the screen's Display
+   title, so the heading stays one shout beside the position control. */
+.note-editor-title {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.note-editor-position {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.note-editor-heading > .inline-actions {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.note-editor-danger-zone {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+#edit-note-form .field-block {
+  gap: 12px;
+}
+
+#edit-note-form .field-block > input,
+#edit-note-form .url-field-row > input {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
+
+#edit-note-form .field-block > textarea {
+  min-height: 96px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
+
+#edit-note-form .select-wrap {
+  min-height: 44px;
+}
+
+#edit-note-form .select-wrap .select-input {
+  font-size: 0.95rem;
+}
+
+#edit-note-form .position-picker .filter-input {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+#edit-note-form .tags-filter-chips-scroll {
+  min-height: 42px;
+  padding: 7px 10px;
+}
+
+#edit-note-form .tags-filter-combobox .tags-filter-input {
+  font-size: 0.95rem;
+  padding: 4px 2px;
+}
+
+.field-block {
+  display: grid;
+  gap: 8px;
+}
+
+.field-block label,
+.field-block span,
+.inline-field span {
+  font-weight: 700;
+}
+
+.field-block label {
+  justify-self: start;
+}
+
+/* Examples live under the field, never inside it as grey text: a placeholder
+   value reads as something the collector already typed. */
+.field-help {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.field-block > p {
+  margin: 0;
+}
+

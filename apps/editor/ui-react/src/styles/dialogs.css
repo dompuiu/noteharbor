@@ -1,0 +1,228 @@
+/* ── Confirmation dialogs and scrape conflicts ───────────────────────────── */
+
+.scrape-conflict-overlay {
+  z-index: 120;
+}
+
+.scrape-conflict-panel {
+  display: grid;
+  gap: 24px;
+}
+
+.scrape-conflict-list {
+  display: grid;
+  gap: 16px;
+}
+
+.scrape-conflict-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.scrape-conflict-card-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.scrape-conflict-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.scrape-conflict-value-block {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+}
+
+.scrape-conflict-value-block p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.scrape-conflict-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.scrape-conflict-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.scrape-conflict-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* The note editor's two-column grids want roughly 420px per column for a
+   44px field and a 200px image well, so a 900px window — 852px of form after
+   the overlay's 48px padding — is where they stack into one column. The
+   scrape-review action row wraps with them instead of holding one line. */
+@media (max-width: 900px) {
+  #edit-note-form,
+  .image-slot-grid,
+  .scrape-conflict-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scrape-conflict-panel .inline-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.confirm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(37, 40, 43, 0.55);
+}
+
+.confirm-dialog {
+  width: min(100%, 440px);
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.confirm-dialog-body {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* The object a destructive request is about. A denomination is not an
+   identity — a collection holds three notes called "1 Leu" — so the dialog
+   shows the note itself rather than asking the collector to trust a word. */
+.confirm-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.confirm-note-thumb {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border-soft);
+}
+
+.confirm-note-meta {
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.confirm-note-list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.confirm-note-list li {
+  display: grid;
+  gap: 1px;
+}
+
+.confirm-note-list .confirm-note-name {
+  font-weight: 650;
+}
+
+.confirm-note-sub,
+.confirm-note-more {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.confirm-note-more {
+  margin: 8px 0 0;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* The destination fields shared by the Note editor and the Table screen's
+   Move dialog. The checkbox is the one opt-out from the default redirect. */
+.field-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.field-checkbox input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  padding: 0;
+}
+
+.field-checkbox:has(input:disabled) {
+  opacity: 0.55;
+}
+
+/* A short sentence under a checkbox control, aligned with its label:
+   15px checkbox + the .field-checkbox gap. */
+.field-checkbox-hint {
+  margin: 0 0 0 23px;
+  font-size: 0.8rem;
+}
+
+/* The Move dialog reuses the confirmation shell, but holds fields rather than
+   one destructive sentence, so it is a little wider and scrolls on a short
+   window instead of clipping its position picker. */
+.move-dialog {
+  width: min(100%, 480px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.move-dialog-form {
+  display: grid;
+  gap: 14px;
+}
+

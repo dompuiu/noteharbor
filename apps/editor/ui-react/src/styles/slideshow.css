@@ -1,0 +1,510 @@
+/* ── Slideshow topbar, deck and thumbnails ───────────────────────────────── */
+
+.slideshow-topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+/* The set's identity leads the page: what is being walked, then the
+   collection and any active filter. */
+.slideshow-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.slideshow-heading .eyebrow {
+  margin: 0;
+}
+
+.slideshow-set {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.slideshow-collection-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--on-dark-text);
+}
+
+/* The filter rides the header as a value chip, exactly as it does in the
+   table rail (including a negation's danger ground); it is not a control
+   yet, so it is text only. */
+.slideshow-filter-chip {
+  display: inline-block;
+  height: auto;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slideshow-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* The position and the thin rail are one unit: the count in the counter's
+   pill, the rail underneath its width. */
+.slideshow-progress {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.slideshow-progress-rail {
+  display: block;
+  width: 100%;
+  min-width: 112px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--on-dark-border);
+  overflow: hidden;
+}
+
+.slideshow-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+
+/* Close is the quiet exit: it sits behind a hairline, out of the action
+   cluster, and keeps its Esc cue. */
+.slideshow-topbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--on-dark-border);
+}
+
+/* Close is the quiet exit in both overlays: it sits behind a hairline, out of
+   the action cluster, and keeps its Esc cue. Its shared 36px box stays; only
+   the pill's ground and edge drop, so the red wash returns on hover from the
+   one rule `.button:hover` already owns. */
+.slideshow-close,
+.image-popover-close {
+  background: transparent;
+  border-color: transparent;
+  color: var(--on-dark-muted);
+}
+
+.counter-pill {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1px solid var(--border-control);
+  color: var(--text);
+}
+
+.arrow-button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.6rem;
+  position: sticky;
+  top: 320px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.arrow-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.arrow-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.slideshow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  justify-content: center;
+  width: 100%;
+}
+
+.slide-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--on-dark-surface);
+  border: 1px solid var(--on-dark-border);
+  justify-content: center;
+  align-items: start;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.slide-images,
+.image-popover-image-wrap {
+  position: relative;
+}
+
+.slide-images {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+  justify-items: center;
+  justify-self: stretch;
+  width: 100%;
+  max-width: 100%;
+}
+
+.slide-thumb-btn {
+  position: relative;
+  background: var(--on-dark-plate);
+  border: 1px solid var(--on-dark-border);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* A plate is a control like a table row or an outline pill: the red wash and
+   hairline mark the hover, and nothing lifts off the page. A plate whose file
+   is missing keeps the geometry but is not a control to open. */
+.slide-thumb-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.slide-thumb-btn:disabled,
+.slide-thumb-btn:disabled:hover {
+  background: var(--on-dark-plate);
+  border-color: var(--on-dark-border);
+  cursor: default;
+}
+
+/* The plates take their height from the room, not a fixed 220px cap: two
+   stacked faces split the space below the top bar, so a 900px-tall window
+   still leaves the meta column and its tags in view. */
+.slide-thumb-btn img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: clamp(180px, calc((100vh - 330px) / 2), 520px);
+  height: auto;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+/* The thumbnail paints at once and the full scan covers it when loaded. Both
+   layers share one grid cell so the full scan adds no second block. */
+.slide-plate {
+  display: grid;
+  width: 100%;
+}
+
+.slide-plate-thumb,
+.slide-plate-full {
+  grid-area: 1 / 1;
+}
+
+.slide-plate-full {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slide-plate-full--loaded {
+  opacity: 1;
+}
+
+/* A small corner spinner while a plate's crisp layer is still loading. The
+   thumbnail stays visible underneath, so this only reports progress. */
+.image-loading-spinner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--on-dark-border);
+  border-top-color: var(--on-dark-accent);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: image-loading-spin 0.8s linear infinite;
+}
+
+@keyframes image-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-loading-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.slide-thumb-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 220px;
+  padding: 24px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--on-dark-border);
+  background: var(--on-dark-wash);
+  color: var(--on-dark-muted);
+  text-align: center;
+}
+
+.slide-empty-state {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: clamp(220px, calc(100vh - 420px), 520px);
+  padding: 32px;
+  border: 1px dashed var(--on-dark-border);
+  border-radius: var(--radius-lg);
+  background: var(--on-dark-wash);
+  color: var(--on-dark-muted);
+  text-align: center;
+}
+
+.slide-empty-state p {
+  margin: 0;
+  max-width: 36ch;
+}
+
+.slide-thumb-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--on-dark-label);
+}
+
+/* In the room the layout takes the panel's spare height. Stacked pages scroll
+   as one card (entry and plates together); the wide, two-column page fits the
+   window instead and shrinks the plates. Nothing outside the card scrolls. */
+.slideshow-screen--overlay .slideshow-layout {
+  flex: 1 1 auto;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 0;
+}
+
+.slideshow-screen--overlay .slide-card {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Two columns: the plate column divides the card's height between the faces,
+   so both scans fit above the foot instead of scrolling the page. The entry
+   keeps its own safety scroll only when a note is genuinely longer than the
+   room. */
+@media (min-width: 1101px) {
+  .slideshow-screen--overlay .slide-card {
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .slideshow-screen--overlay .slide-images {
+    grid-auto-rows: minmax(0, 1fr);
+    align-items: stretch;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .slideshow-screen--overlay .slide-thumb-btn {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .slideshow-screen--overlay .slide-plate {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* The percentage height only binds against a definite box, so the scan is
+     pinned to the plate instead of letting its own ratio pick the height. */
+  .slideshow-screen--overlay .slide-thumb-btn img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .slideshow-screen--overlay .slide-meta {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* A plate whose file is gone keeps the mat's geometry and says why, instead
+   of leaving a broken-image glyph inside it. It shares the empty state's
+   dashed wash but stands a little shorter than the no-image placeholder. */
+.slide-plate--unavailable {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 180px;
+  padding: 24px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--on-dark-border);
+  background: var(--on-dark-wash);
+  text-align: center;
+}
+
+.slide-plate-unavailable-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--on-dark-text);
+}
+
+.slide-plate-unavailable-file {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-dark-muted);
+}
+
+/* The catalogue page's foot names the two neighbours and is the only way to
+   turn the page. The walk stops at the ends, so an edge turn is inert and
+   reads "Start of set" / "End of set" rather than disappearing. It stays
+   pinned to the bottom of the room while the page scrolls inside the panel,
+   so both turns are reachable at a short window without hunting below the
+   plates. */
+.slideshow-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px 0 4px;
+  border-top: 1px solid var(--on-dark-border);
+  background: var(--on-dark-bg);
+}
+
+/* The turn is an ordinary button with a little more room: only the box, the
+   two-way alignment and the inert edge are its own. */
+.slideshow-turn {
+  gap: 12px;
+  min-width: 0;
+  max-width: calc(50% - 6px);
+  padding: 10px 16px;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.slideshow-turn:disabled {
+  cursor: default;
+}
+
+.slideshow-turn--next {
+  margin-left: auto;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.slideshow-turn-arrow {
+  flex: none;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.slideshow-turn-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.slideshow-turn-direction {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--on-dark-label);
+}
+
+.slideshow-turn-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Below the card's two-column width the entry stacks above the plates, so the
+   name, values and copy stay readable before the images take the full width.
+   The top bar wraps with the same breakpoint. The stacked page still scrolls
+   as one card, so there is no second bar beside the entry. */
+@media (max-width: 1100px) {
+  .slide-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slide-meta {
+    order: -1;
+  }
+}
+
+.placeholder-card {
+  border: 1px dashed var(--on-dark-border);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  color: var(--on-dark-muted);
+}
+

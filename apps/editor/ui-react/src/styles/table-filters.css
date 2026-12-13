@@ -1,0 +1,1190 @@
+/* ── Filter fields, tags and table rail ──────────────────────────────────── */
+
+.filter-input,
+.field-block input,
+.field-block textarea,
+.inline-field input,
+.tag-editor input {
+  width: 100%;
+  min-height: 34px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.filter-input:focus,
+.field-block input:focus,
+.field-block textarea:focus,
+.inline-field input:focus,
+.tag-editor input:focus,
+.tags-filter-combobox:focus-within,
+.select-wrap:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+}
+
+.filter-input {
+  height: 100%;
+  /* Same control metrics as the toolbar search field: 36px tall, no vertical
+     padding, and normal line-height so the text sits like the search text. */
+  min-height: 36px;
+  padding: 0 10px;
+  line-height: normal;
+  text-align: center;
+}
+
+/* Every select is the "Add a tag" combobox: one 36px box with the same
+   hairline, surface, 10px radius, accent focus ring and accent chevron, and
+   the same floating option list. A closed select shows one choice; the
+   showcase name field reuses the box in free-text mode so a typed label can
+   live beside the pool's suggestions. */
+.select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+}
+
+/* The borderless input inside the box: same 10px text inset as the tag
+   field, and scoped so `.field-block input` cannot repaint it as a second
+   box. */
+.select-wrap .select-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 3px 2px 3px 10px;
+  font-size: 0.86rem;
+  line-height: normal;
+  color: var(--text);
+  text-align: left;
+}
+
+.select-wrap .select-input:focus,
+.select-wrap .select-input:focus-visible {
+  border: 0;
+  outline: none;
+}
+
+.select-toggle {
+  margin-right: 6px;
+}
+
+.select-input::placeholder {
+  color: var(--text-faint);
+}
+
+.tags-filter-option.is-selected {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* A column filter carrying a value stands out with the accent border alone.
+   It keeps the same surface as an empty filter, so typing a value never
+   changes the field's fill. The tags combobox keys off its rendered chips
+   instead, so no prop threading is needed for it. */
+.filter-input--active,
+.tags-filter-combobox:has(.tags-filter-chip) {
+  border-color: var(--accent);
+}
+
+.field-block .note-textarea {
+  min-height: 96px;
+  height: auto;
+  resize: vertical;
+}
+
+.tags-filter-combobox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+}
+
+.tags-filter-chips-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 4px;
+  /* 34px plus the combobox border matches the 36px search field. The 5px
+     padding leaves room for the chip's 2px focus ring and its 2px gap, so
+     `overflow-y` cannot shave the outer edge. */
+  min-height: 34px;
+  max-height: 64px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 5px 8px;
+}
+
+/* The suggestions open on demand, so a tag field ends with a chevron that
+   says "this is a combobox". Table filters and the bulk Tag panel share it. */
+.tag-suggestions-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--accent-strong);
+}
+
+.tags-filter-toggle {
+  margin-right: 6px;
+}
+
+.tag-suggestions-toggle:hover {
+  background: var(--accent-soft);
+}
+
+.tag-suggestions-toggle svg {
+  width: 13px;
+  height: 13px;
+  transition: transform 120ms ease;
+}
+
+.tag-suggestions-toggle.is-open svg {
+  transform: rotate(180deg);
+}
+
+/* The chips themselves reuse the table filter's `.table-filter-chip` rules so
+   the editor's tag row and the filter row never drift apart. This class only
+   marks the combobox as filled (see the `:has` rule above), and the Clear all
+   button reuses `.table-filter-clear-all` for the same reason. */
+.tags-filter-chip .table-filter-chip-value {
+  /* The filter's value is click-to-edit; the note editor's is plain text. */
+  cursor: default;
+  /* `.field-block span` sets 700; the chip's own weight must win. */
+  font-weight: 600;
+}
+
+/* Scoped under the combobox (0,2,0) so the borderless inline input wins over
+   contextual rules like `.field-block input` (0,1,1) wherever TagsField is
+   embedded — otherwise the input renders as a second box inside the field. */
+.tags-filter-combobox .tags-filter-input {
+  flex: 1 1 60px;
+  width: auto;
+  min-width: 60px;
+  /* The inner input is borderless and sits inside the combobox chrome, so it
+     must not inherit the outer filter's 36px min-height. Letting it size to
+     its text keeps the whole combobox at the search field's 36px. */
+  height: auto;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 3px 2px;
+  outline: none;
+  text-align: left;
+}
+
+.filter-input.tags-filter-input:focus,
+.filter-input.tags-filter-input:focus-visible {
+  border: 0;
+  outline: none;
+}
+
+.tags-filter-dropdown {
+  position: fixed;
+  /* Above the edit overlay (110) so the portaled list shows in add/edit,
+     below the scrape-conflict (120) and shortcuts (200) modals. The picker
+     overrides this above its dialog scrim; see .showcase-picker-popover. */
+  z-index: 115;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+/* A select can open inside a dialog (the Move dialog sits at 200), so its list
+   needs to clear every surface it can appear on while keeping the tag field's
+   own list below the scrape-conflict and shortcuts overlays. */
+.tags-filter-dropdown.select-dropdown {
+  z-index: 250;
+}
+
+/* The default bar is chunky against the small option rows: draw a slim,
+   rounded thumb that keeps the track clear. */
+.tags-filter-dropdown::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tags-filter-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tags-filter-dropdown::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--border-control);
+  background-clip: padding-box;
+}
+
+.tags-filter-dropdown::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-faint);
+}
+
+.tags-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.tags-filter-option-count {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A suggestion row pairs the pick control with an optional per-option action,
+   so the two never nest and the row keeps the option's full hit area. */
+.select-option-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.select-option-row .tags-filter-option {
+  flex: 1;
+  min-width: 0;
+}
+
+.showcase-name-suggestion-delete {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-name-suggestion-delete:hover:not(:disabled),
+.showcase-name-suggestion-delete:focus-visible {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.showcase-name-suggestion-delete:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.showcase-name-suggestion-delete-icon {
+  color: currentColor;
+}
+
+.tags-filter-option.is-highlighted,
+.tags-filter-option:hover {
+  background: var(--accent-soft);
+}
+
+/* The create arm sits below a dashed rule, so an unknown tag reads as a new
+   choice rather than one more member of the list. */
+.tags-filter-option--create {
+  position: relative;
+  margin-top: 5px;
+  border-radius: 0 0 6px 6px;
+  font-weight: 700;
+}
+
+/* Draw the rule separate from the button's border so it keeps square ends on
+   a rounded option. */
+.tags-filter-option--create::before {
+  position: absolute;
+  top: -4px;
+  right: 4px;
+  left: 4px;
+  border-top: 1px dashed var(--border-control);
+  content: "";
+  pointer-events: none;
+}
+
+/* The filters belong to the table, not to a band above it: the rail is the
+   card's own head, holding the collection's name, the view's controls and the
+   status on one line, with a single chip line beneath when a view has
+   conditions. It wraps internally instead of competing for the head's width.
+   The 6px padding also keeps the field's focus glow clear of the shell's
+   `overflow: hidden`. */
+/* The rail is a three-cell line: the field, the chip line's space, and the
+   trailing controls. Grid, not flow, because the controls must keep the
+   field's line whatever the chips do — a flex line break would push the
+   controls down instead, and the chips are the part allowed to move.
+   `.table-rail--chips-own-line` is the planner's verdict that the chips would
+   need a `+N` on the field's line; they then take a whole row under it, where
+   the count is only used if the row itself is full. */
+.table-rail {
+  display: grid;
+  grid-template-areas: "field chips actions";
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 10px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.table-rail--chips-own-line {
+  grid-template-areas:
+    "field actions"
+    "chips chips";
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+}
+
+/* The rail's trailing cluster keeps Add note, Find, Reset view and Columns on
+   the right edge of the field's line. It comes after the chips in the DOM, so
+   Tab still walks field → chips → controls. */
+.table-rail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-area: actions;
+  justify-self: end;
+  flex: 0 0 auto;
+  order: 3;
+}
+
+/* A 36px control keeps a 44px hit area without growing: the pad is the
+   pseudo-element, inside the button so a press anywhere on it lands. */
+.table-find-toggle,
+.table-reset-toggle,
+.table-columns-toggle,
+.table-overflow-toggle {
+  position: relative;
+}
+
+.table-find-toggle::before,
+.table-reset-toggle::before,
+.table-columns-toggle::before,
+.table-overflow-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+/* Every pill in the trailing cluster pairs its icon to its label at the same
+   6px and stays on one line. Add note leads the cluster, and its hover badge
+   is the shared `data-shortcut` tooltip, but it opens downward: the rail sits
+   inside `.table-shell { overflow: hidden }`, so a badge painted above the
+   button would be cropped. */
+.table-rail-actions .button {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.table-rail-actions [data-shortcut]::after {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+/* The search field is the rail's primary control: one query across every
+   data column, with the shortcut hint (or the clear control) inside it. */
+.table-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 340px;
+  width: min(340px, 100%);
+}
+
+.table-search-icon {
+  position: absolute;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* One filter bar: the field button lives inside the field, the value input
+   next to it, and Enter commits the text as chips. The default Replace clears
+   every existing chip, so changing Catalog 22 to 23 leaves 23 only and a new
+   field never narrows the old filter; Add latches from the field's own mode
+   control or Shift+Enter and restores the same-field OR while keeping the
+   other fields. The field leads the rail at the column header's weight
+   (36px) and holds a fixed 400px: it is the rail's primary control, so the
+   hint sentence's length must not decide its width. Below the narrow query
+   the hint leaves the first line instead, which is what keeps the field 400px
+   at every width; its min-width is what a value still needs to stay readable
+   if a future container is narrower than this. */
+.table-search--scoped {
+  flex: 0 1 400px;
+  width: min(400px, 100%);
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-area: field;
+  height: 36px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  order: 1;
+}
+
+.table-search--scoped:has(.table-search-input:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.table-search--scoped .table-search-icon {
+  position: static;
+  flex: none;
+}
+
+.table-filter-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  max-width: 148px;
+  height: 26px;
+  padding: 0 6px 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface-3);
+  color: var(--accent-strong);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-filter-field:hover,
+.table-filter-field--open {
+  background: var(--surface-4);
+}
+
+.table-filter-field:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.table-filter-field-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-filter-field svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+}
+
+/* Portalled out of the field so the toolbar cannot clip it. Mirrors the
+   prototype's field menu: small uppercase heading, 13px options and the
+   checked row filled with the accent wash. The heading is the table's own
+   column-label voice, so the two menus the rail opens cannot introduce a
+   third micro-caption. */
+.table-filter-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 200px;
+  padding: 5px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.table-filter-menu-heading {
+  margin: 0;
+  padding: 7px 9px 5px;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.table-filter-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.table-filter-menu-item:hover {
+  background: var(--accent-soft);
+}
+
+.table-filter-menu-item[aria-checked="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.table-search-divider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+
+.table-search--scoped .table-search-input {
+  flex: 1;
+  width: auto;
+  min-width: 60px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.8125rem;
+}
+
+.table-search--scoped .table-search-input:focus {
+  border: 0;
+  outline: none;
+}
+
+.table-search--scoped .table-search-hint {
+  position: static;
+  flex: none;
+  min-width: 0;
+  height: auto;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--text-muted);
+  /* A keycap is a key, not code: the editor has no mono family, so the hint
+     keeps the system sans and borrows its cap look from the frame and the
+     border, not from tracked capitals. */
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.table-filter-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The commit mode rides in the field's own trailing hint: at rest `⇄ replace`
+   before the `/` keycap, while typing the `flip` action between the mode word
+   and `⇧⏎`. It is a button with no chip surface, so it never reads as an
+   active filter. */
+.table-filter-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table-filter-mode:hover {
+  color: var(--accent-strong);
+}
+
+.table-filter-mode:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.table-filter-mode-icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* A flip moves focus back to the input, so the new mode has to be announced
+   here: the button is never re-read by the screen reader. */
+.table-filter-mode-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A refused commit swaps this note into the `⏎ add` slot, so the rail keeps
+   the hint's height and the table below it does not move. */
+.table-filter-note {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--warning);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 40px 0 33px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  /* A form control does not inherit `color`, so without this the rail's query
+     renders in the UA's pure black — an off-palette dark in a white world. */
+  color: var(--text);
+  caret-color: var(--accent);
+  font-size: 0.86rem;
+}
+
+.table-search-input::placeholder {
+  color: var(--text-faint);
+}
+
+.table-search-input:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+}
+
+/* The native clear affordance is not rendered consistently, and the field
+   commits with Enter instead of a separate clear button. */
+.table-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.table-search-hint {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+
+/* Active filters take one line under the field, never a second row: the plan
+   in tableFilterChips.js keeps whole units that fit and gives the rest to the
+   `+N` chip. The line is 24px, so a view with conditions is 32px taller than
+   an idle one and that is the rail's only height change. */
+/* The idle rail states the commit model in the slot the chips will take. It
+   keeps the rail at one line: a sentence that cannot fit truncates, because
+   the field's mode control and the `?` dialog carry the same rule in full. */
+.table-filter-hint {
+  display: flex;
+  align-items: center;
+  grid-area: chips;
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.table-filter-hint > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A key named inside the sentence wears the same keycap as the field's own
+   hint, so "press ⏎" reads as a key and not as a glyph that happens to be in
+   the sentence. */
+.table-filter-hint kbd {
+  min-width: 0;
+  height: auto;
+  /* Tight on the right so the sentence's full stop stays attached to the key
+     it follows, as it would to a word. */
+  margin: 0 1px 0 3px;
+  padding: 2px 5px;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+}
+
+/* The chips take the field's own line while they fit beside it, and drop to a
+   row of their own only when they do not. The plan keeps them to one line
+   either way; in the rail's grid their cell is the space the controls leave,
+   and the own-line state gives them both columns. */
+.table-filter-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  grid-area: chips;
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin: 0;
+  order: 2;
+}
+
+/* The overflow count is a chip-sized control with the tag family's dashed
+   ghost: it names how many conditions the line cannot show and opens them.
+   The panel below is the same chip list, one per row, so a chip edits and
+   removes exactly as it does on the line. */
+.table-filter-more {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px dashed var(--tag-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tag-text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table-filter-more:hover,
+.table-filter-more--open {
+  border-color: var(--tag-border-hover);
+  background: var(--tag-bg);
+  color: var(--tag-text);
+}
+
+.table-filter-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.table-filter-chips--popover {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 240px;
+  max-width: 340px;
+  padding: 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* One chip plus the prefix that names it: the field label for a field's first
+   chip, "or" after it, and "and" ahead of a new field. The prefix travels with
+   the chip, so a wrapped line may start with "and Company PM" or "or 29" but
+   never ends on a bare connector, and a long run of ORed values wraps between
+   chips instead of running under the rail's trailing controls. The 24px row
+   keeps a wrapped chip line at the 24px chip plus the block's 8px row-gap. */
+.table-filter-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  flex: 0 0 auto;
+  /* A pasted 300-character filter value must stay inside the rail: the unit
+     caps itself at the chip line and lets the chip below it shrink. */
+  max-width: 100%;
+  min-width: 0;
+}
+
+.table-filter-facet-label {
+  margin-right: 1px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Both connectors are one role: the word that joins two chips, 11px/600 in
+   sentence case at the muted tone, one size below the 12px value it introduces
+   and one weight above it. Only the side padding differs — `and` opens a new
+   field and needs the wider break, `or` continues the run it sits in. */
+.table-filter-or,
+.table-filter-and {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.table-filter-or {
+  padding: 0 3px;
+}
+
+.table-filter-and {
+  padding: 0 8px;
+}
+
+.table-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: 24px;
+  padding: 0 1px 0 0;
+  border: 1px solid var(--tag-border);
+  border-radius: 7px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  white-space: nowrap;
+  /* The chip is the part that gives way when the unit hits the rail's edge;
+     the connector and the field label keep their size. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Filters wear the tag family too: a chip names a value, and a value reads in
+   Ochre whether it sits in a row or in the rail above it. The accent family
+   still owns what the action does — the focus ring and "Clear all" — and a
+   negation keeps the danger ground, which is why it is declared after this
+   block. */
+.table-filter-chip:not(.table-filter-chip--negated):hover {
+  border-color: var(--tag-border-hover);
+  background: var(--tag-bg-hover);
+}
+
+.table-filter-chip--negated {
+  border-color: var(--danger-border-soft);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* The tags field has no in-place editor — only the remove cross is focusable —
+   so keyboard focus rings the whole chip. It wears the app's normal 2px accent
+   ring with a clear gap, leaving the chip's own light border in place, exactly
+   the way a focused tag reads in the table. `:focus-visible` keeps a mouse
+   click from leaving a ring behind. */
+.tags-filter-chip:has(:focus-visible) {
+  outline: 2px solid var(--tag-text);
+  outline-offset: 2px;
+}
+
+.tags-filter-chip .table-filter-chip-remove:focus-visible {
+  outline: none;
+}
+
+.table-filter-chip-value {
+  /* A block box (not a flex row) so `text-overflow` can clip the value: a
+     pasted filter longer than the rail ends in an ellipsis instead of running
+     under Columns with its remove cross off the card. The 22px line keeps the
+     text centred in the 22px box the chip's padding leaves. */
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 3px 0 6px;
+  border: 0;
+  border-radius: 6px 0 0 6px;
+  background: transparent;
+  color: var(--tag-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+/* The value is what the filter chip is for, so focusing it — or the input it
+   opens — rings the whole chip, set 2px off the border so the chip's own light
+   frame stays visible inside it. The ring uses the chip's own Ochre rather than
+   the action red: the chip is a value, and red inside it would read as an
+   error. The remove cross keeps its own ring. */
+.table-filter-chip:has(.table-filter-chip-value:focus-visible),
+.table-filter-chip:has(.table-filter-chip-input:focus-visible) {
+  outline: 2px solid var(--tag-text);
+  outline-offset: 2px;
+}
+
+/* The slice itself draws no second, inset ring. */
+.table-filter-chip .table-filter-chip-value:focus-visible {
+  outline: none;
+}
+
+.table-filter-chip--negated .table-filter-chip-value {
+  color: var(--danger);
+}
+
+.table-filter-chip-input {
+  width: 84px;
+  height: 20px;
+  margin-left: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tag-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.table-filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* A round 17px target, inset from the chip's right frame: the cross is the
+     value's neighbour, not its end cap, so hovering it can round the exit
+     without touching the chip's own 7px rectangle. */
+  width: 17px;
+  height: 17px;
+  /* The cross never gives way to a long value: it is the chip's only exit. */
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--tag-text-muted);
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* A drawn cross centres exactly in the 17px target; the × glyph sits on the
+   font's math axis and reads a hair off-centre. */
+.table-filter-chip-remove svg {
+  display: block;
+  width: 8px;
+  height: 8px;
+}
+
+/* The cross is the value's own exit, so hovering it never repaints the chip:
+   the chip keeps the one hover ground a pointer gets anywhere on it, and only
+   the cross takes a disc of its own. Two different chip grounds under one
+   pointer would read as two controls. The disc is 14% Ochre so it stays
+   visible on top of the warmed chip ground. */
+.table-filter-chip-remove:hover,
+.table-filter-chip-remove:focus-visible {
+  background: var(--tag-wash);
+  color: var(--tag-text);
+}
+
+/* The cross rings its own 17px target in the chip's Ochre. The 1px offset
+   keeps a sliver of chip between the wash and the ring so the two do not
+   merge. */
+.table-filter-chip-remove:focus-visible {
+  outline: 2px solid var(--tag-text);
+  outline-offset: 1px;
+}
+
+/* The open Columns control wears the accent wash. Its picker menu is
+   portalled into <body> and positioned from the button, so the table's scroll
+   containers cannot clip it. */
+.table-columns-toggle--open {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.table-columns-menu {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.table-columns-menu-heading {
+  margin: 2px 8px 6px;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.table-columns-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.table-columns-option:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.table-columns-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.table-columns-option input:focus-visible {
+  outline: none;
+}
+
+.table-columns-option input {
+  accent-color: var(--accent-strong);
+  cursor: inherit;
+}
+
+.table-columns-option:has(input:disabled) {
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.table-columns-option:has(input:disabled):hover {
+  background: transparent;
+  color: var(--text-faint);
+}
+
+/* The compact rail's one menu: Reset view as a menu row above the same column
+   choices, so the two controls share the panel the Columns button opens when
+   there is room for words. */
+.table-overflow-menu {
+  min-width: 220px;
+}
+
+.table-overflow-reset {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.table-overflow-reset:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.table-overflow-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.table-overflow-menu .table-columns-menu-heading:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.table-filter-clear-all {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.table-filter-clear-all:hover {
+  color: var(--accent-strong);
+}
+
+/* The rail's controls keep the field's row at every working width. The
+   trailing cluster sheds words first, then folds into the one overflow menu;
+   the chips are outside these queries, because the planner — not a width
+   breakpoint — decides whether they share the field's row. */
+@container table-shell (max-width: 1279px) {
+  .table-find-toggle-label {
+    display: none;
+  }
+
+  .table-find-toggle {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@container table-shell (max-width: 959px) {
+  /* Add note keeps its red but loses its word, and the two view controls
+     travel in the overflow menu the caller renders at this width. */
+  .table-rail-button-label {
+    display: none;
+  }
+
+  .table-rail-actions .button {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .table-reset-toggle,
+  .table-columns-toggle {
+    display: none;
+  }
+}
+

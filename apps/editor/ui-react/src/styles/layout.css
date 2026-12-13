@@ -1,0 +1,710 @@
+/* ── App shell and catalog sidebar ───────────────────────────────────────── */
+
+.app-shell {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-main > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 24px 6px;
+}
+
+/* ── Catalog sidebar: hover-expanding rail ──────────────────────────────
+   The rail never becomes a drawer: narrow windows keep the collapsed rail
+   and the main area shrinks beside it, while hover and the keyboard still
+   expand it over the content. */
+.sidebar-dock {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--sidebar-rail-width);
+  transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-rail-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--rail-bg);
+  color: var(--rail-fg);
+  border-right: 1px solid var(--rail-line);
+  /* Both widths are plain lengths, so the rail animates without keyword
+     interpolation. */
+  transition:
+    width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+  z-index: 40;
+}
+
+.sidebar-head {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 58px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--rail-line);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The pin holds the rail at its expanded width without hover or focus. It
+   lives in the head beside the wordmark, so it appears with the labels and is
+   never a target on the 64px rail; the pressed state is the accent tint. */
+.sidebar-pin {
+  flex: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--rail-control-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--rail-muted);
+  cursor: pointer;
+}
+
+.sidebar-pin:hover,
+.sidebar-pin:focus-visible {
+  border-color: var(--rail-accent);
+  color: var(--rail-fg);
+}
+
+.sidebar-pin--active {
+  background: var(--rail-active-bg);
+  border-color: var(--rail-accent);
+  color: var(--rail-accent-text);
+}
+
+.sidebar-pin--cursor {
+  box-shadow: inset 0 0 0 1.5px var(--rail-accent);
+}
+
+.sidebar-pin-ic {
+  display: inline-flex;
+}
+
+.sidebar-pin-ic svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sidebar-mark {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  color: var(--on-dark-text);
+  background: var(--rail-accent);
+  box-shadow: none;
+}
+
+.sidebar-mark svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sidebar-wordmark {
+  display: none;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Pinned version footer: outside the scrolling nav so it stays at the
+   bottom in both the collapsed and expanded rail. Display-only, never a
+   keyboard stop. */
+.sidebar-foot {
+  flex: 0 0 auto;
+  padding: 10px 8px 12px;
+  border-top: 1px solid var(--rail-line);
+  text-align: center;
+}
+
+.sidebar-version {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rail-faint);
+  white-space: nowrap;
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-group + .sidebar-group {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rail-line);
+}
+
+.sidebar-group-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 10px 9px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rail-muted);
+}
+
+/* The category marker. It is the group's own icon, not a destination: an
+   accent-tinted round chip that stays put on the collapsed rail while the
+   name drops away. The ring and circular shape set it apart from a page
+   link, whose active pill is a wider, unringed rounded rectangle.
+   The group supplies its own top padding, so the label overrides the `<p>`
+   margin reset below with `padding: 10px 9px 6px`; that box is identical
+   collapsed and expanded — only the name's `display` toggles — so the
+   marker never shifts as the rail opens. */
+.sidebar-group-ic {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--rail-muted);
+  background: var(--rail-marker);
+  box-shadow: inset 0 0 0 1.5px var(--rail-marker-ring);
+}
+
+.sidebar-group-ic svg {
+  width: 13px;
+  height: 13px;
+}
+
+.sidebar-group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The links hang off their group label, down an indented rule. */
+.sidebar-group-links {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--rail-line);
+}
+
+.sidebar-ic {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+
+.sidebar-ic svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sidebar-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  color: var(--rail-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.sidebar-link-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The collapsed rail's identity mark: a collection or showcase row's note
+   count in tabular figures, or its initials when no count has loaded. It is
+   an overlay badge tucked at the glyph's bottom-right, so the row keeps its
+   height whether the rail is quiet or expanded; expanding swaps it for the
+   name. It is decoration — the link's accessible name stays the plain
+   collection name. */
+.sidebar-link-mark {
+  display: none;
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  min-width: 13px;
+  max-width: 26px;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--rail-marker);
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sidebar-link:hover {
+  background: var(--rail-wash);
+  color: var(--rail-fg);
+}
+
+/* The `+ New showcase` row is an action, not a destination: it is a button
+   styled to match the link rows, tinted with the accent to read as "add". */
+.sidebar-link--action {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  color: var(--rail-action);
+}
+
+.sidebar-link--action:hover {
+  background: var(--rail-action-wash);
+  color: var(--rail-action-hover);
+}
+
+.sidebar-link--active {
+  background: var(--rail-active-bg);
+  color: var(--rail-fg);
+  box-shadow: inset 3px 0 0 var(--rail-accent);
+}
+
+/* A not-yet-saved draft row: a dashed hairline and an italic name set it
+   apart from every saved collection and showcase at a glance, expanded or
+   collapsed. It stays display-only, so no grip or move controls follow it. */
+.sidebar-link--pending {
+  outline: 1px dashed var(--rail-control-border);
+  outline-offset: -2px;
+}
+
+.sidebar-link--pending .sidebar-link-label,
+.sidebar-link--pending .sidebar-link-mark {
+  font-style: italic;
+  /* The app ships Inter's roman face only and the root disables synthesis, so
+     an italic needs its own allowance to render as a slant at all. */
+  font-synthesis: style;
+}
+
+/* The hairline is a quiet cue; the pill names the state outright, so the
+   draft never passes for a saved row even at a glance. It is decoration: the
+   link's accessible name already says "Unsaved …". */
+.sidebar-link-pending {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--rail-control-border);
+  border-radius: 999px;
+  color: var(--rail-muted);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The hairline shares the outline slot, so restore the global focus ring on
+   the pending row: keyboard focus must stay visible (WCAG 2.4.7). The cursor
+   state below still drops it in favour of its own ring. */
+.sidebar-link--pending:focus-visible {
+  outline: 2px solid var(--rail-accent);
+  outline-offset: 2px;
+}
+
+.sidebar-link--cursor {
+  background: var(--rail-cursor-bg);
+  color: var(--rail-fg);
+  box-shadow: inset 0 0 0 1.5px var(--rail-accent);
+}
+
+.sidebar-link--active.sidebar-link--cursor {
+  background: var(--rail-active-cursor-bg);
+  color: var(--rail-fg);
+  box-shadow:
+    inset 3px 0 0 var(--rail-accent),
+    inset 0 0 0 1.5px var(--rail-accent);
+}
+
+/* A reorderable row: the navigating link plus the one-step move pair. The row
+   is the draggable unit; the link inside never starts a drag. The grip lives in
+   the link's own icon slot, so the row never shifts between its icon and the
+   grip. The explicit full width matters: the links block keeps the collapsed
+   rail's `align-items: center`, so a wrapper without a width would shrink-wrap
+   and centre itself instead of lining up with the full-width links. */
+.sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  cursor: grab;
+}
+
+.sidebar-row:active {
+  cursor: grabbing;
+}
+
+.sidebar-row .sidebar-link {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The grip shares the item icon's own 22px slot and shows on row hover or
+   focus; the row never shifts and the icons keep one column. */
+.sidebar-ic--grip {
+  display: none;
+}
+
+.sidebar-row:is(:hover, :focus-within) .sidebar-ic--item {
+  display: none;
+}
+
+.sidebar-row:is(:hover, :focus-within) .sidebar-ic--grip {
+  display: grid;
+}
+
+/* The one-step Move up/down pair reserves its space in every row so hover
+   never reflows the name, but only row hover or focus makes it visible and
+   focusable. Each button meets the 24x24 WCAG 2.2 target size. */
+.sidebar-row-moves {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  visibility: hidden;
+}
+
+.sidebar-row:is(:hover, :focus-within) .sidebar-row-moves {
+  visibility: visible;
+}
+
+.sidebar-move-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--rail-control-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--rail-muted);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebar-move-button:hover:not(:disabled),
+.sidebar-move-button:focus-visible:not(:disabled) {
+  border-color: var(--rail-accent);
+  color: var(--rail-fg);
+}
+
+.sidebar-move-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sidebar-row--dragging {
+  opacity: 0.5;
+}
+
+.sidebar-row--drop-before {
+  box-shadow: inset 0 2px 0 0 var(--rail-accent);
+}
+
+.sidebar-row--drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--rail-accent);
+}
+
+/* The cursor stops already draw their own ring. Drop the global
+   :focus-visible outline here so the two do not stack into a double border.
+   Plain Tab focus (no cursor) keeps the outline, so focus stays visible. */
+.sidebar-link--cursor:focus-visible,
+.sidebar-pin--cursor:focus-visible {
+  outline: none;
+}
+
+/* Collapsed: icon-only rail. Link labels drop away, but each category keeps
+   its tinted marker so the sections stay legible as categories. The indented
+   rule flattens so the icons centre in the 64px rail. */
+.sidebar-dock .sidebar-link-label,
+.sidebar-dock .sidebar-group-name {
+  display: none;
+}
+
+/* Move controls only make sense beside readable names, so the truly collapsed
+   rail hides them with the labels. Hover, keyboard-open and pin all keep them
+   in the row's flow (and the row's own hover or focus reveals them). The grip
+   shares the item icon slot, so it stays in the row without adding width. */
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-row-moves {
+  display: none;
+}
+
+/* The pill only makes sense beside the readable name, so the truly collapsed
+   rail keeps just the dashed hairline and italic mark. */
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-link-pending {
+  display: none;
+}
+
+.sidebar-dock .sidebar-link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Collapsed, the identity mark supplies what the hidden name cannot. It is
+   positioned over the glyph, so the row's box is the same in both states. */
+.sidebar-dock .sidebar-link-mark {
+  display: block;
+}
+
+.sidebar-dock .sidebar-group-links {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+  align-items: center;
+}
+
+/* The dock stays in flow at every width. While unpinned, the rail expands
+   over the content on hover or keyboard focus and never pushes it. The
+   expanded rail is a fixed 288px: long names ellipsise inside their row
+   rather than widening a rail that would cover the table. A pinned rail is
+   served by its own width rules below, so the overlay widths skip it. */
+.sidebar-dock:hover:not(.sidebar-dock--pinned) .sidebar,
+.sidebar-dock:has(:focus-visible):not(.sidebar-dock--pinned) .sidebar {
+  width: var(--sidebar-expanded-width);
+  box-shadow: var(--shadow-md);
+}
+
+.sidebar-dock:hover .sidebar-wordmark,
+.sidebar-dock:has(:focus-visible) .sidebar-wordmark {
+  display: block;
+  animation: sidebar-label-in 0.18s ease;
+}
+
+.sidebar-dock:hover .sidebar-nav,
+.sidebar-dock:has(:focus-visible) .sidebar-nav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Expanded, the names return and the indent rule comes back. The labels
+   fade and slide in so the rail's entrance stays deliberate rather than a
+   bare width change. */
+@keyframes sidebar-label-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sidebar-dock:hover .sidebar-link-label,
+.sidebar-dock:hover .sidebar-group-name,
+.sidebar-dock:has(:focus-visible) .sidebar-link-label,
+.sidebar-dock:has(:focus-visible) .sidebar-group-name {
+  display: block;
+  animation: sidebar-label-in 0.18s ease;
+}
+
+/* Expanded, the reorder affordances return with the names: the row's own
+   hover or focus reveals its grip and move pair (see `.sidebar-row` rules). */
+.sidebar-dock:hover .sidebar-link,
+.sidebar-dock:has(:focus-visible) .sidebar-link {
+  justify-content: flex-start;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+
+.sidebar-dock:hover .sidebar-group-links,
+.sidebar-dock:has(:focus-visible) .sidebar-group-links {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--rail-line);
+}
+
+/* Keyboard-open: the cursor (not hover or focus visibility) holds the rail
+   open while navigating with the arrows. React owns this class, so unlike
+   `:has(:focus-visible)` it cannot flicker between key presses — the labels
+   keep one steady computed style, and their entrance plays once when the
+   rail opens instead of replaying on every move. Pinned joins this set: it is
+   the same expanded contents, held without hover or focus at a fixed width
+   (see the pinned width rules below). */
+.sidebar-dock.sidebar-dock--open:not(.sidebar-dock--pinned) .sidebar {
+  width: var(--sidebar-expanded-width);
+  box-shadow: var(--shadow-md);
+}
+
+.sidebar-dock.sidebar-dock--open .sidebar-wordmark,
+.sidebar-dock.sidebar-dock--pinned .sidebar-wordmark {
+  display: block;
+  animation: sidebar-label-in 0.18s ease;
+}
+
+.sidebar-dock.sidebar-dock--open .sidebar-nav,
+.sidebar-dock.sidebar-dock--pinned .sidebar-nav {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sidebar-dock.sidebar-dock--open .sidebar-link-label,
+.sidebar-dock.sidebar-dock--open .sidebar-group-name,
+.sidebar-dock.sidebar-dock--pinned .sidebar-link-label,
+.sidebar-dock.sidebar-dock--pinned .sidebar-group-name {
+  display: block;
+  animation: sidebar-label-in 0.18s ease;
+}
+
+.sidebar-dock.sidebar-dock--open .sidebar-link,
+.sidebar-dock.sidebar-dock--pinned .sidebar-link {
+  justify-content: flex-start;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+
+/* Expanded, the readable name replaces the mark: hover is confirmation,
+   not the only identity. */
+.sidebar-dock:hover .sidebar-link-mark,
+.sidebar-dock:has(:focus-visible) .sidebar-link-mark,
+.sidebar-dock.sidebar-dock--open .sidebar-link-mark,
+.sidebar-dock.sidebar-dock--pinned .sidebar-link-mark {
+  display: none;
+}
+
+/* The pin appears with the labels: it only makes sense beside them. */
+.sidebar-dock:hover .sidebar-pin,
+.sidebar-dock:has(:focus-visible) .sidebar-pin,
+.sidebar-dock.sidebar-dock--open .sidebar-pin,
+.sidebar-dock.sidebar-dock--pinned .sidebar-pin {
+  display: inline-flex;
+}
+
+.sidebar-dock.sidebar-dock--open .sidebar-group-links,
+.sidebar-dock.sidebar-dock--pinned .sidebar-group-links {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1.5px solid var(--rail-line);
+}
+
+/* Pinned: the rail holds the expanded width without hover or focus and takes
+   that width out of the main column's flow, so the table reflows beside it
+   instead of being overlaid. */
+.sidebar-dock--pinned {
+  width: var(--sidebar-expanded-width);
+}
+
+.sidebar-dock.sidebar-dock--pinned .sidebar {
+  width: var(--sidebar-expanded-width);
+  box-shadow: var(--shadow-md);
+}
+
+/* Collapsed, the cursor's link is the one cleared among the icons; the bare
+   rail otherwise shows just the brand mark plus each link's own icon. The
+   collapsed rules yield to the keyboard-open class so they never fight the
+   open layout while focus visibility settles between key presses. */
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-link--cursor {
+  display: inline-flex;
+}
+
+/* Collapsed: centre the brand mark and each category's marker, and keep
+   the rail visually bare. The label keeps its base padding, so its box —
+   and the marker inside it — is identical to the expanded state; only the
+   name's `display` toggles. */
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-head {
+  justify-content: center;
+  padding: 0;
+}
+
+/* Collapsed, the category label and its reorderable rows centre their markers
+   while the move buttons hide. */
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-group-label,
+.sidebar-dock:not(.sidebar-dock--open):not(.sidebar-dock--pinned):not(
+    :hover
+  ):not(:has(:focus-visible))
+  .sidebar-row {
+  justify-content: center;
+}
+

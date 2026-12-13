@@ -1,0 +1,1295 @@
+/* ── Ownership row ───────────────────────────────────────────────────
+   The ownership row belongs to every Showcase. One row carries every count:
+   the filters are pills with their own counts, and the rail at the far end is
+   the single owned-share reading. A card keeps the existing showcase card
+   metrics and adds only the three state cues (check, SEEN tag, empty well). */
+
+.showcase-progress {
+  /* The full 120px rail is the default; it gives width back (down to 40px)
+     before the owned reading wraps, so a narrow toolbar keeps the meter
+     instead of pushing the row past its edge. */
+  flex: 0 1 auto;
+  width: 120px;
+  min-width: 40px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-4);
+}
+
+.showcase-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 160ms ease;
+}
+
+/* The rail rides the filter row's far end, beside the view controls, so the
+   chips are the only place the three counts appear. It wraps its own parts
+   (words, bar, percent, Complete) once the bar cannot give it a full line. */
+.showcase-filter-progress {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.showcase-progress-label {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.showcase-progress-pct {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Photo size, card layout, and Slideshow keep the toolbar's trailing cluster on
+   the view row, so the counts, the meter, and the view controls read as one
+   toolbar. The meter keeps its slot at every level, empty or not. The cluster
+   may wrap its own controls (and never shrink below them), so a narrow canvas
+   stacks CARD LAYOUT / PHOTO SIZE / Slideshow instead of clipping the last
+   one off the edge. */
+.showcase-filter-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  max-width: 100%;
+}
+
+.showcase-filter-actions .button {
+  min-height: 34px;
+  padding: 0 14px;
+}
+
+.showcase-complete-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(21, 122, 58, 0.22);
+  border-radius: var(--radius-pill);
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.showcase-complete-mark {
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.showcase-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 11px 0 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-soft);
+  flex-wrap: wrap;
+}
+
+.showcase-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  /* The chips take the row's spare width. That keeps the rail and the view
+     controls packed at the far end on one row, and it means the two
+     `margin-left: auto` declarations below can never split the free space
+     between them — flex growth spends it first. */
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The three clusters — filters, the owned reading, the view controls — share
+   one row while the canvas can hold all of them. Today's widest one-row
+   toolbar (chips 352 + rail 337 + labeled controls 610 + 24 of gaps) needs
+   about 1323px, so below that the view controls take their own line and keep
+   the bar's right edge instead of dropping to the left under the chips while
+   the meter hangs alone at the right. */
+@container showcase-shell (max-width: 1322px) {
+  .showcase-filter-actions {
+    margin-left: auto;
+  }
+}
+
+/* A phone-width canvas stacks whole rows — chips, then the owned reading,
+   then the view controls. The chips and a shrunk rail stop sharing a line at
+   roughly 593px (352 + 229 + 12), so below 600 every row starts at the same
+   edge and each cluster wraps inside its own row. */
+@container showcase-shell (max-width: 600px) {
+  .showcase-filter-progress,
+  .showcase-filter-actions {
+    margin-left: 0;
+  }
+}
+
+.showcase-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.showcase-filter-chip:hover,
+.showcase-filter-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.showcase-filter-chip[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+.showcase-filter-count {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.showcase-filter-chip[aria-pressed="true"] .showcase-filter-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--accent-ink);
+}
+
+/* The wrapper keeps the card and its siblings (check, strip) one grid item,
+   and anchors the check over the photo's corner. */
+.showcase-catalog-cell {
+  position: relative;
+  gap: 0;
+}
+
+.showcase-card--catalog {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 10px 10px 6px;
+  align-items: stretch;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+/* The catalog card keeps the cell's single frame: hover lives on the cell, so
+   the inner card never reveals a border of its own. */
+
+/* The state label: Seen and Owned are one pill in the photo's corner, so the
+   two states read as the same kind of thing. The label is the ownership
+   toggle; the card body opens the note. The photo never changes opacity or
+   colour, because the label alone carries the state. */
+.showcase-card-state {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.showcase-card-state-icon {
+  display: block;
+  flex: none;
+}
+
+.showcase-card-state--owned {
+  border-color: rgba(21, 122, 58, 0.4);
+  color: var(--success);
+}
+
+/* The label turns into the "change ownership" affordance on hover/focus: the
+   mark fills in, so the click target reads as the toggle it is. */
+.showcase-card-state--seen:hover,
+.showcase-card-state--seen:focus-visible {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+  box-shadow: 0 2px 6px rgba(37, 40, 43, 0.22);
+}
+
+.showcase-card-state--owned:hover,
+.showcase-card-state--owned:focus-visible {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(21, 122, 58, 0.32);
+}
+
+/* ── Catalog card layouts ──────────────────────────────────────────────────
+   The cell is the card frame: the catalog card draws its own rail, so the
+   generic title bar is suppressed and the grip moves inside. Both layouts end
+   in the same ownership footer, which keeps Seen and Owned identical across
+   the two. */
+.showcase-reorder-cell--embedded {
+  padding: 0;
+}
+
+.showcase-reorder-cell--embedded > .showcase-cell {
+  flex: 1 1 auto;
+}
+
+.showcase-reorder-cell--embedded > .showcase-cell > .showcase-card--catalog {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.showcase-card--labels,
+.showcase-card--rail {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The rail above the photo: grip, compact catalog code, and the actions menu
+   anchored in the cell's top-right corner. */
+.showcase-catalog-topline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 33px;
+  padding: 3px 32px 3px 7px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.showcase-catalog-code {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.14s ease;
+}
+
+/* The photo well is its own hairline plate, so the specimen reads as a
+   mounted object rather than a full-bleed image. */
+.showcase-card--labels .showcase-catalog-photo {
+  flex: none;
+  width: calc(100% - 20px);
+  margin: 10px 10px 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.showcase-catalog-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 34px;
+  padding: 2px 11px 6px;
+}
+
+.showcase-catalog-line {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The catalog card's notes row sits under the metadata line, inset like the
+   line above it. The Auction rail carries the shared red-rule treatment
+   inside the identity column instead. */
+.showcase-card--labels .showcase-card-notes {
+  margin: 0 11px 8px;
+}
+
+.showcase-catalog-grade {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-catalog-grade b {
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.showcase-catalog-grade span {
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* The ownership footer row: the sibling chip leads and the ownership toggle
+   trails, in the one strip the card already had. */
+.showcase-card-footer {
+  display: flex;
+  align-items: stretch;
+  min-height: 28px;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.showcase-card-footer > :first-child {
+  border-bottom-left-radius: var(--radius-md);
+}
+
+/* The quiet sibling chip: a stack mark and the count, never a primary action.
+   It carries no border of its own; the footer row owns the rule. */
+.showcase-card-siblings {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.showcase-card-siblings:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.showcase-card-siblings:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  outline: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.showcase-card-siblings-icon {
+  flex: none;
+}
+
+/* The Compare tray: a bottom sheet over the Showcase canvas. It keeps the
+   current Note pinned on the left and scrolls its siblings horizontally. */
+.showcase-tray-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(37, 40, 43, 0.5);
+}
+
+.showcase-tray {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(520px, 82vh);
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -12px 32px rgba(37, 40, 43, 0.16);
+  outline: none;
+}
+
+.showcase-tray-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.showcase-tray-kicker {
+  margin: 0 0 2px;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.showcase-tray-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.showcase-tray-sub {
+  margin: 3px 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.showcase-tray-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-tray-close:hover,
+.showcase-tray-close:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.showcase-tray-body {
+  display: flex;
+  gap: 16px;
+  min-height: 0;
+  padding: 14px 20px;
+  overflow: auto;
+}
+
+.showcase-tray-list {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.showcase-tray-card {
+  display: flex;
+  flex: 0 0 196px;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* The pinned current Note is the same card, quieter: it cannot be selected. */
+.showcase-tray-card--current {
+  background: var(--surface-2);
+}
+
+.showcase-tray-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.showcase-tray-card.is-in-showcase {
+  background: var(--surface-2);
+}
+
+.showcase-tray-card.is-in-showcase .showcase-tray-check {
+  color: var(--text-faint);
+}
+
+/* Keyboard focus rings the whole card, following the canvas's table-view
+   focus language, so the note reads as one target. The ring sits inside the
+   card because the filmstrip's scrollport would clip an outer offset. Without
+   :has() the controls keep their own outline instead of losing focus. */
+@supports selector(:has(*)) {
+  .showcase-tray-card:has(.showcase-tray-photo:focus-visible),
+  .showcase-tray-card:has(.showcase-tray-select:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .showcase-tray-card .showcase-tray-photo:focus-visible,
+  .showcase-tray-card .showcase-tray-select:focus-visible {
+    outline: none;
+  }
+}
+
+.showcase-tray-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.62;
+  padding: 5px;
+  overflow: hidden;
+  border: 0;
+  background: var(--mat);
+  cursor: zoom-in;
+}
+
+.showcase-tray-photo:disabled {
+  cursor: default;
+}
+
+.showcase-tray-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.showcase-tray-select--current {
+  cursor: default;
+}
+
+.showcase-tray-no-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+}
+
+.showcase-tray-select {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.showcase-tray-select:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.showcase-tray-select:disabled {
+  cursor: not-allowed;
+  color: var(--text-faint);
+}
+
+.showcase-tray-collection {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.showcase-tray-serial,
+.showcase-tray-grade {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.showcase-tray-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.showcase-tray-tag {
+  padding: 1px 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.showcase-tray-select-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--text-faint);
+  font-size: 0.5625rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.showcase-tray-check {
+  color: var(--accent);
+}
+
+.showcase-tray-state {
+  align-self: center;
+  margin: 0;
+  padding: 24px 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.showcase-tray-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.showcase-tray-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface-2);
+}
+
+.showcase-tray-browse {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.showcase-tray-browse:hover,
+.showcase-tray-browse:focus-visible {
+  text-decoration: underline;
+}
+
+.showcase-tray-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Below the tablet breakpoint the tray becomes a true bottom sheet: the
+   current Note flattens into a row and the filmstrip keeps scrolling sideways
+   inside the viewport. */
+@media (max-width: 760px) {
+  .showcase-tray-body {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  /* The pinned Note becomes a compact row above the filmstrip. */
+  .showcase-tray-card--current {
+    flex: none;
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .showcase-tray-card--current .showcase-tray-photo {
+    flex: 0 0 112px;
+    width: 112px;
+  }
+
+  .showcase-tray-list .showcase-tray-card {
+    flex-basis: 160px;
+  }
+
+  .showcase-tray-head,
+  .showcase-tray-foot {
+    padding-inline: 14px;
+  }
+}
+
+/* The ownership footer: one quiet action row, the same in both layouts. The
+   wrapper above owns the top rule; the toggle just fills its share. */
+.showcase-card-state--footer {
+  flex: 1 1 auto;
+  position: static;
+  top: auto;
+  left: auto;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 11px;
+  border: 0;
+  border-top: 0;
+  /* The strip closes the frame: its bottom corners follow the cell's radius so
+     a wash or a focus ring never paints a square nub outside the card. */
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+}
+
+.showcase-card-state--footer:hover {
+  border-color: var(--border-soft);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* Keyboard focus marks the footer row with the table's row language — a red
+   rule over a soft tint — rather than filling the strip or tracing a second
+   edge around it. The frame already outlines the item, so the footer only has
+   to say which control carries focus. */
+.showcase-card-state--footer:focus-visible {
+  border-top-color: var(--border-soft);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  outline: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.showcase-card-state--owned.showcase-card-state--footer {
+  border-top-color: var(--border-soft);
+  color: var(--success);
+}
+
+.showcase-card-state--owned.showcase-card-state--footer:hover {
+  border-top-color: var(--border-soft);
+  background: var(--surface-2);
+  color: var(--success);
+  box-shadow: none;
+}
+
+.showcase-card-state--owned.showcase-card-state--footer:focus-visible {
+  border-top-color: var(--border-soft);
+  background: var(--accent-soft);
+  color: var(--success);
+  outline: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+/* Forced colours drop the tint and the inset rule, so the focused footer keeps
+   an outline of its own, inset clear of the frame's ring. */
+@media (forced-colors: active) {
+  .showcase-card-state--footer:focus-visible,
+  .showcase-card-siblings:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: -6px;
+  }
+}
+
+.showcase-card-state--footer .showcase-card-state-icon {
+  flex: none;
+}
+
+/* The Auction rail: photo on the left, the identity rail on the right. Its
+   photo keeps the Library label's 2/1 well and sets the card's height from
+   its own width; centring instead of stretching lets that ratio win, so a
+   larger card gives the plate more vertical room too. The body's minimum
+   height keeps an unseen shell readable. */
+.showcase-catalog-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 148px;
+}
+
+.showcase-card--rail .showcase-catalog-body {
+  padding: 9px 0 9px 9px;
+}
+
+/* The rail's two plates — a note's photo and an unseen position's well — share
+   one centred 2/1 slot, so both cards take their height from the card's
+   width. The well carries the ratio on its own child below, because that is
+   the box that fills the slot. */
+.showcase-card--rail .showcase-catalog-photo,
+.showcase-card--rail .showcase-catalog-wellshot {
+  flex: 1 1 auto;
+  align-self: center;
+  width: auto;
+  min-width: 0;
+}
+
+.showcase-card--rail .showcase-catalog-photo {
+  height: auto;
+  aspect-ratio: 2 / 1;
+  border: 0;
+  background: transparent;
+}
+
+.showcase-catalog-rail {
+  display: flex;
+  flex: 0 0 var(--showcase-rail-width, 132px);
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 9px 0 11px;
+}
+
+.showcase-catalog-railtop {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 20px;
+  padding-right: 30px;
+}
+
+.showcase-catalog-kicker {
+  margin-top: 5px;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.showcase-catalog-rail .showcase-catalog-code {
+  margin-top: 1px;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+
+.showcase-catalog-date {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.showcase-catalog-denom {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-catalog-grade--rail {
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 8px;
+  padding-left: 0;
+  border-top: 1px solid var(--border-soft);
+  border-left: 0;
+}
+
+.showcase-catalog-grade--rail b {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+.showcase-catalog-grade--rail span {
+  max-width: 62px;
+  padding-top: 1px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.showcase-catalog-empty {
+  margin-top: auto;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+/* Empty positions keep the same footer as an owned/seen card, but the footer
+   is not a second control: the whole card opens the finder. */
+.showcase-catalog-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 11px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.showcase-card--unseen:hover .showcase-catalog-add,
+.showcase-card--unseen:focus-visible .showcase-catalog-add {
+  color: var(--accent-strong);
+}
+
+.showcase-card--labels .showcase-catalog-add {
+  margin-top: auto;
+}
+
+.showcase-catalog-wellshot {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.showcase-card--labels .showcase-catalog-wellshot {
+  width: calc(100% - 20px);
+  margin: 10px 10px 0;
+}
+
+.showcase-card--labels .showcase-catalog-wellshot .showcase-catalog-well {
+  border-radius: 2px;
+}
+
+.showcase-card--rail .showcase-catalog-wellshot {
+  margin: 0;
+  border-radius: 2px;
+}
+
+/* The placeholder well keeps the photo's 2/1 plate, so an unseen card in the
+   Auction rail grows to the same height as the cards around it instead of
+   collapsing to the body's 148px floor. */
+.showcase-card--rail .showcase-catalog-wellshot .showcase-catalog-well {
+  height: auto;
+  aspect-ratio: 2 / 1;
+  border-radius: 2px;
+}
+
+/* A small-screen fallback: the rail itself stays fixed, but the fixed grade
+   column's label wraps before the number. */
+@media (max-width: 560px) {
+  .showcase-catalog-rail {
+    flex-basis: 118px;
+    padding-right: 7px;
+    padding-left: 9px;
+  }
+
+  .showcase-catalog-grade--rail span {
+    max-width: 46px;
+  }
+}
+
+/* The ownership footer is the shell form's call to action; the card itself is
+   the toggle, so the grid never paints a second row. */
+.showcase-catalog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  margin-top: 1px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--accent-strong);
+  font-size: 0.79rem;
+  font-weight: 700;
+}
+
+.showcase-catalog-arrow {
+  display: inline-block;
+  font-size: 0.9rem;
+  transition: transform 0.14s ease;
+}
+
+/* A position with no record is a recessed specimen well, not an error: the
+   catalogue identity sits in the middle and the dashed inset reads as a place
+   waiting to be filled. */
+.showcase-catalog-well {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(135deg, rgba(37, 40, 43, 0.018) 25%, transparent 25%) 0 0 /
+      10px 10px,
+    linear-gradient(315deg, rgba(37, 40, 43, 0.018) 25%, transparent 25%) 0 0 /
+      10px 10px,
+    var(--surface-2);
+}
+
+.showcase-catalog-well::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--border-control);
+  border-radius: 4px;
+  pointer-events: none;
+  transition: border-color 0.14s ease;
+}
+
+.showcase-card--unseen:hover .showcase-catalog-well::after,
+.showcase-card--unseen:focus-visible .showcase-catalog-well::after {
+  border-color: var(--text-faint);
+}
+
+.showcase-catalog-eyebrow {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 1;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.showcase-catalog-glyph {
+  width: 64px;
+  max-width: 60%;
+  color: var(--text-faint);
+}
+
+.showcase-catalog-identity {
+  position: relative;
+  z-index: 1;
+  max-width: 85%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One entry, several notes: a quiet strip, never a wall of badges. */
+.showcase-catalog-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 26px;
+  margin-top: 2px;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.showcase-catalog-strip:hover,
+.showcase-catalog-strip:focus-visible {
+  color: var(--accent-strong);
+}
+
+.showcase-catalog-strip-icon {
+  flex: none;
+}
+
+/* A Catalog entry card's empty well and its details action. */
+.showcase-catalog-editcard {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 10px 6px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.showcase-catalog-edit-open {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  align-items: stretch;
+}
+
+.showcase-catalog-edit-open .showcase-card-caption-row {
+  justify-content: center;
+}
+
+.showcase-catalog-edit-source {
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The add/edit entry form: fields on the left, the live unseen-card preview on
+   the right. It reuses the manager shell, so the backdrop, scrolling body, and
+   sticky footer (including the phone bottom sheet) stay identical. */
+.showcase-manager.showcase-entry-dialog {
+  width: min(720px, 100%);
+}
+
+.showcase-entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
+  gap: 16px;
+}
+
+.showcase-entry-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.showcase-entry-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.showcase-entry-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.showcase-entry-preview-label {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.showcase-entry-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.showcase-entry-count {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 560px) {
+  .showcase-entry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Undo affordance rides inside the transient toast. */
+.toast-action {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover,
+.toast-action:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Two columns at phone width, and the check stays inside the card's corner. */
+@media (max-width: 560px) {
+  .showcase-screen:not(.showcase-screen--edit) .showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .showcase-card--catalog {
+    padding: 6px 6px 4px;
+    gap: 6px;
+  }
+
+  .showcase-card-state {
+    top: 9px;
+    left: 9px;
+  }
+}
+

@@ -1,0 +1,232 @@
+/* ── Slide metadata and scraped details ──────────────────────────────────── */
+
+.slide-meta {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  justify-items: stretch;
+  text-align: left;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The slide's meta block keeps the prototype's catalogue-page hierarchy: a
+   large uppercase title, a muted issue line, and rules that separate the data
+   grid from the copy around it. */
+.slide-meta h1 {
+  margin: 0 0 4px;
+  font-size: 2.1rem;
+  line-height: 1.12;
+}
+
+.slide-issue {
+  margin: 0;
+  color: var(--on-dark-muted);
+  font-size: 0.94rem;
+}
+
+.slide-notes {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--on-dark-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* In the slideshow a tag is the same chip as in the table: the ordinary Ochre
+   family, not a dark-room wash. */
+.slideshow-screen .tag-list {
+  gap: 7px;
+}
+
+.slideshow-screen .tag {
+  background: var(--tag-bg);
+  border: 1px solid var(--tag-border);
+  color: var(--tag-text);
+  padding: 3px 11px;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 16px;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--on-dark-border);
+  border-bottom: 1px solid var(--on-dark-border);
+  justify-self: stretch;
+}
+
+.detail-grid p {
+  margin: 0;
+  color: var(--on-dark-text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.detail-grid strong {
+  color: var(--on-dark-muted);
+  font-weight: 600;
+}
+
+/* The curated grade keeps the Table's three catalogue bands, so the same note
+   reads as the same grade in both surfaces. The tint is the one semantic hue
+   the room spends; the value itself still carries the meaning. */
+.slide-grade {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--on-dark-border);
+}
+
+.slide-grade--unc {
+  color: var(--success);
+  background: var(--success-bg);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--success) 24%, transparent);
+}
+
+.slide-grade--choice {
+  color: var(--warning);
+  background: var(--warning-bg);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--warning) 30%, transparent);
+}
+
+.slide-grade--circulated {
+  color: var(--on-dark-muted);
+  background: var(--on-dark-wash);
+}
+
+.slide-grade--none {
+  color: var(--on-dark-muted);
+}
+
+.scraped-details-panel {
+  padding: 14px 16px;
+  border: 1px solid var(--on-dark-border);
+  border-radius: var(--radius-lg);
+  /* One neutral step inside the white card: the raw scrape reads as an inset
+     panel in the catalogue page, exactly as it would in the table. */
+  background: var(--on-dark-inset);
+  width: 100%;
+  max-width: 100%;
+  justify-self: stretch;
+}
+
+.scraped-details-panel .eyebrow {
+  margin-bottom: 8px;
+}
+
+.scraped-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 16px;
+  justify-items: stretch;
+}
+
+/* The slide's meta column is narrow, so its grids pack into narrow columns
+   instead of the editor form's wide one. */
+.slide-meta .scraped-details-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.slide-meta .scraped-details-grid--curated {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px 14px;
+}
+
+/* A long page comment is clipped to three lines so it cannot push notes and
+   tags below the fold; the title carries the full text. */
+.slide-meta .scraped-detail-comment {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.scraped-details-grid p {
+  margin: 0;
+  color: var(--on-dark-muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.scraped-details-grid strong {
+  color: var(--on-dark-text);
+  font-weight: 600;
+}
+
+.scraped-details-grid a {
+  color: var(--on-dark-link);
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--on-dark-link) 70%,
+    transparent
+  );
+}
+
+.scraped-details-grid a:hover,
+.scraped-details-grid a:focus-visible {
+  color: var(--on-dark-text);
+  text-decoration-color: currentColor;
+}
+
+/* The rest of the scrape sits one click away: a compact summary keeps the
+   slide's meta column at the same height whether a note is bare or heavily
+   scraped. */
+.scraped-details-more {
+  width: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--on-dark-border);
+}
+
+.scraped-details-grid--curated + .scraped-details-more {
+  margin-top: 12px;
+}
+
+.scraped-details-more summary {
+  color: var(--on-dark-label);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.scraped-details-more summary:hover,
+.scraped-details-more summary:focus-visible {
+  color: var(--on-dark-text);
+}
+
+.scraped-details-more[open] summary {
+  margin-bottom: 10px;
+}
+
+/* A source URL is a link, not a pasted paragraph: the host keeps it to one
+   line and the full address lives in the title. */
+.scraped-detail-source {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scraped-details-empty {
+  margin: 0;
+  min-height: 112px;
+  display: grid;
+  align-items: center;
+  color: var(--on-dark-muted);
+}
+

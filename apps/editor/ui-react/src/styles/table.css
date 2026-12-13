@@ -1,0 +1,990 @@
+/* ── Table rows, sticky cells and sorting ────────────────────────────────── */
+
+/* A plain sizing wrapper, not a scroller: keeping overflow visible here lets
+   the pinned cells resolve `left` against .table-scroll-x instead of a nested
+   scrollport, so the browser keeps them fixed with no JS compensation. */
+.table-scroll-content {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* The bulk pill floats over the bottom of the rows and reserves no layout, so
+   the scroll range grows by the pill's height plus its 16px inset: every row
+   can be scrolled clear of it instead of the last one ending underneath. Only
+   the range changes, never the columns. */
+.table-scroll-content.has-bulk-bar {
+  padding-bottom: 64px;
+}
+
+/* An empty view is a message, not a missing page: while the table has no rows
+   at all, it takes the scrollport's height so the cell can centre the message
+   in the rows region instead of leaving a tall void under the header. The
+   class comes from the rendered row counts, not the empty row, so the frame
+   where a deferred list still holds stale rows is never stretched. */
+.table-scroll-content.is-empty-view {
+  height: 100%;
+}
+
+.table-scroll-content.is-empty-view > table {
+  height: 100%;
+}
+
+/* Trailing empty column that reserves the scrollbar gutter inside the table
+   itself. The header and filter rows need genuine header cells so the header
+   background, the white divider between the two header rows, and the bottom
+   border all continue over the gutter with no extra measurements. Every body
+   row carries the same empty cell, so its zebra or selected tint reaches the
+   scrollbar track instead of leaving a pale strip before it. Row content
+   still stops before the gutter, so the track never covers text. */
+.table-gutter-cell {
+  width: 14px;
+  min-width: 14px;
+  max-width: 14px;
+  padding: 0;
+}
+
+/* Custom vertical scrollbar overlaid on the rows area, starting below the
+   sticky header. A native scrollbar would always run the full height of the
+   scroll container, header included, so the vertical bar is drawn here
+   instead: it floats above the rows and reserves no layout space, leaving
+   the header (and column widths) untouched. */
+/* Opaque so panned row text never shows through the bar. The empty gutter
+   cell still lets the row tint reach the track's edge, so the strip before
+   the track is not left pale. Track and thumb share the --scroll-* tokens
+   with the horizontal scrollbar above, so both bars always stay in sync. */
+.table-vtrack {
+  position: absolute;
+  right: 0;
+  width: 10px;
+  border-radius: 999px;
+  background: var(--scroll-track);
+  z-index: 3;
+}
+
+.table-vtrack:hover {
+  background: var(--scroll-track);
+}
+
+.table-vthumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  cursor: pointer;
+}
+
+.table-vthumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+
+.table-focus-anchor,
+.page-focus-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The sizing wrapper is `width: max-content`, so it shrink-wraps its
+   contents and a plain `width: 100%` here would resolve against that
+   shrink-wrapped box instead of the visible viewport (fixed-width columns and
+   a premature horizontal scrollbar). `100cqw` resolves against the
+   .table-scroll-x query container instead, in the same layout pass, so the
+   auto-layout columns stay adaptive with no resize flicker. The plain
+   `width: 100%` above remains as a fallback for browsers without container
+   query units. */
+table {
+  width: 100%;
+  width: 100cqw;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 1200px;
+  /* Pinned columns are positioned from the rendered widths, so the renderer
+     writes every <col>'s width and `fixed` honours the <colgroup> exactly.
+     The control columns are exact; the data columns flex. */
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+  text-align: left;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column alignment is emitted from the column model: text data left,
+   display order right, control columns centered. The base cell alignment is
+   left, so an unclassified column still reads as a data column. */
+.align-left {
+  text-align: left;
+}
+
+.align-right {
+  text-align: right;
+}
+
+.align-center {
+  text-align: center;
+}
+
+/* A hairline closes each column boundary, so the flexed columns read as one
+   grid instead of islands of short values. The rule covers the pinned identity
+   fields (`#`, FRONT, Catalog #) because those are values a collector scans
+   down the column; the drag handle is the one cell left unruled, since it and
+   the selection checkbox are the row's controls rather than fields, and a rule
+   between them would separate a control from itself. Catalog number's right
+   edge is also left to the pinned block's own divider (see
+   .table-sticky-end::after), which would otherwise double the hairline. Tags
+   is the last data column and the actions cell is a control, so nothing is
+   drawn between them either.
+
+   Painting the rule as a border keeps it out of the flex maths — a
+   fixed-layout table folds cell borders into the column width, so the
+   <colgroup> widths the renderer writes still add up exactly. */
+th:is(
+  .table-col-selection,
+  .table-col-id,
+  .table-col-thumbnail,
+  .table-col-denomination,
+  .table-col-issue_date,
+  .table-col-grading_company,
+  .table-col-grade,
+  .table-col-serial
+),
+td:is(
+  .table-col-selection,
+  .table-col-id,
+  .table-col-thumbnail,
+  .table-col-denomination,
+  .table-col-issue_date,
+  .table-col-grading_company,
+  .table-col-grade,
+  .table-col-serial
+) {
+  border-right: 1px solid var(--border-soft);
+}
+
+/* Body density: 13.5px text in a 45px row. Vertical padding stays at 0: the
+   30px row menu button plus 8px top and bottom would otherwise floor the row
+   at 47px, and the prototype's compact rows have none. This height is exact:
+   the virtualizer's estimate (rowHeightEstimate) matches it and rows are never
+   measured after mount. */
+tbody td {
+  /* 45px still leaves room for the 32px front image. */
+  height: 45px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+
+/* Every body cell holds one line. A pasted 200-character denomination or an
+   unbroken serial must not wrap: the virtualizer places rows at a fixed 45px
+   estimate and never measures them, so one wrapped value pushes its row past
+   its own slot and shifts every row below it. The cell clips with an ellipsis
+   instead, and the full value stays reachable from the cell's title and the
+   editor. The empty row is not a `.table-row-link` and keeps its wrapping. */
+.table-row-link > td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-empty-row td {
+  border-bottom: 0;
+}
+
+/* Centred by the stretched table above; 32px keeps the message clear of the
+   header when the card is shorter than the viewport and the stretch cannot
+   give it room. The cell spans the table's full width, so it cannot centre the
+   message itself: see the frame below. */
+.table-empty-cell {
+  padding: 32px 0;
+  color: var(--text-muted);
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* The table keeps its 1200px floor while the card can be narrower, so a cell
+   that spans it centres the message somewhere past the card's right edge.
+   This frame is the width the reader can actually see (`100cqw` against the
+   table's own query container) and sticks to the scrollport's left edge, so
+   the message stays centred in view and keeps its place while the table is
+   panned. The plain percentage is the fallback for browsers without container
+   query units. */
+.table-empty-frame {
+  position: sticky;
+  left: 0;
+  width: 100%;
+  width: min(100%, 100cqw);
+  padding: 0 16px;
+}
+
+/* A query that matches nothing is the table's most travelled error path, so
+   it names the query and carries its own recovery instead of leaving a line
+   of text in a void. */
+.table-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 54ch;
+  margin: 0 auto;
+}
+
+.table-empty-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.table-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.table-empty-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  /* The OR/AND explanation is the only place the filter model is spelled
+     out, so its last line should not be stranded on a single word. */
+  text-wrap: pretty;
+}
+
+/* A failed load keeps the table's footprint: the card is still on screen, its
+   message sits where the rows would be, and the one control that retries is
+   next to the sentence that explains the failure. */
+.table-load-error-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 52ch;
+  margin: auto;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.table-load-error-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.table-load-error-detail {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  /* A server message can carry a path or a URL with no break opportunity. */
+  overflow-wrap: anywhere;
+}
+
+.table-load-error-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* The same footprint while the rows are still coming: the card is on screen
+   from the first frame of a load, so switching collections never collapses the
+   screen to a line of text and then rebuilds it. The status is a named line
+   plus the one reassurance that matters on a local-first product. */
+.table-loading-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 52ch;
+  margin: auto;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.table-loading-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.table-loading-detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* The empty-library prompt reuses the shared dashed empty-state box, so the
+   collections home, the note editor, and the table's empty cell all read as
+   one pattern. The box owns the centering; the copy stays readable at panel
+   width. */
+.no-collections-prompt.showcase-empty-box {
+  margin-bottom: 0;
+}
+
+.no-collections-prompt .showcase-empty-text {
+  max-width: 52ch;
+}
+
+.no-collections-prompt .showcase-empty-actions {
+  flex-wrap: wrap;
+}
+
+.table-empty-cell .no-collections-prompt.showcase-empty-box {
+  margin: 0 auto;
+  max-width: 560px;
+  text-align: center;
+}
+
+.table-thumb {
+  display: block;
+  width: 56px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 3px;
+  background: var(--surface);
+  /* The prototype rings each note so a pale scan still reads as one object
+     against the row tint. */
+  box-shadow: 0 0 0 1px var(--border-soft);
+}
+
+/* Compact: 4px of padding each side instead of the table's usual 10px, so the
+   model's 48px fits four tabular digits and the sort chevron. The header rule
+   below sets the wide band's 12px padding on every `th`, so the order cell
+   needs a selector specific enough to keep this compact box in the header too
+   — its label and chevron cannot fit in the 23px a 12px pad would leave. */
+.table-order-cell,
+.table-shell thead th.table-order-cell {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+/* 6px of padding each side, so the model's 68px fits the 56px image and the
+   FRONT header, and the pinned offsets stay aligned. */
+.table-thumb-cell {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+/* A thumbnail is an image, not prose: the 56px image is 1px wider than the
+   55px the 68px column leaves after its 12px padding and 1px rule, so the
+   body cells' ellipsis has nothing to truncate and would paint a lone dot at
+   the cell's edge. Nothing here can ellipsise, so the cell clips cleanly. */
+.table-row-link > .table-thumb-cell {
+  text-overflow: clip;
+}
+
+/* Compact like the other control columns, and kept on one line: the cell
+   holds only the three-dot menu button. */
+.table-actions-cell {
+  padding-left: 4px;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+
+/* Data emphasis from the prototype: the two identity fields read as strong
+   text, the serial reads as a code, and the display order stays muted like a
+   row number. Scoped to body cells so the header keeps its own type
+   treatment. */
+td.table-col-catalog_number {
+  font-weight: 600;
+}
+
+td.table-col-denomination a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+td.table-col-denomination a:hover,
+td.table-col-denomination a:focus-visible {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A serial is a code, not prose: one step under the row's body size, a touch
+   of tracking so digit runs read as a string rather than as a word, and the
+   muted tone. The alternative — body size at near-ink strength — made the
+   longest string in the row the second-darkest thing after the denomination,
+   so the eye landed on the right half of the table before it had read the
+   note's name. `13px` keeps the characters comfortably apart at this size;
+   it is the table's code role, not a second body size. */
+td.table-col-serial {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.045em;
+  color: var(--text-muted);
+}
+
+/* Grade is the attribute a collector compares across a row, so it reads as a
+   measured value rather than as another line of body text: tabular figures so
+   a column of grades aligns digit for digit, and three tints for the bands the
+   catalogue trade already uses — uncirculated (65+), choice (50–64), and
+   circulated below that. The text alone still carries the value; the tint only
+   speeds the scan. */
+.table-grade {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--border-soft);
+}
+
+.table-grade--unc {
+  color: var(--success);
+  background: var(--success-bg);
+  box-shadow: inset 0 0 0 1px var(--grade-ring-unc);
+}
+
+.table-grade--choice {
+  color: var(--warning);
+  background: var(--warning-bg);
+  box-shadow: inset 0 0 0 1px var(--grade-ring-choice);
+}
+
+.table-grade--circulated {
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
+.table-grade--none {
+  color: var(--text-muted);
+}
+
+/* The row number is position, not content: one tone below the fields it
+   orders, so the first thing the eye meets in the row is the catalog number
+   beside it, not a running count. It still clears 4.5:1 on the row grounds. */
+td.table-col-id {
+  color: var(--text-faint);
+}
+
+.table-thumb-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The hover preview hangs beside the thumbnail it belongs to. Its vertical
+   offset is set by NotesTable so a 138px panel stays inside the rows area
+   instead of running under the header or past the last row. */
+.table-thumb-preview {
+  --table-thumb-preview-offset: 0px;
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(calc(-50% + var(--table-thumb-preview-offset)));
+  display: none;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.table-thumb-preview.is-visible {
+  display: block;
+}
+
+/* One portal-hosted preview serves the whole table, so it is positioned
+   against the viewport from the hovered thumbnail's rect rather than from a
+   hidden bubble inside every row. */
+.table-thumb-preview--floating {
+  position: fixed;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
+.table-thumb-preview img {
+  display: block;
+  width: 210px;
+  height: 118px;
+  object-fit: contain;
+}
+
+/* The bubble is absolutely positioned inside the pinned thumbnail cell, and a
+   pinned cell is its own stacking context. Without this lift the bubble would
+   slide under the catalog number in the same row and under the pinned cells of
+   the rows below, which also paint at z-index 2. The header keeps the top
+   layer (see `thead`), so a row scrolling beneath it still disappears. */
+.table-row-link:has(.table-thumb-preview.is-visible) > .table-thumb-cell {
+  z-index: 3;
+}
+
+.table-row-link {
+  cursor: pointer;
+}
+
+/* Odd rows carry a faint accent tint so long rows stay trackable across the
+   wide table. Painted on the row, not the cells. Parity comes from the row's
+   visual index (see NotesTable), so filtering and sorting re-stripe the
+   list. */
+.table-row-link--zebra {
+  background: var(--row-zebra);
+}
+
+/* Interaction states replace the stripe rather than stacking on it, so every
+   row paints the same wash while hovered, focused or under the keyboard
+   cursor — as in the prototype. It also keeps the pinned cells in step: they
+   repaint the opaque surface with the tint, and a stripe left on the row
+   would make striped rows darker than plain ones on the scrolling cells only.
+   With no transition on the row, the stripe appears and disappears in the
+   same frame as the cell paint. */
+.table-row-link--zebra:hover,
+.table-row-link--zebra:focus-visible,
+.table-row-link--zebra:has(:focus-visible),
+.table-row-link--zebra.table-row-link--active,
+.table-row-link--zebra.table-row-link--selected,
+.table-row-link--zebra.table-row-link--find-current {
+  background: transparent;
+}
+
+/* Selection is painted on the cells with a slightly darker wash than hover
+   (see `--row-selected`), and the rules below re-assert it on hover, focus and
+   the keyboard cursor, so hovering a selected row never lightens or hides it.
+   The accent edge marks the row's outer left edge, on the pinned drag cell (see
+   `td.drag-cell::before` below), rather than the checkbox cell, where it would
+   read as a divider between the drag handle and the index. */
+.table-row-link--selected > td {
+  background-color: var(--row-selected);
+}
+
+/* Row highlight and focus ring are painted on the cells (not the row) so
+   they stop at the last content cell instead of running under the overlay
+   scrollbar in the gutter column. The ring uses inset box-shadow rather
+   than borders so focusing a row never changes its geometry or shifts its
+   text. The gutter cell is exempted below: it continues the row tint under
+   the scrollbar, but the ring still ends at the last content cell.
+
+   `:has(:focus-visible)` keeps the ring on while Tab moves focus onto a
+   control inside the row (checkbox, denomination link, action buttons). It
+   keys off `:focus-visible` rather than `:focus-within` so the ring stays a
+   keyboard affordance and does not linger after a mouse click. The row's own
+   `:focus-visible` rule is still needed: `:has()` only looks at descendants.
+
+   `.table-row-link--active` extends the same paint to the row that owns
+   the keyboard cursor, since programmatic focus (slideshow Close button,
+   virtualized remount) does not match `:focus-visible`. */
+.table-row-link:hover > td,
+.table-row-link:focus-visible > td,
+.table-row-link:has(:focus-visible) > td,
+.table-row-link--active > td {
+  background-color: var(--accent-soft);
+}
+
+.table-row-link:focus-visible,
+.table-row-link:has(:focus-visible),
+.table-row-link--active {
+  outline: none;
+}
+
+.table-row-link:focus-visible > td,
+.table-row-link:has(:focus-visible) > td,
+.table-row-link--active > td,
+.table-row-link--find-current > td {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent);
+}
+
+.table-row-link:focus-visible > td:first-child,
+.table-row-link:has(:focus-visible) > td:first-child,
+.table-row-link--active > td:first-child,
+.table-row-link--find-current > td:first-child {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset 1px 0 0 var(--accent);
+}
+
+/* The ring closes on the last content cell. When a body gutter follows it,
+   that cell is no longer :last-child, so `:has(+ ...)` closes it too. */
+.table-row-link:focus-visible > td:last-child,
+.table-row-link:has(:focus-visible) > td:last-child,
+.table-row-link--active > td:last-child,
+.table-row-link--find-current > td:last-child,
+.table-row-link:focus-visible > td:has(+ td.table-gutter-cell),
+.table-row-link:has(:focus-visible) > td:has(+ td.table-gutter-cell),
+.table-row-link--active > td:has(+ td.table-gutter-cell),
+.table-row-link--find-current > td:has(+ td.table-gutter-cell) {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset -1px 0 0 var(--accent);
+}
+
+.table-row-link:focus-visible > td.table-gutter-cell,
+.table-row-link:has(:focus-visible) > td.table-gutter-cell,
+.table-row-link--active > td.table-gutter-cell,
+.table-row-link--find-current > td.table-gutter-cell {
+  box-shadow: none;
+}
+
+/* The transient find bar's current match. It is a cursor over the view while
+   focus stays in the find input, so it paints its own tint and outline without
+   the row cursor (`--active`), which is a focus memory. Its inset ring is the
+   focus/active ring above; the tint is its own. */
+.table-row-link--find-current {
+  outline: none;
+}
+
+.table-row-link--find-current > td {
+  background-color: var(--row-find);
+}
+
+/* Pinned identity columns — the drag handle, selection, display order,
+   thumbnail and catalog number stay put while the columns pan underneath
+   them. The left offset is written inline by the renderer from
+   stickyOffsets(), so it always reflects the visible pinned columns and a
+   hidden column leaves no gap.
+
+   The table scrolls inside .table-scroll-x, which is the scrollport for
+   both axes, so each pinned cell's `left` is the plain column offset from
+   stickyOffsets() and the browser keeps it fixed while the columns pan.
+
+   The cells are opaque: the scrolling columns pass beneath them, so anything
+   translucent would show the content underneath. Row tints are layered as a
+   gradient over the opaque surface for the same reason (see below).
+
+   Body cells stack at z-index 2, above the panning cells. The header pins them
+   under the sticky header: each header cell takes z-index 5 inside the
+   thead's own stacking context, and the thead itself sits above z-index 2. */
+.table-sticky-cell {
+  position: sticky;
+  z-index: 2;
+  left: var(--table-sticky-left, 0px);
+  background-color: var(--surface);
+}
+
+thead .table-sticky-cell {
+  z-index: 5;
+  /* Header cells keep the header surface; the body base above paints rows. */
+  background-color: var(--surface-3);
+}
+
+/* The pinned block's end divider sits on the right edge of the catalog number
+   column. Its identity fields carry their own column hairlines (see the
+   .table-col-* rule near `.align-center`), so the block keeps the same grid as
+   the scrolling columns; this rule only marks the hand-off to the panned area.
+   It is drawn as a pseudo-element rather than a border because the pan-only
+   shadow below strengthens this same hairline, so the block still reads as
+   pinned once the columns move underneath it. */
+.table-sticky-cell.table-sticky-end::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-soft);
+  pointer-events: none;
+}
+
+/* The row's zebra and hover/selected paints normally land on the cells as
+   background-color. Pinned cells cannot accept a translucent colour, so they
+   re-assert the opaque surface and draw the same tint as a gradient over it. */
+.table-row-link--zebra > .table-sticky-cell {
+  background-image: linear-gradient(var(--row-zebra), var(--row-zebra));
+}
+
+.table-row-link--selected > .table-sticky-cell {
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--row-selected), var(--row-selected));
+}
+
+.table-row-link:hover > .table-sticky-cell,
+.table-row-link:focus-visible > .table-sticky-cell,
+.table-row-link:has(:focus-visible) > .table-sticky-cell,
+.table-row-link--active > .table-sticky-cell {
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
+}
+
+/* Selection outranks the pointer and the keyboard cursor. The cursor still
+   adds its own inset ring above, so the two states stay distinguishable. */
+.table-row-link--selected:hover > td,
+.table-row-link--selected:focus-visible > td,
+.table-row-link--selected:has(:focus-visible) > td,
+.table-row-link--selected.table-row-link--active > td {
+  background-color: var(--row-selected);
+}
+
+.table-row-link--selected:hover > .table-sticky-cell,
+.table-row-link--selected:focus-visible > .table-sticky-cell,
+.table-row-link--selected:has(:focus-visible) > .table-sticky-cell,
+.table-row-link--selected.table-row-link--active > .table-sticky-cell {
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--row-selected), var(--row-selected));
+}
+
+/* Find is a cursor over the view, so its current row stays visible even when
+   the row is selected, hovered or under the keyboard cursor. Pinned cells are
+   opaque, so the tint is layered over the surface like the other row states. */
+.table-row-link--find-current > .table-sticky-cell {
+  background-color: var(--surface);
+  background-image: linear-gradient(var(--row-find), var(--row-find));
+}
+
+/* The handle paints an opaque surface over the drag cell, hiding both the
+   cell's own inset focus ring and anything painted underneath it. This
+   pseudo-element sits above the handle and carries the two states that need to
+   be visible there: the selected row's 3px accent on the outer left edge and
+   the row's inset focus ring. The accent lives here (rather than in a
+   divider) because the drag cell no longer draws a right hairline: the
+   identity block's only divider sits after the catalog number. The drag cell
+   pins with the identity block, so the accent stays on that outer edge
+   through a horizontal pan. pointer-events keeps the drag target intact.
+
+   `::before` paints above the opaque handle by tree order; its z-index keeps
+   the focus ring continuous where it crosses the cell edge. */
+.table-row-link--selected > td.drag-cell::before,
+.table-row-link:focus-visible > td.drag-cell::before,
+.table-row-link:has(:focus-visible) > td.drag-cell::before,
+.table-row-link--active > td.drag-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.table-row-link--selected > td.drag-cell::before {
+  background: linear-gradient(var(--accent), var(--accent)) left / 3px 100%
+    no-repeat;
+}
+
+/* The focus ring is the top and bottom lines plus the left edge. A selected
+   row's wider accent sits underneath it on the same pseudo-element, so the
+   two share the left edge without either hiding the other. */
+.table-row-link:focus-visible > td.drag-cell::before,
+.table-row-link:has(:focus-visible) > td.drag-cell::before,
+.table-row-link--active > td.drag-cell::before {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset 1px 0 0 var(--accent);
+}
+
+/* Edge shadow: only the right-most pinned cell carries it, and only while the
+   table is actually panned (jsdom cannot evaluate this, so styles.test.js pins
+   the scoped selector). At scrollLeft 0 the base hairline above is the only
+   mark. */
+.table-scroll-x.is-scrolled-x .table-sticky-end::after {
+  background: var(--border);
+  box-shadow: 6px 0 10px -6px var(--pin-shadow);
+}
+
+/* The row actions pin to the card's right edge, the mirror of the identity
+   block: opaque surface, a hairline on the edge the data slides under, and a
+   shadow in the opposite direction. The `left` reset outranks the shared
+   `.table-sticky-cell` rule, which always writes a left offset. The shadow
+   only shows while there is content to the right of the pin: the scroller
+   carries `is-overflowing` when the columns exceed the card, and
+   `is-scrolled-end` once it reaches the far edge. The row tints need no new
+   rules: the shared `.table-row-link--* > .table-sticky-cell` selectors match
+   this cell too. */
+.table-sticky-cell--end {
+  left: auto;
+  right: var(--table-sticky-right, 0px);
+  background-color: var(--surface);
+}
+
+thead .table-sticky-cell--end {
+  z-index: 5;
+  background-color: var(--surface-3);
+}
+
+.table-sticky-cell--end.table-sticky-end-right::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--border-soft);
+  pointer-events: none;
+}
+
+.table-scroll-x.is-overflowing:not(.is-scrolled-end)
+  .table-sticky-end-right::before {
+  background: var(--border);
+  box-shadow: -6px 0 10px -6px var(--pin-shadow);
+}
+
+thead {
+  background: var(--surface-3);
+  position: sticky;
+  top: 0;
+  /* Above the pinned body cells (z-index 2, or 3 for the thumbnail cell while
+     its preview bubble is open) so a pinned cell scrolling up never paints
+     over the header; the header's own pinned cells use 5 within this
+     context. */
+  z-index: 4;
+  isolation: isolate;
+  /* No shadow below the header: the header row's own bottom border is the
+     divider, and any strip painted here would cover the top ring of a
+     focused first row sitting flush beneath it. */
+}
+
+thead th {
+  background: var(--surface-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+thead tr:first-child th {
+  border-bottom-color: var(--border);
+}
+
+/* The Table screen's labels: wide-tracked caps at 11px on the grey surface-3
+   band, in a fixed 40px row, so the header reads as a caption over the rows.
+   `--text-muted` clears 4.5:1 on the band and still reads as a caption under
+   the row ink. No text-align here: the column model's align-* classes own the
+   header's alignment, the same as the body cells. */
+.table-shell thead {
+  background: var(--surface-3);
+}
+
+.table-shell thead th {
+  height: 40px;
+  padding: 0 12px;
+  background: var(--surface-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.table-spacer-row td {
+  padding: 0;
+  border-bottom: 0;
+}
+
+.sort-button {
+  /* Hugs its label so hover tints only the label, not the whole header cell.
+     The -6px pull keeps the label on the cell's own 12px padding line. */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+/* A right-aligned column keeps its label flush with the cell's right padding,
+   and a centred one stays optically centred. */
+.align-right .sort-button {
+  margin-right: -6px;
+  margin-left: 0;
+}
+
+.align-center .sort-button {
+  margin-inline: -6px;
+}
+
+/* The display-order header is compact (4px of padding), so the pull above
+   would push it and its 2px focus ring past the cell's right edge, where the
+   next pinned header paints over the ring. Drop the pull and match the cell's
+   4px padding: the label stays inside the cell and the ring ends on its edge. */
+.table-order-cell .sort-button {
+  margin-inline: 0;
+  padding: 4px;
+}
+
+/* The chevron is drawn in every sortable header so the affordance appears on
+   hover; the sorted column keeps it at full strength instead. */
+.sort-chevron {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease,
+    transform 0.15s ease;
+}
+
+th[aria-sort="descending"] .sort-chevron {
+  transform: rotate(180deg);
+}
+
+/* The sorted column stands out in accent-strong while the rest stay
+   muted, matching the Flutter header's active/inactive labels. */
+.sort-button--active {
+  color: var(--accent-strong);
+}
+
+.sort-button--active .sort-chevron {
+  opacity: 1;
+}
+
+/* Sort header hover tints just the label button, not the whole column or
+   the filter row below it. Guarded to hover-capable pointers so a tap
+   never leaves a stuck tint. */
+@media (hover: hover) {
+  .sort-button:hover {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .sort-button:hover .sort-chevron {
+    opacity: 0.45;
+  }
+
+  /* Hovering the sorted column must not dim its own caret. */
+  .sort-button--active:hover .sort-chevron {
+    opacity: 1;
+  }
+}
+
+/* Keyboard focus repeats the hover affordance so the header teaches that it
+   sorts before activation. Kept outside the hover guard on purpose: a touch
+   screen with a physical keyboard never matches :hover. */
+.sort-button:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.sort-button:focus-visible .sort-chevron {
+  opacity: 0.45;
+}
+
+/* A focused sorted column must not dim its own caret. */
+.sort-button--active:focus-visible .sort-chevron {
+  opacity: 1;
+}
+

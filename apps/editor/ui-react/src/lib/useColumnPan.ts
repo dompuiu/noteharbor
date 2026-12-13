@@ -51,15 +51,15 @@ export function useColumnPan({
   }
 
   // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
-  // on the scroller itself (see .is-scrolled-x, .is-scrolled-end and .is-panning
-  // in styles.css). `is-scrolled-x` marks content hidden under the left pin;
-  // `is-scrolled-end` marks the far edge, where the right pin has no content
-  // left to cover. `is-overflowing` lets the right pin's shadow stay off when
-  // the columns fit and nothing scrolls under it. They are pure scroll and
-  // gesture state, so writing the class directly keeps a pan from rebuilding
-  // the note rows or the header. They are also kept in sync from the scroller's
-  // scroll event, because a scroll can arrive from a wheel, a trackpad or a
-  // keyboard pan without passing through here.
+  // on the scroller itself (see .is-scrolled-x, .is-scrolled-end and
+  // .is-panning in the table stylesheets). `is-scrolled-x` marks content
+  // hidden under the left pin; `is-scrolled-end` marks the far edge, where the
+  // right pin has no content left to cover. `is-overflowing` lets the right
+  // pin's shadow stay off when the columns fit and nothing scrolls under it.
+  // They are pure scroll and gesture state, so writing the class directly
+  // keeps a pan from rebuilding the note rows or the header. They are also
+  // kept in sync from the scroller's scroll event, because a scroll can arrive
+  // from a wheel, a trackpad or a keyboard pan without passing through here.
   function syncColumnScroll(
     scroller: HTMLDivElement | null = scrollRef.current,
   ): boolean {

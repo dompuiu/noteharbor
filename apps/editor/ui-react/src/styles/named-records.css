@@ -1,0 +1,208 @@
+/* ── Named records table ─────────────────────────────────────────────
+   A compact table of named records (Collections today, Categories and
+   Groupings later). It shares the table's focus/zebra language but not the
+   wide banknote table's fixed columns, so it sizes to its panel. */
+.collections-panel {
+  min-height: 0;
+}
+
+.named-records {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.named-records-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.named-records-table-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* The banknote table forces a 1200px minimum; this one must fit its panel. */
+.named-records-table {
+  width: 100%;
+  min-width: 0;
+}
+
+.named-records-table th,
+.named-records-table td {
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.named-records-table thead th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.named-records-default-cell {
+  width: 76px;
+  text-align: center;
+}
+
+.named-records-count-cell {
+  width: 64px;
+  text-align: right;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The reorder rail is the same 24px control in both tables: the grip is one
+   component, so it must not stretch 2px wider in the collections table. */
+.named-records-table th.named-records-drag-cell,
+.named-records-table td.named-records-drag-cell {
+  position: relative;
+  width: 24px;
+  min-width: 24px;
+  max-width: 24px;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The collections table lifts the same way. The transition lives on the base
+   row rule rather than here: both rules have equal specificity, and the base
+   one is declared later, so a transition set here would never run. */
+.named-record-row--dragging {
+  opacity: 0.38;
+}
+
+.named-records-actions-cell {
+  width: 132px;
+  min-width: 132px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.named-records-actions-cell .button {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+/* Keep the two controls in an editing row (Save/Cancel, Add/Cancel) from
+   wrapping to a second line if their labels ever outgrow the column. */
+.named-records-actions-cell .inline-actions {
+  justify-content: flex-end;
+}
+
+/* Opacity is part of the row's own transition, so publishing the drag lift in
+   `.named-record-row--dragging` actually fades instead of blinking. */
+.named-record-row {
+  transition:
+    background 0.15s ease,
+    opacity 0.12s ease;
+}
+
+.named-record-row:hover > td,
+.named-record-row:focus-visible > td,
+.named-record-row:has(:focus-visible) > td,
+.named-record-row--focused > td {
+  background: var(--accent-soft);
+}
+
+.named-record-row:focus-visible,
+.named-record-row:has(:focus-visible) {
+  outline: none;
+}
+
+.named-record-row:focus-visible > td,
+.named-record-row:has(:focus-visible) > td,
+.named-record-row--focused > td {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent);
+}
+
+.named-record-row:focus-visible > td:first-child,
+.named-record-row:has(:focus-visible) > td:first-child,
+.named-record-row--focused > td:first-child {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset 1px 0 0 var(--accent);
+}
+
+.named-record-row:focus-visible > td:last-child,
+.named-record-row:has(:focus-visible) > td:last-child,
+.named-record-row--focused > td:last-child {
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset -1px 0 0 var(--accent);
+}
+
+/* The handle keeps its full-bleed fill and square shape in every row state, so
+   focusing a row never shifts or reshapes it. Because the opaque handle covers
+   the drag cell's own inset shadow, this pseudo-element paints the cell's share
+   of the row ring above it — the top and bottom lines plus the left edge — so
+   the row highlight reads as one continuous band.
+   The rail keeps its resting fill here: the handle is a grab target, and
+   filling it with the accent made it look already grabbed. Row state reaches
+   the grip instead — the dots strengthen one tone — and only the pointer directly
+   over the handle lights the rail itself (see `.drag-handle:hover`). */
+.named-record-row:focus-visible > td.named-records-drag-cell::before,
+.named-record-row:has(:focus-visible) > td.named-records-drag-cell::before,
+.named-record-row--focused > td.named-records-drag-cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 1px 0 var(--accent),
+    inset 0 -1px 0 var(--accent),
+    inset 1px 0 0 var(--accent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.named-records-name-input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.named-record-star {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.named-record-star--on {
+  color: var(--accent);
+}
+
+.named-record-star:disabled {
+  cursor: default;
+}
+
+.named-records-empty-row td {
+  border-bottom: 0;
+}
+
+.named-records-empty-cell {
+  padding: 32px 16px;
+  color: var(--text-muted);
+  text-align: center;
+}
+

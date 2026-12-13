@@ -1,0 +1,728 @@
+/* ── Showcase screen, controls and grid ──────────────────────────────────── */
+
+.showcase-name-field {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.showcase-screen .panel-heading {
+  align-items: center;
+}
+
+.showcase-screen .panel-heading-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.showcase-empty {
+  padding: 24px 0;
+}
+
+/* The node-entry announcement is for assistive tech only. */
+.showcase-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The table's blocked-reorder announcement is for assistive tech only. */
+.table-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The three-way note photo size control (Small 200px / Medium 320px / Large
+   480px). It sits in the showcase view toolbar and only sets the grid's
+   minimum card width. The options are letters in one pill; the chosen size is
+   the white disc with its own ring, and the words stay as the accessible
+   names. */
+.showcase-photo-size-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.showcase-photo-size-legend {
+  /* A visible caption, not a hidden legend: the letters S / M / L only make
+     sense beside the words "Photo size". It wears the system's Label step. */
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase-photo-size-options {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  min-height: 34px;
+}
+
+.showcase-photo-size-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.showcase-photo-size-letter {
+  display: block;
+  text-transform: uppercase;
+}
+
+.showcase-photo-size-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The word stays in the accessibility tree (radio name + tooltip) while
+   sighted users get the letter only. */
+.showcase-photo-size-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.showcase-photo-size-option:has(input:checked) {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.showcase-photo-size-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The two-way catalog card layout control beside the photo-size pill. The
+   options are small card diagrams: caption-over-photo for the Library label,
+   photo-beside-rail for the Auction rail. The selected option is the white
+   disc, exactly like the S / M / L pill. */
+.showcase-layout-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.showcase-layout-legend {
+  /* Visible beside the pill: two diagrams alone do not say which layout is
+     which without a hover. Label step, like the photo-size caption. */
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase-layout-options {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  min-height: 34px;
+}
+
+.showcase-layout-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-layout-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.showcase-layout-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.showcase-layout-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* When the toolbar is narrow the two diagrams keep the pill compact; the
+   group caption and the hover titles still name them. */
+@container showcase-shell (max-width: 1180px) {
+  .showcase-layout-label {
+    display: none;
+  }
+
+  .showcase-layout-option {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+.showcase-layout-option:has(input:checked) {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+
+.showcase-layout-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The shared presentation grid. The photo size (Small 200px / Medium 320px /
+   Large 480px) is a custom property so view and edit mode use one grid rule.
+   Edit mode stretches its cells so cards and `+` tiles share one row height;
+   view mode keeps its natural card heights via `align-items: start` below. */
+.showcase-grid {
+  /* The Auction rail's identity column: a share of the card, not a fixed
+     strip. A narrow card keeps the 132px floor, while a wide card hands the
+     photo's spare width to the text; the cap stops a full-width card from
+     crowding the scan. Every rail card reads this one value, so notes,
+     groupings and catalog cards keep one identity line in a row. */
+  --showcase-rail-width: clamp(132px, 30%, 240px);
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--showcase-card-min, 200px), 1fr)
+  );
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* The Auction rail fills its row exactly like the Library label, but its
+   identity column leaves too little room between the photo-size minimums for
+   three stretched auto-fill tracks to stay distinct. Each rail size therefore
+   names a column count: every card in a row shares a width, the row still
+   fills, and the three sizes always read differently. Narrower canvases step
+   the counts down so the identity column never swallows the photo. */
+.showcase-grid[data-catalog-layout="rail"][data-photo-size="small"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.showcase-grid[data-catalog-layout="rail"][data-photo-size="medium"],
+.showcase-grid[data-catalog-layout="rail"][data-photo-size="large"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container showcase-shell (min-width: 960px) {
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="small"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="medium"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container showcase-shell (min-width: 1320px) {
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="small"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="medium"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="large"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container showcase-shell (min-width: 1720px) {
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="small"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="medium"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size="large"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* View mode keeps natural card heights; edit mode stretches so each bordered
+   cell and each dashed tile fills its row. */
+.showcase-screen:not(.showcase-screen--edit) .showcase-grid {
+  align-items: start;
+}
+
+/* A top-level Category always renders expanded: a titled section holding its
+   inline grid. The title is centered and larger than body text; in view mode
+   consecutive sections are divided by a hairline. In edit mode the section
+   is a bordered panel so the title, its Rename / Remove, and its grid read
+   as one group; view mode stays plain. */
+.showcase-category-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.showcase-screen:not(.showcase-screen--edit)
+  .showcase-category-section
+  + .showcase-category-section {
+  border-top: 1px solid var(--border);
+  padding-top: 28px;
+}
+
+.showcase-screen--edit .showcase-category-section {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.showcase-category-section:last-of-type {
+  margin-bottom: 16px;
+}
+
+.showcase-category-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* A Category is a block inside the screen, not the screen itself: it takes
+   the panel-heading voice so the page title stays the loudest. */
+.showcase-category-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* The quiet second line of the section header: direct card counts, then a
+   hairline that closes the title block and opens the grid. Edit mode hangs the
+   same line inside the category cell, above its own rule. */
+.showcase-category-meta,
+.showcase-node-subtitle {
+  margin: 0;
+  /* Body, not Body Faint: this line sits on the page ground, where the faint
+     tone drops under 4.5:1. */
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.showcase-node-subtitle {
+  flex-basis: 100%;
+}
+
+.showcase-category-rule {
+  /* The head reserves a right gutter for its `⋯` menu. The rule closes the
+     whole section, so it stretches back across that gutter to the section
+     edge instead of stopping at the menu. */
+  align-self: stretch;
+  margin-right: calc(-1 * var(--showcase-category-menu-gutter));
+  height: 1px;
+  margin-top: 8px;
+  background: var(--border-soft);
+}
+
+.showcase-category-focus {
+  padding: 2px 8px;
+}
+
+.showcase-category-focus:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+/* The edit-mode category header: title plus pencil centered as a group, move
+   arrows and remove icon on the right, divided from the grid below so the
+   controls read as the title's own. */
+.showcase-category-section > .showcase-cell--category {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  height: auto;
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.showcase-category-section > .showcase-cell--category .showcase-node-title {
+  justify-content: center;
+}
+
+.showcase-category-section > .showcase-cell--category .showcase-error {
+  flex-basis: 100%;
+}
+
+/* Shared node header row (category placement): title plus inline pencil on
+   the left, remove icon on the right. The rename form takes the row and
+   swaps the title for a text field with save / discard icons in place. */
+.showcase-node-headrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.showcase-node-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.showcase-node-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The rename field never stretches past a readable width (the prototype's
+   320px tile token), no matter how wide the header row gets. */
+.showcase-node-input {
+  max-width: 320px;
+}
+
+.showcase-node-title .showcase-category-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-node-remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-node-remove:hover,
+.showcase-node-remove:focus-visible {
+  border-color: var(--danger, #b3261e);
+  color: var(--danger, #b3261e);
+}
+
+.showcase-node-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+}
+
+.showcase-node-move {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-node-move:hover:not(:disabled),
+.showcase-node-move:focus-visible:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.showcase-node-move:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.showcase-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Table-view focus language for a showcase card: like a one-cell catalog
+   row, a focused card paints an accent-soft wash with an inset 1px ring
+   instead of the global outline, so focusing never changes its geometry. */
+.showcase-card:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* A focused card can only be reached outside a reorder cell (the category
+   header); inside a cell the cell itself owns the focus cue. */
+
+.showcase-card--category {
+  aspect-ratio: 2 / 1;
+}
+
+/* A Grouping card is a folio. One header doubles as the reorder bar (grip,
+   name, actions), the cover sits in a hairline plate, and two footer rows
+   state what is inside and how to open it. The reorder cell is the frame, so
+   the button inside never paints a second border; the grip and menu sit in the
+   header's reserved corners as siblings of the button.
+   In the Auction rail the same card turns into the rail label: photo left,
+   a fixed identity rail right, the same action row under both. */
+.showcase-grouping {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.showcase-card--grouping {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+/* Header: 34px, matching the catalog card's top line. The 40px/32px insets
+   place the title on the same x as a catalog code and reserve the menu. */
+.showcase-grouping-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  min-width: 0;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.showcase-grouping--grip .showcase-grouping-head {
+  padding-left: 40px;
+}
+
+.showcase-grouping--menu .showcase-grouping-head {
+  padding-right: 32px;
+}
+
+.showcase-grouping-head-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--accent-strong);
+}
+
+.showcase-grouping-name-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The cover keeps the catalog photo plate: the same inset, hairline and 2/1
+   ratio, so the header and footer rows of both cards line up. */
+.showcase-grouping-well {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - 20px);
+  aspect-ratio: 2 / 1;
+  margin: 10px 10px 0;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.showcase-grouping-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.showcase-grouping-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  background: var(--surface-3);
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.showcase-grouping-empty-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--text-muted);
+}
+
+/* The contents row is the catalog metadata row: 34px tall, 11px inset. The
+   action row is the ownership row: 28px tall, uppercase, 0.55rem. Together
+   they keep a grouping the same height as the catalog card beside it. */
+.showcase-grouping-meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 2px 11px 6px;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.showcase-grouping-summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-grouping-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 28px;
+  padding: 5px 11px;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  transition: color 0.14s ease;
+}
+
+.showcase-card--grouping:hover .showcase-grouping-action,
+.showcase-card--grouping:focus-visible .showcase-grouping-action {
+  color: var(--accent-strong);
+}
+
+/* The grip is an affordance, not a separate drag source; the whole cell stays
+   draggable, so the pointer passes through the handle. It sits in the header's
+   left gutter. */
+.showcase-grouping > .showcase-reorder-handle {
+  position: absolute;
+  z-index: 3;
+  top: 5px;
+  left: 7px;
+  pointer-events: none;
+}
+

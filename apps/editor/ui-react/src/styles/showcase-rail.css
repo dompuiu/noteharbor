@@ -1,0 +1,877 @@
+/* ── Auction rail: the rail label ────────────────────────────────────────── */
+
+.showcase-grouping--rail {
+  --grouping-rail-width: var(--showcase-rail-width, 132px);
+  --grouping-rail-pad-left: 11px;
+  --grouping-rail-pad-right: 9px;
+}
+
+.showcase-card--grouping-rail {
+  min-height: 176px;
+}
+
+.showcase-grouping-rail-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 0 9px 9px;
+}
+
+.showcase-grouping--rail .showcase-grouping-well {
+  flex: 1 1 auto;
+  align-self: center;
+  width: auto;
+  aspect-ratio: 2 / 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.showcase-grouping-rail-body {
+  display: flex;
+  flex: 0 0 var(--grouping-rail-width);
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--grouping-rail-pad-right) 0 var(--grouping-rail-pad-left);
+}
+
+.showcase-grouping-rail-gutter {
+  flex: none;
+  min-height: 20px;
+  padding-right: 30px;
+}
+
+.showcase-grouping-kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  color: var(--accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.showcase-grouping-kicker-icon {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+.showcase-grouping--rail .showcase-grouping-name-text {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.showcase-grouping--rail .showcase-grouping-summary {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  /* The rail has the vertical room the folio's fixed row does not, so the
+     contents list breaks across lines instead of ending in an ellipsis. */
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.showcase-grouping-rail-stats {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.showcase-grouping-rail-count {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-grouping-rail-unit {
+  margin-bottom: 1px;
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* The grip moves into the top of the rail, exactly where the catalog card's
+   grip sits; the menu keeps the cell's top-right corner. */
+.showcase-grouping--rail > .showcase-reorder-handle {
+  top: 9px;
+  left: auto;
+  right: calc(
+    var(--grouping-rail-width) - var(--grouping-rail-pad-left) - 24px
+  );
+}
+
+@media (max-width: 560px) {
+  .showcase-grouping--rail {
+    --grouping-rail-width: 118px;
+    --grouping-rail-pad-left: 9px;
+    --grouping-rail-pad-right: 7px;
+  }
+}
+
+/* The drill navigation: a breadcrumb back through the ancestors. One
+   level shows at a time, so this is the only way up. The top margin holds the
+   trail off the filter bar's rule; without it the trail sat on the line. */
+.showcase-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 16px;
+  flex-wrap: wrap;
+}
+
+.showcase-breadcrumb-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.showcase-breadcrumb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.showcase-breadcrumb-sep {
+  color: var(--text-faint);
+}
+
+.showcase-breadcrumb-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.showcase-breadcrumb-link:hover {
+  text-decoration: underline;
+}
+
+.showcase-breadcrumb-current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.showcase-breadcrumb-text {
+  color: var(--text);
+}
+
+/* The grouping cover hint sits between the breadcrumb and the note grid;
+   keep it clear of the cards below. */
+.showcase-node-cover {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.showcase-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+}
+
+.showcase-cell-controls,
+.showcase-cell-edit-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* The action row belongs to its card: a hairline above it plus bottom-pinned
+   alignment so every cell in a grid row ends on the same baseline. */
+.showcase-cell-controls {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 8px;
+  margin-top: auto;
+}
+
+.showcase-cell-controls .button,
+.showcase-cell-edit-actions .button {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+.showcase-cell-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The always-editable canvas wraps each draggable card in a reorder cell. The
+   cell is the bordered card, so its bar, the photo, and its one frame read as
+   a single item. The bar is the item's window chrome: the grip on the left,
+   the actions menu on the right, and — when the card has no footer of its own
+   — the caption centred between them. A hairline closes the chrome from the
+   photo plate below. */
+.showcase-reorder-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.showcase-reorder-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 34px;
+  padding: 0 5px;
+  border-bottom: 1px solid var(--border-soft);
+  cursor: grab;
+}
+
+/* The title is absolutely centred so its length never moves the grip or the
+   menu; a long catalog line ellipses and keeps the full string in `title`. */
+.showcase-reorder-title {
+  position: absolute;
+  top: 0;
+  right: 36px;
+  left: 36px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 34px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* A Small card is narrow enough that the title's leading and trailing inset is
+   the difference between `P17 · 03/12/1915 · 1 Leu` fitting and losing the
+   denomination to the ellipsis. Three pixels still separate the text from the
+   grip and the menu. */
+.showcase-grid[data-photo-size="small"] .showcase-reorder-title {
+  right: 32px;
+  left: 32px;
+}
+
+.showcase-reorder-cell > .showcase-cell {
+  gap: 0;
+  border: 0;
+  background: transparent;
+}
+
+.showcase-reorder-cell--draggable:hover {
+  border-color: var(--border-control);
+}
+
+/* One frame per item: the cell draws it, so the card inside never adds a
+   second border, a second surface, or a second focus wash. */
+.showcase-reorder-cell > .showcase-card,
+.showcase-reorder-cell > .showcase-cell > .showcase-card {
+  flex: 1 1 auto;
+  border-color: transparent;
+  background: transparent;
+}
+
+/* A catalog card carries its identity in the bar, so its photo gets even
+   padding. */
+.showcase-reorder-cell > .showcase-cell > .showcase-card--catalog {
+  padding: 8px;
+}
+
+/* Hover draws the top rule from the card prototype. It is a 2px border on a
+   6px-tall rounded sliver, so the line follows the cell's corner radius
+   instead of stopping square at the rounding; clip-path sweeps it in from the
+   left without touching the cell's geometry. Guarded to hover-capable
+   pointers so a tap never leaves the line latched. */
+.showcase-reorder-cell::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 6px;
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  transition: clip-path 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .showcase-reorder-cell:hover::before {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* On card focus the line completes into a proof frame: the top rule holds and
+   a second rule draws along the bottom edge from the right, so the ticket reads
+   as trimmed and mounted. Both rules are scoped to the card body: moving to the
+   menu or the ownership footer clears the frame and lets that control mark
+   itself, so only one focus plane shows at a time. The cell frame stays bare so
+   the specimen still reads as paper. */
+.showcase-reorder-cell::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  border-bottom: 2px solid var(--accent);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  clip-path: inset(0 0 0 100%);
+  pointer-events: none;
+  transition: clip-path 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.showcase-reorder-cell:has(.showcase-card:focus-visible)::before,
+.showcase-reorder-cell:has(.showcase-card:focus-visible)::after {
+  clip-path: inset(0 0 0 0);
+}
+
+.showcase-reorder-cell:has(.showcase-card:focus-visible)
+  .showcase-catalog-code {
+  color: var(--accent-strong);
+}
+
+/* The card never stacks a second ring or wash on top of the cell cue; the
+   cell's menu and footer mark only themselves. */
+.showcase-reorder-cell .showcase-card:focus-visible {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Forced colours drop the drawn frame to system ink so keyboard focus keeps an
+   enclosing edge without the accent rules' own colour. */
+@media (forced-colors: active) {
+  .showcase-reorder-cell:has(.showcase-card:focus-visible) {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
+
+/* The handle is a drag affordance: a quiet ghost control until hover. */
+.showcase-reorder-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: grab;
+}
+
+.showcase-reorder-handle:hover,
+.showcase-reorder-handle:focus-visible {
+  background: var(--surface-4);
+  color: var(--text);
+}
+
+.showcase-reorder-handle:active {
+  cursor: grabbing;
+}
+
+.showcase-reorder-grip {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* Prototype: note edit icon. The remove icon sits top-right on the same line
+   as the drag handle (top:8px, matching `.showcase-reorder-handle`); its
+   containing block is the relative reorder cell. */
+.showcase-note-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-note-remove:hover,
+.showcase-note-remove:focus-visible {
+  border-color: var(--danger, #b3261e);
+  color: var(--danger, #b3261e);
+}
+
+.showcase-node-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Showcase text fields focus like catalog fields: an accent border with a
+   soft halo instead of the global offset outline. */
+.showcase-name-field:focus,
+.showcase-node-input:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+}
+
+.showcase-node-rename {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-node-rename:hover,
+.showcase-node-rename:focus-visible,
+.showcase-node-save:hover,
+.showcase-node-save:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.showcase-node-save,
+.showcase-node-cancel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.showcase-node-cancel:hover,
+.showcase-node-cancel:focus-visible {
+  border-color: var(--danger, #b3261e);
+  color: var(--danger, #b3261e);
+}
+
+.showcase-node-save:disabled,
+.showcase-node-cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.showcase-reorder-cell--dragging {
+  opacity: 0.5;
+}
+
+.showcase-reorder-cell--drop-before::after,
+.showcase-reorder-cell--drop-after::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  z-index: 1;
+}
+
+/* Vertical lines sit in the middle of the 16px column gap: half the gap plus
+   half the 3px line beyond the card edge. */
+.showcase-reorder-cell--drop-before::after {
+  left: -9.5px;
+}
+
+.showcase-reorder-cell--drop-after::after {
+  right: -9.5px;
+}
+
+/* The add affordances share one flat ghost family. The grid card is a quiet
+   note-shaped surface; the root and empty-state variants collapse to a
+   one-line bar. Neither draws the old dashed placeholder border. */
+.showcase-ghost-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The level's add action closes the canvas as one row across the grid, so a
+   short level never ends in a card-sized empty tile. */
+.showcase-grid > .showcase-ghost-add--bar {
+  grid-column: 1 / -1;
+}
+
+.showcase-ghost-add:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.showcase-ghost-add-plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.showcase-ghost-add:hover .showcase-ghost-add-plus {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+.showcase-ghost-add-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.showcase-ghost-add-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.showcase-ghost-add-sub {
+  color: var(--text-faint);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.showcase-ghost-add:hover .showcase-ghost-add-sub {
+  color: var(--accent-strong);
+}
+
+/* The root "new category" action and the empty-state tile are the same ghost,
+   one line tall. */
+.showcase-ghost-add--bar,
+.showcase-ghost-add--centered {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  height: auto;
+  min-height: 56px;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.showcase-ghost-add--centered {
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.showcase-ghost-add--centered .showcase-ghost-add-copy {
+  align-items: center;
+}
+
+/* The empty-state dashed box (both modes). It mirrors the prototype's
+   `.dashed` canvas: a 2px dashed container with centered copy and one
+   centered action. Edit mode holds the create tile; view mode holds a title,
+   a hint, and a way forward. */
+.showcase-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 40px 24px;
+  border: 2px dashed var(--border-control);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* A filtered level with no match is a calm notice, not a dashed drop zone:
+   the dashed box belongs to the empty Showcase alone, where it does hold the
+   one create action. */
+.showcase-empty-box--quiet {
+  padding: 32px 24px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+/* A failed load keeps the same calm card and puts the recovery next to the
+   detail, instead of printing bare red text with no way forward. It wears the
+   inline-message pattern: a 3px semantic edge on the tone's wash, with only
+   the copy block as the live region so the pill is not announced twice. */
+.showcase-load-error {
+  border-left: 3px solid var(--danger);
+  background: var(--danger-bg);
+}
+
+.showcase-load-error-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.showcase-load-error .showcase-empty-title {
+  color: var(--danger);
+}
+
+.showcase-empty-art {
+  display: block;
+  margin: 0 auto 12px;
+  color: var(--text-faint);
+}
+
+.showcase-empty-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.showcase-empty-text {
+  margin: 0 auto;
+  font: inherit;
+}
+
+.showcase-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.showcase-empty-box .showcase-empty-text:last-child {
+  margin-bottom: 0;
+}
+
+.showcase-empty-box .showcase-empty-actions:last-child {
+  margin-bottom: 0;
+}
+
+.showcase-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.88rem;
+}
+
+/* The collector's free text, read on the card. One block serves both leaves:
+   a note reads its record's notes, a placeholder reads its own reminder. The
+   Library label keeps two lines under the metadata; the Auction rail gives four
+   lines in the identity column, pinned by a margin rule, so a row reads the
+   same in either layout. */
+.showcase-card-notes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 1px;
+  min-width: 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-soft);
+  text-align: left;
+}
+
+.showcase-card-notes-label {
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.showcase-card-notes-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.showcase-card-notes--rail {
+  margin-top: 6px;
+  padding: 5px 0 0 7px;
+  border-top: 0;
+  border-left: 1px solid var(--border-control);
+}
+
+.showcase-card-notes--rail .showcase-card-notes-text {
+  font-size: 0.72rem;
+  -webkit-line-clamp: 4;
+}
+
+/* The shared 2/1 image well. It is transparent so letterboxed photos blend
+   into the card instead of adding a third background tone. The rule doubles
+   as the Grouping cover `img` itself, hence `object-fit` lives here too (it
+   is inert on the Note's wrapper span). */
+.showcase-card-image {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: transparent;
+  object-fit: contain;
+}
+
+.showcase-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Every card's front and back stack and cross-fade; only the shown side is
+   exposed to assistive tech (its sibling is aria-hidden). */
+.showcase-card-face {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.showcase-card-face--visible {
+  opacity: 1;
+}
+
+/* Every card's flip control: a two-arrow affordance pinned to the image's
+   bottom-right corner. It only renders on notes with a distinct back, and
+   only while hovered/focused (or flipped), so the front stays a clean
+   presentation until the user asks for the back. The dark pill reads over any
+   photo; it is a mouse affordance (aria-hidden) while keyboard users flip with
+   Shift/Ctrl + ←/→. */
+.showcase-card-flip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--on-dark-border);
+  border-radius: var(--radius-pill);
+  background: var(--on-dark-bg-translucent);
+  color: var(--on-dark-text);
+  cursor: pointer;
+}
+
+.showcase-card-flip-icon {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.showcase-card-no-image {
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
+.showcase-card-caption {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  min-height: 1.4em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The placeholder preview in the Catalog shell form pairs one ellipsised
+   caption with its well; the card grids no longer render this row. */
+.showcase-card-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+

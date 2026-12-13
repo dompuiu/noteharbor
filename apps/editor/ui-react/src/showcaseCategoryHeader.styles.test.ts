@@ -1,12 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { styles } from "./test/stylesSource";
 
 // The section header reserves a gutter on the right for its `⋯` menu, but the
 // rule that closes the title block belongs to the whole section: it crosses
 // that gutter instead of stopping at the menu. The gutter is one custom
 // property so the header and the rule can never drift apart.
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   const match = source.match(pattern);

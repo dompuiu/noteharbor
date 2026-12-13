@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Neutral ink-and-red palette shared by every Viewer screen.
 ///
-/// Mirrors the Editor web theme tokens (`apps/editor/ui-react/src/styles.css`):
-/// a white-to-grey surface ladder, warm charcoal ink, a single deep-red accent,
-/// the Ochre tag family, and flat cards that only lift when they float.
+/// Mirrors the Editor web theme tokens
+/// (`apps/editor/ui-react/src/styles/tokens.css`): a white-to-grey surface
+/// ladder, warm charcoal ink, a single deep-red accent, the Ochre tag family,
+/// and flat cards that only lift when they float.
 /// All screens reference these values instead of hardcoding colors, so a
 /// future palette tweak only touches this file.
 abstract final class ViewerPalette {

@@ -1,0 +1,433 @@
+/* ── Full-screen image popover ───────────────────────────────────────────── */
+
+.image-popover-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.88);
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+}
+
+/* One room with the app: the Note slideshow and the Image popover wear the
+   Editor's own neutral ladder and red action ramp instead of a separate paper
+   world. The two overlay roots share this scoped remap, so the rest of the
+   Editor is untouched; only values change here, the scrim, geometry and the
+   popover's own mount do not. */
+.slideshow-screen--overlay,
+.image-popover-overlay {
+  /* Canvas Soft is the application ground; the slide card is the white table
+     surface that sits on it. */
+  --on-dark-bg: var(--surface-3);
+  --on-dark-bg-translucent: var(--surface-3);
+  --on-dark-surface: var(--surface);
+  --on-dark-text: var(--text);
+  --on-dark-muted: var(--text-muted);
+  /* Eyebrows and plate labels take the table header's tone, not the tags'
+     ochre: ochre stays with the tag chips, as it does in the table. */
+  --on-dark-label: var(--text-muted);
+  --on-dark-border: var(--border);
+  --on-dark-border-strong: var(--border-control);
+  --on-dark-link: var(--accent-strong);
+  --on-dark-wash: rgba(37, 40, 43, 0.04);
+  --on-dark-wash-strong: rgba(37, 40, 43, 0.08);
+  --on-dark-plate: var(--surface);
+  /* The scraped details sit one neutral step inside the white card, exactly
+     like the table's own inset panels. */
+  --on-dark-inset: var(--surface-2);
+}
+
+/* Selecting a serial or a scraped value takes the table's red wash rather
+   than the platform blue. */
+.slideshow-screen--overlay ::selection,
+.image-popover-overlay ::selection {
+  background: var(--accent-wash-strong);
+  color: var(--text);
+}
+
+/* The position counter turns into a field while it is being edited, so its
+   caret follows the table's search caret. */
+.slideshow-screen--overlay input,
+.image-popover-overlay input {
+  caret-color: var(--accent);
+}
+
+/* The shared counter drops the browser outline on :focus because the field is
+   only a caret inside a number. In the overlays the field must still show
+   where typing lands, so it keeps the app's red ring on keyboard focus. */
+.slideshow-screen--overlay .note-counter-input:focus-visible,
+.image-popover-overlay .note-counter-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The overlay's own scrollbar belongs to the app, not the host platform. */
+.slideshow-screen--overlay,
+.image-popover-overlay {
+  scrollbar-width: thin;
+  scrollbar-color: var(--on-dark-border-strong) transparent;
+}
+
+/* The content is fluid: it takes 96vw up to 1400px, and never wider than the
+   overlay's own padding box, so a 1024px window fits the whole panel. The auto
+   margins keep it centred in the scrim. */
+.image-popover-content {
+  width: min(1400px, 96vw);
+  max-width: 100%;
+  margin: auto;
+  max-height: min(92vh, 960px);
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--on-dark-bg-translucent);
+  border: 1px solid var(--on-dark-border);
+  box-shadow: var(--shadow-room-content);
+  /* The popover is mounted standalone in the showcase (unlike the table
+     slideshow, where the scrim owns the text colour), so the content owns
+     the text colour itself: the arrows, counter, and note label all inherit
+     it. */
+  color: var(--on-dark-text);
+}
+
+/* The bar wraps rather than clipping: the label may take the first row and
+   the actions the second on a narrow window, so Close is always reachable. */
+.image-popover-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.image-popover-meta {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.image-popover-meta .eyebrow,
+.image-popover-note-label {
+  margin: 0;
+}
+
+/* The note identity and its side choice sit on one line: the heading names
+   the note, the toggle says which face is showing. */
+.image-popover-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The note is the popover's headline: it takes the uppercase Title voice, one
+   step below the 1.4rem scale so the bar stays lighter than a screen heading. */
+.image-popover-note-label {
+  color: var(--on-dark-text);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+/* The note's collection is presentation context, not a second headline: it
+   sits beneath the title in the muted body voice so it reads without
+   competing with the note label. */
+.image-popover-collection-name {
+  margin: 0;
+  color: var(--on-dark-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The popover's live announcement and its Escape hint are for assistive tech
+   only. */
+.image-popover-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Front | Back is a two-way choice for the open note. A side with no image
+   keeps its button in place with `aria-disabled`, so the pressed state stays
+   visible instead of the control vanishing or both states reading as off. It
+   wears the same segmented pill as the zoom instrument. */
+.image-popover-sides,
+.image-popover-zoom {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.image-popover-side-button,
+.image-popover-zoom-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.image-popover-side-button {
+  min-width: 44px;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.image-popover-side-button:hover:not([aria-disabled="true"]),
+.image-popover-zoom-button:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.image-popover-side-button[aria-pressed="true"],
+.image-popover-zoom-button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.image-popover-side-button[aria-disabled="true"],
+.image-popover-zoom-button:disabled,
+.image-popover-zoom-button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.image-popover-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* One scale instrument, 36px tall: a segmented Fit | 1:1 choice for the two
+   known scales, then a minus / level / plus stepper that walks the fitted-size
+   ladder. The pressed choice keeps full contrast; the 1:1 stop is inert only
+   when fit is already actual size, and its title says so, while the stepper
+   stops at the ladder's ends. */
+.image-popover-zoom {
+  height: 36px;
+}
+
+.image-popover-zoom-segments,
+.image-popover-zoom-stepper {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* The hairline splits the two ways to set the scale: pick a known one, or
+   step to the next. */
+.image-popover-zoom-segments {
+  padding-right: 4px;
+  border-right: 1px solid var(--border-soft);
+}
+
+.image-popover-zoom-stepper {
+  padding-left: 4px;
+}
+
+.image-popover-zoom-step {
+  min-width: 28px;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.image-popover-zoom-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5ch;
+  color: var(--on-dark-muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.image-popover-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  min-height: 0;
+}
+
+.image-popover-image-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  max-width: 100%;
+}
+
+.image-popover-empty-state {
+  display: grid;
+  gap: 8px;
+  width: min(420px, 100%);
+  min-height: min(30vh, 280px);
+  align-content: center;
+  justify-items: center;
+  padding: 32px;
+  border: 1px dashed var(--on-dark-border);
+  border-radius: var(--radius-lg);
+  background: var(--on-dark-wash);
+  color: var(--on-dark-muted);
+  text-align: center;
+}
+
+.image-popover-empty-state p {
+  margin: 0;
+}
+
+/* The one quiet line that names the scan a collector would have to replace. */
+.image-popover-empty-file {
+  color: var(--on-dark-muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+/* The stage centres the arrows, so they must not inherit the slideshow's
+   sticky offset, which was tuned for the scrolling note page. */
+.image-popover-arrow {
+  position: static;
+  flex-shrink: 0;
+}
+
+.image-popover-image-wrap img {
+  max-width: 100%;
+  max-height: min(72vh, 760px);
+  object-fit: contain;
+  border-radius: 3px;
+  /* The plate shadow follows the drawn pixels rather than the element box: a
+     thumbnail can be letterboxed inside a wider box while it stands in for the
+     plate, and a box shadow would trace that box as a card around the image.
+     The settled plate and its thumbnail therefore wear the same shadow. */
+  filter: drop-shadow(
+    0 18px 48px color-mix(in srgb, var(--on-dark-text) 20%, transparent)
+  );
+  touch-action: none;
+  user-select: none;
+}
+
+/* On first open the thumbnail holds the frame until the full plate is
+   decoded. Later switches keep the last plate on screen instead, so there is
+   never an empty well. Both images share the same grid cell. */
+.image-popover-image-wrap .image-popover-thumb,
+.image-popover-image-wrap .image-popover-full {
+  grid-area: 1 / 1;
+}
+
+/* The incoming thumbnail sits above the plate already on screen. Its own
+   letterbox is transparent, so this veil paints the well behind it and hides
+   the previous note rather than letting it peek around the new image. */
+.image-popover-image-wrap--warming::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--on-dark-bg-translucent);
+  content: "";
+  pointer-events: none;
+}
+
+/* The placeholder stretches to the well's width, so a height cap letterboxes
+   the bitmap. It stays transparent: the drop shadow then hugs the bitmap rather
+   than the wider element box, and the veil behind it paints the well. */
+.image-popover-image-wrap .image-popover-thumb {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* The zoomed plate is sized and placed from the component's state, so the well
+   only has to clip the overflow. Its height comes from that inline fit
+   measurement, never from a rule here: the stage and the panel must share the
+   fit view's geometry, so choosing 1:1 or stepping the ladder never resizes
+   the room. */
+.image-popover-image-wrap--zoomed {
+  overflow: hidden;
+}
+
+.image-popover-image-wrap--pannable img {
+  cursor: grab;
+}
+
+.image-popover-image-wrap--dragging img {
+  cursor: grabbing;
+}
+
+/* Below the popover's comfortable width the arrows step down from 56px to
+   40px and the stage's gutter from 20px to 12px, returning the difference to
+   the plate. The layout at 900px and above keeps the roomy targets. */
+@media (max-width: 900px) {
+  .image-popover-stage {
+    gap: 12px;
+  }
+
+  .image-popover-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
+  }
+
+  /* The scrim's auto track grows to the panel's own `96vw`, so a narrow
+     window loses its right gutter and below 600px the panel runs past the
+     viewport. One definite column bounds the track to the scrim's padding
+     box, and the content's existing `max-width: 100%` then keeps the panel
+     centred inside it. */
+  .image-popover-overlay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* At the narrow end the arrows leave the tracks and sit at the stage's edges,
+   over the plate: the stage becomes one column, so the scan keeps the panel's
+   full width instead of shrinking between two columns of chrome. They keep
+   the 900px query's 40px target and ride above the image; nothing here
+   re-clips the plate. */
+@media (max-width: 700px) {
+  .image-popover-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .image-popover-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+  }
+
+  .image-popover-arrow:first-of-type {
+    left: 8px;
+  }
+
+  .image-popover-arrow:last-of-type {
+    right: 8px;
+  }
+}
+

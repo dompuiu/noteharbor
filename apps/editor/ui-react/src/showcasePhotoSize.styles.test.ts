@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { styles } from "./test/stylesSource";
 
 // jsdom cannot resolve the shared grid's computed columns, so the photo-size
 // grid contract is pinned here over the stylesheet source: the auto-fill grid
 // reads its minimum card width from the custom property the control sets.
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so the rail's container query contents can be asserted without

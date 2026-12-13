@@ -1,12 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { styles } from "./test/stylesSource";
 
 // jsdom cannot lay a flex row out, so the toolbar's wrapping contract is
 // pinned here over the stylesheet source: the three clusters wrap as whole
 // groups, each cluster wraps its own controls, and the bar never asks for more
 // width than its canvas has.
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting

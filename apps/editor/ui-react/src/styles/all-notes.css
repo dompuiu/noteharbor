@@ -1,0 +1,23 @@
+/* ── All notes screen ───────────────────────────────────────────────
+   A read-only union of every collection. It reuses the Table screen's card,
+   rail, header band, row states and cell typography; only the collection
+   column and the chrome that names the cross-collection scope are new. */
+.all-notes-screen .all-notes-subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.all-notes-collection-picker {
+  max-width: 230px;
+}
+
+/* The table keeps the Table screen's 1200px floor. The data columns flex to
+   the card's width exactly like the collection table, so the extra Collection
+   column never forces a hidden horizontal scrollbar. */
+
+/* The collection name is a location, not a badge: muted body text keeps it
+   one step behind the catalog number it identifies. */
+td.table-col-collection {
+  color: var(--text-muted);
+}
+

@@ -1,0 +1,38 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const stylesDir = join(process.cwd(), "src", "styles");
+
+// The feature files concatenate in the order main.tsx imports them, so a
+// static assertion searches the same cascade the app ships. Reading the order
+// from main.tsx keeps the two lists from drifting apart.
+const main = readFileSync(join(process.cwd(), "src", "main.tsx"), "utf8");
+export const STYLE_FILES = [
+  ...main.matchAll(/^import ['"]\.\/styles\/(.+\.css)['"];$/gm),
+].map((match) => match[1]);
+
+if (STYLE_FILES.length === 0) {
+  throw new Error("Expected main.tsx to import the styles feature files");
+}
+
+const onDisk = readdirSync(stylesDir).filter((file) => file.endsWith(".css"));
+const notImported = onDisk.filter((file) => !STYLE_FILES.includes(file));
+const missing = STYLE_FILES.filter((file) => !onDisk.includes(file));
+
+if (notImported.length > 0 || missing.length > 0) {
+  throw new Error(
+    `src/styles and main.tsx disagree: not imported ${notImported.join(", ")}; missing ${missing.join(", ")}`,
+  );
+}
+
+const sources = STYLE_FILES.map((file) => {
+  const source = readFileSync(join(stylesDir, file), "utf8");
+
+  if (!source.endsWith("\n")) {
+    throw new Error(`Expected src/styles/${file} to end with a newline`);
+  }
+
+  return source;
+});
+
+export const styles = sources.join("");

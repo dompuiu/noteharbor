@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { styles } from "./test/stylesSource";
 
 // jsdom cannot place a fixed element over a scrolling canvas, so the drag
 // dock's contract is pinned over the stylesheet source: it floats, it never
 // joins the flow, and only its chips take the pointer.
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 function rule(selector: string): string {
   const start = styles.indexOf(`${selector} {`);

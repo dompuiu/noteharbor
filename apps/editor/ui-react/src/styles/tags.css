@@ -1,0 +1,186 @@
+/* ── Tag lists and chips ─────────────────────────────────────────────────── */
+
+.full-span {
+  grid-column: 1 / -1;
+}
+
+/* The renderer owns every column width through the <colgroup>. Keeping a
+   width off this cell avoids a second sizing source competing with it;
+   `min-width: 0` only records that the cell has no floor of its own. */
+.tags-column {
+  min-width: 0;
+}
+
+.tag-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The chip plan fits the visible chips to this box, so they sit flush against
+   its edge. A plain clip would cut off the focus ring they paint outside
+   themselves (the outline plus its 2px offset). Reserve a little more than the
+   ring's reach as padding, then pull the box back out by the same margin: the
+   chips keep the width the plan gave them and the ring paints in the cell's
+   own padding. */
+.tag-list-clip {
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow: hidden;
+  padding: 6px;
+  margin: -6px;
+  min-width: 0;
+}
+
+.tag-list-clip .tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag-more-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.table-tag.table-tag--more {
+  padding: 2px 6px;
+  border: 1px dashed var(--tag-border-hover);
+  background: transparent;
+  color: var(--tag-text-muted);
+  font-weight: 700;
+}
+
+.tag-popover {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max-content;
+  max-width: 280px;
+  max-height: min(320px, calc(100vh - 16px));
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+}
+
+.tag-popover .tag {
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.tag {
+  border: 1px solid var(--tag-border);
+  border-radius: var(--radius-pill);
+  padding: 3px 10px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Table tags keep the filter chip's hairline and 7px rectangle, but wear the
+   tag family: a label is data, the filter chip above the table is state. */
+.table-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--tag-border);
+  border-radius: 7px;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* A clickable chip warms one step under the pointer. The rule stays off the
+   ghost "+N" control, which only darkens its own dashed outline. */
+button.tag:hover,
+.table-tag:not(.table-tag--more):hover {
+  background: var(--tag-bg-hover);
+  border-color: var(--tag-border-hover);
+  color: var(--tag-text);
+}
+
+.table-tag.table-tag--more:hover {
+  border-color: var(--tag-text-muted);
+  color: var(--tag-text);
+}
+
+button.tag {
+  cursor: pointer;
+}
+
+.editable-tag-list {
+  margin-bottom: 8px;
+}
+
+.suggestion-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+/* A suggestion is a clickable chip, so it borrows the filter chip's geometry
+   via `.table-filter-chip` in the markup; it needs the same type size as the
+   chip's value and the inner padding the container normally gets from it.
+   It wears the tag family, not the filter family: the chip offers a label to
+   add, it does not report a filter that is on. */
+.suggestion-tag {
+  padding: 0 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.suggestion-tag:hover {
+  border-color: var(--tag-border-hover);
+  background: var(--tag-bg-hover);
+  color: var(--tag-text);
+}
+
+.removable-tag {
+  border: 1px solid var(--border-soft);
+}
+
+.result-card {
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* A message that belongs to the surface that raised it keeps the same shape
+   as a floating toast: one semantic edge and a wash of its tone on the panel
+   ground. Field-level copy stays beside the control that caused it. */
+.error-text {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 500;
+  /* A server message can carry a path or URL with no break opportunity. */
+  overflow-wrap: anywhere;
+}
+
+.warning-text {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+

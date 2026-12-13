@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { STYLE_FILES, styles } from "./test/stylesSource";
 
 // jsdom cannot resolve `:hover` from a stylesheet, so the hover rule is
 // pinned here as a static contract over the source instead of a rendered
 // assertion.
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
@@ -43,6 +43,33 @@ function atRule(source: string, header: string): string | null {
 
   return null;
 }
+
+// Vite dev serves each CSS module on its own, so a file that ends inside a
+// selector loses that rule in the browser while the production build still
+// concatenates it. Check every file closes its last top-level rule.
+describe("style feature files", () => {
+  test("each file ends a complete rule and balances its braces", () => {
+    for (const file of STYLE_FILES) {
+      const source = readFileSync(
+        join(process.cwd(), "src", "styles", file),
+        "utf8",
+      );
+      expect(source.trimEnd().endsWith("}"), file).toBe(true);
+
+      let depth = 0;
+
+      for (const char of source.replace(/\/\*[\s\S]*?\*\//g, "")) {
+        if (char === "{") {
+          depth += 1;
+        } else if (char === "}") {
+          depth -= 1;
+        }
+      }
+
+      expect(depth, file).toBe(0);
+    }
+  });
+});
 
 describe("table styles", () => {
   test("defines the zebra row tint token", () => {

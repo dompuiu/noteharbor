@@ -3,10 +3,10 @@
 The collection table's filter field, chips, column picker, `Reset view` and
 `Add note` sit in a `.table-rail` inside `.table-shell`, above the scrollport
 and outside `.table-scroll-x`, rather than in a toolbar band above the card.
-This reverses the rule in `styles.css` that "only the table itself is a
-surface": the surface now includes the table's own chrome, because these
-controls describe nothing but the table. The card's top edge rises to ~14px
-under the page head, and the old 30px hint row disappears.
+This reverses the rule in `styles/components.css` that "only the table
+itself is a surface": the surface now includes the table's own chrome, because
+these controls describe nothing but the table. The card's top edge rises to
+~14px under the page head, and the old 30px hint row disappears.
 
 `Add note` later moved from the page head into the head of the rail's trailing
 cluster. The page head keeps only the title and the collection menu; creation

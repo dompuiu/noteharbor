@@ -1,0 +1,769 @@
+/* ── One-view showcase canvas ────────────────────────────────────────────
+   There is no edit mode: every card is always draggable and always carries
+   its actions menu. The old edit-mode-only paddings and washes stay useful as
+   the cell chrome, so the rules are shared. */
+
+.showcase-screen .showcase-grid {
+  align-items: stretch;
+}
+
+.showcase-screen .showcase-reorder-cell {
+  padding-top: 0;
+  transition:
+    border-color 0.12s ease,
+    box-shadow 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.showcase-reorder-cell--draggable {
+  cursor: grab;
+}
+
+.showcase-reorder-cell--draggable:active {
+  cursor: grabbing;
+}
+
+.showcase-reorder-cell--dragging {
+  opacity: 0.45;
+}
+
+.showcase-reorder-cell--drop-before {
+  box-shadow: inset 3px 0 0 var(--accent);
+  border-color: var(--accent);
+}
+
+.showcase-reorder-cell--drop-after {
+  box-shadow: inset -3px 0 0 var(--accent);
+  border-color: var(--accent);
+}
+
+/* The grip is an affordance, not a separate drag source: the whole item is
+   draggable, so the grip is a plain span the pointer can pass through. */
+.showcase-reorder-cell > .showcase-reorder-handle {
+  pointer-events: none;
+}
+
+.showcase-item-menu-trigger {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.showcase-item-menu-trigger:hover,
+.showcase-item-menu-trigger:focus-visible,
+.showcase-item-menu-trigger[aria-expanded="true"] {
+  background: var(--surface-4);
+  color: var(--accent-strong);
+}
+
+.showcase-item-menu-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The menu owns the top-right corner; the state label stays top-left, so the
+   two never compete. */
+.showcase-item-menu {
+  position: fixed;
+  z-index: 170;
+  min-width: 220px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.showcase-item-menu-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.showcase-item-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.showcase-item-menu-item .row-actions-menu-icon {
+  color: var(--text-muted);
+}
+
+.showcase-item-menu-item:hover .row-actions-menu-icon,
+.showcase-item-menu-item:focus-visible .row-actions-menu-icon,
+.showcase-item-menu-item--danger .row-actions-menu-icon {
+  color: currentColor;
+}
+
+.showcase-item-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.showcase-item-menu-item:hover,
+.showcase-item-menu-item:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  outline: none;
+}
+
+.showcase-item-menu-item--danger {
+  color: var(--danger, #b3261e);
+}
+
+.showcase-item-menu-item--danger:hover,
+.showcase-item-menu-item--danger:focus-visible {
+  background: var(--danger-bg, #fdecea);
+  color: var(--danger, #b3261e);
+}
+
+/* The section header's menu sits at the right edge of the title block. */
+.showcase-category-head {
+  /* One gutter shared by the header's padding, the rule that crosses it, and
+     the stylesheet test, so the menu never desyncs from the rule. */
+  --showcase-category-menu-gutter: 36px;
+  position: relative;
+  padding-right: var(--showcase-category-menu-gutter);
+}
+
+.showcase-category-head > .showcase-item-menu-trigger,
+.showcase-category-head > .showcase-item-menu {
+  position: absolute;
+}
+
+.showcase-category-head > .showcase-item-menu-trigger {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+
+.showcase-add-dialog {
+  width: min(920px, 100%);
+}
+
+.showcase-add-close {
+  align-self: flex-end;
+}
+
+/* One close model for the dialog: an X in the head. The forms carry their own
+   Cancel and primary action, so the head never repeats them. It keeps the
+   button metrics (36px) and the documented red hover. */
+.showcase-add-close--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.showcase-add-close--icon:hover,
+.showcase-add-close--icon:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.showcase-add-modes {
+  margin: 12px 0 16px;
+}
+
+.showcase-add-body {
+  min-height: 0;
+  /* The dialog's scrolling body clips at its padding edge. Reserve the filter
+     field's ring reach on every side, not just inline: the toolbar's top edge
+     sits on the scrollport's top edge, and the last focused control can sit on
+     its bottom edge. The equal negative margin pulls the box back so its
+     contents stay aligned with the dialog. */
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.showcase-picker-mode[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: 0 0 0 1px var(--border-control);
+}
+
+.showcase-shell-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 2px;
+}
+
+.showcase-shell-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.55fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.showcase-shell-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.showcase-name-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* The destination parent is a second picker below the showcase list; a deep
+   tree scrolls instead of pushing the dialog's actions out of reach. */
+.showcase-duplicate-parents {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.showcase-duplicate-parents > .showcase-manager-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.showcase-duplicate-parents > p {
+  margin: 0;
+}
+
+.showcase-duplicate-load-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.showcase-dialog {
+  width: min(560px, 100%);
+}
+
+/* The placeholder form is shared with the Add dialog, so its Edit shell takes
+   the same width and the two modes read as one layout. */
+.showcase-dialog.showcase-shell-dialog {
+  width: min(920px, 100%);
+}
+
+@media (max-width: 720px) {
+  .showcase-shell-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.showcase-reorder-cell > .showcase-card,
+.showcase-reorder-cell > .showcase-cell {
+  flex: 1 1 auto;
+}
+
+.showcase-item-menu-item:disabled {
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.showcase-item-menu-item:disabled:hover {
+  background: transparent;
+}
+
+.showcase-add-dialog .showcase-manager-head {
+  position: relative;
+  padding-right: 40px;
+}
+
+.showcase-add-dialog .showcase-add-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* Below 560px of canvas, the Auction rail cannot share the row with the
+   photo: one card per row, scan on top, identity under it. A 118px identity
+   column beside a shrinking photo erased the product; stacking keeps the scan
+   at full width and lets the catalog line wrap instead of clipping it to a
+   fragment. */
+@container showcase-shell (max-width: 560px) {
+  .showcase-grid[data-catalog-layout="rail"][data-photo-size] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .showcase-card--rail .showcase-catalog-body {
+    flex-direction: column;
+    padding: 9px 9px 0;
+  }
+
+  .showcase-card--rail .showcase-catalog-photo,
+  .showcase-card--rail .showcase-catalog-wellshot {
+    flex: none;
+    align-self: stretch;
+    width: 100%;
+  }
+
+  .showcase-card--rail .showcase-catalog-rail {
+    flex: none;
+    width: 100%;
+    padding: 10px 0 2px;
+  }
+
+  .showcase-card--rail .showcase-catalog-grade--rail {
+    margin-top: 8px;
+  }
+
+  /* Wrapping beats a mid-token ellipsis: "0227" never becomes "0..". */
+  .showcase-card--rail .showcase-catalog-code,
+  .showcase-card--rail .showcase-catalog-date,
+  .showcase-card--rail .showcase-catalog-denom,
+  .showcase-catalog-code,
+  .showcase-grouping-name-text {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .showcase-grouping--rail .showcase-grouping-rail-main {
+    flex-direction: column;
+    padding: 9px 9px 0;
+  }
+
+  .showcase-grouping--rail .showcase-grouping-well {
+    flex: none;
+    align-self: stretch;
+    width: 100%;
+  }
+
+  .showcase-grouping--rail .showcase-grouping-rail-body {
+    flex: none;
+    width: 100%;
+    padding: 10px 0 0;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Spring-open nesting (option B)                                            */
+/*                                                                           */
+/* The middle of a container is one drop target: hold it for 450 ms and the  */
+/* card opens a drawer of its direct children. Order stays a vertical line   */
+/* in the column gap; nesting is a full-cell inset ring, then a row-level    */
+/* line inside the drawer. The two can never be mistaken for each other.     */
+/* ------------------------------------------------------------------------- */
+
+.showcase-reorder-cell--drop-into {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.showcase-reorder-cell--nest-open {
+  z-index: 30;
+}
+
+/* The spring's progress is a real element rather than a pseudo: it fills along
+   the bottom of the grouping's photo well, where the prototype draws it. */
+.showcase-spring-meter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  height: 3px;
+  background: var(--accent);
+  pointer-events: none;
+  animation: showcase-spring-fill 450ms linear forwards;
+  transform-origin: left center;
+}
+
+@keyframes showcase-spring-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* The prototype's hold label: while the 450 ms spring runs, the card says what
+   the press will do. It floats over the card's foot so nothing reflows. */
+.showcase-spring-hold {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid rgba(184, 0, 0, 0.32);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent-strong);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.showcase-spring-drawer {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 31;
+  width: max(100%, 272px);
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(37, 40, 43, 0.16);
+}
+
+/* The drawer hangs 5px under the card. This invisible bridge belongs to the
+   drawer, so the pointer never leaves it while crossing that gap and the row
+   list cannot vanish under the collector mid-drag. */
+.showcase-spring-drawer::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 8px;
+}
+
+/* The drawer's own surface is a drop target too: title, padding and the gaps
+   between rows append to the open grouping. */
+.showcase-spring-drawer--target {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 12px 32px rgba(37, 40, 43, 0.16);
+}
+
+.showcase-spring-title {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0 0 5px;
+  padding: 0 4px;
+  color: var(--faint);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.showcase-spring-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.showcase-spring-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.showcase-spring-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.76rem;
+}
+
+.showcase-spring-row:hover {
+  background: var(--surface-2);
+}
+
+.showcase-spring-row--source {
+  opacity: 0.45;
+}
+
+.showcase-spring-row::before,
+.showcase-spring-row::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.showcase-spring-row::before {
+  top: -1px;
+}
+
+.showcase-spring-row::after {
+  bottom: -1px;
+}
+
+.showcase-spring-row--drop-before::before,
+.showcase-spring-row--drop-after::after {
+  opacity: 1;
+}
+
+.showcase-spring-row-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-spring-row-type {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.showcase-spring-empty {
+  margin: 2px 0 0;
+  padding: 14px 8px;
+  border: 1px dashed var(--border-control);
+  border-radius: 4px;
+  color: var(--faint);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+.showcase-spring-empty--target {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Move into… dialog */
+.showcase-move-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+}
+
+.showcase-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 46vh;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.showcase-move-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px calc(8px + var(--showcase-move-depth, 0) * 14px);
+  border-radius: 4px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.showcase-move-option:hover {
+  background: var(--surface-2);
+}
+
+.showcase-move-option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.showcase-move-option--disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.showcase-move-option--disabled:hover {
+  background: transparent;
+}
+
+.showcase-move-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-move-why {
+  color: var(--danger);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.showcase-move-kind {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase-move-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.78rem;
+}
+
+.showcase-move-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* During a drag the canvas states the outcome in words and, inside a drilled
+   level, offers its ancestors as level drops. The dock floats over the canvas
+   instead of sitting in the flow: the grid never jumps when the line appears
+   or changes. Its chips stay clickable; the text lets the pointer through to
+   whatever sits beneath. */
+.showcase-drag-dock {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 14px;
+  max-width: min(760px, calc(100vw - 24px));
+  padding: 8px 13px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(37, 40, 43, 0.16);
+  pointer-events: none;
+  animation: showcase-drag-dock-in 140ms ease-out;
+}
+
+@keyframes showcase-drag-dock-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.showcase-drag-outcome {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.showcase-drag-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.showcase-drag-levels-label {
+  color: var(--accent-strong);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase-drag-level {
+  max-width: 200px;
+  padding: 2px 9px;
+  overflow: hidden;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.showcase-drag-level.is-target {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.showcase-spring-into {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--border-control);
+  border-radius: 3px;
+  color: var(--faint);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.showcase-spring-into--target {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-spring-meter {
+    width: 100%;
+    animation: none;
+  }
+
+  .showcase-drag-dock {
+    animation: none;
+  }
+}

@@ -1,0 +1,637 @@
+/* ── Table shell, find bar and bulk bar ──────────────────────────────────── */
+
+.table-shell mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--accent-wash);
+  box-shadow: none;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.table-shell {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Query container for the rail below. The card's inline size is the width
+     budget its controls actually get — the collapsed sidebar and the page
+     padding are already out of it — and inline sizing containment leaves the
+     card free to stretch vertically as a flex child. The containment also
+     makes the card a layout containing block, so anything fixed inside it has
+     to be portalled (every menu and preview in the table already is) rather
+     than positioned against the viewport. */
+  container-type: inline-size;
+  container-name: table-shell;
+}
+
+/* Selecting a cell is a real task here — a serial or a catalog number gets
+   copied into a message or a grading-company search — and the platform's own
+   blue is the one cold surface left in the card. Tint the highlight from the
+   deep red, light enough that ink still clears 4.5:1 on top. */
+.table-shell ::selection {
+  background: var(--accent-wash-strong);
+  color: var(--text);
+}
+
+/* The scroller and its overlay scrollbar share one positioned box, so the
+   track stops at the rows area while the floating bulk bar overlays the
+   bottom of this box. */
+.table-viewport {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Find floats over the current view: it never reflows the rows, and it only
+   ever moves a cursor over the list — filters, sort, selection and the URL
+   stay exactly where they were. It rides the header band's right corner, over
+   the rows rather than under them. */
+.table-find-bar {
+  position: absolute;
+  top: 7px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: min(560px, calc(100% - 24px));
+  min-height: 44px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.table-find-icon {
+  flex: none;
+  color: var(--text-faint);
+}
+
+.table-find-input {
+  flex: 1 1 170px;
+  min-width: 130px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.table-find-bar:has(.table-find-input:focus-visible) {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.table-find-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.table-find-count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.69rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table-find-all {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.table-find-all:hover {
+  background: var(--accent-wash);
+}
+
+.table-find-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+}
+
+.table-find-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.table-find-button:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.table-find-button:disabled {
+  color: var(--border-control);
+  cursor: default;
+}
+
+.table-find-button:disabled:hover {
+  background: transparent;
+}
+
+/* The bulk bar floats over the bottom of the rows inside the shell instead of
+   taking a flex band: it reserves no layout space, so showing it never pushes
+   the scroller or leaves a gap below the table. The shell is the relatively
+   positioned containing block, keeping the pill inside the card's cropped
+   bounds at every width. */
+.table-bulk-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+}
+
+.table-bulk-bar-count {
+  font-size: 0.84rem;
+  font-weight: 700;
+  /* The count changes with every tick, so its digits must not reflow the
+     pill's width as the selection grows. */
+  font-variant-numeric: tabular-nums;
+}
+
+.table-bulk-bar-separator {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--on-accent-line);
+}
+
+.table-bulk-bar button {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--on-accent-line);
+  border-radius: var(--radius-pill);
+  background: var(--on-accent-fill);
+  color: inherit;
+  font: inherit;
+  /* Same control size as the rail's buttons: the pill is a floating copy of
+     that cluster, so its actions must not read a size smaller. */
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table-bulk-bar button:hover {
+  background: var(--on-accent-fill-hover);
+}
+
+.table-bulk-bar button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+/* Unavailable is not in-flight. A disabled control states its three channels
+   (fill, ink, cursor) instead of fading the live one; the bar carries
+   `aria-busy` while a save runs, so progress is announced by state rather
+   than by a cursor that looks like work. */
+.table-bulk-bar button:disabled {
+  border-color: var(--on-accent-line-quiet);
+  background: var(--on-accent-fill-quiet);
+  color: var(--on-accent-ink-quiet);
+  cursor: default;
+}
+
+.table-bulk-bar .table-bulk-bar-delete {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--danger);
+}
+
+.table-bulk-bar .table-bulk-bar-delete:hover {
+  background: var(--surface);
+}
+
+.table-bulk-bar .table-bulk-bar-clear {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.table-bulk-bar .table-bulk-bar-move {
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.table-bulk-bar .table-bulk-bar-move[aria-disabled="true"] {
+  /* A boundary, gapped selection or in-flight save is not progress. */
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* The reason a move arrow is unavailable, for assistive tech only. */
+.table-bulk-bar-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The open Tags control reads as pressed: the panel is attached to it, so the
+   pill would otherwise look unchanged while a surface floats above it. */
+.table-bulk-bar button[aria-expanded="true"] {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--accent-strong);
+}
+
+.table-bulk-bar button[aria-expanded="true"]:hover {
+  background: var(--surface);
+}
+
+/* The panels the selection bar opens (Tags, Ownership) hang above it as
+   non-modal surfaces: the rows they will change stay visible and the table is
+   not dimmed. */
+.bulk-panel {
+  position: fixed;
+  z-index: 105;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.bulk-panel:focus {
+  outline: none;
+}
+
+.bulk-panel-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.bulk-panel-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.bulk-panel-scope {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.bulk-panel-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.bulk-panel-close:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.bulk-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+.bulk-tag-section + .bulk-tag-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.bulk-panel-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* The Ownership panel stages one of two states for the whole selection. The
+   options read as a two-row choice, not a segmented control: each row carries
+   its current coverage, so the panel says what the write will change. */
+.bulk-ownership-options {
+  display: grid;
+  gap: 8px;
+}
+
+.bulk-ownership-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.bulk-ownership-option:hover {
+  background: var(--surface-2);
+}
+
+.bulk-ownership-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.bulk-ownership-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bulk-ownership-option input:focus-visible {
+  outline: none;
+}
+
+.bulk-ownership-option input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.bulk-ownership-option-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bulk-ownership-option-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.bulk-ownership-option-hint {
+  color: var(--text-faint);
+  font-size: 0.74rem;
+}
+
+.bulk-tag-section-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.bulk-tag-section-heading .bulk-panel-label {
+  margin: 0;
+}
+
+.bulk-tag-hint,
+.bulk-tag-empty {
+  margin: 6px 0 0;
+  color: var(--text-faint);
+  font-size: 0.74rem;
+}
+
+.bulk-tag-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulk-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 0.84rem;
+}
+
+.bulk-tag-row:last-child {
+  border-bottom: 0;
+}
+
+.bulk-tag-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bulk-tag-count {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+/* A Tag on every selected note reads as the Tag family's own pill, not as a
+   second neutral counter. */
+.bulk-tag-count.is-all {
+  border-color: var(--tag-border);
+  background: var(--tag-bg);
+  color: var(--tag-text);
+}
+
+.bulk-tag-remove,
+.bulk-tag-undo {
+  flex: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bulk-tag-remove {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+}
+
+.bulk-tag-remove:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.bulk-tag-undo {
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bulk-tag-row.is-staged {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+.bulk-tag-row.is-staged .bulk-tag-count {
+  text-decoration: none;
+}
+
+.bulk-panel-error {
+  margin: 0 14px 10px;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.bulk-panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--surface-2);
+}
+
+.bulk-panel-spacer {
+  margin-left: auto;
+}
+
+.bulk-tag-clear {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.bulk-tag-clear:hover {
+  color: var(--danger);
+}
+
+.bulk-tag-clear:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.bulk-panel-announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.bulk-panel-close:disabled {
+  cursor: default;
+}
+
+.bulk-panel-footer .button {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+}
+
+.table-scroll-x {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  /* One scroller owns both axes, so the sticky header and the pinned columns
+     resolve against the same scrollport and stay fixed without per-frame
+     JavaScript offsets. The native bars are hidden: the horizontal one is
+     replaced by dragging/arrow keys and the vertical one by the custom track
+     below. */
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* Query container for the table's width below. Sizing is inline-size
+     only, so the scroller's flex stretching is unaffected. */
+  container-type: inline-size;
+}
+
+.table-scroll-x::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* While a drag pan is in progress every surface under the pointer (rows, sort
+   buttons, tag chips) shows the closed-hand cursor, and text selection is
+   suppressed so the drag never turns into a selection. */
+.table-scroll-x.is-panning,
+.table-scroll-x.is-panning * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* Thumbnails and links must not begin a native drag when a pan starts on
+   them; the pointer gesture on the scroller owns the drag instead. */
+.table-scroll-x img {
+  -webkit-user-drag: none;
+}
+

@@ -1,0 +1,626 @@
+/* ── Viewer chrome, shared buttons and panels ────────────────────────────── */
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.site-branding {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.site-title,
+.hero-card h1,
+.panel h1,
+.panel h2,
+.screen-body h1,
+.slide-card h1 {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* The brand display voice: uppercase, weight 800, tight tracking. It is
+   reserved for screen titles; section headings and dialog titles stay in the
+   calmer sentence-case voice so the page has one shout, not five. */
+.site-title,
+.hero-card h1,
+.panel h1,
+.screen-body h1,
+.slide-card h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.site-title {
+  font-size: clamp(1.5rem, 2.5vw, 1.9rem);
+  font-weight: 800;
+}
+
+.site-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-link,
+.button,
+.icon-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-control);
+  background: var(--surface);
+  color: inherit;
+  padding: 6px 18px;
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.icon-link svg {
+  display: block;
+}
+
+.note-nav-arrow {
+  min-width: 32px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.note-nav-arrow svg {
+  display: block;
+}
+
+.note-nav-group {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-right: 14px;
+}
+
+.note-nav-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 70px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-control);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The shared counter, in its on-dark slideshow form. */
+.note-counter--dark {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* A counter that tallies something other than notes says which list it
+   counts, so the slide's "3 / 7" and the image's "3 / 7" never read alike.
+   The label stays quiet; the numbers still lead. */
+.note-counter-label {
+  margin-right: 4px;
+  color: var(--text-muted);
+}
+
+.note-counter-value--editable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  border-bottom: 1px dotted currentColor;
+  cursor: text;
+}
+
+.note-counter-value--editable:hover,
+.note-counter-value--editable:focus-visible {
+  border-bottom-style: solid;
+}
+
+.note-counter-input {
+  width: 3ch;
+  min-width: 3ch;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+.note-counter-input:focus {
+  outline: none;
+}
+
+/* The add-mode counter: unmistakable next to the edit-mode one. */
+.note-counter-value--add {
+  border-style: dashed;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.note-counter-value--add::before {
+  content: "+";
+  margin-right: 3px;
+  font-weight: 700;
+}
+
+.nav-link:hover,
+.button:hover,
+.icon-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: none;
+}
+
+.nav-link.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Every primary action wears this one filled pill, at every state. Deep red
+   rather than brand red: #e60000's brightness reads as an alert on a working
+   surface, so the pill rests on a deeper step and brightens toward the brand
+   red on hover, darkening while pressed. */
+.button-primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+}
+
+.button-primary:hover {
+  background: var(--accent-strong-hover);
+  border-color: var(--accent-strong-hover);
+  color: var(--accent-ink);
+}
+
+.button-primary:active {
+  background: var(--accent-strong-active);
+  border-color: var(--accent-strong-active);
+  color: var(--accent-ink);
+}
+
+.button-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--accent-ink);
+}
+
+.button-danger:hover {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: var(--accent-ink);
+}
+
+.button-danger-soft {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger-border-soft);
+}
+
+.button-danger-soft:hover {
+  background: var(--danger-wash);
+  color: var(--danger);
+}
+
+.screen-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.narrow-stack {
+  width: min(100%, 900px);
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.import-screen {
+  width: 100%;
+  max-width: none;
+}
+
+.hero-card,
+.panel,
+.slide-card,
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.hero-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 28px;
+}
+
+.hero-card--header {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 22px 24px;
+}
+
+.hero-card--header h1 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+}
+
+.hero-copy {
+  margin-bottom: 0;
+}
+
+.hero-actions,
+.inline-actions,
+.toolbar-row,
+.tag-editor {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.inline-actions {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.toolbar-row {
+  margin-bottom: 10px;
+}
+
+.panel {
+  padding: 24px;
+  min-height: 0;
+}
+
+.screen-stack > .panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* The Table and Showcase screens drop the card: their heading, toolbar and
+   content sit on the page, and only the table's own surface — its filter rail
+   and the rows under it — is a card. The body keeps the layout duties the
+   panel used to carry. */
+.screen-stack > .screen-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The showcase canvas grows with its grids (categories render expanded), so
+   its body scrolls vertically instead of cropping content taller than the
+   viewport. The higher specificity keeps this above the generic body rule. */
+.screen-stack.showcase-screen > .screen-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* The last row ends a frame short of the scrollport's edge, so the add tile
+     (or the last note) keeps its bottom border, rounded corners and focus
+     ring whole when the canvas is scrolled to the end. */
+  padding-block-end: 24px;
+  /* Query container for the catalog grids: the rail picks its column counts
+     from the canvas width, so a pinned sidebar narrows the cards with the
+     page instead of keeping a viewport-sized shelf. Inline-size containment
+     leaves the vertical scroll and flex stretching alone. */
+  container-type: inline-size;
+  container-name: showcase-shell;
+}
+
+/* ── Connection notice ──────────────────────────────────────────────
+   The failure replaces the page, so it reads as one small card held in the
+   middle of the workspace. A full-height panel left the message floating in
+   a slab of empty card, which read as "still loading" rather than "failed". */
+.connection-error {
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+  overflow-y: auto;
+}
+
+.connection-error > .panel {
+  flex: 0 0 auto;
+  width: min(100%, 480px);
+  overflow: visible;
+  padding: 32px 36px 30px;
+  box-shadow: var(--shadow-md);
+}
+
+.connection-error-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--danger);
+}
+
+.connection-error-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+.connection-error-message {
+  display: grid;
+  gap: 10px;
+}
+
+.connection-error h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  /* Focused on mount so assistive tech lands on the message. The alert
+     announces it and a heading is not operable, so no ring is painted over
+     the text: the default 2px outline reads as an input box around it. */
+  outline: none;
+}
+
+.connection-error-message p {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.connection-error-reassurance {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.connection-error-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.connection-error-actions .button {
+  min-width: 108px;
+  min-height: 38px;
+  font-size: 0.875rem;
+}
+
+.connection-error-progress {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+/* The table screens' heading: one line of title beside its actions, with the
+   card directly under it. */
+.panel-heading--compact {
+  gap: 16px;
+  margin-bottom: 14px;
+  align-items: center;
+}
+
+.panel-heading-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.collection-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.collection-title-row h1,
+.note-editor-title h1 {
+  margin: 0;
+  /* Brand display voice at the page-head scale: uppercase, ultra-heavy,
+     tight tracking. The 21px size keeps the dense table header intact, and
+     the Note editor takes the same one title above its fields. */
+  font-size: 1.3125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* The title is the rename control on the view screen: a button dressed as the
+   heading, with a hover underline so it reads as editable. */
+.collection-title-button {
+  margin-left: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  box-shadow: inset 0 -1px 0 transparent;
+  cursor: text;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.collection-title-button:hover {
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--border-control);
+}
+
+.collection-title-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The rename control overhangs the content edge by the 4px that keep the hover
+   pill off the glyphs, and every focus ring in the app is painted outside its
+   box, 3px further out. The page head sits on the clipped edge of the screen,
+   so both the overhang and the ring were cropped there. The screen, its stack
+   and its body each hand that band back to the page: the content box does not
+   move, only the edge the three of them clip at.
+   The showcase's screen is its own stack, so it needs the same band: without
+   it the scrolling body outgrew the clipping screen by 8px and the right half
+   of the native scrollbar was cut off. */
+.collection-screen,
+.collection-screen > .screen-stack,
+.collection-screen .screen-body,
+.showcase-screen,
+.showcase-screen .screen-body {
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+
+.collection-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The rename form stands where the collection title stood, so it takes the
+   title's own line box: 1.3125rem at the inherited 1.5 line-height. The shared
+   showcase field is 18px with 8px of vertical padding, which made the form
+   taller than the heading and shoved the table down on every edit. Matching
+   the line box and filling it keeps the header — and the table below — still. */
+.panel-heading-copy .collection-rename-form {
+  height: 1.5em;
+  font-size: 1.3125rem;
+}
+
+.panel-heading-copy .collection-rename-form .showcase-name-field {
+  height: 100%;
+  /* The title button overhangs by 4px and pads 4px back, so its glyphs start
+     at the content edge. The field's 1px border and 4px padding would push
+     the name 5px right on edit; the negative margin cancels both. */
+  margin-left: -5px;
+  padding: 0 4px;
+  font-size: inherit;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+}
+
+/* The commit pair sits right after the field, where the old check/cross did.
+   It fills the form's title line box instead of the shared button's 36px
+   height, so adding the buttons never makes the heading — and the table
+   below — taller. */
+.panel-heading-copy .collection-rename-form .button {
+  height: 100%;
+  min-height: 0;
+  padding: 0 12px;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+/* Keep "Saving…" from widening the primary button and stealing room from the
+   name field mid-commit. */
+.panel-heading-copy .collection-rename-form .button-primary {
+  min-width: 4.9rem;
+}
+
+/* On a narrow screen the pair drops under the field instead of squeezing the
+   name down to a few characters. The heading grows there, which is fine. */
+@media (max-width: 560px) {
+  .panel-heading-copy .collection-rename-form {
+    height: auto;
+    flex-wrap: wrap;
+  }
+
+  .panel-heading-copy .collection-rename-form .showcase-name-field {
+    flex: 1 1 100%;
+    height: auto;
+  }
+
+  .panel-heading-copy .collection-rename-form .button {
+    height: auto;
+    min-height: 30px;
+  }
+}
+
+.panel-heading-copy p {
+  margin: 0;
+}
+
+.panel-heading > .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}
+
+.slideshow-screen .eyebrow,
+.image-popover-content .eyebrow {
+  color: var(--on-dark-label);
+}
+
+.panel-heading-copy .eyebrow {
+  margin-bottom: 0;
+}
+
+/* The collection head: an 11px caption eyebrow over the page title. Two
+   classes so the refinement outranks the shared `.eyebrow` rule whatever
+   order they land in. The caption takes the faint tone, which clears 4.5:1
+   on the page ground. */
+.panel-heading-copy .collection-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+

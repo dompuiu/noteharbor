@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { styles } from "./test/stylesSource";
 
 // jsdom cannot evaluate `prefers-reduced-motion`, so the note card's swap
 // motion is pinned here over the stylesheet source: the two faces cross-fade,
 // and the reduced-motion block drops that transition (presentation spec §8).
-const styles = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
 function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   const match = source.match(pattern);
