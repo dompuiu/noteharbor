@@ -1,9 +1,9 @@
 # Issue tracker: tsk board
 
 Issues for this repo live on the local **tsk** board, in the `noteharbor`
-project. tsk takes its project name from the Git repo root, so run every
-command from this repo and the scope is implicit. The board is user-local and
-is not committed to git.
+project. tsk takes its project name from the Git repo root, so run every command
+from this repo and the scope is implicit. The board is user-local and is not
+committed to git.
 
 The GitHub remote is only for code. GitHub Issues is not used: never call
 `gh issue` for work in this repo.
@@ -38,7 +38,7 @@ unless the user asked: it points at a different board.
 - **Notes**: what the issue asks for, what is settled, acceptance criteria, and
   a `Spec: <path>` line when a spec exists.
 - **Thread**: exactly one category, `bug` or `enhancement`.
-- **Blocking**: put `Blocked by: T12, T13` in the notes *and* set the native
+- **Blocking**: put `Blocked by: T12, T13` in the notes _and_ set the native
   edge with `tsk edit T14 --after T12 --after T13`.
 
 Many at once: `cat plan.json | tsk add`. On exit 1, retry only the `failed`
@@ -60,7 +60,8 @@ blind-retry.
 
 - **Done**: `tsk status T12 done` — only when the user says it is done. A done
   task starts the ready tasks waiting on it.
-- **Won't fix**: append the reason, `tsk status T12 done`, then `tsk archive T12`.
+- **Won't fix**: append the reason, `tsk status T12 done`, then
+  `tsk archive T12`.
 - **Delete**: the user's call; `tsk list --deleted` shows the trash.
 
 ## Blocking and the frontier
@@ -72,8 +73,8 @@ says to start anyway.
 - **Frontier**: `tsk list --ready --json` (picked and unblocked), plus
   `tsk list --open --json` for tickets never picked up.
 - **Claim**: `tsk status T12 started --no-dispatch` when you do the work
-  yourself. Starting an *assigned* task without `--no-dispatch` dispatches it
-  to its agent instead.
+  yourself. Starting an _assigned_ task without `--no-dispatch` dispatches it to
+  its agent instead.
 
 ## Wayfinding (used by `/wayfinder`)
 
@@ -94,8 +95,8 @@ this:
 
 ## Requests covered by triage
 
-There is no external request surface: triage reads the board only. Pull
-requests on GitHub are code review, not triage input.
+There is no external request surface: triage reads the board only. Pull requests
+on GitHub are code review, not triage input.
 
 ## Legacy
 

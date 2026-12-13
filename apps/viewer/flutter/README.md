@@ -14,7 +14,8 @@ Read-only Flutter app for the Note Harbor Viewer.
 
 ## Runtime Data Flow
 
-Build the native viewer app, then on first launch import a `.zip` archive exported from the editor.
+Build the native viewer app, then on first launch import a `.zip` archive
+exported from the editor.
 
 The archive must contain:
 
@@ -31,7 +32,7 @@ shrunk below `320x480`.
 The state is a small JSON file inside the shared application-support folder,
 next to the imported dataset:
 
-```
+```text
 <application support>/noteharbor_viewer/window_state.json
 ```
 
@@ -39,9 +40,9 @@ On Windows that resolves to something like
 `%APPDATA%\com.noteHarbor.viewerFlutter\Note Harbor Viewer\noteharbor_viewer\window_state.json`.
 
 There is no in-app reset control: if a window ever opens somewhere unhelpful,
-delete `window_state.json` and the next launch falls back to the defaults.
-Saved geometry that points at a disconnected monitor is also repaired
-automatically on load.
+delete `window_state.json` and the next launch falls back to the defaults. Saved
+geometry that points at a disconnected monitor is also repaired automatically on
+load.
 
 On Windows, closing while maximized reopens the window maximized (un-maximizing
 returns to the remembered size). On macOS the maximized/fullscreen state is not
@@ -49,9 +50,11 @@ remembered; the last normal position and size always win.
 
 ## Flutter Setup
 
-This repository does not currently include a generated Flutter SDK scaffold because Flutter is not installed in this environment.
+This repository does not currently include a generated Flutter SDK scaffold
+because Flutter is not installed in this environment.
 
-Once Flutter is available, initialize platform folders inside `apps/viewer/flutter/` if needed:
+Once Flutter is available, initialize platform folders inside
+`apps/viewer/flutter/` if needed:
 
 ```bash
 cd apps/viewer/flutter

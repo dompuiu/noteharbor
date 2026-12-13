@@ -15,10 +15,14 @@
     "check:rust": "cargo fmt --all --check && cargo clippy -p editor_server_rust --all-targets -- -D warnings && cargo test -p editor_server_rust",
     "check:cov": "node scripts/check-cov.mjs",
     "check:deps": "cargo deny --offline check",
+    "check:docs": "node scripts/check-docs.mjs",
+    "fix:docs": "node scripts/check-docs.mjs --fix",
     "layout": "tsps --layout layout.yml",
     "prepare": "node scripts/install-hooks.mjs"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "markdownlint-cli2": "0.24.2"
+  },
   "pnpm": {
     "overrides": {
       "undici": "^8.14.0"

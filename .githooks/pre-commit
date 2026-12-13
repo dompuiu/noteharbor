@@ -1,44 +1,49 @@
 #!/bin/sh
-# Gate Rust changes before they are committed.
+# Gate Rust, dependency, and Markdown changes before they are committed.
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
-# only use POSIX shell, Git, and Node's npm. The commands themselves live in
-# package.json `check:rust` and `check:deps`, which are also what a developer
-# runs by hand.
+# only use POSIX shell, Git, and npm (which ships with Node). The commands
+# themselves live in package.json `check:rust`, `check:deps`, and `check:docs`,
+# which are also what a developer runs by hand.
 #
-# npm is always installed with Node and runs the script without pnpm's
-# dependency reconciliation, which a fresh worktree has not done yet; these
-# gates use only npm, cargo, and cargo-deny, and must not need node_modules.
+# npm is always installed with Node and runs the scripts without pnpm's
+# dependency reconciliation, which a fresh worktree has not done yet. The Rust
+# and dependency gates use only npm, cargo, and cargo-deny. The Markdown gate
+# needs the pinned markdownlint-cli2 in node_modules, so run `pnpm install` once
+# per worktree.
 #
-# Docs-only and other non-Rust commits exit immediately. Staged Rust sources,
-# Cargo files, or a rustfmt config run `check:rust`; a staged Cargo.lock also
-# runs the dependency audit in `check:deps`.
+# Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
+# run cargo; a staged Cargo.lock also runs the dependency audit; staged Markdown
+# runs markdownlint against the index contents. Anything else exits immediately.
 
 set -eu
 
-staged_rust=0
-staged_lock=0
-while IFS= read -r path; do
-    case "${path##*/}" in
-        *.rs|Cargo.toml|rustfmt.toml) staged_rust=1 ;;
-        Cargo.lock) staged_rust=1; staged_lock=1 ;;
-    esac
-done <<EOF
-$(git -c core.quotepath=false diff --cached --name-only --diff-filter=ACDMR)
-EOF
+staged_rust=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACDMR -- \
+    '*.rs' 'Cargo.toml' '**/Cargo.toml' 'Cargo.lock' '**/Cargo.lock' \
+    'rustfmt.toml' '**/rustfmt.toml')
+staged_lock=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACDMR -- 'Cargo.lock' '**/Cargo.lock')
+staged_docs=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACMR -- '*.md')
 
-[ "$staged_rust" -eq 1 ] || exit 0
+[ -n "$staged_rust" ] || [ -n "$staged_docs" ] || exit 0
 
-for tool in npm cargo; do
-    command -v "$tool" >/dev/null 2>&1 || {
-        echo "pre-commit: $tool is not on PATH; cannot run the Rust gate." >&2
+command -v npm >/dev/null 2>&1 || {
+    echo "pre-commit: npm is not on PATH; cannot run the commit gates." >&2
+    exit 1
+}
+
+if [ -n "$staged_rust" ]; then
+    command -v cargo >/dev/null 2>&1 || {
+        echo "pre-commit: cargo is not on PATH; cannot run the Rust gate." >&2
         exit 1
     }
-done
+fi
 
 # Run the audit first: it is seconds, and its failure is easier to read than a
 # test failure that follows it.
-if [ "$staged_lock" -eq 1 ]; then
+if [ -n "$staged_lock" ]; then
     command -v cargo-deny >/dev/null 2>&1 || {
         echo "pre-commit: cargo-deny is not on PATH; cannot audit the lockfile." >&2
         echo "  Install: cargo binstall cargo-deny   (0.22 or newer)" >&2
@@ -58,12 +63,25 @@ if [ "$staged_lock" -eq 1 ]; then
     fi
 fi
 
-echo "pre-commit: Rust changes staged, running check:rust"
-if ! npm run --silent check:rust; then
-    echo "" >&2
-    echo "pre-commit: Rust gate failed; nothing was committed." >&2
-    echo "  Format: cargo fmt --all" >&2
-    echo "  Lint:   cargo clippy --fix --allow-dirty -p editor_server_rust --all-targets" >&2
-    echo "  Rerun:  npm run check:rust" >&2
-    exit 1
+if [ -n "$staged_rust" ]; then
+    echo "pre-commit: Rust changes staged, running check:rust"
+    if ! npm run --silent check:rust; then
+        echo "" >&2
+        echo "pre-commit: Rust gate failed; nothing was committed." >&2
+        echo "  Format: cargo fmt --all" >&2
+        echo "  Lint:   cargo clippy --fix --allow-dirty -p editor_server_rust --all-targets" >&2
+        echo "  Rerun:  npm run check:rust" >&2
+        exit 1
+    fi
+fi
+
+if [ -n "$staged_docs" ]; then
+    echo "pre-commit: Markdown staged, running check:docs"
+    if ! npm run --silent check:docs -- --staged; then
+        echo "" >&2
+        echo "pre-commit: Markdown gate failed; nothing was committed." >&2
+        echo "  Fix:   pnpm fix:docs (then re-stage the files)" >&2
+        echo "  Rerun: pnpm check:docs" >&2
+        exit 1
+    fi
 fi

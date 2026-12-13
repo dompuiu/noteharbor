@@ -1,17 +1,19 @@
 # Note Harbor
 
-Local collection software for managing and presenting banknote archives. This monorepo contains the editable Note Harbor Editor plus a separate read-only Flutter viewer that consumes exported archives.
+Local collection software for managing and presenting banknote archives. This
+monorepo contains the editable Note Harbor Editor plus a separate read-only
+Flutter viewer that consumes exported archives.
 
 ## Stack
 
-| Layer | Tech |
-|---|---|
-| Editor backend | Rust (Axum), SQLite (rusqlite, bundled) |
-| Editor frontend | React, React Router, Vite |
-| Desktop editor | Tauri 2 (embeds the Rust backend) |
-| Viewer | Flutter (bundled-data, read-only) |
-| Scraping | Rust + `chromiumoxide` (CDP attach to an already-running browser, no managed browser install) |
-| Package manager | pnpm workspaces (version pinned via `packageManager` in `package.json`) |
+- **Editor backend**: Rust (Axum), SQLite (rusqlite, bundled)
+- **Editor frontend**: React, React Router, Vite
+- **Desktop editor**: Tauri 2 (embeds the Rust backend)
+- **Viewer**: Flutter (bundled-data, read-only)
+- **Scraping**: Rust + `chromiumoxide` (CDP attach to an already-running
+  browser, no managed browser install)
+- **Package manager**: pnpm workspaces (version pinned via `packageManager` in
+  `package.json`)
 
 ---
 
@@ -19,22 +21,35 @@ Local collection software for managing and presenting banknote archives. This mo
 
 This is a pnpm workspace with apps under `apps/`:
 
-- **`apps/editor/server-rust`** — Rust (Axum) + SQLite backend (routes, scrapers, DB access)
+- **`apps/editor/server-rust`** — Rust (Axum) + SQLite backend (routes,
+  scrapers, DB access)
 - **`apps/editor/ui-react`** — React + Vite frontend for the editor
-- **`apps/editor/desktop-tauri`** — Tauri shell that embeds the Rust server and web build
+- **`apps/editor/desktop-tauri`** — Tauri shell that embeds the Rust server and
+  web build
 - **`apps/viewer/flutter`** — the read-only Flutter viewer
 
-Local data (SQLite DB + images) lives in `data/` by default; see [Environment variables](#environment-variables) to override the location.
+Local data (SQLite DB + images) lives in `data/` by default; see
+[Environment variables](#environment-variables) to override the location.
 
-`data/` is gitignored, so new Git worktrees would otherwise start with an empty database. `pnpm install` points Git at the committed hooks in `.githooks/` (`scripts/install-hooks.mjs`, `core.hooksPath=.githooks`), and `.githooks/post-checkout` links the primary checkout's `data/` into every new worktree. The path is relative to each worktree root, so every checkout uses its own committed hooks; re-running the installer repairs a clone that lost the setting. Run it manually with:
+`data/` is gitignored, so new Git worktrees would otherwise start with an empty
+database. `pnpm install` points Git at the committed hooks in `.githooks/`
+(`scripts/install-hooks.mjs`, `core.hooksPath=.githooks`), and
+`.githooks/post-checkout` links the primary checkout's `data/` into every new
+worktree. The path is relative to each worktree root, so every checkout uses its
+own committed hooks; re-running the installer repairs a clone that lost the
+setting. Run it manually with:
 
 ```bash
 node scripts/install-hooks.mjs
 ```
 
-The primary checkout must already have `data/`. Several Editor instances may share it: mutating requests take a cross-process write gate, so writes serialize instead of colliding, while reads stay parallel. The gate is per machine — don't point instances on different computers at one synced folder.
+The primary checkout must already have `data/`. Several Editor instances may
+share it: mutating requests take a cross-process write gate, so writes serialize
+instead of colliding, while reads stay parallel. The gate is per machine — don't
+point instances on different computers at one synced folder.
 
-For current file-level structure, browse the repo directly rather than relying on a tree snapshot here.
+For current file-level structure, browse the repo directly rather than relying
+on a tree snapshot here.
 
 ---
 
@@ -42,8 +57,9 @@ For current file-level structure, browse the repo directly rather than relying o
 
 ### Prerequisites
 
-- Node.js 20+
-- pnpm (run `corepack enable`, which picks up the version pinned in `package.json`'s `packageManager` field)
+- Node.js 22+
+- pnpm (run `corepack enable`, which picks up the version pinned in
+  `package.json`'s `packageManager` field)
 
 ### Install
 
@@ -51,7 +67,10 @@ For current file-level structure, browse the repo directly rather than relying o
 pnpm install
 ```
 
-No browser install step is needed: the scraper only attaches to an already-running browser over CDP (see [Use a Windows Chrome from WSL via CDP](#use-a-windows-chrome-from-wsl-via-cdp)); it never launches a Playwright-managed browser.
+No browser install step is needed: the scraper only attaches to an
+already-running browser over CDP (see
+[Use a Windows Chrome from WSL via CDP](#use-a-windows-chrome-from-wsl-via-cdp));
+it never launches a Playwright-managed browser.
 
 ### Run the editor in development
 
@@ -61,34 +80,46 @@ pnpm dev
 
 This starts:
 
-- the Rust API on `http://127.0.0.1:3002`, or on an ephemeral port when 3002 is already taken (the bound port is printed)
-- the Vite app on `http://localhost:5173` (or the next free port), proxying `/api` to the port the API actually bound
+- the Rust API on `http://127.0.0.1:3002`, or on an ephemeral port when 3002 is
+  already taken (the bound port is printed)
+- the Vite app on `http://localhost:5173` (or the next free port), proxying
+  `/api` to the port the API actually bound
 
-`scripts/dev.mjs` reads the bound port from the server output and passes it to Vite, so parallel worktrees don't fight over ports. A mutating request that loses the cross-process write gate answers `409` until the other instance's write finishes.
+`scripts/dev.mjs` reads the bound port from the server output and passes it to
+Vite, so parallel worktrees don't fight over ports. A mutating request that
+loses the cross-process write gate answers `409` until the other instance's
+write finishes.
 
 ### Use a Windows Chrome from WSL via CDP
 
-The packaged desktop app (Windows and macOS) launches its own CDP-enabled Chrome automatically when you use Auto Populate, so no manual setup is needed there — see [Build the Tauri editor](#build-the-tauri-editor). The steps below are for running the editor server directly (e.g. `pnpm dev` in WSL), where nothing launches Chrome automatically.
+The packaged desktop app (Windows and macOS) launches its own CDP-enabled Chrome
+automatically when you use Auto Populate, so no manual setup is needed there —
+see [Build the Tauri editor](#build-the-tauri-editor). The steps below are for
+running the editor server directly (e.g. `pnpm dev` in WSL), where nothing
+launches Chrome automatically.
 
-If you run the editor server in WSL but want to see and interact with a Windows Chrome window for bot checks, launch Chrome on Windows with remote debugging enabled and point the server at it. The scraper reads the current HTML from the already open tab whose URL matches the requested note URL.
+If you run the editor server in WSL but want to see and interact with a Windows
+Chrome window for bot checks, launch Chrome on Windows with remote debugging
+enabled and point the server at it. The scraper reads the current HTML from the
+already open tab whose URL matches the requested note URL.
 
 1. Start Chrome on Windows with a dedicated profile:
 
-```powershell
-chrome.exe --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\noteharbor-cdp"
-```
+   ```powershell
+   chrome.exe --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\noteharbor-cdp"
+   ```
 
 2. Verify the CDP endpoint is up:
 
-```text
-http://localhost:9222/json/version
-```
+   ```text
+   http://localhost:9222/json/version
+   ```
 
 3. Start the editor server in WSL. By default it uses `http://localhost:9222`:
 
-```bash
-pnpm dev
-```
+   ```bash
+   pnpm dev
+   ```
 
 To override the CDP URL:
 
@@ -96,7 +127,8 @@ To override the CDP URL:
 NOTE_HARBOR_BROWSER_CDP_URL=http://localhost:9222 pnpm dev
 ```
 
-If `localhost:9222` is not reachable from WSL, use the Windows host IP instead. In many WSL setups this is the `nameserver` value from `/etc/resolv.conf`.
+If `localhost:9222` is not reachable from WSL, use the Windows host IP instead.
+In many WSL setups this is the `nameserver` value from `/etc/resolv.conf`.
 
 Workflow:
 
@@ -127,7 +159,11 @@ The Tauri package:
 - bundles the current `data/` directory
 - copies bundled data into the user-data folder when the packaged app is newer
 
-On Windows and macOS, the packaged app launches its own CDP-enabled Chrome automatically when you use Auto Populate, so no manual CDP setup is needed for scraping there. See `NOTE_HARBOR_CHROME_PATH` in [Environment variables](#environment-variables) if Chrome isn't found at its standard install location.
+On Windows and macOS, the packaged app launches its own CDP-enabled Chrome
+automatically when you use Auto Populate, so no manual CDP setup is needed for
+scraping there. See `NOTE_HARBOR_CHROME_PATH` in
+[Environment variables](#environment-variables) if Chrome isn't found at its
+standard install location.
 
 For Windows artifacts, build on Windows:
 
@@ -163,7 +199,8 @@ This runs the native Flutter viewer on the default connected device/emulator.
 
 ### Build the Flutter viewer app
 
-Build the native viewer app, then import a `.zip` archive exported from the editor on first launch:
+Build the native viewer app, then import a `.zip` archive exported from the
+editor on first launch:
 
 ```bash
 pnpm build:viewer:flutter:windows
@@ -179,22 +216,28 @@ pnpm build:viewer:flutter:ios
 
 Set these environment variables to override defaults.
 
-| Variable | Default | Description |
-|---|---|---|
-| `HOST` | `127.0.0.1` | API bind host |
-| `PORT` | `3002` | API bind port; an explicitly set value fails instead of falling back when taken |
-| `NOTE_HARBOR_API_PORT` | `PORT` or `3002` | Vite dev `/api` proxy target port |
-| `NOTE_HARBOR_WRITE_GATE_TIMEOUT_MS` | `5000` | How long a mutating request waits for another Editor instance before answering `409` |
-| `NOTE_HARBOR_BROWSER_CDP_URL` | `http://localhost:9222` | CDP endpoint for the browser that already has the target page open |
-| `NOTE_HARBOR_DATA_DIR` | `data` | Root data directory containing `banknotes.db` and `images/` |
-| `NOTE_HARBOR_WEB_DIST_DIR` | `apps/editor/ui-react/dist` | Static web build served by the Rust server |
-| `NOTE_HARBOR_SERVE_WEB_DIST` | `false` | Enables serving the built web app from the Rust server |
+- `HOST` (default `127.0.0.1`): API bind host
+- `PORT` (default `3002`): API bind port; an explicitly set value fails instead
+  of falling back when taken
+- `NOTE_HARBOR_API_PORT` (default `PORT` or `3002`): Vite dev `/api` proxy
+  target port
+- `NOTE_HARBOR_WRITE_GATE_TIMEOUT_MS` (default `5000`): How long a mutating
+  request waits for another Editor instance before answering `409`
+- `NOTE_HARBOR_BROWSER_CDP_URL` (default `http://localhost:9222`): CDP endpoint
+  for the browser that already has the target page open
+- `NOTE_HARBOR_DATA_DIR` (default `data`): Root data directory containing
+  `banknotes.db` and `images/`
+- `NOTE_HARBOR_WEB_DIST_DIR` (default `apps/editor/ui-react/dist`): Static web
+  build served by the Rust server
+- `NOTE_HARBOR_SERVE_WEB_DIST` (default `false`): Enables serving the built web
+  app from the Rust server
 
-The desktop (Tauri) app additionally reads these from its own process environment, not from `.env`:
+The desktop (Tauri) app additionally reads these from its own process
+environment, not from `.env`:
 
-| Variable | Default | Description |
-|---|---|---|
-| `NOTE_HARBOR_CHROME_PATH` | _(auto-detected)_ | Overrides the Chrome executable path used when launching the scrape browser, if it isn't found at the standard install location |
+- `NOTE_HARBOR_CHROME_PATH` (default _(auto-detected)_): Overrides the Chrome
+  executable path used when launching the scrape browser, if it isn't found at
+  the standard install location
 
 ---
 
@@ -204,103 +247,121 @@ SQLite lives at `data/banknotes.db` by default and is created automatically.
 
 ### `collections`
 
-Notes support multiple, independent collections (separate archives within one database). A single collection is marked as the default and is used whenever a request doesn't target a specific collection.
+Notes support multiple, independent collections (separate archives within one
+database). A single collection is marked as the default and is used whenever a
+request doesn't target a specific collection.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER PK | Auto-increment |
-| `name` | TEXT | Unique, case-insensitive |
-| `is_default` | INTEGER | `1` for the default collection; at most one row can have this set |
-| `display_order` | INTEGER | Manual ordering; new collections append, and marking a default does not re-sort |
-| `created_at` | TEXT | SQLite datetime |
-| `updated_at` | TEXT | SQLite datetime |
+- `id` (INTEGER PK): Auto-increment
+- `name` (TEXT): Unique, case-insensitive
+- `is_default` (INTEGER): `1` for the default collection; at most one row can
+  have this set
+- `display_order` (INTEGER): Manual ordering; new collections append, and
+  marking a default does not re-sort
+- `created_at` (TEXT): SQLite datetime
+- `updated_at` (TEXT): SQLite datetime
 
 ### `banknotes`
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER PK | Auto-increment |
-| `collection_id` | INTEGER | FK to `collections.id`, cascades on delete |
-| `display_order` | INTEGER | Default table/slideshow ordering |
-| `denomination` | TEXT | Display label |
-| `issue_date` | TEXT | Free-form date text |
-| `catalog_number` | TEXT | Catalog identifier |
-| `grading_company` | TEXT | e.g. `PMG`, `TQG` |
-| `grade` | TEXT | e.g. `65 EPQ` |
-| `watermark` | TEXT | Watermark description |
-| `serial` | TEXT | Serial number |
-| `url` | TEXT | External grading/source URL |
-| `notes` | TEXT | User notes |
-| `scraped_data` | TEXT | JSON object |
-| `images` | TEXT | JSON array of stored images |
-| `created_at` | TEXT | SQLite datetime |
-| `updated_at` | TEXT | SQLite datetime |
+- `id` (INTEGER PK): Auto-increment
+- `collection_id` (INTEGER): FK to `collections.id`, cascades on delete
+- `display_order` (INTEGER): Default table/slideshow ordering
+- `denomination` (TEXT): Display label
+- `issue_date` (TEXT): Free-form date text
+- `catalog_number` (TEXT): Catalog identifier
+- `grading_company` (TEXT): e.g. `PMG`, `TQG`
+- `grade` (TEXT): e.g. `65 EPQ`
+- `watermark` (TEXT): Watermark description
+- `serial` (TEXT): Serial number
+- `url` (TEXT): External grading/source URL
+- `notes` (TEXT): User notes
+- `scraped_data` (TEXT): JSON object
+- `images` (TEXT): JSON array of stored images
+- `created_at` (TEXT): SQLite datetime
+- `updated_at` (TEXT): SQLite datetime
 
-`scrape_status` and `scrape_error` are retired. An existing editor database may still carry them, but exported archives omit them, and import accepts archives both with and without them.
+`scrape_status` and `scrape_error` are retired. An existing editor database may
+still carry them, but exported archives omit them, and import accepts archives
+both with and without them.
 
-There is no unique `(catalog_number, serial)` constraint anymore. CSV import matches existing notes by URL first, then by company/catalog/serial, then by a broader normalized identity.
+There is no unique `(catalog_number, serial)` constraint anymore. CSV import
+matches existing notes by URL first, then by company/catalog/serial, then by a
+broader normalized identity.
 
 ### `tags` and `banknote_tags`
 
-Tags are stored separately (scoped to a `collection_id`, unique per collection case-insensitively) and linked many-to-many through `banknote_tags`.
+Tags are stored separately (scoped to a `collection_id`, unique per collection
+case-insensitively) and linked many-to-many through `banknote_tags`.
 
 ### `categories`
 
-The workspace's shared Category labels. A Showcase places a label by reference, so renaming a label updates every Showcase that places it; labels are never deleted.
+The workspace's shared Category labels. A Showcase places a label by reference,
+so renaming a label updates every Showcase that places it; labels are never
+deleted.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER PK | Auto-increment |
-| `name` | TEXT | Unique, case-insensitive |
-| `created_at` | TEXT | SQLite datetime |
-| `updated_at` | TEXT | SQLite datetime |
+- `id` (INTEGER PK): Auto-increment
+- `name` (TEXT): Unique, case-insensitive
+- `created_at` (TEXT): SQLite datetime
+- `updated_at` (TEXT): SQLite datetime
 
 ### `showcases`
 
 A named presentation tree.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER PK | Auto-increment |
-| `name` | TEXT | Unique, case-insensitive |
-| `display_order` | INTEGER | Sidebar/creation order; new showcases append |
-| `created_at` | TEXT | SQLite datetime |
-| `updated_at` | TEXT | SQLite datetime |
+- `id` (INTEGER PK): Auto-increment
+- `name` (TEXT): Unique, case-insensitive
+- `display_order` (INTEGER): Sidebar/creation order; new showcases append
+- `created_at` (TEXT): SQLite datetime
+- `updated_at` (TEXT): SQLite datetime
 
 ### `showcase_nodes`
 
-One self-referential ordered tree per Showcase (see [ADR 0001](docs/adr/0001-showcase-node-tree.md)). Each row is a Category Placement, a Grouping, a note, or a catalog entry (placeholder), distinguished by `node_type`; `position` orders the children of one parent.
+One self-referential ordered tree per Showcase (see
+[ADR 0001](docs/adr/0001-showcase-node-tree.md)). Each row is a Category
+Placement, a Grouping, a note, or a catalog entry (placeholder), distinguished
+by `node_type`; `position` orders the children of one parent.
 
-| Column | Type | Notes |
-|---|---|---|
-| `id` | INTEGER PK | Auto-increment |
-| `showcase_id` | INTEGER | FK to `showcases.id`, cascades on delete |
-| `parent_node_id` | INTEGER | FK to `showcase_nodes.id`, cascades on delete; null for a top-level Category Placement |
-| `node_type` | TEXT | `category`, `grouping`, `note`, or `catalog_entry` |
-| `category_id` | INTEGER | FK to `categories.id` for a Category Placement; at most one per `(showcase_id, category_id)` |
-| `name` | TEXT | A Grouping's local name (a Category reads its label's name) |
-| `note_id` | INTEGER | FK to `banknotes.id` for a note node, cascades on delete |
-| `cover_note_id` | INTEGER | A Grouping's manual cover Note; FK to `banknotes.id`, set to null when the Note is deleted |
-| `catalog_number` | TEXT | A catalog entry's own Catalog value |
-| `denomination` | TEXT | A catalog entry's own denomination |
-| `issue_date` | TEXT | A catalog entry's own issue date |
-| `source` | TEXT | A catalog entry's own source |
-| `notes` | TEXT | A catalog entry's own free-text reminder, never a library Note's notes |
-| `position` | INTEGER | Order among the parent's children |
-| `created_at` | TEXT | SQLite datetime |
-| `updated_at` | TEXT | SQLite datetime |
+- `id` (INTEGER PK): Auto-increment
+- `showcase_id` (INTEGER): FK to `showcases.id`, cascades on delete
+- `parent_node_id` (INTEGER): FK to `showcase_nodes.id`, cascades on delete;
+  null for a top-level Category Placement
+- `node_type` (TEXT): `category`, `grouping`, `note`, or `catalog_entry`
+- `category_id` (INTEGER): FK to `categories.id` for a Category Placement; at
+  most one per `(showcase_id, category_id)`
+- `name` (TEXT): A Grouping's local name (a Category reads its label's name)
+- `note_id` (INTEGER): FK to `banknotes.id` for a note node, cascades on delete
+- `cover_note_id` (INTEGER): A Grouping's manual cover Note; FK to
+  `banknotes.id`, set to null when the Note is deleted
+- `catalog_number` (TEXT): A catalog entry's own Catalog value
+- `denomination` (TEXT): A catalog entry's own denomination
+- `issue_date` (TEXT): A catalog entry's own issue date
+- `source` (TEXT): A catalog entry's own source
+- `notes` (TEXT): A catalog entry's own free-text reminder, never a library
+  Note's notes
+- `position` (INTEGER): Order among the parent's children
+- `created_at` (TEXT): SQLite datetime
+- `updated_at` (TEXT): SQLite datetime
 
 ---
 
 ## API Reference
 
-Notes, tags, and CSV import are scoped per collection. `GET/POST/PUT/DELETE /api/notes`, `/api/tags`, and `/api/import` operate on the default collection. To target a specific collection, use the `/api/collections/:collectionId/...` prefixed equivalents instead (same routes, same request/response shapes).
+Notes, tags, and CSV import are scoped per collection.
+`GET/POST/PUT/DELETE /api/notes`, `/api/tags`, and `/api/import` operate on the
+default collection. To target a specific collection, use the
+`/api/collections/:collectionId/...` prefixed equivalents instead (same routes,
+same request/response shapes).
 
 ### Collections
 
-```
+```text
 GET /api/collections
--> { collections: [{ id, name, is_default, display_order, note_count, created_at, updated_at }, ...] }
+-> {
+     collections: [
+       { id, name, is_default, display_order, note_count, created_at,
+         updated_at },
+       ...
+     ]
+   }
 
 POST /api/collections
 Body: { name }
@@ -321,18 +382,19 @@ DELETE /api/collections/:collectionId
 -> { success: true }
 ```
 
-Deleting a collection deletes its notes and tags. If it was the default, another remaining collection is promoted to default.
+Deleting a collection deletes its notes and tags. If it was the default, another
+remaining collection is promoted to default.
 
 ### Health
 
-```
+```text
 GET /api/health
 -> { ok: true }
 ```
 
 ### Notes
 
-```
+```text
 GET /api/notes
 -> { notes: [NoteWithTags, ...] }
 
@@ -415,11 +477,12 @@ Body: {
 // Scoped route only; the answer follows `note_ids` order.
 ```
 
-`NoteWithTags` includes the banknote fields plus `tags: [{ id, name }]`, parsed `images`, and parsed `scraped_data`.
+`NoteWithTags` includes the banknote fields plus `tags: [{ id, name }]`, parsed
+`images`, and parsed `scraped_data`.
 
 ### Tags
 
-```
+```text
 GET /api/tags
 -> { tags: [{ id, name }, ...] }
 
@@ -429,14 +492,24 @@ GET /api/tags/suggestions
 
 ### Showcases
 
-A Showcase is a presentation tree of Category Placements, Groupings, and notes (see [ADR 0001](docs/adr/0001-showcase-node-tree.md)). `GET /api/showcases` includes a `note_count` per showcase and the `category_ids` of the labels it places.
+A Showcase is a presentation tree of Category Placements, Groupings, and notes
+(see [ADR 0001](docs/adr/0001-showcase-node-tree.md)). `GET /api/showcases`
+includes a `note_count` per showcase and the `category_ids` of the labels it
+places.
 
-```
+```text
 GET /api/showcases
--> { showcases: [{ id, name, display_order, note_count, created_at, updated_at, category_ids }, ...] }
+-> {
+     showcases: [
+       { id, name, display_order, note_count, created_at, updated_at,
+         category_ids },
+       ...
+     ]
+   }
 
 POST /api/showcases
-Body: { name? }   // omitted name gets a unique default ("Showcase", "Showcase 2", …)
+Body: { name? }
+// omitted name gets a unique default ("Showcase", "Showcase 2", …)
 -> 201 { showcase }
 
 PUT /api/showcases/order
@@ -451,7 +524,8 @@ DELETE /api/showcases/:showcaseId
 -> { success: true }
 
 GET /api/showcases/:showcaseId/tree
--> { showcase_id, nodes: [ShowcaseNode, ...] }   // nested, ordered by position then id
+-> { showcase_id, nodes: [ShowcaseNode, ...] }
+// nested, ordered by position then id
 
 POST /api/showcases/:showcaseId/nodes
 Body: { type: "category", category_id } | { type: "category", name }
@@ -461,11 +535,13 @@ Body: { type: "category", category_id } | { type: "category", name }
 -> 201 { nodes }  // notes batch, in the requested order
 
 PUT /api/nodes/order
-Body: { showcase_id, parent_node_id, node_ids: [id, ...] }   // parent_node_id null = top level; must be a full permutation
+Body: { showcase_id, parent_node_id, node_ids: [id, ...] }
+// parent_node_id null = top level; must be a full permutation
 -> { nodes }
 
 PUT /api/nodes/:nodeId
-Body: { name? }                     // a Grouping's name, or a Category Placement's label
+Body: { name? }                     // a Grouping's name, or a
+                                    // Category Placement's label
     | { cover_note_id: id | null }  // set / clear a Grouping's manual cover
 -> { node }   // for a Category Placement, name sets this Showcase's label:
               // reusing a pool name adopts that label, a new name creates one,
@@ -483,18 +559,31 @@ Body: { showcase_id, parent_id? }
                   // are not duplicate sources or parents.
 
 DELETE /api/nodes/:nodeId
--> { success: true }   // removes the node and its subtree; a Category label stays in the pool
+-> { success: true }
+// removes the node and its subtree; a Category label stays in the pool
 ```
 
-`ShowcaseNode` is `{ id, node_type, name, category_id, parent_node_id, note_id, cover_note_id, position, note, cover_note, children: [ShowcaseNode, ...] }`, where `note` is the referenced note for a note node and `cover_note` is the manual cover for a Grouping.
+`ShowcaseNode` is:
+
+```text
+{ id, node_type, name, category_id, parent_node_id, note_id, cover_note_id,
+  position, note, cover_note, children: [ShowcaseNode, ...] }
+```
+
+where `note` is the referenced note for a note node and `cover_note` is the
+manual cover for a Grouping.
 
 ### Categories
 
-The shared Category label pool. Creating a name that already exists (ignoring case) returns the existing label.
+The shared Category label pool. Creating a name that already exists (ignoring
+case) returns the existing label.
 
-A Showcase changes the label on its own Category Placement through `PUT /api/nodes/:nodeId`; that affects only that Showcase. `PUT /api/categories/:id` renames the label itself everywhere it is placed, and refuses a name another label already holds.
+A Showcase changes the label on its own Category Placement through
+`PUT /api/nodes/:nodeId`; that affects only that Showcase.
+`PUT /api/categories/:id` renames the label itself everywhere it is placed, and
+refuses a name another label already holds.
 
-```
+```text
 GET /api/categories
 -> { categories: [{ id, name, created_at, updated_at }, ...] }
 
@@ -507,13 +596,14 @@ Body: { name }
 -> { category }
 ```
 
-
 ### Operations
 
-```
+```text
 GET /api/operations/status
 -> {
-     currentOperation: "idle" | "importing_csv" | "importing_archive" | "exporting_archive" | "clearing_data" | "scraping",
+     currentOperation:
+       "idle" | "importing_csv" | "importing_archive" |
+       "exporting_archive" | "clearing_data" | "scraping",
      isBusy: boolean,
      startedAt: string | null,
      details: object | null
@@ -522,7 +612,7 @@ GET /api/operations/status
 
 ### CSV Import
 
-```
+```text
 POST /api/import
 Content-Type: multipart/form-data
 Body: file (CSV) or csv_text (plain text field)
@@ -531,9 +621,16 @@ Body: file (CSV) or csv_text (plain text field)
 
 Current CSV mapping is positional:
 
-```
-Denomination | Date | Catalog no | Grading company | Grade | Watermark | Serial | URL | Tags | Notes
-```
+- Denomination
+- Date
+- Catalog no
+- Grading company
+- Grade
+- Watermark
+- Serial
+- URL
+- Tags
+- Notes
 
 Notes about CSV import:
 
@@ -546,7 +643,7 @@ Notes about CSV import:
 
 ### Archive Import and Export
 
-```
+```text
 GET /api/archive/export?collectionIds=1,2
 -> downloads noteharbor-archive-YYYY-MM-DD.zip
 
@@ -559,23 +656,26 @@ DELETE /api/archive/data
 -> { success: true, currentOperation: "idle" }
 ```
 
-`collectionIds` is optional; omit it to export every collection. The archive contains `banknotes.db` (with its `collections` rows) plus `images/`. Importing an archive replaces the current data directory.
+`collectionIds` is optional; omit it to export every collection. The archive
+contains `banknotes.db` (with its `collections` rows) plus `images/`. Importing
+an archive replaces the current data directory.
 
 ### Scraping
 
-```
+```text
 POST /api/scrape/preview
 Body: { url, timeoutMs? }
 -> { scraped_data, images: [{ type, variant, sourceUrl }] }
 ```
 
-Autopopulate in the Note editor calls this to fill a note from a grading company URL. Supported sources currently include PMG, PCGS, and TQG.
+Autopopulate in the Note editor calls this to fill a note from a grading company
+URL. Supported sources currently include PMG, PCGS, and TQG.
 
 ---
 
 ## Scraping Architecture
 
-```
+```text
 POST /api/scrape/preview (server-rust)
     |
     | read matching open tab over CDP (chromiumoxide attach)
@@ -589,20 +689,33 @@ Note editor autopopulate
 
 ### CDP attach flow
 
-The server reads the current HTML from a matching open tab on a CDP-connected browser (default `http://localhost:9222`).
+The server reads the current HTML from a matching open tab on a CDP-connected
+browser (default `http://localhost:9222`).
 
-| Option | Default | Description |
-|---|---|---|
-| `timeoutMs` | `45000` | Navigation budget; the content-readiness wait draws from the same deadline (clamped to 5–120 s) |
-| `cdpUrl` | `http://localhost:9222` in the route | CDP endpoint for the browser that already has the page open |
+- `timeoutMs` (default `45000`): Navigation budget; the content-readiness wait
+  draws from the same deadline (clamped to 5–120 s)
+- `cdpUrl` (default `http://localhost:9222` in the route): CDP endpoint for the
+  browser that already has the page open
 
-The server reuses the last open tab whose URL matches the requested URL (ignoring `#fragment` and one trailing `/`), falling back to the last tab showing the same graded note when the URLs differ only by site embellishments (e.g. PMG's appended `/<grade>` segment), and only opens a new tab when no tab matches. The reused or new tab is activated via CDP and the Chrome OS window is raised best-effort so bot checks are visible.
+The server reuses the last open tab whose URL matches the requested URL
+(ignoring `#fragment` and one trailing `/`), falling back to the last tab
+showing the same graded note when the URLs differ only by site embellishments
+(e.g. PMG's appended `/<grade>` segment), and only opens a new tab when no tab
+matches. The reused or new tab is activated via CDP and the Chrome OS window is
+raised best-effort so bot checks are visible.
 
-After the navigation settles (or immediately for a reused tab) the server polls the page every 300 ms until it carries the marker the site's parser reads — `certlookup-wrapper` for PMG, the embedded `certNo:` literal for PCGS, `query_wrap` for TQG — for up to 15 s. This replaces a fixed 2 s settle, so a cold browser start waits for the real page instead of reading a half-rendered one and reporting "no fields were found". A page that never becomes parseable still answers with whatever it had once the budget runs out.
+After the navigation settles (or immediately for a reused tab) the server polls
+the page every 300 ms until it carries the marker the site's parser reads —
+`certlookup-wrapper` for PMG, the embedded `certNo:` literal for PCGS,
+`query_wrap` for TQG — for up to 15 s. This replaces a fixed 2 s settle, so a
+cold browser start waits for the real page instead of reading a half-rendered
+one and reporting "no fields were found". A page that never becomes parseable
+still answers with whatever it had once the budget runs out.
 
 ### Adding a new scraper
 
-1. Add a new `parse_*` parser in `apps/editor/server-rust/src/scrape/parsers.rs` alongside `parse_pmg` / `parse_pcgs` / `parse_tqg`.
+1. Add a new `parse_*` parser in `apps/editor/server-rust/src/scrape/parsers.rs`
+   alongside `parse_pmg` / `parse_pcgs` / `parse_tqg`.
 2. Register it in `scraper_for_note()` in the same file.
 
 ---
@@ -613,15 +726,25 @@ After the navigation settles (or immediately for a reused tab) the server polls 
 
 Primary editor screen with:
 
-- filterable and sortable table view: a field picker plus a value field where Enter commits a chip and clears every earlier chip; `Shift+Enter` or the field's mode control latches Add instead (same field then ORs, different fields AND), a range such as `22-25` or `M1-M8` expands into one chip per value, tag suggestions in the Tags field, matched text marked in the row, and a "+N" overflow popover for rows with many tags
-- transient find bar (`Ctrl/Cmd+F` or the rail's Find button) that walks matches in the current filtered and sorted view with Enter / Shift+Enter or F3 / Shift+F3, without changing filters, sort, selection or the URL; when filters hide every match it offers to search all notes
+- filterable and sortable table view: a field picker plus a value field where
+  Enter commits a chip and clears every earlier chip; `Shift+Enter` or the
+  field's mode control latches Add instead (same field then ORs, different
+  fields AND), a range such as `22-25` or `M1-M8` expands into one chip per
+  value, tag suggestions in the Tags field, matched text marked in the row, and
+  a "+N" overflow popover for rows with many tags
+- transient find bar (`Ctrl/Cmd+F` or the rail's Find button) that walks matches
+  in the current filtered and sorted view with Enter / Shift+Enter or F3 /
+  Shift+F3, without changing filters, sort, selection or the URL; when filters
+  hide every match it offers to search all notes
 - thumbnail previews
-- bulk selection, delete, and move to another collection (selection bar or a row's actions menu)
+- bulk selection, delete, and move to another collection (selection bar or a
+  row's actions menu)
 - drag-and-drop manual reordering in the default view
 - inline create/edit overlay
 - slideshow launch by clicking a row
 - collection switcher (create, rename, delete, and set default collection)
-- row-level keyboard shortcuts (`e` edit, `d` delete, `c` copy, `a` add) plus table/slideshow navigation shortcuts — press `?` for the full list
+- row-level keyboard shortcuts (`e` edit, `d` delete, `c` copy, `a` add) plus
+  table/slideshow navigation shortcuts — press `?` for the full list
 
 ### All Notes (`/catalog/all-notes`)
 
@@ -638,9 +761,8 @@ first row of the sidebar's Catalog group:
 - sortable headers, including Collection in sidebar order
 - filter, collection and sort state in the URL, so Back from a note restores the
   same view
-- keyboard row navigation and `Enter` to open the note in an All notes
-  slideshow over the current filtered and sorted view; `Esc` returns to the
-  table
+- keyboard row navigation and `Enter` to open the note in an All notes slideshow
+  over the current filtered and sorted view; `Esc` returns to the table
 - a result count that reports both the visible notes and the number of
   collections in the library
 
@@ -658,7 +780,12 @@ Handles:
 - full archive import
 - deleting current app data
 
-In the desktop app, **Download archive** asks the operating system for a destination first — the dialog suggests `noteharbor-archive-YYYY-MM-DD.zip` in the downloads folder (documents, then home, when that folder is missing) — and writes the zip straight to the chosen path, adding `.zip` when the name has no extension. Dismissing it exports nothing. The web build keeps the browser download.
+In the desktop app, **Download archive** asks the operating system for a
+destination first — the dialog suggests `noteharbor-archive-YYYY-MM-DD.zip` in
+the downloads folder (documents, then home, when that folder is missing) — and
+writes the zip straight to the chosen path, adding `.zip` when the name has no
+extension. Dismissing it exports nothing. The web build keeps the browser
+download.
 
 ### Edit (`/catalog/notes/:id/edit`)
 
@@ -666,19 +793,36 @@ Direct route for editing or reviewing one note outside the overlay flow.
 
 ### Showcases (`/portfolio/showcases/:id/view`)
 
-One always-editable canvas. There is no draft or Save/Cancel: adds, renames, removals, cover choices, and drag reorders write immediately. The retired `/edit` URL redirects to the same view.
+One always-editable canvas. There is no draft or Save/Cancel: adds, renames,
+removals, cover choices, and drag reorders write immediately. The retired
+`/edit` URL redirects to the same view.
 
-- The drill is URL-synced: the current Grouping is `?node=<nodeId>` (the root has no parameter), so Back and shared links work. A bare `/portfolio/showcases/:id` URL redirects to the view with the query kept.
-- Every card is draggable onto another to reorder its level. Each card also has a `⋯` menu: add a note, grouping, or placeholder after it; rename/remove a grouping; set or clear a cover; swap a note card for another library note, or fill a placeholder with one.
-- Categories render expanded at the root; Groupings still drill to show their direct children.
+- The drill is URL-synced: the current Grouping is `?node=<nodeId>` (the root
+  has no parameter), so Back and shared links work. A bare
+  `/portfolio/showcases/:id` URL redirects to the view with the query kept.
+- Every card is draggable onto another to reorder its level. Each card also has
+  a `⋯` menu: add a note, grouping, or placeholder after it; rename/remove a
+  grouping; set or clear a cover; swap a note card for another library note, or
+  fill a placeholder with one.
+- Categories render expanded at the root; Groupings still drill to show their
+  direct children.
 - The `+ Add` tile opens one dialog with Notes, Placeholder, and Grouping tabs.
-- A Placeholder is a planned card: it carries catalog metadata and its own free-text Notes, never a library Note. Picking a note turns the same card into that note in place, preserving order.
-- A view toolbar carries the ownership filters, the owned meter, the card layout (Library label / Auction rail), photo size (Small / Medium / Large), and Slideshow. The layout and size are remembered per browser, and the toolbar keeps its controls in the same slots on an empty Showcase.
-- The header shows the showcase total note count or the catalog owned/seen/unseen summary.
+- A Placeholder is a planned card: it carries catalog metadata and its own
+  free-text Notes, never a library Note. Picking a note turns the same card into
+  that note in place, preserving order.
+- A view toolbar carries the ownership filters, the owned meter, the card layout
+  (Library label / Auction rail), photo size (Small / Medium / Large), and
+  Slideshow. The layout and size are remembered per browser, and the toolbar
+  keeps its controls in the same slots on an empty Showcase.
+- The header shows the showcase total note count or the catalog
+  owned/seen/unseen summary.
 
 ### Viewer Apps
 
-The Flutter viewer (`apps/viewer/flutter`) is the read-only viewer. It starts empty, imports editor archives containing `banknotes.db` plus `images/`, then shows a searchable notes table and slideshow/lightbox using imported local files.
+The Flutter viewer (`apps/viewer/flutter`) is the read-only viewer. It starts
+empty, imports editor archives containing `banknotes.db` plus `images/`, then
+shows a searchable notes table and slideshow/lightbox using imported local
+files.
 
 ---
 
