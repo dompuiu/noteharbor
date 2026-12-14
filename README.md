@@ -98,9 +98,10 @@ tests.
 On Linux both Rust scripts first check the Tauri build packages and print the
 `apt install` command when one is missing.
 `check` runs both.
-`lint:docs` lints every tracked Markdown file, `fix:docs` applies the automatic
-fixes, and `lint:deps` audits dependencies. These three stay outside `lint`,
-`test`, and `check`.
+`lint:docs` checks every tracked Markdown file with Prettier and markdownlint,
+`fix:docs` applies their automatic fixes, and `lint:deps` audits dependencies.
+`lint:docs -- --staged` checks the staged Markdown blobs in the index. These
+three commands stay outside `lint`, `test`, and `check`.
 
 The Rust gate shares one target directory across worktrees, so registry
 dependencies compile once: `~/.cache/noteharbor/cargo-target` on Linux and

@@ -17,8 +17,10 @@
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
 # run cargo; a staged Cargo.lock also runs the dependency audit; TypeScript
 # sources, the UI tsconfig or oxlint config, a package manifest, or the pnpm
-# lockfile run `format:staged` and then the UI gate; staged Markdown runs
-# markdownlint against the index contents. Anything else exits immediately.
+# lockfile run the UI gate; staged Markdown runs the Markdown gate. When the UI
+# or Markdown gate runs, `format:staged` formats and re-stages the staged files
+# first. The Markdown gate checks Prettier formatting and markdownlint against
+# the index contents. Anything else exits immediately.
 
 set -eu
 
@@ -98,14 +100,18 @@ if [ -n "$staged_rust" ]; then
     fi
 fi
 
-if [ -n "$staged_ui" ]; then
-    echo "pre-commit: UI changes staged, formatting the staged files and running the UI gates"
+if [ -n "$staged_ui" ] || [ -n "$staged_docs" ]; then
+    echo "pre-commit: formatting the staged files Prettier supports"
     if ! npm run --silent format:staged; then
         echo "" >&2
         echo "pre-commit: staged format failed; nothing was committed." >&2
         echo "  Rerun: npm run format:staged" >&2
         exit 1
     fi
+fi
+
+if [ -n "$staged_ui" ]; then
+    echo "pre-commit: UI changes staged, running the UI gates"
     if ! npm run --silent lint:ui:oxlint; then
         echo "" >&2
         echo "pre-commit: UI oxlint failed; nothing was committed." >&2
@@ -131,8 +137,8 @@ if [ -n "$staged_docs" ]; then
     if ! npm run --silent lint:docs -- --staged; then
         echo "" >&2
         echo "pre-commit: Markdown gate failed; nothing was committed." >&2
-        echo "  Fix:   pnpm fix:docs (then re-stage the files)" >&2
-        echo "  Rerun: pnpm lint:docs" >&2
+        echo "  Fix:   pnpm fix:docs, then re-stage the files" >&2
+        echo "  Rerun: pnpm lint:docs -- --staged" >&2
         exit 1
     fi
 fi
