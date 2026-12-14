@@ -46,7 +46,13 @@ node scripts/install-hooks.mjs
 `pnpm gate:drill` checks a commit gate by breaking it on purpose. It applies a
 single-file change, stages it, and expects the hook to refuse the commit;
 `pnpm gate:drill reset` puts the original bytes back and touches nothing else.
-Cases cover rustfmt, clippy, Rust tests, oxlint, tsc, vitest, and markdownlint.
+Cases cover rustfmt, clippy, Rust tests, JSON format, oxlint, tsc, vitest,
+and markdownlint.
+
+The pre-commit hook formats every staged file Prettier supports and re-stages
+it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, and
+vitest for the UI, and markdownlint for Markdown. A stylesheet or JSON commit is
+formatted without the UI suite.
 
 The primary checkout must already have `data/`. Several Editor instances may
 share it: mutating requests take a cross-process write gate, so writes serialize

@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { main } from "./format-staged.mjs";
+import { hasStagedTargets, main, run } from "./format-staged.mjs";
 
 function git(cwd, args) {
   return execFileSync("git", args, {
@@ -50,17 +50,92 @@ function logger() {
   };
 }
 
-test("formats a staged file and re-stages the formatted bytes", async (t) => {
+for (const [name, file, source, formatted] of [
+  [
+    "formats a staged TypeScript file and re-stages the formatted bytes",
+    "a.ts",
+    "const value = {a:1};\n",
+    "const value = { a: 1 };\n",
+  ],
+  [
+    "formats a staged stylesheet and re-stages the formatted bytes",
+    "a.css",
+    "a{color:red}\n",
+    "a {\n  color: red;\n}\n",
+  ],
+]) {
+  test(name, async (t) => {
+    const dir = makeRepo(t);
+    write(dir, file, source);
+    git(dir, ["add", file]);
+
+    assert.equal(await main({ root: dir, log: logger() }), 0);
+
+    assert.equal(read(dir, file), formatted);
+    assert.equal(index(dir, file), formatted);
+    assert.equal(git(dir, ["diff", "--name-only"]), "");
+  });
+}
+
+test("finds a staged target in every language Prettier parses", async (t) => {
+  for (const file of ["a.css", "b.json", "c.html", "d.yaml", "e.md"]) {
+    const dir = makeRepo(t);
+    write(dir, file, "");
+    git(dir, ["add", file]);
+
+    assert.equal(await hasStagedTargets({ root: dir }), true, file);
+  }
+});
+
+test("finds no target when no staged file has a Prettier parser", async (t) => {
   const dir = makeRepo(t);
-  write(dir, "a.ts", "const value = {a:1};\n");
-  git(dir, ["add", "a.ts"]);
+  write(dir, "notes.txt", "plain text\n");
+  git(dir, ["add", "notes.txt"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await hasStagedTargets({ root: dir }), false);
+});
 
-  const formatted = "const value = { a: 1 };\n";
-  assert.equal(read(dir, "a.ts"), formatted);
-  assert.equal(index(dir, "a.ts"), formatted);
-  assert.equal(git(dir, ["diff", "--name-only"]), "");
+test("answers 0, 1, and 2 for --check-staged", async (t) => {
+  const withTarget = makeRepo(t);
+  write(withTarget, "a.css", "a{color:red}\n");
+  git(withTarget, ["add", "a.css"]);
+  assert.equal(
+    await run(["--check-staged"], { root: withTarget, log: logger() }),
+    0,
+  );
+
+  const withoutTarget = makeRepo(t);
+  write(withoutTarget, "notes.txt", "plain text\n");
+  git(withoutTarget, ["add", "notes.txt"]);
+  assert.equal(
+    await run(["--check-staged"], { root: withoutTarget, log: logger() }),
+    1,
+  );
+
+  const notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
+  t.after(() => rmSync(notARepo, { recursive: true, force: true }));
+  assert.equal(
+    await run(["--check-staged"], { root: notARepo, log: logger() }),
+    2,
+  );
+});
+
+test("rejects a path or an unknown option with --check-staged", async (t) => {
+  const dir = makeRepo(t);
+  const log = logger();
+
+  assert.equal(await run(["--check-staged", "a.css"], { root: dir, log }), 2);
+  assert.equal(await run(["--unknown"], { root: dir, log }), 2);
+  assert.match(log.lines.join("\n"), /unknown option --unknown/);
+});
+
+test("finds no target in a staged path .prettierignore lists", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, ".prettierignore", "a.css\n");
+  write(dir, "a.css", "a{color:red}\n");
+  git(dir, ["add", ".prettierignore", "a.css"]);
+
+  assert.equal(await hasStagedTargets({ root: dir }), false);
 });
 
 test("refuses a staged file that also has unstaged changes", async (t) => {

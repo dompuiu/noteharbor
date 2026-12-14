@@ -5,6 +5,11 @@
 // <file>...` formats those paths on disk for hand-running and leaves the index
 // alone.
 //
+// `pnpm format:staged -- --check-staged` only answers whether any staged file
+// has a Prettier parser, so the commit hook can decide whether to run this
+// script at all. It prints nothing, exits 0 when a file matches, 1 when none
+// does, and 2 when the check cannot run.
+//
 // Staged mode refuses a file that also has unstaged changes. Formatting reads
 // the working copy, including the unstaged edit, and `git add` would then
 // swallow that edit into the commit. Stage the whole file or stash the edit
@@ -14,12 +19,15 @@ import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const CHECK_STAGED = "--check-staged";
+const args = process.argv.slice(2);
+
 let prettier;
 try {
   prettier = await import("prettier");
 } catch {
   console.error("format-staged: prettier is not installed; run pnpm install.");
-  process.exit(1);
+  process.exit(args.includes(CHECK_STAGED) ? 2 : 1);
 }
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,7 +56,7 @@ function repoPath(root, input) {
   return rel.split(sep).join("/");
 }
 
-async function prettierTargets(root, files, requireFiles) {
+async function prettierTargets(root, files, { requireFiles = false } = {}) {
   const ignoreFile = join(root, ".prettierignore");
   const ignorePath = statSync(ignoreFile, { throwIfNoEntry: false })?.isFile()
     ? ignoreFile
@@ -74,18 +82,35 @@ async function prettierTargets(root, files, requireFiles) {
   return { targets, skipped };
 }
 
+function stagedFiles(root) {
+  return git(root, [
+    "diff",
+    "--cached",
+    "--name-only",
+    "--diff-filter=ACMR",
+    "-z",
+  ]);
+}
+
+export async function hasStagedTargets({ root = repoRoot } = {}) {
+  const { targets } = await prettierTargets(root, stagedFiles(root));
+  return targets.length > 0;
+}
+
 export async function main({
   root = repoRoot,
   explicit = [],
   log = console,
 } = {}) {
-  const staged = explicit.length === 0;
-  const files = staged
-    ? git(root, ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"])
+  const useIndex = explicit.length === 0;
+  const files = useIndex
+    ? stagedFiles(root)
     : explicit.map((input) => repoPath(root, input));
 
-  const { targets, skipped } = await prettierTargets(root, files, !staged);
-  if (!staged) {
+  const { targets, skipped } = await prettierTargets(root, files, {
+    requireFiles: !useIndex,
+  });
+  if (!useIndex) {
     for (const file of skipped) {
       log.error(
         `format-staged: skipping ${file}; Prettier does not format it.`,
@@ -97,7 +122,7 @@ export async function main({
     return 0;
   }
 
-  if (staged) {
+  if (useIndex) {
     const dirty = new Set(git(root, ["diff", "--name-only", "-z"]));
     const partial = targets.filter((file) => dirty.has(file));
     if (partial.length > 0) {
@@ -133,13 +158,13 @@ export async function main({
     writeFileSync(path, formatted);
   }
 
-  if (staged && writes.length > 0) {
+  if (useIndex && writes.length > 0) {
     git(root, ["add", "--", ...writes.map(({ file }) => file)]);
   }
 
   if (writes.length === 0) {
     log.log("format-staged: nothing to change.");
-  } else if (staged) {
+  } else if (useIndex) {
     log.log(
       `format-staged: formatted and re-staged ${writes.length} of ${targets.length} staged files.`,
     );
@@ -151,20 +176,32 @@ export async function main({
   return 0;
 }
 
+export async function run(argv = [], { root = repoRoot, log = console } = {}) {
+  const check = argv.includes(CHECK_STAGED);
+  const unknown = argv.filter(
+    (arg) => arg.startsWith("--") && arg !== "--" && arg !== CHECK_STAGED,
+  );
+  const explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED);
+  if (unknown.length > 0) {
+    log.error(`format-staged: unknown option ${unknown[0]}.`);
+    return 2;
+  }
+  if (check && explicit.length > 0) {
+    log.error(`format-staged: ${CHECK_STAGED} takes no paths.`);
+    return 2;
+  }
+  try {
+    if (check) {
+      return (await hasStagedTargets({ root })) ? 0 : 1;
+    }
+    return await main({ root, explicit, log });
+  } catch (error) {
+    log.error(`format-staged: ${error.message}`);
+    return check ? 2 : 1;
+  }
+}
+
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(fileURLToPath(import.meta.url))) {
-  const args = process.argv.slice(2);
-  const unknown = args.filter((arg) => arg.startsWith("--") && arg !== "--");
-  if (unknown.length > 0) {
-    console.error(`format-staged: unknown option ${unknown[0]}.`);
-    process.exitCode = 2;
-  } else {
-    const explicit = args.filter((arg) => arg !== "--");
-    try {
-      process.exitCode = await main({ explicit });
-    } catch (error) {
-      console.error(`format-staged: ${error.message}`);
-      process.exitCode = 1;
-    }
-  }
+  process.exitCode = await run(args);
 }

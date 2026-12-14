@@ -21,10 +21,11 @@ Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See
 
 `pnpm install` points `core.hooksPath` at `.githooks/`. `.githooks/pre-commit`
 gates a commit by staged path and prints the scripts it runs and how to fix a
-failure. Run `pnpm install` once per worktree before committing UI or Markdown
-changes; for both, the hook runs `format:staged` first to format and re-stage
-the staged files, and for Markdown it then runs `lint:docs -- --staged`. Fix
-failures instead of using `git commit --no-verify`.
+failure. Run `pnpm install` once per worktree before committing anything
+outside Rust and TOML; the hook runs `format:staged` first to format and
+re-stage the files Prettier parses, and for Markdown it then runs
+`lint:docs -- --staged`. Fix failures instead of using
+`git commit --no-verify`.
 
 ## Checks
 

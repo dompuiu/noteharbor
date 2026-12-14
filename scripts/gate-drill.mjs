@@ -171,6 +171,14 @@ const CASES = [
       replaceFirst(source, "## Commit hooks\n\n", "## Commit hooks\n"),
     breaks: "markdownlint: MD022, no blank line after a heading",
   },
+  {
+    name: "json-format",
+    deps: DOCS_DEPS,
+    expect: "pre-commit: staged format failed",
+    file: ".markdownlint.json",
+    mutate: (source) => replaceFirst(source, "{}", "{,}"),
+    breaks: "Prettier: JSON that does not parse",
+  },
 ];
 
 function usage() {

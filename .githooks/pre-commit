@@ -10,17 +10,21 @@
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
-# and dependency gates use only npm, cargo, cargo-deny, and pkg-config. The UI
-# and Markdown gates need the packages in node_modules, so run `pnpm install`
-# once per worktree.
+# and dependency gates use only npm, cargo, cargo-deny, and pkg-config. The
+# format, UI, and Markdown gates need the packages in node_modules, so run
+# `pnpm install` once per worktree.
 #
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
-# run cargo; a staged Cargo.lock also runs the dependency audit; TypeScript
-# sources, the UI tsconfig or oxlint config, a package manifest, or the pnpm
-# lockfile run the UI gate; staged Markdown runs the Markdown gate. When the UI
-# or Markdown gate runs, `format:staged` formats and re-stages the staged files
-# first. The Markdown gate checks Prettier formatting and markdownlint against
-# the index contents. Anything else exits immediately.
+# run cargo; a staged Cargo.lock also runs the dependency audit; a staged path
+# outside Rust and TOML is offered to Prettier, which formats and re-stages the
+# ones it parses; TypeScript sources, the UI tsconfig or oxlint config, a
+# package manifest, or the pnpm lockfile also run the UI gate; staged Markdown
+# runs the Markdown gate, which checks Prettier formatting and markdownlint
+# against the index contents. Anything else exits immediately.
+#
+# Prettier decides which files it covers, so the hook asks
+# `scripts/format-staged.mjs --check-staged` and needs the root node_modules for
+# any staged path outside Rust and TOML.
 
 set -eu
 
@@ -30,6 +34,11 @@ staged_rust=$(git -c core.quotepath=false diff --cached --name-only \
     'rustfmt.toml' '**/rustfmt.toml')
 staged_lock=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACDMR -- 'Cargo.lock' '**/Cargo.lock')
+# Every staged path Prettier may have a parser for. TOML has none, so Cargo and
+# rustfmt files stay out and a Rust-only commit needs no node_modules.
+staged_format=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACMR -- \
+    ':!*.rs' ':!*.toml' ':!Cargo.lock' ':!**/Cargo.lock')
 staged_ui=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACDMR -- \
     '*.ts' '*.tsx' 'package.json' 'apps/editor/ui-react/package.json' \
@@ -38,7 +47,10 @@ staged_ui=$(git -c core.quotepath=false diff --cached --name-only \
 staged_docs=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACMR -- '*.md')
 
-[ -n "$staged_rust" ] || [ -n "$staged_ui" ] || [ -n "$staged_docs" ] || exit 0
+# staged_format holds every path outside Rust and TOML, so it covers the
+# Markdown set here; staged_ui also keeps a deletion-only UI commit gated.
+[ -n "$staged_rust" ] || [ -n "$staged_format" ] || [ -n "$staged_ui" ] || \
+    exit 0
 
 command -v npm >/dev/null 2>&1 || {
     echo "pre-commit: npm is not on PATH; cannot run the commit gates." >&2
@@ -58,6 +70,25 @@ if [ -n "$staged_ui" ]; then
         echo "  Install: pnpm install" >&2
         exit 1
     }
+fi
+
+needs_format=
+if [ -n "$staged_format" ]; then
+    [ -d node_modules ] || {
+        echo "pre-commit: node_modules is missing; cannot ask Prettier which staged files it formats." >&2
+        echo "  Install: pnpm install" >&2
+        exit 1
+    }
+    if npm run --silent format:staged -- --check-staged; then
+        needs_format=1
+    else
+        status=$?
+        if [ "$status" -ne 1 ]; then
+            echo "pre-commit: the Prettier file check failed; nothing was committed." >&2
+            echo "  Rerun: npm run format:staged -- --check-staged" >&2
+            exit 1
+        fi
+    fi
 fi
 
 # Run the audit first: it is seconds, and its failure is easier to read than a
@@ -100,12 +131,14 @@ if [ -n "$staged_rust" ]; then
     fi
 fi
 
-if [ -n "$staged_ui" ] || [ -n "$staged_docs" ]; then
-    echo "pre-commit: formatting the staged files Prettier supports"
+if [ -n "$needs_format" ]; then
+    echo "pre-commit: Prettier covers a staged file, formatting the staged files"
     if ! npm run --silent format:staged; then
         echo "" >&2
         echo "pre-commit: staged format failed; nothing was committed." >&2
-        echo "  Rerun: npm run format:staged" >&2
+        echo "  Syntax:  fix the file the message above names" >&2
+        echo "  Partial: stage the whole file, or stash the unstaged edit" >&2
+        echo "  Rerun:   npm run format:staged" >&2
         exit 1
     fi
 fi
