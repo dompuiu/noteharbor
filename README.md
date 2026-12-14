@@ -43,6 +43,11 @@ setting. Run it manually with:
 node scripts/install-hooks.mjs
 ```
 
+`pnpm gate:drill` checks a commit gate by breaking it on purpose. It applies a
+single-file change, stages it, and expects the hook to refuse the commit;
+`pnpm gate:drill reset` puts the original bytes back and touches nothing else.
+Cases cover rustfmt, clippy, Rust tests, oxlint, tsc, vitest, and markdownlint.
+
 The primary checkout must already have `data/`. Several Editor instances may
 share it: mutating requests take a cross-process write gate, so writes serialize
 instead of colliding, while reads stay parallel. The gate is per machine — don't
