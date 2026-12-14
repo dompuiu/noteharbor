@@ -29,14 +29,14 @@ re-stage the files Prettier parses, and for Markdown it then runs
 
 ## Checks
 
-`pnpm check` is the full lint and test run. `pnpm lint`, `pnpm test`,
+`pnpm check` is the full format, lint, and test run. `pnpm lint`, `pnpm test`,
 `pnpm lint:docs`, `pnpm lint:deps`, and `pnpm test:cov` stay outside it; see the
 `package.json` scripts and `scripts/check-cov.js` for what each does.
 
 Markdown uses 80-column wrapping and lists where a wide table would not fit.
 `pnpm lint:docs` checks Prettier formatting and markdownlint, and `pnpm
-fix:docs` rewrites files and needs re-staging. None of the format scripts are
-part of `check`.
+fix:docs` rewrites files and needs re-staging. `pnpm check` starts with
+`pnpm format:check`; `pnpm format` rewrites the whole tree.
 
 ## Rust build cache
 

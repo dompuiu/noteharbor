@@ -14,7 +14,7 @@
     "build:viewer:flutter:ios": "cd apps/viewer/flutter && flutter pub get && flutter build ios",
     "lint": "npm run lint:rust && npm run lint:ui && npm run lint:scripts",
     "test": "npm run test:rust && npm run test:ui && npm run test:scripts",
-    "check": "npm run lint && npm run test",
+    "check": "npm run format:check && npm run lint && npm run test",
     "gate:drill": "node scripts/gate-drill.js",
     "lint:rust": "cargo fmt --all --check && node scripts/prepare-rust-gate.js && node scripts/cargo-gate.js clippy --workspace --all-targets -- -D warnings",
     "test:rust": "node scripts/prepare-rust-gate.js && node scripts/cargo-gate.js test --workspace",

@@ -53,7 +53,11 @@ async function renderForm(props = {}) {
     </MemoryRouter>,
   );
 
-  await screen.findByLabelText("Denomination");
+  const denomination = await screen.findByLabelText("Denomination");
+  // The editor focuses the first field in an effect after the form mounts.
+  // Wait for that to settle so it cannot steal focus from a control a test
+  // focuses next.
+  await waitFor(() => expect(denomination).toHaveFocus());
 }
 
 beforeEach(() => {
