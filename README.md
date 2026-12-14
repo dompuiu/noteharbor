@@ -85,7 +85,8 @@ pnpm check
 
 `lint` runs rustfmt, clippy for `editor_server_rust`, and the React oxlint and
 typecheck.
-`test` runs the Rust tests and the React Vitest suite. `check` runs both.
+`test` runs the Rust tests, the React Vitest suite, and the script tests.
+`check` runs both.
 `lint:docs` lints every tracked Markdown file, `fix:docs` applies the automatic
 fixes, and `lint:deps` audits dependencies. These three stay outside `lint`,
 `test`, and `check`.

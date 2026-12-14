@@ -30,7 +30,13 @@ its `package.json` scripts through `npm`:
   database from `cargo deny fetch`.
 - `*.ts`, `*.tsx`, `.oxlintrc.json`, the UI `tsconfig.json`, the root
   `package.json`, `apps/editor/ui-react/package.json`, or `pnpm-lock.yaml`
-  run `lint:ui` and `test:ui`.
+  first run `format:staged`, then `lint:ui` and `test:ui`. The format step
+  reads every staged path Prettier supports, not only the UI globs. It rewrites
+  those files in the working tree and re-stages them, so the gates that follow
+  read the final bytes. It refuses a file that also has unstaged changes.
+  `node scripts/format-staged.mjs <file>...` formats explicit paths and leaves
+  the index alone. The Markdown gate itself never writes; it checks the index
+  contents.
 - `*.md` runs `lint:docs` against the index contents. `pnpm lint:docs` lints
   every tracked Markdown file; `pnpm fix:docs` formats it with Prettier and
   applies markdownlint's automatic fixes, which then need re-staging.
@@ -47,12 +53,18 @@ of `preserve` keeps that wrapping.
 
 ## Checks
 
-`lint` runs `lint:rust` and `lint:ui`; `test` runs `test:rust` and `test:ui`;
-`check` runs both. The docs lint, dependency audit, and coverage stay separate.
+`lint` runs `lint:rust` and `lint:ui`; `test` runs `test:rust`, `test:ui`, and
+`test:scripts`; `check` runs both. The docs lint, dependency audit, and
+coverage stay separate.
+
+`test:scripts` runs `scripts/format-staged.test.mjs` with `node --test`; each
+case builds a throwaway Git repository.
 
 `format` runs Prettier over the tree and rewrites files; `format:check`
-reports drift without writing. Neither is part of `check`, and the commit hook
-does not run them.
+reports drift without writing. `format:staged` formats the staged files
+Prettier supports and re-stages them; the UI gate runs it, and it rewrites the
+working tree. None of the three is part of `check`, and the commit hook runs
+only `format:staged`.
 
 `lint:ui` is two named steps: `lint:ui:oxlint` runs `oxlint --type-aware`
 over the UI app with the root `.oxlintrc.json`, then `lint:ui:tsc` runs the

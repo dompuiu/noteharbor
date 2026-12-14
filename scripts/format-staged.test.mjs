@@ -1,0 +1,197 @@
+// Exercise format-staged against a throwaway Git repository.
+//
+// Each case builds a small repo, runs the exported `main` with that root, and
+// checks the working tree, the index, and the exit code. The commit hook does
+// not run this suite, so `pnpm test:scripts` is the entry point.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { main } from "./format-staged.mjs";
+
+function git(cwd, args) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+function makeRepo(t) {
+  const dir = mkdtempSync(join(tmpdir(), "format-staged-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  git(dir, ["init", "-q"]);
+  git(dir, ["config", "user.email", "format-staged@example.com"]);
+  git(dir, ["config", "user.name", "format staged"]);
+  write(dir, ".prettierrc.json", "{}\n");
+  return dir;
+}
+
+function write(dir, file, content) {
+  writeFileSync(join(dir, file), content);
+}
+
+function read(dir, file) {
+  return readFileSync(join(dir, file), "utf8");
+}
+
+function index(dir, file) {
+  return git(dir, ["show", `:${file}`]);
+}
+
+function logger() {
+  const lines = [];
+  return {
+    lines,
+    log: (line) => lines.push(line),
+    error: (line) => lines.push(line),
+  };
+}
+
+test("formats a staged file and re-stages the formatted bytes", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "a.ts", "const value = {a:1};\n");
+  git(dir, ["add", "a.ts"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  const formatted = "const value = { a: 1 };\n";
+  assert.equal(read(dir, "a.ts"), formatted);
+  assert.equal(index(dir, "a.ts"), formatted);
+  assert.equal(git(dir, ["diff", "--name-only"]), "");
+});
+
+test("refuses a staged file that also has unstaged changes", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "a.ts", "const value = {a:1};\n");
+  git(dir, ["add", "a.ts"]);
+  write(dir, "a.ts", "const value = {b:2};\n");
+
+  const log = logger();
+  assert.equal(await main({ root: dir, log }), 1);
+
+  assert.match(log.lines.join("\n"), /a\.ts has unstaged changes/);
+  assert.equal(read(dir, "a.ts"), "const value = {b:2};\n");
+  assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
+});
+
+test("skips a staged file that .prettierignore lists", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, ".prettierignore", "ignored.ts\n");
+  write(dir, "ignored.ts", "const value = {a:1};\n");
+  git(dir, ["add", ".prettierignore", "ignored.ts"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  assert.equal(read(dir, "ignored.ts"), "const value = {a:1};\n");
+  assert.equal(index(dir, "ignored.ts"), "const value = {a:1};\n");
+});
+
+test("skips a staged file Prettier does not support", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "notes.txt", "plain text\n");
+  git(dir, ["add", "notes.txt"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  assert.equal(read(dir, "notes.txt"), "plain text\n");
+  assert.equal(index(dir, "notes.txt"), "plain text\n");
+});
+
+test("leaves an unstaged file alone when formatting the index", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "staged.ts", "const value = {a:1};\n");
+  write(dir, "unstaged.ts", "const other = {b:2};\n");
+  git(dir, ["add", "staged.ts"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  assert.equal(read(dir, "staged.ts"), "const value = { a: 1 };\n");
+  assert.equal(read(dir, "unstaged.ts"), "const other = {b:2};\n");
+  assert.equal(git(dir, ["diff", "--cached", "--name-only"]), "staged.ts\n");
+});
+
+test("reports a staged file that is already formatted", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "a.ts", "const value = { a: 1 };\n");
+  git(dir, ["add", "a.ts"]);
+  const log = logger();
+
+  assert.equal(await main({ root: dir, log }), 0);
+
+  assert.match(log.lines.join("\n"), /nothing to change/);
+  assert.equal(git(dir, ["diff", "--name-only"]), "");
+});
+
+test("skips a staged deletion", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "gone.ts", "const value = { a: 1 };\n");
+  git(dir, ["add", "gone.ts"]);
+  git(dir, ["commit", "-qm", "add gone"]);
+  git(dir, ["rm", "-q", "gone.ts"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  assert.equal(git(dir, ["diff", "--cached", "--name-only"]), "gone.ts\n");
+  assert.equal(git(dir, ["diff", "--name-only"]), "");
+});
+
+test("formats explicit paths without touching the index", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "a.ts", "const value = {a:1};\n");
+  git(dir, ["add", "a.ts"]);
+
+  const explicit = [join(dir, "a.ts")];
+  assert.equal(await main({ root: dir, explicit, log: logger() }), 0);
+
+  assert.equal(read(dir, "a.ts"), "const value = { a: 1 };\n");
+  assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
+});
+
+test("reports an explicit path Prettier does not support", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "notes.txt", "plain text\n");
+  const log = logger();
+
+  assert.equal(
+    await main({ root: dir, explicit: [join(dir, "notes.txt")], log }),
+    0,
+  );
+
+  assert.match(log.lines.join("\n"), /skipping .*notes\.txt/);
+  assert.equal(read(dir, "notes.txt"), "plain text\n");
+});
+
+test("fails on an explicit path that is not a file", async (t) => {
+  const dir = makeRepo(t);
+  const missing = join(dir, "missing.ts");
+
+  await assert.rejects(
+    main({ root: dir, explicit: [missing], log: logger() }),
+    /missing\.ts is not a file/,
+  );
+});
+
+test("refuses an explicit path outside the repository", async (t) => {
+  const dir = makeRepo(t);
+  const outside = join(tmpdir(), "outside-format-staged.ts");
+
+  await assert.rejects(
+    main({ root: dir, explicit: [outside], log: logger() }),
+    /is outside/,
+  );
+});
+
+test("writes nothing when Prettier cannot parse one staged file", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, "a-good.ts", "const value = {a:1};\n");
+  write(dir, "z-bad.ts", "const = ;\n");
+  git(dir, ["add", "a-good.ts", "z-bad.ts"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 1);
+
+  assert.equal(read(dir, "a-good.ts"), "const value = {a:1};\n");
+  assert.equal(index(dir, "a-good.ts"), "const value = {a:1};\n");
+});
