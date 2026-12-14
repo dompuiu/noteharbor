@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// Prepare the native inputs the workspace Rust gate needs.
+//
+// On Linux, `cargo clippy --workspace` and `cargo test --workspace` compile
+// editor_desktop_tauri. Its GTK, WebKit, and DBus dependencies build through
+// pkg-config, and without the development packages the first error is a wall
+// of output from a dependency build script. Check the modules first and name
+// the apt packages to install.
+//
+// The Tauri build script also copies bundle.resources, which points at the
+// gitignored apps/editor/ui-react/dist. That directory only exists after a UI
+// build, so create a placeholder when it is missing. The Rust gate must not
+// need the UI toolchain, and a real UI build replaces the placeholder.
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const WEB_DIST = join(ROOT, "apps/editor/ui-react/dist");
+const MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"];
+const PACKAGES = [
+  "pkg-config",
+  "libwebkit2gtk-4.1-dev",
+  "libgtk-3-dev",
+  "libdbus-1-dev",
+  "build-essential",
+];
+
+function pkgConfig(...args) {
+  return spawnSync("pkg-config", args, { stdio: "ignore" });
+}
+
+function checkLinuxDeps() {
+  if (process.platform !== "linux") return;
+
+  const hasPkgConfig = pkgConfig("--version").error === undefined;
+  const modules = hasPkgConfig
+    ? MODULES.filter((module) => pkgConfig("--exists", module).status !== 0)
+    : [];
+
+  if (hasPkgConfig && modules.length === 0) return;
+
+  console.error(
+    "Rust gate: the Tauri crate's Linux build dependencies are missing.",
+  );
+  if (hasPkgConfig) {
+    console.error(`  Missing pkg-config modules: ${modules.join(", ")}`);
+  } else {
+    console.error("  pkg-config: not found");
+  }
+  console.error("  Install them with:");
+  console.error(`    sudo apt install ${PACKAGES.join(" ")}`);
+  console.error(
+    "  The server crate alone builds without them: cargo clippy -p editor_server_rust",
+  );
+  process.exit(1);
+}
+
+function ensureWebDist() {
+  mkdirSync(WEB_DIST, { recursive: true });
+  const index = join(WEB_DIST, "index.html");
+  if (existsSync(index)) return;
+  writeFileSync(
+    index,
+    "<!doctype html>\n<title>Note Harbor</title>\n" +
+      "<p>Build the UI: pnpm --filter editor_ui_react build</p>\n",
+  );
+  console.error(
+    "Rust gate: created a placeholder apps/editor/ui-react/dist for tauri-build.",
+  );
+}
+
+checkLinuxDeps();
+ensureWebDist();

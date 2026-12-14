@@ -155,7 +155,6 @@ pub fn collapse_last_visited_pathname(pathname: &str) -> Option<String> {
 /// hash, `new`-draft addresses, overlong or suspicious values —
 /// normalizes to `None` so the shell falls back to the default destination
 /// instead of restoring a dead or transient screen.
-
 pub fn normalize_last_visited_route(value: Option<&str>) -> Option<String> {
     let raw = value?.trim();
     if raw.is_empty() || raw.len() > MAX_LAST_VISITED_ROUTE_LEN {
