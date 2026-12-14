@@ -55,8 +55,8 @@ it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, and
 vitest for the UI, oxlint and tests for scripts, and markdownlint for Markdown.
 A stylesheet or JSON commit is formatted without the UI suite.
 
-The pre-push hook gates Rust coverage for Rust-touching pushes; the coverage
-section below lists when it runs and how to skip it.
+The pre-push hook gates Rust and UI coverage for Rust- and UI-touching
+pushes; the coverage section below lists when each runs and how to skip them.
 
 The primary checkout must already have `data/`. Several Editor instances may
 share it: mutating requests take a cross-process write gate, so writes serialize
@@ -140,15 +140,34 @@ compares against the current Rust tree. Each worktree gets its own instrumented
 target under `coverage/` in the gate cache, so parallel runs do not merge each
 other's profiles. The coverage build measured 7.5 GB.
 
-The pre-push hook runs this gate when the pushed commits touch
-`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It tries
-`pnpm test:cov:status` first and skips the full run when the stamp matches.
-The stamp hashes the working tree, so the hook trusts it only when every
-pushed commit is HEAD and the Rust working tree is clean; otherwise it runs
-the full suite for any Rust-touching push. Tag pushes and branch deletes
-skip. `SKIP_COV=1 git push` prints a skip and pushes without coverage;
-`git push --no-verify` bypasses all hooks. A cold instrumented run compiles
-every dependency and takes minutes.
+The React UI has its own coverage gate with the same shape:
+
+```bash
+pnpm test:ui:cov         # run the UI suite, check floors and the baseline
+pnpm test:ui:cov:status  # is the last green run still valid for this tree?
+pnpm clean:ui:cov        # drop the UI coverage report and stamp
+```
+
+`test:ui:cov` runs `vitest run --coverage` for `apps/editor/ui-react` and
+fails below the absolute floors or when a row falls more than 0.5 points
+below `scripts/ui-coverage-baseline.json`. A green run raises the rows in
+that file and writes `target/ui-coverage-stamp.json`, which
+`test:ui:cov:status` compares against the current UI tree. The report goes
+to `target/ui-coverage/`. Floors and exemptions live in
+`scripts/check-ui-cov.js`; never lower a floor or widen an exemption to make
+a run pass.
+
+The pre-push hook runs the Rust gate when the pushed commits touch
+`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`, and the UI gate
+when they touch `apps/editor/ui-react/`, `pnpm-lock.yaml`, or the root
+`package.json`. Rust runs first. Each gate tries its status command first
+and skips the full run when the stamp matches. The stamp hashes the working
+tree, so the hook trusts it only when every pushed commit is HEAD and that
+gate's working tree is clean; otherwise it runs the full suite for any
+matching push. Tag pushes and branch deletes skip. `SKIP_COV=1 git push`
+prints a skip and pushes without coverage; `git push --no-verify` bypasses
+all hooks. A cold Rust instrumented run compiles every dependency and takes
+minutes.
 
 ### Run the editor in development
 

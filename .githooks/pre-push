@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gate Rust coverage pushes before they leave the machine.
+# Gate Rust and UI coverage pushes before they leave the machine.
 #
 # Git feeds one line per ref on stdin:
 #   <local ref> <local sha> <remote ref> <remote sha>
@@ -7,11 +7,15 @@
 # pushed, not the working tree: remote..local for an existing remote ref, or
 # the commits not reachable from any remote for a new ref.
 #
-# Coverage only runs when those commits touch the Rust workspace files. The
-# cheap `pnpm test:cov:status` runs first and skips the full `pnpm test:cov`
+# Rust coverage runs when those commits touch the Rust workspace files. UI
+# coverage runs when they touch apps/editor/ui-react, pnpm-lock.yaml, or the
+# root package.json. Rust runs first, so a Rust failure stops the push before
+# the UI suite starts.
+#
+# For each gate, the cheap status command runs first and skips the full run
 # when its stamp matches the tree. The stamp hashes the working tree, so it is
-# trusted only when every pushed local sha is HEAD and the Rust files have no
-# uncommitted changes.
+# trusted only when every pushed local sha is HEAD and that gate's working
+# tree has no uncommitted changes.
 #
 # Skip coverage explicitly with `SKIP_COV=1 git push`; `git push --no-verify`
 # bypasses all hooks.
@@ -25,8 +29,33 @@ is_zero_sha() {
     esac
 }
 
+paths_touched() {
+    local_ref_sha=$1
+    remote_ref_sha=$2
+    shift 2
+    # A failed git query counts as touched, so the gate runs instead of
+    # silently letting the push through.
+    if is_zero_sha "$remote_ref_sha"; then
+        changed=$(git rev-list --full-history "$local_ref_sha" \
+            --not --remotes -- "$@") || return 0
+    else
+        changed=$(git diff --name-only "$remote_ref_sha..$local_ref_sha" \
+            -- "$@") || return 0
+    fi
+    [ -n "$changed" ]
+}
+
+tree_clean() {
+    if changes=$(git status --porcelain --untracked-files=all -- "$@"); then
+        [ -z "$changes" ]
+    else
+        return 1
+    fi
+}
+
 head_sha=$(git rev-parse --verify HEAD 2>/dev/null || true)
 rust_touched=0
+ui_touched=0
 can_use_stamp=1
 
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -46,62 +75,84 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         can_use_stamp=0
     fi
 
-    if is_zero_sha "$remote_sha"; then
-        if ! changed=$(git rev-list --full-history "$local_sha" \
-            --not --remotes -- \
-            'apps/editor/server-rust' 'Cargo.toml' 'Cargo.lock'); then
-            rust_touched=1
-            continue
-        fi
-    else
-        if ! changed=$(git diff --name-only "$remote_sha..$local_sha" -- \
-            'apps/editor/server-rust' 'Cargo.toml' 'Cargo.lock'); then
-            rust_touched=1
-            continue
-        fi
+    if paths_touched "$local_sha" "$remote_sha" \
+        'apps/editor/server-rust' 'Cargo.toml' 'Cargo.lock'; then
+        rust_touched=1
     fi
-    [ -z "$changed" ] || rust_touched=1
+    if paths_touched "$local_sha" "$remote_sha" \
+        'apps/editor/ui-react' 'pnpm-lock.yaml' 'package.json'; then
+        ui_touched=1
+    fi
 done
 
 if [ "${SKIP_COV:-}" = "1" ]; then
-    echo "pre-push: SKIP_COV=1, skipping the Rust coverage gate"
+    echo "pre-push: SKIP_COV=1, skipping the Rust and UI coverage gates"
     exit 0
 fi
 
-[ "$rust_touched" -eq 1 ] || exit 0
+[ "$rust_touched" -eq 1 ] || [ "$ui_touched" -eq 1 ] || exit 0
 
-if [ "$can_use_stamp" -eq 1 ]; then
-    if ! tree_changes=$(git status --porcelain --untracked-files=all -- \
+run_rust=0
+if [ "$rust_touched" -eq 1 ]; then
+    if [ "$can_use_stamp" -eq 1 ] && tree_clean \
         'apps/editor/server-rust/**/*.rs' \
         'apps/editor/server-rust/Cargo.toml' \
         'Cargo.toml' 'Cargo.lock' \
-        'rust-toolchain' 'rust-toolchain.toml'); then
-        can_use_stamp=0
-    elif [ -n "$tree_changes" ]; then
-        can_use_stamp=0
+        'rust-toolchain' 'rust-toolchain.toml'; then
+        echo "pre-push: pushed commits touch Rust, checking the coverage stamp"
+        if pnpm test:cov:status; then
+            echo "pre-push: coverage stamp matches; skipping the full test:cov run"
+        else
+            echo "pre-push: coverage stamp is missing or stale, running pnpm test:cov"
+            run_rust=1
+        fi
+    else
+        echo "pre-push: pushed commit is not HEAD or the Rust tree is dirty," \
+            "running pnpm test:cov"
+        run_rust=1
     fi
 fi
 
-if [ "$can_use_stamp" -eq 1 ]; then
-    echo "pre-push: pushed commits touch Rust, checking the coverage stamp"
-    if pnpm test:cov:status; then
-        echo "pre-push: coverage stamp matches; skipping the full test:cov run"
-        exit 0
+if [ "$run_rust" -eq 1 ]; then
+    echo "pre-push: a cold instrumented build compiles every dependency and can" \
+        "take minutes"
+    status=0
+    pnpm test:cov || status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "" >&2
+        echo "pre-push: Rust coverage failed; push aborted." >&2
+        echo "  Rerun:  pnpm test:cov" >&2
+        echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
+        exit "$status"
     fi
-    echo "pre-push: coverage stamp is missing or stale, running pnpm test:cov"
-else
-    echo "pre-push: pushed commit is not HEAD or the Rust tree is dirty," \
-        "running pnpm test:cov"
 fi
-echo "pre-push: a cold instrumented build compiles every dependency and can" \
-    "take minutes"
 
-status=0
-pnpm test:cov || status=$?
-if [ "$status" -ne 0 ]; then
-    echo "" >&2
-    echo "pre-push: Rust coverage failed; push aborted." >&2
-    echo "  Rerun:  pnpm test:cov" >&2
-    echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
-    exit "$status"
+run_ui=0
+if [ "$ui_touched" -eq 1 ]; then
+    if [ "$can_use_stamp" -eq 1 ] && tree_clean \
+        'apps/editor/ui-react' 'pnpm-lock.yaml' 'package.json'; then
+        echo "pre-push: pushed commits touch the UI, checking the coverage stamp"
+        if pnpm test:ui:cov:status; then
+            echo "pre-push: UI coverage stamp matches; skipping the full test:ui:cov run"
+        else
+            echo "pre-push: UI coverage stamp is missing or stale, running pnpm test:ui:cov"
+            run_ui=1
+        fi
+    else
+        echo "pre-push: pushed commit is not HEAD or the UI tree is dirty," \
+            "running pnpm test:ui:cov"
+        run_ui=1
+    fi
+fi
+
+if [ "$run_ui" -eq 1 ]; then
+    status=0
+    pnpm test:ui:cov || status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "" >&2
+        echo "pre-push: UI coverage failed; push aborted." >&2
+        echo "  Rerun:  pnpm test:ui:cov" >&2
+        echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
+        exit "$status"
+    fi
 fi

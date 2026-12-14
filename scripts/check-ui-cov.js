@@ -1,0 +1,383 @@
+#!/usr/bin/env node
+// Line coverage for the React editor UI.
+//
+// Instrumented runs stay out of the commit path. Run this after UI changes:
+//
+//   pnpm test:ui:cov           run the suite, check floors and the baseline
+//   pnpm test:ui:cov:status    is the last green run still valid for this tree?
+//   pnpm clean:ui:cov          drop the coverage report and the stamp
+//
+// The overall floor catches broad regressions. Each directory below carries
+// its own floor so a high global number cannot hide a drop there. Files over
+// PER_FILE_MIN_LINES need their own floor too, so a large file cannot ride
+// the aggregate.
+//
+// Floors are the backstop. A green run also records each row in
+// ui-coverage-baseline.json, and a later run fails when a row falls more than
+// RATCHET_TOLERANCE points below its recorded value. The baseline only moves
+// up. To pin a row lower on purpose, edit ui-coverage-baseline.json in the
+// same commit that drops the row and say why in the commit message.
+
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const OVERALL_FLOOR = 88;
+const DIRECTORIES = [
+  { name: "components", path: "/src/components/", floor: 87 },
+  { name: "noteForm", path: "/src/components/noteForm/", floor: 94 },
+  { name: "lib", path: "/src/lib/", floor: 88.5 },
+];
+const PER_FILE_MIN_LINES = 100;
+const PER_FILE_FLOOR = 29;
+const RATCHET_TOLERANCE = 0.5;
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const UI_ROOT = join(ROOT, "apps", "editor", "ui-react");
+const REPORT_DIR = join(ROOT, "target", "ui-coverage");
+const REPORT_PATH = join(REPORT_DIR, "coverage-summary.json");
+const BASELINE_PATH = new URL("./ui-coverage-baseline.json", import.meta.url);
+const STAMP_PATH = new URL("../target/ui-coverage-stamp.json", import.meta.url);
+const KEY_PATHS = [
+  "apps/editor/ui-react",
+  "pnpm-lock.yaml",
+  "package.json",
+  "scripts/check-ui-cov.js",
+  "scripts/ui-coverage-baseline.json",
+];
+
+// Files that cannot be measured by this suite, with the reason each one is
+// left out of the aggregate and the per-file rule.
+const EXEMPTIONS = [
+  {
+    suffix: "/src/main.tsx",
+    reason: "app entry wiring only; it mounts React and holds no logic",
+  },
+];
+
+function linePercent(lines) {
+  return lines.count === 0 ? 0 : (lines.covered / lines.count) * 100;
+}
+
+function round1(value) {
+  return Math.round(value * 10) / 10;
+}
+
+function normalizePath(filename) {
+  return filename.replaceAll("\\", "/");
+}
+
+function isExempt(file) {
+  return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
+}
+
+function hasSuffix(file, suffix) {
+  return normalizePath(file.filename).endsWith(suffix);
+}
+
+function sumLines(files, path) {
+  const lines = { count: 0, covered: 0 };
+  for (const file of files) {
+    if (isExempt(file)) continue;
+    if (path && !normalizePath(file.filename).includes(path)) continue;
+    lines.count += file.summary.lines.count;
+    lines.covered += file.summary.lines.covered;
+  }
+  return lines;
+}
+
+function fileLineCount(file) {
+  try {
+    return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
+  } catch {
+    return file.summary.lines.count;
+  }
+}
+
+function perFileFailures(files) {
+  return files
+    .filter((file) => !isExempt(file))
+    .filter((file) => file.summary.lines.count > 0)
+    .filter((file) => fileLineCount(file) > PER_FILE_MIN_LINES)
+    .map((file) => ({
+      filename: normalizePath(file.filename).replace(/.*ui-react\//, ""),
+      ...file.summary.lines,
+      percent: linePercent(file.summary.lines),
+    }))
+    .filter((file) => file.percent < PER_FILE_FLOOR);
+}
+
+function missingExemptions(files) {
+  return EXEMPTIONS.filter(
+    ({ suffix }) => !files.some((file) => hasSuffix(file, suffix)),
+  );
+}
+
+// The stamp answers one question: did the last green run measure this tree?
+// Hash the working tree, not the index, because that is what Vitest read.
+function treeKey() {
+  const list = execFileSync(
+    "git",
+    [
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...KEY_PATHS,
+    ],
+    { cwd: ROOT, encoding: "utf8" },
+  );
+  const paths = list.split("\0").filter(Boolean).sort();
+  const hash = createHash("sha256");
+  for (const path of paths) {
+    hash.update(path);
+    hash.update("\0");
+    try {
+      hash.update(readFileSync(join(ROOT, path)));
+    } catch {
+      hash.update("<missing>");
+    }
+    hash.update("\0");
+  }
+  return hash.digest("hex");
+}
+
+function readBaseline() {
+  if (!existsSync(BASELINE_PATH)) return {};
+  return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
+}
+
+function writeBaseline(rows) {
+  const next = {};
+  for (const row of rows) {
+    next[row.name] = round1(Math.max(row.percent, row.baseline ?? 0));
+  }
+  writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`);
+}
+
+function report(rows, files) {
+  let failed = 0;
+  const ratchetFailures = [];
+  console.log("TypeScript UI line coverage (editor_ui_react)");
+  for (const row of rows) {
+    const floorOk = row.percent >= row.floor;
+    const drop = row.baseline === null ? 0 : row.baseline - row.percent;
+    const ratchetOk = drop <= RATCHET_TOLERANCE + 1e-9;
+    if (!floorOk || !ratchetOk) failed += 1;
+    if (!ratchetOk) ratchetFailures.push({ ...row, drop });
+    const counts =
+      row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
+    const delta =
+      row.baseline === null ? null : round1(row.percent - row.baseline);
+    const baseline =
+      row.baseline === null
+        ? "no baseline"
+        : `baseline ${row.baseline.toFixed(1)}%  ` +
+          `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
+    console.log(
+      `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  ` +
+        `(${counts})  floor ${row.floor}%  ${baseline}  ` +
+        `${floorOk && ratchetOk ? "ok" : "FAIL"}`,
+    );
+  }
+
+  if (ratchetFailures.length > 0) {
+    console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
+    for (const row of ratchetFailures) {
+      console.log(
+        `${row.name} ${row.percent.toFixed(1)}% is ` +
+          `${row.drop.toFixed(2)} points below ` +
+          `baseline ${row.baseline.toFixed(1)}%`,
+      );
+    }
+  }
+
+  const fileFailures = perFileFailures(files);
+  if (fileFailures.length > 0) {
+    failed += fileFailures.length;
+    console.log(
+      `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
+    );
+    for (const file of fileFailures) {
+      console.log(
+        `${file.filename} ${file.percent.toFixed(1)}%  ` +
+          `(${file.covered}/${file.count})`,
+      );
+    }
+  }
+
+  const unmatchedExemptions = missingExemptions(files);
+  if (unmatchedExemptions.length > 0) {
+    failed += unmatchedExemptions.length;
+    console.log("\nExemptions that matched no file:");
+    for (const { suffix } of unmatchedExemptions) {
+      console.log(`  ${suffix.replace(/^\//, "")}`);
+    }
+  }
+
+  console.log("\nExempt:");
+  for (const { suffix, reason } of EXEMPTIONS) {
+    console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+  }
+
+  return failed;
+}
+
+function runSuite() {
+  const vitest = join(UI_ROOT, "node_modules", "vitest", "vitest.mjs");
+  if (!existsSync(vitest)) {
+    console.error("UI coverage: vitest is not installed; run pnpm install.");
+    process.exitCode = 1;
+    return false;
+  }
+  try {
+    execFileSync(process.execPath, [vitest, "run", "--coverage"], {
+      cwd: UI_ROOT,
+      stdio: "inherit",
+    });
+    return true;
+  } catch (error) {
+    process.exitCode = typeof error.status === "number" ? error.status : 1;
+    return false;
+  }
+}
+
+function readFiles() {
+  const summary = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
+  return Object.entries(summary)
+    .filter(([filename]) => filename !== "total")
+    .map(([filename, entry]) => ({
+      filename,
+      summary: {
+        lines: {
+          count: entry.lines.total,
+          covered: entry.lines.covered,
+        },
+      },
+    }))
+    .filter((file) =>
+      normalizePath(file.filename).includes("/apps/editor/ui-react/"),
+    );
+}
+
+function run() {
+  // Run the instrumented suite once, then read the report from the same data.
+  // A failed run leaves no stamp, so status cannot report an old green result.
+  if (!runSuite()) {
+    rmSync(STAMP_PATH, { force: true });
+    return;
+  }
+  if (!existsSync(REPORT_PATH)) {
+    rmSync(STAMP_PATH, { force: true });
+    console.error(
+      `UI coverage: report missing at ${relative(ROOT, REPORT_PATH)}.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const files = readFiles();
+  const baseline = readBaseline();
+  const rows = [
+    { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
+    ...DIRECTORIES.map(({ name, path, floor }) => ({
+      name,
+      ...sumLines(files, path),
+      floor,
+    })),
+  ].map((row) => ({
+    ...row,
+    percent: linePercent(row),
+    baseline:
+      typeof baseline[row.name] === "number" ? baseline[row.name] : null,
+  }));
+
+  const failed = report(rows, files);
+  if (failed > 0) {
+    rmSync(STAMP_PATH, { force: true });
+    console.error(`${failed} coverage check(s) failed.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const raised = rows.filter(
+    (row) => row.baseline === null || round1(row.percent) > row.baseline,
+  );
+  if (raised.length > 0) {
+    writeBaseline(rows);
+    console.log(
+      `\nBaseline updated: ${raised
+        .map((row) =>
+          row.baseline === null
+            ? `${row.name} ${round1(row.percent).toFixed(1)}%`
+            : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
+              `${round1(row.percent).toFixed(1)}%`,
+        )
+        .join(", ")}`,
+    );
+  }
+
+  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
+  writeFileSync(
+    STAMP_PATH,
+    `${JSON.stringify(
+      {
+        key: treeKey(),
+        rows: Object.fromEntries(
+          rows.map((row) => [row.name, round1(row.percent)]),
+        ),
+        at: new Date().toISOString(),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
+}
+
+function status() {
+  if (!existsSync(STAMP_PATH)) {
+    console.error(
+      "UI coverage: no stamp for this worktree. Run pnpm test:ui:cov.",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const stamp = JSON.parse(readFileSync(STAMP_PATH, "utf8"));
+  if (stamp.key !== treeKey()) {
+    console.error(
+      "UI coverage: stamp is stale. UI files changed since the last green " +
+        "run. Run pnpm test:ui:cov.",
+    );
+    process.exitCode = 1;
+    return;
+  }
+  const rows = Object.entries(stamp.rows)
+    .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
+    .join(", ");
+  console.log(`UI coverage: green for this tree (${rows}) at ${stamp.at}`);
+}
+
+function clean() {
+  rmSync(STAMP_PATH, { force: true });
+  rmSync(REPORT_DIR, { recursive: true, force: true });
+  console.log("UI coverage report and stamp removed.");
+}
+
+const mode = process.argv[2];
+if (mode === "--status") status();
+else if (mode === "--clean") clean();
+else if (mode) {
+  console.error(`Unknown argument: ${mode}`);
+  process.exitCode = 2;
+} else run();

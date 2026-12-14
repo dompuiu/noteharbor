@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
@@ -52,5 +53,15 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/test/setup.ts",
     pool: "vmThreads",
+    coverage: {
+      provider: "v8",
+      reporter: ["json-summary"],
+      reportsDirectory: fileURLToPath(
+        new URL("../../../target/ui-coverage", import.meta.url),
+      ),
+      include: ["src/**/*.{ts,tsx}"],
+      // Test files exercise the app; they are not measured as app code.
+      exclude: ["src/**/*.test.{ts,tsx}"],
+    },
   },
 });

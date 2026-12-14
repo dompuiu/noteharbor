@@ -30,8 +30,9 @@ re-stage the files Prettier parses, and for Markdown it then runs
 ## Checks
 
 `pnpm check` is the full format, lint, and test run. `pnpm lint`, `pnpm test`,
-`pnpm lint:docs`, `pnpm lint:deps`, and `pnpm test:cov` stay outside it; see the
-`package.json` scripts and `scripts/check-cov.js` for what each does.
+`pnpm lint:docs`, `pnpm lint:deps`, `pnpm test:cov`, and `pnpm test:ui:cov`
+stay outside it; see the `package.json` scripts, `scripts/check-cov.js`, and
+`scripts/check-ui-cov.js` for what each does.
 
 Markdown uses 80-column wrapping and lists where a wide table would not fit.
 `pnpm lint:docs` checks Prettier formatting and markdownlint, and `pnpm
@@ -71,3 +72,21 @@ and the baseline ratchet live in `scripts/check-cov.js`; never lower a floor
 or widen an exemption to make a run pass — add the tests or report the gap.
 `pnpm test:cov:status` checks whether the last green run still matches the
 tree; `pnpm clean:cov` reclaims the space.
+
+## UI coverage
+
+UI coverage runs at push too: `.githooks/pre-push` checks the pushed commits
+and runs `pnpm test:ui:cov` when they touch `apps/editor/ui-react/`,
+`pnpm-lock.yaml`, or the root `package.json`. Rust coverage runs first, so
+its failure stops the push before the UI suite starts. The hook tries
+`pnpm test:ui:cov:status` first and skips the full run when the stamp
+matches. The stamp hashes the working tree, so the hook trusts it only when
+every pushed commit is HEAD and the UI working tree is clean; it also skips
+tag pushes and branch deletes. `SKIP_COV=1 git push` prints a skip for both
+gates. `pnpm test:ui:cov` runs `vitest run --coverage` for
+`apps/editor/ui-react`, writes a JSON summary under `target/ui-coverage/`,
+and checks the floors and baseline in `scripts/check-ui-cov.js` and
+`scripts/ui-coverage-baseline.json`. Never lower a floor or widen an
+exemption to make a run pass; add tests or report the gap.
+`pnpm test:ui:cov:status` checks the stamp and `pnpm clean:ui:cov` removes
+the report and stamp.
