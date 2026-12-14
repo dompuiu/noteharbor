@@ -10,7 +10,7 @@ export interface TableStateRecord {
 }
 
 /** Mirrors ScrapeBrowserStatus in desktop-tauri/src-tauri/src/chrome.rs. */
-export interface ScrapeBrowserStatus {
+interface ScrapeBrowserStatus {
   supported: boolean;
   available: boolean;
   launching: boolean;
@@ -18,7 +18,7 @@ export interface ScrapeBrowserStatus {
 }
 
 /** The legacy selection-only context menu payload the editor still sends. */
-export interface NoteEditorTextMenuPayload {
+interface NoteEditorTextMenuPayload {
   hasSelection: boolean;
 }
 

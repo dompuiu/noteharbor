@@ -1,7 +1,7 @@
 import { getNoteDisplayLabel, getNoteTitle } from "./noteLabels";
 import type { Note } from "../types/domain";
 
-export type PreviewItemKind = "front" | "back" | "missing";
+type PreviewItemKind = "front" | "back" | "missing";
 
 export interface PreviewItem {
   alt: string;

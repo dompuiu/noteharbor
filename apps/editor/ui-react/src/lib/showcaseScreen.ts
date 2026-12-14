@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import { showcaseNoteDisplayParts } from "./showcaseNoteLabels";
 import {
   findNodeById as findNodeByIdRaw,
   showcaseNodeLabel,
@@ -22,9 +21,9 @@ export interface CardFilterOption {
   emptyTitle?: string;
 }
 
-export type DragPlacement = "into" | "after" | "before";
+type DragPlacement = "into" | "after" | "before";
 
-export interface DragTarget {
+interface DragTarget {
   placement: DragPlacement;
   nodeId?: number;
   parentId?: number | null;
@@ -125,12 +124,6 @@ export function isDragState(value: unknown): value is DragState {
     "sourceId" in value &&
     typeof (value as { sourceId?: unknown }).sourceId === "number"
   );
-}
-
-// The drag handle's accessible name for a note node.
-export function noteNodeLabel(node: ShowcaseNode) {
-  const note = node.note ?? null;
-  return showcaseNoteDisplayParts(note ?? {}).join(" ") || "note";
 }
 
 // A caught value is `unknown` in strict mode; the API rejects with an Error,

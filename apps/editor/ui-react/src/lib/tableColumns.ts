@@ -390,7 +390,7 @@ export function noteField(note: Note, key: string): unknown {
   return (note as unknown as Record<string, unknown>)[key];
 }
 
-export function columnSearchValue(note: Note, column: TableColumn): string {
+function columnSearchValue(note: Note, column: TableColumn): string {
   if (column.isTags) {
     return note.tags.map((tag) => String(tag.name).trim()).join(" ");
   }
@@ -444,7 +444,7 @@ export function matchesSearchQuery(
   );
 }
 
-export const displayOrderColumn = findColumn(
+const displayOrderColumn = findColumn(
   (column) => column.kind === "order",
   "The Table model has no display-order column.",
 );
@@ -602,18 +602,18 @@ export function firstPinnedEndKey(
 // key, exactly as it did before the column model.
 export const defaultSortKey = displayOrderColumn.key;
 
-export const tagsColumn = findColumn(
+const tagsColumn = findColumn(
   (column) => column.isTags,
   "The Table model has no tags column.",
 );
 
 export const tagsColumnKey = tagsColumn.key;
 
-export const filterColumns = tableColumns.filter((column) => column.filterable);
+const filterColumns = tableColumns.filter((column) => column.filterable);
 
 export const filterColumnKeys = filterColumns.map((column) => column.key);
 
-export const slideshowFilterColumns = tableColumns.filter(
+const slideshowFilterColumns = tableColumns.filter(
   (column) => column.slideshowFilter,
 );
 
@@ -621,7 +621,7 @@ export const slideshowFilterKeys = slideshowFilterColumns.map(
   (column) => column.key,
 );
 
-export const sortableColumns = tableColumns.filter((column) => column.sortable);
+const sortableColumns = tableColumns.filter((column) => column.sortable);
 
 export const sortableColumnKeys = sortableColumns.map((column) => column.key);
 

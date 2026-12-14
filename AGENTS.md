@@ -36,6 +36,10 @@ re-stage the files Prettier parses, and for Markdown it then runs
 Scope lint/test with `pnpm lint:apps` / `pnpm test:apps` for both apps, or
 `lint:editor`, `lint:viewer`, `lint:editor:rust`, `lint:editor:ui`,
 `test:editor`, `test:viewer`, and deeper. The viewer commands need `flutter`.
+`lint:editor:ui` runs oxlint, typecheck, and Knip on the React app. Knip
+reports its default dead-code and dependency findings as errors, including
+unused files, exports, types, and dependencies; add an ignore only with a
+written reason next to it.
 
 Markdown uses 80-column wrapping and lists where a wide table would not fit.
 `pnpm lint:docs` checks Prettier formatting and markdownlint, and `pnpm

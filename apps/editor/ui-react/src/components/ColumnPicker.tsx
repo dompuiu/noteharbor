@@ -11,7 +11,7 @@ interface ColumnChoicesProps {
 // One checkbox per hideable column, with the last visible data column disabled
 // so the table can never lose every value. Shared by the rail's Columns
 // popover and the compact rail's one menu.
-export function ColumnChoices({
+function ColumnChoices({
   columns,
   disabledColumnKey,
   onToggle,

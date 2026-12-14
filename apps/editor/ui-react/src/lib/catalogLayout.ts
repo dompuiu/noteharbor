@@ -152,8 +152,6 @@ function useCatalogLayout(): [
 export {
   CATALOG_LAYOUT_OPTIONS,
   DEFAULT_CATALOG_LAYOUT,
-  SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY,
-  getDesktopCatalogLayoutBridge,
   isCatalogLayout,
   normalizeCatalogLayout,
   useCatalogLayout,

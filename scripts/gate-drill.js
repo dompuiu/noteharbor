@@ -31,6 +31,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const RUST_TESTS = "apps/editor/server-rust/src/error.rs";
 const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
+const APP_VERSION = "apps/editor/ui-react/src/lib/version.ts";
 const DEV_SCRIPT = "scripts/dev.js";
 const AGENTS = "AGENTS.md";
 
@@ -154,6 +155,19 @@ const CASES = [
           "    expect(gateDrill).toBe(9);\n",
       ),
     breaks: "tsc: a string assigned to a number",
+  },
+  {
+    name: "ts-dead",
+    deps: UI_DEPS,
+    expect: "pre-commit: UI dead-code check failed",
+    file: APP_VERSION,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        "export { APP_VERSION };\n",
+        "export { APP_VERSION };\nexport const gateDrillUnused = 1;\n",
+      ),
+    breaks: "knip: an unused export",
   },
   {
     name: "ts-test",

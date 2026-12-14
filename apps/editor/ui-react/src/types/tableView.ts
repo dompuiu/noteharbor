@@ -9,7 +9,7 @@ import type { FilterCondition, Note } from "./domain";
 // component so the lib hooks can use them without importing a component back
 // into the lib, which would make the two folders depend on each other.
 
-export type DropPlacement = "before" | "after";
+type DropPlacement = "before" | "after";
 
 export interface DragState {
   draggedNoteId: number | null;

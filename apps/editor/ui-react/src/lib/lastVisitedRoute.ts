@@ -206,11 +206,8 @@ function LastVisitedRouteSync() {
 }
 
 export {
-  collapseLastVisitedPathname,
   LAST_VISITED_ROUTE_STORAGE_KEY,
   LastVisitedRouteSync,
-  MAX_LAST_VISITED_ROUTE_LENGTH,
-  getDesktopLastVisitedRouteBridge,
   normalizeLastVisitedRoute,
   readStoredLastVisitedRoute,
   routeFromLocation,

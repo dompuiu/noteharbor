@@ -1,6 +1,6 @@
 import type { Showcase } from "../types/domain";
 
-export interface DuplicateTreeChoice {
+interface DuplicateTreeChoice {
   id: number;
   path: string[];
 }

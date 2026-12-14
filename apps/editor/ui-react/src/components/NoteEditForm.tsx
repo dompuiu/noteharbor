@@ -23,7 +23,7 @@ import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
 import { ScrapeConflictOverlay } from "./noteForm/ScrapeConflictOverlay";
 import type { Collection, Note } from "../types/domain";
 
-export interface NoteEditFormProps {
+interface NoteEditFormProps {
   cancelLabel?: string;
   currentNotePosition?: number | null;
   initialPositionMode?: PositionMode;

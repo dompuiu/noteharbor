@@ -156,10 +156,7 @@ function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
 }
 
 export {
-  DEFAULT_PHOTO_SIZE,
   PHOTO_SIZE_OPTIONS,
-  SHOWCASE_PHOTO_SIZE_STORAGE_KEY,
-  getDesktopPhotoSizeBridge,
   isPhotoSize,
   minWidthForPhotoSize,
   normalizePhotoSize,

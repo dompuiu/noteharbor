@@ -18,7 +18,7 @@ export const previewKinds = ["front", "back"] as const;
 
 export const validPreviewKinds = new Set<string>(previewKinds);
 
-export type TableRouteKind = "table" | "create" | "edit" | "slideshow";
+type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
 export interface TableRoute {
   afterId: number | null;

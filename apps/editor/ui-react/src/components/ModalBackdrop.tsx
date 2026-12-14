@@ -7,7 +7,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 // traps and roving keys stay with each dialog: their semantics differ (the
 // image popover unwinds zoom first, the sibling tray owns arrow keys, the
 // shortcuts overlay also closes on "?").
-export interface ModalBackdropProps {
+interface ModalBackdropProps {
   ariaDescribedBy?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;

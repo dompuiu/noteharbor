@@ -42,7 +42,7 @@ function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
 // Text measurement is the expensive part of a chip plan, and the same tag
 // names repeat across rows. Cache the widths in a bounded map so a screen of
 // notes with many shared tags measures each name and padding pair once.
-export function measureTagChipWidth(
+function measureTagChipWidth(
   text: string,
   horizontalPadding = tagChipHorizontalPadding,
 ): number {
@@ -118,5 +118,3 @@ export function computeVisibleTagPlan(
   // Unreachable: the loop always returns at visibleCount 0.
   return { visibleTags: [], hiddenTags: tags };
 }
-
-export { tagListGap };

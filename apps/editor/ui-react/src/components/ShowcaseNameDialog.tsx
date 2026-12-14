@@ -4,7 +4,7 @@ import { ShowcaseDialog } from "./ShowcaseDialog";
 import { ShowcaseNameField } from "./ShowcaseNameField";
 import type { Category } from "../types/domain";
 
-export interface ShowcaseNameDialogProps {
+interface ShowcaseNameDialogProps {
   initialValue?: string;
   label?: string;
   onDeleteSuggestion?: (suggestion: Category) => Promise<void> | void;

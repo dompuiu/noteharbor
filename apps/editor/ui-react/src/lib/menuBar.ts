@@ -133,7 +133,6 @@ function attachMenuBarToggle(
 export {
   attachMenuBarToggle,
   createMenuBarToggle,
-  currentPlatformLabel,
   getMenuBarToggleBridge,
   menuToggleSupportedOnPlatform,
 };

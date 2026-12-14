@@ -11,17 +11,13 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
-export type ShowcaseNodeType =
-  | "category"
-  | "grouping"
-  | "note"
-  | "catalog_entry";
+type ShowcaseNodeType = "category" | "grouping" | "note" | "catalog_entry";
 
 export type SortDirection = "asc" | "desc";
 
 export type OwnershipState = "owned" | "seen" | "unseen";
 
-export type ColumnKind =
+type ColumnKind =
   | "reorder"
   | "selection"
   | "order"
@@ -29,9 +25,9 @@ export type ColumnKind =
   | "data"
   | "actions";
 
-export type ColumnAlign = "left" | "center" | "right";
+type ColumnAlign = "left" | "center" | "right";
 
-export type ColumnPin = "start" | "end";
+type ColumnPin = "start" | "end";
 
 export type MatchMode =
   | "includes"

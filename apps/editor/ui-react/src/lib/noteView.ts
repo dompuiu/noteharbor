@@ -482,7 +482,7 @@ export function applyNoteView(
 // The All notes screen's collection sort: collection sidebar order, then each
 // collection's own note order. Direction reverses only the collection blocks,
 // so descending still reads naturally inside a collection.
-export function sortNotesByCollection(
+function sortNotesByCollection(
   noteList: Note[],
   direction: SortDirection,
 ): Note[] {

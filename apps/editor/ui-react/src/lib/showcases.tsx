@@ -9,7 +9,7 @@ import {
 } from "./api";
 import type { Showcase } from "../types/domain";
 
-export interface ShowcasesContextValue {
+interface ShowcasesContextValue {
   showcases: Showcase[];
   loadingShowcases: boolean;
   showcasesError: string;

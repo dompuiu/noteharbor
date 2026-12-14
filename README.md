@@ -47,13 +47,15 @@ node scripts/install-hooks.js
 `pnpm gate:drill` checks a commit gate by breaking it on purpose. It applies a
 single-file change, stages it, and expects the hook to refuse the commit;
 `pnpm gate:drill reset` puts the original bytes back and touches nothing else.
-Cases cover rustfmt, clippy, Rust tests, JSON format, UI oxlint, tsc, vitest,
-scripts oxlint, and markdownlint.
+Cases cover rustfmt, clippy, Rust tests, UI oxlint, tsc, Knip, vitest, scripts
+oxlint, markdownlint, and JSON format.
 
 The pre-commit hook formats every staged file Prettier supports and re-stages
-it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, and
-vitest for the UI, oxlint and tests for scripts, and markdownlint for Markdown.
-A stylesheet or JSON commit is formatted without the UI suite.
+it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, Knip,
+and vitest for the UI, oxlint and tests for scripts, and markdownlint for
+Markdown.
+A stylesheet commit, or a JSON file outside the UI inputs, is formatted without
+the UI suite.
 
 The pre-push hook gates Rust and UI coverage for Rust- and UI-touching
 pushes; the coverage section below lists when each runs and how to skip them.
@@ -100,7 +102,8 @@ pnpm lint                  # all apps and scripts
 pnpm lint:apps             # editor and viewer
 pnpm lint:editor           # editor Rust and React UI
 pnpm lint:editor:rust
-pnpm lint:editor:ui        # oxlint and tsc
+pnpm lint:editor:ui        # oxlint, tsc, and Knip
+pnpm lint:editor:ui:dead   # Knip on the React UI
 pnpm lint:viewer           # flutter analyze
 pnpm lint:scripts
 
@@ -116,6 +119,8 @@ pnpm check                 # format:check, lint, and test
 ```
 
 The viewer commands need `flutter` on `PATH`.
+`lint:editor:ui:dead` runs Knip on the React app to fail on its default
+findings, including unused files, exports, types, and dependencies.
 On Linux both Rust scripts first check the Tauri build packages and print the
 `apt install` command when one is missing.
 `lint:docs` checks every tracked Markdown file with Prettier and markdownlint,

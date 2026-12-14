@@ -30,7 +30,6 @@ import type {
   RowHandlers,
 } from "../types/tableView";
 
-export type { ActionsMenuHandle } from "../types/tableView";
 export type {
   ConditionsUpdater,
   DragState,
@@ -51,7 +50,7 @@ export type NotesTableController = ReturnType<
 
 type DropPlacement = "before" | "after";
 
-export interface TableSurfaceView {
+interface TableSurfaceView {
   allVisibleSelected: boolean;
   ariaBusy: boolean;
   canMove: boolean;
@@ -72,7 +71,7 @@ export interface TableSurfaceView {
   toggleSort: (key: string) => void;
 }
 
-export interface FilterBarController {
+interface FilterBarController {
   conditions: FilterCondition[];
   defaultField?: FilterField;
   hasRows?: boolean;

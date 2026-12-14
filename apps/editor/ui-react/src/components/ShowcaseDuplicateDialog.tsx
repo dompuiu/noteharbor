@@ -12,7 +12,7 @@ import {
 } from "./ShowcaseDuplicateChoices";
 import type { Showcase, ShowcaseNode } from "../types/domain";
 
-export interface ShowcaseDuplicateDialogProps {
+interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;
   showcases?: Showcase[];
   onClose?: () => void;

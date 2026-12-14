@@ -83,14 +83,6 @@ export const pickerColumns: readonly TableColumn[] = [
 
 export const defaultPickerSortKey = "default";
 
-export const pickerSortOptions: { value: string; label: string }[] = [
-  { value: defaultPickerSortKey, label: "Default order" },
-  ...pickerColumns.map((column) => ({
-    value: column.key,
-    label: column.label,
-  })),
-];
-
 // Default order is the collection order from `getAllNotes`, then each
 // collection's own display order. Reversing it flips both levels; the
 // direction control stays live so the default list can be reversed too.

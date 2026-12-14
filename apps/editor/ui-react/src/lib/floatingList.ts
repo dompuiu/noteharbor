@@ -5,7 +5,7 @@
 const LIST_GAP = 4;
 const VIEWPORT_MARGIN = 8;
 
-export const FLOATING_LIST_MAX_HEIGHT = 220;
+const FLOATING_LIST_MAX_HEIGHT = 220;
 
 export function floatingListLayout(
   anchor: Element,

@@ -114,8 +114,6 @@ async function normalizePastedImageFile(
 }
 
 export {
-  PASTED_IMAGE_FALLBACK_NAME,
-  PASTED_IMAGE_JPEG_QUALITY,
   normalizePastedImageFile,
   pastedFileNameToJpeg,
   shouldConvertPastedImage,

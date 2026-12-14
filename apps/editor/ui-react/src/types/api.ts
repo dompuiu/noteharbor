@@ -15,18 +15,18 @@ export interface ApiError extends Error {
   reason?: ConnectionReason;
 }
 
-export interface HealthConnected {
+interface HealthConnected {
   connected: true;
 }
 
-export interface HealthDisconnected {
+interface HealthDisconnected {
   connected: false;
   reason: ConnectionReason;
 }
 
 export type HealthResult = HealthConnected | HealthDisconnected;
 
-export type UploadPhase = "uploading" | "processing";
+type UploadPhase = "uploading" | "processing";
 
 export interface UploadProgressEvent {
   loaded: number | null;
@@ -135,8 +135,4 @@ export interface ScrapePreviewImage {
 export interface ScrapePreviewResult {
   scraped_data: Record<string, unknown>;
   images: ScrapePreviewImage[];
-}
-
-export interface ScrapePreviewInput {
-  timeoutMs?: number;
 }

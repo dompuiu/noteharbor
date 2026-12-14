@@ -1,0 +1,7 @@
+{
+  "workspaces": {
+    "apps/editor/ui-react": {
+      "entry": ["src/main.tsx", "vite.config.ts"]
+    }
+  }
+}

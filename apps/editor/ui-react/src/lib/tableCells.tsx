@@ -6,7 +6,7 @@ import { textValue } from "./text";
 // right, selection/thumbnail/actions centered) and is emitted as a class on
 // every header and body cell. The stylesheet owns the actual text-align, so
 // hidden and reordered columns cannot drift out of alignment.
-export function alignmentClass(column: TableColumn | null | undefined): string {
+function alignmentClass(column: TableColumn | null | undefined): string {
   return `align-${column?.align ?? "left"}`;
 }
 
@@ -26,7 +26,7 @@ export function cellClass(column: TableColumn): string {
     .join(" ");
 }
 
-export function escapeRegExp(value: string): string {
+function escapeRegExp(value: string): string {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -36,7 +36,7 @@ export function escapeRegExp(value: string): string {
 // both read the same pinning data, so the composition lives in one place.
 // Columns pinned to the end (`pin: "end"`, the row actions) read the mirrored
 // names so the stylesheet can treat the two edges separately.
-export function stickyCellClass(
+function stickyCellClass(
   column: TableColumn,
   baseClassName: string,
   lastStickyColumnKey: string | null,
@@ -68,7 +68,7 @@ export function stickyCellClass(
 
 type StickyStyle = CSSProperties & Record<string, string>;
 
-export function stickyCellStyle(
+function stickyCellStyle(
   column: TableColumn,
   stickyLeftByColumn: Record<string, number>,
   stickyRightByColumn: Record<string, number> | null = null,
@@ -199,11 +199,7 @@ export function versionedImagePath(
   return version ? `${path}${separator}v=${encodeURIComponent(version)}` : path;
 }
 
-export function pickImage(
-  note: Note,
-  type: string,
-  variant = "full",
-): string | null {
+function pickImage(note: Note, type: string, variant = "full"): string | null {
   const imagePath =
     note.images.find(
       (image) => image.type === type && image.variant === variant,
@@ -214,7 +210,7 @@ export function pickImage(
 
 // The first image that exists in the order the table prefers: front thumbnail,
 // then front full, then back thumbnail, then back full.
-export function pickFirstAvailableImage(
+function pickFirstAvailableImage(
   note: Note,
   slots: ReadonlyArray<readonly [string, string]>,
 ): { path: string; type: string; variant: string } | null {
@@ -229,7 +225,7 @@ export function pickFirstAvailableImage(
   return null;
 }
 
-export const tableThumbnailSlots: ReadonlyArray<readonly [string, string]> = [
+const tableThumbnailSlots: ReadonlyArray<readonly [string, string]> = [
   ["front", "thumbnail"],
   ["front", "full"],
   ["back", "thumbnail"],

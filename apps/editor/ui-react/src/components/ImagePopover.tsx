@@ -6,7 +6,7 @@ import { ImagePopoverChrome, POPOVER_SIDES } from "./ImagePopoverChrome";
 import { ImagePopoverSurface } from "./ImagePopoverSurface";
 import { ModalBackdrop } from "./ModalBackdrop";
 
-export interface ImagePopoverProps {
+interface ImagePopoverProps {
   alt: string;
   availableSides?: string[];
   canGoNext: boolean;

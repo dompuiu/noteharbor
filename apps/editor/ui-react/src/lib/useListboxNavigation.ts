@@ -5,7 +5,7 @@ import type {
 } from "react";
 import { scrollIntoViewIfSupported } from "./scrollIntoView";
 
-export type ListboxArrowKey = "ArrowDown" | "ArrowUp";
+type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
 interface UseListboxNavigationOptions {
   // Number of options the open list paints.

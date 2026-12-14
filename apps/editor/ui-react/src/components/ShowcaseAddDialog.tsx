@@ -17,7 +17,7 @@ interface GroupingNameFormProps {
   onClose?: () => void;
 }
 
-export interface ShowcaseAddDialogProps {
+interface ShowcaseAddDialogProps {
   collections?: Collection[];
   parent: ShowcaseNode | null;
   afterId?: number | null;

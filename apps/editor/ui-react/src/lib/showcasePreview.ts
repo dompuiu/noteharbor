@@ -249,7 +249,6 @@ export {
   buildShowcasePreviewSearch,
   collectShowcasePreviewNotes,
   findShowcasePreviewIndex,
-  formatShowcasePreviewParam,
   getShowcasePreviewContainingLevelId,
   getShowcasePreviewItems,
   getSiblingPreviewItems,

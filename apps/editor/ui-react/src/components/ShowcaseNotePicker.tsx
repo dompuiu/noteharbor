@@ -67,7 +67,7 @@ import type {
 // active mode as its third argument. The Add dialog's Notes tab leaves all
 // three out.
 
-export interface ShowcaseNotePickerProps {
+interface ShowcaseNotePickerProps {
   node: ShowcaseNode | null;
   collections?: Collection[];
   embedded?: boolean;

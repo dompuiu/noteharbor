@@ -33,7 +33,7 @@ export interface NamedRecordDropTarget {
 // A records table is short enough not to need virtualization, so paging is a
 // plain offset of one viewport of rows; this is the fallback when the viewport
 // cannot be measured (notably jsdom).
-export const PAGE_FALLBACK_ROWS = 10;
+const PAGE_FALLBACK_ROWS = 10;
 
 // The index the cursor lands on after moving `offset` places from `focusedId`.
 // A cursor that sits nowhere starts at the first row going down, and at the

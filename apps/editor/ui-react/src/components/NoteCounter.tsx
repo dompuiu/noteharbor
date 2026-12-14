@@ -9,7 +9,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 // and the digits typed so far. A caller counting something other than notes
 // (the Image popover counts images) passes the counted noun so the pill names
 // its domain.
-export interface NoteCounterProps {
+interface NoteCounterProps {
   addMode?: boolean;
   canGoNext?: boolean;
   canGoPrevious?: boolean;

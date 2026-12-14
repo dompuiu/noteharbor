@@ -9,7 +9,7 @@ const TablePerfOverlay = import.meta.env.DEV
   ? lazy(() => import("./TablePerfOverlay"))
   : null;
 
-export function perfReadoutRequested(search: string): boolean {
+function perfReadoutRequested(search: string): boolean {
   return new URLSearchParams(search).has("perf");
 }
 

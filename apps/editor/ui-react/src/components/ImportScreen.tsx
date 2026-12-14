@@ -14,7 +14,7 @@ import { ImportArchivePanel } from "./ImportArchivePanel";
 import { ImportStatusLines } from "./ImportStatusLines";
 import type { Collection, Showcase } from "../types/domain";
 
-export interface ImportScreenProps {
+interface ImportScreenProps {
   collections: Collection[];
   collectionsError: string;
   loadingCollections: boolean;

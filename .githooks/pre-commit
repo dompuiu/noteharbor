@@ -4,9 +4,10 @@
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and npm (which ships with Node). The commands
-# themselves live in package.json `lint:editor:rust`, `test:editor:rust`, `format:staged`,
-# `lint:editor:ui`, `test:editor:ui`, `lint:scripts`, `test:scripts`, `lint:deps`, and
-# `lint:docs`, which are also what a developer runs by hand.
+# themselves live in package.json `lint:editor:rust`, `test:editor:rust`,
+# `format:staged`, `lint:editor:ui`, `lint:editor:ui:dead`, `test:editor:ui`,
+# `lint:scripts`, `test:scripts`, `lint:deps`, and `lint:docs`, which are also
+# what a developer runs by hand.
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
@@ -17,7 +18,7 @@
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
 # run cargo; a staged Cargo.lock also runs the dependency audit; a staged path
 # outside Rust and TOML is offered to Prettier, which formats and re-stages the
-# ones it parses; TypeScript sources, the UI tsconfig or oxlint config, a
+# ones it parses; TypeScript sources, the UI tsconfig, oxlint or Knip config, a
 # package manifest, or the pnpm lockfile also run the UI gate; staged scripts
 # run `lint:scripts` and `test:scripts`; staged Markdown runs the Markdown gate,
 # which checks Prettier formatting and markdownlint against the index contents.
@@ -43,7 +44,7 @@ staged_format=$(git -c core.quotepath=false diff --cached --name-only \
 staged_ui=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACDMR -- \
     '*.ts' '*.tsx' 'package.json' 'apps/editor/ui-react/package.json' \
-    'pnpm-lock.yaml' '.oxlintrc.json' \
+    'pnpm-lock.yaml' '.oxlintrc.json' 'knip.json' \
     'apps/editor/ui-react/tsconfig.json')
 staged_docs=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACMR -- '*.md')
@@ -167,6 +168,12 @@ if [ -n "$staged_ui" ]; then
         echo "" >&2
         echo "pre-commit: UI typecheck failed; nothing was committed." >&2
         echo "  Rerun: npm run lint:editor:ui:tsc" >&2
+        exit 1
+    fi
+    if ! npm run --silent lint:editor:ui:dead; then
+        echo "" >&2
+        echo "pre-commit: UI dead-code check failed; nothing was committed." >&2
+        echo "  Rerun: npm run lint:editor:ui:dead" >&2
         exit 1
     fi
     if ! npm run --silent test:editor:ui; then
