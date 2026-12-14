@@ -1,7 +1,38 @@
 #!/bin/sh
-# Entry point for the shared post-checkout hook.
+# Set up newly created Git worktrees: link the primary worktree's data dir and
+# install the Node dependencies the commit gates need.
 #
-# Git runs hooks from core.hooksPath; the data-link logic stays in
-# scripts/post-checkout so it is reviewable and runnable by hand.
+# `data/` is gitignored, so a fresh worktree starts with an empty database.
+# Sharing the primary checkout's `data` keeps collections and images identical
+# across worktrees.
 
-exec sh "$(dirname "$0")/../scripts/post-checkout" "$@"
+# $3 == 1 means a branch checkout (including `git worktree add`); 0 is a file
+# checkout and must not trigger any work.
+[ "${3:-}" = "1" ] || exit 0
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+# Never touch a worktree that already has data (or a stale symlink).
+if [ ! -e "$root/data" ] && [ ! -L "$root/data" ]; then
+    # The primary worktree is the first entry in `git worktree list`.
+    primary=$(git worktree list --porcelain | sed -n 's/^worktree //p' | head -n1)
+    if [ -n "$primary" ] &&
+        { [ -e "$primary/data" ] || [ -L "$primary/data" ]; }; then
+        ln -s "$primary/data" "$root/data"
+    fi
+fi
+
+# A fresh worktree has no node_modules, so the pre-commit and pre-push gates
+# cannot run there. Install dependencies once when they are missing, before
+# the agent or developer starts working.
+if [ ! -d "$root/node_modules" ] ||
+    [ ! -d "$root/apps/editor/ui-react/node_modules" ]; then
+    if command -v pnpm >/dev/null 2>&1; then
+        echo "post-checkout: installing dependencies with pnpm" >&2
+        if ! (cd "$root" && pnpm install --frozen-lockfile); then
+            echo "post-checkout: pnpm install failed; run it in $root" >&2
+        fi
+    else
+        echo "post-checkout: pnpm is not on PATH; run pnpm install in $root" >&2
+    fi
+fi

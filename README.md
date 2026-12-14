@@ -35,7 +35,8 @@ Local data (SQLite DB + images) lives in `data/` by default; see
 database. `pnpm install` points Git at the committed hooks in `.githooks/`
 (`scripts/install-hooks.js`, `core.hooksPath=.githooks`), and
 `.githooks/post-checkout` links the primary checkout's `data/` into every new
-worktree. The path is relative to each worktree root, so every checkout uses its
+worktree and runs `pnpm install --frozen-lockfile` there when dependencies are
+missing. The path is relative to each worktree root, so every checkout uses its
 own committed hooks; re-running the installer repairs a clone that lost the
 setting. Run it manually with:
 
