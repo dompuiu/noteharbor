@@ -13,7 +13,7 @@ todo = "deny"
 unimplemented = "deny"
 
 # The gate shares compiled dependencies across worktrees (see
-# scripts/cargo-cache.mjs), so a cheap dependency graph pays off on every
+# scripts/cargo-cache.js), so a cheap dependency graph pays off on every
 # checkout. -O1 keeps the roughly 500-crate graph usable for tests and builds
 # it faster than -O3.
 #

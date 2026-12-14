@@ -31,7 +31,7 @@ re-stage the files Prettier parses, and for Markdown it then runs
 
 `pnpm check` is the full lint and test run. `pnpm lint`, `pnpm test`,
 `pnpm lint:docs`, `pnpm lint:deps`, and `pnpm test:cov` stay outside it; see the
-`package.json` scripts and `scripts/check-cov.mjs` for what each does.
+`package.json` scripts and `scripts/check-cov.js` for what each does.
 
 Markdown uses 80-column wrapping and lists where a wide table would not fit.
 `pnpm lint:docs` checks Prettier formatting and markdownlint, and `pnpm
@@ -41,7 +41,7 @@ part of `check`.
 ## Rust build cache
 
 `pnpm lint:rust` and `pnpm test:rust` run cargo through
-`scripts/cargo-gate.mjs`, which points `CARGO_TARGET_DIR` at a per-user cache:
+`scripts/cargo-gate.js`, which points `CARGO_TARGET_DIR` at a per-user cache:
 `~/.cache/noteharbor/cargo-target` on Linux and macOS,
 `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows. Worktrees reuse compiled
 registry dependencies there and wait on cargo's build lock when two gates run
@@ -49,7 +49,7 @@ at once. Each gate run removes the workspace members with `cargo clean -p`
 first: cargo keys their artifacts by name and version, so without it a test
 could run another worktree's binary. `NOTE_HARBOR_CARGO_TARGET` overrides a
 pre-set `CARGO_TARGET_DIR`, which overrides the platform default;
-`node scripts/cargo-cache.mjs --print` prints the result. Deleting the cache
+`node scripts/cargo-cache.js --print` prints the result. Deleting the cache
 affects every worktree using it. `cargo run`, `tauri dev`, and rust-analyzer
 still use the worktree's `./target`.
 
@@ -61,7 +61,7 @@ manual run before handing work back. Run it yourself to get the answer early,
 or when hooks are off (`git push --no-verify`). Coverage uses its own
 instrumented target per worktree, under `coverage/<hash>` in the gate cache, so
 parallel runs do not merge profiles. The module and per-file floors
-and the baseline ratchet live in `scripts/check-cov.mjs`; never lower a floor
+and the baseline ratchet live in `scripts/check-cov.js`; never lower a floor
 or widen an exemption to make a run pass — add the tests or report the gap.
 `pnpm test:cov:status` checks whether the last green run still matches the
 tree; `pnpm clean:cov` reclaims the space.

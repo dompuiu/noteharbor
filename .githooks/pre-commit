@@ -1,29 +1,30 @@
 #!/bin/sh
-# Gate Rust, UI, formatting, dependency, and Markdown changes before they are
+# Gate Rust, UI, scripts, dependency, and Markdown changes before they are
 # committed.
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and npm (which ships with Node). The commands
 # themselves live in package.json `lint:rust`, `test:rust`, `format:staged`,
-# `lint:ui`, `test:ui`, `lint:deps`, and `lint:docs`, which are also what a
-# developer runs by hand.
+# `lint:ui`, `test:ui`, `lint:scripts`, `test:scripts`, `lint:deps`, and
+# `lint:docs`, which are also what a developer runs by hand.
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
 # and dependency gates use only npm, cargo, cargo-deny, and pkg-config. The
-# format, UI, and Markdown gates need the packages in node_modules, so run
-# `pnpm install` once per worktree.
+# format, UI, scripts, and Markdown gates need the packages in node_modules, so
+# run `pnpm install` once per worktree.
 #
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
 # run cargo; a staged Cargo.lock also runs the dependency audit; a staged path
 # outside Rust and TOML is offered to Prettier, which formats and re-stages the
 # ones it parses; TypeScript sources, the UI tsconfig or oxlint config, a
-# package manifest, or the pnpm lockfile also run the UI gate; staged Markdown
-# runs the Markdown gate, which checks Prettier formatting and markdownlint
-# against the index contents. Anything else exits immediately.
+# package manifest, or the pnpm lockfile also run the UI gate; staged scripts
+# run `lint:scripts` and `test:scripts`; staged Markdown runs the Markdown gate,
+# which checks Prettier formatting and markdownlint against the index contents.
+# Anything else exits immediately.
 #
 # Prettier decides which files it covers, so the hook asks
-# `scripts/format-staged.mjs --check-staged` and needs the root node_modules for
+# `scripts/format-staged.js --check-staged` and needs the root node_modules for
 # any staged path outside Rust and TOML.
 
 set -eu
@@ -46,11 +47,14 @@ staged_ui=$(git -c core.quotepath=false diff --cached --name-only \
     'apps/editor/ui-react/tsconfig.json')
 staged_docs=$(git -c core.quotepath=false diff --cached --name-only \
     --diff-filter=ACMR -- '*.md')
+staged_scripts=$(git -c core.quotepath=false diff --cached --name-only \
+    --diff-filter=ACDMR -- 'scripts/**')
 
 # staged_format holds every path outside Rust and TOML, so it covers the
-# Markdown set here; staged_ui also keeps a deletion-only UI commit gated.
+# Markdown set here; staged_ui keeps a deletion-only UI commit gated, and
+# staged_scripts does the same for scripts.
 [ -n "$staged_rust" ] || [ -n "$staged_format" ] || [ -n "$staged_ui" ] || \
-    exit 0
+    [ -n "$staged_scripts" ] || exit 0
 
 command -v npm >/dev/null 2>&1 || {
     echo "pre-commit: npm is not on PATH; cannot run the commit gates." >&2
@@ -89,6 +93,14 @@ if [ -n "$staged_format" ]; then
             exit 1
         fi
     fi
+fi
+
+if [ -n "$staged_scripts" ]; then
+    [ -d node_modules ] || {
+        echo "pre-commit: root dependencies are not installed; cannot run the scripts gate." >&2
+        echo "  Install: pnpm install" >&2
+        exit 1
+    }
 fi
 
 # Run the audit first: it is seconds, and its failure is easier to read than a
@@ -161,6 +173,22 @@ if [ -n "$staged_ui" ]; then
         echo "" >&2
         echo "pre-commit: UI tests failed; nothing was committed." >&2
         echo "  Rerun: npm run test:ui" >&2
+        exit 1
+    fi
+fi
+
+if [ -n "$staged_scripts" ]; then
+    echo "pre-commit: script changes staged, running lint:scripts and test:scripts"
+    if ! npm run --silent lint:scripts; then
+        echo "" >&2
+        echo "pre-commit: scripts oxlint failed; nothing was committed." >&2
+        echo "  Rerun: npm run lint:scripts" >&2
+        exit 1
+    fi
+    if ! npm run --silent test:scripts; then
+        echo "" >&2
+        echo "pre-commit: scripts tests failed; nothing was committed." >&2
+        echo "  Rerun: npm run test:scripts" >&2
         exit 1
     fi
 fi

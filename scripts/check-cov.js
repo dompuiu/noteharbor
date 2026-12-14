@@ -34,7 +34,7 @@ import {
   cargoEnv,
   cleanWorkspaceMembers,
   resolveTargetDir,
-} from "./cargo-cache.mjs";
+} from "./cargo-cache.js";
 
 const PACKAGE = "editor_server_rust";
 const OVERALL_FLOOR = 95;

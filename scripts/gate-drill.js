@@ -10,9 +10,9 @@
 // the tree is touched, so a worktree keeps unrelated work.
 //
 // Usage:
-//   node scripts/gate-drill.mjs            list the cases
-//   node scripts/gate-drill.mjs rust-test  apply one case and stage it
-//   node scripts/gate-drill.mjs reset      restore the original bytes
+//   node scripts/gate-drill.js            list the cases
+//   node scripts/gate-drill.js rust-test  apply one case and stage it
+//   node scripts/gate-drill.js reset      restore the original bytes
 //
 // The commit is expected to fail. A case that commits means the gate is
 // missing, and `reset` is still how the tree goes back.
@@ -31,6 +31,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const RUST_TESTS = "apps/editor/server-rust/src/error.rs";
 const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
+const DEV_SCRIPT = "scripts/dev.js";
 const AGENTS = "AGENTS.md";
 
 const UI_DEPS = "apps/editor/ui-react/node_modules";
@@ -163,6 +164,19 @@ const CASES = [
     breaks: "vitest: a wrong expectation",
   },
   {
+    name: "scripts-lint",
+    deps: DOCS_DEPS,
+    expect: "pre-commit: scripts oxlint failed",
+    file: DEV_SCRIPT,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        'import { spawn } from "node:child_process";\n',
+        'Promise.resolve(1);\nimport { spawn } from "node:child_process";\n',
+      ),
+    breaks: "oxlint: typescript/no-floating-promises",
+  },
+  {
     name: "md-lint",
     deps: DOCS_DEPS,
     expect: "pre-commit: Markdown gate failed",
@@ -182,8 +196,8 @@ const CASES = [
 ];
 
 function usage() {
-  console.log(`usage: node scripts/gate-drill.mjs [case|reset]
-       node scripts/gate-drill.mjs --list
+  console.log(`usage: node scripts/gate-drill.js [case|reset]
+       node scripts/gate-drill.js --list
 
 Cases break one gate each; apply one, try to commit, then reset.`);
 }
@@ -196,7 +210,7 @@ function list() {
       `${item.name.padEnd(width + 2)}${item.expect.replace("pre-commit: ", "")}`,
     );
   }
-  console.log("\nApply one with `node scripts/gate-drill.mjs <case>`.");
+  console.log("\nApply one with `node scripts/gate-drill.js <case>`.");
 }
 
 function requireCleanTree() {
@@ -219,7 +233,7 @@ function requireHooks() {
   if (hooks !== ".githooks") {
     console.error(
       "gate-drill: Git is not running the committed hooks; run " +
-        "`pnpm install` (or `node scripts/install-hooks.mjs`) first.",
+        "`pnpm install` (or `node scripts/install-hooks.js`) first.",
     );
     process.exit(1);
   }
@@ -246,7 +260,7 @@ function apply(name) {
   if (state) {
     console.error(
       `gate-drill: '${state.case}' is still applied; run ` +
-        "`node scripts/gate-drill.mjs reset` first.",
+        "`node scripts/gate-drill.js reset` first.",
     );
     process.exit(1);
   }
@@ -262,7 +276,7 @@ function apply(name) {
     next = item.mutate(source);
   } catch (error) {
     console.error(`gate-drill: ${item.file} moved: ${error.message}`);
-    console.error("Update the case anchors in scripts/gate-drill.mjs.");
+    console.error("Update the case anchors in scripts/gate-drill.js.");
     process.exit(1);
   }
   if (next === source) {
@@ -283,7 +297,7 @@ function apply(name) {
   console.log(`  breaks:  ${item.breaks}`);
   console.log(`  expect:  ${item.expect}`);
   console.log("  commit:  git commit -m drill    (must refuse)");
-  console.log("  restore: node scripts/gate-drill.mjs reset");
+  console.log("  restore: node scripts/gate-drill.js reset");
 }
 
 function reset() {

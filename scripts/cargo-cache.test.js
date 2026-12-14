@@ -11,12 +11,12 @@ import {
   cargoEnv,
   cleanWorkspaceMembers,
   resolveTargetDir,
-} from "./cargo-cache.mjs";
-import { main } from "./cargo-gate.mjs";
+} from "./cargo-cache.js";
+import { main } from "./cargo-gate.js";
 
 const HOME = "/home/agent";
 const CACHE_ENV = { NOTE_HARBOR_CARGO_TARGET: "/tmp/cache" };
-const CLI = fileURLToPath(new URL("./cargo-cache.mjs", import.meta.url));
+const CLI = fileURLToPath(new URL("./cargo-cache.js", import.meta.url));
 
 function fakeSpawn(result = { status: 0 }) {
   const calls = [];
@@ -27,6 +27,8 @@ function fakeSpawn(result = { status: 0 }) {
   return { calls, spawn };
 }
 
+// node:test owns the returned promise; void satisfies no-floating-promises
+// without changing how the runner schedules the case.
 for (const [name, options, expected] of [
   [
     "NOTE_HARBOR_CARGO_TARGET wins over CARGO_TARGET_DIR",
@@ -73,17 +75,17 @@ for (const [name, options, expected] of [
     join(HOME, "AppData", "Local", "noteharbor", "cargo-target"),
   ],
 ]) {
-  test(name, () => assert.equal(resolveTargetDir(options), expected));
+  void test(name, () => assert.equal(resolveTargetDir(options), expected));
 }
 
-test("cargoEnv sets the target dir and turns incremental off", () => {
+void test("cargoEnv sets the target dir and turns incremental off", () => {
   const env = cargoEnv({ PATH: "/bin", CARGO_INCREMENTAL: "1" }, "/tmp/cache");
   assert.equal(env.CARGO_TARGET_DIR, "/tmp/cache");
   assert.equal(env.CARGO_INCREMENTAL, "0");
   assert.equal(env.PATH, "/bin");
 });
 
-test("cleanWorkspaceMembers removes each member by name", () => {
+void test("cleanWorkspaceMembers removes each member by name", () => {
   const { calls, spawn } = fakeSpawn();
   const code = cleanWorkspaceMembers(
     { CARGO_TARGET_DIR: "/tmp/cache" },
@@ -93,20 +95,20 @@ test("cleanWorkspaceMembers removes each member by name", () => {
   assert.deepEqual(calls[0].args, ["clean", "-p", "a", "-p", "b"]);
 });
 
-test("cleanWorkspaceMembers skips the clean when there are no members", () => {
+void test("cleanWorkspaceMembers skips the clean when there are no members", () => {
   const { calls, spawn } = fakeSpawn();
   const code = cleanWorkspaceMembers({}, { spawn, members: [] });
   assert.equal(code, 0);
   assert.equal(calls.length, 0);
 });
 
-test("cleanWorkspaceMembers reports a failed clean", () => {
+void test("cleanWorkspaceMembers reports a failed clean", () => {
   const { spawn } = fakeSpawn({ status: 2 });
   const code = cleanWorkspaceMembers({}, { spawn, members: ["a"] });
   assert.equal(code, 2);
 });
 
-test("main cleans the members before running cargo", () => {
+void test("main cleans the members before running cargo", () => {
   const { calls, spawn } = fakeSpawn();
   const code = main(["clippy", "--workspace"], {
     env: CACHE_ENV,
@@ -123,7 +125,7 @@ test("main cleans the members before running cargo", () => {
   assert.equal(calls[1].options.env.CARGO_INCREMENTAL, "0");
 });
 
-test("main skips the command when the member clean fails", () => {
+void test("main skips the command when the member clean fails", () => {
   const { calls, spawn } = fakeSpawn({ status: 1 });
   const code = main(["test"], {
     env: CACHE_ENV,
@@ -134,17 +136,17 @@ test("main skips the command when the member clean fails", () => {
   assert.equal(calls.length, 1);
 });
 
-test("main refuses an empty argument list without spawning", () => {
+void test("main refuses an empty argument list without spawning", () => {
   const { calls, spawn } = fakeSpawn();
   const code = main([], { spawn, members: [] });
   assert.equal(code, 2);
   assert.equal(calls.length, 0);
 });
 
-test("main reports a cargo launch failure", () => {
+void test("main reports a cargo launch failure", () => {
   const code = main(["test"], {
     env: CACHE_ENV,
-    spawn: (command, args, options) =>
+    spawn: (command, args, _options) =>
       args[0] === "clean"
         ? { status: 0 }
         : { error: new Error("cargo is not on PATH") },
@@ -153,7 +155,7 @@ test("main reports a cargo launch failure", () => {
   assert.equal(code, 1);
 });
 
-test("main reports a cargo killed by a signal", () => {
+void test("main reports a cargo killed by a signal", () => {
   const code = main(["test"], {
     env: CACHE_ENV,
     spawn: (command, args) =>
@@ -163,7 +165,7 @@ test("main reports a cargo killed by a signal", () => {
   assert.equal(code, 1);
 });
 
-test("main propagates a non-zero cargo status", () => {
+void test("main propagates a non-zero cargo status", () => {
   const code = main(["test"], {
     env: CACHE_ENV,
     spawn: (command, args) =>
@@ -173,7 +175,7 @@ test("main propagates a non-zero cargo status", () => {
   assert.equal(code, 101);
 });
 
-test("--print prints the resolved directory", () => {
+void test("--print prints the resolved directory", () => {
   const out = execFileSync(process.execPath, [CLI, "--print"], {
     encoding: "utf8",
     env: { ...process.env, NOTE_HARBOR_CARGO_TARGET: "/tmp/cli-cache" },
@@ -181,7 +183,7 @@ test("--print prints the resolved directory", () => {
   assert.equal(out, resolve("/tmp/cli-cache"));
 });
 
-test("refuses arguments other than --print", () => {
+void test("refuses arguments other than --print", () => {
   assert.throws(
     () => execFileSync(process.execPath, [CLI, "--bogus"], { stdio: "pipe" }),
     (error) => error.status === 2,

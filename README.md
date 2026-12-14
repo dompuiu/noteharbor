@@ -33,26 +33,26 @@ Local data (SQLite DB + images) lives in `data/` by default; see
 
 `data/` is gitignored, so new Git worktrees would otherwise start with an empty
 database. `pnpm install` points Git at the committed hooks in `.githooks/`
-(`scripts/install-hooks.mjs`, `core.hooksPath=.githooks`), and
+(`scripts/install-hooks.js`, `core.hooksPath=.githooks`), and
 `.githooks/post-checkout` links the primary checkout's `data/` into every new
 worktree. The path is relative to each worktree root, so every checkout uses its
 own committed hooks; re-running the installer repairs a clone that lost the
 setting. Run it manually with:
 
 ```bash
-node scripts/install-hooks.mjs
+node scripts/install-hooks.js
 ```
 
 `pnpm gate:drill` checks a commit gate by breaking it on purpose. It applies a
 single-file change, stages it, and expects the hook to refuse the commit;
 `pnpm gate:drill reset` puts the original bytes back and touches nothing else.
-Cases cover rustfmt, clippy, Rust tests, JSON format, oxlint, tsc, vitest,
-and markdownlint.
+Cases cover rustfmt, clippy, Rust tests, JSON format, UI oxlint, tsc, vitest,
+scripts oxlint, and markdownlint.
 
 The pre-commit hook formats every staged file Prettier supports and re-stages
 it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, and
-vitest for the UI, and markdownlint for Markdown. A stylesheet or JSON commit is
-formatted without the UI suite.
+vitest for the UI, oxlint and tests for scripts, and markdownlint for Markdown.
+A stylesheet or JSON commit is formatted without the UI suite.
 
 The primary checkout must already have `data/`. Several Editor instances may
 share it: mutating requests take a cross-process write gate, so writes serialize
@@ -88,8 +88,8 @@ it never launches a Playwright-managed browser.
 
 ### Run the checks
 
-Run `pnpm install` once per worktree first: the UI scripts use the React app's
-`node_modules`.
+Run `pnpm install` once per worktree first: the format, UI, and script gates use
+the installed packages.
 
 ```bash
 pnpm lint
@@ -97,8 +97,8 @@ pnpm test
 pnpm check
 ```
 
-`lint` runs rustfmt, clippy for the Rust workspace, and the React oxlint and
-typecheck.
+`lint` runs rustfmt, clippy for the Rust workspace, oxlint and typecheck for
+the React app, and oxlint for the scripts.
 `test` runs the Rust workspace tests, the React Vitest suite, and the script
 tests.
 On Linux both Rust scripts first check the Tauri build packages and print the
@@ -114,7 +114,7 @@ dependencies compile once: `~/.cache/noteharbor/cargo-target` on Linux and
 macOS, or `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
 `NOTE_HARBOR_CARGO_TARGET` overrides a pre-set `CARGO_TARGET_DIR`, which in
 turn overrides the platform default, and
-`node scripts/cargo-cache.mjs --print` prints the result. Every gate run
+`node scripts/cargo-cache.js --print` prints the result. Every gate run
 removes and rebuilds the workspace crates, because cargo keys their artifacts
 by name and version and would otherwise reuse another worktree's test
 binaries. Deleting the cache affects every worktree using it. `cargo run`,
@@ -149,7 +149,7 @@ This starts:
 - the Vite app on `http://localhost:5173` (or the next free port), proxying
   `/api` to the port the API actually bound
 
-`scripts/dev.mjs` reads the bound port from the server output and passes it to
+`scripts/dev.js` reads the bound port from the server output and passes it to
 Vite, so parallel worktrees don't fight over ports. A mutating request that
 loses the cross-process write gate answers `409` until the other instance's
 write finishes.

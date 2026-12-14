@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Run cargo for the Rust gate with the shared target directory.
 //
-// Usage: node scripts/cargo-gate.mjs <cargo args>...
+// Usage: node scripts/cargo-gate.js <cargo args>...
 //
-// CARGO_TARGET_DIR points at the per-user cache from `cargo-cache.mjs`, so
+// CARGO_TARGET_DIR points at the per-user cache from `cargo-cache.js`, so
 // registry dependencies compile once and every worktree links them. Before
 // running, the gate removes the workspace members: cargo keys their artifacts
 // by name and version, not by path, so a shared dir would otherwise reuse
@@ -16,7 +16,7 @@ import {
   cargoEnv,
   cleanWorkspaceMembers,
   workspaceMembers,
-} from "./cargo-cache.mjs";
+} from "./cargo-cache.js";
 
 export function main(
   args,

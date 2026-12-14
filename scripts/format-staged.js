@@ -1,7 +1,7 @@
 // Format the staged files Prettier supports and re-stage them, so the commit
 // carries the formatted bytes and the gates that follow read the final content.
 //
-// `pnpm format:staged` reads the index. `node scripts/format-staged.mjs
+// `pnpm format:staged` reads the index. `node scripts/format-staged.js
 // <file>...` formats those paths on disk for hand-running and leaves the index
 // alone.
 //

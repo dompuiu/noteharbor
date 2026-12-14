@@ -11,6 +11,9 @@ importers:
 
   .:
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       markdownlint-cli2:
         specifier: ^0.24.2
         version: 0.24.2

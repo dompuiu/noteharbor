@@ -7,7 +7,7 @@
 // files with Prettier and then applies markdownlint's automatic fixes, leaving
 // both unstaged; the hook never passes --fix, so a commit cannot rewrite the
 // working tree.
-// `node scripts/check-docs.mjs <file>...` checks just those files on disk.
+// `node scripts/check-docs.js <file>...` checks just those files on disk.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

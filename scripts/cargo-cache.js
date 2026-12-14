@@ -1,14 +1,14 @@
 // Resolve the target directory the Rust gate shares across worktrees.
 //
 // `pnpm lint:rust` and `pnpm test:rust` run cargo through
-// `scripts/cargo-gate.mjs`, which points CARGO_TARGET_DIR here so every
+// `scripts/cargo-gate.js`, which points CARGO_TARGET_DIR here so every
 // worktree reuses the compiled registry dependencies. Cargo keys a path
 // package's artifacts by name and version, not by path, so the gate also
 // removes the workspace members before every run: their artifacts must never
 // come from another worktree. Plain `cargo run`, `tauri dev`, and
 // rust-analyzer keep the worktree's own `./target`.
 //
-// `node scripts/cargo-cache.mjs --print` prints the directory so it can be
+// `node scripts/cargo-cache.js --print` prints the directory so it can be
 // deleted by hand. NOTE_HARBOR_CARGO_TARGET overrides it; README documents the
 // platform defaults.
 import { spawnSync } from "node:child_process";
