@@ -12,16 +12,16 @@ importers:
   .:
     devDependencies:
       markdownlint-cli2:
-        specifier: 0.24.2
+        specifier: ^0.24.2
         version: 0.24.2
       oxlint:
-        specifier: 1.97.0
+        specifier: ^1.97.0
         version: 1.97.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint:
-        specifier: 7.0.2009
+        specifier: ^7.0.2009
         version: 7.0.2009
       prettier:
-        specifier: 3.7.4
+        specifier: ^3.7.4
         version: 3.7.4
 
   apps/editor/desktop-tauri:
