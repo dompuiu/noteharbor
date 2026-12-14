@@ -36,7 +36,11 @@ git(["config", "core.hooksPath", ".githooks"]);
 // Git on Windows ignores the executable bit, but Unix refuses to run a hook
 // that is not executable. A copy or export may lose the mode, so restore it.
 // Older checkouts predate .githooks, so only chmod files that are present.
-for (const file of [".githooks/pre-commit", ".githooks/post-checkout"]) {
+for (const file of [
+  ".githooks/pre-commit",
+  ".githooks/post-checkout",
+  ".githooks/pre-push",
+]) {
   const path = join(repoRoot, file);
   if (existsSync(path)) {
     chmodSync(path, 0o755);

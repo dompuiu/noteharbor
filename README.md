@@ -54,6 +54,9 @@ it, then runs the gates those paths need: cargo for Rust, oxlint, tsc, and
 vitest for the UI, oxlint and tests for scripts, and markdownlint for Markdown.
 A stylesheet or JSON commit is formatted without the UI suite.
 
+The pre-push hook gates Rust coverage for Rust-touching pushes; the coverage
+section below lists when it runs and how to skip it.
+
 The primary checkout must already have `data/`. Several Editor instances may
 share it: mutating requests take a cross-process write gate, so writes serialize
 instead of colliding, while reads stay parallel. The gate is per machine — don't
@@ -135,6 +138,16 @@ that file and writes `target/coverage-stamp.json`, which `test:cov:status`
 compares against the current Rust tree. Each worktree gets its own instrumented
 target under `coverage/` in the gate cache, so parallel runs do not merge each
 other's profiles. The coverage build measured 7.5 GB.
+
+The pre-push hook runs this gate when the pushed commits touch
+`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It tries
+`pnpm test:cov:status` first and skips the full run when the stamp matches.
+The stamp hashes the working tree, so the hook trusts it only when every
+pushed commit is HEAD and the Rust working tree is clean; otherwise it runs
+the full suite for any Rust-touching push. Tag pushes and branch deletes
+skip. `SKIP_COV=1 git push` prints a skip and pushes without coverage;
+`git push --no-verify` bypasses all hooks. A cold instrumented run compiles
+every dependency and takes minutes.
 
 ### Run the editor in development
 

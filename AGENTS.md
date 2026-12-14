@@ -55,10 +55,16 @@ still use the worktree's `./target`.
 
 ## Rust coverage
 
-Coverage runs at push, not at hand-off: `.githooks/pre-push` runs
-`pnpm test:cov` when the pushed commits touch Rust, so agents do not need a
-manual run before handing work back. Run it yourself to get the answer early,
-or when hooks are off (`git push --no-verify`). Coverage uses its own
+Coverage runs at push, not at hand-off: `.githooks/pre-push` checks the pushed
+commits and runs `pnpm test:cov` when they touch
+`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It tries
+`pnpm test:cov:status` first and skips the full run when the stamp matches.
+The stamp hashes the working tree, so the hook trusts it only when every
+pushed commit is HEAD and the Rust working tree is clean; it also skips tag
+pushes and branch deletes. `SKIP_COV=1 git push` prints a skip and bypasses
+coverage; `git push --no-verify` bypasses the hook. A cold instrumented run
+compiles every dependency and takes minutes. Run coverage yourself for an
+earlier answer or when hooks are off. Coverage uses its own
 instrumented target per worktree, under `coverage/<hash>` in the gate cache, so
 parallel runs do not merge profiles. The module and per-file floors
 and the baseline ratchet live in `scripts/check-cov.js`; never lower a floor
