@@ -102,20 +102,32 @@ On Linux both Rust scripts first check the Tauri build packages and print the
 fixes, and `lint:deps` audits dependencies. These three stay outside `lint`,
 `test`, and `check`.
 
+The Rust gate shares one target directory across worktrees, so registry
+dependencies compile once: `~/.cache/noteharbor/cargo-target` on Linux and
+macOS, or `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
+`NOTE_HARBOR_CARGO_TARGET` overrides a pre-set `CARGO_TARGET_DIR`, which in
+turn overrides the platform default, and
+`node scripts/cargo-cache.mjs --print` prints the result. Every gate run
+removes and rebuilds the workspace crates, because cargo keys their artifacts
+by name and version and would otherwise reuse another worktree's test
+binaries. Deleting the cache affects every worktree using it. `cargo run`,
+`tauri dev`, and rust-analyzer still use the worktree's own `target`.
+
 Coverage is separate too, because an instrumented build needs its own target
 dir:
 
 ```bash
 pnpm test:cov         # run the suite, check floors and the ratchet
 pnpm test:cov:status  # is the last green run still valid for this tree?
-pnpm clean:cov        # drop target/llvm-cov-target and the stamp
+pnpm clean:cov        # drop this worktree's instrumented target and stamp
 ```
 
 `test:cov` fails below the absolute floors and when a row falls more than 0.5
 points below `scripts/coverage-baseline.json`. A green run raises the rows in
 that file and writes `target/coverage-stamp.json`, which `test:cov:status`
-compares against the current Rust tree. The instrumented target measured 7.5
-GB in this worktree.
+compares against the current Rust tree. Each worktree gets its own instrumented
+target under `coverage/` in the gate cache, so parallel runs do not merge each
+other's profiles. The coverage build measured 7.5 GB.
 
 ### Run the editor in development
 

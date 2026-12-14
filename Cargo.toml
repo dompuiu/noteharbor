@@ -12,20 +12,28 @@ dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
 
-# Note saves decode and re-encode each photo, and the unoptimized dev profile
-# makes that take seconds per photo. Optimizing only the dependency graph keeps
-# saves usable in `cargo run` while this workspace's own crates still build
-# fast and unoptimized.
+# The gate shares compiled dependencies across worktrees (see
+# scripts/cargo-cache.mjs), so a cheap dependency graph pays off on every
+# checkout. -O1 keeps the roughly 500-crate graph usable for tests and builds
+# it faster than -O3.
 #
-# Dependencies also carry full DWARF by default, which is most of the size of
-# `target/debug`: every one of the eight test binaries relinks the optimized
-# graph with debug info. Line tables keep file:line frames in dependency
-# backtraces and cut those artifacts to a fraction. The wildcard never matches
-# this workspace's own crates, so server code keeps the default full debug
-# info that coverage and stepping rely on.
-[profile.dev.package."*"]
-opt-level = 3
+# Debug info is most of the size of `target/debug`, and every test binary
+# relinks that graph. Line tables keep file:line frames in backtraces and cut
+# the artifacts to a fraction. This covers the workspace crates too, so
+# `pnpm test:cov` has to stay green at this level.
+[profile.dev]
 debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+# Note saves decode and re-encode each photo, which takes seconds per photo at
+# -O1 in `cargo run`. Only the two image crates go back to -O3.
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.webp]
+opt-level = 3
 
 # libwebp is C compiled by a build script, and `cc` reads the optimization
 # level from the build-script profile, so the override has to reach it too.

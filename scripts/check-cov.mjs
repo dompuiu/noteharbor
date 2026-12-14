@@ -6,7 +6,7 @@
 //
 //   pnpm test:cov           run the suite, check floors and the baseline
 //   pnpm test:cov:status    is the last green run still valid for this tree?
-//   pnpm clean:cov          drop target/llvm-cov-target and the stamp
+//   pnpm clean:cov          drop this worktree's coverage target and the stamp
 //
 // The overall floor catches broad regressions. The modules below take
 // untrusted input, so each one carries its own floor: a high global number
@@ -21,9 +21,20 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  cargoEnv,
+  cleanWorkspaceMembers,
+  resolveTargetDir,
+} from "./cargo-cache.mjs";
 
 const PACKAGE = "editor_server_rust";
 const OVERALL_FLOOR = 95;
@@ -39,7 +50,16 @@ const RATCHET_TOLERANCE = 0.5;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const BASELINE_PATH = new URL("./coverage-baseline.json", import.meta.url);
 const STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url);
-const LLVM_TARGET_PATH = new URL("../target/llvm-cov-target", import.meta.url);
+// cargo-llvm-cov deletes and merges every profraw under one target dir, so two
+// worktrees running coverage from a shared dir corrupt each other's profiles.
+// Give each worktree its own instrumented dir under the cache; the plain gate
+// build still shares dependency artifacts.
+const WORKTREE_KEY = createHash("sha256")
+  .update(ROOT)
+  .digest("hex")
+  .slice(0, 12);
+const COVERAGE_TARGET_PATH = join(resolveTargetDir(), "coverage", WORKTREE_KEY);
+const LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target");
 const KEY_PATHS = [
   "apps/editor/server-rust/**/*.rs",
   "apps/editor/server-rust/Cargo.toml",
@@ -63,8 +83,20 @@ const EXEMPTIONS = [
   },
 ];
 
+function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
+  const env = cargoEnv(process.env, targetDir);
+  // An exported cargo-llvm-cov target dir would send artifacts outside the one
+  // this script cleans and reads.
+  delete env.CARGO_LLVM_COV_TARGET_DIR;
+  return env;
+}
+
 function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
-  return execFileSync("cargo", args, { encoding: "utf8", stdio });
+  return execFileSync("cargo", args, {
+    encoding: "utf8",
+    stdio,
+    env: coverageEnv(),
+  });
 }
 
 function linePercent(lines) {
@@ -241,6 +273,10 @@ function run() {
   // A thrown run leaves no stamp, so status cannot report an old green result.
   let reportJson;
   try {
+    // Members must rebuild here too: their instrumented binaries embed this
+    // worktree's paths.
+    const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
+    if (cleaned !== 0) throw new Error("could not clean workspace members");
     cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
     reportJson = cargo(["llvm-cov", "report", "--json", "--summary-only"]);
   } catch (error) {
@@ -291,6 +327,8 @@ function run() {
     );
   }
 
+  // A fresh checkout has no target/ because the gate writes outside it.
+  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
   writeFileSync(
     STAMP_PATH,
     `${JSON.stringify(
@@ -305,7 +343,7 @@ function run() {
       2,
     )}\n`,
   );
-  console.log("Coverage stamp: target/coverage-stamp.json");
+  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
 }
 
 function status() {
@@ -331,11 +369,14 @@ function status() {
 
 function clean() {
   rmSync(STAMP_PATH, { force: true });
+  // llvm-cov clean --workspace keeps the dependency artifacts, so drop the
+  // whole instrumented target to reclaim the space. This worktree's dir only:
+  // other worktrees have their own.
   cargo(
     ["llvm-cov", "clean", "--workspace"],
     ["inherit", "inherit", "inherit"],
   );
-  rmSync(LLVM_TARGET_PATH, { recursive: true, force: true });
+  rmSync(COVERAGE_TARGET_PATH, { recursive: true, force: true });
   console.log("Coverage artifacts and stamp removed.");
 }
 
