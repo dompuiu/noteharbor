@@ -100,15 +100,15 @@ if [ "$rust_touched" -eq 1 ]; then
         'Cargo.toml' 'Cargo.lock' \
         'rust-toolchain' 'rust-toolchain.toml'; then
         echo "pre-push: pushed commits touch Rust, checking the coverage stamp"
-        if pnpm test:cov:status; then
-            echo "pre-push: coverage stamp matches; skipping the full test:cov run"
+        if pnpm test:editor:rust:cov:status; then
+            echo "pre-push: coverage stamp matches; skipping the full test:editor:rust:cov run"
         else
-            echo "pre-push: coverage stamp is missing or stale, running pnpm test:cov"
+            echo "pre-push: coverage stamp is missing or stale, running pnpm test:editor:rust:cov"
             run_rust=1
         fi
     else
         echo "pre-push: pushed commit is not HEAD or the Rust tree is dirty," \
-            "running pnpm test:cov"
+            "running pnpm test:editor:rust:cov"
         run_rust=1
     fi
 fi
@@ -117,11 +117,11 @@ if [ "$run_rust" -eq 1 ]; then
     echo "pre-push: a cold instrumented build compiles every dependency and can" \
         "take minutes"
     status=0
-    pnpm test:cov || status=$?
+    pnpm test:editor:rust:cov || status=$?
     if [ "$status" -ne 0 ]; then
         echo "" >&2
         echo "pre-push: Rust coverage failed; push aborted." >&2
-        echo "  Rerun:  pnpm test:cov" >&2
+        echo "  Rerun:  pnpm test:editor:rust:cov" >&2
         echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
         exit "$status"
     fi
@@ -132,26 +132,26 @@ if [ "$ui_touched" -eq 1 ]; then
     if [ "$can_use_stamp" -eq 1 ] && tree_clean \
         'apps/editor/ui-react' 'pnpm-lock.yaml' 'package.json'; then
         echo "pre-push: pushed commits touch the UI, checking the coverage stamp"
-        if pnpm test:ui:cov:status; then
-            echo "pre-push: UI coverage stamp matches; skipping the full test:ui:cov run"
+        if pnpm test:editor:ui:cov:status; then
+            echo "pre-push: UI coverage stamp matches; skipping the full test:editor:ui:cov run"
         else
-            echo "pre-push: UI coverage stamp is missing or stale, running pnpm test:ui:cov"
+            echo "pre-push: UI coverage stamp is missing or stale, running pnpm test:editor:ui:cov"
             run_ui=1
         fi
     else
         echo "pre-push: pushed commit is not HEAD or the UI tree is dirty," \
-            "running pnpm test:ui:cov"
+            "running pnpm test:editor:ui:cov"
         run_ui=1
     fi
 fi
 
 if [ "$run_ui" -eq 1 ]; then
     status=0
-    pnpm test:ui:cov || status=$?
+    pnpm test:editor:ui:cov || status=$?
     if [ "$status" -ne 0 ]; then
         echo "" >&2
         echo "pre-push: UI coverage failed; push aborted." >&2
-        echo "  Rerun:  pnpm test:ui:cov" >&2
+        echo "  Rerun:  pnpm test:editor:ui:cov" >&2
         echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
         exit "$status"
     fi

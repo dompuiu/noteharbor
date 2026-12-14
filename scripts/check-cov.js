@@ -4,9 +4,9 @@
 // Instrumented builds need their own target dir, so coverage never runs from
 // the pre-commit hook. Run it before handing off Rust changes:
 //
-//   pnpm test:cov           run the suite, check floors and the baseline
-//   pnpm test:cov:status    is the last green run still valid for this tree?
-//   pnpm clean:cov          drop this worktree's coverage target and the stamp
+//   pnpm test:editor:rust:cov           run the suite, check floors and the baseline
+//   pnpm test:editor:rust:cov:status    is the last green run still valid for this tree?
+//   pnpm clean:editor:rust:cov          drop this worktree's coverage target and the stamp
 //
 // The overall floor catches broad regressions. The modules below take
 // untrusted input, so each one carries its own floor: a high global number
@@ -348,7 +348,9 @@ function run() {
 
 function status() {
   if (!existsSync(STAMP_PATH)) {
-    console.error("coverage: no stamp for this worktree. Run pnpm test:cov.");
+    console.error(
+      "coverage: no stamp for this worktree. Run pnpm test:editor:rust:cov.",
+    );
     process.exitCode = 1;
     return;
   }
@@ -356,7 +358,7 @@ function status() {
   if (stamp.key !== treeKey()) {
     console.error(
       "coverage: stamp is stale. Rust files changed since the last green " +
-        "run. Run pnpm test:cov.",
+        "run. Run pnpm test:editor:rust:cov.",
     );
     process.exitCode = 1;
     return;

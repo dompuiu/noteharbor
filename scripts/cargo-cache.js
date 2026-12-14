@@ -1,6 +1,6 @@
 // Resolve the target directory the Rust gate shares across worktrees.
 //
-// `pnpm lint:rust` and `pnpm test:rust` run cargo through
+// `pnpm lint:editor:rust` and `pnpm test:editor:rust` run cargo through
 // `scripts/cargo-gate.js`, which points CARGO_TARGET_DIR here so every
 // worktree reuses the compiled registry dependencies. Cargo keys a path
 // package's artifacts by name and version, not by path, so the gate also

@@ -96,18 +96,28 @@ Run `pnpm install` once per worktree first: the format, UI, and script gates use
 the installed packages.
 
 ```bash
-pnpm lint
-pnpm test
-pnpm check
+pnpm lint                  # all apps and scripts
+pnpm lint:apps             # editor and viewer
+pnpm lint:editor           # editor Rust and React UI
+pnpm lint:editor:rust
+pnpm lint:editor:ui        # oxlint and tsc
+pnpm lint:viewer           # flutter analyze
+pnpm lint:scripts
+
+pnpm test                  # all apps and scripts
+pnpm test:apps             # editor and viewer
+pnpm test:editor           # editor Rust and React UI
+pnpm test:editor:rust
+pnpm test:editor:ui
+pnpm test:viewer           # flutter test
+pnpm test:scripts
+
+pnpm check                 # format:check, lint, and test
 ```
 
-`lint` runs rustfmt, clippy for the Rust workspace, oxlint and typecheck for
-the React app, and oxlint for the scripts.
-`test` runs the Rust workspace tests, the React Vitest suite, and the script
-tests.
+The viewer commands need `flutter` on `PATH`.
 On Linux both Rust scripts first check the Tauri build packages and print the
 `apt install` command when one is missing.
-`check` runs both.
 `lint:docs` checks every tracked Markdown file with Prettier and markdownlint,
 `fix:docs` applies their automatic fixes, and `lint:deps` audits dependencies.
 `lint:docs -- --staged` checks the staged Markdown blobs in the index. These
@@ -128,31 +138,32 @@ Coverage is separate too, because an instrumented build needs its own target
 dir:
 
 ```bash
-pnpm test:cov         # run the suite, check floors and the ratchet
-pnpm test:cov:status  # is the last green run still valid for this tree?
-pnpm clean:cov        # drop this worktree's instrumented target and stamp
+pnpm test:editor:rust:cov         # run the suite, check floors and the ratchet
+pnpm test:editor:rust:cov:status  # is the last green run still valid for this tree?
+pnpm clean:editor:rust:cov        # drop this worktree's coverage target/stamp
 ```
 
-`test:cov` fails below the absolute floors and when a row falls more than 0.5
-points below `scripts/coverage-baseline.json`. A green run raises the rows in
-that file and writes `target/coverage-stamp.json`, which `test:cov:status`
-compares against the current Rust tree. Each worktree gets its own instrumented
+`test:editor:rust:cov` fails below the absolute floors and when a row falls
+more than 0.5 points below `scripts/coverage-baseline.json`. A green run raises
+the rows in that file and writes `target/coverage-stamp.json`, which
+`test:editor:rust:cov:status` compares against the current Rust tree. Each
+worktree gets its own instrumented
 target under `coverage/` in the gate cache, so parallel runs do not merge each
 other's profiles. The coverage build measured 7.5 GB.
 
 The React UI has its own coverage gate with the same shape:
 
 ```bash
-pnpm test:ui:cov         # run the UI suite, check floors and the baseline
-pnpm test:ui:cov:status  # is the last green run still valid for this tree?
-pnpm clean:ui:cov        # drop the UI coverage report and stamp
+pnpm test:editor:ui:cov         # run the UI suite, check floors and baseline
+pnpm test:editor:ui:cov:status  # is the last green run still valid for this tree?
+pnpm clean:editor:ui:cov        # drop the UI coverage report and stamp
 ```
 
-`test:ui:cov` runs `vitest run --coverage` for `apps/editor/ui-react` and
+`test:editor:ui:cov` runs `vitest run --coverage` for `apps/editor/ui-react` and
 fails below the absolute floors or when a row falls more than 0.5 points
 below `scripts/ui-coverage-baseline.json`. A green run raises the rows in
 that file and writes `target/ui-coverage-stamp.json`, which
-`test:ui:cov:status` compares against the current UI tree. The report goes
+`test:editor:ui:cov:status` compares against the current UI tree. The report goes
 to `target/ui-coverage/`. Floors and exemptions live in
 `scripts/check-ui-cov.js`; never lower a floor or widen an exemption to make
 a run pass.

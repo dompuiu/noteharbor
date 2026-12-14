@@ -4,8 +4,8 @@
 #
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and npm (which ships with Node). The commands
-# themselves live in package.json `lint:rust`, `test:rust`, `format:staged`,
-# `lint:ui`, `test:ui`, `lint:scripts`, `test:scripts`, `lint:deps`, and
+# themselves live in package.json `lint:editor:rust`, `test:editor:rust`, `format:staged`,
+# `lint:editor:ui`, `test:editor:ui`, `lint:scripts`, `test:scripts`, `lint:deps`, and
 # `lint:docs`, which are also what a developer runs by hand.
 #
 # npm is always installed with Node and runs the scripts without pnpm's
@@ -126,19 +126,19 @@ if [ -n "$staged_lock" ]; then
 fi
 
 if [ -n "$staged_rust" ]; then
-    echo "pre-commit: Rust changes staged, running lint:rust and test:rust"
-    if ! npm run --silent lint:rust; then
+    echo "pre-commit: Rust changes staged, running lint:editor:rust and test:editor:rust"
+    if ! npm run --silent lint:editor:rust; then
         echo "" >&2
         echo "pre-commit: Rust lint failed; nothing was committed." >&2
         echo "  Format: cargo fmt --all" >&2
         echo "  Lint:   cargo clippy --fix --allow-dirty --workspace --all-targets" >&2
-        echo "  Rerun:  npm run lint:rust" >&2
+        echo "  Rerun:  npm run lint:editor:rust" >&2
         exit 1
     fi
-    if ! npm run --silent test:rust; then
+    if ! npm run --silent test:editor:rust; then
         echo "" >&2
         echo "pre-commit: Rust tests failed; nothing was committed." >&2
-        echo "  Rerun:  npm run test:rust" >&2
+        echo "  Rerun:  npm run test:editor:rust" >&2
         exit 1
     fi
 fi
@@ -157,22 +157,22 @@ fi
 
 if [ -n "$staged_ui" ]; then
     echo "pre-commit: UI changes staged, running the UI gates"
-    if ! npm run --silent lint:ui:oxlint; then
+    if ! npm run --silent lint:editor:ui:oxlint; then
         echo "" >&2
         echo "pre-commit: UI oxlint failed; nothing was committed." >&2
-        echo "  Rerun: npm run lint:ui:oxlint" >&2
+        echo "  Rerun: npm run lint:editor:ui:oxlint" >&2
         exit 1
     fi
-    if ! npm run --silent lint:ui:tsc; then
+    if ! npm run --silent lint:editor:ui:tsc; then
         echo "" >&2
         echo "pre-commit: UI typecheck failed; nothing was committed." >&2
-        echo "  Rerun: npm run lint:ui:tsc" >&2
+        echo "  Rerun: npm run lint:editor:ui:tsc" >&2
         exit 1
     fi
-    if ! npm run --silent test:ui; then
+    if ! npm run --silent test:editor:ui; then
         echo "" >&2
         echo "pre-commit: UI tests failed; nothing was committed." >&2
-        echo "  Rerun: npm run test:ui" >&2
+        echo "  Rerun: npm run test:editor:ui" >&2
         exit 1
     fi
 fi

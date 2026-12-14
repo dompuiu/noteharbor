@@ -3,9 +3,9 @@
 //
 // Instrumented runs stay out of the commit path. Run this after UI changes:
 //
-//   pnpm test:ui:cov           run the suite, check floors and the baseline
-//   pnpm test:ui:cov:status    is the last green run still valid for this tree?
-//   pnpm clean:ui:cov          drop the coverage report and the stamp
+//   pnpm test:editor:ui:cov           run the suite, check floors and the baseline
+//   pnpm test:editor:ui:cov:status    is the last green run still valid for this tree?
+//   pnpm clean:editor:ui:cov          drop the coverage report and the stamp
 //
 // The overall floor catches broad regressions. Each directory below carries
 // its own floor so a high global number cannot hide a drop there. Files over
@@ -348,7 +348,7 @@ function run() {
 function status() {
   if (!existsSync(STAMP_PATH)) {
     console.error(
-      "UI coverage: no stamp for this worktree. Run pnpm test:ui:cov.",
+      "UI coverage: no stamp for this worktree. Run pnpm test:editor:ui:cov.",
     );
     process.exitCode = 1;
     return;
@@ -357,7 +357,7 @@ function status() {
   if (stamp.key !== treeKey()) {
     console.error(
       "UI coverage: stamp is stale. UI files changed since the last green " +
-        "run. Run pnpm test:ui:cov.",
+        "run. Run pnpm test:editor:ui:cov.",
     );
     process.exitCode = 1;
     return;

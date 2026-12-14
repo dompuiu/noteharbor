@@ -20,7 +20,7 @@ unimplemented = "deny"
 # Debug info is most of the size of `target/debug`, and every test binary
 # relinks that graph. Line tables keep file:line frames in backtraces and cut
 # the artifacts to a fraction. This covers the workspace crates too, so
-# `pnpm test:cov` has to stay green at this level.
+# `pnpm test:editor:rust:cov` has to stay green at this level.
 [profile.dev]
 debug = "line-tables-only"
 
