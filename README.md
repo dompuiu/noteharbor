@@ -65,6 +65,9 @@ on a tree snapshot here.
 - Node.js 22+
 - pnpm (run `corepack enable`, which picks up the version pinned in
   `package.json`'s `packageManager` field)
+- Rust. On Linux the checks and the Tauri build also need the WebKitGTK, GTK 3,
+  and DBus development packages. The Rust gate names the `apt install` command
+  when one is missing.
 
 ### Install
 
@@ -88,9 +91,12 @@ pnpm test
 pnpm check
 ```
 
-`lint` runs rustfmt, clippy for `editor_server_rust`, and the React oxlint and
+`lint` runs rustfmt, clippy for the Rust workspace, and the React oxlint and
 typecheck.
-`test` runs the Rust tests, the React Vitest suite, and the script tests.
+`test` runs the Rust workspace tests, the React Vitest suite, and the script
+tests.
+On Linux both Rust scripts first check the Tauri build packages and print the
+`apt install` command when one is missing.
 `check` runs both.
 `lint:docs` lints every tracked Markdown file, `fix:docs` applies the automatic
 fixes, and `lint:deps` audits dependencies. These three stay outside `lint`,

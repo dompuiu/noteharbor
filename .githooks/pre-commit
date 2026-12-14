@@ -10,9 +10,9 @@
 #
 # npm is always installed with Node and runs the scripts without pnpm's
 # dependency reconciliation, which a fresh worktree has not done yet. The Rust
-# and dependency gates use only npm, cargo, and cargo-deny. The UI and Markdown
-# gates need the packages in node_modules, so run `pnpm install` once per
-# worktree.
+# and dependency gates use only npm, cargo, cargo-deny, and pkg-config. The UI
+# and Markdown gates need the packages in node_modules, so run `pnpm install`
+# once per worktree.
 #
 # Only staged paths trigger work. Rust sources, Cargo files, or a rustfmt config
 # run cargo; a staged Cargo.lock also runs the dependency audit; TypeScript
@@ -86,7 +86,7 @@ if [ -n "$staged_rust" ]; then
         echo "" >&2
         echo "pre-commit: Rust lint failed; nothing was committed." >&2
         echo "  Format: cargo fmt --all" >&2
-        echo "  Lint:   cargo clippy --fix --allow-dirty -p editor_server_rust --all-targets" >&2
+        echo "  Lint:   cargo clippy --fix --allow-dirty --workspace --all-targets" >&2
         echo "  Rerun:  npm run lint:rust" >&2
         exit 1
     fi
