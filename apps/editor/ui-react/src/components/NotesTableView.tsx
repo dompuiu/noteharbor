@@ -27,6 +27,7 @@ import { TableSurface } from "./TableSurface";
 import type {
   ConditionsUpdater,
   DragState,
+  DropPlacement,
   RowHandlers,
 } from "../types/tableView";
 
@@ -47,8 +48,6 @@ const compactRailWidth = 959;
 export type NotesTableController = ReturnType<
   typeof import("../lib/useNotesTable").useNotesTable
 >;
-
-type DropPlacement = "before" | "after";
 
 interface TableSurfaceView {
   allVisibleSelected: boolean;

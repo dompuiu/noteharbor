@@ -6,6 +6,7 @@ import type {
   ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
 import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { HighlightMatch } from "./TagsField";
@@ -99,25 +100,7 @@ export function SelectField({
     setFilter("");
   }, [freeText, isOpen, selectedLabel]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!(event.target instanceof Node)) {
-        return;
-      }
-
-      if (
-        !containerRef.current?.contains(event.target) &&
-        !dropdownRef.current?.contains(event.target)
-      ) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [isOpen]);
+  useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 
   function closeList() {
     setIsOpen(false);

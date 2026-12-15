@@ -1,7 +1,9 @@
 import type {
+  DragEvent as ReactDragEvent,
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
+  TdHTMLAttributes,
 } from "react";
 import type { FilterCondition, Note } from "./domain";
 
@@ -9,7 +11,7 @@ import type { FilterCondition, Note } from "./domain";
 // component so the lib hooks can use them without importing a component back
 // into the lib, which would make the two folders depend on each other.
 
-type DropPlacement = "before" | "after";
+export type DropPlacement = "before" | "after";
 
 export interface DragState {
   draggedNoteId: number | null;
@@ -41,6 +43,32 @@ export interface RowHandlers {
   onThumbEnter: (noteId: number) => void;
   onThumbLeave: (noteId: number) => void;
   onToggleSelection: (noteId: number) => void;
+}
+
+export interface DragRowHandlers {
+  onDragEnd: () => void;
+  onDragStart: (note: Note, event: ReactDragEvent<HTMLButtonElement>) => void;
+  onRowDragLeave: (
+    note: Note,
+    event: ReactDragEvent<HTMLTableRowElement>,
+  ) => void;
+  onRowDragOver: (
+    note: Note,
+    event: ReactDragEvent<HTMLTableRowElement>,
+  ) => void;
+  onRowDrop: (note: Note, event: ReactDragEvent<HTMLTableRowElement>) => void;
+}
+
+interface TagPlan {
+  visibleTags: Note["tags"];
+  hiddenTags: Note["tags"];
+}
+
+export interface NoteRowModel {
+  cells: Map<string, TdHTMLAttributes<HTMLTableCellElement>>;
+  frontThumb: string | null;
+  marks: Record<string, string[]>;
+  tagPlan: TagPlan | null;
 }
 
 export type ConditionsUpdater =

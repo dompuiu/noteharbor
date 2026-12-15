@@ -1,65 +1,22 @@
 import { useId } from "react";
 import type {
-  FocusEvent as ReactFocusEvent,
   HTMLAttributes,
-  KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   ReactNode,
   Ref,
   RefObject,
-  TdHTMLAttributes,
   ThHTMLAttributes,
   UIEventHandler,
 } from "react";
 import type { Note, SortDirection, TableColumn } from "../types/domain";
+import type {
+  DragState,
+  DropPlacement,
+  NoteRowModel,
+  RowHandlers,
+} from "../types/tableView";
 import { TableRows } from "./TableRows";
 import { TableScrollbar } from "./TableScrollbar";
-
-type DropPlacement = "before" | "after";
-
-interface ActionsMenuHandle {
-  open: () => void;
-}
-
-interface RowHandlers {
-  onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
-  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  onCopyNote: (note: Note) => void;
-  onDeleteNote: (noteId: number) => void;
-  onEditNote: (noteId: number) => void;
-  onInsertNoteAfter: (noteId: number) => void;
-  onMoveNote: (noteId: number) => void;
-  onOpenNote: (noteId: number) => void;
-  onReorderNote: (noteId: number, direction: number) => void;
-  onRowBlur: (note: Note, event: ReactFocusEvent<HTMLElement>) => void;
-  onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => void;
-  onRowElement: (noteId: number, element: HTMLElement | null) => void;
-  onRowFocus: (note: Note) => void;
-  onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => void;
-  onRowMouseDown: () => void;
-  onRowMouseUp: () => void;
-  onThumbElement: (noteId: number, element: HTMLElement | null) => void;
-  onThumbEnter: (noteId: number) => void;
-  onThumbLeave: (noteId: number) => void;
-  onToggleSelection: (noteId: number) => void;
-}
-
-interface DragState {
-  draggedNoteId: number | null;
-  dropTarget: { noteId: number; placement: DropPlacement } | null;
-}
-
-interface TagPlan {
-  visibleTags: Note["tags"];
-  hiddenTags: Note["tags"];
-}
-
-interface NoteRowModel {
-  cells: Map<string, TdHTMLAttributes<HTMLTableCellElement>>;
-  frontThumb: string | null;
-  marks: Record<string, string[]>;
-  tagPlan: TagPlan | null;
-}
 
 interface TableSurfaceProps {
   activeNoteId: number | null;

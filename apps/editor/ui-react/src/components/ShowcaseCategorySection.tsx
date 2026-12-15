@@ -1,51 +1,18 @@
 import { ShowcaseItemMenu } from "./ShowcaseItemMenu";
 import { ShowcaseItemsGrid } from "./ShowcaseItemsGrid";
-import type { Note, ShowcaseNode } from "../types/domain";
+import type { ShowcaseNode } from "../types/domain";
+import type { ShowcaseGridActionProps } from "../types/showcase";
 
 // One top-level Category rendered always expanded: a section header plus the
 // inline grid of its direct children. Groupings inside still drill (they nest);
 // only the Category level is expanded, so a Category never needs an `onOpen`.
-interface ShowcaseCategorySectionProps {
+interface ShowcaseCategorySectionProps extends ShowcaseGridActionProps {
   category: ShowcaseNode;
-  catalogLayout?: string;
-  photoSize: string;
-  reorderEnabled?: boolean;
-  onReorder: (parentId: number | null, orderedIds: number[]) => void;
-  onMove: (
-    sourceId: number,
-    parentId: number | null,
-    position: number,
-  ) => Promise<boolean> | void;
-  onMoveOut?: (node: ShowcaseNode) => void;
-  onMoveInto?: (node: ShowcaseNode) => void;
-  onDragState?: (state: unknown) => void;
-  onAdd: (parent: ShowcaseNode | null) => void;
-  onAddNoteAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
-  onAddGroupingAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
-  onAddShellAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
-  onEditShell: (node: ShowcaseNode) => void;
-  onEditNote?: (note: Note, nodeId: number) => void;
-  onReplaceNote?: (node: ShowcaseNode) => void;
-  onOpenGrouping: (node: ShowcaseNode) => void;
-  onOpenNote: (node: ShowcaseNode, side: "front" | "back") => void;
-  onOpenSiblings?: (node: ShowcaseNode) => void;
-  onOpenShell: (node: ShowcaseNode) => void;
-  onOwnershipToggle?: (
-    note: Note | null,
-    owned: boolean,
-    nodeId: number,
-  ) => void;
-  onPresent?: (node: ShowcaseNode) => void;
-  onRemove: (node: ShowcaseNode) => void;
   onRename: (node: ShowcaseNode) => void;
-  onDuplicate?: (node: ShowcaseNode) => void;
-  canDuplicate?: boolean;
   onMoveUp?: (node: ShowcaseNode) => void;
   onMoveDown?: (node: ShowcaseNode) => void;
   canMoveUp?: boolean;
   canMoveDown?: boolean;
-  onSetCover: (node: ShowcaseNode) => void;
-  onClearCover: (node: ShowcaseNode) => void;
 }
 
 function countLabel(count: number, singular: string, plural: string) {

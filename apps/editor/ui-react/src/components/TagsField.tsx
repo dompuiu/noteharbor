@@ -17,6 +17,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { normalizeTag, splitTagInput, tagKey } from "../lib/tags";
+import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
 import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { ChipRemoveButton } from "./ChipRemoveButton";
@@ -198,25 +199,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       setHighlighted(-1);
     }, [input]);
 
-    useEffect(() => {
-      if (!isOpen) {
-        return undefined;
-      }
-      const handlePointerDown = (event: MouseEvent) => {
-        if (!(event.target instanceof Node)) {
-          return;
-        }
-
-        if (
-          !containerRef.current?.contains(event.target) &&
-          !dropdownRef.current?.contains(event.target)
-        ) {
-          setIsOpen(false);
-        }
-      };
-      document.addEventListener("mousedown", handlePointerDown);
-      return () => document.removeEventListener("mousedown", handlePointerDown);
-    }, [isOpen]);
+    useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 
     const focusInput = () => {
       const active = document.activeElement;
