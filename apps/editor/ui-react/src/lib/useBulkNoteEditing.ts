@@ -18,6 +18,7 @@ interface UseBulkNoteEditingOptions {
   clearSelection: () => void;
   collectionId: number | null;
   loadNotes: () => Promise<Note[]>;
+  onNotesRemoved?: (noteIds: number[]) => void;
   orderedNotes: Note[];
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
   selectedIds: number[];
@@ -36,6 +37,7 @@ export function useBulkNoteEditing({
   clearSelection,
   collectionId,
   loadNotes,
+  onNotesRemoved,
   orderedNotes,
   requestConfirmation,
   selectedIds,
@@ -298,6 +300,7 @@ export function useBulkNoteEditing({
       // column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));
       setSlideshowNotes((current) => dropNotesAndRenumber(current, movedIds));
+      onNotesRemoved?.(movedIds);
     }
 
     clearSelection();

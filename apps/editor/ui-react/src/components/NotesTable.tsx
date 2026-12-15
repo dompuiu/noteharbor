@@ -261,6 +261,7 @@ function NotesTable({
   // Latest route for effects that must not re-run on route changes (e.g.
   // the filter reset below, which answers only to collection changes).
   currentRouteRef.current = currentRoute;
+  const [removedNoteIds, setRemovedNoteIds] = useState<number[]>([]);
   const {
     deferredConditions,
     deferredOrderedNotes,
@@ -274,6 +275,7 @@ function NotesTable({
   } = useNoteView({
     conditions,
     notes,
+    removedNoteIds,
     sortDirection,
     sortKey,
     visibleColumnKeys,
@@ -464,6 +466,9 @@ function NotesTable({
     clearSelection,
     collectionId,
     loadNotes,
+    onNotesRemoved: (noteIds) => {
+      setRemovedNoteIds((current) => [...new Set([...current, ...noteIds])]);
+    },
     orderedNotes,
     requestConfirmation,
     selectedIds,

@@ -18,6 +18,7 @@ import type {
 interface UseNoteViewOptions {
   conditions: FilterCondition[];
   notes: Note[];
+  removedNoteIds?: readonly number[];
   sortDirection: SortDirection;
   sortKey: string | null;
   visibleColumnKeys: string[];
@@ -30,6 +31,7 @@ interface UseNoteViewOptions {
 export function useNoteView({
   conditions,
   notes,
+  removedNoteIds = [],
   sortDirection,
   sortKey,
   visibleColumnKeys,
@@ -77,7 +79,24 @@ export function useNoteView({
     [conditions, orderedNotes],
   );
   const deferredView = useDeferredValue(paintedView);
-  const deferredOrderedNotes = deferredView.notes;
+  const liveNoteIds = useMemo(
+    () => new Set(notes.map((note) => note.id)),
+    [notes],
+  );
+  const removedIds = useMemo(() => new Set(removedNoteIds), [removedNoteIds]);
+  // A note moved off this table leaves the urgent list at once, but the
+  // deferred row set can still carry it while the toast is already on screen.
+  // Prune explicitly removed notes that are gone from the urgent list so a
+  // moved row never trails its own confirmation; return the deferred list
+  // untouched otherwise so ordinary edits and filter changes stay deferred.
+  const deferredOrderedNotes = useMemo(() => {
+    const isGone = (note: Note) =>
+      removedIds.has(note.id) && !liveNoteIds.has(note.id);
+
+    return deferredView.notes.some(isGone)
+      ? deferredView.notes.filter((note) => !isGone(note))
+      : deferredView.notes;
+  }, [deferredView.notes, liveNoteIds, removedIds]);
   const deferredConditions = deferredView.conditions;
   const rowsPending = deferredView !== paintedView;
 
