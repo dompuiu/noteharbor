@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeNote } from "../test/fixtures";
+import type { Note } from "../types/domain";
 
 const api = vi.hoisted(() => ({
   reorderNotes: vi.fn(),
@@ -47,7 +48,7 @@ function setup(overrides: Record<string, unknown> = {}) {
     reorderRail: true,
     selectedIdsRef,
     setActionError: vi.fn(),
-    setNotes: vi.fn((next) => {
+    setNotes: vi.fn((next: Note[] | ((current: Note[]) => Note[])) => {
       if (typeof next === "function") {
         notesRef.current = next(notesRef.current);
       } else {

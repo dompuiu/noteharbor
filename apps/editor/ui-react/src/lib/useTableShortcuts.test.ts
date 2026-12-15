@@ -25,7 +25,13 @@ function makeOptions(overrides: Record<string, unknown> = {}) {
     escapeResumeNoteIdRef: { current: null },
     focusFilterBar: vi.fn(),
     findHandleShortcut: vi.fn(() => false),
-    focusRowByNoteId: vi.fn(),
+    focusRowByNoteId:
+      vi.fn<
+        (
+          noteId: number,
+          options?: { after?: () => void; pinToTop?: boolean },
+        ) => void
+      >(),
     focusTableAnchor: vi.fn(),
     focusedRowIdRef: { current: null as number | null },
     handleCopyNoteDetails: vi.fn(),
@@ -106,13 +112,10 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
       key("Home");
       key("End");
     });
-    expect(options.focusRowByNoteId).toHaveBeenCalledWith(1, {
-      after: expect.any(Function),
-    });
-    const after = options.focusRowByNoteId.mock.calls[0][1].after as (
-      id: number,
-    ) => void;
-    after(1);
+    const [noteId, focusOptions] = options.focusRowByNoteId.mock.calls[0] ?? [];
+    expect(noteId).toBe(1);
+    expect(focusOptions?.after).toBeTypeOf("function");
+    focusOptions?.after?.();
   });
 
   test("selection Escape ignores editable fields and unrelated elements", () => {

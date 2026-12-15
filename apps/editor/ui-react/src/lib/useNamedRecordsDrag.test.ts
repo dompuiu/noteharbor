@@ -155,7 +155,10 @@ describe("useNamedRecordsDrag", () => {
       result.current.handleBodyDrop(bodyEvent as never);
       await Promise.resolve();
     });
-    expect(bodyEvent.preventDefault).toHaveBeenCalled();
+    const preventDefault = (
+      bodyEvent as unknown as { preventDefault: ReturnType<typeof vi.fn> }
+    ).preventDefault;
+    expect(preventDefault).toHaveBeenCalled();
     expect(onReorder).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
 

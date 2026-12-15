@@ -40,11 +40,13 @@ function setup(
     setSlideshowNotes: vi.fn(),
     showToast: vi.fn(),
     slideshowNotes: [],
-    slideshowRoute: vi.fn((noteId, overrides) => ({
-      kind: "slideshow",
-      noteId,
-      ...overrides,
-    })),
+    slideshowRoute: vi.fn(
+      (noteId: number | null, overrides?: Partial<TableRoute>) => ({
+        kind: "slideshow",
+        noteId,
+        ...overrides,
+      }),
+    ),
     slideshowRouteActive: false,
     ...overrides,
   };

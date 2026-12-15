@@ -51,8 +51,8 @@ function stubJson(body: unknown = { ok: true }) {
   return fetchMock;
 }
 
-const originalCreateObjectURL = window.URL.createObjectURL;
-const originalRevokeObjectURL = window.URL.revokeObjectURL;
+const originalCreateObjectURL = window.URL.createObjectURL.bind(window.URL);
+const originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL);
 
 afterEach(() => {
   window.URL.createObjectURL = originalCreateObjectURL;
@@ -496,7 +496,7 @@ describe("scrapePreview", () => {
 
     await scrapePreview("https://example.invalid", { timeoutMs: 999999 });
     const options = fetchMock.mock.calls[0]?.[1];
-    expect(JSON.parse(textValue(options?.body))).toEqual({
+    expect(JSON.parse(textValue(options.body))).toEqual({
       url: "https://example.invalid",
       timeoutMs: 120000,
     });
