@@ -10,8 +10,8 @@ use serde_json::Value;
 
 use super::parse::parse_import_mode;
 use super::snapshot::{
-    column_names, parse_image_records, remap_reference, showcase_table_names_present, table_exists,
-    to_fs_path, to_posix, CopyEntry, NodeRow,
+    column_names, map_node_row, parse_image_records, remap_reference, showcase_table_names_present,
+    table_exists, to_fs_path, to_posix, CopyEntry, NodeRow,
 };
 use super::{db_failed, io_failed, zip_failed, ArchiveError, IMAGE_API_PREFIX};
 
@@ -293,18 +293,8 @@ fn import_showcases(
             .iter()
             .map(|id| id as &dyn rusqlite::ToSql)
             .collect();
-        #[allow(clippy::type_complexity)]
         let rows = stmt
-            .query_map(params.as_slice(), |row| {
-                Ok(NodeRow {
-                    id: row.get(0)?,
-                    showcase_id: row.get(1)?,
-                    parent_node_id: row.get(2)?,
-                    category_id: row.get(3)?,
-                    note_id: row.get(4)?,
-                    cover_note_id: row.get(5)?,
-                })
-            })
+            .query_map(params.as_slice(), map_node_row)
             .map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     };

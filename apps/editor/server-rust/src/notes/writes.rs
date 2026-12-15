@@ -8,13 +8,12 @@ use rusqlite::{params, Connection};
 use serde_json::Value;
 
 use crate::{
-    db::{classify, DbError},
+    db::{classify, validate_reorder_ids, DbError},
     images::{self, get_note_images_dir},
 };
 
 use super::model::{
-    attach_tags, get_note, get_note_in_collection, list_notes, map_note, tag_map, Note, Tag,
-    NOTE_FIELDS,
+    get_note, get_note_in_collection, list_notes, notes_with_tags_by_ids, Note, Tag,
 };
 
 /// `normalizeTagName`: trim + collapse internal whitespace runs.
@@ -375,19 +374,7 @@ pub(crate) fn sibling_counts(conn: &Connection) -> Result<HashMap<i64, usize>, D
 /// Notes by id, in the caller's order, with their tags. The sibling endpoint
 /// uses this after it has ranked the ids in one scan.
 fn notes_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<Note>, DbError> {
-    if ids.is_empty() {
-        return Ok(Vec::new());
-    }
-    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-    let sql = format!("SELECT {NOTE_FIELDS} FROM banknotes WHERE id IN ({placeholders})");
-    let mut stmt = conn.prepare(&sql).map_err(classify)?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(ids.iter()), map_note)
-        .map_err(classify)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(classify)?;
-    let tags = tag_map(conn, None)?;
-    let mut by_id: HashMap<i64, Note> = attach_tags(rows, &tags)
+    let mut by_id: HashMap<i64, Note> = notes_with_tags_by_ids(conn, ids)?
         .into_iter()
         .map(|note| (note.id, note))
         .collect();
@@ -637,13 +624,7 @@ pub(super) fn reorder_notes_row(
         .iter()
         .map(|note| note.id)
         .collect();
-    let unique: HashSet<i64> = ids.iter().copied().collect();
-    if ids.is_empty() || ids.len() != existing.len() || unique.len() != ids.len() {
-        return Err(DbError::Failed(MESSAGE.to_owned()));
-    }
-    if existing.iter().any(|id| !unique.contains(id)) {
-        return Err(DbError::Failed(MESSAGE.to_owned()));
-    }
+    validate_reorder_ids(ids, &existing, MESSAGE)?;
     let tx = conn.transaction().map_err(classify)?;
     for (index, id) in ids.iter().enumerate() {
         tx.execute(

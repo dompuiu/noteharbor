@@ -24,7 +24,7 @@ use super::{
 };
 use crate::{
     db, js_number,
-    routes::{bad_request, created, not_found, ok},
+    routes::{bad_request, created, db_failure, not_found, ok},
     AppState,
 };
 
@@ -37,12 +37,23 @@ fn parse_id(raw: &str) -> Option<i64> {
     js_number(&Value::String(raw.to_owned())).filter(|id| *id > 0)
 }
 
-/// Caught-style database failure: any error answers 400 with the message.
-fn db_failure(error: crate::error::AppError) -> Response {
-    match error {
-        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
-        crate::error::AppError::Http { message, .. } => bad_request(&message),
+/// Resolves a category route id to an existing category.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
+async fn require_category(state: &AppState, raw_id: &str) -> Result<i64, Response> {
+    let Some(id) = parse_id(raw_id) else {
+        return Err(bad_request("Category id must be a positive integer."));
+    };
+    let exists = db::with_conn(&state.pool, move |conn| get_category(conn, id))
+        .await
+        .map_err(db_failure)?
+        .is_some();
+    if !exists {
+        return Err(not_found("Category not found."));
     }
+    Ok(id)
 }
 
 async fn list_showcases_handler(
@@ -390,16 +401,10 @@ async fn rename_category_handler(
     Path(raw_id): Path<String>,
     body: Option<Json<Value>>,
 ) -> Response {
-    let Some(id) = js_number(&Value::String(raw_id)).filter(|value| *value > 0) else {
-        return bad_request("Category id must be a positive integer.");
+    let id = match require_category(&state, &raw_id).await {
+        Ok(id) => id,
+        Err(response) => return response,
     };
-    let exists = match db::with_conn(&state.pool, move |conn| get_category(conn, id)).await {
-        Ok(category) => category.is_some(),
-        Err(error) => return db_failure(error),
-    };
-    if !exists {
-        return not_found("Category not found.");
-    }
     let payload = body_or_empty(body);
     let name = route_name(payload.get("name"));
     if name.is_empty() {
@@ -415,16 +420,10 @@ async fn delete_category_handler(
     State(state): State<AppState>,
     Path(raw_id): Path<String>,
 ) -> Response {
-    let Some(id) = js_number(&Value::String(raw_id)).filter(|value| *value > 0) else {
-        return bad_request("Category id must be a positive integer.");
+    let id = match require_category(&state, &raw_id).await {
+        Ok(id) => id,
+        Err(response) => return response,
     };
-    let exists = match db::with_conn(&state.pool, move |conn| get_category(conn, id)).await {
-        Ok(category) => category.is_some(),
-        Err(error) => return db_failure(error),
-    };
-    if !exists {
-        return not_found("Category not found.");
-    }
     match db::with_conn(&state.pool, move |conn| delete_category(conn, id)).await {
         Ok(()) => ok(json!({ "success": true })),
         // The row can vanish between the existence check and the delete.

@@ -577,6 +577,27 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    /// Builds a JPEG of deterministic noisy pixels.
+    fn noisy_jpeg(width: u32, height: u32, quality: u8) -> Vec<u8> {
+        let mut pixels = image::RgbImage::new(width, height);
+        let mut state: u64 = 0x9E3779B97F4A7C15;
+        for pixel in pixels.pixels_mut() {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            *pixel = image::Rgb([
+                (state >> 56) as u8,
+                (state >> 48) as u8,
+                (state >> 40) as u8,
+            ]);
+        }
+        let mut source = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut source, quality)
+            .encode_image(&image::DynamicImage::ImageRgb8(pixels))
+            .expect("source encodes");
+        source
+    }
+
     #[test]
     fn full_and_thumbnail_slots_are_defined() {
         assert_eq!(IMAGE_VARIANTS, &["full", "thumbnail"]);
@@ -708,22 +729,7 @@ mod tests {
     fn transcode_to_jpeg_shrinks_a_high_quality_photo() {
         // Noisy pixels defeat DCT compression at high quality, so the q85
         // re-encode must come out smaller than the q100 source.
-        let mut pixels = image::RgbImage::new(320, 240);
-        let mut state: u64 = 0x9E3779B97F4A7C15;
-        for pixel in pixels.pixels_mut() {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            *pixel = image::Rgb([
-                (state >> 56) as u8,
-                (state >> 48) as u8,
-                (state >> 40) as u8,
-            ]);
-        }
-        let mut source = Vec::new();
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut source, 100)
-            .encode_image(&image::DynamicImage::ImageRgb8(pixels))
-            .expect("source encodes");
+        let source = noisy_jpeg(320, 240, 100);
         let transcoded = transcode_to_jpeg(&source, 85).expect("transcodes");
         assert!(
             transcoded.len() < source.len(),
@@ -915,22 +921,7 @@ mod tests {
 
     #[test]
     fn transcode_to_webp_round_trips_dimensions_and_skips_gif() {
-        let mut pixels = image::RgbImage::new(160, 120);
-        let mut state: u64 = 0x9E3779B97F4A7C15;
-        for pixel in pixels.pixels_mut() {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            *pixel = image::Rgb([
-                (state >> 56) as u8,
-                (state >> 48) as u8,
-                (state >> 40) as u8,
-            ]);
-        }
-        let mut source = Vec::new();
-        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut source, 95)
-            .encode_image(&image::DynamicImage::ImageRgb8(pixels))
-            .expect("source encodes");
+        let source = noisy_jpeg(160, 120, 95);
         let transcoded = transcode_to_webp(&source, 80.0).expect("transcodes");
         assert!(!transcoded.is_empty());
         let roundtrip = webp::Decoder::new(&transcoded)

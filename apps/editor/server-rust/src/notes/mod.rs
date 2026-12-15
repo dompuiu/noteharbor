@@ -48,7 +48,7 @@ mod writes;
 
 pub use http::{notes_router, tags_router};
 pub use image_pipeline::{normalize_scraped_url, MAX_IMAGE_BYTES};
-pub(crate) use model::{map_note, NOTE_FIELDS};
+pub(crate) use model::notes_with_tags_by_ids;
 pub use model::{Note, Tag};
 pub(crate) use writes::sibling_counts;
 pub use writes::{

@@ -18,7 +18,7 @@ use super::{
 use crate::{
     db::{classify, DbError},
     js_number,
-    notes::{map_note, node_string, sibling_counts, Note, Tag, NOTE_FIELDS},
+    notes::{node_string, notes_with_tags_by_ids, sibling_counts, Note},
 };
 
 // ---------------------------------------------------------------------------
@@ -26,50 +26,10 @@ use crate::{
 // ---------------------------------------------------------------------------
 
 fn fetch_notes(conn: &Connection, ids: &[i64]) -> Result<HashMap<i64, Note>, DbError> {
-    if ids.is_empty() {
-        return Ok(HashMap::new());
-    }
-    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-    let sql = format!("SELECT {NOTE_FIELDS} FROM banknotes WHERE id IN ({placeholders})");
-    let mut stmt = conn.prepare(&sql).map_err(classify)?;
-    let rows = stmt
-        .query_map(rusqlite::params_from_iter(ids.iter()), map_note)
-        .map_err(classify)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(classify)?;
-    // Every note's tags in one query, `ORDER BY name NOCASE`.
-    let mut tag_stmt = conn
-        .prepare(&format!(
-            "SELECT bt.banknote_id, t.id, t.name
-             FROM banknote_tags bt
-             INNER JOIN tags t ON t.id = bt.tag_id
-             WHERE bt.banknote_id IN ({placeholders})
-             ORDER BY t.name COLLATE NOCASE ASC"
-        ))
-        .map_err(classify)?;
-    let tag_rows: Vec<(i64, Tag)> = tag_stmt
-        .query_map(rusqlite::params_from_iter(ids.iter()), |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                Tag {
-                    id: row.get(1)?,
-                    name: row.get(2)?,
-                },
-            ))
-        })
-        .map_err(classify)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(classify)?;
-    let mut tag_map: HashMap<i64, Vec<Tag>> = HashMap::new();
-    for (note_id, tag) in tag_rows {
-        tag_map.entry(note_id).or_default().push(tag);
-    }
-    let mut out = HashMap::new();
-    for mut note in rows {
-        note.tags = tag_map.remove(&note.id).unwrap_or_default();
-        out.insert(note.id, note);
-    }
-    Ok(out)
+    Ok(notes_with_tags_by_ids(conn, ids)?
+        .into_iter()
+        .map(|note| (note.id, note))
+        .collect())
 }
 
 fn note_exists(conn: &Connection, id: i64) -> Result<bool, DbError> {

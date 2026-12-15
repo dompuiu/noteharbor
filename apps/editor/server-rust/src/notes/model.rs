@@ -46,7 +46,7 @@ pub struct Note {
     pub tags: Vec<Tag>,
 }
 
-pub(crate) const NOTE_FIELDS: &str = "id,
+const NOTE_FIELDS: &str = "id,
     collection_id,
     display_order,
     denomination,
@@ -72,7 +72,7 @@ pub(super) fn parse_json_text(value: Option<String>) -> Value {
     }
 }
 
-pub(crate) fn map_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
+fn map_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
     let scraped_raw: Option<String> = row.get(12)?;
     let images_raw: Option<String> = row.get(13)?;
     let scraped = parse_json_text(scraped_raw);
@@ -164,6 +164,54 @@ pub(super) fn attach_tags(mut notes: Vec<Note>, map: &HashMap<i64, Vec<Tag>>) ->
         note.tags = map.get(&note.id).cloned().unwrap_or_default();
     }
     notes
+}
+
+/// Every Note whose id is in `ids`, with its tags, in query order.
+pub(crate) fn notes_with_tags_by_ids(conn: &Connection, ids: &[i64]) -> Result<Vec<Note>, DbError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+    let sql = format!("SELECT {NOTE_FIELDS} FROM banknotes WHERE id IN ({placeholders})");
+    let mut stmt = conn.prepare(&sql).map_err(classify)?;
+    let rows = stmt
+        .query_map(rusqlite::params_from_iter(ids.iter()), map_note)
+        .map_err(classify)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(classify)?;
+    Ok(attach_tags(rows, &tag_map_by_ids(conn, ids)?))
+}
+
+/// Every requested Note's tags in one query, `ORDER BY name NOCASE`.
+fn tag_map_by_ids(conn: &Connection, ids: &[i64]) -> Result<HashMap<i64, Vec<Tag>>, DbError> {
+    let placeholders = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+    let mut stmt = conn
+        .prepare(&format!(
+            "SELECT bt.banknote_id, t.id, t.name
+             FROM banknote_tags bt
+             INNER JOIN tags t ON t.id = bt.tag_id
+             WHERE bt.banknote_id IN ({placeholders})
+             ORDER BY t.name COLLATE NOCASE ASC"
+        ))
+        .map_err(classify)?;
+    let rows: Vec<(i64, Tag)> = stmt
+        .query_map(rusqlite::params_from_iter(ids.iter()), |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                Tag {
+                    id: row.get(1)?,
+                    name: row.get(2)?,
+                },
+            ))
+        })
+        .map_err(classify)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(classify)?;
+    let mut map: HashMap<i64, Vec<Tag>> = HashMap::new();
+    for (note_id, tag) in rows {
+        map.entry(note_id).or_default().push(tag);
+    }
+    Ok(map)
 }
 
 pub(super) fn list_notes(conn: &Connection, collection_id: i64) -> Result<Vec<Note>, DbError> {

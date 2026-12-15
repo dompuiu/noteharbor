@@ -1044,6 +1044,24 @@ pub fn delete_collection(
     Ok(())
 }
 
+/// Checks that `ids` is a permutation of `existing`, answering `message` on
+/// any empty, short, long, duplicate, or foreign list.
+pub(crate) fn validate_reorder_ids(
+    ids: &[i64],
+    existing: &[i64],
+    message: &str,
+) -> Result<(), DbError> {
+    let unique: HashSet<i64> = ids.iter().copied().collect();
+    let is_permutation = !ids.is_empty()
+        && ids.len() == existing.len()
+        && unique.len() == ids.len()
+        && existing.iter().all(|id| unique.contains(id));
+    if !is_permutation {
+        return Err(DbError::Failed(message.to_owned()));
+    }
+    Ok(())
+}
+
 pub fn reorder_collections(
     conn: &mut r2d2::PooledConnection<SqliteConnectionManager>,
     ids: &[i64],
@@ -1053,14 +1071,7 @@ pub fn reorder_collections(
         .iter()
         .map(|collection| collection.id)
         .collect();
-
-    let unique: HashSet<i64> = ids.iter().copied().collect();
-    if ids.is_empty() || ids.len() != existing.len() || unique.len() != ids.len() {
-        return Err(DbError::Failed(MESSAGE.to_owned()));
-    }
-    if existing.iter().any(|id| !unique.contains(id)) {
-        return Err(DbError::Failed(MESSAGE.to_owned()));
-    }
+    validate_reorder_ids(ids, &existing, MESSAGE)?;
 
     let tx = conn.transaction().map_err(classify)?;
     for (index, id) in ids.iter().enumerate() {

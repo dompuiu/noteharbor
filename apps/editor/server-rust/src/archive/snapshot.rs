@@ -186,6 +186,17 @@ pub(super) struct NodeRow {
     pub(super) cover_note_id: Option<i64>,
 }
 
+pub(super) fn map_node_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<NodeRow> {
+    Ok(NodeRow {
+        id: row.get(0)?,
+        showcase_id: row.get(1)?,
+        parent_node_id: row.get(2)?,
+        category_id: row.get(3)?,
+        note_id: row.get(4)?,
+        cover_note_id: row.get(5)?,
+    })
+}
+
 fn renumber_showcase_tables(
     conn: &Connection,
     category_map: &HashMap<i64, i64>,
@@ -337,18 +348,7 @@ pub fn renumber_snapshot(conn: &Connection) -> Result<RenumberPlan, ArchiveError
                  FROM showcase_nodes ORDER BY id ASC",
             )
             .map_err(db_failed)?;
-        let rows = stmt
-            .query_map([], |row| {
-                Ok(NodeRow {
-                    id: row.get(0)?,
-                    showcase_id: row.get(1)?,
-                    parent_node_id: row.get(2)?,
-                    category_id: row.get(3)?,
-                    note_id: row.get(4)?,
-                    cover_note_id: row.get(5)?,
-                })
-            })
-            .map_err(db_failed)?;
+        let rows = stmt.query_map([], map_node_row).map_err(db_failed)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(db_failed)?
     } else {
         Vec::new()

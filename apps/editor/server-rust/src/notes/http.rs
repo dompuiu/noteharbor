@@ -17,7 +17,7 @@ use crate::{
     db::{self, classify},
     images::ImageRecord,
     js_number,
-    routes::{bad_request, created, not_found, ok, query_values},
+    routes::{bad_request, created, db_failure, not_found, ok, query_values},
     AppState,
 };
 
@@ -51,6 +51,17 @@ fn app_error_response(error: crate::error::AppError) -> Response {
 
 fn captures(collection: Option<Path<Vec<String>>>) -> Vec<String> {
     collection.map(|Path(values)| values).unwrap_or_default()
+}
+
+/// Splits a note route's captures into an optional collection id and the
+/// note id. A malformed route yields an empty id, which never matches a note.
+fn split_note_path(collection: Option<Path<Vec<String>>>) -> (Option<String>, String) {
+    let raw = captures(collection);
+    match raw.as_slice() {
+        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
+        [id] => (None, id.clone()),
+        _ => (None, String::new()),
+    }
 }
 
 /// Scoped (`/api/collections/:id/...`, one capture) vs bare (`/api/...`, no
@@ -149,14 +160,6 @@ async fn resolve_for_write(
         })
 }
 
-/// Caught-style database failure: any error answers 400 with the message.
-fn db_failure(error: crate::error::AppError) -> Response {
-    match error {
-        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
-        crate::error::AppError::Http { message, .. } => bad_request(&message),
-    }
-}
-
 /// A hand-gated note write's failure. The write gate's `409` keeps its status
 /// and message; everything else answers the route family's 400 like
 /// `db_failure`, so no other status changes.
@@ -181,6 +184,44 @@ async fn find_note(
         get_note_in_collection(conn, note_id, collection_id)
     })
     .await
+}
+
+/// Resolves the collection on a bare write route, turning the caught-style
+/// failure into the finished HTTP response.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
+async fn resolve_write_collection(
+    state: &AppState,
+    collection: Option<Path<Vec<String>>>,
+) -> Result<i64, Response> {
+    let raw = captures(collection);
+    resolve_for_write(&state.pool, raw.first().cloned())
+        .await
+        .map_err(|(status, message)| status_response(status, &message))
+}
+
+/// Resolves the collection and existing Note an update or move targets.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
+async fn note_for_write(
+    state: &AppState,
+    collection: Option<Path<Vec<String>>>,
+) -> Result<(i64, Note), Response> {
+    let (raw_collection, raw_id) = split_note_path(collection);
+    let collection_id = resolve_for_write(&state.pool, raw_collection)
+        .await
+        .map_err(|(status, message)| status_response(status, &message))?;
+    let existing = find_note(&state.pool, collection_id, &raw_id)
+        .await
+        .map_err(app_error_response)?;
+    let Some(existing) = existing else {
+        return Err(not_found("Note not found."));
+    };
+    Ok((collection_id, existing))
 }
 
 /// The parsed POST/PUT body: sanitizer-ready JSON, text fields for the image
@@ -257,6 +298,49 @@ fn images_json(images: &[ImageRecord]) -> String {
         .unwrap_or_else(|_| "[]".to_owned())
 }
 
+/// Parses the bulk routes' `note_ids` array. `empty_message` applies to an
+/// empty list; `duplicate_message` (when set) rejects a repeated id with it.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
+fn parse_note_ids(
+    body: &Value,
+    empty_message: &str,
+    duplicate_message: Option<&str>,
+) -> Result<Vec<i64>, Response> {
+    const IDS_MESSAGE: &str = "A valid list of note IDs is required.";
+    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
+        return Err(bad_request(IDS_MESSAGE));
+    };
+    if raw_ids.is_empty() {
+        return Err(bad_request(empty_message));
+    }
+    let mut note_ids = Vec::with_capacity(raw_ids.len());
+    if let Some(message) = duplicate_message {
+        let mut seen_ids = HashSet::with_capacity(raw_ids.len());
+        for item in raw_ids {
+            match js_number(item) {
+                Some(id) if id > 0 => {
+                    if !seen_ids.insert(id) {
+                        return Err(bad_request(message));
+                    }
+                    note_ids.push(id);
+                }
+                _ => return Err(bad_request(IDS_MESSAGE)),
+            }
+        }
+    } else {
+        for item in raw_ids {
+            match js_number(item) {
+                Some(id) if id > 0 => note_ids.push(id),
+                _ => return Err(bad_request(IDS_MESSAGE)),
+            }
+        }
+    }
+    Ok(note_ids)
+}
+
 async fn list_notes_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
@@ -284,20 +368,9 @@ async fn get_note_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
 ) -> Result<Response, crate::error::AppError> {
-    let raw = captures(collection);
-    let (raw_collection, raw_id) = match raw.as_slice() {
-        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
-        [id] => (None, id.clone()),
-        _ => (None, String::new()),
-    };
+    let (raw_collection, raw_id) = split_note_path(collection);
     let collection_id = resolve_collection_id(&state.pool, raw_collection).await?;
-    let note = db::with_conn(&state.pool, move |conn| {
-        let Some(note_id) = js_number(&Value::String(raw_id)) else {
-            return Ok(None);
-        };
-        get_note_in_collection(conn, note_id, collection_id)
-    })
-    .await?;
+    let note = find_note(&state.pool, collection_id, &raw_id).await?;
     match note {
         Some(note) => Ok(ok(json!({ "note": note }))),
         None => Ok(not_found("Note not found.")),
@@ -341,7 +414,7 @@ struct PreparedNoteWrite {
 /// payload is a 400, a malformed multipart request a 500.
 #[allow(
     clippy::result_large_err,
-    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+    reason = "the Err arm is the finished HTTP response"
 )]
 async fn prepare_note_write(state: &AppState, req: Request) -> Result<PreparedNoteWrite, Response> {
     let input = read_note_input(state, req)
@@ -361,7 +434,7 @@ impl PreparedNoteWrite {
     /// its files under the note's id.
     #[allow(
         clippy::result_large_err,
-        reason = "the Err arm is the HTTP response, as in the handler it was split from"
+        reason = "the Err arm is the finished HTTP response"
     )]
     async fn next_images(
         &self,
@@ -389,7 +462,7 @@ impl PreparedNoteWrite {
 /// `write_failure`.
 #[allow(
     clippy::result_large_err,
-    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+    reason = "the Err arm is the finished HTTP response"
 )]
 async fn persist_note_images(
     state: &AppState,
@@ -413,10 +486,9 @@ async fn create_note_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+    let collection_id = match resolve_write_collection(&state, collection).await {
         Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
+        Err(response) => return response,
     };
     let prepared = match prepare_note_write(&state, req).await {
         Ok(prepared) => prepared,
@@ -452,22 +524,9 @@ async fn update_note_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let (raw_collection, raw_id) = match raw.as_slice() {
-        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
-        [id] => (None, id.clone()),
-        _ => (None, String::new()),
-    };
-    let collection_id = match resolve_for_write(&state.pool, raw_collection).await {
-        Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
-    };
-    let existing = match find_note(&state.pool, collection_id, &raw_id).await {
-        Ok(note) => note,
-        Err(error) => return app_error_response(error),
-    };
-    let Some(existing) = existing else {
-        return not_found("Note not found.");
+    let (collection_id, existing) = match note_for_write(&state, collection).await {
+        Ok(found) => found,
+        Err(response) => return response,
     };
     let prepared = match prepare_note_write(&state, req).await {
         Ok(prepared) => prepared,
@@ -498,12 +557,7 @@ async fn delete_note_handler(
     State(state): State<AppState>,
     collection: Option<Path<Vec<String>>>,
 ) -> Result<Response, crate::error::AppError> {
-    let raw = captures(collection);
-    let (raw_collection, raw_id) = match raw.as_slice() {
-        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
-        [id] => (None, id.clone()),
-        _ => (None, String::new()),
-    };
+    let (raw_collection, raw_id) = split_note_path(collection);
     let collection_id = resolve_collection_id(&state.pool, raw_collection).await?;
     let existing = find_note(&state.pool, collection_id, &raw_id).await?;
     let Some(existing) = existing else {
@@ -528,10 +582,9 @@ async fn reorder_notes_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+    let collection_id = match resolve_write_collection(&state, collection).await {
         Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
+        Err(response) => return response,
     };
     let body = read_json_body(req).await;
     const REQUIRED: &str = "A full ordered list of note IDs is required.";
@@ -622,22 +675,9 @@ async fn move_note_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let (raw_collection, raw_id) = match raw.as_slice() {
-        [collection_id, id] => (Some(collection_id.clone()), id.clone()),
-        [id] => (None, id.clone()),
-        _ => (None, String::new()),
-    };
-    let collection_id = match resolve_for_write(&state.pool, raw_collection).await {
-        Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
-    };
-    let existing = match find_note(&state.pool, collection_id, &raw_id).await {
-        Ok(note) => note,
-        Err(error) => return app_error_response(error),
-    };
-    let Some(existing) = existing else {
-        return not_found("Note not found.");
+    let (collection_id, existing) = match note_for_write(&state, collection).await {
+        Ok(found) => found,
+        Err(response) => return response,
     };
     let body = read_json_body(req).await;
     let target = match read_move_target(
@@ -677,10 +717,9 @@ async fn move_notes_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+    let collection_id = match resolve_write_collection(&state, collection).await {
         Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
+        Err(response) => return response,
     };
     let body = read_json_body(req).await;
     let target = match read_move_target(
@@ -695,20 +734,10 @@ async fn move_notes_handler(
         Err(response) => return response,
     };
 
-    let ids_message = "A valid list of note IDs is required.";
-    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
-        return bad_request(ids_message);
+    let note_ids = match parse_note_ids(&body, "Select at least one note to move.", None) {
+        Ok(ids) => ids,
+        Err(response) => return response,
     };
-    if raw_ids.is_empty() {
-        return bad_request("Select at least one note to move.");
-    }
-    let mut note_ids = Vec::with_capacity(raw_ids.len());
-    for item in raw_ids {
-        match js_number(item) {
-            Some(id) if id > 0 => note_ids.push(id),
-            _ => return bad_request(ids_message),
-        }
-    }
 
     match db::with_conn(&state.pool, move |conn| {
         move_notes_row(
@@ -732,33 +761,20 @@ async fn update_notes_tags_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+    let collection_id = match resolve_write_collection(&state, collection).await {
         Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
+        Err(response) => return response,
     };
     let body = read_json_body(req).await;
 
-    let ids_message = "A valid list of note IDs is required.";
-    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
-        return bad_request(ids_message);
+    let note_ids = match parse_note_ids(
+        &body,
+        "Select at least one note.",
+        Some("Each note can only be tagged once."),
+    ) {
+        Ok(ids) => ids,
+        Err(response) => return response,
     };
-    if raw_ids.is_empty() {
-        return bad_request("Select at least one note.");
-    }
-    let mut note_ids = Vec::with_capacity(raw_ids.len());
-    let mut seen_ids = HashSet::with_capacity(raw_ids.len());
-    for item in raw_ids {
-        match js_number(item) {
-            Some(id) if id > 0 => {
-                if !seen_ids.insert(id) {
-                    return bad_request("Each note can only be tagged once.");
-                }
-                note_ids.push(id);
-            }
-            _ => return bad_request(ids_message),
-        }
-    }
 
     let add = normalize_tag_list(&normalize_tags(body.get("add")));
     let remove = normalize_tag_list(&normalize_tags(body.get("remove")));
@@ -791,33 +807,20 @@ async fn update_notes_owned_handler(
     collection: Option<Path<Vec<String>>>,
     req: Request,
 ) -> Response {
-    let raw = captures(collection);
-    let collection_id = match resolve_for_write(&state.pool, raw.first().cloned()).await {
+    let collection_id = match resolve_write_collection(&state, collection).await {
         Ok(id) => id,
-        Err((status, message)) => return status_response(status, &message),
+        Err(response) => return response,
     };
     let body = read_json_body(req).await;
 
-    let ids_message = "A valid list of note IDs is required.";
-    let Some(raw_ids) = body.get("note_ids").and_then(Value::as_array) else {
-        return bad_request(ids_message);
+    let note_ids = match parse_note_ids(
+        &body,
+        "Select at least one note.",
+        Some("Each note can only be updated once."),
+    ) {
+        Ok(ids) => ids,
+        Err(response) => return response,
     };
-    if raw_ids.is_empty() {
-        return bad_request("Select at least one note.");
-    }
-    let mut note_ids = Vec::with_capacity(raw_ids.len());
-    let mut seen_ids = HashSet::with_capacity(raw_ids.len());
-    for item in raw_ids {
-        match js_number(item) {
-            Some(id) if id > 0 => {
-                if !seen_ids.insert(id) {
-                    return bad_request("Each note can only be updated once.");
-                }
-                note_ids.push(id);
-            }
-            _ => return bad_request(ids_message),
-        }
-    }
 
     let Some(raw_owned) = body.get("owned") else {
         return bad_request("owned must be a boolean.");

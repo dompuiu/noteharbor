@@ -200,26 +200,30 @@ const OWNED_COUNT_SQL: &str = "(SELECT COUNT(*) FROM showcase_nodes owned_nodes
                  WHERE owned_note.id = owned_nodes.note_id AND owned_note.owned = 1)
             ) AS owned_count";
 
-fn required_map(conn: &Connection) -> Result<HashMap<i64, Vec<i64>>, DbError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT showcase_nodes.showcase_id AS showcase_id, banknotes.collection_id AS collection_id
-             FROM showcase_nodes
-             INNER JOIN banknotes ON banknotes.id = showcase_nodes.note_id
-             WHERE showcase_nodes.note_id IS NOT NULL
-             UNION
-             SELECT showcase_nodes.showcase_id AS showcase_id, banknotes.collection_id AS collection_id
-             FROM showcase_nodes
-             INNER JOIN banknotes ON banknotes.id = showcase_nodes.cover_note_id
-             WHERE showcase_nodes.cover_note_id IS NOT NULL
-             ORDER BY showcase_id ASC, collection_id ASC",
-        )
-        .map_err(classify)?;
+fn query_i64_pairs(conn: &Connection, sql: &str) -> Result<Vec<(i64, i64)>, DbError> {
+    let mut stmt = conn.prepare(sql).map_err(classify)?;
     let rows = stmt
         .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))
         .map_err(classify)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(classify)?;
+    Ok(rows)
+}
+
+fn required_map(conn: &Connection) -> Result<HashMap<i64, Vec<i64>>, DbError> {
+    let rows = query_i64_pairs(
+        conn,
+        "SELECT showcase_nodes.showcase_id AS showcase_id, banknotes.collection_id AS collection_id
+         FROM showcase_nodes
+         INNER JOIN banknotes ON banknotes.id = showcase_nodes.note_id
+         WHERE showcase_nodes.note_id IS NOT NULL
+         UNION
+         SELECT showcase_nodes.showcase_id AS showcase_id, banknotes.collection_id AS collection_id
+         FROM showcase_nodes
+         INNER JOIN banknotes ON banknotes.id = showcase_nodes.cover_note_id
+         WHERE showcase_nodes.cover_note_id IS NOT NULL
+         ORDER BY showcase_id ASC, collection_id ASC",
+    )?;
     let mut map: HashMap<i64, Vec<i64>> = HashMap::new();
     for (showcase_id, collection_id) in rows {
         let list = map.entry(showcase_id).or_default();
@@ -233,19 +237,13 @@ fn required_map(conn: &Connection) -> Result<HashMap<i64, Vec<i64>>, DbError> {
 /// The pool labels each Showcase places, for the duplicate dialog's disabled
 /// targets. One query for the whole list, like `required_map`.
 fn placed_categories_map(conn: &Connection) -> Result<HashMap<i64, Vec<i64>>, DbError> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT DISTINCT showcase_id, category_id
-             FROM showcase_nodes
-             WHERE node_type = 'category' AND category_id IS NOT NULL
-             ORDER BY showcase_id ASC, category_id ASC",
-        )
-        .map_err(classify)?;
-    let rows = stmt
-        .query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))
-        .map_err(classify)?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(classify)?;
+    let rows = query_i64_pairs(
+        conn,
+        "SELECT DISTINCT showcase_id, category_id
+         FROM showcase_nodes
+         WHERE node_type = 'category' AND category_id IS NOT NULL
+         ORDER BY showcase_id ASC, category_id ASC",
+    )?;
     let mut map: HashMap<i64, Vec<i64>> = HashMap::new();
     for (showcase_id, category_id) in rows {
         map.entry(showcase_id).or_default().push(category_id);

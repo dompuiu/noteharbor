@@ -51,6 +51,32 @@ fn parse_id(raw: &str) -> Option<i64> {
     js_number(&Value::String(raw.to_owned()))
 }
 
+/// Caught-style database failure: any error answers 400 with the message.
+pub(crate) fn db_failure(error: crate::error::AppError) -> Response {
+    match error {
+        crate::error::AppError::DatabaseUnavailable => bad_request("Database unavailable."),
+        crate::error::AppError::Http { message, .. } => bad_request(&message),
+    }
+}
+
+/// Resolves a collection route id to an existing collection.
+#[allow(
+    clippy::result_large_err,
+    reason = "the Err arm is the finished HTTP response"
+)]
+async fn require_collection(state: &AppState, raw_id: &str) -> Result<i64, Response> {
+    let Some(id) = parse_id(raw_id).filter(|id| *id > 0) else {
+        return Err(bad_request("A valid collection ID is required."));
+    };
+    let exists = db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id))
+        .await
+        .map_err(db_failure)?;
+    if !exists {
+        return Err(not_found("Collection not found."));
+    }
+    Ok(id)
+}
+
 // ---------------------------------------------------------------------------
 // Collections
 // ---------------------------------------------------------------------------
@@ -111,24 +137,10 @@ async fn rename_collection(
     Path(raw_id): Path<String>,
     body: Option<Json<Value>>,
 ) -> Response {
-    let Some(id) = parse_id(&raw_id) else {
-        return bad_request("A valid collection ID is required.");
+    let id = match require_collection(&state, &raw_id).await {
+        Ok(id) => id,
+        Err(response) => return response,
     };
-    if id <= 0 {
-        return bad_request("A valid collection ID is required.");
-    }
-
-    let exists = match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await
-    {
-        Ok(found) => found,
-        Err(crate::error::AppError::DatabaseUnavailable) => {
-            return bad_request("Database unavailable.")
-        }
-        Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
-    };
-    if !exists {
-        return not_found("Collection not found.");
-    }
 
     let payload = body_or_empty(body);
     let name = payload.get("name").map(js_string).unwrap_or_default();
@@ -148,24 +160,10 @@ async fn rename_collection(
 }
 
 async fn delete_collection(State(state): State<AppState>, Path(raw_id): Path<String>) -> Response {
-    let Some(id) = parse_id(&raw_id) else {
-        return bad_request("A valid collection ID is required.");
+    let id = match require_collection(&state, &raw_id).await {
+        Ok(id) => id,
+        Err(response) => return response,
     };
-    if id <= 0 {
-        return bad_request("A valid collection ID is required.");
-    }
-
-    let exists = match db::with_conn(&state.pool, move |conn| db::collection_exists(conn, id)).await
-    {
-        Ok(found) => found,
-        Err(crate::error::AppError::DatabaseUnavailable) => {
-            return bad_request("Database unavailable.")
-        }
-        Err(crate::error::AppError::Http { message, .. }) => return bad_request(&message),
-    };
-    if !exists {
-        return not_found("Collection not found.");
-    }
 
     let images_dir = state.data_dir.join("images").join("notes");
     match db::with_conn(&state.pool, move |conn| {
@@ -500,7 +498,7 @@ async fn import_archive(
 /// exclusive-operation guard.
 #[allow(
     clippy::result_large_err,
-    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+    reason = "the Err arm is the finished HTTP response"
 )]
 async fn stage_archive_upload(mut multipart: Multipart) -> Result<StagedArchive, Response> {
     // The upload streams straight to disk: archives can be gigabytes, so the
@@ -533,7 +531,7 @@ async fn stage_archive_upload(mut multipart: Multipart) -> Result<StagedArchive,
 /// before each write.
 #[allow(
     clippy::result_large_err,
-    reason = "the Err arm is the HTTP response, as in the handler it was split from"
+    reason = "the Err arm is the finished HTTP response"
 )]
 async fn write_file_field(
     field: &mut Field<'_>,
