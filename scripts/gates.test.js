@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { CASES } from "./gate-drill.js";
 import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -120,6 +121,37 @@ void test("every script exemption names a script and a reason", () => {
     assert.ok(
       typeof reason === "string" && reason.trim().length > 0,
       `exemption for ${script} needs a reason`,
+    );
+  }
+});
+
+void test("every commit gate has a gate-drill case", () => {
+  const gates = new Map(GATES.map((gate) => [gate.id, gate]));
+  const covered = new Set();
+  for (const item of CASES) {
+    assert.ok(
+      gates.has(item.gate),
+      `gate-drill case ${item.name} targets unknown gate ${item.gate}`,
+    );
+    covered.add(item.gate);
+  }
+  const missing = [...gates.keys()].filter((id) => !covered.has(id));
+  assert.deepEqual(
+    missing,
+    [],
+    `commit gates without a gate-drill case: ${missing.join(", ")}`,
+  );
+});
+
+void test("gate-drill refusal cases name their gate failure message", () => {
+  const gates = new Map(GATES.map((gate) => [gate.id, gate]));
+  for (const item of CASES) {
+    if (item.expected === "pass") continue;
+    const failure = gates.get(item.gate).failure.message;
+    assert.equal(
+      item.expect,
+      `pre-commit: ${failure.split(";")[0]}`,
+      `${item.name} should expect the ${item.gate} failure line`,
     );
   }
 });

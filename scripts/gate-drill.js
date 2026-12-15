@@ -21,6 +21,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -34,10 +35,15 @@ const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
 const APP_VERSION = "apps/editor/ui-react/src/lib/version.ts";
 const DEV_SCRIPT = "scripts/dev.js";
 const AGENTS = "AGENTS.md";
+const DENY_TOML = "deny.toml";
+const VIEWER_INFO = "apps/viewer/flutter/lib/app/app_info.dart";
+const VIEWER_TEST = "apps/viewer/flutter/test/window_geometry_test.dart";
+const SCCACHE_TEST = "scripts/setup-sccache.test.js";
 const ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css";
 const MOVES_ADR = "docs/adr/0006-showcase-node-moves.md";
 
 const UI_DEPS = "apps/editor/ui-react/node_modules";
+const VIEWER_DEPS = "apps/viewer/flutter/.dart_tool";
 const DOCS_DEPS = "node_modules";
 
 function git(...args) {
@@ -87,13 +93,32 @@ function rustCaseTest(snippet) {
   return (source) => insertBeforeLastBrace(source, snippet);
 }
 
-// One file, one broken check. `expect` is the gate line the hook prints, or
-// what format:staged does for a pass case. `expected: "pass"` marks a
-// Prettier-only edit that format:staged rewrites and re-stages, so the hook
-// commits instead of refusing; every other case expects a refusal.
-const CASES = [
+function duplicateRustTest(source, name) {
+  const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`;
+  const start = source.indexOf(startAnchor);
+  if (start < 0) throw new Error(`anchor not found: ${startAnchor}`);
+  const end = source.indexOf("\n    }\n", start);
+  if (end < 0) throw new Error(`end of ${name} not found`);
+  const block = source.slice(start, end + "\n    }".length);
+  const copy = replaceFirst(
+    block,
+    `async fn ${name}()`,
+    "async fn gate_drill_duplicate_http_error()",
+  );
+  const insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
+  if (insertAt < 0) throw new Error("anchor not found: end of tests module");
+  return `${source.slice(0, insertAt)}\n\n${copy}${source.slice(insertAt)}`;
+}
+
+// One file, one broken check. `gate` names the manifest gate the hook stops
+// at. `expect` is the gate line the hook prints, or what format:staged does
+// for a pass case. `expected: "pass"` marks a Prettier-only edit that
+// format:staged rewrites and re-stages, so the hook commits instead of
+// refusing; every other case expects a refusal.
+export const CASES = [
   {
     name: "rust-fmt",
+    gate: "lint:editor:rust",
     deps: null,
     expect: "pre-commit: Rust lint failed",
     file: RUST_TESTS,
@@ -107,6 +132,7 @@ const CASES = [
   },
   {
     name: "rust-clippy",
+    gate: "lint:editor:rust",
     deps: null,
     expect: "pre-commit: Rust lint failed",
     file: RUST_TESTS,
@@ -121,6 +147,7 @@ const CASES = [
   },
   {
     name: "rust-test",
+    gate: "test:editor:rust",
     deps: null,
     expect: "pre-commit: Rust tests failed",
     file: RUST_TESTS,
@@ -133,7 +160,17 @@ const CASES = [
     breaks: "cargo test: an assertion that cannot pass",
   },
   {
+    name: "rust-deps",
+    gate: "lint:editor:rust:deps",
+    deps: null,
+    expect: "pre-commit: dependency audit failed",
+    file: DENY_TOML,
+    mutate: (source) => replaceFirst(source, '    "MIT",\n', ""),
+    breaks: "cargo-deny: MIT is removed from the allowed licences",
+  },
+  {
     name: "ts-lint",
+    gate: "lint:editor:ui:oxlint",
     deps: UI_DEPS,
     expect: "pre-commit: UI oxlint failed",
     file: NOTE_TEST,
@@ -148,6 +185,7 @@ const CASES = [
   },
   {
     name: "ts-tsc",
+    gate: "lint:editor:ui:tsc",
     deps: UI_DEPS,
     expect: "pre-commit: UI typecheck failed",
     file: NOTE_TEST,
@@ -163,6 +201,7 @@ const CASES = [
   },
   {
     name: "ts-arch",
+    gate: "lint:editor:ui:arch",
     deps: UI_DEPS,
     expect: "pre-commit: UI import boundary check failed",
     file: APP_VERSION,
@@ -178,6 +217,7 @@ const CASES = [
   },
   {
     name: "ts-dead",
+    gate: "lint:editor:ui:dead",
     deps: UI_DEPS,
     expect: "pre-commit: UI dead-code check failed",
     file: APP_VERSION,
@@ -191,6 +231,7 @@ const CASES = [
   },
   {
     name: "ts-test",
+    gate: "test:editor:ui",
     deps: UI_DEPS,
     expect: "pre-commit: UI tests failed",
     file: NOTE_TEST,
@@ -198,7 +239,39 @@ const CASES = [
     breaks: "vitest: a wrong expectation",
   },
   {
+    name: "viewer-lint",
+    gate: "lint:viewer",
+    deps: VIEWER_DEPS,
+    install: "run `cd apps/viewer/flutter && flutter pub get` first.",
+    expect: "pre-commit: Viewer lint failed",
+    file: VIEWER_INFO,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        "abstract final class AppInfo {\n",
+        "abstract final class AppInfo {\n" +
+          "  static const int gateDrill = 'not a number';\n",
+      ),
+    breaks: "flutter analyze: a string constant assigned to an int",
+  },
+  {
+    name: "viewer-test",
+    gate: "test:viewer",
+    deps: VIEWER_DEPS,
+    install: "run `cd apps/viewer/flutter && flutter pub get` first.",
+    expect: "pre-commit: Viewer tests failed",
+    file: VIEWER_TEST,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        "expect(WindowGeometry.defaults.width, 393);",
+        "expect(WindowGeometry.defaults.width, 394);",
+      ),
+    breaks: "flutter test: a wrong default width expectation",
+  },
+  {
     name: "scripts-lint",
+    gate: "lint:scripts",
     deps: DOCS_DEPS,
     expect: "pre-commit: scripts oxlint failed",
     file: DEV_SCRIPT,
@@ -211,16 +284,32 @@ const CASES = [
     breaks: "oxlint: typescript/no-floating-promises",
   },
   {
+    name: "scripts-test",
+    gate: "test:scripts",
+    deps: DOCS_DEPS,
+    expect: "pre-commit: scripts tests failed",
+    file: SCCACHE_TEST,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        'assert.equal(linux.binary, "sccache");',
+        'assert.equal(linux.binary, "gate-drill");',
+      ),
+    breaks: "node:test: a wrong expectation in the scripts suite",
+  },
+  {
     name: "md-lint",
+    gate: "lint:docs",
     deps: DOCS_DEPS,
     expect: "pre-commit: Markdown gate failed",
     file: AGENTS,
     mutate: (source) =>
-      replaceFirst(source, "## Commit hooks\n\n", "## Commit hooks\n"),
-    breaks: "markdownlint: MD022, no blank line after a heading",
+      replaceFirst(source, "## Agent skills\n", "#### Agent skills\n"),
+    breaks: "markdownlint: MD001, a heading level jumps two steps",
   },
   {
     name: "json-format",
+    gate: "format:staged",
     deps: DOCS_DEPS,
     expect: "pre-commit: staged format failed",
     file: ".markdownlint.json",
@@ -229,6 +318,7 @@ const CASES = [
   },
   {
     name: "css-format",
+    gate: "format:staged",
     deps: DOCS_DEPS,
     expect: "staged format rewrites and commits",
     expected: "pass",
@@ -243,12 +333,26 @@ const CASES = [
   },
   {
     name: "md-prettier",
+    gate: "format:staged",
     deps: DOCS_DEPS,
     expect: "staged format rewrites and commits",
     expected: "pass",
     file: MOVES_ADR,
     mutate: (source) => source.replace(/^- /gm, "* "),
     breaks: "Prettier: Markdown list markers the hook formats and re-stages",
+  },
+  {
+    name: "dup",
+    gate: "lint:dup",
+    deps: DOCS_DEPS,
+    expect: "pre-commit: Duplication check failed",
+    file: RUST_TESTS,
+    mutate: (source) =>
+      duplicateRustTest(
+        source,
+        "http_error_maps_status_and_clamps_out_of_range",
+      ),
+    breaks: "jscpd: a duplicated Rust test block raises the clone ratio",
   },
 ];
 
@@ -304,7 +408,8 @@ function requireDeps(item) {
   if (item.deps === null) return;
   if (existsSync(join(ROOT, item.deps))) return;
   console.error(
-    `gate-drill: ${item.name} needs ${item.deps}; run \`pnpm install\` first.`,
+    `gate-drill: ${item.name} needs ${item.deps}; ` +
+      `${item.install ?? "run `pnpm install` first."}`,
   );
   process.exit(1);
 }
@@ -381,16 +486,19 @@ function reset() {
   console.log(`gate-drill: restored ${state.file}`);
 }
 
-const args = process.argv.slice(2);
-if (args.length === 0 || args.includes("--list")) {
-  list();
-} else if (args.length > 1) {
-  usage();
-  process.exit(2);
-} else if (args[0] === "reset") {
-  reset();
-} else if (args[0] === "--help" || args[0] === "-h") {
-  usage();
-} else {
-  apply(args[0]);
+const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+  const args = process.argv.slice(2);
+  if (args.length === 0 || args.includes("--list")) {
+    list();
+  } else if (args.length > 1) {
+    usage();
+    process.exit(2);
+  } else if (args[0] === "reset") {
+    reset();
+  } else if (args[0] === "--help" || args[0] === "-h") {
+    usage();
+  } else {
+    apply(args[0]);
+  }
 }

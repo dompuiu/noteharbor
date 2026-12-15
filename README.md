@@ -56,16 +56,21 @@ yourself.
 | `rust-fmt`     | rustfmt                        | refuse |
 | `rust-clippy`  | clippy                         | refuse |
 | `rust-test`    | Rust tests                     | refuse |
+| `rust-deps`    | cargo-deny licence allowlist   | refuse |
 | `ts-lint`      | UI oxlint                      | refuse |
 | `ts-tsc`       | UI typecheck                   | refuse |
 | `ts-arch`      | dependency-cruiser             | refuse |
 | `ts-dead`      | Knip                           | refuse |
 | `ts-test`      | vitest                         | refuse |
+| `viewer-lint`  | flutter analyze                | refuse |
+| `viewer-test`  | flutter test                   | refuse |
 | `scripts-lint` | scripts oxlint                 | refuse |
+| `scripts-test` | scripts node:test suite        | refuse |
 | `md-lint`      | markdownlint                   | refuse |
 | `json-format`  | Prettier parse error           | refuse |
 | `css-format`   | Prettier CSS spacing           | commit |
 | `md-prettier`  | Prettier Markdown list markers | commit |
+| `dup`          | jscpd duplication threshold    | refuse |
 
 Flip `css-format` and `md-prettier` to `expected: "refuse"` and give each a
 refusal line in `expect` only if the hook starts refusing format-only edits
