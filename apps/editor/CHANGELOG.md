@@ -5,6 +5,8 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-15
+
 ### Added
 
 - All notes slideshow: the top bar now carries an **Edit** action and the `e`
