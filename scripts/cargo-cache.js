@@ -1,21 +1,23 @@
 // Resolve the cache directories the Rust gate shares across worktrees.
 //
 // `pnpm lint:editor:rust` and `pnpm test:editor:rust` run cargo through
-// `scripts/cargo-gate.js`. When sccache is on PATH, the gate wraps rustc with
-// it, sets SCCACHE_DIR here, and leaves each worktree on its own `./target`
-// with incremental compilation enabled. Without sccache, it falls back to the
-// shared CARGO_TARGET_DIR here and removes the workspace members before every
-// run: cargo keys a path package's artifacts by name and version, not by path,
-// so their artifacts must never come from another worktree. Plain `cargo run`,
+// `scripts/cargo-gate.js`. When sccache is on PATH or in the cached binary
+// from `pnpm setup:sccache`, the gate wraps rustc with it, sets SCCACHE_DIR
+// here, and leaves each worktree on its own `./target` with incremental
+// compilation enabled. Without a usable sccache, it falls back to the shared
+// CARGO_TARGET_DIR here and removes the workspace members before every run:
+// cargo keys a path package's artifacts by name and version, not by path, so
+// their artifacts must never come from another worktree. Plain `cargo run`,
 // `tauri dev`, and rust-analyzer keep the worktree's own `./target`.
 //
 // `node scripts/cargo-cache.js --print` prints the target directory and
 // `--print-sccache` prints the sccache directory so each can be deleted by
-// hand. NOTE_HARBOR_CARGO_TARGET and NOTE_HARBOR_SCCACHE_DIR override a
-// pre-set CARGO_TARGET_DIR and SCCACHE_DIR, which override the platform
-// defaults; README documents the defaults.
+// hand. NOTE_HARBOR_CARGO_TARGET, NOTE_HARBOR_SCCACHE_DIR, and
+// NOTE_HARBOR_SCCACHE_BIN override a pre-set CARGO_TARGET_DIR and SCCACHE_DIR,
+// the cached sccache binary path, and the platform defaults; README documents
+// the defaults.
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,18 +61,43 @@ export function resolveSccacheDir(options) {
   return resolveCacheDir(SCCACHE_CACHE, options);
 }
 
+export function sccacheBinaryName(platform = process.platform) {
+  return platform === "win32" ? "sccache.exe" : "sccache";
+}
+
+export function resolveSccacheBinary(options = {}) {
+  const {
+    env = process.env,
+    platform = process.platform,
+    home = homedir(),
+  } = options;
+  if (env.NOTE_HARBOR_SCCACHE_BIN) {
+    return resolve(env.NOTE_HARBOR_SCCACHE_BIN);
+  }
+  return join(
+    cacheRoot({ env, platform, home }),
+    "noteharbor",
+    "bin",
+    sccacheBinaryName(platform),
+  );
+}
+
 export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
   return { ...env, CARGO_TARGET_DIR: dir, CARGO_INCREMENTAL: "0" };
 }
 
 export function sccacheEnv(
   env = process.env,
-  { dir = resolveSccacheDir({ env }), basedir = WORKTREE_ROOT } = {},
+  {
+    dir = resolveSccacheDir({ env }),
+    basedir = WORKTREE_ROOT,
+    command = "sccache",
+  } = {},
 ) {
   const next = { ...env };
   delete next.CARGO_TARGET_DIR;
   delete next.CARGO_INCREMENTAL;
-  next.RUSTC_WRAPPER = "sccache";
+  next.RUSTC_WRAPPER = command;
   next.SCCACHE_DIR = dir;
   next.SCCACHE_BASEDIRS = basedir;
   next.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS =
@@ -87,14 +114,26 @@ function versionAtLeast(output, minimum) {
   return index === -1 || parts[index] > minimum[index];
 }
 
-export function sccacheAvailable(env = process.env, spawn = spawnSync) {
-  const result = spawn("sccache", ["--version"], {
+export function sccacheAvailable(
+  env = process.env,
+  spawn = spawnSync,
+  command = "sccache",
+) {
+  const result = spawn(command, ["--version"], {
     encoding: "utf8",
     env,
     stdio: ["ignore", "pipe", "ignore"],
   });
   if (result.error || result.status !== 0) return false;
   return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
+}
+
+export function cachedSccacheAvailable(
+  env = process.env,
+  spawn = spawnSync,
+  binary = resolveSccacheBinary({ env }),
+) {
+  return existsSync(binary) && sccacheAvailable(env, spawn, binary);
 }
 
 export function workspaceMembers(env = process.env, spawn = spawnSync) {

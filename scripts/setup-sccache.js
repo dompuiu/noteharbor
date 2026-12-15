@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+// Download the pinned sccache binary when the local cache does not have it.
+//
+// `pnpm setup:sccache` calls this directly. `scripts/cargo-gate.js` also calls
+// it when neither sccache on PATH nor the cached binary is usable, so the
+// first Rust gate run in a checkout can install sccache on its own.
+//
+// The release is pinned by version and SHA-256 for each supported platform
+// and architecture. A failed download or unsupported platform logs a reason
+// and returns null so the gate keeps its shared target fallback.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
+import {
+  cachedSccacheAvailable,
+  resolveSccacheBinary,
+  sccacheBinaryName,
+} from "./cargo-cache.js";
+
+const SCCACHE_VERSION = "0.21.0";
+
+const RELEASE_TARGETS = {
+  "linux-x64": {
+    target: "x86_64-unknown-linux-musl",
+    sha256: "178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80",
+  },
+  "linux-arm64": {
+    target: "aarch64-unknown-linux-musl",
+    sha256: "3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918",
+  },
+  "darwin-x64": {
+    target: "x86_64-apple-darwin",
+    sha256: "6147262d206bc0ab3ceff0bae4abdcbc22e9e0ff9993aea1f1d56217b84157de",
+  },
+  "darwin-arm64": {
+    target: "aarch64-apple-darwin",
+    sha256: "64d017986906adbec6cadbae46d3c43ede9ce9a330c5a79fc4f00aaa80abecb1",
+  },
+  "win32-x64": {
+    target: "x86_64-pc-windows-msvc",
+    sha256: "70c0123db19dca4599c572908846b974c4e1a24525e34a311ce2c6476504ca22",
+  },
+  "win32-arm64": {
+    target: "aarch64-pc-windows-msvc",
+    sha256: "48c797c348701e6afd1f16df28edbfb16713163c08829608b14aae40c65c7b5c",
+  },
+};
+
+export function sccacheRelease(
+  platform = process.platform,
+  arch = process.arch,
+) {
+  const spec = RELEASE_TARGETS[`${platform}-${arch}`];
+  if (!spec) return null;
+  const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
+  return {
+    asset,
+    url:
+      `https://github.com/mozilla/sccache/releases/download/` +
+      `v${SCCACHE_VERSION}/${asset}`,
+    sha256: spec.sha256,
+    binary: sccacheBinaryName(platform),
+  };
+}
+
+function tarString(buffer, start, end) {
+  const slice = buffer.subarray(start, end);
+  const zero = slice.indexOf(0);
+  return slice.subarray(0, zero === -1 ? slice.length : zero).toString("utf8");
+}
+
+export function extractTarGzFile(archive, filename) {
+  const tar = gunzipSync(archive);
+  let offset = 0;
+  while (offset + 512 <= tar.length) {
+    const header = tar.subarray(offset, offset + 512);
+    if (header.every((byte) => byte === 0)) break;
+    const name = tarString(header, 0, 100);
+    const prefix = tarString(header, 345, 500);
+    const fullName = prefix ? `${prefix}/${name}` : name;
+    const size = Number.parseInt(tarString(header, 124, 136).trim() || "0", 8);
+    if (!Number.isFinite(size) || size < 0) {
+      throw new Error("archive has an invalid tar entry size");
+    }
+    const dataStart = offset + 512;
+    const type = header[156] === 0 ? "0" : String.fromCharCode(header[156]);
+    const matches = fullName === filename || fullName.endsWith(`/${filename}`);
+    if (type === "0" && matches) {
+      return Buffer.from(tar.subarray(dataStart, dataStart + size));
+    }
+    offset = dataStart + Math.ceil(size / 512) * 512;
+  }
+  throw new Error(`archive did not contain ${filename}`);
+}
+
+async function download(url, fetchImpl) {
+  const response = await fetchImpl(url, {
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    throw new Error(`download failed with HTTP ${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+export async function ensureSccache(options = {}) {
+  const {
+    env = process.env,
+    platform = process.platform,
+    arch = process.arch,
+    home = homedir(),
+    fetchImpl = fetch,
+    log = console.error,
+    release = sccacheRelease(platform, arch),
+    spawn = spawnSync,
+  } = options;
+  const binary = resolveSccacheBinary({ env, platform, home });
+  if (cachedSccacheAvailable(env, spawn, binary)) return binary;
+  if (!release) {
+    log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
+    return null;
+  }
+
+  try {
+    log(
+      `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
+        `${platform}-${arch}.`,
+    );
+    const archive = await download(release.url, fetchImpl);
+    const actual = createHash("sha256").update(archive).digest("hex");
+    if (actual !== release.sha256) {
+      throw new Error(`checksum mismatch for ${release.asset}`);
+    }
+    const executable = extractTarGzFile(archive, release.binary);
+    mkdirSync(dirname(binary), { recursive: true });
+    const temp = `${binary}.${process.pid}.tmp`;
+    try {
+      writeFileSync(temp, executable);
+      chmodSync(temp, 0o755);
+      rmSync(binary, { force: true });
+      renameSync(temp, binary);
+    } finally {
+      rmSync(temp, { force: true });
+    }
+    return binary;
+  } catch (error) {
+    log(
+      `setup-sccache: ${error.message}. ` +
+        `Falling back to the shared target directory.`,
+    );
+    return null;
+  }
+}
+
+const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+  const binary = await ensureSccache();
+  if (!binary) {
+    console.error("setup-sccache: could not install sccache.");
+    process.exitCode = 1;
+  } else {
+    console.log(binary);
+  }
+}

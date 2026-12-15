@@ -36,6 +36,7 @@
     "lint:scripts": "oxlint --type-aware --quiet scripts",
     "lint:viewer": "cd apps/viewer/flutter && flutter analyze",
     "prepare": "node scripts/install-hooks.js",
+    "setup:sccache": "node scripts/setup-sccache.js",
     "test": "npm run test:apps && npm run test:scripts",
     "test:apps": "npm run test:editor && npm run test:viewer",
     "test:editor": "npm run test:editor:rust && npm run test:editor:ui",

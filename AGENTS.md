@@ -51,17 +51,23 @@ fix:docs` rewrites files and needs re-staging. `pnpm check` starts with
 ## Rust build cache
 
 `pnpm lint:editor:rust` and `pnpm test:editor:rust` run cargo through
-`scripts/cargo-gate.js`. When sccache 0.21.0 or newer is on `PATH`, the gate
-sets `RUSTC_WRAPPER=sccache`, `SCCACHE_DIR` to
-`~/.cache/noteharbor/sccache` on Linux and macOS or
+`scripts/cargo-gate.js`. When sccache 0.21.0 or newer is on `PATH` or in the
+cached binary from `pnpm setup:sccache`, the gate sets `RUSTC_WRAPPER` to the
+binary, `SCCACHE_DIR` to `~/.cache/noteharbor/sccache` on Linux and macOS or
 `%LOCALAPPDATA%\noteharbor\sccache` on Windows, and `SCCACHE_BASEDIRS` to the
 worktree root, so each worktree keeps its own `./target` with incremental
 compilation and sccache shares rustc outputs across worktrees. The sccache
 path ignores `CARGO_TARGET_DIR` and `NOTE_HARBOR_CARGO_TARGET`. sccache caches
 clippy-driver calls and rlibs; crates that link still rebuild per worktree.
+If neither binary is usable, the gate runs the setup script once and a failed
+download falls through to the fallback. `pnpm setup:sccache` installs the
+pinned release into `~/.cache/noteharbor/bin/sccache` on Linux and macOS or
+`%LOCALAPPDATA%\noteharbor\bin\sccache.exe` on Windows when that binary is
+missing or unusable.
 `NOTE_HARBOR_SCCACHE_DIR` overrides a pre-set `SCCACHE_DIR`, which overrides
-the platform default; `node scripts/cargo-cache.js --print-sccache` prints the
-result. Without sccache 0.21.0 or newer, the gate falls back to a shared
+the platform default, `NOTE_HARBOR_SCCACHE_BIN` overrides the binary path,
+and `node scripts/cargo-cache.js --print-sccache` prints the cache result.
+Without sccache 0.21.0 or newer, the gate falls back to a shared
 `CARGO_TARGET_DIR`:
 `~/.cache/noteharbor/cargo-target` on Linux and macOS,
 `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows. Worktrees wait on

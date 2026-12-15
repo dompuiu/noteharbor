@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import {
   cargoEnv,
   cleanWorkspaceMembers,
+  resolveSccacheBinary,
   resolveSccacheDir,
   resolveTargetDir,
   sccacheAvailable,
@@ -18,7 +19,10 @@ import {
 import { main } from "./cargo-gate.js";
 
 const HOME = "/home/agent";
-const CACHE_ENV = { NOTE_HARBOR_CARGO_TARGET: "/tmp/cache" };
+const CACHE_ENV = {
+  NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
+  NOTE_HARBOR_SCCACHE_BIN: "/tmp/missing-sccache",
+};
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CLI = fileURLToPath(new URL("./cargo-cache.js", import.meta.url));
 
@@ -26,6 +30,18 @@ function fakeSpawn(result = { status: 0, stdout: "sccache 0.21.0\n" }) {
   const calls = [];
   const spawn = (command, args, options) => {
     calls.push({ command, args, options });
+    return result;
+  };
+  return { calls, spawn };
+}
+
+function fakeMissingSccache(result = { status: 0 }) {
+  const calls = [];
+  const spawn = (command, args, options) => {
+    calls.push({ command, args, options });
+    if (command === "sccache") {
+      return { error: new Error("sccache is not on PATH") };
+    }
     return result;
   };
   return { calls, spawn };
@@ -112,6 +128,36 @@ for (const [name, options, expected] of [
 }
 testDefaultDirs(resolveSccacheDir, "sccache");
 
+void test("resolveSccacheBinary defaults to the noteharbor bin cache", () => {
+  assert.equal(
+    resolveSccacheBinary({
+      env: { XDG_CACHE_HOME: "/tmp/cache-home" },
+      platform: "linux",
+      home: HOME,
+    }),
+    join("/tmp/cache-home", "noteharbor", "bin", "sccache"),
+  );
+  assert.equal(
+    resolveSccacheBinary({
+      env: { LOCALAPPDATA: "/tmp/local-app-data" },
+      platform: "win32",
+      home: HOME,
+    }),
+    join("/tmp/local-app-data", "noteharbor", "bin", "sccache.exe"),
+  );
+});
+
+void test("NOTE_HARBOR_SCCACHE_BIN overrides the sccache binary path", () => {
+  assert.equal(
+    resolveSccacheBinary({
+      env: { NOTE_HARBOR_SCCACHE_BIN: "/tmp/custom/sccache" },
+      platform: "linux",
+      home: HOME,
+    }),
+    resolve("/tmp/custom/sccache"),
+  );
+});
+
 void test("cargoEnv sets the target dir and turns incremental off", () => {
   const env = cargoEnv({ PATH: "/bin", CARGO_INCREMENTAL: "1" }, "/tmp/cache");
   assert.equal(env.CARGO_TARGET_DIR, "/tmp/cache");
@@ -139,6 +185,18 @@ void test("sccacheEnv wraps rustc and leaves the worktree target alone", () => {
   assert.equal(env.CARGO_TARGET_DIR, undefined);
   assert.equal(env.CARGO_INCREMENTAL, undefined);
   assert.equal(env.PATH, "/bin");
+});
+
+void test("sccacheEnv can point RUSTC_WRAPPER at the cached binary", () => {
+  const env = sccacheEnv(
+    { PATH: "/bin" },
+    {
+      dir: "/tmp/sccache",
+      basedir: "/work/tree",
+      command: "/tmp/bin/sccache",
+    },
+  );
+  assert.equal(env.RUSTC_WRAPPER, "/tmp/bin/sccache");
 });
 
 void test("sccacheAvailable checks sccache --version", () => {
@@ -200,12 +258,12 @@ void test("cleanWorkspaceMembers reports a failed clean", () => {
 });
 
 void test("main cleans the members before running cargo without sccache", () => {
-  const { calls, spawn } = fakeSpawn();
+  const { calls, spawn } = fakeMissingSccache();
   const code = main(["clippy", "--workspace"], {
     env: CACHE_ENV,
     spawn,
     members: ["a", "b"],
-    sccache: false,
+    install: null,
   });
 
   assert.equal(code, 0);
@@ -227,18 +285,18 @@ void test("main uses sccache without cleaning workspace members", () => {
     },
     spawn,
     members: ["a", "b"],
-    sccache: true,
   });
 
   assert.equal(code, 0);
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].args, ["clippy", "--workspace"]);
-  assert.equal(calls[0].options.stdio, "inherit");
-  assert.equal(calls[0].options.env.RUSTC_WRAPPER, "sccache");
-  assert.equal(calls[0].options.env.SCCACHE_DIR, resolve("/tmp/sccache"));
-  assert.equal(calls[0].options.env.SCCACHE_BASEDIRS, ROOT);
-  assert.equal(calls[0].options.env.CARGO_TARGET_DIR, undefined);
-  assert.equal(calls[0].options.env.CARGO_INCREMENTAL, undefined);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].command, "cargo");
+  assert.deepEqual(calls[1].args, ["clippy", "--workspace"]);
+  assert.equal(calls[1].options.stdio, "inherit");
+  assert.equal(calls[1].options.env.RUSTC_WRAPPER, "sccache");
+  assert.equal(calls[1].options.env.SCCACHE_DIR, resolve("/tmp/sccache"));
+  assert.equal(calls[1].options.env.SCCACHE_BASEDIRS, ROOT);
+  assert.equal(calls[1].options.env.CARGO_TARGET_DIR, undefined);
+  assert.equal(calls[1].options.env.CARGO_INCREMENTAL, undefined);
 });
 
 void test("main detects sccache and skips the clean", () => {
@@ -257,32 +315,96 @@ void test("main detects sccache and skips the clean", () => {
   assert.deepEqual(calls[1].args, ["test"]);
 });
 
-void test("main falls back to the shared target when sccache is missing", () => {
+void test("main honors NOTE_HARBOR_SCCACHE_BIN over sccache on PATH", () => {
   const calls = [];
+  const env = {
+    ...CACHE_ENV,
+    NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
+  };
   const spawn = (command, args, options) => {
     calls.push({ command, args, options });
     if (command === "sccache") {
-      return { error: new Error("sccache is not on PATH") };
+      return { status: 0, stdout: "sccache 0.21.0\n" };
+    }
+    if (command === "/tmp/installed-sccache") {
+      return { status: 0, stdout: "sccache 0.21.0\n" };
     }
     return { status: 0 };
   };
   const code = main(["test"], {
-    env: CACHE_ENV,
+    env,
     spawn,
     members: ["a"],
+    install: () => "/tmp/installed-sccache",
   });
 
   assert.equal(code, 0);
   assert.deepEqual(
     calls.map(({ command, args }) => [command, ...args]),
     [
-      ["sccache", "--version"],
+      ["/tmp/installed-sccache", "--version"],
+      ["cargo", "test"],
+    ],
+  );
+  assert.equal(calls[1].options.env.RUSTC_WRAPPER, "/tmp/installed-sccache");
+});
+
+void test("main installs sccache when it is missing", () => {
+  const calls = [];
+  const env = {
+    ...CACHE_ENV,
+    NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
+  };
+  const spawn = (command, args, options) => {
+    calls.push({ command, args, options });
+    if (command === "/tmp/installed-sccache") {
+      return { status: 0, stdout: "sccache 0.21.0\n" };
+    }
+    return { status: 0 };
+  };
+  let installedWith = null;
+  const code = main(["test"], {
+    env,
+    spawn,
+    members: ["a"],
+    install: (installEnv) => {
+      installedWith = installEnv;
+      return "/tmp/installed-sccache";
+    },
+  });
+
+  assert.equal(code, 0);
+  assert.equal(installedWith, env);
+  assert.deepEqual(
+    calls.map(({ command, args }) => [command, ...args]),
+    [
+      ["/tmp/installed-sccache", "--version"],
+      ["cargo", "test"],
+    ],
+  );
+  assert.equal(calls[1].options.env.RUSTC_WRAPPER, "/tmp/installed-sccache");
+  assert.equal(calls[1].options.env.SCCACHE_DIR, resolve("/tmp/sccache"));
+});
+
+void test("main falls back to the shared target when sccache setup fails", () => {
+  const { calls, spawn } = fakeMissingSccache();
+  const code = main(["test"], {
+    env: CACHE_ENV,
+    spawn,
+    members: ["a"],
+    install: () => null,
+  });
+
+  assert.equal(code, 0);
+  assert.deepEqual(
+    calls.map(({ command, args }) => [command, ...args]),
+    [
       ["cargo", "clean", "-p", "a"],
       ["cargo", "test"],
     ],
   );
-  assert.equal(calls[2].options.env.CARGO_TARGET_DIR, resolve("/tmp/cache"));
-  assert.equal(calls[2].options.env.CARGO_INCREMENTAL, "0");
+  assert.equal(calls[1].options.env.CARGO_TARGET_DIR, resolve("/tmp/cache"));
+  assert.equal(calls[1].options.env.CARGO_INCREMENTAL, "0");
 });
 
 void test("main falls back when sccache is too old", () => {
@@ -293,9 +415,13 @@ void test("main falls back when sccache is too old", () => {
     return { status: 0 };
   };
   const code = main(["test"], {
-    env: CACHE_ENV,
+    env: {
+      NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
+      XDG_CACHE_HOME: "/tmp/noteharbor-test-no-sccache",
+    },
     spawn,
     members: ["a"],
+    install: null,
   });
 
   assert.equal(code, 0);
@@ -310,15 +436,16 @@ void test("main falls back when sccache is too old", () => {
 });
 
 void test("main skips the command when the member clean fails", () => {
-  const { calls, spawn } = fakeSpawn({ status: 1 });
+  const { calls, spawn } = fakeMissingSccache({ status: 1 });
   const code = main(["test"], {
     env: CACHE_ENV,
     spawn,
     members: ["a"],
-    sccache: false,
+    install: null,
   });
   assert.equal(code, 1);
   assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].args, ["clean", "-p", "a"]);
 });
 
 void test("main refuses an empty argument list without spawning", () => {
@@ -336,7 +463,7 @@ void test("main reports a cargo launch failure", () => {
         ? { status: 0 }
         : { error: new Error("cargo is not on PATH") },
     members: ["a"],
-    sccache: false,
+    install: null,
   });
   assert.equal(code, 1);
 });
@@ -347,7 +474,7 @@ void test("main reports a cargo killed by a signal", () => {
     spawn: (command, args) =>
       args[0] === "clean" ? { status: 0 } : { status: null, signal: "SIGTERM" },
     members: ["a"],
-    sccache: false,
+    install: null,
   });
   assert.equal(code, 1);
 });
@@ -358,7 +485,7 @@ void test("main propagates a non-zero cargo status", () => {
     spawn: (command, args) =>
       args[0] === "clean" ? { status: 0 } : { status: 101 },
     members: ["a"],
-    sccache: false,
+    install: null,
   });
   assert.equal(code, 101);
 });

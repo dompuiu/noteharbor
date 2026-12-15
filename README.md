@@ -163,9 +163,15 @@ source, and the Flutter viewer library. It excludes tests, `test` helpers, and
 blocks under 100 tokens. It fails when duplicated lines exceed 0.57% and writes
 the JSON report to `.jscpd/jscpd-report.json`.
 
-The Rust gate uses sccache 0.21.0 or newer when `sccache` is on `PATH`. It
-sets `RUSTC_WRAPPER=sccache`, points `SCCACHE_DIR` at
-`~/.cache/noteharbor/sccache` on Linux and macOS or
+The Rust gate uses sccache 0.21.0 or newer from `PATH` or the cached binary
+from `pnpm setup:sccache`: `~/.cache/noteharbor/bin/sccache` on Linux and
+macOS, or `%LOCALAPPDATA%\noteharbor\bin\sccache.exe` on Windows. If neither
+is usable, the gate runs the setup script once and falls back if the download
+fails. `pnpm setup:sccache` installs the pinned release for the current
+platform and architecture when the cached binary is missing or unusable,
+checking its SHA-256 before installing it. The
+sccache path sets `RUSTC_WRAPPER` to the sccache binary, points `SCCACHE_DIR`
+at `~/.cache/noteharbor/sccache` on Linux and macOS or
 `%LOCALAPPDATA%\noteharbor\sccache` on Windows, and sets `SCCACHE_BASEDIRS`
 to the worktree root so cache entries can cross worktrees. The gate also sets
 `SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS` to
@@ -177,12 +183,12 @@ incremental compilation enabled and no workspace clean. sccache caches
 clippy-driver calls as well as rustc rlibs. Crates that link, including
 binaries, test binaries, and proc macros, still recompile in each worktree.
 `NOTE_HARBOR_SCCACHE_DIR` overrides a pre-set `SCCACHE_DIR`, which overrides
-the platform default, and `node scripts/cargo-cache.js --print-sccache` prints
-the result.
+the platform default, `NOTE_HARBOR_SCCACHE_BIN` overrides the binary path,
+and `node scripts/cargo-cache.js --print-sccache` prints the cache result.
 
-Without sccache 0.21.0 or newer, the gate falls back to one shared target
-directory across worktrees: `~/.cache/noteharbor/cargo-target` on Linux and
-macOS, or `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
+Without sccache 0.21.0 or newer, or when setup fails, the gate falls back to
+one shared target directory across worktrees: `~/.cache/noteharbor/cargo-target`
+on Linux and macOS, or `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
 `NOTE_HARBOR_CARGO_TARGET` overrides a pre-set `CARGO_TARGET_DIR`, which in
 turn overrides the platform default, and
 `node scripts/cargo-cache.js --print` prints the result. Every fallback gate
