@@ -1,0 +1,125 @@
+// Keep the commit gate manifest honest: every script a gate runs exists in
+// package.json, and every leaf lint, test, or gate script is covered by a gate,
+// the pre-push hook, or a written exemption.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const { scripts } = JSON.parse(
+  readFileSync(resolve(ROOT, "package.json"), "utf8"),
+);
+const prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8");
+
+const SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/;
+const AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/;
+const PRE_PUSH_COMMAND =
+  /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?([A-Za-z][\w:-]*)/;
+
+function prePushScripts() {
+  const names = new Set();
+  for (const line of prePushHook.split("\n")) {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith("#")) continue;
+    const match = trimmed.match(PRE_PUSH_COMMAND);
+    if (match) names.add(match[1]);
+  }
+  return names;
+}
+
+function leafScripts() {
+  return Object.entries(scripts)
+    .filter(([name]) => SCRIPT_PREFIX.test(name))
+    .filter(([, command]) => !AGGREGATE_RUN.test(command))
+    .map(([name]) => name);
+}
+
+void test("gate manifest entries have the fields the runner needs", () => {
+  const ids = new Set();
+  for (const gate of GATES) {
+    assert.ok(gate.id, "every gate needs an id");
+    assert.ok(!ids.has(gate.id), `duplicate gate id: ${gate.id}`);
+    ids.add(gate.id);
+
+    assert.ok(gate.script, `${gate.id} needs a package script`);
+    assert.ok(
+      Array.isArray(gate.paths) && gate.paths.length > 0,
+      `${gate.id} needs staged path globs`,
+    );
+    assert.ok(
+      Array.isArray(gate.deps) && gate.deps.length > 0,
+      `${gate.id} needs its tool dependencies`,
+    );
+    for (const dep of gate.deps) {
+      assert.ok(
+        TOOL_KINDS.has(dep.tool),
+        `${gate.id} has unknown tool ${dep.tool}`,
+      );
+      assert.ok(
+        dep.missing?.message,
+        `${gate.id} needs a missing-tool message for ${dep.tool}`,
+      );
+      if (dep.tool === "node_modules") {
+        assert.ok(dep.path, `${gate.id} needs a path for node_modules`);
+      }
+    }
+    assert.ok(gate.failure?.message, `${gate.id} needs a failure message`);
+    assert.ok(
+      Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
+      `${gate.id} needs failure hints`,
+    );
+    for (const hint of gate.failure.hints) {
+      assert.ok(hint.label && hint.text, `${gate.id} has an empty hint`);
+    }
+    if (gate.probe) {
+      assert.ok(Array.isArray(gate.probe.args), `${gate.id} probe needs args`);
+      assert.equal(
+        typeof gate.probe.skipStatus,
+        "number",
+        `${gate.id} probe needs skipStatus`,
+      );
+      assert.ok(gate.probe.failure?.message, `${gate.id} probe needs failure`);
+    }
+  }
+});
+
+void test("every script referenced by a gate exists in package.json", () => {
+  for (const gate of GATES) {
+    assert.ok(
+      Object.hasOwn(scripts, gate.script),
+      `${gate.id} references missing script ${gate.script}`,
+    );
+  }
+});
+
+void test("every leaf lint, test, or gate script is covered or exempt", () => {
+  const covered = new Set(GATES.map((gate) => gate.script));
+  for (const name of prePushScripts()) covered.add(name);
+  const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script));
+  const uncovered = leafScripts().filter(
+    (name) => !covered.has(name) && !exempt.has(name),
+  );
+  assert.deepEqual(
+    uncovered,
+    [],
+    `uncovered lint/test/gate scripts: ${uncovered.join(", ")}`,
+  );
+});
+
+void test("every script exemption names a script and a reason", () => {
+  const leaves = new Set(leafScripts());
+  for (const { script, reason } of SCRIPT_EXEMPTIONS) {
+    assert.ok(
+      Object.hasOwn(scripts, script),
+      `exemption names missing script ${script}`,
+    );
+    assert.ok(leaves.has(script), `exemption is not a leaf script: ${script}`);
+    assert.ok(
+      typeof reason === "string" && reason.trim().length > 0,
+      `exemption for ${script} needs a reason`,
+    );
+  }
+});

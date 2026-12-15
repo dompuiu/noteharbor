@@ -71,10 +71,12 @@ Flip `css-format` and `md-prettier` to `expected: "refuse"` and give each a
 refusal line in `expect` only if the hook starts refusing format-only edits
 instead of rewriting them.
 
-The pre-commit hook formats every staged file Prettier supports and re-stages
-it, then runs the gates those paths need: cargo for Rust, oxlint, tsc,
-dependency-cruiser, Knip, and vitest for the UI, oxlint and tests for scripts,
-and markdownlint for Markdown.
+The pre-commit hook reads its gates from `scripts/gates.js`. It formats every
+staged file Prettier supports and re-stages it, then runs the gates those paths
+need: cargo and cargo-deny for Rust and dependency files, oxlint, tsc,
+dependency-cruiser, Knip, and vitest for the UI, flutter analyze and tests for
+Dart, oxlint and jscpd for Rust, UI, and Dart source, oxlint and tests for
+scripts, and markdownlint for Markdown.
 A stylesheet commit, or a JSON file outside the UI inputs, is formatted without
 the UI suite.
 
