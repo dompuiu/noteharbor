@@ -96,27 +96,27 @@ export function SlideshowTopbar({
         >
           Copy fields
         </button>
-        {readOnly ? null : (
-          <>
-            <button
-              aria-label="Add before this note"
-              className="button"
-              onClick={() => onAdd?.(note.id)}
-              title="Add note before this one (a)"
-              type="button"
-            >
-              Add before
-            </button>
-            <button
-              aria-label="Edit note"
-              className="button button-primary"
-              onClick={() => onEdit?.(note.id)}
-              title="Edit note (e)"
-              type="button"
-            >
-              Edit
-            </button>
-          </>
+        {readOnly || !onAdd ? null : (
+          <button
+            aria-label="Add before this note"
+            className="button"
+            onClick={() => onAdd(note.id)}
+            title="Add note before this one (a)"
+            type="button"
+          >
+            Add before
+          </button>
+        )}
+        {readOnly || !onEdit ? null : (
+          <button
+            aria-label="Edit note"
+            className="button button-primary"
+            onClick={() => onEdit(note.id)}
+            title="Edit note (e)"
+            type="button"
+          >
+            Edit
+          </button>
         )}
         <span aria-hidden="true" className="slideshow-topbar-divider" />
         <button

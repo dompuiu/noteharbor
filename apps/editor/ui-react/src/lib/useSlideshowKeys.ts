@@ -55,15 +55,15 @@ function noteActionRule(
     return false;
   }
 
-  if (event.key === "a") {
+  if (event.key === "a" && options.onAdd) {
     event.preventDefault();
-    options.onAdd?.(options.note.id);
+    options.onAdd(options.note.id);
     return true;
   }
 
-  if (event.key === "e") {
+  if (event.key === "e" && options.onEdit) {
     event.preventDefault();
-    options.onEdit?.(options.note.id);
+    options.onEdit(options.note.id);
     return true;
   }
 

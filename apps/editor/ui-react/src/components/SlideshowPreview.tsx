@@ -54,14 +54,15 @@ export function SlideshowPreview({
   const availableSides = previewItems
     .filter((item) => item.src)
     .map((item) => item.kind);
-  const editPreview = readOnly
-    ? undefined
-    : () => {
-        // The editor is the fix for a missing scan: leave the preview first
-        // so the editor is not a layer behind it.
-        onClose();
-        onEdit?.(noteId);
-      };
+  const editPreview =
+    readOnly || !onEdit
+      ? undefined
+      : () => {
+          // The editor is the fix for a missing scan: leave the preview first
+          // so the editor is not a layer behind it.
+          onClose();
+          onEdit(noteId);
+        };
 
   return (
     <ImagePopover

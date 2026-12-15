@@ -31,7 +31,17 @@ vi.mock("@tanstack/react-virtual", async () => {
 });
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: () => <div>Note editor screen</div>,
+  NoteEditForm: (props: {
+    noteId?: number | null;
+    selectedCollectionId?: number | null;
+  }) => (
+    <div
+      data-collection-id={props.selectedCollectionId ?? undefined}
+      data-note-id={props.noteId ?? undefined}
+    >
+      Note editor screen
+    </div>
+  ),
 }));
 
 import { ShellContent } from "./App";
@@ -239,6 +249,43 @@ describe("All notes screen", () => {
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/all-notes",
     );
+  });
+
+  test("the All notes slideshow opens the Note editor for the note on screen", async () => {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.click(screen.getByText("P-22a"));
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/all-notes#slideshow/3",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+
+    const editor = await screen.findByText("Note editor screen");
+    expect(editor.closest(".edit-note-overlay")).not.toBeNull();
+    expect(editor).toHaveAttribute("data-note-id", "3");
+    expect(editor).toHaveAttribute("data-collection-id", "2");
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/all-notes#slideshow/3",
+    );
+    expect(document.querySelector(".slideshow-screen")).toHaveAttribute(
+      "inert",
+    );
+  });
+
+  test("pressing e edits the note on screen in the All notes slideshow", async () => {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.click(screen.getByText("1 Leu"));
+    await user.keyboard("e");
+
+    const editor = await screen.findByText("Note editor screen");
+    expect(editor).toHaveAttribute("data-note-id", "1");
+    expect(editor).toHaveAttribute("data-collection-id", "1");
   });
 
   test("Catalog is the default filter field and finds a note by catalog number", async () => {

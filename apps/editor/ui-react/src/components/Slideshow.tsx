@@ -344,7 +344,7 @@ function Slideshow({
                 onOpenPreview?.(note.id, kind);
               }}
               onPreload={preloadPreviewItem}
-              readOnly={readOnly}
+              readOnly={readOnly || !onEdit}
             />
 
             <SlideMeta note={note} />

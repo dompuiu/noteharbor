@@ -1,4 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   allNotesColumns,
   allNotesDefaultSortKey,
@@ -20,9 +27,12 @@ import { columnsVisibleIn, searchColumnsFor } from "../lib/tableColumns";
 import { AllNotesEmptyContent } from "./AllNotesEmptyContent";
 import { AllNotesLoadState } from "./AllNotesLoadState";
 import { AllNotesTable } from "./AllNotesTable";
+import { useConfirmation } from "./ConfirmDialog";
 import { NoteEditForm } from "./NoteEditForm";
 import { Slideshow } from "./Slideshow";
+import { useToastHost } from "./Toast";
 import type {
+  Collection,
   FilterCondition,
   Note,
   SortDirection,
@@ -47,7 +57,21 @@ export function AllNotesScreen() {
     refreshCollections,
   } = useCollections();
   const [creatingNote, setCreatingNote] = useState(false);
+  const [editingNote, setEditingNote] = useState<{
+    id: number;
+    collectionId: number;
+  } | null>(null);
   const imagePreviewOpenRef = useRef(false);
+  const editorDirtyRef = useRef(false);
+  const toastHostRef = useToastHost();
+  const {
+    confirm,
+    dialog: confirmDialog,
+    isOpen: confirmOpen,
+  } = useConfirmation();
+  const handleEditorDirtyChange = useCallback((dirty: boolean) => {
+    editorDirtyRef.current = dirty;
+  }, []);
   const { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys } =
     useAllNotesTableState();
   const { loadError, notes, notesLoading, reload, reloadToken } = useAllNotes({
@@ -155,49 +179,6 @@ export function AllNotesScreen() {
     visibleNotes,
   });
 
-  useEffect(() => {
-    if (!creatingNote) {
-      return undefined;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      // The Image popover is its own layer; it closes first.
-      if (imagePreviewOpenRef.current) {
-        return;
-      }
-
-      if (
-        event.target instanceof Element &&
-        event.target.closest(
-          "[role='dialog'], [role='menu'], [role='listbox'], " +
-            ".select-dropdown, .scrape-conflict-overlay",
-        )
-      ) {
-        return;
-      }
-
-      // A focused field takes the first Escape: blurring it keeps the draft.
-      if (
-        isEditableElement(event.target) &&
-        event.target instanceof HTMLElement
-      ) {
-        event.target.blur();
-        return;
-      }
-
-      event.preventDefault();
-      setCreatingNote(false);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [creatingNote]);
-
   function handleToggleColumn(key: string) {
     const column = allNotesColumns.find((entry) => entry.key === key);
 
@@ -252,6 +233,118 @@ export function AllNotesScreen() {
   function handleCloseCreateNote() {
     imagePreviewOpenRef.current = false;
     setCreatingNote(false);
+  }
+
+  function handleEditNote(noteId: number) {
+    const note =
+      slideshowNotes.find((entry) => entry.id === noteId) ??
+      visibleNotes.find((entry) => entry.id === noteId);
+
+    if (!note) {
+      return;
+    }
+
+    imagePreviewOpenRef.current = false;
+    setEditingNote({ id: noteId, collectionId: note.collection_id });
+  }
+
+  const handleCloseEditNote = useCallback(() => {
+    imagePreviewOpenRef.current = false;
+    setEditingNote(null);
+  }, []);
+
+  const guardEditNoteExit = useCallback(
+    (action: () => void) => {
+      if (confirmOpen) {
+        return;
+      }
+
+      if (!editorDirtyRef.current) {
+        action();
+        return;
+      }
+
+      void confirm({
+        title: "Discard changes?",
+        body: "Your changes will be lost.",
+        cancelLabel: "Keep editing",
+        confirmLabel: "Discard",
+      }).then((confirmed: boolean) => {
+        if (confirmed) {
+          action();
+        }
+      });
+    },
+    [confirm, confirmOpen],
+  );
+
+  useEffect(() => {
+    if (!creatingNote && !editingNote) {
+      return undefined;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") {
+        return;
+      }
+
+      // The Image popover is its own layer; it closes first.
+      if (imagePreviewOpenRef.current) {
+        return;
+      }
+
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "[role='dialog'], [role='menu'], [role='listbox'], " +
+            ".select-dropdown, .scrape-conflict-overlay",
+        )
+      ) {
+        return;
+      }
+
+      // A focused field takes the first Escape: blurring it keeps the draft.
+      if (
+        isEditableElement(event.target) &&
+        event.target instanceof HTMLElement
+      ) {
+        event.target.blur();
+        return;
+      }
+
+      event.preventDefault();
+
+      if (editingNote) {
+        guardEditNoteExit(handleCloseEditNote);
+        return;
+      }
+
+      setCreatingNote(false);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    confirmOpen,
+    creatingNote,
+    editingNote,
+    guardEditNoteExit,
+    handleCloseEditNote,
+  ]);
+
+  function handleEditNoteSaved(
+    _savedNote: Note,
+    _reorderedNotes: Note[] | null,
+    _movedToCollection: Collection | null | undefined,
+    intent: "return" | "stay" = "return",
+  ) {
+    if (intent !== "stay") {
+      handleCloseEditNote();
+      toastHostRef?.current?.show("Note saved", "success");
+    }
+
+    reload();
   }
 
   function handleCreateNoteSaved() {
@@ -350,10 +443,32 @@ export function AllNotesScreen() {
         </section>
       ) : null}
 
+      {editingNote ? (
+        <section className="edit-note-overlay">
+          <div className="edit-note-overlay-frame">
+            <NoteEditForm
+              cancelLabel="Close"
+              noteId={editingNote.id}
+              onCancel={() => guardEditNoteExit(handleCloseEditNote)}
+              onDirtyChange={handleEditorDirtyChange}
+              onImagePreviewChange={(open: boolean) => {
+                imagePreviewOpenRef.current = open;
+              }}
+              onSaveSuccess={handleEditNoteSaved}
+              overlay
+              selectedCollectionId={editingNote.collectionId}
+              showCounter={false}
+              shortcutsDisabled={confirmOpen}
+            />
+          </div>
+        </section>
+      ) : null}
+
       {slideshowOpen ? (
         <Slideshow
           collectionName="All notes"
           currentIndex={slideshowIndex}
+          keyboardDisabled={Boolean(editingNote) || confirmOpen}
           perNoteCollection
           filterConditions={conditions}
           notes={slideshowNotes}
@@ -362,6 +477,7 @@ export function AllNotesScreen() {
           }
           onClose={route.handleCloseSlideshow}
           onClosePreview={route.handleClosePreview}
+          onEdit={handleEditNote}
           onJump={(position) =>
             route.handleChangeSlideshowIndex(position - 1, visibleNotes)
           }
@@ -373,9 +489,10 @@ export function AllNotesScreen() {
           onPreviewEnd={() => route.jumpPreview("end", visibleNotes)}
           onPreviewStart={() => route.jumpPreview("start", visibleNotes)}
           previewKind={previewKind}
-          readOnly
         />
       ) : null}
+
+      {confirmDialog}
     </section>
   );
 }

@@ -5,6 +5,13 @@ documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- All notes slideshow: the top bar now carries an **Edit** action and the `e`
+  shortcut opens the Note editor over the slideshow, so a note can be edited
+  without leaving the walk. Saving returns to the same note and reloads the
+  view; Escape asks before discarding unsaved changes.
+
 ## [2.25.1] - 2026-12-10
 
 ### Fixed in 2.25.1
