@@ -1,0 +1,237 @@
+import { act, renderHook } from "@testing-library/react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import { describe, expect, test, vi } from "vitest";
+import { useImagePanZoom } from "./useImagePanZoom";
+
+function plate(width: number, height: number): DOMRect {
+  return {
+    width,
+    height,
+    left: 0,
+    top: 0,
+    right: width,
+    bottom: height,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  } as unknown as DOMRect;
+}
+
+function setupPanZoom() {
+  const overlay = document.createElement("div");
+  const wrapper = document.createElement("div");
+  const image = document.createElement("img");
+  Object.defineProperty(image, "naturalWidth", {
+    configurable: true,
+    value: 2000,
+  });
+  Object.defineProperty(image, "naturalHeight", {
+    configurable: true,
+    value: 1000,
+  });
+  image.getBoundingClientRect = () => plate(500, 250);
+  wrapper.getBoundingClientRect = () => plate(800, 600);
+  const overlayRef = { current: overlay };
+
+  const rendered = renderHook(
+    ({
+      displayedSrc,
+      fullLoaded,
+      hasImage,
+    }: {
+      displayedSrc: string | null;
+      fullLoaded: boolean;
+      hasImage: boolean;
+    }) =>
+      useImagePanZoom({
+        displayedSrc,
+        fullLoaded,
+        hasImage,
+        noteKey: 1,
+        overlayRef,
+        src: displayedSrc,
+        thumb: null,
+      }),
+    {
+      initialProps: {
+        displayedSrc: null as string | null,
+        fullLoaded: true,
+        hasImage: true,
+      },
+    },
+  );
+
+  return { ...rendered, image, wrapper };
+}
+
+function attachAndLoad(
+  rendered: ReturnType<typeof setupPanZoom>,
+  fullLoaded = true,
+) {
+  const { image, rerender, result, wrapper } = rendered;
+  act(() => {
+    result.current.imageRef.current = image;
+    result.current.imageWrapRef.current = wrapper;
+  });
+  rerender({
+    displayedSrc: "/front.jpg",
+    fullLoaded,
+    hasImage: true,
+  });
+}
+
+function pointerEvent(
+  target: {
+    hasPointerCapture: (pointerId: number) => boolean;
+    releasePointerCapture: (pointerId: number) => void;
+    setPointerCapture: (pointerId: number) => void;
+  },
+  overrides: Record<string, unknown> = {},
+): ReactPointerEvent<HTMLImageElement> {
+  return {
+    clientX: 100,
+    clientY: 100,
+    currentTarget: target,
+    pointerId: 1,
+    preventDefault: vi.fn(),
+    ...overrides,
+  } as unknown as ReactPointerEvent<HTMLImageElement>;
+}
+
+function pointerTarget() {
+  return {
+    hasPointerCapture: vi.fn(() => true),
+    releasePointerCapture: vi.fn(),
+    setPointerCapture: vi.fn(),
+  };
+}
+
+function translation(style: { transform?: string } | undefined) {
+  const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(
+    style?.transform ?? "",
+  );
+
+  return {
+    x: Number(match?.[1] ?? Number.NaN),
+    y: Number(match?.[2] ?? Number.NaN),
+  };
+}
+
+describe("useImagePanZoom", () => {
+  test("zooms to a pannable plate and toggles back to fit", () => {
+    const rendered = setupPanZoom();
+    const { result } = rendered;
+
+    act(() => result.current.measureImage());
+    attachAndLoad(rendered);
+
+    act(() => result.current.zoomTo(1));
+
+    expect(result.current.zoomed).toBe(true);
+    expect(result.current.pannable).toBe(true);
+    expect(result.current.imageStyle?.width).toBe("2000px");
+
+    act(() => result.current.toggleZoom({ clientX: 400, clientY: 300 }));
+
+    expect(result.current.zoomed).toBe(false);
+    expect(result.current.imageStyle).toBeUndefined();
+  });
+
+  test("drags a pannable image and ignores other pointers", () => {
+    const rendered = setupPanZoom();
+    const { result } = rendered;
+    attachAndLoad(rendered);
+
+    const beforeZoom = pointerTarget();
+    act(() => result.current.onImagePointerDown(pointerEvent(beforeZoom)));
+    expect(beforeZoom.setPointerCapture).not.toHaveBeenCalled();
+    act(() => result.current.panStep("left"));
+
+    act(() => result.current.zoomTo(1));
+    const beforePan = translation(result.current.imageStyle);
+    act(() => result.current.panStep("left"));
+    const initial = translation(result.current.imageStyle);
+    expect(initial).toEqual({ x: beforePan.x + 60, y: beforePan.y });
+    const target = pointerTarget();
+
+    act(() => result.current.onImagePointerDown(pointerEvent(target)));
+    expect(target.setPointerCapture).toHaveBeenCalledWith(1);
+    expect(result.current.imageWrapClassName).toContain(
+      "image-popover-image-wrap--dragging",
+    );
+
+    act(() =>
+      result.current.onImagePointerMove(
+        pointerEvent(target, { clientX: 60, clientY: 80 }),
+      ),
+    );
+    expect(translation(result.current.imageStyle)).toEqual({
+      x: initial.x - 40,
+      y: initial.y - 20,
+    });
+
+    act(() =>
+      result.current.onImagePointerMove(
+        pointerEvent(target, { pointerId: 2, clientX: 0, clientY: 0 }),
+      ),
+    );
+    act(() =>
+      result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 })),
+    );
+    expect(translation(result.current.imageStyle)).toEqual({
+      x: initial.x - 40,
+      y: initial.y - 20,
+    });
+    expect(result.current.imageWrapClassName).toContain(
+      "image-popover-image-wrap--dragging",
+    );
+
+    act(() => result.current.onImagePointerUp(pointerEvent(target)));
+    expect(target.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(result.current.imageWrapClassName).not.toContain(
+      "image-popover-image-wrap--dragging",
+    );
+  });
+
+  test("ignores zoom without an image or a measured, loaded fit", () => {
+    const { result, rerender } = setupPanZoom();
+
+    act(() => result.current.zoomTo(1));
+    expect(result.current.zoomed).toBe(false);
+
+    rerender({
+      displayedSrc: "/front.jpg",
+      fullLoaded: false,
+      hasImage: true,
+    });
+    act(() => result.current.zoomTo(1));
+    expect(result.current.zoomed).toBe(false);
+
+    rerender({
+      displayedSrc: "/front.jpg",
+      fullLoaded: true,
+      hasImage: true,
+    });
+    act(() => result.current.zoomTo(1));
+    act(() => result.current.toggleZoom({ clientX: 100, clientY: 100 }));
+
+    expect(result.current.zoomed).toBe(false);
+  });
+
+  test("ignores a wheel before the full image loads", () => {
+    const rendered = setupPanZoom();
+    const { result, image } = rendered;
+    attachAndLoad(rendered, false);
+
+    const wheel = new WheelEvent("wheel", {
+      cancelable: true,
+      deltaY: -100,
+    });
+    act(() => {
+      image.dispatchEvent(wheel);
+    });
+
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(result.current.zoomed).toBe(false);
+  });
+});

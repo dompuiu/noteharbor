@@ -32,14 +32,61 @@ vi.mock("@tanstack/react-virtual", async () => {
 
 vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: (props: {
+    cancelLabel?: string;
     noteId?: number | null;
+    onCancel?: () => void;
+    onDirtyChange?: (dirty: boolean) => void;
+    onImagePreviewChange?: (open: boolean) => void;
+    onSaveSuccess?: (
+      note: { id: number },
+      reorderedNotes: null,
+      movedToCollection: null,
+      intent: "return" | "stay",
+    ) => void;
     selectedCollectionId?: number | null;
+    shortcutsDisabled?: boolean;
   }) => (
     <div
       data-collection-id={props.selectedCollectionId ?? undefined}
       data-note-id={props.noteId ?? undefined}
+      data-shortcuts-disabled={String(props.shortcutsDisabled ?? false)}
     >
       Note editor screen
+      <button onClick={() => props.onDirtyChange?.(true)} type="button">
+        Mark dirty
+      </button>
+      <button onClick={() => props.onImagePreviewChange?.(true)} type="button">
+        Preview open
+      </button>
+      <button onClick={() => props.onImagePreviewChange?.(false)} type="button">
+        Preview close
+      </button>
+      <button onClick={() => props.onCancel?.()} type="button">
+        {props.cancelLabel ?? "Cancel"}
+      </button>
+      <button
+        onClick={() =>
+          props.onSaveSuccess?.({ id: props.noteId ?? 1 }, null, null, "return")
+        }
+        type="button"
+      >
+        Save and return
+      </button>
+      <button
+        onClick={() =>
+          props.onSaveSuccess?.({ id: props.noteId ?? 1 }, null, null, "stay")
+        }
+        type="button"
+      >
+        Save and stay
+      </button>
+      <div role="listbox" aria-label="Mock choices">
+        <button type="button">Pick option</button>
+      </div>
+      <label>
+        Mock title
+        <input type="text" />
+      </label>
     </div>
   ),
 }));
@@ -737,6 +784,97 @@ describe("All notes screen", () => {
     });
   });
 
+  test("? opens shortcut help, and / focuses the filter field", async () => {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.keyboard("?");
+    expect(
+      await screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Close keyboard shortcuts" }),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+    ).not.toBeInTheDocument();
+
+    await user.keyboard("/");
+
+    expect(
+      screen.getByRole("searchbox", { name: "Filter Catalog" }),
+    ).toHaveFocus();
+  });
+
+  test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByText("1 Leu").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{PageDown}");
+    expect(screen.getByText("100 Lei").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{PageUp}");
+    expect(screen.getByText("1 Leu").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{End}");
+    expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{Home}");
+    expect(screen.getByText("1 Leu").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{ArrowUp}");
+    expect(
+      screen.getByRole("searchbox", { name: "Filter Catalog" }),
+    ).toHaveFocus();
+  });
+
+  test("Escape clears the row cursor, then clears the active filters", async () => {
+    const user = userEvent.setup();
+    renderAllNotes("/catalog/all-notes?collection=2");
+    await screen.findByText("25 Bani");
+
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("25 Bani").closest("tr")).not.toHaveFocus();
+    expect(document.querySelector(".table-focus-anchor")).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByTestId("search")).toHaveTextContent("");
+    expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+  });
+
+  test("ArrowRight and ArrowLeft pan the table columns", async () => {
+    const user = userEvent.setup();
+    const { container } = renderAllNotes();
+    await screen.findByText("Fr. 2300");
+    const scroller = required(
+      container.querySelector<HTMLElement>(".table-scroll-x"),
+    );
+    Object.defineProperty(scroller, "clientWidth", {
+      configurable: true,
+      value: 500,
+    });
+    Object.defineProperty(scroller, "scrollWidth", {
+      configurable: true,
+      value: 1500,
+    });
+
+    await user.keyboard("{ArrowRight}");
+    expect(scroller.scrollLeft).toBe(200);
+
+    await user.keyboard("{ArrowLeft}");
+    expect(scroller.scrollLeft).toBe(0);
+  });
+
   test("the slideshow walks the filtered All notes list, not a collection", async () => {
     const user = userEvent.setup();
     renderAllNotes();
@@ -877,6 +1015,183 @@ describe("All notes screen", () => {
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/all-notes",
     );
+  });
+});
+
+describe("All notes slideshow editor", () => {
+  async function openSlideshowEditor(
+    user: ReturnType<typeof userEvent.setup>,
+    noteName = "1 Leu",
+  ) {
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+    await user.click(screen.getByText(noteName));
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+
+    return screen.findByText("Note editor screen");
+  }
+
+  test("closing a pristine editor closes immediately, by button or Escape", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+
+    await user.click(within(editor).getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+    const reopened = await screen.findByText("Note editor screen");
+    within(reopened).getByRole("button", { name: "Close" }).focus();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("closing a dirty editor asks before discarding, and Keep editing keeps it open", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+    await user.click(
+      within(editor).getByRole("button", { name: "Mark dirty" }),
+    );
+
+    await user.click(within(editor).getByRole("button", { name: "Close" }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    expect(
+      within(dialog).getByText("Your changes will be lost."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toHaveAttribute(
+      "data-shortcuts-disabled",
+      "true",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Keep editing" }),
+    );
+
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByText("Note editor screen")).getByRole("button", {
+        name: "Close",
+      }),
+    );
+    const secondDialog = await screen.findByRole("dialog", {
+      name: "Discard changes?",
+    });
+    await user.click(
+      within(secondDialog).getByRole("button", { name: "Discard" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    });
+  });
+
+  test("Escape guards a dirty editor before closing", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Mark dirty" }),
+    );
+    await user.keyboard("{Escape}");
+
+    expect(
+      await screen.findByRole("heading", { name: "Discard changes?" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+  });
+
+  test("the image preview, menus, and focused fields consume Escape first", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Preview open" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Preview close" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+    const reopened = await screen.findByText("Note editor screen");
+    await user.click(
+      within(reopened).getByRole("button", { name: "Pick option" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+
+    const titleField = within(reopened).getByRole("textbox", {
+      name: "Mock title",
+    });
+    await user.click(titleField);
+    expect(titleField).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(titleField).not.toHaveFocus();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+  });
+
+  test("the slideshow keyboard handler stays off while the editor is open", async () => {
+    const user = userEvent.setup();
+    await openSlideshowEditor(user);
+
+    await user.keyboard("{ArrowRight}e");
+
+    expect(screen.getByText("Note editor screen")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/all-notes#slideshow/1",
+    );
+  });
+
+  test("saving with return closes the editor, reloads, and shows the saved toast", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Save and return" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByText("Note saved")).toBeInTheDocument();
+    expect(getAllNotes).toHaveBeenCalledTimes(2);
+  });
+
+  test("saving with stay keeps the editor open, reloads, and skips the toast", async () => {
+    const user = userEvent.setup();
+    const editor = await openSlideshowEditor(user);
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Save and stay" }),
+    );
+
+    await waitFor(() => {
+      expect(getAllNotes).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+    expect(screen.queryByText("Note saved")).not.toBeInTheDocument();
   });
 });
 

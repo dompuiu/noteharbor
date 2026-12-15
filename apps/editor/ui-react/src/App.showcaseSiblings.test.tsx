@@ -614,6 +614,50 @@ describe("the compare tray", () => {
     await waitFor(() => expect(photo).toHaveFocus());
   });
 
+  test("a sibling preview steps, switches sides, and jumps across the sibling images", async () => {
+    const { tray, user } = await openTray();
+    const photo = within(tray).getByRole("button", {
+      name: "View images of Pick 23b · 1919 · 2 lei",
+    });
+
+    await user.click(photo);
+    await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" });
+    const counter = () =>
+      screen.getByRole("spinbutton", { name: "Image position" });
+
+    expect(counter()).toHaveAttribute("aria-valuenow", "1");
+    await user.click(screen.getByRole("button", { name: "Show next image" }));
+    expect(counter()).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      document.querySelector(".image-popover-announcer[role='status']"),
+    ).toHaveTextContent("Back");
+
+    await user.click(
+      screen.getByRole("button", { name: "Show previous image" }),
+    );
+    expect(counter()).toHaveAttribute("aria-valuenow", "1");
+    expect(
+      document.querySelector(".image-popover-announcer[role='status']"),
+    ).toHaveTextContent("Front");
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(counter()).toHaveAttribute("aria-valuenow", "2");
+
+    await user.click(counter());
+    await user.type(screen.getByLabelText("Image position"), "4{Enter}");
+    expect(counter()).toHaveAttribute("aria-valuenow", "4");
+
+    await user.click(screen.getByRole("button", { name: "Show next image" }));
+    expect(counter()).toHaveAttribute("aria-valuenow", "1");
+    expect(
+      document.querySelector(".image-popover-announcer[role='status']"),
+    ).toHaveTextContent("Front");
+  });
+
   test("Tab visits Item actions, then Show back, then the chip and ownership", async () => {
     await openShowcase();
     const user = userEvent.setup();
