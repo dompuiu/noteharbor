@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("./api", () => ({
   importArchive: vi.fn(),
@@ -49,7 +49,31 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
 describe("useArchiveImport guards", () => {
+  test("opens the picker only when idle and clears the input", () => {
+    const input = document.createElement("input");
+    const click = vi.spyOn(input, "click").mockImplementation(() => {});
+    const busy = renderHook(() => useArchiveImport(options({ isBusy: true })));
+    busy.result.current.archiveInputRef.current = input;
+    act(() => busy.result.current.openFilePicker());
+    expect(click).not.toHaveBeenCalled();
+    busy.unmount();
+
+    const idle = renderHook(() => useArchiveImport(options()));
+    idle.result.current.archiveInputRef.current = input;
+    act(() => idle.result.current.openFilePicker());
+    expect(click).toHaveBeenCalled();
+
+    input.value = "chosen.zip";
+    act(() => idle.result.current.clearArchive());
+    expect(idle.result.current.archiveSource).toBeNull();
+    expect(input.value).toBe("");
+  });
+
   test("asks for a file before importing", async () => {
     const setError = vi.fn();
     const { result } = renderHook(() =>
@@ -186,6 +210,38 @@ describe("useArchiveImport drop zone", () => {
           typeof result.current.dropHandlers.onDragEnter
         >[0],
       );
+    });
+    expect(result.current.archiveDropActive).toBe(true);
+
+    act(() => {
+      result.current.dropHandlers.onFocus();
+    });
+    expect(result.current.archiveDropActive).toBe(true);
+
+    act(() => {
+      result.current.dropHandlers.onBlur();
+    });
+    expect(result.current.archiveDropActive).toBe(false);
+
+    act(() => {
+      result.current.dropHandlers.onDragOver({
+        preventDefault: vi.fn(),
+      } as unknown as Parameters<
+        typeof result.current.dropHandlers.onDragOver
+      >[0]);
+    });
+    expect(result.current.archiveDropActive).toBe(true);
+
+    const container = document.createElement("div");
+    const child = document.createElement("span");
+    container.appendChild(child);
+    act(() => {
+      result.current.dropHandlers.onDragLeave({
+        currentTarget: container,
+        relatedTarget: child,
+      } as unknown as Parameters<
+        typeof result.current.dropHandlers.onDragLeave
+      >[0]);
     });
     expect(result.current.archiveDropActive).toBe(true);
 

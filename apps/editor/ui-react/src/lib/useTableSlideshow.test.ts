@@ -1,0 +1,118 @@
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { makeNote } from "../test/fixtures";
+import { emptyTableRoute } from "./tableRoute";
+import { useTableSlideshow } from "./useTableSlideshow";
+import type { TableRoute } from "./tableRoute";
+import type { Note } from "../types/domain";
+
+const notes: Note[] = [
+  makeNote({ id: 1, display_order: 1 }),
+  makeNote({ id: 2, display_order: 2 }),
+];
+
+function route(overrides: Partial<TableRoute> = {}): TableRoute {
+  return { ...emptyTableRoute(), ...overrides };
+}
+
+function setup(
+  initialRoute: TableRoute,
+  overrides: Record<string, unknown> = {},
+) {
+  const navigate = vi.fn();
+  const options = {
+    collectionId: 1,
+    conditions: [],
+    currentRoute: initialRoute,
+    focusRestoreNoteIdRef: { current: null },
+    loading: false,
+    navigate,
+    notes,
+    orderedNotes: notes,
+    pathname: "/catalog/collections/1/view",
+    resetColumnScroll: vi.fn(),
+    setActiveNoteId: vi.fn(),
+    sortDirection: "asc" as const,
+    sortKey: null,
+    ...overrides,
+  };
+  const { result, rerender, unmount } = renderHook(
+    (props: { currentRoute: TableRoute }) =>
+      useTableSlideshow({
+        ...options,
+        currentRoute: props.currentRoute,
+      } as never),
+    { initialProps: { currentRoute: initialRoute } },
+  );
+  return { result, options, navigate, rerender, unmount };
+}
+
+describe("useTableSlideshow route guards", () => {
+  test("returns early from navigation and preview helpers when inactive", () => {
+    const table = setup(route());
+    const { result, navigate } = table;
+
+    act(() => result.current.openSlideshow());
+    act(() => result.current.changeSlideshowIndex(1));
+    act(() => result.current.openPreview(1, "unknown"));
+    act(() => result.current.movePreview(1));
+    act(() => result.current.jumpToPreview(1));
+    expect(result.current.jumpPreview("start")).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test("repairs a create route whose reference disappeared", () => {
+    const { navigate } = setup(
+      route({ kind: "create", afterId: 999, beforeId: null }),
+    );
+
+    expect(navigate).toHaveBeenCalledWith("/catalog/collections/1/view#new", {
+      replace: true,
+    });
+  });
+
+  test("drops an invalid preview kind from a slideshow route", () => {
+    const { navigate } = setup(
+      route({ kind: "slideshow", noteId: 1, previewKind: "side" }),
+    );
+
+    expect(navigate).toHaveBeenCalledWith(
+      "/catalog/collections/1/view#slideshow/1",
+      { replace: true },
+    );
+  });
+
+  test("ignores preview moves when the route note is not in the slideshow", () => {
+    const { result, navigate } = setup(
+      route({ kind: "slideshow", noteId: 999, previewKind: "front" }),
+    );
+
+    act(() => result.current.setSlideshowNotes(notes));
+    navigate.mockClear();
+    act(() => result.current.movePreview(1));
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test("moves previews across notes and wraps to the other side", () => {
+    const { result, navigate } = setup(
+      route({ kind: "slideshow", noteId: 1, previewKind: "side" }),
+    );
+    navigate.mockClear();
+
+    act(() => result.current.movePreview(1));
+    expect(navigate).toHaveBeenCalled();
+
+    act(() => result.current.openSlideshow(2));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.stringContaining("#slideshow/2"),
+      { replace: false },
+    );
+
+    act(() => result.current.closePreview(2));
+    expect(navigate).toHaveBeenLastCalledWith(
+      expect.stringContaining("#slideshow/2"),
+      { replace: true },
+    );
+  });
+});

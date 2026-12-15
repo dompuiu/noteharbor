@@ -1,0 +1,85 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { ShowcaseFlipControl } from "./ShowcaseFlipControl";
+
+describe("ShowcaseFlipControl", () => {
+  test("reports pointer and keyboard toggles", () => {
+    const onToggle = vi.fn();
+    render(<ShowcaseFlipControl onToggle={onToggle} swapped={false} />);
+    const flip = screen.getByRole("button", { name: "Show back" });
+
+    fireEvent.click(flip);
+    fireEvent.keyDown(flip, { key: "Enter" });
+    fireEvent.keyDown(flip, { key: " " });
+    fireEvent.keyDown(flip, { key: "a" });
+
+    expect(onToggle.mock.calls).toEqual([[true], [false], [false]]);
+  });
+
+  test("shows the front label when swapped", () => {
+    render(<ShowcaseFlipControl swapped />);
+
+    expect(screen.getByRole("button", { name: "Show front" })).toHaveAttribute(
+      "title",
+      "Show front",
+    );
+  });
+
+  test("Tab moves between the card controls", () => {
+    const { container } = render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+        <button className="showcase-item-menu-trigger" type="button">
+          Menu
+        </button>
+        <button data-showcase-focus="siblings" type="button">
+          Siblings
+        </button>
+      </div>,
+    );
+    const flip = screen.getByRole("button", { name: "Show back" });
+    const menu = container.querySelector<HTMLButtonElement>(
+      ".showcase-item-menu-trigger",
+    );
+    const siblings = container.querySelector<HTMLButtonElement>(
+      '[data-showcase-focus="siblings"]',
+    );
+
+    fireEvent.keyDown(flip, { key: "Tab", shiftKey: true });
+    expect(menu).toHaveFocus();
+
+    fireEvent.keyDown(flip, { key: "Tab" });
+    expect(siblings).toHaveFocus();
+  });
+
+  test("Tab falls back to ownership or check, and ignores missing targets", () => {
+    const first = render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+        <button data-showcase-focus="ownership" type="button">
+          Owned
+        </button>
+      </div>,
+    );
+    const flip = screen.getByRole("button", { name: "Show back" });
+    const ownership = first.container.querySelector<HTMLButtonElement>(
+      '[data-showcase-focus="ownership"]',
+    );
+
+    fireEvent.keyDown(flip, { key: "Tab" });
+    expect(ownership).toHaveFocus();
+
+    fireEvent.keyDown(flip, { key: "Tab", shiftKey: true });
+    expect(ownership).toHaveFocus();
+    first.unmount();
+
+    const bare = render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+      </div>,
+    );
+    fireEvent.keyDown(bare.getByRole("button", { name: "Show back" }), {
+      key: "Tab",
+    });
+  });
+});

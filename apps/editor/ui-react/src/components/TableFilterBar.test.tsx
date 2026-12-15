@@ -1,0 +1,167 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { ComponentProps } from "react";
+import { TableFilterBar } from "./TableFilterBar";
+import { makeCondition } from "../lib/tableFilters";
+import { getTableColumn, tagsColumnKey } from "../lib/tableColumns";
+import type { FilterCondition, FilterField } from "../types/domain";
+
+const tagsField = tagsColumnKey as FilterField;
+const searchColumns = [
+  getTableColumn("denomination")!,
+  getTableColumn(tagsColumnKey)!,
+];
+
+type FilterBarProps = ComponentProps<typeof TableFilterBar>;
+
+function renderBar(props: Partial<FilterBarProps> = {}) {
+  const onConditionsChange =
+    vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>();
+  const view = render(
+    <MemoryRouter>
+      <TableFilterBar
+        conditions={[]}
+        hasRows
+        onConditionsChange={onConditionsChange}
+        searchColumns={searchColumns}
+        tagNames={["Silver", "Gold"]}
+        {...props}
+      />
+    </MemoryRouter>,
+  );
+  return { ...view, onConditionsChange };
+}
+
+function findUpdater(fn: unknown): FilterCondition[] {
+  expect(typeof fn).toBe("function");
+  return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
+}
+
+beforeEach(() => {
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    callback(0);
+    return 1;
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("TableFilterBar tag suggestions", () => {
+  test("opens on typing, picks a suggestion, and stays queryable", () => {
+    const { onConditionsChange } = renderBar({
+      defaultField: tagsField,
+    });
+    const input = screen.getByLabelText("Filter Tags");
+
+    fireEvent.change(input, { target: { value: "si" } });
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onConditionsChange).toHaveBeenCalled();
+    const parsed = findUpdater(onConditionsChange.mock.calls[0][0]);
+    expect(parsed[0].value).toBe("Silver");
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+  });
+
+  test("Escape closes suggestions without clearing the draft", () => {
+    renderBar({ defaultField: tagsField });
+    const input = screen.getByLabelText("Filter Tags");
+    fireEvent.change(input, { target: { value: "si" } });
+
+    const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+    expect(notCancelled).toBe(false);
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+    expect(input).toHaveValue("si");
+  });
+
+  test("ArrowUp on a closed tag list stays in the field", () => {
+    renderBar({ defaultField: tagsField });
+    const input = screen.getByLabelText("Filter Tags");
+
+    const notCancelled = fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(notCancelled).toBe(false);
+  });
+
+  test("outside presses close suggestions", () => {
+    renderBar({ defaultField: tagsField });
+    const input = screen.getByLabelText("Filter Tags");
+    fireEvent.change(input, { target: { value: "si" } });
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+
+    fireEvent.mouseDown(document.body);
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+  });
+
+  test("the chevron toggles suggestions open and closed", () => {
+    renderBar({ defaultField: tagsField });
+    const toggle = screen.getByRole("button", {
+      name: "Show tag suggestions",
+    });
+
+    fireEvent.click(toggle);
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(toggle);
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+  });
+});
+
+describe("TableFilterBar chips and keys", () => {
+  test("editing a chip cancels on Escape", () => {
+    const condition = makeCondition("denomination", "20");
+    renderBar({ conditions: [condition] });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Edit Denomination filter 20",
+      }),
+    );
+    const editor = screen.getByLabelText("Edit Denomination filter");
+    expect(editor).toHaveFocus();
+
+    fireEvent.keyDown(editor, { key: "Escape" });
+    expect(screen.queryByLabelText("Edit Denomination filter")).toBeNull();
+  });
+
+  test("ArrowDown blurs the field when there are no rows", () => {
+    const blur = vi
+      .spyOn(HTMLInputElement.prototype, "blur")
+      .mockImplementation(() => {});
+    renderBar({ hasRows: false });
+    const input = screen.getByLabelText("Filter Catalog");
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(blur).toHaveBeenCalled();
+  });
+
+  test("ArrowDown still prevents default and hands off when rows exist", () => {
+    const onFirstRow = vi.fn();
+    renderBar({ hasRows: true, onFirstRow });
+    const input = screen.getByLabelText("Filter Catalog");
+
+    const notCancelled = fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(notCancelled).toBe(false);
+    expect(onFirstRow).toHaveBeenCalled();
+  });
+});

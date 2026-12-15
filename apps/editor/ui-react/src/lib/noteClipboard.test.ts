@@ -1,0 +1,185 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeNote } from "../test/fixtures";
+import type { Note } from "../types/domain";
+import {
+  copyTextToClipboard,
+  formatNoteAsTsvRow,
+  parseNoteDetailsFromClipboardText,
+  readTextFromClipboard,
+} from "./noteClipboard";
+
+const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
+  document,
+  "execCommand",
+);
+
+function setClipboard(value: Partial<Clipboard> | undefined) {
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value,
+  });
+}
+
+afterEach(() => {
+  setClipboard(undefined);
+  if (originalExecCommandDescriptor) {
+    Object.defineProperty(
+      document,
+      "execCommand",
+      originalExecCommandDescriptor,
+    );
+  } else {
+    delete (document as unknown as { execCommand?: unknown }).execCommand;
+  }
+  vi.restoreAllMocks();
+});
+
+describe("formatNoteAsTsvRow", () => {
+  test("joins fields with tabs and flattens whitespace", () => {
+    const row = formatNoteAsTsvRow(
+      makeNote({
+        denomination: "  20\tlei ",
+        issue_date: "1877\n",
+        catalog_number: "",
+        grading_company: "",
+        grade: "",
+        watermark: "",
+        serial: "",
+        url: "",
+        notes: "line one\r\nline two",
+        tags: [
+          { id: 1, name: "silver" },
+          { id: 2, name: "rare" },
+        ],
+      }),
+    );
+
+    expect(row).toBe(
+      [
+        "20 lei",
+        "1877",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "silver, rare",
+        "line one line two",
+      ].join("\t"),
+    );
+  });
+
+  test("normalizes mixed tag shapes and skips empty ones", () => {
+    const row = formatNoteAsTsvRow(
+      makeNote({
+        tags: [
+          "plain",
+          null,
+          { id: 3, name: "named" },
+          { id: 4 },
+          { id: 5, name: null },
+        ] as unknown as Note["tags"],
+      }),
+    );
+
+    const tagsCell = row.split("\t")[8];
+    expect(tagsCell).toBe("plain, named");
+  });
+
+  test("writes an empty tags cell when the value is not an array", () => {
+    const row = formatNoteAsTsvRow(
+      makeNote({
+        tags: "silver" as unknown as Note["tags"],
+      }),
+    );
+
+    expect(row.split("\t")[8]).toBe("");
+  });
+});
+
+describe("parseNoteDetailsFromClipboardText", () => {
+  test("parses a single tab-separated row and trims fields", () => {
+    const parsed = parseNoteDetailsFromClipboardText(
+      " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
+    );
+
+    expect(parsed).toEqual({
+      denomination: "20 lei",
+      issue_date: "1877",
+      catalog_number: "Fr. 1",
+      grading_company: "PMG",
+      grade: "65",
+      watermark: "",
+      serial: "123",
+      url: "url",
+      tags: ["one", "two", "three"],
+      notes: "note",
+    });
+  });
+
+  test("rejects empty, multi-line, and wrong-width text", () => {
+    expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
+      "expected format",
+    );
+    expect(() => parseNoteDetailsFromClipboardText(null)).toThrow(
+      "expected format",
+    );
+    expect(() => parseNoteDetailsFromClipboardText("a\nb")).toThrow(
+      "expected format",
+    );
+    expect(() => parseNoteDetailsFromClipboardText("a\tb")).toThrow(
+      "expected format",
+    );
+  });
+
+  test("parses an empty tags cell as an empty list", () => {
+    const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
+
+    expect(parsed.tags).toEqual([]);
+  });
+});
+
+describe("clipboard helpers", () => {
+  test("copyTextToClipboard uses the async clipboard when available", async () => {
+    const writeText = vi.fn(async () => {});
+    setClipboard({ writeText });
+
+    await copyTextToClipboard("hello");
+
+    expect(writeText).toHaveBeenCalledWith("hello");
+  });
+
+  test("copyTextToClipboard falls back to a hidden textarea and execCommand", async () => {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: execCommand,
+    });
+    setClipboard(undefined);
+    const appendChild = vi.spyOn(document.body, "appendChild");
+    const removeChild = vi.spyOn(document.body, "removeChild");
+
+    await copyTextToClipboard("fallback text");
+
+    expect(appendChild).toHaveBeenCalled();
+    const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
+    expect(textArea.value).toBe("fallback text");
+    expect(textArea.getAttribute("readonly")).toBe("");
+    expect(textArea.style.left).toBe("-9999px");
+    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(removeChild).toHaveBeenCalledWith(textArea);
+  });
+
+  test("readTextFromClipboard reads when supported and throws otherwise", async () => {
+    const readText = vi.fn(async () => "clip");
+    setClipboard({ readText });
+
+    await expect(readTextFromClipboard()).resolves.toBe("clip");
+
+    setClipboard(undefined);
+    await expect(readTextFromClipboard()).rejects.toThrow(
+      "Clipboard read is not supported.",
+    );
+  });
+});

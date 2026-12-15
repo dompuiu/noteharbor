@@ -1,0 +1,231 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { RefObject } from "react";
+import { FakeResizeObserver } from "../test/fakeResizeObserver";
+import { TableScrollbar } from "./TableScrollbar";
+
+function makeScroller({
+  clientHeight = 400,
+  headerHeight = 40,
+  scrollHeight = 1000,
+}: {
+  clientHeight?: number;
+  headerHeight?: number;
+  scrollHeight?: number;
+} = {}) {
+  const header = document.createElement("thead");
+  Object.defineProperty(header, "offsetHeight", {
+    configurable: true,
+    value: headerHeight,
+  });
+  const scroller = document.createElement("div");
+  Object.defineProperty(scroller, "clientHeight", {
+    configurable: true,
+    value: clientHeight,
+  });
+  Object.defineProperty(scroller, "scrollHeight", {
+    configurable: true,
+    value: scrollHeight,
+  });
+  scroller.scrollTop = 0;
+  const querySelector = vi.fn((selector: string) =>
+    selector === "thead" ? header : null,
+  );
+  scroller.querySelector =
+    querySelector as unknown as typeof scroller.querySelector;
+  return { scroller, header };
+}
+
+function renderScrollbar(
+  scroller: HTMLDivElement | null,
+  overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
+) {
+  const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>;
+  const onVisibleChange = vi.fn();
+  const props = {
+    ariaControls: "notes-table",
+    loading: false,
+    onVisibleChange,
+    rowCount: 20,
+    rowHeight: 30,
+    scrollRef,
+    ...overrides,
+  };
+  const view = render(<TableScrollbar {...props} />);
+  return { ...view, props, scrollRef, onVisibleChange };
+}
+
+beforeEach(() => {
+  FakeResizeObserver.instances = [];
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    callback(0);
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("TableScrollbar visibility", () => {
+  test("reports visibility, observes the header, and cleans up", () => {
+    const { scroller, header } = makeScroller();
+    const { onVisibleChange, unmount } = renderScrollbar(scroller);
+    const thumb = screen.getByRole("scrollbar", {
+      name: "Scroll notes table vertically",
+    });
+
+    expect(thumb).toHaveAttribute("aria-valuenow", "0");
+    expect(thumb).toHaveAttribute("aria-controls", "notes-table");
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+    expect(FakeResizeObserver.instances[0].observed).toEqual([
+      scroller,
+      header,
+    ]);
+
+    unmount();
+    expect(FakeResizeObserver.instances[0].disconnected).toBe(true);
+  });
+
+  test("stays hidden with no scroller, no overflow, or a short track", () => {
+    const noScroller = renderScrollbar(null);
+    expect(noScroller.container.firstChild).toBeNull();
+
+    const short = makeScroller({ clientHeight: 60, scrollHeight: 600 });
+    const first = renderScrollbar(short.scroller);
+    expect(screen.queryByRole("scrollbar")).toBeNull();
+
+    const { scroller } = makeScroller();
+    const second = renderScrollbar(scroller);
+    expect(screen.getByRole("scrollbar")).toBeInTheDocument();
+
+    Object.defineProperty(scroller, "clientHeight", {
+      configurable: true,
+      value: 60,
+    });
+    Object.defineProperty(scroller, "scrollHeight", {
+      configurable: true,
+      value: 600,
+    });
+    second.rerender(<TableScrollbar {...second.props} loading />);
+    expect(screen.queryByRole("scrollbar")).toBeNull();
+    expect(second.onVisibleChange).toHaveBeenLastCalledWith(false);
+    first.unmount();
+  });
+
+  test("updates on scroll, resize, and observer events", () => {
+    const { scroller } = makeScroller();
+    const { onVisibleChange } = renderScrollbar(scroller);
+    const thumb = screen.getByRole("scrollbar");
+
+    scroller.scrollTop = 600;
+    scroller.dispatchEvent(new Event("scroll"));
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    act(() => {
+      FakeResizeObserver.instances[0].notify();
+    });
+
+    expect(thumb).toHaveAttribute("aria-valuenow", "100");
+    expect(onVisibleChange).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("TableScrollbar pointer and keyboard controls", () => {
+  test("drags the thumb and ends the drag", () => {
+    const { scroller } = makeScroller();
+    renderScrollbar(scroller);
+    const thumb = screen.getByRole("scrollbar");
+    const setPointerCapture = vi.fn();
+    Object.defineProperty(thumb, "setPointerCapture", {
+      configurable: true,
+      value: setPointerCapture,
+    });
+
+    fireEvent.pointerMove(thumb, { clientY: 10 });
+    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 4 });
+    expect(setPointerCapture).toHaveBeenCalledWith(4);
+
+    fireEvent.pointerMove(thumb, { clientY: 100 });
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+
+    const afterDrag = scroller.scrollTop;
+    fireEvent.pointerMove(thumb, { clientY: 200 });
+    expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
+
+    fireEvent.pointerUp(thumb);
+    fireEvent.pointerMove(thumb, { clientY: 300 });
+    expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
+    expect(scroller.scrollTop).toBeLessThan(600);
+
+    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
+    fireEvent.pointerCancel(thumb);
+    fireEvent.pointerMove(thumb, { clientY: 300 });
+  });
+
+  test("ignores a thumb press or move without a scroller", () => {
+    const { scroller } = makeScroller();
+    const { scrollRef } = renderScrollbar(scroller);
+    const thumb = screen.getByRole("scrollbar");
+
+    scrollRef.current = null;
+    const notCancelled = fireEvent.pointerDown(thumb, { clientY: 50 });
+    expect(notCancelled).toBe(false);
+    fireEvent.pointerMove(thumb, { clientY: 60 });
+    fireEvent.keyDown(thumb, { key: "ArrowDown" });
+  });
+
+  test("moves the thumb with keys and pages the table", () => {
+    const { scroller } = makeScroller();
+    const onFirstRow = vi.fn();
+    const onLastRow = vi.fn();
+    const onPage = vi.fn();
+    renderScrollbar(scroller, { onFirstRow, onLastRow, onPage });
+    const thumb = screen.getByRole("scrollbar");
+
+    fireEvent.keyDown(thumb, { key: "ArrowDown" });
+    expect(scroller.scrollTop).toBe(30);
+    fireEvent.keyDown(thumb, { key: "ArrowUp" });
+    expect(scroller.scrollTop).toBe(0);
+    fireEvent.keyDown(thumb, { key: "PageDown" });
+    fireEvent.keyDown(thumb, { key: "PageUp" });
+    fireEvent.keyDown(thumb, { key: "Home" });
+    fireEvent.keyDown(thumb, { key: "End" });
+
+    expect(onPage.mock.calls).toEqual([[1], [-1]]);
+    expect(onFirstRow).toHaveBeenCalledTimes(1);
+    expect(onLastRow).toHaveBeenCalledTimes(1);
+  });
+
+  test("jumps when the track is pressed and ignores child-target presses", () => {
+    const { scroller } = makeScroller();
+    renderScrollbar(scroller);
+    const track = document.querySelector<HTMLElement>(".table-vtrack")!;
+    track.getBoundingClientRect = () =>
+      ({
+        top: 100,
+        bottom: 400,
+        left: 0,
+        right: 10,
+        height: 300,
+        width: 10,
+        x: 0,
+        y: 100,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    fireEvent.pointerDown(track, { clientY: 250 });
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+
+    Object.defineProperty(scroller, "scrollHeight", {
+      configurable: true,
+      value: 400,
+    });
+    fireEvent.scroll(scroller);
+    fireEvent.pointerDown(track, { clientY: 200 });
+  });
+});

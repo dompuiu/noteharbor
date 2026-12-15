@@ -1,0 +1,93 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeShowcase } from "../test/fixtures";
+import { useShowcaseNameField } from "./useShowcaseNameField";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function setup(overrides: Record<string, unknown> = {}) {
+  const options = {
+    showcase: makeShowcase({ id: 1, name: "Summer" }),
+    showcaseName: "Summer",
+    renameShowcase: vi.fn(async (id: number, name: string) =>
+      makeShowcase({ id, name }),
+    ),
+    ...overrides,
+  };
+  const { result } = renderHook(() => useShowcaseNameField(options as never));
+  return { result, options };
+}
+
+describe("useShowcaseNameField guards and failures", () => {
+  test("ignores rename start and submit without a showcase", async () => {
+    const { result, options } = setup({ showcase: null });
+
+    act(() => result.current.startRename());
+    expect(result.current.renamingName).toBe(false);
+
+    await act(async () => {
+      await result.current.submitRename({
+        preventDefault: vi.fn(),
+      } as never);
+    });
+    expect(options.renameShowcase).not.toHaveBeenCalled();
+  });
+
+  test("requires a non-blank name", async () => {
+    const { result, options } = setup();
+    act(() => result.current.startRename());
+    act(() => result.current.setNameDraft("  "));
+
+    await act(async () => {
+      await result.current.submitRename({
+        preventDefault: vi.fn(),
+      } as never);
+    });
+    expect(result.current.nameError).toBe("A showcase name is required.");
+    expect(options.renameShowcase).not.toHaveBeenCalled();
+  });
+
+  test("reports rename failures and blocks cancel while saving", async () => {
+    let rejectRename!: (error: unknown) => void;
+    const rename = vi.fn(
+      () =>
+        new Promise((_, reject) => {
+          rejectRename = reject;
+        }),
+    );
+    const { result } = setup({ renameShowcase: rename });
+    act(() => result.current.startRename());
+    act(() => result.current.setNameDraft("Winter"));
+
+    let submit!: Promise<void>;
+    act(() => {
+      submit = result.current.submitRename({
+        preventDefault: vi.fn(),
+      } as never);
+    });
+    expect(result.current.savingName).toBe(true);
+    act(() => result.current.cancelRename());
+    expect(result.current.renamingName).toBe(true);
+
+    await act(async () => {
+      rejectRename(new Error("rename failed"));
+      await submit;
+    });
+    expect(result.current.nameError).toBe("rename failed");
+    expect(result.current.savingName).toBe(false);
+  });
+
+  test("cancels an unchanged rename", async () => {
+    const { result, options } = setup();
+    act(() => result.current.startRename());
+    await act(async () => {
+      await result.current.submitRename({
+        preventDefault: vi.fn(),
+      } as never);
+    });
+    expect(options.renameShowcase).not.toHaveBeenCalled();
+    expect(result.current.renamingName).toBe(false);
+  });
+});

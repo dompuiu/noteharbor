@@ -1,0 +1,198 @@
+import type { DragEvent } from "react";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { useNamedRecordsDrag } from "./useNamedRecordsDrag";
+
+interface DragRecord {
+  id: number;
+  name: string;
+  isDefault: boolean;
+}
+
+const records: DragRecord[] = [
+  { id: 1, name: "First", isDefault: true },
+  { id: 2, name: "Second", isDefault: false },
+];
+
+function rect(top = 0, height = 40) {
+  return {
+    top,
+    bottom: top + height,
+    left: 0,
+    right: 100,
+    width: 100,
+    height,
+    x: 0,
+    y: top,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
+
+function dragEvent({
+  clientY = 10,
+  currentTarget = document.createElement("tr"),
+  relatedTarget = null,
+  defaultPrevented = false,
+}: {
+  clientY?: number;
+  currentTarget?: HTMLElement;
+  relatedTarget?: EventTarget | null;
+  defaultPrevented?: boolean;
+} = {}) {
+  currentTarget.getBoundingClientRect = () => rect();
+  return {
+    clientY,
+    currentTarget,
+    relatedTarget,
+    defaultPrevented,
+    preventDefault: vi.fn(),
+    stopPropagation: vi.fn(),
+    dataTransfer: {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+    },
+  } as unknown as DragEvent<HTMLElement>;
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+function setup(overrides: Record<string, unknown> = {}) {
+  const row = document.createElement("tr");
+  row.getBoundingClientRect = () => rect();
+  const rowRefs = { current: new Map([[1, row]]) };
+  const onError = vi.fn();
+  const onReorder = vi.fn(async () => {});
+  const releaseFocusLatch = vi.fn();
+  const { result } = renderHook(() =>
+    useNamedRecordsDrag({
+      canReorder: true,
+      onError,
+      onReorder,
+      records,
+      releaseFocusLatch,
+      rowRefs,
+      ...overrides,
+    } as never),
+  );
+  return { result, onError, onReorder, releaseFocusLatch, row };
+}
+
+describe("useNamedRecordsDrag", () => {
+  test("ignores drag-over handlers before a drag and for missing rows", () => {
+    const { result } = setup();
+
+    act(() => {
+      result.current.handleRowDrop(1, dragEvent() as never);
+      result.current.handleRowDragOver(1, dragEvent() as never);
+      result.current.handleBodyDragOver(dragEvent() as never);
+      result.current.handleBodyDrop(dragEvent() as never);
+    });
+
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+      result.current.handleRowDragOver(99, dragEvent() as never);
+      result.current.leaveRow(1, dragEvent() as never);
+    });
+    expect(result.current.draggedId).toBe(1);
+  });
+
+  test("clones the row as a drag preview and clears it on drag end", () => {
+    const { result, row, releaseFocusLatch } = setup();
+    const event = dragEvent();
+
+    act(() => {
+      result.current.beginDrag(1, event as never);
+    });
+    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
+      1,
+    );
+    expect(result.current.draggedId).toBe(1);
+
+    act(() => {
+      result.current.handleRowDragOver(1, event as never);
+    });
+    const body = document.createElement("tbody");
+    body.appendChild(row);
+    const child = document.createElement("td");
+    body.appendChild(child);
+    act(() => {
+      result.current.leaveRow(
+        1,
+        dragEvent({ currentTarget: body, relatedTarget: child }) as never,
+      );
+    });
+    expect(result.current.dropTarget).not.toBeNull();
+
+    act(() => {
+      result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
+    });
+    expect(result.current.dropTarget).toBeNull();
+
+    act(() => {
+      result.current.clearDrag();
+    });
+    expect(result.current.draggedId).toBeNull();
+    expect(releaseFocusLatch).toHaveBeenCalled();
+    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
+      0,
+    );
+  });
+
+  test("drops through the body handler and reports reorder failures", async () => {
+    const onReorder = vi.fn(async () => {
+      throw new Error("reorder failed");
+    });
+    const { result, onError } = setup({ onReorder });
+
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+    });
+    const bodyEvent = dragEvent();
+    await act(async () => {
+      result.current.handleBodyDrop(bodyEvent as never);
+      await Promise.resolve();
+    });
+    expect(bodyEvent.preventDefault).toHaveBeenCalled();
+    expect(onReorder).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+      result.current.handleRowDragOver(1, dragEvent() as never);
+    });
+    await act(async () => {
+      result.current.handleRowDrop(
+        2,
+        dragEvent({ clientY: 30, currentTarget: rowFor(2) }) as never,
+      );
+      await Promise.resolve();
+    });
+    expect(onReorder).toHaveBeenCalledWith([2, 1]);
+    await Promise.resolve();
+    expect(onError).toHaveBeenCalledWith("reorder failed");
+  });
+
+  test("drops without a reorder callback without throwing", async () => {
+    const { result } = setup({ onReorder: undefined });
+
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+    });
+    await act(async () => {
+      result.current.handleRowDrop(2, dragEvent() as never);
+    });
+    expect(result.current.draggedId).toBeNull();
+  });
+});
+
+function rowFor(id: number) {
+  const row = document.createElement("tr");
+  row.dataset.id = String(id);
+  row.getBoundingClientRect = () => rect();
+  const table = document.createElement("tbody");
+  table.appendChild(row);
+  return row;
+}

@@ -1,0 +1,281 @@
+import type { ReactNode } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { describe, expect, test } from "vitest";
+import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
+import { useShowcasePreview } from "./useShowcasePreview";
+import type { ShowcaseNode } from "../types/domain";
+
+function image(type: "front" | "back") {
+  return makeImage({
+    type,
+    variant: "full",
+    localPath: `/api/images/notes/1/${type}.jpg`,
+  });
+}
+
+function buildNodes(): ShowcaseNode[] {
+  const first = makeNote({
+    id: 100,
+    owned: true,
+    denomination: "20 lei",
+    images: [image("front"), image("back")],
+  });
+  const second = makeNote({
+    id: 101,
+    owned: true,
+    denomination: "5 lei",
+    images: [image("front")],
+  });
+  const seen = makeNote({
+    id: 102,
+    owned: false,
+    denomination: "Seen",
+    images: [image("front")],
+  });
+
+  return [
+    makeShowcaseNode({
+      id: 5,
+      node_type: "grouping",
+      name: "Group",
+      children: [
+        makeShowcaseNode({
+          id: 10,
+          node_type: "note",
+          note_id: 100,
+          note: first,
+        }),
+      ],
+    }),
+    makeShowcaseNode({
+      id: 11,
+      node_type: "note",
+      note_id: 101,
+      note: second,
+    }),
+    makeShowcaseNode({
+      id: 12,
+      node_type: "note",
+      note_id: 102,
+      note: seen,
+    }),
+  ];
+}
+
+function setup(
+  initialEntry = "/showcases/1",
+  nodes: ShowcaseNode[] = buildNodes(),
+  loading = false,
+  siblingTrayNodeId: number | null = null,
+) {
+  const section = document.createElement("section");
+  const sectionRef = { current: section };
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+  );
+  const { result, unmount } = renderHook(
+    () => ({
+      preview: useShowcasePreview({
+        loading,
+        nodes,
+        sectionRef,
+        siblingTrayNodeId,
+      }),
+      location: useLocation(),
+    }),
+    { wrapper },
+  );
+  return { result, unmount, section };
+}
+
+describe("useShowcasePreview navigation", () => {
+  test("opens previews only for note cards with images", () => {
+    const { result } = setup();
+    const nodes = buildNodes();
+
+    act(() => result.current.preview.openShowcasePreview(nodes[0], "front"));
+    expect(result.current.location.search).toBe("");
+
+    act(() =>
+      result.current.preview.openShowcasePreview(
+        makeShowcaseNode({
+          id: 13,
+          node_type: "note",
+          note: makeNote({ id: 103, images: [] }),
+        }),
+        "front",
+      ),
+    );
+    expect(result.current.location.search).toBe("");
+
+    act(() =>
+      result.current.preview.openShowcasePreview(
+        makeShowcaseNode({
+          id: 10,
+          node_type: "note",
+          note: buildNodes()[0].children[0].note,
+        }),
+        "back",
+      ),
+    );
+    expect(result.current.location.search).toBe("?preview=10%3Aback");
+  });
+
+  test("moves, selects sides, and jumps in an open preview", () => {
+    const { result } = setup("/showcases/1?preview=10:front");
+
+    expect(result.current.preview.previewIndex).toBe(0);
+    expect(result.current.preview.previewOpen).toBe(true);
+
+    act(() => result.current.preview.moveShowcasePreview(1));
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
+
+    act(() => result.current.preview.selectShowcaseSide("front"));
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
+
+    let moved = false;
+    act(() => {
+      moved = result.current.preview.jumpShowcasePreview(2);
+    });
+    expect(moved).toBe(true);
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
+
+    act(() => {
+      moved = result.current.preview.jumpShowcasePreview(99);
+    });
+    expect(moved).toBe(false);
+
+    act(() => result.current.preview.moveShowcasePreview(1));
+    expect(result.current.location.search).toBe("?preview=11%3Afront");
+  });
+
+  test("starts and ends at the first and last preview items", () => {
+    const { result } = setup("/showcases/1?preview=10:back");
+
+    expect(result.current.preview.previewIndex).toBe(1);
+    let moved = false;
+    act(() => {
+      moved = result.current.preview.startShowcasePreview();
+    });
+    expect(moved).toBe(true);
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
+
+    act(() => {
+      moved = result.current.preview.startShowcasePreview();
+    });
+    expect(moved).toBe(false);
+
+    act(() => {
+      moved = result.current.preview.endShowcasePreview();
+    });
+    expect(moved).toBe(true);
+    expect(result.current.location.search).toBe("?preview=12%3Afront");
+
+    act(() => {
+      moved = result.current.preview.endShowcasePreview();
+    });
+    expect(moved).toBe(false);
+  });
+
+  test("ignores preview moves and jumps when no preview is open, then ends on the last item", () => {
+    const { result } = setup();
+
+    act(() => {
+      result.current.preview.moveShowcasePreview(1);
+      result.current.preview.selectShowcaseSide("back");
+    });
+    let moved = false;
+    act(() => {
+      moved = result.current.preview.endShowcasePreview();
+    });
+    expect(moved).toBe(true);
+    expect(result.current.location.search).toBe("?preview=12%3Afront");
+  });
+
+  test("closes a preview and falls back to the containing level", () => {
+    const { result } = setup("/showcases/1?node=5&preview=10:front");
+
+    act(() => result.current.preview.closeShowcasePreview());
+    expect(result.current.location.search).toBe("?node=5");
+  });
+
+  test("closes a valid preview over an unresolved node to its level", () => {
+    const { result } = setup("/showcases/1?node=999&preview=10:front");
+
+    act(() => result.current.preview.closeShowcasePreview());
+    expect(result.current.location.search).toBe("?node=5");
+  });
+
+  test("closes a preview with an invalid side and unresolved node", () => {
+    const { result } = setup("/showcases/1?node=999&preview=10:wat");
+
+    act(() => result.current.preview.closeShowcasePreview());
+    expect(result.current.location.search).toBe("");
+  });
+
+  test("ends the preview with nothing to show", () => {
+    const { result } = setup("/showcases/1", []);
+
+    let moved = true;
+    act(() => {
+      moved = result.current.preview.endShowcasePreview();
+    });
+    expect(moved).toBe(false);
+  });
+});
+
+describe("useShowcasePreview presentation", () => {
+  test("opens, pages, and closes presentation over owned notes", () => {
+    const { result } = setup();
+
+    expect(result.current.preview.presentationNotes).toHaveLength(2);
+    act(() => result.current.preview.openPresentation(11));
+    expect(result.current.preview.presentIndex).toBe(1);
+
+    act(() => result.current.preview.changePresentIndex((index) => index + 1));
+    expect(result.current.preview.presentIndex).toBe(2);
+
+    act(() => result.current.preview.changePresentIndex(0));
+    expect(result.current.preview.presentIndex).toBe(0);
+
+    act(() => result.current.preview.openPresentation(999));
+    expect(result.current.preview.presentIndex).toBe(0);
+
+    act(() => result.current.preview.changePresentIndex((index) => index + 1));
+    act(() => result.current.preview.closePresentation());
+    expect(result.current.preview.presentIndex).toBeNull();
+  });
+
+  test("does not open presentation when the tree has no notes", () => {
+    const { result } = setup("/showcases/1", []);
+    act(() => result.current.preview.openPresentation(1));
+
+    expect(result.current.preview.presentIndex).toBeNull();
+  });
+
+  test("clamps a functional presentation update from a closed state", () => {
+    const { result } = setup();
+    act(() => result.current.preview.changePresentIndex((index) => index + 2));
+
+    expect(result.current.preview.presentIndex).toBe(2);
+  });
+});
+
+describe("useShowcasePreview stale links", () => {
+  test("drops an unresolvable preview parameter while keeping other params", async () => {
+    const { result } = setup("/showcases/1?node=5&preview=999:front&extra=1");
+
+    await waitFor(() => {
+      expect(result.current.location.search).toBe("?node=5&extra=1");
+    });
+  });
+
+  test("drops a malformed preview parameter too", async () => {
+    const { result } = setup("/showcases/1?preview=bad");
+
+    await waitFor(() => {
+      expect(result.current.location.search).toBe("");
+    });
+  });
+});

@@ -1,0 +1,231 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeCollection, makeNote } from "../test/fixtures";
+import { useTableShortcuts } from "./useTableShortcuts";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+function makeOptions(overrides: Record<string, unknown> = {}) {
+  const note = makeNote({ id: 1 });
+  return {
+    activeNoteId: null,
+    announceReorderBlock: vi.fn(),
+    bulkBarRef: { current: null },
+    canRenameCollection: false,
+    canReorder: false,
+    clearRowCursor: vi.fn(),
+    clearSelection: vi.fn(),
+    collection: makeCollection({ id: 1 }),
+    collectionId: 1,
+    cancelCollectionRename: vi.fn(),
+    confirmOpenRef: { current: false },
+    editorOverlayOpen: false,
+    escapeResumeNoteIdRef: { current: null },
+    focusFilterBar: vi.fn(),
+    findHandleShortcut: vi.fn(() => false),
+    focusRowByNoteId: vi.fn(),
+    focusTableAnchor: vi.fn(),
+    focusedRowIdRef: { current: null as number | null },
+    handleCopyNoteDetails: vi.fn(),
+    handleDeleteNote: vi.fn(async () => true),
+    handleKeyboardReorder: vi.fn(),
+    hasActiveFilters: false,
+    isCollectionEditing: false,
+    isNewCollection: false,
+    moveRowFocus: vi.fn(),
+    noCollections: false,
+    onCancelCollectionEdit: null,
+    openCreateNote: vi.fn(),
+    openCreateNoteAfter: vi.fn(),
+    openEditor: vi.fn(),
+    openSlideshow: vi.fn(),
+    orderedNotes: [note],
+    pageTable: vi.fn(),
+    panColumnsBy: vi.fn(() => false),
+    panColumnsToEdge: vi.fn(() => false),
+    renamingCollection: false,
+    reorderHint: null,
+    reorderRail: false,
+    reorderSaveInFlightRef: { current: false },
+    reorderTrigger: { scrollToOffset: vi.fn() },
+    rowActionsMenuMapRef: { current: new Map() },
+    rowElementMapRef: { current: new Map() },
+    savingCollectionRename: false,
+    selectAllRef: { current: null },
+    selectedIdsRef: { current: [] as number[] },
+    selectionTabArmedRef: { current: false },
+    setConditions: vi.fn(),
+    setShowShortcutsHelp: vi.fn(),
+    showShortcutsHelp: false,
+    slideshowRouteActive: false,
+    startCollectionRename: vi.fn(),
+    tableFocusAnchorRef: { current: null },
+    tableScreenRef: { current: null },
+    tableShellRef: { current: null },
+    ...overrides,
+  };
+}
+
+function key(
+  keyName: string,
+  target: EventTarget = document.body,
+  init: KeyboardEventInit = {},
+) {
+  const event = new KeyboardEvent("keydown", {
+    key: keyName,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe("useTableShortcuts row navigation and selection escapes", () => {
+  test("pages and jumps to the first and last row", () => {
+    const options = makeOptions({
+      selectedIdsRef: { current: [1] },
+    });
+    renderHook(() => useTableShortcuts(options as never));
+
+    act(() => {
+      key("PageDown");
+      key("PageUp");
+    });
+    expect(options.pageTable.mock.calls).toEqual([
+      [1, expect.any(Function)],
+      [-1, expect.any(Function)],
+    ]);
+    const arm = options.pageTable.mock.calls[0][1] as (id: number) => void;
+    arm(1);
+    expect(options.selectionTabArmedRef.current).toBe(true);
+
+    act(() => {
+      key("Home");
+      key("End");
+    });
+    expect(options.focusRowByNoteId).toHaveBeenCalledWith(1, {
+      after: expect.any(Function),
+    });
+    const after = options.focusRowByNoteId.mock.calls[0][1].after as (
+      id: number,
+    ) => void;
+    after(1);
+  });
+
+  test("selection Escape ignores editable fields and unrelated elements", () => {
+    const input = document.createElement("input");
+    const row = document.createElement("tr");
+    row.className = "table-row-link";
+    row.appendChild(input);
+    const unrelated = document.createElement("div");
+    document.body.append(row, unrelated);
+    const options = makeOptions({
+      selectedIdsRef: { current: [1] },
+    });
+    renderHook(() => useTableShortcuts(options as never));
+
+    act(() => {
+      key("Escape", input);
+    });
+    expect(options.clearSelection).not.toHaveBeenCalled();
+
+    act(() => {
+      key("Escape", unrelated);
+    });
+    expect(options.clearSelection).not.toHaveBeenCalled();
+  });
+
+  test("header Escape falls back to the anchor without rows", () => {
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const input = document.createElement("input");
+    thead.appendChild(input);
+    table.appendChild(thead);
+    document.body.appendChild(table);
+    const options = makeOptions({ orderedNotes: [] });
+    renderHook(() => useTableShortcuts(options as never));
+
+    act(() => {
+      key("Escape", input);
+    });
+    expect(options.focusTableAnchor).toHaveBeenCalled();
+    expect(options.clearRowCursor).toHaveBeenCalled();
+  });
+});
+
+describe("useTableShortcuts collection and row shortcuts", () => {
+  test("Escape cancels an inline rename while not saving", () => {
+    const options = makeOptions({
+      renamingCollection: true,
+      savingCollectionRename: false,
+    });
+    renderHook(() => useTableShortcuts(options as never));
+
+    act(() => {
+      key("Escape");
+    });
+    expect(options.cancelCollectionRename).toHaveBeenCalled();
+  });
+
+  test("Tab does nothing when the bulk bar has no focusable item", () => {
+    const shell = document.createElement("div");
+    const target = document.createElement("button");
+    shell.appendChild(target);
+    document.body.appendChild(shell);
+    const options = makeOptions({
+      tableShellRef: { current: shell },
+      selectionTabArmedRef: { current: true },
+      selectedIdsRef: { current: [1] },
+      bulkBarRef: { current: document.createElement("div") },
+    });
+    renderHook(() => useTableShortcuts(options as never));
+
+    act(() => {
+      key("Tab", target);
+    });
+    expect(options.selectionTabArmedRef.current).toBe(true);
+  });
+
+  test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", () => {
+    const row = document.createElement("tr");
+    row.tabIndex = 0;
+    row.className = "table-row-link";
+    document.body.appendChild(row);
+    const options = makeOptions({
+      focusedRowIdRef: { current: 1 },
+      rowElementMapRef: { current: new Map([[1, row]]) },
+    });
+    renderHook(() => useTableShortcuts(options as never));
+    row.focus();
+
+    act(() => {
+      key("o", row);
+    });
+    expect(options.openSlideshow).not.toHaveBeenCalled();
+
+    act(() => {
+      key("d", row);
+      key("c", row);
+    });
+    expect(options.handleDeleteNote).toHaveBeenCalledWith(1);
+    expect(options.handleCopyNoteDetails).toHaveBeenCalledWith(
+      makeNote({ id: 1 }),
+    );
+
+    const missing = makeOptions({
+      focusedRowIdRef: { current: 99 },
+      rowElementMapRef: { current: new Map([[99, row]]) },
+      orderedNotes: [makeNote({ id: 2 })],
+    });
+    const second = renderHook(() => useTableShortcuts(missing as never));
+    row.focus();
+    act(() => {
+      key("e", row);
+    });
+    expect(missing.openEditor).not.toHaveBeenCalled();
+    second.unmount();
+  });
+});

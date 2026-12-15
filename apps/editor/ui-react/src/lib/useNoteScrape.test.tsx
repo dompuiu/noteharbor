@@ -1,0 +1,378 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { deferred } from "../test/deferred";
+import { emptyNoteForm } from "./noteForm";
+
+const state = vi.hoisted(() => ({
+  desktop: false,
+  bridge: null as Record<string, unknown> | null,
+}));
+
+const api = vi.hoisted(() => ({
+  scrapePreview: vi.fn(),
+}));
+
+vi.mock("./appMode", () => ({
+  get isDesktopRuntime() {
+    return state.desktop;
+  },
+}));
+
+vi.mock("./desktopBridge", () => ({
+  getDesktopBridge: () => state.bridge,
+}));
+
+vi.mock("./api", () => ({
+  scrapePreview: api.scrapePreview,
+  scrapeTimeoutMessage: "Autopopulate timed out.",
+}));
+
+import { useNoteScrape } from "./useNoteScrape";
+import type { NoteFormState } from "./noteForm";
+
+function setup(form: Partial<NoteFormState> = {}) {
+  let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
+  const formRef = { current: currentForm };
+  const setForm = vi.fn((updater: unknown) => {
+    currentForm =
+      typeof updater === "function"
+        ? (updater as (value: NoteFormState) => NoteFormState)(currentForm)
+        : (updater as NoteFormState);
+    formRef.current = currentForm;
+  });
+  const setPendingScrapedImages = vi.fn();
+  const { result, unmount } = renderHook(() =>
+    useNoteScrape({
+      formRef,
+      setForm,
+      setPendingScrapedImages,
+    } as never),
+  );
+  return {
+    result,
+    unmount,
+    setForm,
+    setPendingScrapedImages,
+    formRef,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.desktop = false;
+  state.bridge = null;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("useNoteScrape web flows", () => {
+  test("reports no fields and manages the toast timer", async () => {
+    vi.useFakeTimers();
+    api.scrapePreview.mockResolvedValue({ scraped_data: {}, images: [] });
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com/x");
+    });
+    expect(result.current.scrapeToast).toMatch("No fields were found");
+    expect(result.current.scraping).toBe(false);
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com/x");
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(result.current.scrapeToast).toBeNull();
+  });
+
+  test("warns when the scrape maps only a grading company", async () => {
+    api.scrapePreview.mockResolvedValueOnce({
+      scraped_data: {},
+      images: [],
+    });
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+    });
+
+    expect(result.current.scrapeToast).toMatch("No fields were found");
+    expect(result.current.scrapeDetails).toBeNull();
+  });
+
+  test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
+    api.scrapePreview.mockResolvedValueOnce({
+      scraped_data: {
+        denomination: "10 lei",
+        serial: "123",
+        issue_date: "1877",
+      },
+      images: [{ type: "front", variant: "full", sourceUrl: "/f.jpg" }],
+    });
+    const { result, setPendingScrapedImages } = setup({
+      denomination: "20 lei",
+    });
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+    });
+
+    expect(result.current.scrapeConflictOverlayOpen).toBe(true);
+    expect(result.current.scrapeConflicts).toHaveLength(1);
+    expect(result.current.scrapeProgress).toEqual({
+      source: "PMG",
+      count: 3,
+    });
+    expect(setPendingScrapedImages).toHaveBeenCalledWith({
+      image_front_full: "/f.jpg",
+    });
+
+    act(() =>
+      result.current.handleScrapeConflictSelection("denomination", "replace"),
+    );
+    expect(result.current.scrapeConflictSelections.denomination).toBe(
+      "replace",
+    );
+    act(() => result.current.handleKeepAllScrapedConflictsCurrent());
+    expect(result.current.scrapeConflictSelections.denomination).toBe("keep");
+    act(() => result.current.handleUseAllScrapedConflicts());
+    expect(result.current.scrapeConflictSelections.denomination).toBe(
+      "replace",
+    );
+    act(() => result.current.handleApplyScrapeConflictSelections());
+    expect(result.current.scrapeConflictOverlayOpen).toBe(false);
+    expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
+
+    act(() => result.current.handleFieldEdited("serial"));
+    expect(result.current.scrapeUndo).not.toHaveProperty("serial");
+    expect(result.current.scrapeUndo).toHaveProperty("issue_date");
+
+    act(() => result.current.handleFieldEdited("issue_date"));
+    expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+    act(() => result.current.handleFieldEdited("grading_company"));
+    expect(result.current.scrapeUndo).toHaveProperty("denomination");
+    act(() => result.current.handleFieldEdited("denomination"));
+    expect(result.current.scrapeUndo).toBeNull();
+    expect(result.current.scrapeSummary).toBeNull();
+
+    act(() => result.current.handleUndoScrape());
+  });
+
+  test("keeps conflicts without replacing values", async () => {
+    api.scrapePreview.mockResolvedValueOnce({
+      scraped_data: { denomination: "10 lei" },
+      images: [],
+    });
+    const { result } = setup({
+      denomination: "20 lei",
+      grading_company: "PMG",
+    });
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+    });
+    act(() => result.current.handleCancelScrapeConflicts());
+
+    expect(result.current.scrapeSummary).toEqual({ reason: "kept" });
+    expect(result.current.scrapeConflictOverlayOpen).toBe(false);
+
+    act(() => result.current.handleApplyScrapeConflictSelections());
+    expect(result.current.scrapeSummary).toEqual({ reason: "kept" });
+  });
+
+  test("reports timed-out and generic scrape failures", async () => {
+    api.scrapePreview
+      .mockRejectedValueOnce(new Error("page.goto: Timeout 30000ms exceeded."))
+      .mockRejectedValueOnce(new Error("boom"));
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+    expect(result.current.scrapeToast).toBe("Autopopulate timed out.");
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+    expect(result.current.scrapeToast).toBe("boom");
+  });
+});
+
+describe("useNoteScrape desktop flows", () => {
+  const okResult = { scraped_data: { denomination: "1 leu" }, images: [] };
+
+  test("reports a missing desktop bridge", async () => {
+    state.desktop = true;
+    state.bridge = null;
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+
+    expect(result.current.scrapeToast).toBe(
+      "The desktop bridge is not available in this window.",
+    );
+    expect(api.scrapePreview).not.toHaveBeenCalled();
+  });
+
+  test("reports status probe, launch, and generic launch failures", async () => {
+    state.desktop = true;
+    state.bridge = {
+      getScrapeBrowserStatus: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce({ available: false }),
+      openScrapeBrowser: vi.fn().mockResolvedValueOnce({ error: "No Chrome" }),
+    };
+    const first = setup();
+    await act(async () => {
+      await first.result.current.handleAutoPopulate("https://example.com");
+    });
+    expect(first.result.current.scrapeToast).toBe("No Chrome");
+    first.unmount();
+
+    state.bridge = {
+      getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
+      openScrapeBrowser: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("launch died")),
+    };
+    const second = setup();
+    await act(async () => {
+      await second.result.current.handleAutoPopulate("https://example.com");
+    });
+    expect(second.result.current.scrapeToast).toBe("launch died");
+    second.unmount();
+
+    state.bridge = {
+      getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
+      openScrapeBrowser: vi.fn().mockRejectedValueOnce(null),
+    };
+    const third = setup();
+    await act(async () => {
+      await third.result.current.handleAutoPopulate("https://example.com");
+    });
+    expect(third.result.current.scrapeToast).toBe(
+      "Could not open Chrome for scraping.",
+    );
+  });
+
+  test("reuses one readiness probe for concurrent scrapes", async () => {
+    const status = deferred<{ available: boolean }>();
+    state.desktop = true;
+    state.bridge = {
+      getScrapeBrowserStatus: vi.fn(() => status.promise),
+      openScrapeBrowser: vi.fn(),
+    };
+    api.scrapePreview.mockResolvedValue(okResult);
+    const { result } = setup();
+
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    act(() => {
+      first = result.current.handleAutoPopulate("https://example.com/a");
+      second = result.current.handleAutoPopulate("https://example.com/b");
+    });
+    // One call from the mount probe, one shared by both scrapes.
+    expect(state.bridge.getScrapeBrowserStatus).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      status.resolve({ available: true });
+      await Promise.all([first, second]);
+    });
+    expect(api.scrapePreview).toHaveBeenCalledTimes(2);
+  });
+
+  test("polls until the browser ready timeout", async () => {
+    vi.useFakeTimers();
+    state.desktop = true;
+    state.bridge = {
+      getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
+      openScrapeBrowser: vi.fn().mockResolvedValue({ available: false }),
+    };
+    const { result } = setup();
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.handleAutoPopulate("https://example.com");
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31000);
+      await pending;
+    });
+
+    expect(result.current.scrapeToast).toBe(
+      "Chrome opened, but remote debugging on port 9222 is not ready yet.",
+    );
+    expect(api.scrapePreview).not.toHaveBeenCalled();
+  });
+
+  test("relaunches once when scraping finds a dead CDP browser", async () => {
+    state.desktop = true;
+    const getScrapeBrowserStatus = vi
+      .fn()
+      .mockResolvedValue({ available: true });
+    state.bridge = {
+      getScrapeBrowserStatus,
+      openScrapeBrowser: vi.fn(),
+    };
+    api.scrapePreview
+      .mockRejectedValueOnce(
+        new Error("Unable to reach the configured CDP endpoint"),
+      )
+      .mockResolvedValueOnce(okResult);
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+
+    expect(api.scrapePreview).toHaveBeenCalledTimes(2);
+    expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
+  });
+
+  test("stops when the relaunched browser is not ready", async () => {
+    state.desktop = true;
+    const getScrapeBrowserStatus = vi
+      .fn()
+      .mockResolvedValueOnce({ available: true })
+      .mockResolvedValueOnce({ available: true })
+      .mockResolvedValue({ available: false });
+    state.bridge = {
+      getScrapeBrowserStatus,
+      openScrapeBrowser: vi.fn().mockResolvedValue({
+        error: "No browser available",
+      }),
+    };
+    api.scrapePreview.mockRejectedValueOnce(
+      new Error("CDP browser is unavailable"),
+    );
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+
+    expect(result.current.scrapeToast).toBe("No browser available");
+    expect(api.scrapePreview).toHaveBeenCalledTimes(1);
+  });
+
+  test("reset clears pending scrape state", async () => {
+    state.desktop = true;
+    state.bridge = {
+      getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: true }),
+      openScrapeBrowser: vi.fn(),
+    };
+    api.scrapePreview.mockResolvedValue(okResult);
+    const { result } = setup();
+
+    await act(async () => {
+      await result.current.handleAutoPopulate("https://example.com");
+    });
+    act(() => result.current.reset());
+    await waitFor(() => expect(result.current.scrapeSummary).toBeNull());
+  });
+});

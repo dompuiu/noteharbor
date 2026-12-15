@@ -1,0 +1,236 @@
+import { renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeShowcaseNode } from "../test/fixtures";
+import { useShowcaseShortcuts } from "./useShowcaseShortcuts";
+
+function key(
+  key: string,
+  init: KeyboardEventInit = {},
+  target: EventTarget = window,
+) {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function makeCard(nodeId: number, top = 0) {
+  const card = document.createElement("div");
+  card.className = "showcase-card";
+  card.tabIndex = 0;
+  card.dataset.showcaseNodeId = String(nodeId);
+  card.getBoundingClientRect = () =>
+    ({
+      top,
+      bottom: top + 40,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 40,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  return card;
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+describe("useShowcaseShortcuts", () => {
+  test("handles navigation keys with cards and page steps", () => {
+    const section = document.createElement("section");
+    const first = makeCard(3, 0);
+    const second = makeCard(4, 100);
+    section.append(first, second);
+    document.body.appendChild(section);
+    const nodes = [
+      makeShowcaseNode({
+        id: 2,
+        node_type: "grouping",
+        name: "Group",
+        children: [makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 })],
+      }),
+    ];
+    const { result } = renderHook(() =>
+      useShowcaseShortcuts({
+        sectionRef: { current: section },
+        nodesRef: { current: nodes },
+        enabled: true,
+        drillDepth: 0,
+        onShowHelp: vi.fn(),
+        onNavigateUp: vi.fn(),
+        onAddAfter: vi.fn(),
+      }),
+    );
+
+    key("h");
+    expect(first).toHaveFocus();
+    key("Home");
+    expect(first).toHaveFocus();
+    key("End");
+    expect(second).toHaveFocus();
+    key("ArrowLeft");
+    expect(first).toHaveFocus();
+    key("PageDown");
+    expect(second).toHaveFocus();
+    key("PageUp");
+    expect(first).toHaveFocus();
+
+    result.current.focusCardAt(99);
+    expect(second).toHaveFocus();
+  });
+
+  test("ignores navigation when there are no cards or no section", () => {
+    const empty = document.createElement("section");
+    document.body.appendChild(empty);
+    const { result } = renderHook(() =>
+      useShowcaseShortcuts({
+        sectionRef: { current: empty },
+        nodesRef: { current: [] },
+        enabled: true,
+        drillDepth: 0,
+        onShowHelp: vi.fn(),
+        onNavigateUp: vi.fn(),
+        onAddAfter: vi.fn(),
+      }),
+    );
+
+    key("h");
+    key("ArrowDown");
+    key("PageDown");
+    key("Home");
+    result.current.focusCardAt(0);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("adds after the focused card only when it has a parent", () => {
+    const section = document.createElement("section");
+    const card = makeCard(3);
+    section.appendChild(card);
+    document.body.appendChild(section);
+    const noteNode = makeShowcaseNode({
+      id: 3,
+      node_type: "note",
+      note_id: 3,
+    });
+    const parent = makeShowcaseNode({
+      id: 2,
+      node_type: "grouping",
+      name: "Group",
+      children: [noteNode],
+    });
+    const onAddAfter = vi.fn();
+    renderHook(() =>
+      useShowcaseShortcuts({
+        sectionRef: { current: section },
+        nodesRef: { current: [parent] },
+        enabled: true,
+        drillDepth: 0,
+        onShowHelp: vi.fn(),
+        onNavigateUp: vi.fn(),
+        onAddAfter,
+      }),
+    );
+
+    key("a");
+    expect(onAddAfter).not.toHaveBeenCalled();
+
+    card.focus();
+    const event = key("a");
+    expect(event.defaultPrevented).toBe(true);
+    expect(onAddAfter).toHaveBeenCalledWith(parent, noteNode);
+  });
+
+  test("Escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
+    const section = document.createElement("section");
+    const card = makeCard(3);
+    section.appendChild(card);
+    document.body.appendChild(section);
+    const sidebar = document.createElement("div");
+    sidebar.id = "app-sidebar";
+    const sidebarButton = document.createElement("button");
+    sidebar.appendChild(sidebarButton);
+    document.body.appendChild(sidebar);
+    const onShowHelp = vi.fn();
+    const onNavigateUp = vi.fn();
+    renderHook(() =>
+      useShowcaseShortcuts({
+        sectionRef: { current: section },
+        nodesRef: { current: [] },
+        enabled: true,
+        drillDepth: 2,
+        onShowHelp,
+        onNavigateUp,
+        onAddAfter: vi.fn(),
+      }),
+    );
+
+    card.focus();
+    key("Escape");
+    expect(card).not.toHaveFocus();
+
+    key("Escape");
+    expect(onNavigateUp).toHaveBeenCalledWith(0);
+
+    key("ArrowDown", {}, sidebarButton);
+    key("ArrowDown", { ctrlKey: true });
+    const help = key("?");
+    expect(help.defaultPrevented).toBe(true);
+    expect(onShowHelp).toHaveBeenCalled();
+  });
+
+  test("does nothing while disabled or while typing in an editable field", () => {
+    const section = document.createElement("section");
+    const card = makeCard(3);
+    section.appendChild(card);
+    document.body.appendChild(section);
+    const onShowHelp = vi.fn();
+    const { rerender } = renderHook(
+      ({ enabled }) =>
+        useShowcaseShortcuts({
+          sectionRef: { current: section },
+          nodesRef: { current: [] },
+          enabled,
+          drillDepth: 0,
+          onShowHelp,
+          onNavigateUp: vi.fn(),
+          onAddAfter: vi.fn(),
+        }),
+      { initialProps: { enabled: false } },
+    );
+
+    key("?");
+    expect(onShowHelp).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    key("?", {}, input);
+    expect(onShowHelp).not.toHaveBeenCalled();
+  });
+
+  test("handles a missing section root", () => {
+    const { result } = renderHook(() =>
+      useShowcaseShortcuts({
+        sectionRef: { current: null },
+        nodesRef: { current: [] },
+        enabled: true,
+        drillDepth: 0,
+        onShowHelp: vi.fn(),
+        onNavigateUp: vi.fn(),
+        onAddAfter: vi.fn(),
+      }),
+    );
+
+    key("ArrowDown");
+    result.current.focusCardAt(0);
+    expect(document.activeElement).toBe(document.body);
+  });
+});

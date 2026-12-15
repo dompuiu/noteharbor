@@ -1,0 +1,32 @@
+import { describe, expect, test } from "vitest";
+import { mapScrapedFields } from "./noteScrape";
+
+describe("noteScrape edge cases", () => {
+  test("PCGS grades handle missing, non-numeric, and PPQ values", () => {
+    expect(
+      mapScrapedFields({}, "https://www.pcgs.com/banknotes/cert/1"),
+    ).not.toHaveProperty("grade");
+    expect(
+      mapScrapedFields(
+        { grade: "AU Details" },
+        "https://www.pcgs.com/banknotes/cert/1",
+      ).grade,
+    ).toBe("AU Details");
+    expect(
+      mapScrapedFields(
+        { grade: "65", grade_desc: "PPQ" },
+        "https://www.pcgs.com/banknotes/cert/1",
+      ).grade,
+    ).toBe("65 PPQ");
+  });
+
+  test("issue dates fall back to year and then date fields", () => {
+    expect(
+      mapScrapedFields({ year: "1877" }, "https://example.com").issue_date,
+    ).toBe("1877");
+    expect(
+      mapScrapedFields({ date: "1877-01-01" }, "https://example.com")
+        .issue_date,
+    ).toBe("1877-01-01");
+  });
+});

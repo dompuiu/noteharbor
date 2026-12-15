@@ -1,0 +1,25 @@
+import { describe, expect, test } from "vitest";
+import { makeNote } from "../test/fixtures";
+import {
+  columnSearchMatches,
+  dataColumns,
+  gradeTier,
+  parseDenominationValue,
+} from "./tableColumns";
+
+describe("tableColumns edge cases", () => {
+  test("denomination parsing and grade tiers handle unreadable values", () => {
+    expect(parseDenominationValue("9".repeat(400))).toBeNull();
+    expect(parseDenominationValue("not a number")).toBeNull();
+    expect(gradeTier("")).toBe("none");
+    expect(gradeTier("65")).toBe("unc");
+  });
+
+  test("columnSearchMatches rejects a blank needle", () => {
+    const column = dataColumns.find((entry) => entry.key === "denomination")!;
+
+    expect(
+      columnSearchMatches(makeNote({ denomination: "20 lei" }), column, " "),
+    ).toBe(false);
+  });
+});

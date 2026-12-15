@@ -1,0 +1,98 @@
+import { describe, expect, test } from "vitest";
+import { makeNote, makeTag } from "../test/fixtures";
+import {
+  addTagCondition,
+  filterNotesByConditions,
+  parseConditionsParam,
+  sortNotesBySort,
+} from "./noteView";
+import { dataColumns, tagsColumnKey } from "./tableColumns";
+import { makeCondition } from "./tableFilters";
+import type { FilterCondition, FilterField } from "../types/domain";
+
+const tagsField = tagsColumnKey as FilterField;
+
+describe("noteView edge cases", () => {
+  test("reads tag names as sortable text", () => {
+    const notes = [
+      makeNote({ id: 1, tags: [makeTag({ name: "zeta" })] }),
+      makeNote({ id: 2, tags: [makeTag({ name: "alpha" })] }),
+    ];
+
+    expect(
+      sortNotesBySort(notes, tagsColumnKey, "asc").map((n) => n.id),
+    ).toEqual([2, 1]);
+  });
+
+  test("parses negated conditions and skips malformed encodings", () => {
+    const parsed = parseConditionsParam(
+      "denomination:!%E0%A4%A;catalog_number:!20;invalid;serial:%ZZ",
+    );
+
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({
+      field: "catalog_number",
+      value: "20",
+      negated: true,
+    });
+    expect(parseConditionsParam("denomination:20")).toHaveLength(1);
+  });
+
+  test("empty filters match, tag filters without values match, and unknown fields pass", () => {
+    const notes = [
+      makeNote({ id: 1, tags: [makeTag({ name: "silver" })] }),
+      makeNote({ id: 2, tags: [] }),
+    ];
+
+    expect(
+      filterNotesByConditions(
+        notes,
+        [makeCondition("denomination", "   ")],
+        dataColumns,
+      ),
+    ).toHaveLength(2);
+    expect(
+      filterNotesByConditions(
+        notes,
+        [makeCondition(tagsField, " , ")],
+        dataColumns,
+      ),
+    ).toHaveLength(2);
+    expect(
+      filterNotesByConditions(
+        notes,
+        [
+          {
+            id: "x",
+            field: "bogus" as FilterField,
+            value: "x",
+            negated: false,
+          },
+        ],
+        dataColumns,
+      ),
+    ).toHaveLength(2);
+  });
+
+  test("negated filters exclude matches", () => {
+    const notes = [
+      makeNote({ id: 1, denomination: "20 lei" }),
+      makeNote({ id: 2, denomination: "5 lei" }),
+    ];
+    const conditions: FilterCondition[] = [
+      makeCondition("denomination", "!20"),
+    ];
+
+    expect(
+      filterNotesByConditions(notes, conditions, dataColumns).map((n) => n.id),
+    ).toEqual([2]);
+  });
+
+  test("does not add a duplicate tag chip", () => {
+    const current = [makeCondition(tagsField, "Silver")];
+
+    const next = addTagCondition(current, "silver");
+    expect(next).toHaveLength(1);
+    expect(next[0].value).toBe("Silver");
+  });
+});

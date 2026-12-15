@@ -30,7 +30,7 @@ import {
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OVERALL_FLOOR = 88;
+const OVERALL_FLOOR = 95;
 const DIRECTORIES = [
   { name: "components", path: "/src/components/", floor: 87 },
   { name: "noteForm", path: "/src/components/noteForm/", floor: 94 },
