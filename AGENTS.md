@@ -29,8 +29,8 @@ re-stage the files Prettier parses, and for Markdown it then runs
 
 ## Checks
 
-`pnpm check` is the full format, lint, and test run. `pnpm lint`, `pnpm test`,
-`pnpm lint:docs`, `pnpm lint:deps`, `pnpm test:editor:rust:cov`, and
+`pnpm check` runs format, lint, and test. `pnpm lint` covers apps, scripts,
+dependencies, docs, and duplication. `pnpm test:editor:rust:cov` and
 `pnpm test:editor:ui:cov` stay outside it; see the `package.json` scripts,
 `scripts/check-cov.js`, and `scripts/check-ui-cov.js` for what each does.
 Scope lint/test with `pnpm lint:apps` / `pnpm test:apps` for both apps, or

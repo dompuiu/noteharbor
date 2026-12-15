@@ -5,6 +5,7 @@ data
 .venv
 .archify
 .ua
+.jscpd
 apps/editor/ui-react/dist
 apps/editor/ui-react/.impeccable/live
 apps/editor/desktop-tauri/src-tauri/gen

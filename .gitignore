@@ -6,6 +6,7 @@ apps/*/*/dist/
 .idea
 .metadata
 .scratch
+/.jscpd/
 
 # Rust
 /target/

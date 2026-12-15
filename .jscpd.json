@@ -1,0 +1,17 @@
+{
+  "minTokens": 100,
+  "format": ["typescript", "tsx", "rust", "dart"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/target/**",
+    "**/build/**",
+    "**/.dart_tool/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/test/**"
+  ],
+  "reporters": ["console", "json"],
+  "output": ".jscpd",
+  "threshold": 0.57
+}

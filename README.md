@@ -98,7 +98,7 @@ Run `pnpm install` once per worktree first: the format, UI, and script gates use
 the installed packages.
 
 ```bash
-pnpm lint                  # all apps and scripts
+pnpm lint                  # all apps, scripts, deps, docs, and dup
 pnpm lint:apps             # editor and viewer
 pnpm lint:editor           # editor Rust and React UI
 pnpm lint:editor:rust
@@ -106,6 +106,9 @@ pnpm lint:editor:ui        # oxlint, tsc, and Knip
 pnpm lint:editor:ui:dead   # Knip on the React UI
 pnpm lint:viewer           # flutter analyze
 pnpm lint:scripts
+pnpm lint:deps             # cargo deny dependency audit
+pnpm lint:docs             # Prettier and markdownlint on Markdown
+pnpm lint:dup              # jscpd duplication gate
 
 pnpm test                  # all apps and scripts
 pnpm test:apps             # editor and viewer
@@ -124,9 +127,13 @@ findings, including unused files, exports, types, and dependencies.
 On Linux both Rust scripts first check the Tauri build packages and print the
 `apt install` command when one is missing.
 `lint:docs` checks every tracked Markdown file with Prettier and markdownlint,
-`fix:docs` applies their automatic fixes, and `lint:deps` audits dependencies.
-`lint:docs -- --staged` checks the staged Markdown blobs in the index. These
-three commands stay outside `lint`, `test`, and `check`.
+and `lint:deps` audits dependencies. `lint:docs -- --staged` checks the staged
+Markdown blobs in the index. `fix:docs` applies their automatic fixes and stays
+outside `lint`.
+`lint:dup` runs jscpd on the React UI TypeScript and TSX source, the Rust server
+source, and the Flutter viewer library. It excludes tests, `test` helpers, and
+blocks under 100 tokens. It fails when duplicated lines exceed 0.57% and writes
+the JSON report to `.jscpd/jscpd-report.json`.
 
 The Rust gate shares one target directory across worktrees, so registry
 dependencies compile once: `~/.cache/noteharbor/cargo-target` on Linux and
