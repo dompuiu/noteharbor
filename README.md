@@ -45,10 +45,31 @@ node scripts/install-hooks.js
 ```
 
 `pnpm gate:drill` checks a commit gate by breaking it on purpose. It applies a
-single-file change, stages it, and expects the hook to refuse the commit;
-`pnpm gate:drill reset` puts the original bytes back and touches nothing else.
-Cases cover rustfmt, clippy, Rust tests, UI oxlint, tsc, dependency-cruiser,
-Knip, vitest, scripts oxlint, markdownlint, and JSON format.
+single-file change and stages it. Most cases expect the hook to refuse the
+commit; the Prettier-only cases expect it to commit after `format:staged`
+rewrites and re-stages the file. `pnpm gate:drill reset` puts the original
+bytes back and touches nothing else; after a drill commit, drop the commit
+yourself.
+
+| Case           | Breaks                         | Expect |
+| -------------- | ------------------------------ | ------ |
+| `rust-fmt`     | rustfmt                        | refuse |
+| `rust-clippy`  | clippy                         | refuse |
+| `rust-test`    | Rust tests                     | refuse |
+| `ts-lint`      | UI oxlint                      | refuse |
+| `ts-tsc`       | UI typecheck                   | refuse |
+| `ts-arch`      | dependency-cruiser             | refuse |
+| `ts-dead`      | Knip                           | refuse |
+| `ts-test`      | vitest                         | refuse |
+| `scripts-lint` | scripts oxlint                 | refuse |
+| `md-lint`      | markdownlint                   | refuse |
+| `json-format`  | Prettier parse error           | refuse |
+| `css-format`   | Prettier CSS spacing           | commit |
+| `md-prettier`  | Prettier Markdown list markers | commit |
+
+Flip `css-format` and `md-prettier` to `expected: "refuse"` and give each a
+refusal line in `expect` only if the hook starts refusing format-only edits
+instead of rewriting them.
 
 The pre-commit hook formats every staged file Prettier supports and re-stages
 it, then runs the gates those paths need: cargo for Rust, oxlint, tsc,

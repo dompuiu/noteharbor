@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Break one commit gate on purpose, stage the change, then restore it.
 //
-// The drill answers one question: does the local hook really refuse the
-// commit? Each case touches a single file and breaks one check, so the hook
-// stops where expected instead of tripping an earlier gate on the way.
+// Each case touches a single file so the hook stops at the expected gate
+// instead of tripping an earlier one on the way. Format-only cases expect
+// format:staged to rewrite the file and let the commit pass.
 //
 // The original bytes are saved under the Git directory before editing and
 // written back by `reset`, which also unstages only that file. Nothing else in
@@ -14,8 +14,8 @@
 //   node scripts/gate-drill.js rust-test  apply one case and stage it
 //   node scripts/gate-drill.js reset      restore the original bytes
 //
-// The commit is expected to fail. A case that commits means the gate is
-// missing, and `reset` is still how the tree goes back.
+// The commit fails in most cases. After a drill commit, drop it yourself;
+// `reset` restores the original bytes either way.
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -34,6 +34,8 @@ const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
 const APP_VERSION = "apps/editor/ui-react/src/lib/version.ts";
 const DEV_SCRIPT = "scripts/dev.js";
 const AGENTS = "AGENTS.md";
+const ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css";
+const MOVES_ADR = "docs/adr/0006-showcase-node-moves.md";
 
 const UI_DEPS = "apps/editor/ui-react/node_modules";
 const DOCS_DEPS = "node_modules";
@@ -85,7 +87,10 @@ function rustCaseTest(snippet) {
   return (source) => insertBeforeLastBrace(source, snippet);
 }
 
-// One file, one broken check. `expect` is the gate line the hook prints.
+// One file, one broken check. `expect` is the gate line the hook prints, or
+// what format:staged does for a pass case. `expected: "pass"` marks a
+// Prettier-only edit that format:staged rewrites and re-stages, so the hook
+// commits instead of refusing; every other case expects a refusal.
 const CASES = [
   {
     name: "rust-fmt",
@@ -222,6 +227,29 @@ const CASES = [
     mutate: (source) => replaceFirst(source, "{}", "{,}"),
     breaks: "Prettier: JSON that does not parse",
   },
+  {
+    name: "css-format",
+    deps: DOCS_DEPS,
+    expect: "staged format rewrites and commits",
+    expected: "pass",
+    file: ALL_NOTES_CSS,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        ".all-notes-collection-picker {\n  max-width: 230px;\n}",
+        ".all-notes-collection-picker {\n  max-width:230px;\n}",
+      ),
+    breaks: "Prettier: CSS spacing the hook formats and re-stages",
+  },
+  {
+    name: "md-prettier",
+    deps: DOCS_DEPS,
+    expect: "staged format rewrites and commits",
+    expected: "pass",
+    file: MOVES_ADR,
+    mutate: (source) => source.replace(/^- /gm, "* "),
+    breaks: "Prettier: Markdown list markers the hook formats and re-stages",
+  },
 ];
 
 function usage() {
@@ -229,6 +257,10 @@ function usage() {
        node scripts/gate-drill.js --list
 
 Cases break one gate each; apply one, try to commit, then reset.`);
+}
+
+function commitOutcome(item) {
+  return item.expected === "pass" ? "expected to commit" : "must refuse";
 }
 
 function list() {
@@ -325,7 +357,7 @@ function apply(name) {
   console.log(`gate-drill: applied ${item.name} to ${item.file}`);
   console.log(`  breaks:  ${item.breaks}`);
   console.log(`  expect:  ${item.expect}`);
-  console.log("  commit:  git commit -m drill    (must refuse)");
+  console.log(`  commit:  git commit -m drill    (${commitOutcome(item)})`);
   console.log("  restore: node scripts/gate-drill.js reset");
 }
 
