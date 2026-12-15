@@ -24,6 +24,22 @@ String? archiveDropProblem(String name) {
   return '"$fileName" is not a .zip archive. Drop a .zip archive to import.';
 }
 
+/// The file name at the end of [path], accepting either separator.
+///
+/// A drop arrives as a path and the drop plugin derives its `name` from the
+/// host path context, so a Windows path only loses its directories on Windows.
+/// Splitting on both separators keeps the name right on every host, which also
+/// keeps the widget tests platform independent.
+String archiveDropFileName(String path) {
+  for (final segment in path.split(RegExp(r'[\\/]')).reversed) {
+    final name = segment.trim();
+    if (name.isNotEmpty) {
+      return name;
+    }
+  }
+  return '';
+}
+
 /// The one picker on the import screen: click or tap to choose an archive, or
 /// drop one from the OS. It takes focus and opens the picker on Enter or Space.
 class ArchiveDropZone extends StatefulWidget {
@@ -91,7 +107,7 @@ class _ArchiveDropZoneState extends State<ArchiveDropZone> {
     }
 
     final file = files.single;
-    final problem = archiveDropProblem(file.name);
+    final problem = archiveDropProblem(_fileNameOf(file));
     if (problem != null) {
       return problem;
     }
@@ -99,6 +115,13 @@ class _ArchiveDropZoneState extends State<ArchiveDropZone> {
       return 'Could not read the dropped archive.';
     }
     return null;
+  }
+
+  /// The dropped file's name, taken from its path rather than the plugin's
+  /// host-derived name.
+  String _fileNameOf(DropItemFile file) {
+    final name = archiveDropFileName(file.path);
+    return name.isEmpty ? file.name : name;
   }
 
   Future<void> _handleDrop(DropDoneDetails details) async {
@@ -126,7 +149,7 @@ class _ArchiveDropZoneState extends State<ArchiveDropZone> {
       return;
     }
 
-    widget.onDropped?.call(stagedPath, file.name);
+    widget.onDropped?.call(stagedPath, _fileNameOf(file));
   }
 
   KeyEventResult _handleKeyEvent(KeyEvent event) {

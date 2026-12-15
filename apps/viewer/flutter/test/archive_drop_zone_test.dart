@@ -21,6 +21,14 @@ void main() {
     );
   });
 
+  test('a drop name is the last segment of either path style', () {
+    expect(archiveDropFileName('C:\\archives\\coins.zip'), 'coins.zip');
+    expect(archiveDropFileName('/home/dana/coins.zip'), 'coins.zip');
+    expect(archiveDropFileName('coins.zip'), 'coins.zip');
+    expect(archiveDropFileName('C:\\archives\\'), 'archives');
+    expect(archiveDropFileName(''), '');
+  });
+
   test('staging copies a dropped file to a fresh path', () async {
     final sourceDir = await Directory.systemTemp.createTemp('t14-source-');
     addTearDown(() => sourceDir.delete(recursive: true));
