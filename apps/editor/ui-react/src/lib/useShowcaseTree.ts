@@ -12,7 +12,7 @@ import {
   reorderNodeTree,
   updateNodeTree,
 } from "./showcaseTree";
-import type { ToastHandle } from "../components/Toast";
+import type { ToastHandle } from "../types/ui";
 import type { Category, ShowcaseNode } from "../types/domain";
 
 interface UseShowcaseTreeOptions {

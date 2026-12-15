@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import type { ConfirmationOptions } from "../types/ui";
 
 // The app's own confirmation dialog, used for every destructive action and
 // for the Note editor's unsaved-changes prompt. It takes a title, an optional
@@ -112,14 +113,6 @@ function ConfirmDialog({
       </div>
     </div>
   );
-}
-
-export interface ConfirmationOptions {
-  body?: string;
-  cancelLabel?: string;
-  children?: ReactNode;
-  confirmLabel?: string;
-  title: string;
 }
 
 interface ConfirmationRequest {

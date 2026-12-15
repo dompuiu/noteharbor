@@ -4,7 +4,7 @@ import { DEFAULT_DESTINATION, NEW_COLLECTION_ID } from "../lib/routes";
 import { collectionRouteNotFound } from "../lib/collectionRoute";
 import { useCollections } from "../lib/collections";
 import { useCollectionEditing } from "../lib/useCollectionEditing";
-import type { ToastHandle } from "./Toast";
+import type { ToastHandle } from "../types/ui";
 import { useConfirmation } from "./ConfirmDialog";
 import { NotesTable } from "./NotesTable";
 import { TablePerfBoundary } from "./TablePerfBoundary";

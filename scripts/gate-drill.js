@@ -157,6 +157,21 @@ const CASES = [
     breaks: "tsc: a string assigned to a number",
   },
   {
+    name: "ts-arch",
+    deps: UI_DEPS,
+    expect: "pre-commit: UI import boundary check failed",
+    file: APP_VERSION,
+    mutate: (source) =>
+      replaceFirst(
+        source,
+        "export { APP_VERSION };\n",
+        'import { TOAST_DURATION_MS } from "../components/Toast";\n' +
+          "export { APP_VERSION };\n" +
+          "export const gateDrillBoundary = TOAST_DURATION_MS;\n",
+      ),
+    breaks: "dependency-cruiser: lib imports a component",
+  },
+  {
     name: "ts-dead",
     deps: UI_DEPS,
     expect: "pre-commit: UI dead-code check failed",

@@ -12,7 +12,7 @@ import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
 import { collectTagNames } from "../lib/tagNames";
 import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
 import { ToastHost } from "./Toast";
-import type { ToastHandle } from "./Toast";
+import type { ToastHandle } from "../types/ui";
 import type {
   Collection,
   FilterCondition,

@@ -7,7 +7,7 @@ import { importArchive } from "./api";
 import { getDroppedArchiveFile, isArchiveFile } from "./archiveFiles";
 import { clearAllTableStates } from "./notesTableState";
 import { errorMessage } from "./errors";
-import type { ConfirmationOptions } from "../components/ConfirmDialog";
+import type { ConfirmationOptions } from "../types/ui";
 import type { UploadProgressEvent } from "../types/api";
 
 interface UseArchiveImportOptions {

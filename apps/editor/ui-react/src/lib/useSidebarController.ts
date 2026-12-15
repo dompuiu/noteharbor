@@ -29,7 +29,7 @@ import {
   sidebarKeyCommand,
 } from "./sidebarKeys";
 import { useSidebarPin } from "./useSidebarPin";
-import type { ToastHandle } from "../components/Toast";
+import type { ToastHandle } from "../types/ui";
 import type { Collection, Showcase } from "../types/domain";
 
 interface UseSidebarControllerOptions {

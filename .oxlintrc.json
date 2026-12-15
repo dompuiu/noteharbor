@@ -47,6 +47,8 @@
     "typescript/no-unsafe-unary-minus": "warn",
     "typescript/no-base-to-string": "warn",
     "typescript/unbound-method": "warn",
+    // Keep cycles checked here as well as in dependency-cruiser's no-circular.
+    "import/no-cycle": "error",
     // The React Compiler is not enabled, so these compiler-contract rules
     // reject patterns the app relies on (ref mirrors, TanStack virtual).
     "react/set-state-in-effect": "off",

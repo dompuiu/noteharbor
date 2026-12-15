@@ -42,7 +42,7 @@ import { NotesTableBody } from "./NotesTableBody";
 import { NotesTableLayers } from "./NotesTableLayers";
 import type { NotesTableController } from "./NotesTableView";
 import { useToastHost } from "./Toast";
-import type { ToastHandle } from "./Toast";
+import type { ToastHandle } from "../types/ui";
 
 import type { NotesTableProps } from "./NotesTable.types";
 

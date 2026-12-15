@@ -7,8 +7,7 @@ import { errorMessage } from "./errors";
 import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { Collection } from "../types/domain";
 import type { RefObject } from "react";
-import type { ToastHandle } from "../components/Toast";
-import type { ConfirmationOptions } from "../components/ConfirmDialog";
+import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import type { CollectionsContextValue } from "./collections";
 
 interface UseCollectionEditingOptions {

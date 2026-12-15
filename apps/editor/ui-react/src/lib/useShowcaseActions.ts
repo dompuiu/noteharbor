@@ -41,7 +41,7 @@ import {
   showcaseNoteDisplayParts,
   showcaseNoteTitleParts,
 } from "./showcaseNoteLabels";
-import type { ToastHandle } from "../components/Toast";
+import type { ToastHandle } from "../types/ui";
 import type {
   CatalogEntry,
   Note,

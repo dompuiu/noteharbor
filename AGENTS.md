@@ -36,10 +36,12 @@ dependencies, docs, and duplication. `pnpm test:editor:rust:cov` and
 Scope lint/test with `pnpm lint:apps` / `pnpm test:apps` for both apps, or
 `lint:editor`, `lint:viewer`, `lint:editor:rust`, `lint:editor:ui`,
 `test:editor`, `test:viewer`, and deeper. The viewer commands need `flutter`.
-`lint:editor:ui` runs oxlint, typecheck, and Knip on the React app. Knip
-reports its default dead-code and dependency findings as errors, including
-unused files, exports, types, and dependencies; add an ignore only with a
-written reason next to it.
+`lint:editor:ui` runs oxlint, typecheck, `lint:arch` (dependency-cruiser),
+and Knip on the React app. Knip reports its default dead-code and dependency
+findings as errors, including unused files, exports, types, and dependencies;
+add an ignore only with a written reason next to it. Fix a `lint:arch`
+boundary violation by moving the import, and add an exception only with a
+comment naming why.
 
 Markdown uses 80-column wrapping and lists where a wide table would not fit.
 `pnpm lint:docs` checks Prettier formatting and markdownlint, and `pnpm

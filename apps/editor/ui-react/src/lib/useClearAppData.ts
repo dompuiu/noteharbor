@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { clearAppData } from "./api";
 import { assignLocation } from "./navigation";
-import type { ConfirmationOptions } from "../components/ConfirmDialog";
+import type { ConfirmationOptions } from "../types/ui";
 import { CATALOG_ROUTES } from "./routes";
 import { errorMessage } from "./errors";
 
