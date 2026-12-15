@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Neutral ink-and-red palette shared by every Viewer screen.
 ///

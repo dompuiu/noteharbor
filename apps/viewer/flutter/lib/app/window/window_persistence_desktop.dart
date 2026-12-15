@@ -135,6 +135,10 @@ class _WindowGeometryListener {
       case WindowOcclusionChangedEvent():
       case WindowPropertyChangedEvent():
         break;
+      default:
+        // Events window_manager does not export yet, such as scale factor
+        // changes, do not affect the saved geometry.
+        break;
     }
   }
 

@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Lets a plain mouse drag drive a scroller. Flutter excludes
 /// [PointerDeviceKind.mouse] from drag gestures by default, so a desktop
