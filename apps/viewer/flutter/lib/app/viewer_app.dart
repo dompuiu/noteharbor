@@ -124,7 +124,7 @@ class _ViewerAppState extends State<ViewerApp> {
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: ButtonStyle(
+          style: _viewerButtonStyle(
             foregroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
                 return ViewerPalette.controlDisabledText;
@@ -152,29 +152,11 @@ class _ViewerAppState extends State<ViewerApp> {
               return BorderSide.none;
             }),
             overlayColor: WidgetStateProperty.all(Colors.transparent),
-            textStyle: WidgetStateProperty.all(
-              const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            shape: WidgetStateProperty.all(
-              const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(
-                  Radius.circular(ViewerPalette.radiusPill),
-                ),
-              ),
-            ),
-            minimumSize: WidgetStateProperty.all(const Size(0, 40)),
-            padding: WidgetStateProperty.all(
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            ),
             elevation: WidgetStateProperty.all(0),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
-          style: ButtonStyle(
+          style: _viewerButtonStyle(
             foregroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
                 return ViewerPalette.controlDisabledText;
@@ -204,28 +186,10 @@ class _ViewerAppState extends State<ViewerApp> {
               );
             }),
             overlayColor: WidgetStateProperty.all(ViewerPalette.accentSoft),
-            textStyle: WidgetStateProperty.all(
-              const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            shape: WidgetStateProperty.all(
-              const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(
-                  Radius.circular(ViewerPalette.radiusPill),
-                ),
-              ),
-            ),
-            minimumSize: WidgetStateProperty.all(const Size(0, 40)),
-            padding: WidgetStateProperty.all(
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            ),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
-          style: ButtonStyle(
+          style: _viewerButtonStyle(
             foregroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
                 return ViewerPalette.controlDisabledText;
@@ -233,24 +197,6 @@ class _ViewerAppState extends State<ViewerApp> {
               return ViewerPalette.accentStrong;
             }),
             overlayColor: WidgetStateProperty.all(ViewerPalette.accentSoft),
-            textStyle: WidgetStateProperty.all(
-              const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            shape: WidgetStateProperty.all(
-              const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(
-                  Radius.circular(ViewerPalette.radiusPill),
-                ),
-              ),
-            ),
-            minimumSize: WidgetStateProperty.all(const Size(0, 40)),
-            padding: WidgetStateProperty.all(
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            ),
           ),
         ),
         iconButtonTheme: IconButtonThemeData(
@@ -379,4 +325,38 @@ class _ViewerAppState extends State<ViewerApp> {
       ),
     );
   }
+}
+
+ButtonStyle _viewerButtonStyle({
+  required WidgetStateProperty<Color?> foregroundColor,
+  required WidgetStateProperty<Color?> overlayColor,
+  WidgetStateProperty<Color?>? backgroundColor,
+  WidgetStateProperty<BorderSide?>? side,
+  WidgetStateProperty<double?>? elevation,
+}) {
+  return ButtonStyle(
+    foregroundColor: foregroundColor,
+    backgroundColor: backgroundColor,
+    side: side,
+    overlayColor: overlayColor,
+    textStyle: WidgetStateProperty.all(
+      const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    shape: WidgetStateProperty.all(
+      const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(ViewerPalette.radiusPill),
+        ),
+      ),
+    ),
+    minimumSize: WidgetStateProperty.all(const Size(0, 40)),
+    padding: WidgetStateProperty.all(
+      const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+    ),
+    elevation: elevation,
+  );
 }

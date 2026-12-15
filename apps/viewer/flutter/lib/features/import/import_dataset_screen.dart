@@ -409,17 +409,15 @@ class _ImportDatasetScreenState extends State<ImportDatasetScreen> {
     );
   }
 
-  Future<void> _deleteActiveCollection() async {
-    final activeCollection = widget.controller.activeCollection;
-    if (activeCollection == null) {
-      return;
-    }
-
-    final confirmed = await showDialog<bool>(
+  Future<bool> _confirmDelete({
+    required String title,
+    required String content,
+  }) async {
+    return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete collection?'),
-            content: Text('${_collectionRemoval(activeCollection.name)}?'),
+            title: Text(title),
+            content: Text(content),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -437,7 +435,18 @@ class _ImportDatasetScreenState extends State<ImportDatasetScreen> {
           ),
         ) ??
         false;
+  }
 
+  Future<void> _deleteActiveCollection() async {
+    final activeCollection = widget.controller.activeCollection;
+    if (activeCollection == null) {
+      return;
+    }
+
+    final confirmed = await _confirmDelete(
+      title: 'Delete collection?',
+      content: '${_collectionRemoval(activeCollection.name)}?',
+    );
     if (!confirmed) {
       return;
     }
@@ -466,31 +475,11 @@ class _ImportDatasetScreenState extends State<ImportDatasetScreen> {
   }
 
   Future<void> _deleteImportedData() async {
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Delete archive?'),
-            content: Text(
-              '${_archiveRemoval()} You will need to import an archive again before browsing your notes.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                style: FilledButton.styleFrom(
-                  backgroundColor: ViewerPalette.danger,
-                  foregroundColor: ViewerPalette.onDanger,
-                ),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-
+    final confirmed = await _confirmDelete(
+      title: 'Delete archive?',
+      content:
+          '${_archiveRemoval()} You will need to import an archive again before browsing your notes.',
+    );
     if (!confirmed) {
       return;
     }

@@ -19,44 +19,50 @@ KeyEventResult activateOnEnterOrSpace(KeyEvent event, VoidCallback onActivate) {
   return KeyEventResult.ignored;
 }
 
-/// Opens [path] with [revealFolder] and reports a refusal instead of leaving
-/// the tap doing nothing.
-void revealInFolderWithFeedback(
-  BuildContext context,
-  RevealFolder revealFolder,
-  String path,
-) {
-  revealFolder(path).then((revealed) {
-    if (!revealed && context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(content: Text('Could not open the image folder.')),
-      );
-    }
+/// A tappable control that tracks hover and focus, handles Enter and Space,
+/// and paints [AccentFocusRing] when focused.
+class HoverFocusControl extends StatefulWidget {
+  const HoverFocusControl({
+    required this.semanticsLabel,
+    required this.onTap,
+    required this.debugLabel,
+    required this.padding,
+    required this.decoration,
+    required this.ringRadius,
+    required this.ringKey,
+    required this.child,
+    super.key,
   });
-}
 
-/// The failed plate's and the Image popover's one action. It is its own focus
-/// stop and button so Tab reaches it and Enter or Space work even though it
-/// sits over a mat.
-class RevealInFolderButton extends StatefulWidget {
-  const RevealInFolderButton({required this.onPressed, super.key});
-
-  final VoidCallback onPressed;
+  final String semanticsLabel;
+  final VoidCallback onTap;
+  final String debugLabel;
+  final EdgeInsetsGeometry padding;
+  final Decoration Function(bool focused, bool hovered) decoration;
+  final double ringRadius;
+  final Key ringKey;
+  final Widget child;
 
   @override
-  State<RevealInFolderButton> createState() => _RevealInFolderButtonState();
+  State<HoverFocusControl> createState() => _HoverFocusControlState();
 }
 
-class _RevealInFolderButtonState extends State<RevealInFolderButton> {
-  final FocusNode _focusNode = FocusNode(debugLabel: 'revealInFolder');
+class _HoverFocusControlState extends State<HoverFocusControl> {
+  late final FocusNode _focusNode;
   bool _hovered = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode(debugLabel: widget.debugLabel);
+  }
+
   KeyEventResult _handleKey(FocusNode _, KeyEvent event) =>
-      activateOnEnterOrSpace(event, widget.onPressed);
+      activateOnEnterOrSpace(event, widget.onTap);
 
   void _activate() {
     _focusNode.requestFocus();
-    widget.onPressed();
+    widget.onTap();
   }
 
   @override
@@ -68,14 +74,11 @@ class _RevealInFolderButtonState extends State<RevealInFolderButton> {
   @override
   Widget build(BuildContext context) {
     final focused = _focusNode.hasPrimaryFocus;
-    // Hover and focus share one state: the action wears the red wash and edge
-    // so it reads as a button rather than a static chip.
-    final highlighted = _hovered || focused;
     return Semantics(
       container: true,
       button: true,
-      label: 'Reveal in folder',
-      onTap: widget.onPressed,
+      label: widget.semanticsLabel,
+      onTap: widget.onTap,
       excludeSemantics: true,
       child: Focus(
         focusNode: _focusNode,
@@ -96,39 +99,80 @@ class _RevealInFolderButtonState extends State<RevealInFolderButton> {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: plateOverlayDecoration(
-                    borderColor: highlighted
-                        ? ViewerPalette.accent
-                        : ViewerPalette.borderSoft,
-                    color: highlighted
-                        ? Color.alphaBlend(
-                            ViewerPalette.accentSoft,
-                            ViewerPalette.roomSurface.withValues(alpha: 0.94),
-                          )
-                        : null,
-                  ),
-                  child: const Text(
-                    'Reveal in folder',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: ViewerPalette.roomAccent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  padding: widget.padding,
+                  decoration: widget.decoration(focused, _hovered),
+                  child: widget.child,
                 ),
                 if (focused)
-                  const AccentFocusRing(
-                    key: ValueKey('revealFocusRing'),
-                    radius: ViewerPalette.radiusSm,
+                  AccentFocusRing(
+                    key: widget.ringKey,
+                    radius: widget.ringRadius,
                   ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens [path] with [revealFolder] and reports a refusal instead of leaving
+/// the tap doing nothing.
+void revealInFolderWithFeedback(
+  BuildContext context,
+  RevealFolder revealFolder,
+  String path,
+) {
+  revealFolder(path).then((revealed) {
+    if (!revealed && context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Could not open the image folder.')),
+      );
+    }
+  });
+}
+
+/// The failed plate's and the Image popover's one action. It is its own focus
+/// stop and button so Tab reaches it and Enter or Space work even though it
+/// sits over a mat.
+class RevealInFolderButton extends StatelessWidget {
+  const RevealInFolderButton({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    // Hover and focus share one state: the action wears the red wash and edge
+    // so it reads as a button rather than a static chip.
+    return HoverFocusControl(
+      semanticsLabel: 'Reveal in folder',
+      onTap: onPressed,
+      debugLabel: 'revealInFolder',
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: (focused, hovered) {
+        final highlighted = hovered || focused;
+        return plateOverlayDecoration(
+          borderColor: highlighted
+              ? ViewerPalette.accent
+              : ViewerPalette.borderSoft,
+          color: highlighted
+              ? Color.alphaBlend(
+                  ViewerPalette.accentSoft,
+                  ViewerPalette.roomSurface.withValues(alpha: 0.94),
+                )
+              : null,
+        );
+      },
+      ringRadius: ViewerPalette.radiusSm,
+      ringKey: const ValueKey('revealFocusRing'),
+      child: const Text(
+        'Reveal in folder',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          color: ViewerPalette.roomAccent,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -1649,105 +1649,35 @@ class _DetailField extends StatelessWidget {
   }
 }
 
-class _TagChip extends StatefulWidget {
+class _TagChip extends StatelessWidget {
   const _TagChip({required this.name, required this.onTap});
 
   final String name;
   final VoidCallback onTap;
 
   @override
-  State<_TagChip> createState() => _TagChipState();
-}
-
-class _TagChipState extends State<_TagChip> {
-  late final FocusNode _focusNode;
-  bool _hovered = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode = FocusNode(debugLabel: 'tag ${widget.name}');
-  }
-
-  KeyEventResult _handleKey(FocusNode _, KeyEvent event) =>
-      activateOnEnterOrSpace(event, widget.onTap);
-
-  void _activate() {
-    _focusNode.requestFocus();
-    widget.onTap();
-  }
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final focused = _focusNode.hasPrimaryFocus;
-
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'Filter by tag ${widget.name}',
-      onTap: widget.onTap,
-      excludeSemantics: true,
-      child: Focus(
-        focusNode: _focusNode,
-        onFocusChange: (_) {
-          if (mounted) setState(() {});
-        },
-        onKeyEvent: _handleKey,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _activate,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOut,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _hovered
-                        ? ViewerPalette.tagBackgroundHover
-                        : _kTagChipBg,
-                    borderRadius: BorderRadius.circular(
-                      ViewerPalette.radiusChip,
-                    ),
-                    border: Border.all(
-                      color: _hovered
-                          ? ViewerPalette.tagBorderHover
-                          : _kTagChipBorder,
-                    ),
-                  ),
-                  child: Text(
-                    widget.name,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: _kTagChipText,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                // The focus ring is paint only, so Tab never resizes a chip.
-                if (focused)
-                  const AccentFocusRing(
-                    key: ValueKey('tagFocusRing'),
-                    radius: ViewerPalette.radiusChip,
-                  ),
-              ],
-            ),
-          ),
+    return HoverFocusControl(
+      semanticsLabel: 'Filter by tag $name',
+      onTap: onTap,
+      debugLabel: 'tag $name',
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: (_, hovered) => BoxDecoration(
+        color: hovered ? ViewerPalette.tagBackgroundHover : _kTagChipBg,
+        borderRadius: BorderRadius.circular(ViewerPalette.radiusChip),
+        border: Border.all(
+          color: hovered ? ViewerPalette.tagBorderHover : _kTagChipBorder,
+        ),
+      ),
+      ringRadius: ViewerPalette.radiusChip,
+      ringKey: const ValueKey('tagFocusRing'),
+      child: Text(
+        name,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          color: _kTagChipText,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
