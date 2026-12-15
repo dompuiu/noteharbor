@@ -1,0 +1,263 @@
+# Development workflow
+
+## Worktrees and local data
+
+`data/` is ignored by Git. `pnpm install` runs `scripts/install-hooks.js` and
+sets `core.hooksPath` to `.githooks`. The path is relative to each worktree
+root, so every checkout uses its own committed hooks. Re-run the installer with:
+
+```bash
+node scripts/install-hooks.js
+```
+
+The `.githooks/post-checkout` hook links the primary checkout's `data/`
+directory into a new worktree and runs `pnpm install --frozen-lockfile` there
+when dependencies are missing. The primary checkout must already have a
+`data/` directory.
+
+Several editor instances can share the same `data/`. Mutating requests take a
+cross-process write gate, so writes serialize and reads stay parallel. The gate
+is local to one machine. Do not point editors on different computers at one
+synced folder.
+
+## Development server
+
+```bash
+pnpm dev
+```
+
+This starts:
+
+- the Rust API on `http://127.0.0.1:3002`, or on an ephemeral port when 3002
+  is taken
+- Vite on `http://localhost:5173`, or the next free port, with `/api` proxied
+  to the port the API bound
+
+`scripts/dev.js` reads the bound port from the server output and passes it to
+Vite as `NOTE_HARBOR_API_PORT`, so parallel worktrees do not fight over ports.
+A mutating request that loses the write gate answers `409` until the other
+instance's write finishes.
+
+## Commit gates
+
+The pre-commit hook reads `scripts/gates.js` and runs the gates selected by the
+staged paths:
+
+- Cargo and cargo-deny for Rust files and dependency files
+- oxlint, tsc, dependency-cruiser, Knip, and vitest for UI files
+- `flutter analyze` and `flutter test` for Dart files
+- oxlint and `node:test` for `scripts/`
+- markdownlint for Markdown
+- jscpd for Rust, UI, and Dart source
+
+The `format:staged` gate runs Prettier and re-stages formatting changes. A
+stylesheet commit, or a JSON file outside the UI inputs, is formatted without
+the UI suite.
+
+The repository installs these tools:
+
+- Cargo and `cargo-deny` 0.22 or newer
+- pnpm dependencies installed with `pnpm install`
+- Flutter on `PATH` for viewer gates
+- WebKitGTK, GTK 3, and DBus development packages on Linux for Tauri builds
+
+The Rust gate reports the `apt install` command on Linux when a Tauri package
+is missing.
+
+### UI checks
+
+`pnpm lint:editor:ui:dead` runs Knip on the React app and fails on unused
+files, exports, types, and dependencies. `pnpm lint:editor:ui:arch` runs
+dependency-cruiser on `apps/editor/ui-react/src` with rules in
+`.dependency-cruiser.cjs`. It checks cycles, imports outside `src`, and layer
+boundaries, including type-only imports. The root `typescript@6` install
+supplies the compiler API that dependency-cruiser needs because the UI app uses
+TypeScript 7.0.
+
+`pnpm lint:docs` checks tracked Markdown with Prettier and markdownlint.
+`pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.
+`pnpm fix:docs` applies automatic fixes to tracked files and leaves them
+unstaged.
+
+`pnpm lint:dup` runs jscpd on React TypeScript and TSX source, Rust server
+source, and Flutter viewer library source. It ignores tests, test helpers, and
+blocks under 100 tokens. It fails above 0.57% duplicated lines and writes a
+JSON report to `.jscpd/jscpd-report.json`.
+
+### Gate drill
+
+`pnpm gate:drill <case>` changes one file and stages it so the commit hook
+stops at the named gate. `pnpm gate:drill` lists the cases. After trying the
+commit, run `pnpm gate:drill reset` to restore the original bytes and unstage
+that file. If a format-only case commits, drop that commit yourself.
+
+| Case           | Breaks                         | Expect |
+| -------------- | ------------------------------ | ------ |
+| `rust-fmt`     | rustfmt                        | refuse |
+| `rust-clippy`  | clippy                         | refuse |
+| `rust-test`    | Rust tests                     | refuse |
+| `rust-deps`    | cargo-deny licence allowlist   | refuse |
+| `ts-lint`      | UI oxlint                      | refuse |
+| `ts-tsc`       | UI typecheck                   | refuse |
+| `ts-arch`      | dependency-cruiser             | refuse |
+| `ts-dead`      | Knip                           | refuse |
+| `ts-test`      | vitest                         | refuse |
+| `viewer-lint`  | flutter analyze                | refuse |
+| `viewer-test`  | flutter test                   | refuse |
+| `scripts-lint` | scripts oxlint                 | refuse |
+| `scripts-test` | scripts `node:test` suite      | refuse |
+| `md-lint`      | markdownlint                   | refuse |
+| `json-format`  | Prettier parse error           | refuse |
+| `css-format`   | Prettier CSS spacing           | commit |
+| `md-prettier`  | Prettier Markdown list markers | commit |
+| `dup`          | jscpd duplication threshold    | refuse |
+
+The two format-only cases commit because `format:staged` rewrites and
+re-stages the file.
+
+## Rust build cache
+
+The Rust gate uses sccache 0.21.0 or newer from `PATH` or from the cached
+binary installed by `pnpm setup:sccache`. The cached binary lives at
+`~/.cache/noteharbor/bin/sccache` on Linux and macOS, or
+`%LOCALAPPDATA%\noteharbor\bin\sccache.exe` on Windows. When neither is usable,
+the gate runs the setup script once and falls back when the download fails.
+`pnpm setup:sccache` installs the pinned release for the current platform and
+architecture when the cached binary is missing or unusable and checks its
+SHA-256 before installing it.
+
+With sccache active, the gate sets `RUSTC_WRAPPER` to the sccache binary,
+points `SCCACHE_DIR` at `~/.cache/noteharbor/sccache` on Linux and macOS or
+`%LOCALAPPDATA%\noteharbor\sccache` on Windows, and sets `SCCACHE_BASEDIRS` to
+the worktree root so cache entries cross worktrees. It sets
+`SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS` to
+`CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH` so crates that bake in an absolute
+manifest path stay per worktree. It sets `SCCACHE_ALLOW_INCREMENTAL=cache`,
+ignores `CARGO_TARGET_DIR` and `NOTE_HARBOR_CARGO_TARGET`, and leaves
+`CARGO_INCREMENTAL` unset. Each worktree keeps its own `target` directory with
+incremental compilation enabled and no workspace clean. sccache caches
+clippy-driver calls and rustc rlibs. Crates that link, including binaries, test
+binaries, and proc macros, still recompile in each worktree.
+
+`NOTE_HARBOR_SCCACHE_DIR` overrides a pre-set `SCCACHE_DIR`, which overrides
+the platform default. `NOTE_HARBOR_SCCACHE_BIN` overrides the binary path.
+`node scripts/cargo-cache.js --print-sccache` prints the cache directory.
+
+Without sccache 0.21.0 or newer, or when setup fails, the gate falls back to
+one shared target directory across worktrees:
+`~/.cache/noteharbor/cargo-target` on Linux and macOS, or
+`%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
+`NOTE_HARBOR_CARGO_TARGET` overrides a pre-set `CARGO_TARGET_DIR`, which
+overrides the platform default. `node scripts/cargo-cache.js --print` prints
+the directory. Every fallback gate run removes and rebuilds the workspace
+crates because cargo keys their artifacts by name and version and would
+otherwise reuse another worktree's test binaries. Deleting either cache affects
+every worktree using it. `cargo run`, `tauri dev`, and rust-analyzer keep using
+the worktree's own `target`.
+
+## Coverage gates
+
+Rust coverage runs outside the pre-commit hook because an instrumented build
+needs its own target directory:
+
+```bash
+pnpm test:editor:rust:cov
+pnpm test:editor:rust:cov:status
+pnpm clean:editor:rust:cov
+```
+
+`test:editor:rust:cov` fails below the absolute floors and when a row falls
+more than 0.5 points below `scripts/coverage-baseline.json`. A green run raises
+the rows in that file and writes `target/coverage-stamp.json`.
+`test:editor:rust:cov:status` compares the stamp with the current Rust tree.
+Each worktree gets its own instrumented target under `coverage/` in the gate
+cache so parallel runs do not merge profiles.
+
+The React UI has its own gate:
+
+```bash
+pnpm test:editor:ui:cov
+pnpm test:editor:ui:cov:status
+pnpm clean:editor:ui:cov
+```
+
+`test:editor:ui:cov` runs `vitest run --coverage` in
+`apps/editor/ui-react` and fails below the absolute floors or when a row falls
+more than 0.5 points below `scripts/ui-coverage-baseline.json`. A green run
+raises the rows and writes `target/ui-coverage-stamp.json`. The report goes to
+`target/ui-coverage/`. Floors and exemptions live in
+`scripts/check-ui-cov.js`. Never lower a floor or widen an exemption to make a
+run pass.
+
+The pre-push hook runs the Rust gate when pushed commits touch
+`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It runs the UI gate
+when they touch `apps/editor/ui-react/`, `pnpm-lock.yaml`, or the root
+`package.json`. Rust runs first. Each gate tries its status command first and
+skips the full run when the stamp matches. The stamp hashes the working tree,
+so the hook trusts it only when every pushed commit is HEAD and that gate's
+working tree is clean. Otherwise it runs the full suite for any matching push.
+Tag pushes and branch deletes skip. `SKIP_COV=1 git push` skips coverage and
+still pushes. `git push --no-verify` bypasses all hooks. A cold Rust
+instrumented run compiles every dependency and takes minutes.
+
+## Tauri builds and desktop Chrome
+
+The Tauri package builds the React UI and embeds the Rust server and web app.
+The shell copies a bundled data directory into the app data folder when its
+database is newer. On Windows and macOS, the packaged app launches a CDP-enabled
+Chrome when Auto Populate needs one and the configured CDP endpoint is not
+reachable. Set `NOTE_HARBOR_CHROME_PATH` when Chrome is not at a standard
+install location. Linux builds use the manual CDP setup below.
+
+For Windows artifacts, build on Windows:
+
+```bash
+pnpm build:editor:tauri:windows
+```
+
+For Linux artifacts, build on Linux:
+
+```bash
+pnpm build:editor:tauri:linux
+```
+
+For macOS artifacts, build on macOS:
+
+```bash
+pnpm build:editor:tauri:macos
+```
+
+## Use a Windows Chrome from WSL
+
+When the editor server runs in WSL, Chrome on Windows can host the CDP endpoint.
+The server attaches to that browser and reads the HTML from an open tab whose
+URL matches the requested note URL.
+
+Start Chrome on Windows with a dedicated profile:
+
+```powershell
+chrome.exe --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\noteharbor-cdp"
+```
+
+Verify the endpoint at `http://localhost:9222/json/version`, then start the
+editor server in WSL:
+
+```bash
+pnpm dev
+```
+
+The server uses `http://localhost:9222` by default. Override it when needed:
+
+```bash
+NOTE_HARBOR_BROWSER_CDP_URL=http://localhost:9222 pnpm dev
+```
+
+If `localhost:9222` is not reachable from WSL, use the Windows host IP. On many
+WSL setups this is the `nameserver` value in `/etc/resolv.conf`.
+
+Workflow:
+
+1. Open the target note page in the CDP browser.
+2. Solve any challenge manually.
+3. Trigger Auto Populate or preview in Note Harbor.
+4. The server reads the current DOM from the matching open tab.
