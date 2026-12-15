@@ -1,43 +1,100 @@
-// Resolve the target directory the Rust gate shares across worktrees.
+// Resolve the cache directories the Rust gate shares across worktrees.
 //
 // `pnpm lint:editor:rust` and `pnpm test:editor:rust` run cargo through
-// `scripts/cargo-gate.js`, which points CARGO_TARGET_DIR here so every
-// worktree reuses the compiled registry dependencies. Cargo keys a path
-// package's artifacts by name and version, not by path, so the gate also
-// removes the workspace members before every run: their artifacts must never
-// come from another worktree. Plain `cargo run`, `tauri dev`, and
-// rust-analyzer keep the worktree's own `./target`.
+// `scripts/cargo-gate.js`. When sccache is on PATH, the gate wraps rustc with
+// it, sets SCCACHE_DIR here, and leaves each worktree on its own `./target`
+// with incremental compilation enabled. Without sccache, it falls back to the
+// shared CARGO_TARGET_DIR here and removes the workspace members before every
+// run: cargo keys a path package's artifacts by name and version, not by path,
+// so their artifacts must never come from another worktree. Plain `cargo run`,
+// `tauri dev`, and rust-analyzer keep the worktree's own `./target`.
 //
-// `node scripts/cargo-cache.js --print` prints the directory so it can be
-// deleted by hand. NOTE_HARBOR_CARGO_TARGET overrides it; README documents the
-// platform defaults.
+// `node scripts/cargo-cache.js --print` prints the target directory and
+// `--print-sccache` prints the sccache directory so each can be deleted by
+// hand. NOTE_HARBOR_CARGO_TARGET and NOTE_HARBOR_SCCACHE_DIR override a
+// pre-set CARGO_TARGET_DIR and SCCACHE_DIR, which override the platform
+// defaults; README documents the defaults.
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export function resolveTargetDir({
-  env = process.env,
-  platform = process.platform,
-  home = homedir(),
-} = {}) {
-  if (env.NOTE_HARBOR_CARGO_TARGET) {
-    return resolve(env.NOTE_HARBOR_CARGO_TARGET);
-  }
-  if (env.CARGO_TARGET_DIR) {
-    return resolve(env.CARGO_TARGET_DIR);
-  }
+const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const MIN_SCCACHE_VERSION = [0, 21, 0];
+const TARGET_CACHE = {
+  name: "cargo-target",
+  override: "NOTE_HARBOR_CARGO_TARGET",
+  preset: "CARGO_TARGET_DIR",
+};
+const SCCACHE_CACHE = {
+  name: "sccache",
+  override: "NOTE_HARBOR_SCCACHE_DIR",
+  preset: "SCCACHE_DIR",
+};
+
+function cacheRoot({ env, platform, home }) {
   if (platform === "win32") {
-    const localAppData = env.LOCALAPPDATA || join(home, "AppData", "Local");
-    return join(localAppData, "noteharbor", "cargo-target");
+    return env.LOCALAPPDATA || join(home, "AppData", "Local");
   }
-  const cacheHome = env.XDG_CACHE_HOME || join(home, ".cache");
-  return join(cacheHome, "noteharbor", "cargo-target");
+  return env.XDG_CACHE_HOME || join(home, ".cache");
+}
+
+function resolveCacheDir({ name, override, preset }, options = {}) {
+  const {
+    env = process.env,
+    platform = process.platform,
+    home = homedir(),
+  } = options;
+  if (env[override]) return resolve(env[override]);
+  if (env[preset]) return resolve(env[preset]);
+  return join(cacheRoot({ env, platform, home }), "noteharbor", name);
+}
+
+export function resolveTargetDir(options) {
+  return resolveCacheDir(TARGET_CACHE, options);
+}
+
+export function resolveSccacheDir(options) {
+  return resolveCacheDir(SCCACHE_CACHE, options);
 }
 
 export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
   return { ...env, CARGO_TARGET_DIR: dir, CARGO_INCREMENTAL: "0" };
+}
+
+export function sccacheEnv(
+  env = process.env,
+  { dir = resolveSccacheDir({ env }), basedir = WORKTREE_ROOT } = {},
+) {
+  const next = { ...env };
+  delete next.CARGO_TARGET_DIR;
+  delete next.CARGO_INCREMENTAL;
+  next.RUSTC_WRAPPER = "sccache";
+  next.SCCACHE_DIR = dir;
+  next.SCCACHE_BASEDIRS = basedir;
+  next.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS =
+    "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH";
+  next.SCCACHE_ALLOW_INCREMENTAL = "cache";
+  return next;
+}
+
+function versionAtLeast(output, minimum) {
+  const match = /\b(\d+)\.(\d+)(?:\.(\d+))?/.exec(output ?? "");
+  if (!match) return false;
+  const parts = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  const index = parts.findIndex((part, i) => part !== minimum[i]);
+  return index === -1 || parts[index] > minimum[index];
+}
+
+export function sccacheAvailable(env = process.env, spawn = spawnSync) {
+  const result = spawn("sccache", ["--version"], {
+    encoding: "utf8",
+    env,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  if (result.error || result.status !== 0) return false;
+  return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
 }
 
 export function workspaceMembers(env = process.env, spawn = spawnSync) {
@@ -72,10 +129,12 @@ export function cleanWorkspaceMembers(
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
-  if (args.length !== 1 || args[0] !== "--print") {
-    console.error("cargo-cache: pass --print.");
-    process.exitCode = 2;
-  } else {
+  if (args.length === 1 && args[0] === "--print") {
     console.log(resolveTargetDir());
+  } else if (args.length === 1 && args[0] === "--print-sccache") {
+    console.log(resolveSccacheDir());
+  } else {
+    console.error("cargo-cache: pass --print or --print-sccache.");
+    process.exitCode = 2;
   }
 }

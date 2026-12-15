@@ -163,16 +163,34 @@ source, and the Flutter viewer library. It excludes tests, `test` helpers, and
 blocks under 100 tokens. It fails when duplicated lines exceed 0.57% and writes
 the JSON report to `.jscpd/jscpd-report.json`.
 
-The Rust gate shares one target directory across worktrees, so registry
-dependencies compile once: `~/.cache/noteharbor/cargo-target` on Linux and
+The Rust gate uses sccache 0.21.0 or newer when `sccache` is on `PATH`. It
+sets `RUSTC_WRAPPER=sccache`, points `SCCACHE_DIR` at
+`~/.cache/noteharbor/sccache` on Linux and macOS or
+`%LOCALAPPDATA%\noteharbor\sccache` on Windows, and sets `SCCACHE_BASEDIRS`
+to the worktree root so cache entries can cross worktrees. The gate also sets
+`SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS` to
+`CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH`, so crates that bake in an absolute
+manifest path stay per worktree. It sets `SCCACHE_ALLOW_INCREMENTAL=cache`,
+ignores `CARGO_TARGET_DIR` and `NOTE_HARBOR_CARGO_TARGET`, and leaves
+`CARGO_INCREMENTAL` unset, so each worktree uses its own `target` with
+incremental compilation enabled and no workspace clean. sccache caches
+clippy-driver calls as well as rustc rlibs. Crates that link, including
+binaries, test binaries, and proc macros, still recompile in each worktree.
+`NOTE_HARBOR_SCCACHE_DIR` overrides a pre-set `SCCACHE_DIR`, which overrides
+the platform default, and `node scripts/cargo-cache.js --print-sccache` prints
+the result.
+
+Without sccache 0.21.0 or newer, the gate falls back to one shared target
+directory across worktrees: `~/.cache/noteharbor/cargo-target` on Linux and
 macOS, or `%LOCALAPPDATA%\noteharbor\cargo-target` on Windows.
 `NOTE_HARBOR_CARGO_TARGET` overrides a pre-set `CARGO_TARGET_DIR`, which in
 turn overrides the platform default, and
-`node scripts/cargo-cache.js --print` prints the result. Every gate run
-removes and rebuilds the workspace crates, because cargo keys their artifacts
-by name and version and would otherwise reuse another worktree's test
-binaries. Deleting the cache affects every worktree using it. `cargo run`,
-`tauri dev`, and rust-analyzer still use the worktree's own `target`.
+`node scripts/cargo-cache.js --print` prints the result. Every fallback gate
+run removes and rebuilds the workspace crates, because cargo keys their
+artifacts by name and version and would otherwise reuse another worktree's
+test binaries. Deleting either cache affects every worktree using it.
+`cargo run`, `tauri dev`, and rust-analyzer still use the worktree's own
+`target`.
 
 Coverage is separate too, because an instrumented build needs its own target
 dir:
