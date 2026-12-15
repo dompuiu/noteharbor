@@ -1,7 +1,7 @@
 # Dependency policy for the Rust workspace, checked by cargo-deny 0.22.
 #
-# `lint:deps` runs the full check from the cached advisory database, so it
-# works offline. Run `cargo deny fetch` before the first check and to refresh
+# `lint:editor:rust:deps` runs the full check from the cached advisory database,
+# so it works offline. Run `cargo deny fetch` before the first check and to refresh
 # the database; a copy older than 90 days fails the check.
 #
 # `.githooks/pre-commit` runs the same script when Cargo.lock is staged. Keep

@@ -119,35 +119,35 @@ Run `pnpm install` once per worktree first: the format, UI, and script gates use
 the installed packages.
 
 ```bash
-pnpm lint                  # all apps, scripts, deps, docs, and dup
-pnpm lint:apps             # editor and viewer
-pnpm lint:arch             # React UI import boundaries
-pnpm lint:editor           # editor Rust and React UI
+pnpm lint                     # all apps, scripts, deps, docs, and dup
+pnpm lint:apps                # editor and viewer
+pnpm lint:editor              # editor Rust and React UI
 pnpm lint:editor:rust
-pnpm lint:editor:ui        # oxlint, tsc, dependency-cruiser, and Knip
-pnpm lint:editor:ui:dead   # Knip on the React UI
-pnpm lint:viewer           # flutter analyze
+pnpm lint:editor:rust:deps    # cargo deny dependency audit
+pnpm lint:editor:ui           # oxlint, tsc, dependency-cruiser, and Knip
+pnpm lint:editor:ui:arch      # React UI import boundaries
+pnpm lint:editor:ui:dead      # Knip on the React UI
+pnpm lint:viewer              # flutter analyze
 pnpm lint:scripts
-pnpm lint:deps             # cargo deny dependency audit
-pnpm lint:docs             # Prettier and markdownlint on Markdown
-pnpm lint:dup              # jscpd duplication gate
+pnpm lint:docs                # Prettier and markdownlint on Markdown
+pnpm lint:dup                 # jscpd duplication gate
 
-pnpm test                  # all apps and scripts
-pnpm test:apps             # editor and viewer
-pnpm test:editor           # editor Rust and React UI
+pnpm test                     # all apps and scripts
+pnpm test:apps                # editor and viewer
+pnpm test:editor              # editor Rust and React UI
 pnpm test:editor:rust
 pnpm test:editor:ui
-pnpm test:viewer           # flutter test
+pnpm test:viewer              # flutter test
 pnpm test:scripts
 
-pnpm check                 # format:check, lint, and test
+pnpm check                    # format:check, lint, and test
 ```
 
 The viewer commands need `flutter` on `PATH`.
 `lint:editor:ui:dead` runs Knip on the React app to fail on its default
 findings, including unused files, exports, types, and dependencies.
-`lint:arch` runs dependency-cruiser on the React UI sources with the rules in
-`.dependency-cruiser.cjs`: cycles, imports outside `src`, and the layer
+`lint:editor:ui:arch` runs dependency-cruiser on the React UI sources with the
+rules in `.dependency-cruiser.cjs`: cycles, imports outside `src`, and the layer
 boundaries under `src`, including type-only imports. The rule comments in the
 config name each boundary. The root `typescript@6` install supplies the
 compiler API dependency-cruiser needs because the UI app's TypeScript 7.0 does
@@ -155,7 +155,8 @@ not expose it.
 On Linux both Rust scripts first check the Tauri build packages and print the
 `apt install` command when one is missing.
 `lint:docs` checks every tracked Markdown file with Prettier and markdownlint,
-and `lint:deps` audits dependencies. `lint:docs -- --staged` checks the staged
+and `lint:editor:rust:deps` audits dependencies. `lint:docs -- --staged` checks
+the staged
 Markdown blobs in the index. `fix:docs` applies their automatic fixes and stays
 outside `lint`.
 `lint:dup` runs jscpd on the React UI TypeScript and TSX source, the Rust server

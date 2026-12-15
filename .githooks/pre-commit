@@ -5,9 +5,9 @@
 # Runs from Git's own shell (bundled with Git for Windows), so this file may
 # only use POSIX shell, Git, and pnpm. The commands themselves live in
 # package.json `lint:editor:rust`, `test:editor:rust`, `format:staged`,
-# `lint:editor:ui`, `lint:editor:ui:dead`, `lint:arch`, `test:editor:ui`,
-# `lint:scripts`, `test:scripts`, `lint:deps`, and `lint:docs`, which are also
-# what a developer runs by hand.
+# `lint:editor:ui`, `lint:editor:ui:arch`, `lint:editor:ui:dead`,
+# `test:editor:ui`, `lint:scripts`, `test:scripts`, `lint:editor:rust:deps`, and
+# `lint:docs`, which are also what a developer runs by hand.
 #
 # pnpm drives every gate. The Rust and dependency gates use only pnpm, cargo,
 # cargo-deny, and pkg-config. The format, UI, scripts, and Markdown gates need
@@ -111,15 +111,15 @@ if [ -n "$staged_lock" ]; then
         exit 1
     }
 
-    echo "pre-commit: Cargo.lock staged, running lint:deps"
-    if ! pnpm run --silent lint:deps; then
+    echo "pre-commit: Cargo.lock staged, running lint:editor:rust:deps"
+    if ! pnpm run --silent lint:editor:rust:deps; then
         echo "" >&2
         echo "pre-commit: dependency audit failed; nothing was committed." >&2
         echo "  Licence:      add it to deny.toml with a reason, or drop the crate" >&2
         echo "  Advisory:     cargo update -p <crate>, or ignore it with a reason" >&2
         echo "  Bans/sources: fix the entry in deny.toml" >&2
         echo "  Database:     cargo deny fetch, then rerun" >&2
-        echo "  Rerun:        pnpm run lint:deps" >&2
+        echo "  Rerun:        pnpm run lint:editor:rust:deps" >&2
         exit 1
     fi
 fi
@@ -168,11 +168,11 @@ if [ -n "$staged_ui" ]; then
         echo "  Rerun: pnpm run lint:editor:ui:tsc" >&2
         exit 1
     fi
-    if ! pnpm run --silent lint:arch; then
+    if ! pnpm run --silent lint:editor:ui:arch; then
         echo "" >&2
         echo "pre-commit: UI import boundary check failed; nothing was committed." >&2
         echo "  Fix:   move the import or add a commented exception in .dependency-cruiser.cjs" >&2
-        echo "  Rerun: pnpm run lint:arch" >&2
+        echo "  Rerun: pnpm run lint:editor:ui:arch" >&2
         exit 1
     fi
     if ! pnpm run --silent lint:editor:ui:dead; then
