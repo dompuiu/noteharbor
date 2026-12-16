@@ -314,6 +314,86 @@ void main() {
     expect(controller.showingAllNotes, isTrue);
   });
 
+  test('each collection remembers its sort column across a restart', () async {
+    final store = _MemoryLastCollectionStore();
+    final repository = _FakeRepository([alpha, beta]);
+    final controller = DatasetController(
+      repository: repository,
+      selectionStore: store,
+    );
+    await controller.load();
+    expect(controller.savedSortKeyForActiveScope, isNull);
+
+    await controller.rememberSortKey('denomination');
+    await controller.selectCollection(22);
+    expect(controller.savedSortKeyForActiveScope, isNull);
+    await controller.rememberSortKey('grade');
+
+    final restored = DatasetController(
+      repository: repository,
+      selectionStore: store,
+    );
+    await restored.load();
+
+    expect(restored.activeCollectionId, 22);
+    expect(restored.savedSortKeyForActiveScope, 'grade');
+
+    await restored.selectCollection(11);
+    expect(restored.savedSortKeyForActiveScope, 'denomination');
+  });
+
+  test('All notes remembers its own sort column across a restart', () async {
+    final store = _MemoryLastCollectionStore();
+    final repository = _FakeRepository([alpha, beta]);
+    final controller = DatasetController(
+      repository: repository,
+      selectionStore: store,
+    );
+    await controller.load();
+    await controller.showAllNotes();
+    expect(controller.savedSortKeyForActiveScope, isNull);
+
+    await controller.rememberSortKey('tags');
+    await controller.selectCollection(11);
+    expect(controller.savedSortKeyForActiveScope, isNull);
+
+    final restored = DatasetController(
+      repository: repository,
+      selectionStore: store,
+    );
+    await restored.load();
+    expect(restored.showingAllNotes, isFalse);
+    expect(restored.savedSortKeyForActiveScope, isNull);
+
+    await restored.showAllNotes();
+    expect(restored.savedSortKeyForActiveScope, 'tags');
+  });
+
+  test('a name-matched collection keeps its sort key when ids churn', () async {
+    const renamedBeta = ViewerCollection(id: 202, name: 'Beta', noteCount: 3);
+    final store = _MemoryLastCollectionStore(
+      const LastCollectionSelection(
+        collectionId: 22,
+        collectionName: 'Beta',
+        collectionSortKeys: {'Beta': 'grade'},
+        allNotesSortKey: 'issueDate',
+      ),
+    );
+    final controller = DatasetController(
+      repository: _FakeRepository([alpha, renamedBeta]),
+      selectionStore: store,
+    );
+
+    await controller.load();
+
+    expect(controller.activeCollectionId, 202);
+    expect(controller.savedSortKeyForActiveScope, 'grade');
+    expect(store.saved?.collectionSortKeys['Beta'], 'grade');
+
+    await controller.showAllNotes();
+    expect(controller.savedSortKeyForActiveScope, 'issueDate');
+  });
+
   group('LastCollectionSelection json', () {
     test('an old file without the flag reads as collection scope', () {
       final selection = LastCollectionSelection.fromJson(const {
@@ -324,6 +404,37 @@ void main() {
       expect(selection.collectionId, 22);
       expect(selection.collectionName, 'Beta');
       expect(selection.allCollections, isFalse);
+      expect(selection.collectionSortKeys, isEmpty);
+      expect(selection.allNotesSortKey, isNull);
+    });
+
+    test('sort keys round-trip and skip malformed entries', () {
+      final selection = LastCollectionSelection.fromJson(const {
+        'lastCollectionId': 22,
+        'lastCollectionName': 'Beta',
+        'collectionSortKeys': {
+          'Beta': 'grade',
+          '': 'tags',
+          'Alpha': 7,
+        },
+        'allNotesSortKey': 'issueDate',
+      });
+
+      expect(selection.collectionSortKeys, {'Beta': 'grade'});
+      expect(selection.allNotesSortKey, 'issueDate');
+
+      final roundTrip = LastCollectionSelection.fromJson(selection.toJson());
+      expect(roundTrip.collectionSortKeys, {'Beta': 'grade'});
+      expect(roundTrip.allNotesSortKey, 'issueDate');
+    });
+
+    test('a non-string All notes sort key is ignored', () {
+      final selection = LastCollectionSelection.fromJson(const {
+        'lastCollectionId': 22,
+        'allNotesSortKey': 42,
+      });
+
+      expect(selection.allNotesSortKey, isNull);
     });
 
     test('a true flag reads as All notes and serializes back', () {

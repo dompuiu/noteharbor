@@ -5,6 +5,13 @@ this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Table screen: All notes now opens sorted by Date instead of grouping by
+  Collection.
+- Table screen: the sort column picked for each collection and for All notes
+  is remembered across scope switches and app restarts.
+
 ## [1.17.1] - 2026-12-05
 
 ### Fixed in 1.17.1

@@ -13,8 +13,9 @@ collections without the Node server. Screen names and terms follow
   device. Importing replaces installed collections with the same name and
   leaves the others in place.
 - Table screen: table with a collection switcher, filters, sorting, and the
-  read-only All notes scope. All notes opens grouped by collection and adds the
-  Collection column shown only in this scope.
+  read-only All notes scope. All notes opens sorted by Date and adds the
+  Collection column shown only in this scope. Each collection and All notes
+  remembers its last sort column across restarts.
 - Note slideshow: full-screen presentation over the current view, with the
   Image popover and its zoom controls.
 

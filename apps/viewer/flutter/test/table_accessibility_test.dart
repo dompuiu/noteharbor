@@ -375,14 +375,23 @@ void main() {
       findsOneWidget,
     );
 
-    // The Collection header is a sort button that speaks its state.
-    final header = find.bySemanticsLabel('Collection, sorted ascending');
+    // The Date header leads by default; Collection is a sort button that
+    // speaks its state.
+    expect(find.bySemanticsLabel('Date, sorted ascending'), findsOneWidget);
+    final header = find.bySemanticsLabel('Collection, not sorted');
     expect(header, findsOneWidget);
     final headerData = tester.getSemantics(header).getSemanticsData();
     expect(headerData.flagsCollection.isButton, isTrue);
     expect(headerData.hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Collection, sorted ascending'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.bySemanticsLabel('Collection, sorted ascending'));
     await tester.pumpAndSettle();
     expect(
       find.bySemanticsLabel('Collection, sorted descending'),

@@ -265,11 +265,12 @@ const String _kDefaultFilterScope = 'catalogNumber';
 /// The switcher's All notes row, and the title while that scope is active.
 const String _kAllNotesTitle = 'All notes';
 
-/// A collection opens on its own order; All notes opens grouped by the
-/// switcher's collection order. Collection also surfaces as the grid's leading
-/// scrolling column and in the card sort menu, but only while All notes is
-/// active.
+/// A collection opens on its own order; All notes opens by issue date.
+/// Collection also surfaces as the grid's leading scrolling column and in the
+/// card sort menu, but only while All notes is active. Each scope remembers
+/// the column the user last picked instead.
 const String _kDefaultSortKey = 'displayOrder';
+const String _kAllNotesDefaultSortKey = 'issueDate';
 
 const List<({String value, String label, String hint})> _kFilterScopes = [
   (value: 'all', label: 'All fields', hint: 'Filter…'),
@@ -1026,10 +1027,23 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
     allNotes: widget.controller.showingAllNotes,
   );
 
-  /// A collection opens on its own order; All notes opens grouped by the
-  /// switcher's collection order.
-  String get _scopeDefaultSortKey =>
-      widget.controller.showingAllNotes ? kCollectionSortKey : _kDefaultSortKey;
+  /// A collection opens on its own order; All notes opens by issue date.
+  String get _scopeDefaultSortKey => widget.controller.showingAllNotes
+      ? _kAllNotesDefaultSortKey
+      : _kDefaultSortKey;
+
+  /// The column a scope opens on: its remembered choice when it is valid for
+  /// the scope, otherwise the scope's default.
+  String get _scopeSavedSortKey {
+    final saved = widget.controller.savedSortKeyForActiveScope;
+    if (saved == null) {
+      return _scopeDefaultSortKey;
+    }
+    final valid = _sortableColumns(
+      allNotes: widget.controller.showingAllNotes,
+    ).any((column) => column.value == saved);
+    return valid ? saved : _scopeDefaultSortKey;
+  }
 
   /// The active header Tab chain: All notes adds Collection after the pinned
   /// ID header, matching the grid's visual order.
@@ -1520,7 +1534,7 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
   void initState() {
     super.initState();
     _lastScope = _scopeKey;
-    _sortKey = _scopeDefaultSortKey;
+    _sortKey = _scopeSavedSortKey;
     _lastDataset = widget.controller.dataset;
     widget.controller.addListener(_handleControllerChange);
     _searchFocusNode.addListener(_handleFilterFocusChange);
@@ -1652,7 +1666,7 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
     _query = '';
     _filterScope = _kDefaultFilterScope;
     _searchController.clear();
-    _sortKey = _scopeDefaultSortKey;
+    _sortKey = _scopeSavedSortKey;
     _ascending = true;
     _selectedIndex = null;
   }
@@ -1740,6 +1754,7 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
   }
 
   void _toggleSort(String key) {
+    final columnChanged = _sortKey != key;
     setState(() {
       if (_sortKey == key) {
         _ascending = !_ascending;
@@ -1749,6 +1764,9 @@ class _NotesTableScreenState extends State<NotesTableScreen> {
       }
       _selectedIndex = null;
     });
+    if (columnChanged) {
+      unawaited(widget.controller.rememberSortKey(key));
+    }
     _resetVerticalScroll();
   }
 

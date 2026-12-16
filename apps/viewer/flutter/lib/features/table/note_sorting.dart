@@ -1,7 +1,7 @@
 import '../../models/note_record.dart';
 
-/// The All notes scope's default order: notes grouped by the switcher's
-/// collection order. A collection keeps its own display order instead.
+/// The All notes Collection column's sort key: notes grouped by the
+/// switcher's collection order.
 const String kCollectionSortKey = 'collection';
 
 /// Sorts a copy of [notes] by [column] in [ascending] order.

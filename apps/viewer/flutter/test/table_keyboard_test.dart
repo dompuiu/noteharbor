@@ -1564,10 +1564,11 @@ void main() {
 
       expect(controller.showingAllNotes, isTrue);
       expect(find.text('ALL NOTES'), findsOneWidget);
-      expect(find.text('3 notes · Sorted by Collection ↑'), findsOneWidget);
+      expect(find.text('3 notes · Sorted by Date ↑'), findsOneWidget);
 
-      // Collection order below the switcher wins over display order, so the
-      // combined list runs Alpha One, Alpha Two, then the other collection.
+      // The dates are blank, so the tie-breaker's collection order below the
+      // switcher wins and the combined list runs Alpha One, Alpha Two, then
+      // the other collection.
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();

@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.offset, 0);
-    expect(find.text('40 notes · Sorted by Collection ↑'), findsOneWidget);
+    expect(find.text('40 notes · Sorted by Date ↑'), findsOneWidget);
   });
 }
 

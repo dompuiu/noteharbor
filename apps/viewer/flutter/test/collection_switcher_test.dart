@@ -149,7 +149,7 @@ void main() {
     expect(find.text('50 Bani'), findsOneWidget);
     expect(find.text('1 Leu'), findsOneWidget);
     expect(find.text('4 notes'), findsOneWidget);
-    expect(find.text('4 notes · Sorted by Collection ↑'), findsOneWidget);
+    expect(find.text('4 notes · Sorted by Date ↑'), findsOneWidget);
 
     // Reopening the menu marks All notes as the active scope.
     await _openSwitcher(tester);
@@ -186,10 +186,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('COLLECTION'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Collection, sorted ascending'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Date, sorted ascending'), findsOneWidget);
+    expect(find.bySemanticsLabel('Collection, not sorted'), findsOneWidget);
 
     // The column leads the scrolling pane, after the pinned ID and Front.
     final idLeft = tester.getTopLeft(find.text('#')).dx;
@@ -233,7 +231,7 @@ void main() {
 
     expect(find.text('COLLECTION'), findsNothing);
     expect(find.text("Serban's Notes"), findsNothing);
-    expect(find.bySemanticsLabel('Collection, sorted ascending'), findsNothing);
+    expect(find.bySemanticsLabel('Collection, not sorted'), findsNothing);
 
     handle.dispose();
   });
@@ -463,7 +461,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('4 notes'), findsOneWidget);
-    expect(find.text('4 notes · Sorted by Collection ↑'), findsOneWidget);
+    expect(find.text('4 notes · Sorted by Date ↑'), findsOneWidget);
 
     await tester.tap(find.text('DENOMINATION'));
     await tester.pumpAndSettle();
