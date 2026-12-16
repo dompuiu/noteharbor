@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:note_harbor_viewer/data/dataset_controller.dart';
@@ -369,6 +371,26 @@ void main() {
     expect(restored.savedSortKeyForActiveScope, 'tags');
   });
 
+  test('overlapping saves persist the newest state last', () async {
+    final store = _OutOfOrderStore();
+    final controller = DatasetController(
+      repository: _FakeRepository([alpha, beta]),
+      selectionStore: store,
+    );
+    await controller.load();
+    store.holdNextSave = true;
+
+    final remember = controller.rememberSortKey('denomination');
+    final select = controller.selectCollection(22);
+    await Future<void>.delayed(Duration.zero);
+    store.releaseHeldSave();
+    await Future.wait([remember, select]);
+
+    expect(store.saved?.collectionId, 22);
+    expect(store.saved?.collectionName, 'Beta');
+    expect(store.saved?.collectionSortKeys['Alpha'], 'denomination');
+  });
+
   test('a name-matched collection keeps its sort key when ids churn', () async {
     const renamedBeta = ViewerCollection(id: 202, name: 'Beta', noteCount: 3);
     final store = _MemoryLastCollectionStore(
@@ -511,6 +533,36 @@ class _MemoryLastCollectionStore implements LastCollectionStore {
   Future<void> clear() async {
     saved = null;
     cleared = true;
+  }
+}
+
+class _OutOfOrderStore implements LastCollectionStore {
+  LastCollectionSelection? saved;
+  bool holdNextSave = false;
+  Completer<void>? _heldSave;
+
+  void releaseHeldSave() {
+    _heldSave?.complete();
+    _heldSave = null;
+  }
+
+  @override
+  Future<LastCollectionSelection?> load() async => saved;
+
+  @override
+  Future<void> save(LastCollectionSelection selection) async {
+    if (holdNextSave) {
+      holdNextSave = false;
+      final gate = Completer<void>();
+      _heldSave = gate;
+      await gate.future;
+    }
+    saved = selection;
+  }
+
+  @override
+  Future<void> clear() async {
+    saved = null;
   }
 }
 

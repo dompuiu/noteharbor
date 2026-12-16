@@ -34,6 +34,10 @@ class DatasetController extends ChangeNotifier {
   /// collection loading.
   static const Duration _selectionStoreTimeout = Duration(seconds: 2);
 
+  /// Writes run one after another so a slow older snapshot can never land
+  /// after a newer one when quick sort or scope changes overlap.
+  Future<void> _pendingStateWrite = Future<void>.value();
+
   ViewerDataset? get dataset => _dataset;
   Object? get error => _error;
 
@@ -330,30 +334,31 @@ class DatasetController extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveSelection(ViewerCollection collection) async {
-    try {
-      await _selectionStore
-          .save(
-            LastCollectionSelection(
-              collectionId: collection.id,
-              collectionName: collection.name,
-              allCollections: _showingAllNotes,
-              collectionSortKeys: Map.unmodifiable(_collectionSortKeys),
-              allNotesSortKey: _allNotesSortKey,
-            ),
-          )
-          .timeout(_selectionStoreTimeout);
-    } catch (_) {
-      // Best effort: selection persistence must never break the app.
-    }
+  Future<void> _saveSelection(ViewerCollection collection) {
+    final selection = LastCollectionSelection(
+      collectionId: collection.id,
+      collectionName: collection.name,
+      allCollections: _showingAllNotes,
+      collectionSortKeys: Map.unmodifiable(_collectionSortKeys),
+      allNotesSortKey: _allNotesSortKey,
+    );
+    return _enqueueStateWrite(() => _selectionStore.save(selection));
   }
 
-  Future<void> _clearSavedSelection() async {
-    try {
-      await _selectionStore.clear().timeout(_selectionStoreTimeout);
-    } catch (_) {
-      // Best effort.
-    }
+  Future<void> _clearSavedSelection() {
+    return _enqueueStateWrite(_selectionStore.clear);
+  }
+
+  Future<void> _enqueueStateWrite(Future<void> Function() write) {
+    final next = _pendingStateWrite.then((_) async {
+      try {
+        await write().timeout(_selectionStoreTimeout);
+      } catch (_) {
+        // Best effort: persistence must never break the app.
+      }
+    });
+    _pendingStateWrite = next;
+    return next;
   }
 
   Future<void> _persistActiveSelection() async {
