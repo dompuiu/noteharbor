@@ -5,7 +5,9 @@ this file.
 
 ## [Unreleased]
 
-### Changed
+## [1.18.0] - 2026-12-16
+
+### Changed in 1.18.0
 
 - Table screen: All notes now opens sorted by Date instead of grouping by
   Collection.
