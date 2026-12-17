@@ -93,7 +93,7 @@ pnpm test:viewer
 pnpm test:scripts
 ```
 
-`pnpm fix:docs` applies Prettier and markdownlint fixes to tracked Markdown.
+`pnpm fix:docs` applies Oxfmt and markdownlint fixes to tracked Markdown.
 `pnpm lint:docs -- --staged` checks the staged Markdown blobs. The Rust gate
 uses sccache and falls back to a shared target directory. See
 [Development](docs/development.md) for cache paths, coverage gates, and the

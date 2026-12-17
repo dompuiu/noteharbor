@@ -1,6 +1,6 @@
 # Every text file is LF in the repository and in every working tree. Git for
 # Windows defaults to core.autocrlf=true, and a CRLF checkout makes rustfmt
-# (newline_style = "Unix"), Prettier, and the hooks disagree with the blobs.
+# (newline_style = "Unix"), Oxfmt, and the hooks disagree with the blobs.
 * text=auto eol=lf
 
 # Keep this file itself at LF: git's attribute parser does not strip a

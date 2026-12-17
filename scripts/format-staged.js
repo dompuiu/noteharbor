@@ -1,4 +1,4 @@
-// Format the staged files Prettier supports and re-stage them, so the commit
+// Format the staged files Oxfmt supports and re-stage them, so the commit
 // carries the formatted bytes and the gates that follow read the final content.
 //
 // `pnpm format:staged` reads the index. `node scripts/format-staged.js
@@ -6,9 +6,9 @@
 // alone.
 //
 // `pnpm format:staged -- --check-staged` only answers whether any staged file
-// has a Prettier parser, so the commit hook can decide whether to run this
-// script at all. It prints nothing, exits 0 when a file matches, 1 when none
-// does, and 2 when the check cannot run.
+// is an Oxfmt target, so the commit hook can decide whether to run this script
+// at all. It prints nothing, exits 0 when a file matches, 1 when none does, and
+// 2 when the check cannot run.
 //
 // Staged mode refuses a file that also has unstaged changes. Formatting reads
 // the working copy, including the unstaged edit, and `git add` would then
@@ -16,17 +16,18 @@
 // first.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
 
 const CHECK_STAGED = "--check-staged";
 const args = process.argv.slice(2);
 
-let prettier;
+let oxfmt;
 try {
-  prettier = await import("prettier");
+  oxfmt = await import("oxfmt");
 } catch {
-  console.error("format-staged: prettier is not installed; run pnpm install.");
+  console.error("format-staged: oxfmt is not installed; run pnpm install.");
   process.exit(args.includes(CHECK_STAGED) ? 2 : 1);
 }
 
@@ -56,11 +57,8 @@ function repoPath(root, input) {
   return rel.split(sep).join("/");
 }
 
-async function prettierTargets(root, files, { requireFiles = false } = {}) {
-  const ignoreFile = join(root, ".prettierignore");
-  const ignorePath = statSync(ignoreFile, { throwIfNoEntry: false })?.isFile()
-    ? ignoreFile
-    : undefined;
+async function oxfmtTargets(root, files, { requireFiles = false } = {}) {
+  const { options, isIgnored } = readOxfmtConfig(root);
   const targets = [];
   const skipped = [];
   for (const file of new Set(files)) {
@@ -72,14 +70,13 @@ async function prettierTargets(root, files, { requireFiles = false } = {}) {
       }
       continue;
     }
-    const info = await prettier.getFileInfo(path, { ignorePath });
-    if (!info.ignored && info.inferredParser) {
+    if (isOxfmtSupported(file) && !isIgnored(file)) {
       targets.push(file);
     } else {
       skipped.push(file);
     }
   }
-  return { targets, skipped };
+  return { targets, skipped, options };
 }
 
 function stagedFiles(root) {
@@ -93,7 +90,7 @@ function stagedFiles(root) {
 }
 
 export async function hasStagedTargets({ root = repoRoot } = {}) {
-  const { targets } = await prettierTargets(root, stagedFiles(root));
+  const { targets } = await oxfmtTargets(root, stagedFiles(root));
   return targets.length > 0;
 }
 
@@ -107,14 +104,12 @@ export async function main({
     ? stagedFiles(root)
     : explicit.map((input) => repoPath(root, input));
 
-  const { targets, skipped } = await prettierTargets(root, files, {
+  const { targets, skipped, options } = await oxfmtTargets(root, files, {
     requireFiles: !useIndex,
   });
   if (!useIndex) {
     for (const file of skipped) {
-      log.error(
-        `format-staged: skipping ${file}; Prettier does not format it.`,
-      );
+      log.error(`format-staged: skipping ${file}; Oxfmt does not format it.`);
     }
   }
 
@@ -140,17 +135,23 @@ export async function main({
   for (const file of targets) {
     const path = resolve(root, file);
     const source = readFileSync(path, "utf8");
-    let formatted;
+    let result;
     try {
-      const config = await prettier.resolveConfig(path);
-      formatted = await prettier.format(source, { ...config, filepath: path });
+      result = await oxfmt.format(path, source, options);
     } catch (error) {
-      log.error(`format-staged: Prettier failed on ${file}.`);
+      log.error(`format-staged: Oxfmt failed on ${file}.`);
       log.error(String(error?.message ?? error));
       return 1;
     }
-    if (formatted !== source) {
-      writes.push({ file, path, formatted });
+    if (result.errors.length > 0) {
+      log.error(`format-staged: Oxfmt failed on ${file}.`);
+      for (const error of result.errors) {
+        log.error(error.codeframe ?? error.message);
+      }
+      return 1;
+    }
+    if (result.code !== source) {
+      writes.push({ file, path, formatted: result.code });
     }
   }
 

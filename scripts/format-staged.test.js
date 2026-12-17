@@ -39,7 +39,7 @@ function makeRepo(t) {
   git(dir, ["init", "-q"]);
   git(dir, ["config", "user.email", "format-staged@example.com"]);
   git(dir, ["config", "user.name", "format staged"]);
-  write(dir, ".prettierrc.json", "{}\n");
+  write(dir, ".oxfmtrc.json", "{}\n");
   return dir;
 }
 
@@ -79,6 +79,12 @@ for (const [name, file, source, formatted] of [
     "a{color:red}\n",
     "a {\n  color: red;\n}\n",
   ],
+  [
+    "formats a staged TOML file and re-stages the formatted bytes",
+    "Cargo.toml",
+    'licenses = [\n    "MIT",\n]\n',
+    'licenses = ["MIT"]\n',
+  ],
 ]) {
   void test(name, async (t) => {
     const dir = makeRepo(t);
@@ -93,8 +99,38 @@ for (const [name, file, source, formatted] of [
   });
 }
 
-void test("finds a staged target in every language Prettier parses", async (t) => {
-  for (const file of ["a.css", "b.json", "c.html", "d.yaml", "e.md"]) {
+void test("applies Oxfmt options from .oxfmtrc.json", async (t) => {
+  const dir = makeRepo(t);
+  write(dir, ".oxfmtrc.json", '{"printWidth": 20, "sortPackageJson": false}\n');
+  write(dir, "a.ts", "const value = { alpha: 1, beta: 2 };\n");
+  write(
+    dir,
+    "package.json",
+    '{\n  "version": "1.0.0",\n  "name": "x",\n  "private": true\n}\n',
+  );
+  git(dir, ["add", "a.ts", "package.json"]);
+
+  assert.equal(await main({ root: dir, log: logger() }), 0);
+
+  assert.equal(
+    read(dir, "a.ts"),
+    "const value = {\n  alpha: 1,\n  beta: 2,\n};\n",
+  );
+  assert.equal(
+    read(dir, "package.json"),
+    '{\n  "version": "1.0.0",\n  "name": "x",\n  "private": true\n}\n',
+  );
+});
+
+void test("finds a staged target in every language Oxfmt parses", async (t) => {
+  for (const file of [
+    "a.css",
+    "b.json",
+    "c.html",
+    "d.yaml",
+    "e.md",
+    "f.toml",
+  ]) {
     const dir = makeRepo(t);
     write(dir, file, "");
     git(dir, ["add", file]);
@@ -103,7 +139,7 @@ void test("finds a staged target in every language Prettier parses", async (t) =
   }
 });
 
-void test("finds no target when no staged file has a Prettier parser", async (t) => {
+void test("finds no target when no staged file is an Oxfmt target", async (t) => {
   const dir = makeRepo(t);
   write(dir, "notes.txt", "plain text\n");
   git(dir, ["add", "notes.txt"]);
@@ -145,11 +181,11 @@ void test("rejects a path or an unknown option with --check-staged", async (t) =
   assert.match(log.lines.join("\n"), /unknown option --unknown/);
 });
 
-void test("finds no target in a staged path .prettierignore lists", async (t) => {
+void test("finds no target in a staged path ignorePatterns lists", async (t) => {
   const dir = makeRepo(t);
-  write(dir, ".prettierignore", "a.css\n");
+  write(dir, ".oxfmtrc.json", '{"ignorePatterns":["a.css"]}\n');
   write(dir, "a.css", "a{color:red}\n");
-  git(dir, ["add", ".prettierignore", "a.css"]);
+  git(dir, ["add", "a.css"]);
 
   assert.equal(await hasStagedTargets({ root: dir }), false);
 });
@@ -168,11 +204,11 @@ void test("refuses a staged file that also has unstaged changes", async (t) => {
   assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
 });
 
-void test("skips a staged file that .prettierignore lists", async (t) => {
+void test("skips a staged file that ignorePatterns lists", async (t) => {
   const dir = makeRepo(t);
-  write(dir, ".prettierignore", "ignored.ts\n");
+  write(dir, ".oxfmtrc.json", '{"ignorePatterns":["ignored.ts"]}\n');
   write(dir, "ignored.ts", "const value = {a:1};\n");
-  git(dir, ["add", ".prettierignore", "ignored.ts"]);
+  git(dir, ["add", "ignored.ts"]);
 
   assert.equal(await main({ root: dir, log: logger() }), 0);
 
@@ -180,7 +216,7 @@ void test("skips a staged file that .prettierignore lists", async (t) => {
   assert.equal(index(dir, "ignored.ts"), "const value = {a:1};\n");
 });
 
-void test("skips a staged file Prettier does not support", async (t) => {
+void test("skips a staged file Oxfmt does not support", async (t) => {
   const dir = makeRepo(t);
   write(dir, "notes.txt", "plain text\n");
   git(dir, ["add", "notes.txt"]);
@@ -241,7 +277,7 @@ void test("formats explicit paths without touching the index", async (t) => {
   assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
 });
 
-void test("reports an explicit path Prettier does not support", async (t) => {
+void test("reports an explicit path Oxfmt does not support", async (t) => {
   const dir = makeRepo(t);
   write(dir, "notes.txt", "plain text\n");
   const log = logger();
@@ -275,7 +311,7 @@ void test("refuses an explicit path outside the repository", async (t) => {
   );
 });
 
-void test("writes nothing when Prettier cannot parse one staged file", async (t) => {
+void test("writes nothing when Oxfmt cannot parse one staged file", async (t) => {
   const dir = makeRepo(t);
   write(dir, "a-good.ts", "const value = {a:1};\n");
   write(dir, "z-bad.ts", "const = ;\n");

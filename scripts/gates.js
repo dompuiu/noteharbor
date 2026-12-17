@@ -7,7 +7,7 @@
 //
 // Paths are Git pathspecs, matched by `git diff --cached`. A pathspec without a
 // positive match selects everything except its patterned paths, which is how
-// the format gate skips Rust and TOML files.
+// the format gate skips Rust files and Cargo.lock.
 
 export const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]);
 export const TOOL_KINDS = new Set(["node_modules", ...PATH_TOOLS]);
@@ -149,19 +149,19 @@ export const GATES = [
   },
   {
     id: "format:staged",
-    paths: [":!*.rs", ":!*.toml", ":!Cargo.lock", ":!**/Cargo.lock"],
+    paths: [":!*.rs", ":!Cargo.lock", ":!**/Cargo.lock"],
     diffFilter: "ACMR",
     script: "format:staged",
     deps: [
       nodeModules(
-        "node_modules is missing; cannot ask Prettier which staged files it formats.",
+        "node_modules is missing; cannot ask Oxfmt which staged files it formats.",
       ),
     ],
     probe: {
       args: ["--", "--check-staged"],
       skipStatus: 1,
       failure: {
-        message: "the Prettier file check failed; nothing was committed.",
+        message: "the Oxfmt file check failed; nothing was committed.",
         hints: [
           {
             label: "Rerun",
@@ -170,7 +170,7 @@ export const GATES = [
         ],
       },
     },
-    banner: "Prettier covers a staged file, formatting the staged files",
+    banner: "Oxfmt covers a staged file, formatting the staged files",
     failure: {
       message: "staged format failed; nothing was committed.",
       hints: [

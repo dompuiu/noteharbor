@@ -1,10 +1,10 @@
-// Check Markdown formatting with Prettier and lint it with the repo's
+// Check Markdown formatting with Oxfmt and lint it with the repo's
 // markdownlint configuration.
 //
 // `pnpm lint:docs` checks every tracked Markdown file. `--staged` checks the
 // Markdown blobs in the index, which is what the pre-commit hook checks, so an
 // unstaged edit cannot hide a staged problem. `pnpm fix:docs` formats tracked
-// files with Prettier and then applies markdownlint's automatic fixes, leaving
+// files with Oxfmt and then applies markdownlint's automatic fixes, leaving
 // both unstaged; the hook never passes --fix, so a commit cannot rewrite the
 // working tree.
 // `node scripts/check-docs.js <file>...` checks just those files on disk.
@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -63,7 +64,7 @@ function fail(code) {
 }
 
 function failFormatting(files) {
-  console.error("check-docs: Prettier formatting failed for:");
+  console.error("check-docs: Oxfmt formatting failed for:");
   for (const file of files) {
     console.error(`  ${file}`);
   }
@@ -87,23 +88,24 @@ if (explicit.length > 0) {
   }
 }
 
-const prettierBin = join(
-  repoRoot,
-  "node_modules",
-  "prettier",
-  "bin",
-  "prettier.cjs",
-);
-if (!existsSync(prettierBin)) {
-  console.error("check-docs: prettier is not installed; run pnpm install.");
+const oxfmtBin = join(repoRoot, "node_modules", "oxfmt", "bin", "oxfmt");
+if (!existsSync(oxfmtBin)) {
+  console.error("check-docs: oxfmt is not installed; run pnpm install.");
   process.exit(1);
 }
 
+const { options, isIgnored } = readOxfmtConfig(repoRoot);
+
 if (fix) {
-  execFileSync(process.execPath, [prettierBin, "--write", ...files], {
-    cwd: repoRoot,
-    stdio: "inherit",
-  });
+  const targets = files.filter(
+    (file) => isOxfmtSupported(file) && !isIgnored(file),
+  );
+  if (targets.length > 0) {
+    execFileSync(process.execPath, [oxfmtBin, "--write", ...targets], {
+      cwd: repoRoot,
+      stdio: "inherit",
+    });
+  }
 }
 
 const stagedBlobs = new Map();
@@ -121,25 +123,18 @@ if (stagedMode) {
 }
 
 if (!fix) {
-  const prettier = await import("prettier");
-  const ignoreFile = join(repoRoot, ".prettierignore");
-  const ignorePath = existsSync(ignoreFile) ? ignoreFile : undefined;
+  const { format } = await import("oxfmt");
   const misformatted = [];
   for (const file of files) {
-    const path = resolve(repoRoot, file);
-    const info = await prettier.getFileInfo(path, { ignorePath });
-    if (info.ignored || !info.inferredParser) {
+    if (!isOxfmtSupported(file) || isIgnored(file)) {
       continue;
     }
+    const path = resolve(repoRoot, file);
     const source = stagedMode
       ? stagedBlobs.get(file)
       : readFileSync(path, "utf8");
-    const config = await prettier.resolveConfig(path);
-    const isFormatted = await prettier.check(source, {
-      ...config,
-      filepath: path,
-    });
-    if (!isFormatted) {
+    const result = await format(path, source, options);
+    if (result.errors.length > 0 || result.code !== source) {
       misformatted.push(file);
     }
   }

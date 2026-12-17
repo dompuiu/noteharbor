@@ -112,7 +112,7 @@ function duplicateRustTest(source, name) {
 
 // One file, one broken check. `gate` names the manifest gate the hook stops
 // at. `expect` is the gate line the hook prints, or what format:staged does
-// for a pass case. `expected: "pass"` marks a Prettier-only edit that
+// for a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
 // format:staged rewrites and re-stages, so the hook commits instead of
 // refusing; every other case expects a refusal.
 export const CASES = [
@@ -314,7 +314,7 @@ export const CASES = [
     expect: "pre-commit: staged format failed",
     file: ".markdownlint.json",
     mutate: (source) => replaceFirst(source, "{}", "{,}"),
-    breaks: "Prettier: JSON that does not parse",
+    breaks: "Oxfmt: JSON that does not parse",
   },
   {
     name: "css-format",
@@ -329,17 +329,17 @@ export const CASES = [
         ".all-notes-collection-picker {\n  max-width: 230px;\n}",
         ".all-notes-collection-picker {\n  max-width:230px;\n}",
       ),
-    breaks: "Prettier: CSS spacing the hook formats and re-stages",
+    breaks: "Oxfmt: CSS spacing the hook formats and re-stages",
   },
   {
-    name: "md-prettier",
+    name: "md-format",
     gate: "format:staged",
     deps: DOCS_DEPS,
     expect: "staged format rewrites and commits",
     expected: "pass",
     file: MOVES_ADR,
     mutate: (source) => source.replace(/^- /gm, "* "),
-    breaks: "Prettier: Markdown list markers the hook formats and re-stages",
+    breaks: "Oxfmt: Markdown list markers the hook formats and re-stages",
   },
   {
     name: "dup",

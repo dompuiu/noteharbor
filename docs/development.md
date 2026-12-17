@@ -50,7 +50,7 @@ staged paths:
 - markdownlint for Markdown
 - jscpd for Rust, UI, and Dart source
 
-The `format:staged` gate runs Prettier and re-stages formatting changes. A
+The `format:staged` gate runs Oxfmt and re-stages formatting changes. A
 stylesheet commit, or a JSON file outside the UI inputs, is formatted without
 the UI suite.
 
@@ -74,7 +74,7 @@ boundaries, including type-only imports. The root `typescript@6` install
 supplies the compiler API that dependency-cruiser needs because the UI app uses
 TypeScript 7.0.
 
-`pnpm lint:docs` checks tracked Markdown with Prettier and markdownlint.
+`pnpm lint:docs` checks tracked Markdown with Oxfmt and markdownlint.
 `pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.
 `pnpm fix:docs` applies automatic fixes to tracked files and leaves them
 unstaged.
@@ -91,26 +91,26 @@ stops at the named gate. `pnpm gate:drill` lists the cases. After trying the
 commit, run `pnpm gate:drill reset` to restore the original bytes and unstage
 that file. If a format-only case commits, drop that commit yourself.
 
-| Case           | Breaks                         | Expect |
-| -------------- | ------------------------------ | ------ |
-| `rust-fmt`     | rustfmt                        | refuse |
-| `rust-clippy`  | clippy                         | refuse |
-| `rust-test`    | Rust tests                     | refuse |
-| `rust-deps`    | cargo-deny licence allowlist   | refuse |
-| `ts-lint`      | UI oxlint                      | refuse |
-| `ts-tsc`       | UI typecheck                   | refuse |
-| `ts-arch`      | dependency-cruiser             | refuse |
-| `ts-dead`      | Knip                           | refuse |
-| `ts-test`      | vitest                         | refuse |
-| `viewer-lint`  | flutter analyze                | refuse |
-| `viewer-test`  | flutter test                   | refuse |
-| `scripts-lint` | scripts oxlint                 | refuse |
-| `scripts-test` | scripts `node:test` suite      | refuse |
-| `md-lint`      | markdownlint                   | refuse |
-| `json-format`  | Prettier parse error           | refuse |
-| `css-format`   | Prettier CSS spacing           | commit |
-| `md-prettier`  | Prettier Markdown list markers | commit |
-| `dup`          | jscpd duplication threshold    | refuse |
+| Case           | Breaks                       | Expect |
+| -------------- | ---------------------------- | ------ |
+| `rust-fmt`     | rustfmt                      | refuse |
+| `rust-clippy`  | clippy                       | refuse |
+| `rust-test`    | Rust tests                   | refuse |
+| `rust-deps`    | cargo-deny licence allowlist | refuse |
+| `ts-lint`      | UI oxlint                    | refuse |
+| `ts-tsc`       | UI typecheck                 | refuse |
+| `ts-arch`      | dependency-cruiser           | refuse |
+| `ts-dead`      | Knip                         | refuse |
+| `ts-test`      | vitest                       | refuse |
+| `viewer-lint`  | flutter analyze              | refuse |
+| `viewer-test`  | flutter test                 | refuse |
+| `scripts-lint` | scripts oxlint               | refuse |
+| `scripts-test` | scripts `node:test` suite    | refuse |
+| `md-lint`      | markdownlint                 | refuse |
+| `json-format`  | Oxfmt parse error            | refuse |
+| `css-format`   | Oxfmt CSS spacing            | commit |
+| `md-format`    | Oxfmt Markdown list markers  | commit |
+| `dup`          | jscpd duplication threshold  | refuse |
 
 The two format-only cases commit because `format:staged` rewrites and
 re-stages the file.

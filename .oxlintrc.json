@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // The react plugin carries the react-hooks rules; oxlint has no separate
-  // react-hooks plugin. style stays off because Prettier owns layout.
+  // react-hooks plugin. style stays off because Oxfmt owns layout.
   "plugins": [
     "eslint",
     "oxc",
