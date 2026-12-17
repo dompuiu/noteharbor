@@ -4,6 +4,10 @@ Note Harbor is local collection software for managing and presenting banknote
 archives. This monorepo contains the editable Note Harbor Editor and a
 read-only Flutter Viewer that imports exported archives.
 
+## Screenshots
+
+![Note Harbor Editor and read-only Viewer showing the Seen in the wild collection](docs/screenshots/overview.png)
+
 ## Stack
 
 - Editor backend: Rust, Axum, and SQLite through `rusqlite`
