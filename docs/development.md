@@ -70,9 +70,9 @@ is missing.
 files, exports, types, and dependencies. `pnpm lint:editor:ui:arch` runs
 dependency-cruiser on `apps/editor/ui-react/src` with rules in
 `.dependency-cruiser.cjs`. It checks cycles, imports outside `src`, and layer
-boundaries, including type-only imports. The root `typescript@6` install
-supplies the compiler API that dependency-cruiser needs because the UI app uses
-TypeScript 7.0.
+boundaries, including type-only imports. The workspace uses TypeScript 7.1 or
+newer because dependency-cruiser reads the compiler API that TypeScript 7.0
+lacks.
 
 `pnpm lint:docs` checks tracked Markdown with Oxfmt and markdownlint.
 `pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.

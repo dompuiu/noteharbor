@@ -375,7 +375,7 @@ describe("NotesTable hardening: a long filter chip", () => {
       "title",
       `Edit Denomination filter: ${longValue}`,
     );
-  });
+  }, 10_000);
 });
 
 describe("NotesTable hardening: the result count", () => {

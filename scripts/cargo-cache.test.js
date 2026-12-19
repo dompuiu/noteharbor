@@ -418,6 +418,7 @@ void test("main falls back when sccache is too old", () => {
     env: {
       NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
       XDG_CACHE_HOME: "/tmp/noteharbor-test-no-sccache",
+      LOCALAPPDATA: "/tmp/noteharbor-test-no-sccache",
     },
     spawn,
     members: ["a"],

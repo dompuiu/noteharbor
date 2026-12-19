@@ -1,9 +1,7 @@
 // Import boundary rules for apps/editor/ui-react/src.
 //
-// dependency-cruiser reads typescript from the root node_modules. The UI app
-// uses TypeScript 7.0, which does not expose the compiler API that
-// dependency-cruiser needs, so the root package.json also installs
-// typescript@6 for this tool.
+// dependency-cruiser reads the compiler API from TypeScript 7.1 or newer;
+// TypeScript 7.0 lacks that API.
 
 const SRC = "apps/editor/ui-react/src/";
 const TEST_FILE = "[.](?:test|spec)[.](?:ts|tsx)$";
