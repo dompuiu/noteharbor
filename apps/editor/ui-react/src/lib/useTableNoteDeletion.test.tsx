@@ -11,6 +11,8 @@ vi.mock("./api", () => api);
 
 import { useTableNoteDeletion } from "./useTableNoteDeletion";
 
+const DEFERRED_ROW_FOCUS_NOTE_ID = 5;
+
 const note = makeNote({
   id: 1,
   images: [
@@ -38,7 +40,9 @@ afterEach(() => {
 function setup(overrides: Record<string, unknown> = {}) {
   const options = {
     collectionId: 1,
-    deferredRowFocusNoteIdRef: { current: 5 as number | null },
+    deferredRowFocusNoteIdRef: {
+      current: DEFERRED_ROW_FOCUS_NOTE_ID as number | null,
+    },
     landFocusAfterDelete: vi.fn(),
     loadNotes: vi.fn(async () => []),
     notes: [note],

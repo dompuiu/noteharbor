@@ -10,6 +10,17 @@ import {
   reorderShowcases,
 } from "./api";
 
+const HTTP_OK = 200;
+const HTTP_CREATED = 201;
+const HTTP_MULTIPLE_CHOICES = 300;
+
+const SHOWCASE_ID = 3;
+const SHOWCASE_ORDER = [2, 1, SHOWCASE_ID];
+const NODE_ID = 7;
+const PARENT_NODE_ID = 3;
+const SOURCE_NODE_ID = 3;
+const DESTINATION_PARENT_ID = 7;
+
 function stubFetch(implementation: () => Promise<unknown>) {
   const fetchMock = vi.fn(implementation);
   vi.stubGlobal("fetch", fetchMock);
@@ -18,7 +29,7 @@ function stubFetch(implementation: () => Promise<unknown>) {
 
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
     status,
     json: async () => body,
   };
@@ -31,7 +42,7 @@ afterEach(() => {
 describe("showcase API calls", () => {
   test("getShowcases reads the list", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { showcases: [] }),
+      jsonResponse(HTTP_OK, { showcases: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -41,7 +52,7 @@ describe("showcase API calls", () => {
 
   test("createShowcase posts without a name so the server picks the default", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(201, { showcase: { id: 4, name: "Showcase" } }),
+      jsonResponse(HTTP_CREATED, { showcase: { id: 4, name: "Showcase" } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -57,7 +68,7 @@ describe("showcase API calls", () => {
 
   test("createShowcase sends a name when one is given", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(201, { showcase: { id: 5, name: "Summer" } }),
+      jsonResponse(HTTP_CREATED, { showcase: { id: 5, name: "Summer" } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -72,7 +83,7 @@ describe("showcase API calls", () => {
 
   test("renameShowcase PUTs the new name to the showcase", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { showcase: { id: 2, name: "Winter" } }),
+      jsonResponse(HTTP_OK, { showcase: { id: 2, name: "Winter" } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -88,11 +99,13 @@ describe("showcase API calls", () => {
 
   test("deleteShowcase DELETEs the showcase", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { success: true }),
+      jsonResponse(HTTP_OK, { success: true }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(deleteShowcase(3)).resolves.toEqual({ success: true });
+    await expect(deleteShowcase(SHOWCASE_ID)).resolves.toEqual({
+      success: true,
+    });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3", {
       method: "DELETE",
     });
@@ -100,26 +113,26 @@ describe("showcase API calls", () => {
 
   test("reorderShowcases PUTs the full id order", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { showcases: [] }),
+      jsonResponse(HTTP_OK, { showcases: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await reorderShowcases([2, 1, 3]);
+    await reorderShowcases(SHOWCASE_ORDER);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/order", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: [2, 1, 3] }),
+      body: JSON.stringify({ ids: SHOWCASE_ORDER }),
     });
   });
 
   test("moveNode PUTs the new parent and final position", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { node: { id: 7, parent_node_id: 3 } }),
+      jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: 3 } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await moveNode(7, 3, 2);
+    await moveNode(NODE_ID, PARENT_NODE_ID, 2);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/7/move", {
       method: "PUT",
@@ -130,11 +143,11 @@ describe("showcase API calls", () => {
 
   test("moveNode sends a null parent for the top level", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { node: { id: 7, parent_node_id: null } }),
+      jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: null } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await moveNode(7, null, 0);
+    await moveNode(NODE_ID, null, 0);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/7/move", {
       method: "PUT",
@@ -147,7 +160,9 @@ describe("showcase API calls", () => {
 describe("catalog entry API calls", () => {
   test("createCatalogEntry posts catalog metadata including notes", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(201, { node: { id: 9, node_type: "catalog_entry" } }),
+      jsonResponse(HTTP_CREATED, {
+        node: { id: 9, node_type: "catalog_entry" },
+      }),
     );
 
     const entry = {
@@ -159,7 +174,7 @@ describe("catalog entry API calls", () => {
     };
 
     await expect(
-      createCatalogEntry(3, { parentId: 7, entry }),
+      createCatalogEntry(SHOWCASE_ID, { parentId: 7, entry }),
     ).resolves.toEqual({ node: { id: 9, node_type: "catalog_entry" } });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
       method: "POST",
@@ -176,10 +191,10 @@ describe("catalog entry API calls", () => {
 describe("duplicateNode", () => {
   test("a category copy sends only the target showcase", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(201, { node: { id: 8 } }),
+      jsonResponse(HTTP_CREATED, { node: { id: 8 } }),
     );
 
-    await duplicateNode(3, 2);
+    await duplicateNode(SOURCE_NODE_ID, 2);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/3/duplicate", {
       method: "POST",
@@ -190,10 +205,10 @@ describe("duplicateNode", () => {
 
   test("a grouping copy sends the destination parent", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(201, { node: { id: 9 } }),
+      jsonResponse(HTTP_CREATED, { node: { id: 9 } }),
     );
 
-    await duplicateNode(3, 2, 7);
+    await duplicateNode(SOURCE_NODE_ID, 2, DESTINATION_PARENT_ID);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/3/duplicate", {
       method: "POST",

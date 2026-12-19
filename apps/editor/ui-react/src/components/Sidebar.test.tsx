@@ -41,6 +41,13 @@ import {
 // Import / Export, plus one link per loaded showcase. The `+ New collection`
 // and `+ New showcase` rows are buttons, not links, so they are asserted
 // separately.
+const EDITED_NOTE_ID = 7;
+const CREATED_SHOWCASE_ID = 9;
+const LANDED_NOTE_COUNT = 12;
+const REORDERABLE_ROW_COUNT = 4;
+const LONG_NAME_WORD_REPEAT_COUNT = 20;
+const THIRD_COLLECTION_ID = 3;
+
 const LINKS = [
   "All notes",
   "Default",
@@ -128,7 +135,7 @@ beforeEach(() => {
     ],
   });
   vi.mocked(createShowcase).mockResolvedValue({
-    showcase: makeShowcase({ id: 9, name: "Showcase" }),
+    showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
   });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [
@@ -224,7 +231,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("marks no collection current while the note editor is open", async () => {
-    await renderSidebar(CATALOG_ROUTES.noteEdit(7));
+    await renderSidebar(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
     // The note editor URL names no collection, so no row claims it.
     expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
@@ -277,7 +284,7 @@ describe("Sidebar navigation groups", () => {
     });
     await waitFor(() => {
       expect(screen.getByTestId("pathname")).toHaveTextContent(
-        SHOWCASE_ROUTES.showcase(9),
+        SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID),
       );
     });
     expect(screen.getByRole("link", { name: "Showcase" })).toBeInTheDocument();
@@ -402,7 +409,10 @@ describe("Sidebar collapsed identity", () => {
     function CountWriter() {
       const { setCollectionNoteCount } = useCollections();
       return (
-        <button onClick={() => setCollectionNoteCount(1, 12)} type="button">
+        <button
+          onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
+          type="button"
+        >
           Report count
         </button>
       );
@@ -428,7 +438,7 @@ describe("Sidebar collapsed identity", () => {
 
     await user.click(screen.getByRole("button", { name: "Report count" }));
 
-    expect(mark()).toHaveTextContent("12");
+    expect(mark()).toHaveTextContent(String(LANDED_NOTE_COUNT));
   });
 });
 
@@ -518,7 +528,9 @@ describe("Sidebar pin", () => {
     expect(
       screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
     ).not.toBeNull();
-    expect(document.querySelectorAll(".sidebar-ic--grip")).toHaveLength(4);
+    expect(document.querySelectorAll(".sidebar-ic--grip")).toHaveLength(
+      REORDERABLE_ROW_COUNT,
+    );
   });
 });
 
@@ -1166,7 +1178,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a very long name keeps its full text in the title while it truncates", async () => {
-    const longName = `${"Showcase ".repeat(20).trim()}`;
+    const longName = `${"Showcase ".repeat(LONG_NAME_WORD_REPEAT_COUNT).trim()}`;
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
         makeCollection({ id: 1, name: longName, note_count: 0 }),
@@ -1402,7 +1414,11 @@ describe("Sidebar collection reordering", () => {
     await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
 
     await waitFor(() => {
-      expect(reorderCollections).toHaveBeenCalledWith([2, 3, 1]);
+      expect(reorderCollections).toHaveBeenCalledWith([
+        2,
+        THIRD_COLLECTION_ID,
+        1,
+      ]);
     });
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Default" })).toHaveFocus();

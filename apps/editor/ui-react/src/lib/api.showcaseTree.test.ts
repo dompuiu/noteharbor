@@ -10,6 +10,15 @@ import {
   updateNode,
 } from "./api";
 
+const HTTP_OK_STATUS = 200;
+const HTTP_CREATED_STATUS = 201;
+const HTTP_REDIRECT_STATUS = 300;
+const SHOWCASE_ID = 3;
+const NODE_ID = 5;
+const PARENT_NODE_ID = 7;
+const SECOND_NODE_ID = 9;
+const THIRD_NODE_ID = 4;
+
 function stubFetch(implementation: () => Promise<unknown>) {
   const fetchMock = vi.fn(implementation);
   vi.stubGlobal("fetch", fetchMock);
@@ -18,7 +27,7 @@ function stubFetch(implementation: () => Promise<unknown>) {
 
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
     status,
     json: async () => body,
   };
@@ -31,7 +40,7 @@ afterEach(() => {
 describe("category API calls", () => {
   test("getCategories reads the label pool", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { categories: [] }),
+      jsonResponse(HTTP_OK_STATUS, { categories: [] }),
     );
 
     await expect(getCategories()).resolves.toEqual({ categories: [] });
@@ -40,7 +49,9 @@ describe("category API calls", () => {
 
   test("createCategory posts the name", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(201, { category: { id: 1, name: "Themes" } }),
+      jsonResponse(HTTP_CREATED_STATUS, {
+        category: { id: 1, name: "Themes" },
+      }),
     );
 
     await createCategory("Themes");
@@ -54,7 +65,7 @@ describe("category API calls", () => {
 
   test("renameCategory puts the new name", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { category: { id: 2, name: "Renamed" } }),
+      jsonResponse(HTTP_OK_STATUS, { category: { id: 2, name: "Renamed" } }),
     );
 
     await renameCategory(2, "Renamed");
@@ -70,10 +81,10 @@ describe("category API calls", () => {
 describe("showcase tree API calls", () => {
   test("getShowcaseTree reads one showcase's tree", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { showcase_id: 3, nodes: [] }),
+      jsonResponse(HTTP_OK_STATUS, { showcase_id: 3, nodes: [] }),
     );
 
-    await expect(getShowcaseTree(3)).resolves.toEqual({
+    await expect(getShowcaseTree(SHOWCASE_ID)).resolves.toEqual({
       showcase_id: 3,
       nodes: [],
     });
@@ -82,10 +93,13 @@ describe("showcase tree API calls", () => {
 
   test("createShowcaseNode posts the node descriptor", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(201, { node: { id: 5 } }),
+      jsonResponse(HTTP_CREATED_STATUS, { node: { id: 5 } }),
     );
 
-    await createShowcaseNode(3, { type: "category", category_id: 1 });
+    await createShowcaseNode(SHOWCASE_ID, {
+      type: "category",
+      category_id: 1,
+    });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
       method: "POST",
@@ -96,10 +110,10 @@ describe("showcase tree API calls", () => {
 
   test("updateNode puts the rename", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { node: { id: 5 } }),
+      jsonResponse(HTTP_OK_STATUS, { node: { id: 5 } }),
     );
 
-    await updateNode(5, { name: "New" });
+    await updateNode(NODE_ID, { name: "New" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
       method: "PUT",
@@ -110,19 +124,25 @@ describe("showcase tree API calls", () => {
 
   test("deleteNode deletes the placement", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(200, { success: true }),
+      jsonResponse(HTTP_OK_STATUS, { success: true }),
     );
 
-    await expect(deleteNode(5)).resolves.toEqual({ success: true });
+    await expect(deleteNode(NODE_ID)).resolves.toEqual({ success: true });
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
       method: "DELETE",
     });
   });
 
   test("reorderNodes PUTs the parent and the full child order", async () => {
-    const fetchMock = stubFetch(async () => jsonResponse(200, { nodes: [] }));
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
+    );
 
-    await reorderNodes(3, 7, [5, 9, 4]);
+    await reorderNodes(SHOWCASE_ID, PARENT_NODE_ID, [
+      NODE_ID,
+      SECOND_NODE_ID,
+      THIRD_NODE_ID,
+    ]);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/order", {
       method: "PUT",
@@ -130,15 +150,17 @@ describe("showcase tree API calls", () => {
       body: JSON.stringify({
         showcase_id: 3,
         parent_node_id: 7,
-        node_ids: [5, 9, 4],
+        node_ids: [NODE_ID, SECOND_NODE_ID, THIRD_NODE_ID],
       }),
     });
   });
 
   test("reorderNodes sends a null parent for the top level", async () => {
-    const fetchMock = stubFetch(async () => jsonResponse(200, { nodes: [] }));
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
+    );
 
-    await reorderNodes(3, null, [5, 4]);
+    await reorderNodes(SHOWCASE_ID, null, [NODE_ID, THIRD_NODE_ID]);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/order", {
       method: "PUT",
@@ -146,7 +168,7 @@ describe("showcase tree API calls", () => {
       body: JSON.stringify({
         showcase_id: 3,
         parent_node_id: null,
-        node_ids: [5, 4],
+        node_ids: [NODE_ID, THIRD_NODE_ID],
       }),
     });
   });

@@ -11,6 +11,8 @@ const { rowHeight, viewportHeight } = vi.hoisted(() => ({
   rowHeight: 45,
   viewportHeight: 600,
 }));
+const COLLECTION_ID_SEGMENT_INDEX = 3;
+const FIRST_DESTINATION_NOTE_ID = 101;
 
 // The reveal only matters with real windowing: a moved note outside the
 // rendered window has to be scrolled in before it can take focus.
@@ -62,7 +64,9 @@ class FakeResizeObserver {
 // a redirect really swaps the notes load the way the app does.
 function RoutedTable() {
   const location = useLocation();
-  const collectionId = Number(location.pathname.split("/")[3]);
+  const collectionId = Number(
+    location.pathname.split("/")[COLLECTION_ID_SEGMENT_INDEX],
+  );
   const collection =
     collections.find((entry) => entry.id === collectionId) ?? collections[0];
 
@@ -142,7 +146,7 @@ beforeEach(() => {
   notesByCollection = {
     1: Array.from({ length: 40 }, (_, index) => note(index + 1, 1, index + 1)),
     2: Array.from({ length: 30 }, (_, index) =>
-      note(101 + index, 2, index + 1),
+      note(FIRST_DESTINATION_NOTE_ID + index, 2, index + 1),
     ),
   };
 

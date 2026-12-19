@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { DEFAULT_SUGGESTION_LIMIT } from "../../lib/tagSuggestions";
 
 interface TagSuggestionProps {
   limit?: number;
@@ -9,7 +10,7 @@ interface TagSuggestionProps {
 }
 
 export function TagSuggestionCloud({
-  limit = 16,
+  limit = DEFAULT_SUGGESTION_LIMIT,
   onSelect,
   query = "",
   selected = [],

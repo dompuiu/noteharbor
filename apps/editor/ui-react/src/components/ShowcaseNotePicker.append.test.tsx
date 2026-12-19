@@ -14,6 +14,8 @@ import { showcasePickerFields } from "../lib/noteFields";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const THIRD_NOTE_ID = 3;
+
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
     id,
@@ -78,7 +80,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("excludes the entry's attached notes from the list and the count", async () => {
     vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [note(1), note(2), note(3)],
+      notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
 
     renderEmbedded({ excludeNoteIds: [2] });
@@ -101,7 +103,7 @@ describe("ShowcaseNotePicker append mode", () => {
       notes: [
         note(1, { owned: false }),
         note(2, { owned: true }),
-        note(3, { owned: true }),
+        note(THIRD_NOTE_ID, { owned: true }),
       ],
     });
 
@@ -123,7 +125,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("keeps multi-select and appends every picked note in one call", async () => {
-    const notes = [note(1), note(2), note(3)];
+    const notes = [note(1), note(2), note(THIRD_NOTE_ID)];
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
     const onAdd = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -138,7 +140,7 @@ describe("ShowcaseNotePicker append mode", () => {
     );
 
     expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(onAdd.mock.calls[0][0]).toEqual([1, 3]);
+    expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
     expect(onAdd.mock.calls[0][1]).toBe(notes);
   });
 

@@ -16,17 +16,22 @@ vi.mock("../lib/api", () => ({
   updateNotesTags: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const CHAR_WIDTH_PX = 7;
+const THIRD_NOTE_ID = 3;
+const SELECTED_NOTE_COUNT = 3;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -85,7 +90,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     font: "",
-    measureText: (text: string) => ({ width: text.length * 7 }),
+    measureText: (text: string) => ({ width: text.length * CHAR_WIDTH_PX }),
   } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 1000,
@@ -99,7 +104,7 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
 
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
 
   vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
   vi.mocked(updateNotesOwned).mockImplementation(
@@ -163,10 +168,14 @@ describe("bulk ownership from the selection bar", () => {
     expect(ownershipButton).toHaveAttribute("aria-expanded", "true");
     expect(updateNotesOwned).not.toHaveBeenCalled();
 
-    await chooseOwnership(user, panel, "Owned", 3);
+    await chooseOwnership(user, panel, "Owned", SELECTED_NOTE_COUNT);
 
     await waitFor(() => {
-      expect(updateNotesOwned).toHaveBeenCalledWith(1, [1, 2, 3], true);
+      expect(updateNotesOwned).toHaveBeenCalledWith(
+        1,
+        [1, 2, THIRD_NOTE_ID],
+        true,
+      );
     });
     expect(
       await screen.findByText("Marked 3 notes as owned"),
@@ -182,7 +191,7 @@ describe("bulk ownership from the selection bar", () => {
     notesDb = [
       note(1, "AAAA", true),
       note(2, "BBBB", true),
-      note(3, "CCCC", true),
+      note(THIRD_NOTE_ID, "CCCC", true),
     ];
     const user = userEvent.setup();
     renderTable();
@@ -197,7 +206,11 @@ describe("bulk ownership from the selection bar", () => {
     await chooseOwnership(user, panel, "Unowned", 2);
 
     await waitFor(() => {
-      expect(updateNotesOwned).toHaveBeenCalledWith(1, [1, 3], false);
+      expect(updateNotesOwned).toHaveBeenCalledWith(
+        1,
+        [1, THIRD_NOTE_ID],
+        false,
+      );
     });
     expect(notesDb.map((entry) => entry.owned)).toEqual([false, true, false]);
   });

@@ -8,6 +8,8 @@ import {
   readTextFromClipboard,
 } from "./noteClipboard";
 
+const TAGS_CELL_INDEX = 8;
+
 const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
   document,
   "execCommand",
@@ -83,7 +85,7 @@ describe("formatNoteAsTsvRow", () => {
       }),
     );
 
-    const tagsCell = row.split("\t")[8];
+    const tagsCell = row.split("\t")[TAGS_CELL_INDEX];
     expect(tagsCell).toBe("plain, named");
   });
 
@@ -94,7 +96,7 @@ describe("formatNoteAsTsvRow", () => {
       }),
     );
 
-    expect(row.split("\t")[8]).toBe("");
+    expect(row.split("\t")[TAGS_CELL_INDEX]).toBe("");
   });
 });
 

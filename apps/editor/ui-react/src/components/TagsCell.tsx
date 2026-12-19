@@ -10,16 +10,21 @@ const tagsPopoverWidth = 280;
 const tagsPopoverMaxHeight = 320;
 const tagsPopoverOpenDelay = 300;
 const tagsPopoverCloseDelay = 150;
+const tagsPopoverGap = 6;
+const tagsPopoverEdge = 8;
 
 // Anchors the popover under `bounds` (the trigger's rect), flipping above it
 // when there isn't room below, given the popover's (real or estimated) height.
 function computePopoverTop(bounds: DOMRect, height: number) {
-  const spaceBelow = window.innerHeight - bounds.bottom - 6;
-  const spaceAbove = bounds.top - 6;
+  const spaceBelow = window.innerHeight - bounds.bottom - tagsPopoverGap;
+  const spaceAbove = bounds.top - tagsPopoverGap;
 
   return spaceBelow >= height || spaceBelow >= spaceAbove
-    ? Math.min(bounds.bottom + 6, window.innerHeight - height - 8)
-    : Math.max(8, bounds.top - height - 6);
+    ? Math.min(
+        bounds.bottom + tagsPopoverGap,
+        window.innerHeight - height - tagsPopoverEdge,
+      )
+    : Math.max(tagsPopoverEdge, bounds.top - height - tagsPopoverGap);
 }
 
 interface TagPlan {
@@ -61,8 +66,8 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
       }
 
       const bounds = trigger.getBoundingClientRect();
-      const maxLeft = window.innerWidth - tagsPopoverWidth - 8;
-      const left = Math.max(8, Math.min(bounds.left, maxLeft));
+      const maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge;
+      const left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft));
 
       // Before the popover has mounted (and given us a real height to
       // measure), fall back to its max possible height so the first paint
@@ -70,7 +75,10 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
       // `top` using the real height as soon as it's known.
       const height =
         popoverHeightRef.current ??
-        Math.min(tagsPopoverMaxHeight, window.innerHeight - 16);
+        Math.min(
+          tagsPopoverMaxHeight,
+          window.innerHeight - tagsPopoverEdge * 2,
+        );
       const top = computePopoverTop(bounds, height);
 
       setPopoverPosition({ top, left });

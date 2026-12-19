@@ -7,9 +7,13 @@ import {
   parseDenominationValue,
 } from "./tableColumns";
 
+const LONG_DENOMINATION_DIGITS = 400;
+
 describe("tableColumns edge cases", () => {
   test("denomination parsing and grade tiers handle unreadable values", () => {
-    expect(parseDenominationValue("9".repeat(400))).toBeNull();
+    expect(
+      parseDenominationValue("9".repeat(LONG_DENOMINATION_DIGITS)),
+    ).toBeNull();
     expect(parseDenominationValue("not a number")).toBeNull();
     expect(gradeTier("")).toBe("none");
     expect(gradeTier("65")).toBe("unc");

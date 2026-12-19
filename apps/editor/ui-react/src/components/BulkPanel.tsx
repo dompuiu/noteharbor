@@ -10,6 +10,10 @@ import { createPortal } from "react-dom";
 const panelGap = 6;
 const viewportMargin = 12;
 const maxPanelHeight = 560;
+const defaultPanelWidth = 440;
+const defaultPanelBottom = 82;
+const minPanelHeight = 180;
+const viewportHeightShare = 0.7;
 
 // Anchors the panel's bottom edge just above the selection bar, centred over
 // it and clamped to the viewport. Using `bottom` rather than a measured `top`
@@ -26,7 +30,7 @@ function panelLayout(anchor: Element | null, width: number) {
   );
   const bottom = barBox
     ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
-    : 82;
+    : defaultPanelBottom;
   const available = barBox
     ? barBox.top - panelGap - viewportMargin
     : window.innerHeight - bottom - viewportMargin;
@@ -36,8 +40,12 @@ function panelLayout(anchor: Element | null, width: number) {
     left,
     bottom,
     maxHeight: Math.max(
-      180,
-      Math.min(maxPanelHeight, window.innerHeight * 0.7, available),
+      minPanelHeight,
+      Math.min(
+        maxPanelHeight,
+        window.innerHeight * viewportHeightShare,
+        available,
+      ),
     ),
   };
 }
@@ -75,7 +83,7 @@ export function BulkPanel({
   scope = "",
   secondary = null,
   title,
-  width = 440,
+  width = defaultPanelWidth,
 }: BulkPanelProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();

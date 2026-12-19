@@ -22,6 +22,24 @@ import {
   validSortKeys,
 } from "./tableColumns";
 
+const ACTIONS_COLUMN_WIDTH = 54;
+const TABLE_WIDTH = 1600;
+const NARROW_TABLE_WIDTH = 1200;
+const SCROLLBAR_GUTTER_WIDTH = 14;
+const REORDER_COLUMN_WIDTH = 24;
+const SELECTION_COLUMN_WIDTH = 44;
+const ID_COLUMN_WIDTH = 48;
+const THUMBNAIL_COLUMN_WIDTH = 68;
+const CATALOG_WEIGHT = 116;
+const DENOMINATION_WEIGHT = 200;
+const ISSUE_DATE_WEIGHT = 110;
+const GRADING_COMPANY_WEIGHT = 96;
+const GRADE_WEIGHT = 110;
+const SERIAL_WEIGHT = 132;
+const TAGS_WEIGHT = 180;
+const RENDERED_SELECTION_WIDTH = 50;
+const RENDERED_THUMBNAIL_WIDTH = 60;
+
 function column(key: string): TableColumn {
   const found = getTableColumn(key);
 
@@ -179,7 +197,7 @@ describe("table column model", () => {
   // The actions header has no visible label, so the column only has to fit
   // the 30px row menu button plus the compact 8px of cell padding.
   test("sizes the actions column for the row menu button", () => {
-    expect(column("actions").width).toBe(54);
+    expect(column("actions").width).toBe(ACTIONS_COLUMN_WIDTH);
   });
 
   test("gives every data column a positive flex weight", () => {
@@ -213,9 +231,27 @@ describe("table column model", () => {
 
 describe("tableColumnWidths", () => {
   test("keeps control columns exact and scales data columns by weight", () => {
-    const widths = tableColumnWidths(tableColumns, 1600, 14);
-    const available = 1600 - 14 - (24 + 44 + 48 + 68 + 54);
-    const weightTotal = 116 + 200 + 110 + 96 + 110 + 132 + 180;
+    const widths = tableColumnWidths(
+      tableColumns,
+      TABLE_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+    );
+    const available =
+      TABLE_WIDTH -
+      SCROLLBAR_GUTTER_WIDTH -
+      (REORDER_COLUMN_WIDTH +
+        SELECTION_COLUMN_WIDTH +
+        ID_COLUMN_WIDTH +
+        THUMBNAIL_COLUMN_WIDTH +
+        ACTIONS_COLUMN_WIDTH);
+    const weightTotal =
+      CATALOG_WEIGHT +
+      DENOMINATION_WEIGHT +
+      ISSUE_DATE_WEIGHT +
+      GRADING_COMPANY_WEIGHT +
+      GRADE_WEIGHT +
+      SERIAL_WEIGHT +
+      TAGS_WEIGHT;
 
     expect(widths).toMatchObject({
       reorder: 24,
@@ -224,9 +260,13 @@ describe("tableColumnWidths", () => {
       thumbnail: 68,
       actions: 54,
     });
-    expect(widths.catalog_number).toBeCloseTo((available * 116) / weightTotal);
-    expect(widths.denomination).toBeCloseTo((available * 200) / weightTotal);
-    expect(widths.tags).toBeCloseTo((available * 180) / weightTotal);
+    expect(widths.catalog_number).toBeCloseTo(
+      (available * CATALOG_WEIGHT) / weightTotal,
+    );
+    expect(widths.denomination).toBeCloseTo(
+      (available * DENOMINATION_WEIGHT) / weightTotal,
+    );
+    expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
     // The row's primary label earns the largest share, so the wide value sits
     // where the eye lands first instead of in the narrowest data column.
     expect(widths.denomination).toBeGreaterThan(widths.tags);
@@ -236,12 +276,20 @@ describe("tableColumnWidths", () => {
       (sum, column) => sum + widths[column.key],
       0,
     );
-    expect(total).toBeCloseTo(1600 - 14);
+    expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
   });
 
   test("shrinks the data columns but not the control columns on a narrow table", () => {
-    const wide = tableColumnWidths(tableColumns, 1600, 14);
-    const narrow = tableColumnWidths(tableColumns, 1200, 14);
+    const wide = tableColumnWidths(
+      tableColumns,
+      TABLE_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+    );
+    const narrow = tableColumnWidths(
+      tableColumns,
+      NARROW_TABLE_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+    );
 
     expect(narrow.id).toBe(wide.id);
     expect(narrow.thumbnail).toBe(wide.thumbnail);
@@ -250,12 +298,20 @@ describe("tableColumnWidths", () => {
 
   test("gives a hidden column's share to the remaining data columns", () => {
     const withoutTags = tableColumns.filter((column) => column.key !== "tags");
-    const withTags = tableColumnWidths(tableColumns, 1600, 14);
-    const widths = tableColumnWidths(withoutTags, 1600, 14);
+    const withTags = tableColumnWidths(
+      tableColumns,
+      TABLE_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+    );
+    const widths = tableColumnWidths(
+      withoutTags,
+      TABLE_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+    );
 
     expect(widths.tags).toBeUndefined();
     expect(widths.serial).toBeGreaterThan(withTags.serial);
-    expect(widths.id).toBe(48);
+    expect(widths.id).toBe(ID_COLUMN_WIDTH);
   });
 });
 
@@ -290,7 +346,8 @@ describe("stickyOffsets", () => {
       reorder: 0,
       selection: 24,
       id: 68,
-      catalog_number: 68 + 48,
+      catalog_number:
+        REORDER_COLUMN_WIDTH + SELECTION_COLUMN_WIDTH + ID_COLUMN_WIDTH,
     });
   });
 
@@ -309,10 +366,15 @@ describe("stickyOffsets", () => {
 
     expect(offsets).toEqual({
       reorder: 0,
-      selection: 24,
-      id: 24 + 50,
-      thumbnail: 24 + 50 + 48,
-      catalog_number: 24 + 50 + 48 + 60,
+      selection: REORDER_COLUMN_WIDTH,
+      id: REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH,
+      thumbnail:
+        REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH + ID_COLUMN_WIDTH,
+      catalog_number:
+        REORDER_COLUMN_WIDTH +
+        RENDERED_SELECTION_WIDTH +
+        ID_COLUMN_WIDTH +
+        RENDERED_THUMBNAIL_WIDTH,
     });
   });
 });

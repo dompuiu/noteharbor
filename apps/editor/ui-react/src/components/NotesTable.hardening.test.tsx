@@ -21,17 +21,23 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const CATALOG_ONLY_NOTE_ID = 7;
+const UNNAMED_NOTE_ID = 12;
+const LONG_CHIP_VALUE_LENGTH = 300;
+const SLOW_TEST_TIMEOUT_MS = 10_000;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -273,7 +279,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   test("a note without a denomination still names itself in every control", async () => {
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
-        note(7, {
+        note(CATALOG_ONLY_NOTE_ID, {
           denomination: "",
           catalog_number: "Fr. 2300",
           images: [],
@@ -293,7 +299,7 @@ describe("NotesTable hardening: degenerate rows", () => {
 
   test("a note with no name at all falls back to its id", async () => {
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(12, { denomination: "", catalog_number: "" })],
+      notes: [note(UNNAMED_NOTE_ID, { denomination: "", catalog_number: "" })],
     });
 
     renderTable();
@@ -351,32 +357,36 @@ describe("NotesTable hardening: degenerate rows", () => {
 });
 
 describe("NotesTable hardening: a long filter chip", () => {
-  test("keeps the whole value in the chip's tooltip and still reads as a control", async () => {
-    const user = userEvent.setup();
-    const longValue = `denomination ${"x".repeat(300)}`;
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, { denomination: "AAAA" })],
-    });
+  test(
+    "keeps the whole value in the chip's tooltip and still reads as a control",
+    async () => {
+      const user = userEvent.setup();
+      const longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, { denomination: "AAAA" })],
+      });
 
-    renderTable();
+      renderTable();
 
-    await screen.findByText("AAAA");
-    await chooseFilterField(user, "Denomination");
-    await user.type(
-      screen.getByRole("searchbox", { name: "Filter Denomination" }),
-      `${longValue}{Enter}`,
-    );
+      await screen.findByText("AAAA");
+      await chooseFilterField(user, "Denomination");
+      await user.type(
+        screen.getByRole("searchbox", { name: "Filter Denomination" }),
+        `${longValue}{Enter}`,
+      );
 
-    // The chip clips to the rail, so the tooltip is the only place the whole
-    // value survives — and it must not lose the hint that the chip is a button.
-    const chip = screen.getByRole("button", {
-      name: `Edit Denomination filter ${longValue}`,
-    });
-    expect(chip).toHaveAttribute(
-      "title",
-      `Edit Denomination filter: ${longValue}`,
-    );
-  }, 10_000);
+      // The chip clips to the rail, so the tooltip is the only place the whole
+      // value survives — and it must not lose the hint that the chip is a button.
+      const chip = screen.getByRole("button", {
+        name: `Edit Denomination filter ${longValue}`,
+      });
+      expect(chip).toHaveAttribute(
+        "title",
+        `Edit Denomination filter: ${longValue}`,
+      );
+    },
+    SLOW_TEST_TIMEOUT_MS,
+  );
 });
 
 describe("NotesTable hardening: the result count", () => {

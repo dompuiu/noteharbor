@@ -8,6 +8,21 @@ import {
   isColumnPanTarget,
 } from "./tableColumnPan";
 
+const TABLE_MAX_SCROLL = 1000;
+const START_SCROLL_LEFT = 100;
+const PAN_RESULT_SCROLL_LEFT = 300;
+const LOW_CLAMP_DELTA = -500;
+const HIGH_CLAMP_DELTA = 500;
+const DEEP_SCROLL_LEFT = 900;
+const NEGATIVE_SCROLL_RANGE = -20;
+const EXPECTED_DRAG_SCROLL_LEFT = 200;
+const EXPECTED_COLUMN_SCROLL_STEP = 200;
+const NEAR_MAX_SCROLL_LEFT = 950;
+const DRAG_START_X = 500;
+const DRAG_LEFT_X = 400;
+const DRAG_RIGHT_X = 900;
+const SHADOW_SCROLL_OFFSET = 40;
+
 const hosts: HTMLElement[] = [];
 
 function mount(html: string): HTMLDivElement {
@@ -56,17 +71,37 @@ describe("isColumnPanTarget", () => {
 
 describe("clampColumnScrollLeft", () => {
   test("pans within the scrollable range", () => {
-    expect(clampColumnScrollLeft(100, 200, 1000)).toBe(300);
+    expect(
+      clampColumnScrollLeft(
+        START_SCROLL_LEFT,
+        COLUMN_SCROLL_STEP,
+        TABLE_MAX_SCROLL,
+      ),
+    ).toBe(PAN_RESULT_SCROLL_LEFT);
   });
 
   test("clamps at both ends", () => {
-    expect(clampColumnScrollLeft(100, -500, 1000)).toBe(0);
-    expect(clampColumnScrollLeft(900, 500, 1000)).toBe(1000);
+    expect(
+      clampColumnScrollLeft(
+        START_SCROLL_LEFT,
+        LOW_CLAMP_DELTA,
+        TABLE_MAX_SCROLL,
+      ),
+    ).toBe(0);
+    expect(
+      clampColumnScrollLeft(
+        DEEP_SCROLL_LEFT,
+        HIGH_CLAMP_DELTA,
+        TABLE_MAX_SCROLL,
+      ),
+    ).toBe(TABLE_MAX_SCROLL);
   });
 
   test("treats a non-positive range as no movement", () => {
     expect(clampColumnScrollLeft(0, COLUMN_SCROLL_STEP, 0)).toBe(0);
-    expect(clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, -20)).toBe(0);
+    expect(
+      clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, NEGATIVE_SCROLL_RANGE),
+    ).toBe(0);
   });
 });
 
@@ -74,21 +109,21 @@ describe("columnPanScrollLeft", () => {
   test("dragging left advances the scroll offset", () => {
     expect(
       columnPanScrollLeft({
-        startScrollLeft: 100,
-        startX: 500,
-        clientX: 400,
-        max: 1000,
+        startScrollLeft: START_SCROLL_LEFT,
+        startX: DRAG_START_X,
+        clientX: DRAG_LEFT_X,
+        max: TABLE_MAX_SCROLL,
       }),
-    ).toBe(200);
+    ).toBe(EXPECTED_DRAG_SCROLL_LEFT);
   });
 
   test("dragging right pulls the offset back and clamps at zero", () => {
     expect(
       columnPanScrollLeft({
-        startScrollLeft: 100,
-        startX: 500,
-        clientX: 900,
-        max: 1000,
+        startScrollLeft: START_SCROLL_LEFT,
+        startX: DRAG_START_X,
+        clientX: DRAG_RIGHT_X,
+        max: TABLE_MAX_SCROLL,
       }),
     ).toBe(0);
   });
@@ -96,18 +131,18 @@ describe("columnPanScrollLeft", () => {
   test("never scrolls past the table's maximum", () => {
     expect(
       columnPanScrollLeft({
-        startScrollLeft: 950,
-        startX: 900,
+        startScrollLeft: NEAR_MAX_SCROLL_LEFT,
+        startX: DRAG_RIGHT_X,
         clientX: 0,
-        max: 1000,
+        max: TABLE_MAX_SCROLL,
       }),
-    ).toBe(1000);
+    ).toBe(TABLE_MAX_SCROLL);
   });
 });
 
 describe("table column pan constants", () => {
   test("match the Viewer's pan step and pointer slop", () => {
-    expect(COLUMN_SCROLL_STEP).toBe(200);
+    expect(COLUMN_SCROLL_STEP).toBe(EXPECTED_COLUMN_SCROLL_STEP);
     expect(COLUMN_PAN_THRESHOLD_PX).toBe(2);
   });
 });
@@ -119,7 +154,7 @@ describe("isColumnPanShadowVisible", () => {
   });
 
   test("draws the pinned block's shadow once the columns have moved", () => {
-    expect(isColumnPanShadowVisible(40)).toBe(true);
+    expect(isColumnPanShadowVisible(SHADOW_SCROLL_OFFSET)).toBe(true);
   });
 
   test("treats a missing offset as not scrolled", () => {

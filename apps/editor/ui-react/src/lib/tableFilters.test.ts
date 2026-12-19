@@ -8,6 +8,9 @@ import {
   parseFilterInput,
 } from "./tableFilters";
 
+const RANGE_END = 8;
+const VALUE_CAP = 100;
+
 function values(
   field: FilterField,
   raw: unknown,
@@ -31,7 +34,7 @@ describe("range expansion", () => {
   });
 
   test.each(["M1-M8", "M1-8"])("%s keeps the prefix on every value", (raw) => {
-    expect(values("catalog_number", raw)).toEqual(seq("M", 1, 8));
+    expect(values("catalog_number", raw)).toEqual(seq("M", 1, RANGE_END));
   });
 
   test("a descending pair swaps", () => {
@@ -154,7 +157,7 @@ describe("the 100 value cap", () => {
     const parsed = parseFilterInput("catalog_number", "1-100");
 
     expect(parsed.tooWide).toBe(false);
-    expect(parsed.conditions).toHaveLength(100);
+    expect(parsed.conditions).toHaveLength(VALUE_CAP);
   });
 
   test("a wider range refuses the whole commit", () => {

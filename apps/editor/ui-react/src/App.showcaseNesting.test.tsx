@@ -67,11 +67,38 @@ import {
 import { CollectionsProvider } from "./lib/collections";
 import { ShowcasesProvider } from "./lib/showcases";
 
+const CATEGORY_NODE_ID = 10;
+const NOTE_A_NODE_ID = 11;
+const NOTE_B_NODE_ID = 12;
+const DEEP_NOTE_NODE_ID = 13;
+const EMPTY_GROUP_NODE_ID = 20;
+const GOLD_GROUP_NODE_ID = 21;
+const NESTED_NOTE_NODE_ID = 30;
+const DEEP_GROUP_NODE_ID = 31;
+const MOVE_TO_CATEGORY_POSITION = 4;
+const MOVE_WITHIN_CATEGORY_POSITION = 3;
+const DEFAULT_RECT_WIDTH = 200;
+const DEFAULT_RECT_HEIGHT = 100;
+const DRAWER_WIDTH = 240;
+const DRAWER_ROW_HEIGHT = 30;
+const DRAWER_HEIGHT = 120;
+const INTO_ROW_WIDTH = 40;
+const INTO_ROW_HEIGHT = 20;
+const LEVEL_CHIP_WIDTH = 120;
+const LEVEL_CHIP_HEIGHT = 24;
+const DEFAULT_CLIENT_X = 100;
+const DEFAULT_CLIENT_Y = 50;
+const SPRING_HOLD_DELAY_MS = 520;
+
 const NOTE_A = makeNote({ id: 100, denomination: "1", issue_date: "2020" });
 const NOTE_B = makeNote({ id: 200, denomination: "5", issue_date: "1990" });
 const NOTE_C = makeNote({ id: 300, denomination: "10", issue_date: "1910" });
 
-function noteNode(id: number, note: Note, parent = 10): ShowcaseNode {
+function noteNode(
+  id: number,
+  note: Note,
+  parent = CATEGORY_NODE_ID,
+): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "note",
@@ -111,12 +138,12 @@ function summerTree(): ShowcaseNode {
         id: 21,
         name: "Gold",
         children: [
-          noteNode(30, NOTE_C, 21),
+          noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
           groupingNode({ id: 31, name: "Deep", children: [] }),
         ],
       }),
-      noteNode(11, NOTE_A),
-      noteNode(12, NOTE_B),
+      noteNode(NOTE_A_NODE_ID, NOTE_A),
+      noteNode(NOTE_B_NODE_ID, NOTE_B),
     ],
   });
 }
@@ -162,7 +189,11 @@ function cellFor(label: string): HTMLElement {
   );
 }
 
-function mockRect(element: Element, width = 200, height = 100) {
+function mockRect(
+  element: Element,
+  width = DEFAULT_RECT_WIDTH,
+  height = DEFAULT_RECT_HEIGHT,
+) {
   vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
     bottom: height,
     height,
@@ -179,7 +210,10 @@ function mockRect(element: Element, width = 200, height = 100) {
 async function drag(
   source: Element,
   target: Element,
-  { clientX = 100, clientY = 50 }: { clientX?: number; clientY?: number } = {},
+  {
+    clientX = DEFAULT_CLIENT_X,
+    clientY = DEFAULT_CLIENT_Y,
+  }: { clientX?: number; clientY?: number } = {},
 ): Promise<DataTransfer> {
   const dataTransfer = makeDataTransfer();
 
@@ -198,7 +232,10 @@ async function drag(
 async function drop(
   target: Element,
   dataTransfer: DataTransfer,
-  { clientX = 100, clientY = 50 }: { clientX?: number; clientY?: number } = {},
+  {
+    clientX = DEFAULT_CLIENT_X,
+    clientY = DEFAULT_CLIENT_Y,
+  }: { clientX?: number; clientY?: number } = {},
 ) {
   await act(async () => {
     target.dispatchEvent(dragEvent("drop", { clientX, clientY, dataTransfer }));
@@ -236,7 +273,11 @@ describe("showcase nesting", () => {
 
     await drop(target, dataTransfer);
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 20, 0);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        EMPTY_GROUP_NODE_ID,
+        0,
+      );
     });
 
     const emptyCell = cellFor("Open grouping Empty");
@@ -266,7 +307,7 @@ describe("showcase nesting", () => {
     );
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 520));
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
     });
 
     const drawer = requireElement(
@@ -275,7 +316,7 @@ describe("showcase nesting", () => {
     expect(drawer).not.toBeNull();
     expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
     const row = requireElement(drawer.querySelector(".showcase-spring-row"));
-    mockRect(row, 240, 30);
+    mockRect(row, DRAWER_WIDTH, DRAWER_ROW_HEIGHT);
 
     act(() => {
       row.dispatchEvent(
@@ -293,7 +334,11 @@ describe("showcase nesting", () => {
     });
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 21, 0);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        GOLD_GROUP_NODE_ID,
+        0,
+      );
     });
   });
 
@@ -307,7 +352,7 @@ describe("showcase nesting", () => {
     const dataTransfer = await drag(source, target);
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 520));
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
     });
 
     const drawer = requireElement(
@@ -330,7 +375,7 @@ describe("showcase nesting", () => {
 
     // The drawer's own surface (its title and padding) is a drop target too:
     // releasing there appends to the grouping rather than doing nothing.
-    mockRect(drawer, 240, 120);
+    mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
     act(() => {
       drawer.dispatchEvent(
         dragEvent("dragover", {
@@ -347,7 +392,11 @@ describe("showcase nesting", () => {
     });
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 21, 2);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        GOLD_GROUP_NODE_ID,
+        2,
+      );
     });
   });
 
@@ -361,7 +410,7 @@ describe("showcase nesting", () => {
     const dataTransfer = await drag(source, target);
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 520));
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
     });
 
     expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
@@ -399,7 +448,7 @@ describe("showcase nesting", () => {
     await drag(source, target);
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 520));
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
     });
 
     expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
@@ -414,13 +463,15 @@ describe("showcase nesting", () => {
 
   test("a nested grouping's Into row appends to the end of that grouping", async () => {
     const tree = summerTree();
-    const gold = requireElement(tree.children.find((node) => node.id === 21));
+    const gold = requireElement(
+      tree.children.find((node) => node.id === GOLD_GROUP_NODE_ID),
+    );
     gold.children = [
-      noteNode(30, NOTE_C, 21),
+      noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
       groupingNode({
         id: 31,
         name: "Deep",
-        children: [noteNode(13, NOTE_B, 31)],
+        children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
       }),
     ];
     vi.mocked(getShowcaseTree).mockResolvedValue({
@@ -437,7 +488,7 @@ describe("showcase nesting", () => {
     const dataTransfer = await drag(source, target);
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 520));
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
     });
 
     const drawer = requireElement(
@@ -445,7 +496,7 @@ describe("showcase nesting", () => {
     );
     const into = requireElement(drawer.querySelector(".showcase-spring-into"));
     expect(into).not.toBeNull();
-    mockRect(into, 40, 20);
+    mockRect(into, INTO_ROW_WIDTH, INTO_ROW_HEIGHT);
 
     act(() => {
       into.dispatchEvent(
@@ -459,7 +510,11 @@ describe("showcase nesting", () => {
     });
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 31, 1);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        DEEP_GROUP_NODE_ID,
+        1,
+      );
     });
   });
 
@@ -479,7 +534,11 @@ describe("showcase nesting", () => {
     );
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(30, 10, 4);
+      expect(moveNode).toHaveBeenCalledWith(
+        NESTED_NOTE_NODE_ID,
+        CATEGORY_NODE_ID,
+        MOVE_TO_CATEGORY_POSITION,
+      );
     });
   });
 
@@ -520,7 +579,11 @@ describe("showcase nesting", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 21, 2);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        GOLD_GROUP_NODE_ID,
+        2,
+      );
     });
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -546,7 +609,11 @@ describe("showcase nesting", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 10, 3);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        CATEGORY_NODE_ID,
+        MOVE_WITHIN_CATEGORY_POSITION,
+      );
     });
   });
 
@@ -561,7 +628,11 @@ describe("showcase nesting", () => {
     await drop(target, dataTransfer);
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(11, 20, 0);
+      expect(moveNode).toHaveBeenCalledWith(
+        NOTE_A_NODE_ID,
+        EMPTY_GROUP_NODE_ID,
+        0,
+      );
     });
 
     await userEvent
@@ -569,7 +640,11 @@ describe("showcase nesting", () => {
       .click(await screen.findByRole("button", { name: "Undo" }));
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenLastCalledWith(11, 10, 2);
+      expect(moveNode).toHaveBeenLastCalledWith(
+        NOTE_A_NODE_ID,
+        CATEGORY_NODE_ID,
+        2,
+      );
     });
   });
 
@@ -596,7 +671,7 @@ describe("showcase nesting", () => {
         (button) => button.textContent === "Summer",
       ),
     );
-    mockRect(chip, 120, 24);
+    mockRect(chip, LEVEL_CHIP_WIDTH, LEVEL_CHIP_HEIGHT);
 
     await act(async () => {
       chip.dispatchEvent(
@@ -610,7 +685,11 @@ describe("showcase nesting", () => {
     });
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(30, 10, 4);
+      expect(moveNode).toHaveBeenCalledWith(
+        NESTED_NOTE_NODE_ID,
+        CATEGORY_NODE_ID,
+        MOVE_TO_CATEGORY_POSITION,
+      );
     });
   });
 
@@ -641,7 +720,11 @@ describe("showcase nesting", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(21, 10, 3);
+      expect(moveNode).toHaveBeenCalledWith(
+        GOLD_GROUP_NODE_ID,
+        CATEGORY_NODE_ID,
+        MOVE_WITHIN_CATEGORY_POSITION,
+      );
     });
   });
 

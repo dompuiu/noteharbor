@@ -4,10 +4,14 @@ import type { buildNoteRowModel as BuildNoteRowModelType } from "./noteRowModel"
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 
+const ROW_HEIGHT = 45;
+const LARGE_ROW_COUNT = 500;
+const MISSING_NOTE_ID = 999;
+
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () => [],
-    getTotalSize: () => count * 45,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -65,7 +69,7 @@ beforeEach(() => {
 
 describe("useNotesTable row models", () => {
   test("builds a model only when a row asks for it, then reuses it", () => {
-    const rows = notes(500);
+    const rows = notes(LARGE_ROW_COUNT);
     const { result } = renderTable(rows);
 
     // Nothing has painted a row yet, so nothing has been built.
@@ -92,7 +96,9 @@ describe("useNotesTable row models", () => {
     const rows = notes(2);
     const { result } = renderTable(rows);
 
-    expect(result.current.rowModelsByNoteId.get(999)).toBeUndefined();
+    expect(
+      result.current.rowModelsByNoteId.get(MISSING_NOTE_ID),
+    ).toBeUndefined();
     expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
   });
 });

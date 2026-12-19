@@ -13,6 +13,8 @@ import { textValue } from "./text";
 // again. Parsing and building live together so a link the screen writes always
 // reads back to the route it came from.
 
+const PREVIEW_KIND_SEGMENT_INDEX = 3;
+
 // The two sides a preview can show, in walk order.
 export const previewKinds = ["front", "back"] as const;
 
@@ -212,8 +214,8 @@ export function parseTableHash(hash: string): TableRoute {
     }
 
     const previewKind =
-      segments[2] === "preview" && segments[3]
-        ? String(segments[3]).toLowerCase()
+      segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]
+        ? String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase()
         : null;
 
     return {

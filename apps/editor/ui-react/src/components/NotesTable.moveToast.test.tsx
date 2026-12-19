@@ -61,6 +61,10 @@ vi.mock("../lib/collections", () => ({
 
 import { getNote, getNotes, getTags, moveNote, updateNote } from "../lib/api";
 
+const DEFAULT_SCROLLER_HEIGHT = 600;
+const MOVE_TOAST_DURATION_MS = 4000;
+const THIRD_NOTE_ID = 3;
+
 const collections = [
   makeCollection({ id: 1, name: "Test" }),
   makeCollection({ id: 2, name: "Other" }),
@@ -125,7 +129,7 @@ function scrollerFor(container: HTMLElement): Element {
 
 function setScrollMetrics(
   scroller: Element,
-  { height = 600 }: { height?: number } = {},
+  { height = DEFAULT_SCROLLER_HEIGHT }: { height?: number } = {},
 ) {
   Object.defineProperty(scroller, "clientHeight", {
     configurable: true,
@@ -164,7 +168,7 @@ let notesDb: Note[];
 const realSetTimeout = setTimeout;
 const dismissTimers: ((...args: unknown[]) => void)[] = [];
 vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
-  if (delay === 4000) {
+  if (delay === MOVE_TOAST_DURATION_MS) {
     dismissTimers.push(callback);
     return realSetTimeout(() => {}, 0);
   }
@@ -191,7 +195,11 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
 
-  notesDb = [note(1, "NOTE-1"), note(2, "NOTE-2"), note(3, "NOTE-3")];
+  notesDb = [
+    note(1, "NOTE-1"),
+    note(2, "NOTE-2"),
+    note(THIRD_NOTE_ID, "NOTE-3"),
+  ];
   vi.mocked(getNotes).mockImplementation(async () => ({ notes: notesDb }));
   vi.mocked(getNote).mockImplementation(async (id) => ({
     note: noteById(id),

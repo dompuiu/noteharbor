@@ -78,6 +78,7 @@ const SUMMER_NODE = makeShowcaseNode({
   name: "Summer",
   category_id: 1,
 });
+const WINTER_NODE_ID = 11;
 
 function renderAt(path: string) {
   return render(
@@ -426,7 +427,9 @@ describe("the showcase category canvas", () => {
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
-      expect(updateNode).toHaveBeenCalledWith(10, { name: "Monsoon" });
+      expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
+        name: "Monsoon",
+      });
     });
     expect(
       await screen.findByRole("heading", { name: "Monsoon" }),
@@ -461,7 +464,9 @@ describe("the showcase category canvas", () => {
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
-      expect(updateNode).toHaveBeenCalledWith(10, { name: "Vienna" });
+      expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
+        name: "Vienna",
+      });
     });
     expect(
       await screen.findByRole("heading", { name: "Vienna" }),
@@ -508,7 +513,7 @@ describe("the showcase category canvas", () => {
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
     await waitFor(() => {
-      expect(deleteNode).toHaveBeenCalledWith(10);
+      expect(deleteNode).toHaveBeenCalledWith(SUMMER_NODE.id);
     });
     expect(
       screen.queryByRole("heading", { name: "Summer" }),
@@ -539,7 +544,10 @@ describe("the showcase category canvas", () => {
     await user.click(screen.getByRole("menuitem", { name: "Move down" }));
 
     await waitFor(() => {
-      expect(reorderNodes).toHaveBeenCalledWith(1, null, [11, 10]);
+      expect(reorderNodes).toHaveBeenCalledWith(1, null, [
+        WINTER_NODE_ID,
+        SUMMER_NODE.id,
+      ]);
     });
     const headings = screen
       .getAllByRole("heading", { level: 2 })
@@ -650,7 +658,7 @@ describe("the showcase category canvas", () => {
     await user.click(duplicateButton);
 
     await waitFor(() => {
-      expect(duplicateNode).toHaveBeenCalledWith(10, 2, undefined);
+      expect(duplicateNode).toHaveBeenCalledWith(SUMMER_NODE.id, 2, undefined);
     });
     expect(
       await screen.findByText("Duplicated Summer to Second"),

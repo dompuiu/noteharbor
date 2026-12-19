@@ -81,23 +81,37 @@ function note(overrides: Partial<Note>): Note {
   });
 }
 
-const NOTE_A = note({ id: 101, issue_date: "1917", catalog_number: "22" });
-const NOTE_B = note({ id: 102, issue_date: "1920", catalog_number: "22a" });
+const NOTE_A_ID = 101;
+const NOTE_B_ID = 102;
+const NOTE_C_ID = 103;
+const NOTE_D_ID = 104;
+const NOTE_E_ID = 105;
+
+const NOTE_A = note({
+  id: NOTE_A_ID,
+  issue_date: "1917",
+  catalog_number: "22",
+});
+const NOTE_B = note({
+  id: NOTE_B_ID,
+  issue_date: "1920",
+  catalog_number: "22a",
+});
 const NOTE_C = note({
-  id: 103,
+  id: NOTE_C_ID,
   denomination: "2 lei",
   issue_date: "1920",
   catalog_number: "220",
 });
 const NOTE_D = note({
-  id: 104,
+  id: NOTE_D_ID,
   denomination: "100 lei",
   issue_date: "1943",
   catalog_number: "500",
 });
 
 const NOTE_E = note({
-  id: 105,
+  id: NOTE_E_ID,
   denomination: "5 lei",
   issue_date: "1950",
   catalog_number: "M1",
@@ -206,9 +220,9 @@ describe("the merged add dialog", () => {
   test("selections accumulate across filters, then Add selected writes at once", async () => {
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
-        makeShowcaseNode({ id: 201, note_id: 101, note: NOTE_A }),
-        makeShowcaseNode({ id: 202, note_id: 102, note: NOTE_B }),
-        makeShowcaseNode({ id: 203, note_id: 103, note: NOTE_C }),
+        makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
+        makeShowcaseNode({ id: 202, note_id: NOTE_B_ID, note: NOTE_B }),
+        makeShowcaseNode({ id: 203, note_id: NOTE_C_ID, note: NOTE_C }),
       ],
     });
 
@@ -237,7 +251,7 @@ describe("the merged add dialog", () => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
         type: "notes",
         parent_id: 10,
-        note_ids: [101, 102, 103],
+        note_ids: [NOTE_A_ID, NOTE_B_ID, NOTE_C_ID],
       });
     });
     await waitFor(() => {
@@ -252,8 +266,8 @@ describe("the merged add dialog", () => {
   test("Deselect all removes only the currently filtered picks", async () => {
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
-        makeShowcaseNode({ id: 201, note_id: 101, note: NOTE_A }),
-        makeShowcaseNode({ id: 202, note_id: 102, note: NOTE_B }),
+        makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
+        makeShowcaseNode({ id: 202, note_id: NOTE_B_ID, note: NOTE_B }),
       ],
     });
 
@@ -294,7 +308,7 @@ describe("the merged add dialog", () => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
         type: "notes",
         parent_id: 10,
-        note_ids: [101, 102],
+        note_ids: [NOTE_A_ID, NOTE_B_ID],
       });
     });
   });
@@ -354,7 +368,7 @@ describe("per-item add actions", () => {
       showcase_id: 1,
       nodes: [
         categoryNode([
-          makeShowcaseNode({ id: 40, note_id: 101, note: NOTE_A }),
+          makeShowcaseNode({ id: 40, note_id: NOTE_A_ID, note: NOTE_A }),
         ]),
       ],
     });
@@ -420,7 +434,7 @@ describe("a note already in the node", () => {
       showcase_id: 1,
       nodes: [
         categoryNode([
-          makeShowcaseNode({ id: 40, note_id: 101, note: NOTE_A }),
+          makeShowcaseNode({ id: 40, note_id: NOTE_A_ID, note: NOTE_A }),
         ]),
       ],
     });

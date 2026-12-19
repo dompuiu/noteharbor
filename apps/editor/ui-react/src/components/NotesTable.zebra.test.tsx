@@ -18,16 +18,20 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
   }),
 }));
+
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const THIRD_NOTE_ID = 3;
+const NOTE_ROW_COUNT = 3;
 
 import { getNotes } from "../lib/api";
 
@@ -79,7 +83,7 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")],
+    notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
   });
 });
 
@@ -90,7 +94,7 @@ describe("NotesTable zebra striping", () => {
     await screen.findByLabelText("Reorder AAAA");
 
     const rows = rowsInOrder(container);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(NOTE_ROW_COUNT);
     expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
     expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
     expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);

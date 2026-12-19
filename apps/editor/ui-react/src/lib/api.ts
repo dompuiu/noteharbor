@@ -24,7 +24,13 @@ import type {
   UploadProgressHandler,
 } from "../types/api";
 import type { Category, Collection, Note } from "../types/domain";
+import { PERCENT_SCALE } from "./percent";
 import { textValue } from "./text";
+
+const HTTP_OK = 200;
+const HTTP_MULTIPLE_CHOICES = 300;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+const OBJECT_URL_REVOKE_DELAY_MS = 1000;
 
 const headers = {
   "Content-Type": "application/json",
@@ -121,7 +127,7 @@ function buildNoteRequestOptions(
 // A 503 is the database-aware health signal (/api/health and the DB error
 // handler); anything else the server answered is reported generically.
 function reasonForStatus(status: number): ConnectionReason {
-  return status === 503 ? "database" : "generic";
+  return status === HTTP_SERVICE_UNAVAILABLE ? "database" : "generic";
 }
 
 // A failed request carries why it failed so the shell can show the right
@@ -183,8 +189,8 @@ function parseJsonText(responseText: string): Record<string, unknown> {
 function toUploadProgressEvent(event: ProgressEvent): UploadProgressEvent {
   if (event.lengthComputable && Number(event.total) > 0) {
     const percent = Math.min(
-      100,
-      Math.max(0, Math.round((event.loaded / event.total) * 100)),
+      PERCENT_SCALE,
+      Math.max(0, Math.round((event.loaded / event.total) * PERCENT_SCALE)),
     );
 
     return {
@@ -220,7 +226,7 @@ function postFormDataWithUploadProgress<T>(
         onProgress({
           loaded: null,
           total: null,
-          percent: 100,
+          percent: PERCENT_SCALE,
           phase: "processing",
         });
       };
@@ -231,7 +237,7 @@ function postFormDataWithUploadProgress<T>(
         error?: unknown;
       };
 
-      if (xhr.status >= 200 && xhr.status < 300) {
+      if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
         resolve(payload);
         return;
       }
@@ -289,7 +295,7 @@ async function getHealth(): Promise<HealthResult> {
     return { connected: false, reason: "server" };
   }
 
-  if (response.status !== 200) {
+  if (response.status !== HTTP_OK) {
     return { connected: false, reason: reasonForStatus(response.status) };
   }
 
@@ -600,7 +606,10 @@ async function exportArchive(
   document.body.append(link);
   link.click();
   link.remove();
-  window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+  window.setTimeout(
+    () => window.URL.revokeObjectURL(objectUrl),
+    OBJECT_URL_REVOKE_DELAY_MS,
+  );
 
   // A filtered export reports the showcases it could not include because they
   // reached notes outside the selection. The header is JSON, percent-encoded

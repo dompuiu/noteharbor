@@ -5,6 +5,9 @@ import {
   shouldConvertPastedImage,
 } from "./pastedImages";
 
+const SOURCE_BITMAP_WIDTH = 10;
+const SOURCE_BITMAP_HEIGHT = 8;
+
 describe("shouldConvertPastedImage", () => {
   test("converts clipboard PNGs, keeps JPEGs as-is", () => {
     expect(
@@ -42,7 +45,11 @@ describe("normalizePastedImageFile", () => {
     });
     const jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" });
 
-    const bitmap = { width: 10, height: 8, close: vi.fn() };
+    const bitmap = {
+      width: SOURCE_BITMAP_WIDTH,
+      height: SOURCE_BITMAP_HEIGHT,
+      close: vi.fn(),
+    };
     const ctx = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() };
     const canvas = {
       width: 0,
@@ -59,8 +66,8 @@ describe("normalizePastedImageFile", () => {
     expect(converted).toBeInstanceOf(File);
     expect(converted.type).toBe("image/jpeg");
     expect(converted.name).toBe("image.jpg");
-    expect(canvas.width).toBe(10);
-    expect(canvas.height).toBe(8);
+    expect(canvas.width).toBe(SOURCE_BITMAP_WIDTH);
+    expect(canvas.height).toBe(SOURCE_BITMAP_HEIGHT);
     expect(ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
     expect(bitmap.close).toHaveBeenCalled();
   });

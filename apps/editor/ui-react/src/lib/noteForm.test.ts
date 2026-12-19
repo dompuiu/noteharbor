@@ -26,6 +26,9 @@ vi.mock("./api", () => ({
   updateNote: vi.fn(),
 }));
 
+const REFERENCE_NOTE_ID = 3;
+const SAVED_NOTE_ID = 4;
+
 function draftImages(
   overrides: Partial<NoteDraftImages> = {},
 ): NoteDraftImages {
@@ -217,10 +220,13 @@ describe("ordering after a save", () => {
     await orderNotesAfterSave({
       collectionId: 1,
       positionMode: "before",
-      positionReferenceId: 3,
-      savedNoteId: 4,
+      positionReferenceId: REFERENCE_NOTE_ID,
+      savedNoteId: SAVED_NOTE_ID,
     });
 
-    expect(reorderNotes).toHaveBeenCalledWith([1, 2, 4, 3], 1);
+    expect(reorderNotes).toHaveBeenCalledWith(
+      [1, 2, SAVED_NOTE_ID, REFERENCE_NOTE_ID],
+      1,
+    );
   });
 });

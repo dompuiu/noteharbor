@@ -23,6 +23,10 @@ import { getNote, getNotes, getTags, updateNote } from "../lib/api";
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const CARET_POSITION = 3;
+const CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1;
+const SAVE_MODE_ARG_INDEX = 3;
+
 function notePayload(): Note {
   return makeNote({ id: 2, denomination: "TWOTEST" });
 }
@@ -143,13 +147,13 @@ describe("Note editor keyboard navigation", () => {
     });
     const user = userEvent.setup();
 
-    input.setSelectionRange(3, 3);
+    input.setSelectionRange(CARET_POSITION, CARET_POSITION);
     await user.keyboard("{Control>}{ArrowRight}{/Control}");
     expect(onNavigateNext).not.toHaveBeenCalled();
     // The field kept the key: the caret moved instead of the note changing.
-    expect(input.selectionStart).toBe(4);
+    expect(input.selectionStart).toBe(CARET_POSITION_AFTER_RIGHT);
 
-    input.setSelectionRange(3, 3);
+    input.setSelectionRange(CARET_POSITION, CARET_POSITION);
     await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
     expect(onNavigatePrevious).not.toHaveBeenCalled();
     expect(input.selectionStart).toBe(2);
@@ -243,7 +247,7 @@ describe("Note editor keyboard navigation", () => {
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
     expect(updateNote).toHaveBeenCalled();
-    expect(onSaveSuccess.mock.calls[0][3]).toBe("stay");
+    expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("stay");
   });
 
   test("Ctrl+Shift+S saves and closes", async () => {
@@ -255,7 +259,7 @@ describe("Note editor keyboard navigation", () => {
     await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
-    expect(onSaveSuccess.mock.calls[0][3]).toBe("return");
+    expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("return");
   });
 
   test("Cmd+S saves and keeps editing", async () => {
@@ -267,7 +271,7 @@ describe("Note editor keyboard navigation", () => {
     await user.keyboard("{Meta>}s{/Meta}");
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
-    expect(onSaveSuccess.mock.calls[0][3]).toBe("stay");
+    expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("stay");
   });
 
   test("note fields disable browser autocomplete", async () => {

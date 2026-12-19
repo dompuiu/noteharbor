@@ -9,6 +9,7 @@ import type {
   RowHandlers,
 } from "../types/tableView";
 import { NoteRow } from "./NoteRow";
+import { DRAG_PREVIEW_OFFSET } from "../lib/dragPreview";
 
 interface TableRowsProps {
   activeNoteId: number | null;
@@ -160,7 +161,11 @@ export function TableRows({
         preview.createTBody().append(row.cloneNode(true));
         document.body.append(preview);
         dragPreviewRef.current = preview;
-        event.dataTransfer.setDragImage(preview, 24, 24);
+        event.dataTransfer.setDragImage(
+          preview,
+          DRAG_PREVIEW_OFFSET,
+          DRAG_PREVIEW_OFFSET,
+        );
       }
 
       setDragState({

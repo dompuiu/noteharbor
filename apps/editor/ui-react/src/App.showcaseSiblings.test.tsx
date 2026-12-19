@@ -120,8 +120,19 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
-const CURRENT = note(101, { images: [FRONT(101), BACK(101)] });
-const OWNED_SIBLING = note(201, {
+const CURRENT_NOTE_ID = 101;
+const OWNED_SIBLING_ID = 201;
+const IN_SHOWCASE_SIBLING_ID = 202;
+const SEEN_SIBLING_ID = 203;
+const CURRENT_NOTE_NODE_ID = 30;
+const IN_SHOWCASE_SIBLING_NODE_ID = 31;
+const OTHER_NOTE_ID = 150;
+const SIBLING_COUNT = 3;
+
+const CURRENT = note(CURRENT_NOTE_ID, {
+  images: [FRONT(CURRENT_NOTE_ID), BACK(CURRENT_NOTE_ID)],
+});
+const OWNED_SIBLING = note(OWNED_SIBLING_ID, {
   collection_id: 2,
   catalog_number: "23b",
   denomination: "2 lei",
@@ -130,9 +141,9 @@ const OWNED_SIBLING = note(201, {
   grade: "67 EPQ",
   owned: true,
   tags: [{ id: 1, name: "rare" }],
-  images: [FRONT(201), BACK(201)],
+  images: [FRONT(OWNED_SIBLING_ID), BACK(OWNED_SIBLING_ID)],
 });
-const IN_SHOWCASE_SIBLING = note(202, {
+const IN_SHOWCASE_SIBLING = note(IN_SHOWCASE_SIBLING_ID, {
   collection_id: 1,
   catalog_number: "24c",
   denomination: "5 lei",
@@ -141,7 +152,7 @@ const IN_SHOWCASE_SIBLING = note(202, {
   grade: "65 EPQ",
   owned: true,
 });
-const SEEN_SIBLING = note(203, {
+const SEEN_SIBLING = note(SEEN_SIBLING_ID, {
   collection_id: 2,
   catalog_number: "25d",
   denomination: "10 lei",
@@ -178,11 +189,11 @@ function categoryNode(children: ShowcaseNode[] = []): ShowcaseNode {
   });
 }
 
-function siblingTree(count = 3): ShowcaseNode[] {
+function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
   return [
     categoryNode([
-      noteNode(30, CURRENT, 1, count),
-      noteNode(31, IN_SHOWCASE_SIBLING, 2, 0),
+      noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, count),
+      noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, 2, 0),
     ]),
   ];
 }
@@ -278,7 +289,7 @@ beforeEach(() => {
         (entry) => entry.id === payload.note_id,
       ) ?? CURRENT,
       1,
-      3,
+      SIBLING_COUNT,
     ),
   }));
 });
@@ -301,7 +312,10 @@ describe("the sibling chip", () => {
 
   test("is absent when the count is zero or missing", async () => {
     await openShowcase([
-      categoryNode([noteNode(30, CURRENT, 1, 0), noteNode(31, note(150), 2)]),
+      categoryNode([
+        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, 0),
+        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, note(OTHER_NOTE_ID), 2),
+      ]),
     ]);
 
     expect(
@@ -314,7 +328,7 @@ describe("the compare tray", () => {
   test("opens from the chip with the current note and fresh siblings", async () => {
     const { tray } = await openTray();
 
-    expect(getNoteSiblings).toHaveBeenCalledWith(101);
+    expect(getNoteSiblings).toHaveBeenCalledWith(CURRENT_NOTE_ID);
     expect(
       within(tray).getByText(
         "3 siblings · 2 available · 1 already in this showcase",
@@ -449,7 +463,9 @@ describe("the compare tray", () => {
     await user.keyboard("{Enter}");
 
     await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(30, { note_id: 201 }),
+      expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+        note_id: 201,
+      }),
     );
   });
 
@@ -477,7 +493,9 @@ describe("the compare tray", () => {
     );
 
     await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(30, { note_id: 201 }),
+      expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+        note_id: 201,
+      }),
     );
     expect(
       await screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
@@ -491,7 +509,9 @@ describe("the compare tray", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
 
     await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(30, { note_id: 101 }),
+      expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+        note_id: 101,
+      }),
     );
   });
 

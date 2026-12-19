@@ -8,6 +8,9 @@ import type {
 } from "./imagePreload";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+const NON_STRING_SOURCE = 42;
+const PRELOAD_DELAY_MS = 200;
+
 interface ImagePreloadModule {
   getPreloadedImage: typeof getPreloadedImage;
   neighbouringImageSources: typeof neighbouringImageSources;
@@ -81,7 +84,7 @@ describe("preloadImage", () => {
   test("ignores empty and non-string sources", () => {
     module.preloadImage(null);
     module.preloadImage("");
-    module.preloadImage(42);
+    module.preloadImage(NON_STRING_SOURCE);
 
     expect(createdImages).toHaveLength(0);
   });
@@ -140,13 +143,14 @@ describe("neighbouringImageSources", () => {
     { src: "/next-front?v=1" },
     { src: "/next-back?v=1" },
   ];
+  const lastItemIndex = items.length - 1;
 
   test("returns the previous and next source, wrapping at both edges", () => {
     expect(module.neighbouringImageSources(items, 0)).toEqual([
       "/back?v=1",
       "/next-back?v=1",
     ]);
-    expect(module.neighbouringImageSources(items, 3)).toEqual([
+    expect(module.neighbouringImageSources(items, lastItemIndex)).toEqual([
       "/front?v=1",
       "/next-front?v=1",
     ]);
@@ -197,14 +201,14 @@ describe("useImagePreload", () => {
     render(
       <PreloadHarness
         srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
-        options={{ delay: 200 }}
+        options={{ delay: PRELOAD_DELAY_MS }}
       />,
     );
 
     expect(createdImages).toHaveLength(0);
 
     act(() => {
-      vi.advanceTimersByTime(199);
+      vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
     });
     expect(createdImages).toHaveLength(0);
 

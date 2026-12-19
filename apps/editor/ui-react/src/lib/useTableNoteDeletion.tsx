@@ -12,6 +12,8 @@ import { noteThumbnailPath } from "./tableCells";
 import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
 
+const LISTED_DELETE_PREVIEW_COUNT = 3;
+
 interface ConfirmOptions {
   body?: string;
   children?: ReactNode;
@@ -75,7 +77,10 @@ export function useTableNoteDeletion({
       const selectedNotesToDelete = orderedNotes.filter((note) =>
         selectedIdSet.has(note.id),
       );
-      const listedNotes = selectedNotesToDelete.slice(0, 3);
+      const listedNotes = selectedNotesToDelete.slice(
+        0,
+        LISTED_DELETE_PREVIEW_COUNT,
+      );
       const remainingCount = selectedNotesToDelete.length - listedNotes.length;
       const confirmed = await requestConfirmation({
         title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,

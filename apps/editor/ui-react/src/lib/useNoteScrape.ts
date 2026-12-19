@@ -20,6 +20,7 @@ const SCRAPE_BROWSER_POLL_INTERVAL_MS = 500;
 const SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000;
 // Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
 const SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000;
+const SCRAPE_TOAST_MS = 4000;
 const NO_FIELDS_MESSAGE =
   "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.";
 
@@ -69,7 +70,10 @@ export function useNoteScrape({
       clearTimeout(scrapeToastTimer.current);
     }
     setScrapeToast(message);
-    scrapeToastTimer.current = setTimeout(() => setScrapeToast(null), 4000);
+    scrapeToastTimer.current = setTimeout(
+      () => setScrapeToast(null),
+      SCRAPE_TOAST_MS,
+    );
   }
 
   function resetScrapeResult(): void {

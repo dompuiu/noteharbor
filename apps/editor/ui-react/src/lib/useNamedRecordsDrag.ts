@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
 import { dropPlacementAt, droppedOrder } from "./reorderIds";
 import type { DropPlacement } from "./reorderIds";
+import { DRAG_PREVIEW_OFFSET } from "./dragPreview";
 import { errorMessage } from "./errors";
 import type { NamedRecord, NamedRecordDropTarget } from "./namedRecords";
 
@@ -67,7 +68,11 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
       preview.style.width = `${row.getBoundingClientRect().width}px`;
       document.body.append(preview);
       dragPreviewRef.current = preview;
-      event.dataTransfer.setDragImage(preview, 24, 24);
+      event.dataTransfer.setDragImage(
+        preview,
+        DRAG_PREVIEW_OFFSET,
+        DRAG_PREVIEW_OFFSET,
+      );
     }
 
     setDraggedId(recordId);

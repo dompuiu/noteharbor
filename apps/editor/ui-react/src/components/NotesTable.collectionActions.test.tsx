@@ -12,17 +12,19 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},

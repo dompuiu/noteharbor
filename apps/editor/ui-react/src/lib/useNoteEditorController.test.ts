@@ -10,6 +10,8 @@ function route(overrides: Partial<TableRoute> = {}): TableRoute {
   return { ...emptyTableRoute(), ...overrides };
 }
 
+const OUT_OF_RANGE_EDITOR_POSITION = 99;
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -119,7 +121,9 @@ describe("useNoteEditorController navigation", () => {
   test("jumps to a valid position and ignores out-of-range ones", () => {
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
 
-    act(() => result.current.jumpEditorToPosition(99));
+    act(() =>
+      result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION),
+    );
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
     act(() => result.current.jumpEditorToPosition(1));

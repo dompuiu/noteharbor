@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TagsCell } from "./TagsCell";
 
+const CLOSE_TIMER_WAIT_MS = 200;
 const tags = [
   { id: 1, name: "silver" },
   { id: 2, name: "proof" },
@@ -61,7 +62,7 @@ describe("TagsCell interactions", () => {
     fireEvent.mouseEnter(preview);
     fireEvent.mouseLeave(more);
     fireEvent.mouseEnter(preview);
-    advance(200);
+    advance(CLOSE_TIMER_WAIT_MS);
     expect(document.querySelector(".tag-popover")).not.toBeNull();
   });
 

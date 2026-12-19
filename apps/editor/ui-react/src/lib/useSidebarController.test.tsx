@@ -6,6 +6,8 @@ import { makeCollection, makeShowcase } from "../test/fixtures";
 import { useSidebarController } from "./useSidebarController";
 import type { SidebarItem } from "./sidebarModel";
 
+const OUT_OF_RANGE_CURSOR_INDEX = 99;
+
 function dragEvent(currentTarget = document.createElement("div")) {
   return {
     clientY: 0,
@@ -120,7 +122,7 @@ describe("useSidebarController cursor", () => {
     const { result, options, rerender } = setup();
 
     act(() => {
-      result.current.setCursorIndex(99);
+      result.current.setCursorIndex(OUT_OF_RANGE_CURSOR_INDEX);
     });
     options.collections = [options.collections[0]];
     act(() => rerender());

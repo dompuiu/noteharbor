@@ -6,6 +6,10 @@ import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 import { useShowcasePreview } from "./useShowcasePreview";
 import type { ShowcaseNode } from "../types/domain";
 
+const OUT_OF_RANGE_INDEX = 99;
+const SECOND_NOTE_NODE_ID = 11;
+const UNKNOWN_NODE_ID = 999;
+
 function image(type: "front" | "back") {
   return makeImage({
     type,
@@ -142,7 +146,7 @@ describe("useShowcasePreview navigation", () => {
     expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
     act(() => {
-      moved = result.current.preview.jumpShowcasePreview(99);
+      moved = result.current.preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX);
     });
     expect(moved).toBe(false);
 
@@ -230,7 +234,7 @@ describe("useShowcasePreview presentation", () => {
     const { result } = setup();
 
     expect(result.current.preview.presentationNotes).toHaveLength(2);
-    act(() => result.current.preview.openPresentation(11));
+    act(() => result.current.preview.openPresentation(SECOND_NOTE_NODE_ID));
     expect(result.current.preview.presentIndex).toBe(1);
 
     act(() => result.current.preview.changePresentIndex((index) => index + 1));
@@ -239,7 +243,7 @@ describe("useShowcasePreview presentation", () => {
     act(() => result.current.preview.changePresentIndex(0));
     expect(result.current.preview.presentIndex).toBe(0);
 
-    act(() => result.current.preview.openPresentation(999));
+    act(() => result.current.preview.openPresentation(UNKNOWN_NODE_ID));
     expect(result.current.preview.presentIndex).toBe(0);
 
     act(() => result.current.preview.changePresentIndex((index) => index + 1));

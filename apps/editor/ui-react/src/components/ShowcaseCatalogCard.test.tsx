@@ -10,6 +10,9 @@ import {
 } from "../test/fixtures";
 import type { Note, ShowcaseNode } from "../types/domain";
 
+const NOTE_NODE_ID = 20;
+const ENTRY_NODE_ID = 21;
+
 const FRONT = makeImage({
   type: "front",
   variant: "thumbnail",
@@ -35,7 +38,7 @@ function note(overrides: Partial<Note> = {}): Note {
   });
 }
 
-function noteNode(theNote: Note, id = 20): ShowcaseNode {
+function noteNode(theNote: Note, id = NOTE_NODE_ID): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "note",
@@ -46,7 +49,7 @@ function noteNode(theNote: Note, id = 20): ShowcaseNode {
   });
 }
 
-function entryNode(id = 21): ShowcaseNode {
+function entryNode(id = ENTRY_NODE_ID): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "catalog_entry",

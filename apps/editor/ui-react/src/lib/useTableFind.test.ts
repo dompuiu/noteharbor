@@ -5,6 +5,9 @@ import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 import { dataColumns } from "./tableColumns";
 
+// The third row is the only one whose denomination contains "alpha".
+const ALPHABET_NOTE_ID = 3;
+
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
     id,
@@ -48,7 +51,7 @@ function setup(overrides: Partial<FindOptions> = {}) {
   const rows = [
     note(1, { denomination: "alpha" }),
     note(2, { denomination: "beta" }),
-    note(3, { denomination: "alphabet" }),
+    note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
   ];
   const onCloseFocus = vi.fn();
   const onRevealMatch = vi.fn();
@@ -97,7 +100,10 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("alpha"));
 
     await waitFor(() =>
-      expect(result.current.matches.map((entry) => entry.id)).toEqual([1, 3]),
+      expect(result.current.matches.map((entry) => entry.id)).toEqual([
+        1,
+        ALPHABET_NOTE_ID,
+      ]),
     );
     expect(result.current.currentMatchId).toBe(1);
     expect(result.current.marksByNoteId.get(1)).toEqual({
@@ -115,7 +121,7 @@ describe("useTableFind", () => {
     await waitFor(() => expect(result.current.matches).toHaveLength(2));
 
     act(() => result.current.step(1));
-    expect(result.current.currentMatchId).toBe(3);
+    expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
     act(() => result.current.step(1));
     expect(result.current.currentMatchId).toBe(1);
@@ -128,11 +134,13 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("alpha"));
     await waitFor(() => expect(result.current.currentMatchId).toBe(1));
 
-    const nextRows = [note(3, { denomination: "alphabet" })];
+    const nextRows = [note(ALPHABET_NOTE_ID, { denomination: "alphabet" })];
 
     rerender({ ...props, allRows: nextRows, rows: nextRows });
 
-    await waitFor(() => expect(result.current.currentMatchId).toBe(3));
+    await waitFor(() =>
+      expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID),
+    );
   });
 
   test("close clears the query and hands the match id to the screen", async () => {
@@ -208,7 +216,7 @@ describe("useTableFind", () => {
     });
     expect(handled).toBe(true);
     expect(nextPreventDefault).toHaveBeenCalled();
-    expect(result.current.currentMatchId).toBe(3);
+    expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
     const { event: closeEvent, preventDefault: closePreventDefault } = shortcut(
       { key: "Escape" },
@@ -220,7 +228,7 @@ describe("useTableFind", () => {
     expect(handled).toBe(true);
     expect(closePreventDefault).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(false);
-    expect(onCloseFocus).toHaveBeenCalledWith(3);
+    expect(onCloseFocus).toHaveBeenCalledWith(ALPHABET_NOTE_ID);
   });
 
   test("ignores keys it does not own", () => {

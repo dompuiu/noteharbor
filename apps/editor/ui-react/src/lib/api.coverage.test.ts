@@ -35,9 +35,52 @@ import {
   updateNode,
 } from "./api";
 
+const HTTP_OK = 200;
+const HTTP_MULTIPLE_CHOICES = 300;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+
+const COLLECTION_ID = 7;
+const TARGET_COLLECTION_ID = 9;
+const NOTE_ID = 3;
+const FILTERED_COLLECTION_ID = 4;
+const GLOBAL_NOTE_ID = 5;
+const SCOPED_NOTE_ID = 6;
+const SCOPED_COLLECTION_ID = 8;
+
+const THIRD_COLLECTION_ID = 3;
+const REORDERED_COLLECTION_IDS = [2, 1, THIRD_COLLECTION_ID];
+const DELETE_COLLECTION_CALL_INDEX = 3;
+const REORDER_COLLECTIONS_CALL_INDEX = 4;
+
+const REORDERED_NOTE_IDS = [NOTE_ID, 2];
+const DELETED_NOTE_ID = 4;
+const MOVED_NOTE_ID = 5;
+const UPDATE_TAGS_CALL_INDEX = 3;
+const UPDATE_OWNERSHIP_CALL_INDEX = 4;
+const CLEAR_APP_DATA_CALL_INDEX = 5;
+
+const SCOPED_TAGS_COLLECTION_ID = 5;
+const CATEGORY_ID = 4;
+const SHOWCASE_ID = 6;
+const DELETE_CATEGORY_CALL_INDEX = 3;
+const RENAME_CATEGORY_CALL_INDEX = 4;
+
+const UPDATED_NODE_ID = 3;
+const CATALOG_ENTRY_NODE_ID = 4;
+const REPLACED_ENTRY_NODE_ID = 5;
+const REPLACEMENT_NOTE_ID = 9;
+const DELETED_NODE_ID = 6;
+const NESTED_PARENT_NODE_ID = 8;
+const TOP_LEVEL_NODE_IDS = [UPDATED_NODE_ID, CATALOG_ENTRY_NODE_ID];
+const NESTED_NODE_IDS = [REPLACED_ENTRY_NODE_ID];
+const REPLACE_ENTRY_CALL_INDEX = 3;
+const DELETE_NODE_CALL_INDEX = 4;
+const TOP_LEVEL_REORDER_CALL_INDEX = 5;
+const NESTED_REORDER_CALL_INDEX = 6;
+
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
     status,
     json: async () => body,
   };
@@ -46,7 +89,7 @@ function jsonResponse(status: number, body: unknown) {
 function stubJson(body?: unknown) {
   const responseBody = body ?? { ok: true };
   const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-    jsonResponse(200, responseBody),
+    jsonResponse(HTTP_OK, responseBody),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -65,7 +108,7 @@ afterEach(() => {
 
 class FakeXMLHttpRequest {
   static instances: FakeXMLHttpRequest[] = [];
-  static nextStatus = 200;
+  static nextStatus = HTTP_OK;
   static nextResponse = "{}";
   upload: {
     onprogress?: (event: ProgressEvent) => void;
@@ -104,7 +147,7 @@ describe("note form payloads", () => {
       image_extra_url: "https://example.invalid/extra.jpg",
     };
 
-    await createNote(payload as never, 7);
+    await createNote(payload as never, COLLECTION_ID);
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/collections/7/notes");
@@ -136,7 +179,7 @@ describe("note form payloads", () => {
       image_front_url: "https://example.invalid/front.jpg",
     };
 
-    await updateNote(3, payload as never);
+    await updateNote(NOTE_ID, payload as never);
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/notes/3");
@@ -145,7 +188,11 @@ describe("note form payloads", () => {
     expect((options.body as FormData).has("image_front_full")).toBe(false);
 
     const jsonFetch = stubJson({ note: { id: 1 } });
-    await updateNote(3, makeNoteInput({ denomination: "20 lei" }), 9);
+    await updateNote(
+      NOTE_ID,
+      makeNoteInput({ denomination: "20 lei" }),
+      TARGET_COLLECTION_ID,
+    );
     const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
       string,
       RequestInit,
@@ -164,8 +211,8 @@ describe("collection API calls", () => {
     await createCollection();
     await createCollection("Vault");
     await renameCollection(2, "Renamed");
-    await deleteCollection(3);
-    await reorderCollections([2, 1, 3]);
+    await deleteCollection(THIRD_COLLECTION_ID);
+    await reorderCollections(REORDERED_COLLECTION_IDS);
 
     expect(fetchMock.mock.calls[0]).toEqual([
       "/api/collections",
@@ -191,16 +238,16 @@ describe("collection API calls", () => {
         body: JSON.stringify({ name: "Renamed" }),
       },
     ]);
-    expect(fetchMock.mock.calls[3]).toEqual([
+    expect(fetchMock.mock.calls[DELETE_COLLECTION_CALL_INDEX]).toEqual([
       "/api/collections/3",
       { method: "DELETE" },
     ]);
-    expect(fetchMock.mock.calls[4]).toEqual([
+    expect(fetchMock.mock.calls[REORDER_COLLECTIONS_CALL_INDEX]).toEqual([
       "/api/collections/reorder",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: [2, 1, 3] }),
+        body: JSON.stringify({ ids: REORDERED_COLLECTION_IDS }),
       },
     ]);
   });
@@ -209,9 +256,9 @@ describe("collection API calls", () => {
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
     await getNotes();
-    await getNotes(4, ["id", ""]);
-    await getNote(5);
-    await getNote(6, 8);
+    await getNotes(FILTERED_COLLECTION_ID, ["id", ""]);
+    await getNote(GLOBAL_NOTE_ID);
+    await getNote(SCOPED_NOTE_ID, SCOPED_COLLECTION_ID);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/notes",
@@ -224,11 +271,14 @@ describe("collection API calls", () => {
   test("notes mutations send the expected route and body", async () => {
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
-    await reorderNotes([3, 2], 7);
-    await deleteNote(4, 7);
-    await moveNote(5, 7, 9, { mode: "before", referenceId: 6 });
-    await updateNotesTags(7, [1, 2], ["a"], ["b"]);
-    await updateNotesOwned(7, [1, 2], true);
+    await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
+    await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
+    await moveNote(MOVED_NOTE_ID, COLLECTION_ID, TARGET_COLLECTION_ID, {
+      mode: "before",
+      referenceId: 6,
+    });
+    await updateNotesTags(COLLECTION_ID, [1, 2], ["a"], ["b"]);
+    await updateNotesOwned(COLLECTION_ID, [1, 2], true);
     await clearAppData();
 
     expect(fetchMock.mock.calls[0]).toEqual([
@@ -236,7 +286,7 @@ describe("collection API calls", () => {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: [3, 2] }),
+        body: JSON.stringify({ ids: REORDERED_NOTE_IDS }),
       },
     ]);
     expect(fetchMock.mock.calls[1]).toEqual([
@@ -255,7 +305,7 @@ describe("collection API calls", () => {
         }),
       },
     ]);
-    expect(fetchMock.mock.calls[3]).toEqual([
+    expect(fetchMock.mock.calls[UPDATE_TAGS_CALL_INDEX]).toEqual([
       "/api/collections/7/notes/tags",
       {
         method: "POST",
@@ -267,7 +317,7 @@ describe("collection API calls", () => {
         }),
       },
     ]);
-    expect(fetchMock.mock.calls[4]).toEqual([
+    expect(fetchMock.mock.calls[UPDATE_OWNERSHIP_CALL_INDEX]).toEqual([
       "/api/collections/7/notes/ownership",
       {
         method: "POST",
@@ -275,7 +325,7 @@ describe("collection API calls", () => {
         body: JSON.stringify({ note_ids: [1, 2], owned: true }),
       },
     ]);
-    expect(fetchMock.mock.calls[5]).toEqual([
+    expect(fetchMock.mock.calls[CLEAR_APP_DATA_CALL_INDEX]).toEqual([
       "/api/archive/data",
       { method: "DELETE" },
     ]);
@@ -286,9 +336,9 @@ describe("misc API calls", () => {
   test("siblings and tags default missing arrays to empty", async () => {
     const fetchMock = stubJson({});
 
-    await expect(getNoteSiblings(3)).resolves.toEqual([]);
+    await expect(getNoteSiblings(NOTE_ID)).resolves.toEqual([]);
     await expect(getTags()).resolves.toEqual({});
-    await expect(getTags(5)).resolves.toEqual({});
+    await expect(getTags(SCOPED_TAGS_COLLECTION_ID)).resolves.toEqual({});
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/notes/3/siblings",
@@ -303,9 +353,9 @@ describe("misc API calls", () => {
     await getOperationStatus();
     await getCategories();
     await createCategory("Romania");
-    await deleteCategory(4);
-    await renameCategory(4, "Moldavia");
-    await getShowcaseTree(6);
+    await deleteCategory(CATEGORY_ID);
+    await renameCategory(CATEGORY_ID, "Moldavia");
+    await getShowcaseTree(SHOWCASE_ID);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/operations/status",
@@ -316,20 +366,29 @@ describe("misc API calls", () => {
       "/api/showcases/6/tree",
     ]);
     expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: "POST" });
-    expect(fetchMock.mock.calls[3][1]).toEqual({ method: "DELETE" });
-    expect(fetchMock.mock.calls[4][1]).toMatchObject({ method: "PUT" });
+    expect(fetchMock.mock.calls[DELETE_CATEGORY_CALL_INDEX][1]).toEqual({
+      method: "DELETE",
+    });
+    expect(fetchMock.mock.calls[RENAME_CATEGORY_CALL_INDEX][1]).toMatchObject({
+      method: "PUT",
+    });
   });
 
   test("showcase nodes create, update, replace, delete, and reorder", async () => {
     const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
 
     await createShowcaseNode(2, { node_type: "note" });
-    await updateNode(3, { name: "Group" });
-    await updateCatalogEntry(4, { catalog_number: "Fr. 1" });
-    await replaceCatalogEntryWithNote(5, 9);
-    await deleteNode(6);
-    await reorderNodes(2, null, [3, 4]);
-    await reorderNodes(2, 8, [5]);
+    await updateNode(UPDATED_NODE_ID, { name: "Group" });
+    await updateCatalogEntry(CATALOG_ENTRY_NODE_ID, {
+      catalog_number: "Fr. 1",
+    });
+    await replaceCatalogEntryWithNote(
+      REPLACED_ENTRY_NODE_ID,
+      REPLACEMENT_NOTE_ID,
+    );
+    await deleteNode(DELETED_NODE_ID);
+    await reorderNodes(2, null, TOP_LEVEL_NODE_IDS);
+    await reorderNodes(2, NESTED_PARENT_NODE_ID, NESTED_NODE_IDS);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/showcases/2/nodes",
@@ -343,22 +402,29 @@ describe("misc API calls", () => {
     expect(fetchMock.mock.calls[2][1]).toMatchObject({
       body: JSON.stringify({ entry: { catalog_number: "Fr. 1" } }),
     });
-    expect(fetchMock.mock.calls[3][1]).toMatchObject({
-      body: JSON.stringify({ node_type: "note", note_id: 9 }),
-    });
-    expect(fetchMock.mock.calls[4][1]).toEqual({ method: "DELETE" });
-    expect(fetchMock.mock.calls[5][1]).toMatchObject({
+    expect(fetchMock.mock.calls[REPLACE_ENTRY_CALL_INDEX][1]).toMatchObject({
       body: JSON.stringify({
-        showcase_id: 2,
-        parent_node_id: null,
-        node_ids: [3, 4],
+        node_type: "note",
+        note_id: REPLACEMENT_NOTE_ID,
       }),
     });
-    expect(fetchMock.mock.calls[6][1]).toMatchObject({
+    expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toEqual({
+      method: "DELETE",
+    });
+    expect(fetchMock.mock.calls[TOP_LEVEL_REORDER_CALL_INDEX][1]).toMatchObject(
+      {
+        body: JSON.stringify({
+          showcase_id: 2,
+          parent_node_id: null,
+          node_ids: TOP_LEVEL_NODE_IDS,
+        }),
+      },
+    );
+    expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
       body: JSON.stringify({
         showcase_id: 2,
-        parent_node_id: 8,
-        node_ids: [5],
+        parent_node_id: NESTED_PARENT_NODE_ID,
+        node_ids: NESTED_NODE_IDS,
       }),
     });
   });
@@ -450,7 +516,9 @@ describe("export archive edge cases", () => {
   test("passes a failed response through handleResponse", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse(500, { error: "boom" })),
+      vi.fn(async () =>
+        jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
+      ),
     );
 
     await expect(exportArchive()).rejects.toMatchObject({

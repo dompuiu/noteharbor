@@ -17,6 +17,7 @@ import {
   resolveNoteCollectionName,
 } from "../lib/slideshowPreview";
 import type { PreviewItem } from "../lib/slideshowPreview";
+import { PERCENT_SCALE } from "../lib/percent";
 import { usePacedMove } from "../lib/usePacedMove";
 import { useSlideshowKeys } from "../lib/useSlideshowKeys";
 import { SlideImages } from "./SlideImages";
@@ -267,7 +268,7 @@ function Slideshow({
   // inert and says the set ends there.
   const previousNote = getNeighbourNote(notes, currentIndex, -1);
   const nextNote = getNeighbourNote(notes, currentIndex, 1);
-  const progressPercent = ((currentIndex + 1) / notes.length) * 100;
+  const progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE;
   const walkingCopy = getWalkProgressCopy(notes.length);
 
   // While an editor overlay is open the slideshow is a backdrop: it keeps

@@ -32,17 +32,25 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const NOTE_COUNT = 3;
+const ROW_ACTION_COUNT = 8;
+const REVEAL_SCROLL_LEFT = 800;
+const SCROLLBAR_CLEARANCE = 32;
+const REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -153,7 +161,7 @@ beforeEach(() => {
       url: "https://example.test/aaaa",
     }),
     note(2, "BBBB"),
-    note(3, "CCCC"),
+    note(THIRD_NOTE_ID, "CCCC"),
   ];
   vi.mocked(getNotes).mockImplementation(async () => ({
     notes: notesDb.map((entry) => ({ ...entry })),
@@ -183,7 +191,7 @@ describe("Row actions menu", () => {
 
     expect(
       screen.getAllByRole("button", { name: /^Actions for / }),
-    ).toHaveLength(3);
+    ).toHaveLength(NOTE_COUNT);
     expect(
       screen.getByRole("button", { name: "Actions for AAAA" }),
     ).toHaveAttribute("aria-haspopup", "menu");
@@ -238,13 +246,15 @@ describe("Row actions menu", () => {
       .getAllByRole("menuitem")
       .map((item) => item.querySelector("svg.row-actions-menu-icon"));
 
-    expect(icons).toHaveLength(8);
+    expect(icons).toHaveLength(ROW_ACTION_COUNT);
     for (const icon of icons) {
       expect(icon).not.toBeNull();
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }
     // Each action gets its own glyph rather than a repeated placeholder.
-    expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(8);
+    expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(
+      ROW_ACTION_COUNT,
+    );
   });
 
   test("Open opens the note slideshow", async () => {
@@ -538,7 +548,7 @@ describe("Row actions menu", () => {
         x: 370,
       }) as unknown as DOMRect;
     button.scrollIntoView = vi.fn(() => {
-      scroller.scrollLeft = 800;
+      scroller.scrollLeft = REVEAL_SCROLL_LEFT;
     });
 
     requireElement(
@@ -549,7 +559,7 @@ describe("Row actions menu", () => {
     await screen.findByRole("menu", { name: "Actions for BBBB" });
 
     // The extra 32px keeps the button clear of the floating scrollbar.
-    expect(scroller.scrollLeft).toBe(832);
+    expect(scroller.scrollLeft).toBe(REVEALED_SCROLL_LEFT);
   });
 
   test("the reveal's own scroll does not close the menu it just opened", async () => {

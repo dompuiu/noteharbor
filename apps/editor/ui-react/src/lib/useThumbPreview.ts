@@ -7,6 +7,9 @@ export interface ThumbPreviewState {
   left: number | null;
 }
 
+const THUMB_PREVIEW_MARGIN = 8;
+const THUMB_PREVIEW_GAP = 12;
+
 interface UseThumbPreviewOptions {
   tableScrollRef: RefObject<HTMLElement | null>;
 }
@@ -54,11 +57,18 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
       const previewWidth = 226;
       const desiredTop =
         thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2;
-      const minTop = Math.max(scrollerBounds.top + 8, headerBottom + 8);
-      const maxTop = scrollerBounds.bottom - previewHeight - 8;
+      const minTop = Math.max(
+        scrollerBounds.top + THUMB_PREVIEW_MARGIN,
+        headerBottom + THUMB_PREVIEW_MARGIN,
+      );
+      const maxTop =
+        scrollerBounds.bottom - previewHeight - THUMB_PREVIEW_MARGIN;
       const top = Math.round(Math.min(Math.max(desiredTop, minTop), maxTop));
       const left = Math.round(
-        Math.min(thumbBounds.right + 12, window.innerWidth - previewWidth - 8),
+        Math.min(
+          thumbBounds.right + THUMB_PREVIEW_GAP,
+          window.innerWidth - previewWidth - THUMB_PREVIEW_MARGIN,
+        ),
       );
 
       setThumbPreviewState((current) =>

@@ -12,6 +12,7 @@ const THUMB_2 = "/api/images/notes/2/front-thumbnail.jpg?v=1";
 const FRONT_2 = "/api/images/notes/2/front-full.jpg?v=1";
 const FRONT_3 = "/api/images/notes/3/front-full.jpg?v=1";
 const THUMB_3 = "/api/images/notes/3/front-thumbnail.jpg?v=1";
+const CACHED_IMAGE_WIDTH = 800;
 
 function popover(overrides: Partial<ComponentProps<typeof ImagePopover>> = {}) {
   return (
@@ -279,7 +280,7 @@ describe("ImagePopover image loading", () => {
       .mockReturnValue(true);
     const widthSpy = vi
       .spyOn(proto, "naturalWidth", "get")
-      .mockReturnValue(800);
+      .mockReturnValue(CACHED_IMAGE_WIDTH);
 
     try {
       render(popover());

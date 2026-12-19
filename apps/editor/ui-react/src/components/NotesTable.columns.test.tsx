@@ -19,16 +19,18 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
   }),
 }));
+
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
 
 import { getNotes } from "../lib/api";
 

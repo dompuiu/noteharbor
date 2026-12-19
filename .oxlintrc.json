@@ -157,17 +157,19 @@
     "vitest/prefer-called-with": "off",
     "vitest/prefer-spy-on": "off",
 
-    // Complexity, magic-number, and identifier-length policy. The complexity
-    // thresholds keep their defaults: max-statements 10, max-params 3,
-    // jsx-max-depth 2, and max-nested-calls 3. These run on tests too because
-    // no override excludes test files. They are warnings for the existing
-    // backlog, like the type-aware backlog above.
+    // Complexity and identifier-length policy. The complexity thresholds keep
+    // their defaults: max-statements 10, max-params 3, jsx-max-depth 2, and
+    // max-nested-calls 3. These run on tests too because no override excludes
+    // test files. They are warnings for the existing backlog, like the
+    // type-aware backlog above.
     "eslint/max-statements": "warn",
     "eslint/max-params": "warn",
     "react/jsx-max-depth": "warn",
     "unicorn/max-nested-calls": "warn",
-    // The ignore list leaves small counters and sentinels unnumbered.
-    "eslint/no-magic-numbers": ["warn", { "ignore": [0, 1, 2, -1] }],
+    // The ignore list leaves small counters and sentinels unnumbered. The UI
+    // source and test backlog is clear, so this fails lint there; the scripts
+    // override keeps its existing warning backlog.
+    "eslint/no-magic-numbers": ["error", { "ignore": [0, 1, 2, -1] }],
     // Short names are allowed for coordinates (x, y), loops (i, j, k), the
     // keyboard aliases (h, j, k, l), node:test contexts (t), generic type
     // parameters (T, K, E), and unused placeholders (_).
@@ -736,12 +738,14 @@
     // CSS rule; oxlint lints JS and TS sources.
     "unicorn-js/prefer-media-feature-range-syntax": "off"
   },
-  // Node CLI scripts keep named node builtins and process.exit; their tests
-  // use node:test and the modules export helpers for the gate tests.
+  // Node CLI scripts keep named node builtins, process.exit, and the magic
+  // number warning backlog that `lint:scripts --quiet` hides; their tests use
+  // node:test and the modules export helpers for the gate tests.
   "overrides": [
     {
       "files": ["scripts/**"],
       "rules": {
+        "eslint/no-magic-numbers": "warn",
         "unicorn/import-style": "off",
         "unicorn/no-process-exit": "off",
         "unicorn-js/no-exports-in-scripts": "off",

@@ -42,6 +42,10 @@ import {
   updateNote,
 } from "../lib/api";
 
+const SAVE_SUCCESS_INTENT_INDEX = 4;
+const SAVE_SUCCESS_ARGUMENT_COUNT = 4;
+const INCREMENTED_DESTINATION_COUNT = 3;
+
 const noteOne = makeNote({
   id: 1,
   collection_id: 1,
@@ -137,7 +141,9 @@ describe("changing a note's collection in the editor", () => {
       id: 2,
       name: "Other",
     });
-    expect(onSaveSuccess.mock.calls[0][4]).toBe("Moved to Other.");
+    expect(onSaveSuccess.mock.calls[0][SAVE_SUCCESS_INTENT_INDEX]).toBe(
+      "Moved to Other.",
+    );
     expect(route()).toContain("/catalog/collections/1/view");
   });
 
@@ -161,7 +167,10 @@ describe("changing a note's collection in the editor", () => {
     expect(route()).toContain('"toast":"Note added to Other."');
     // The destination's rail badge learns about the note even though this
     // screen leaves for it; the source keeps its count, untouched.
-    expect(setCollectionNoteCount).toHaveBeenCalledWith(2, 3);
+    expect(setCollectionNoteCount).toHaveBeenCalledWith(
+      2,
+      INCREMENTED_DESTINATION_COUNT,
+    );
     expect(setCollectionNoteCount).toHaveBeenCalledTimes(1);
   });
 
@@ -178,7 +187,10 @@ describe("changing a note's collection in the editor", () => {
       expect(route()).toContain("/catalog/collections/2/view");
     });
     expect(setCollectionNoteCount).toHaveBeenCalledWith(1, 2);
-    expect(setCollectionNoteCount).toHaveBeenCalledWith(2, 3);
+    expect(setCollectionNoteCount).toHaveBeenCalledWith(
+      2,
+      INCREMENTED_DESTINATION_COUNT,
+    );
   });
 
   test("creating in the current collection stays silent", async () => {
@@ -196,7 +208,9 @@ describe("changing a note's collection in the editor", () => {
       expect(onSaveSuccess).toHaveBeenCalledTimes(1);
     });
     expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-    expect(onSaveSuccess.mock.calls[0]).toHaveLength(4);
+    expect(onSaveSuccess.mock.calls[0]).toHaveLength(
+      SAVE_SUCCESS_ARGUMENT_COUNT,
+    );
     expect(route()).toContain("/catalog/collections/1/view");
   });
 });

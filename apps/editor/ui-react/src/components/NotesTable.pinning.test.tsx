@@ -11,17 +11,24 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const WIDE_SCROLLER_WIDTH = 1600;
+const DEFAULT_ELEMENT_WIDTH = 1000;
+const LEADING_COLUMN_COUNT = 4;
+const PAN_STEP = 200;
+const DRAG_PAN_SCROLL_LEFT = 100;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -70,11 +77,11 @@ function armHorizontalOverflow(container: HTMLElement): HTMLElement {
   const element = requireElement(scroller);
   Object.defineProperty(element, "scrollWidth", {
     configurable: true,
-    value: 1600,
+    value: WIDE_SCROLLER_WIDTH,
   });
   Object.defineProperty(element, "clientWidth", {
     configurable: true,
-    value: 1000,
+    value: DEFAULT_ELEMENT_WIDTH,
   });
   element.scrollLeft = 0;
   return element;
@@ -95,7 +102,9 @@ beforeEach(() => {
     function mockedRect(this: HTMLElement) {
       // The scroller stands in for a wide window; the table's width follows it
       // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-      const width = this.classList.contains("table-scroll-x") ? 1600 : 1000;
+      const width = this.classList.contains("table-scroll-x")
+        ? WIDE_SCROLLER_WIDTH
+        : DEFAULT_ELEMENT_WIDTH;
 
       return {
         width,
@@ -142,7 +151,12 @@ describe("NotesTable pinned identity columns", () => {
     const widths = columnGroupWidths(container);
 
     // reorder, selection, id, thumbnail
-    expect(widths.slice(0, 4)).toEqual(["24px", "44px", "48px", "68px"]);
+    expect(widths.slice(0, LEADING_COLUMN_COUNT)).toEqual([
+      "24px",
+      "44px",
+      "48px",
+      "68px",
+    ]);
     expect(
       widths.every(
         (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
@@ -152,7 +166,7 @@ describe("NotesTable pinned identity columns", () => {
     // so the browser has no leftover to spread across the fixed columns.
     expect(
       widths.reduce((total, width) => total + Number.parseFloat(width), 0),
-    ).toBeCloseTo(1600);
+    ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
   });
 
   test("keeps the control widths when tags is hidden", async () => {
@@ -168,12 +182,9 @@ describe("NotesTable pinned identity columns", () => {
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
-    expect(columnGroupWidths(container).slice(0, 4)).toEqual([
-      "24px",
-      "44px",
-      "48px",
-      "68px",
-    ]);
+    expect(columnGroupWidths(container).slice(0, LEADING_COLUMN_COUNT)).toEqual(
+      ["24px", "44px", "48px", "68px"],
+    );
   });
 
   test("pins the drag cell, selection, display order, thumbnail and catalog at accumulated left offsets", async () => {
@@ -266,7 +277,7 @@ describe("NotesTable pinned identity columns", () => {
     const scroller = armHorizontalOverflow(container);
 
     await user.keyboard("l");
-    expect(scroller.scrollLeft).toBe(200);
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
     expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
 
     await user.keyboard("h");
@@ -299,7 +310,7 @@ describe("NotesTable pinned identity columns", () => {
     );
 
     await waitFor(() => {
-      expect(scroller.scrollLeft).toBe(100);
+      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
     });
     expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
   });

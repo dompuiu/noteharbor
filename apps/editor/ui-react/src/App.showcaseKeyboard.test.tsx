@@ -77,6 +77,21 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
+const NOTE_WITH_BACK_ID = 100;
+const FIRST_CARD_NODE_ID = 400;
+const SUB_CARD_NODE_ID = 410;
+const DEEP_CARD_NODE_ID = 411;
+const SUB_NOTE_ID = 300;
+const DEEP_NOTE_ID = 301;
+const MANY_NOTES_FIRST_NODE_ID = 500;
+const MANY_NOTES_FIRST_NOTE_ID = 600;
+const MANY_NOTES_COUNT = 12;
+const GRID_COLUMN_COUNT = 3;
+const DEFAULT_CARD_HEIGHT = 100;
+const CARD_WIDTH = 200;
+const VIEWPORT_HEIGHT = 250;
+const PAGE_DOWN_CARD_INDEX = 6;
+
 const FRONT = (id: number) =>
   makeImage({
     type: "front",
@@ -151,11 +166,11 @@ function categoryNode({
 }
 
 const NOTE_WITH_BACK = makeNote({
-  id: 100,
+  id: NOTE_WITH_BACK_ID,
   denomination: "1 leu",
   issue_date: "1917",
   images: [
-    FRONT(100),
+    FRONT(NOTE_WITH_BACK_ID),
     makeImage({
       type: "back",
       variant: "thumbnail",
@@ -171,15 +186,15 @@ function summerTree(): ShowcaseNode[] {
       name: "Summer",
       position: 1,
       children: [
-        noteNode(400, NOTE_WITH_BACK, 1),
+        noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
         groupingNode({
           id: 20,
           name: "Sub",
           position: 2,
           children: [
             noteNode(
-              410,
-              note(300, { denomination: "10 lei", issue_date: "1930" }),
+              SUB_CARD_NODE_ID,
+              note(SUB_NOTE_ID, { denomination: "10 lei", issue_date: "1930" }),
               1,
             ),
             groupingNode({
@@ -188,8 +203,11 @@ function summerTree(): ShowcaseNode[] {
               position: 2,
               children: [
                 noteNode(
-                  411,
-                  note(301, { denomination: "20 lei", issue_date: "1940" }),
+                  DEEP_CARD_NODE_ID,
+                  note(DEEP_NOTE_ID, {
+                    denomination: "20 lei",
+                    issue_date: "1940",
+                  }),
                   1,
                 ),
               ],
@@ -205,8 +223,8 @@ function summerTree(): ShowcaseNode[] {
 function manyNotes(count: number): ShowcaseNode[] {
   return Array.from({ length: count }, (_, index) =>
     noteNode(
-      500 + index,
-      note(600 + index, {
+      MANY_NOTES_FIRST_NODE_ID + index,
+      note(MANY_NOTES_FIRST_NOTE_ID + index, {
         denomination: "1 leu",
         issue_date: `1917 #${index + 1}`,
       }),
@@ -240,7 +258,7 @@ function search() {
 function stubGridRects(
   cards: Element[],
   columns: number,
-  { height = 100 }: { height?: number } = {},
+  { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
 ) {
   cards.forEach((card, index) => {
     const row = Math.floor(index / columns);
@@ -249,11 +267,11 @@ function stubGridRects(
       // A fabricated DOM rect is narrowed to the browser's type below.
       top: row * height,
       bottom: row * height + height,
-      left: column * 200,
-      right: column * 200 + 200,
-      width: 200,
+      left: column * CARD_WIDTH,
+      right: column * CARD_WIDTH + CARD_WIDTH,
+      width: CARD_WIDTH,
       height,
-      x: column * 200,
+      x: column * CARD_WIDTH,
       y: row * height,
       toJSON: () => {},
     });
@@ -328,7 +346,11 @@ describe("moving card focus", () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
-        categoryNode({ id: 10, name: "Summer", children: manyNotes(12) }),
+        categoryNode({
+          id: 10,
+          name: "Summer",
+          children: manyNotes(MANY_NOTES_COUNT),
+        }),
       ],
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -339,16 +361,16 @@ describe("moving card focus", () => {
         ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
       ),
     ];
-    stubGridRects(cards, 3, { height: 100 });
+    stubGridRects(cards, GRID_COLUMN_COUNT, { height: DEFAULT_CARD_HEIGHT });
     Object.defineProperty(window, "innerHeight", {
       configurable: true,
-      value: 250,
+      value: VIEWPORT_HEIGHT,
     });
 
     act(() => (cards[0] as HTMLElement).focus());
 
     fireEvent.keyDown(document.body, { key: "PageDown" });
-    expect(cards[6]).toHaveFocus();
+    expect(cards[PAGE_DOWN_CARD_INDEX]).toHaveFocus();
 
     fireEvent.keyDown(document.body, { key: "PageUp" });
     expect(cards[0]).toHaveFocus();

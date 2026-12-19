@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { PERCENT_SCALE } from "./percent";
 import { SHOWCASE_ROUTES, showcaseNodeSearch } from "./routes";
 import {
   CARD_FILTERS,
@@ -198,7 +199,7 @@ export function useShowcaseView({
     levelTotals,
     meterAria,
     ownedPercent: levelTotals.total
-      ? Math.round((levelTotals.owned / levelTotals.total) * 100)
+      ? Math.round((levelTotals.owned / levelTotals.total) * PERCENT_SCALE)
       : 0,
     announcedCount,
     openNode,

@@ -7,6 +7,7 @@ import type {
 } from "react";
 import { createPortal } from "react-dom";
 import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
+import { estimatedListHeight } from "../lib/floatingList";
 import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { HighlightMatch } from "./TagsField";
@@ -86,7 +87,7 @@ export function SelectField({
   const position: CSSProperties | null = useFloatingList(
     isOpen,
     containerRef,
-    Math.max(1, filtered.length) * 32 + 12,
+    estimatedListHeight(filtered.length),
   );
 
   // A closed field always shows the current choice, however the value moved

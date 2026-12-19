@@ -3,6 +3,13 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { makeShowcaseNode } from "../test/fixtures";
 import { useShowcaseShortcuts } from "./useShowcaseShortcuts";
 
+const CARD_HEIGHT = 40;
+const CARD_WIDTH = 100;
+const SECOND_CARD_TOP = 100;
+const NOTE_NODE_ID = 3;
+const SECOND_NODE_ID = 4;
+const OUT_OF_RANGE_CARD_INDEX = 99;
+
 function key(
   key: string,
   init: KeyboardEventInit = {},
@@ -26,11 +33,11 @@ function makeCard(nodeId: number, top = 0) {
   card.getBoundingClientRect = () =>
     ({
       top,
-      bottom: top + 40,
+      bottom: top + CARD_HEIGHT,
       left: 0,
-      right: 100,
-      width: 100,
-      height: 40,
+      right: CARD_WIDTH,
+      width: CARD_WIDTH,
+      height: CARD_HEIGHT,
       x: 0,
       y: top,
       toJSON: () => ({}),
@@ -46,8 +53,8 @@ afterEach(() => {
 describe("useShowcaseShortcuts", () => {
   test("handles navigation keys with cards and page steps", () => {
     const section = document.createElement("section");
-    const first = makeCard(3, 0);
-    const second = makeCard(4, 100);
+    const first = makeCard(NOTE_NODE_ID, 0);
+    const second = makeCard(SECOND_NODE_ID, SECOND_CARD_TOP);
     section.append(first, second);
     document.body.append(section);
     const nodes = [
@@ -83,7 +90,7 @@ describe("useShowcaseShortcuts", () => {
     key("PageUp");
     expect(first).toHaveFocus();
 
-    result.current.focusCardAt(99);
+    result.current.focusCardAt(OUT_OF_RANGE_CARD_INDEX);
     expect(second).toHaveFocus();
   });
 
@@ -112,7 +119,7 @@ describe("useShowcaseShortcuts", () => {
 
   test("adds after the focused card only when it has a parent", () => {
     const section = document.createElement("section");
-    const card = makeCard(3);
+    const card = makeCard(NOTE_NODE_ID);
     section.append(card);
     document.body.append(section);
     const noteNode = makeShowcaseNode({
@@ -150,7 +157,7 @@ describe("useShowcaseShortcuts", () => {
 
   test("Escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
     const section = document.createElement("section");
-    const card = makeCard(3);
+    const card = makeCard(NOTE_NODE_ID);
     section.append(card);
     document.body.append(section);
     const sidebar = document.createElement("div");
@@ -188,7 +195,7 @@ describe("useShowcaseShortcuts", () => {
 
   test("does nothing while disabled or while typing in an editable field", () => {
     const section = document.createElement("section");
-    const card = makeCard(3);
+    const card = makeCard(NOTE_NODE_ID);
     section.append(card);
     document.body.append(section);
     const onShowHelp = vi.fn();

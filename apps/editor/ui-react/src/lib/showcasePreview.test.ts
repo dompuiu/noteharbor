@@ -11,6 +11,20 @@ import {
   showcasePreviewLabel,
 } from "./showcasePreview";
 
+const ROOT_CATEGORY_ID = 10;
+const SIBLING_CATEGORY_ID = 11;
+const GROUPING_NODE_ID = 20;
+const NESTED_GROUPING_NODE_ID = 21;
+const FIRST_NOTE_NODE_ID = 400;
+const SECOND_NOTE_NODE_ID = 401;
+const IMAGELESS_NOTE_NODE_ID = 402;
+const NESTED_NOTE_NODE_ID = 410;
+const LAST_NOTE_NODE_ID = 420;
+const MISSING_NODE_ID = 999;
+const FIRST_NOTE_ID = 100;
+const SECOND_NOTE_ID = 200;
+const THIRD_NOTE_ID = 300;
+
 function note(id: number, types: string[] = ["front"]): Note {
   return makeNote({
     id,
@@ -61,27 +75,34 @@ function category(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
 describe("collectShowcasePreviewNotes", () => {
   test("walks depth-first in display order", () => {
     const nodes = [
-      category(10, [
-        noteNode(400, note(100)),
-        grouping(20, [noteNode(410, note(300))]),
+      category(ROOT_CATEGORY_ID, [
+        noteNode(FIRST_NOTE_NODE_ID, note(FIRST_NOTE_ID)),
+        grouping(GROUPING_NODE_ID, [
+          noteNode(NESTED_NOTE_NODE_ID, note(THIRD_NOTE_ID)),
+        ]),
       ]),
-      category(11, [noteNode(420, note(200))]),
+      category(SIBLING_CATEGORY_ID, [
+        noteNode(LAST_NOTE_NODE_ID, note(SECOND_NOTE_ID)),
+      ]),
     ];
 
     expect(
       collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
-    ).toEqual([400, 410, 420]);
+    ).toEqual([FIRST_NOTE_NODE_ID, NESTED_NOTE_NODE_ID, LAST_NOTE_NODE_ID]);
   });
 
   test("skips empty groupings and categories", () => {
     const nodes = [
-      category(10, [grouping(20, [grouping(21, [])]), noteNode(400, note(1))]),
-      category(11, []),
+      category(ROOT_CATEGORY_ID, [
+        grouping(GROUPING_NODE_ID, [grouping(NESTED_GROUPING_NODE_ID, [])]),
+        noteNode(FIRST_NOTE_NODE_ID, note(1)),
+      ]),
+      category(SIBLING_CATEGORY_ID, []),
     ];
 
     expect(
       collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
-    ).toEqual([400]);
+    ).toEqual([FIRST_NOTE_NODE_ID]);
   });
 });
 
@@ -91,10 +112,10 @@ describe("getShowcasePreviewItems", () => {
     const frontOnly = note(2, ["front"]);
     const imageless = makeNote({ id: 3, denomination: "x", images: [] });
     const nodes = [
-      category(10, [
-        noteNode(400, both),
-        noteNode(401, frontOnly),
-        noteNode(402, imageless),
+      category(ROOT_CATEGORY_ID, [
+        noteNode(FIRST_NOTE_NODE_ID, both),
+        noteNode(SECOND_NOTE_NODE_ID, frontOnly),
+        noteNode(IMAGELESS_NOTE_NODE_ID, imageless),
       ]),
     ];
 
@@ -119,17 +140,23 @@ describe("getShowcasePreviewItems", () => {
         makeImage({ type: "front", variant: "full", localPath: "/f.jpg" }),
       ],
     });
-    const items = getShowcasePreviewItems([noteNode(400, noteValue)]);
+    const items = getShowcasePreviewItems([
+      noteNode(FIRST_NOTE_NODE_ID, noteValue),
+    ]);
     expect(items[0].src).toContain("/f.jpg");
   });
 });
 
 describe("findShowcasePreviewIndex", () => {
   test("finds the exact face and falls back to the node's first item", () => {
-    const items = getShowcasePreviewItems([noteNode(400, note(1, ["back"]))]);
-    expect(findShowcasePreviewIndex(items, 400, "back")).toBe(0);
-    expect(findShowcasePreviewIndex(items, 400, "front")).toBe(0);
-    expect(findShowcasePreviewIndex(items, 999, "front")).toBe(-1);
+    const items = getShowcasePreviewItems([
+      noteNode(FIRST_NOTE_NODE_ID, note(1, ["back"])),
+    ]);
+    expect(findShowcasePreviewIndex(items, FIRST_NOTE_NODE_ID, "back")).toBe(0);
+    expect(findShowcasePreviewIndex(items, FIRST_NOTE_NODE_ID, "front")).toBe(
+      0,
+    );
+    expect(findShowcasePreviewIndex(items, MISSING_NODE_ID, "front")).toBe(-1);
   });
 });
 
@@ -161,14 +188,24 @@ describe("preview param", () => {
 describe("containing level", () => {
   test("returns the deepest grouping ancestor or null at root", () => {
     const nodes = [
-      category(10, [
-        noteNode(400, note(1)),
-        grouping(20, [grouping(21, [noteNode(410, note(2))])]),
+      category(ROOT_CATEGORY_ID, [
+        noteNode(FIRST_NOTE_NODE_ID, note(1)),
+        grouping(GROUPING_NODE_ID, [
+          grouping(NESTED_GROUPING_NODE_ID, [
+            noteNode(NESTED_NOTE_NODE_ID, note(2)),
+          ]),
+        ]),
       ]),
     ];
-    expect(getShowcasePreviewContainingLevelId(nodes, 410)).toBe(21);
-    expect(getShowcasePreviewContainingLevelId(nodes, 400)).toBeNull();
-    expect(getShowcasePreviewContainingLevelId(nodes, 999)).toBeNull();
+    expect(
+      getShowcasePreviewContainingLevelId(nodes, NESTED_NOTE_NODE_ID),
+    ).toBe(NESTED_GROUPING_NODE_ID);
+    expect(
+      getShowcasePreviewContainingLevelId(nodes, FIRST_NOTE_NODE_ID),
+    ).toBeNull();
+    expect(
+      getShowcasePreviewContainingLevelId(nodes, MISSING_NODE_ID),
+    ).toBeNull();
   });
 });
 

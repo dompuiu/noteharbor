@@ -4,10 +4,17 @@ import type { RefObject } from "react";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
 import { TableScrollbar } from "./TableScrollbar";
 
+const DEFAULT_CLIENT_HEIGHT = 400;
+const DEFAULT_HEADER_HEIGHT = 40;
+const DEFAULT_SCROLL_HEIGHT = 1000;
+const MAX_SCROLL_TOP = 600;
+const DRAG_POINTER_ID = 4;
+const DEFAULT_ROW_HEIGHT = 30;
+
 function makeScroller({
-  clientHeight = 400,
-  headerHeight = 40,
-  scrollHeight = 1000,
+  clientHeight = DEFAULT_CLIENT_HEIGHT,
+  headerHeight = DEFAULT_HEADER_HEIGHT,
+  scrollHeight = DEFAULT_SCROLL_HEIGHT,
 }: {
   clientHeight?: number;
   headerHeight?: number;
@@ -47,7 +54,7 @@ function renderScrollbar(
     loading: false,
     onVisibleChange,
     rowCount: 20,
-    rowHeight: 30,
+    rowHeight: DEFAULT_ROW_HEIGHT,
     scrollRef,
     ...overrides,
   };
@@ -147,8 +154,8 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     });
 
     fireEvent.pointerMove(thumb, { clientY: 10 });
-    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 4 });
-    expect(setPointerCapture).toHaveBeenCalledWith(4);
+    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: DRAG_POINTER_ID });
+    expect(setPointerCapture).toHaveBeenCalledWith(DRAG_POINTER_ID);
 
     fireEvent.pointerMove(thumb, { clientY: 100 });
     expect(scroller.scrollTop).toBeGreaterThan(0);
@@ -160,7 +167,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     fireEvent.pointerUp(thumb);
     fireEvent.pointerMove(thumb, { clientY: 300 });
     expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
-    expect(scroller.scrollTop).toBeLessThan(600);
+    expect(scroller.scrollTop).toBeLessThan(MAX_SCROLL_TOP);
 
     fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
     fireEvent.pointerCancel(thumb);
@@ -188,7 +195,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     const thumb = screen.getByRole("scrollbar");
 
     fireEvent.keyDown(thumb, { key: "ArrowDown" });
-    expect(scroller.scrollTop).toBe(30);
+    expect(scroller.scrollTop).toBe(DEFAULT_ROW_HEIGHT);
     fireEvent.keyDown(thumb, { key: "ArrowUp" });
     expect(scroller.scrollTop).toBe(0);
     fireEvent.keyDown(thumb, { key: "PageDown" });

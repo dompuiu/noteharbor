@@ -2,6 +2,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { scrapePreview } from "./api";
 import { textValue } from "./text";
 
+// The client aborts after timeoutMs plus its buffer.
+const CLIENT_TIMEOUT_BUFFER_MS = 6000;
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -29,8 +32,7 @@ describe("scrapePreview timeout", () => {
     });
     await Promise.all([
       expect(request).rejects.toThrow(/timed out/i),
-      // The client aborts after timeoutMs plus its buffer.
-      vi.advanceTimersByTimeAsync(6000),
+      vi.advanceTimersByTimeAsync(CLIENT_TIMEOUT_BUFFER_MS),
     ]);
   });
 

@@ -66,6 +66,18 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
+const CATEGORY_NODE_ID = 10;
+const FIRST_NOTE_NODE_ID = 11;
+const SECOND_NOTE_NODE_ID = 12;
+const GROUPING_NODE_ID = 20;
+const REORDERED_CHILD_IDS = [
+  FIRST_NOTE_NODE_ID,
+  SECOND_NOTE_NODE_ID,
+  GROUPING_NODE_ID,
+];
+const REORDERABLE_CARD_COUNT = 3;
+const MAX_TAB_STEPS = 20;
+
 function requireElement<E extends Element>(element: E | null): E {
   if (!element) {
     throw new Error("Expected element to exist");
@@ -103,7 +115,7 @@ function noteNode(id: number, note: Note): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "note",
-    parent_node_id: 10,
+    parent_node_id: CATEGORY_NODE_ID,
     note_id: note.id,
     note,
   });
@@ -122,21 +134,21 @@ function groupingNode({
     id,
     node_type: "grouping",
     name,
-    parent_node_id: 10,
+    parent_node_id: CATEGORY_NODE_ID,
     children,
   });
 }
 
 function summerTree(): ShowcaseNode {
   return makeShowcaseNode({
-    id: 10,
+    id: CATEGORY_NODE_ID,
     node_type: "category",
     name: "Summer",
     category_id: 1,
     children: [
-      groupingNode({ id: 20, name: "Sub" }),
-      noteNode(11, NOTE_A),
-      noteNode(12, NOTE_B),
+      groupingNode({ id: GROUPING_NODE_ID, name: "Sub" }),
+      noteNode(FIRST_NOTE_NODE_ID, NOTE_A),
+      noteNode(SECOND_NOTE_NODE_ID, NOTE_B),
     ],
   });
 }
@@ -223,7 +235,7 @@ describe("showcase child reordering", () => {
     const cells = document.querySelectorAll(
       ".showcase-screen .showcase-reorder-cell",
     );
-    expect(cells).toHaveLength(3);
+    expect(cells).toHaveLength(REORDERABLE_CARD_COUNT);
     cells.forEach((cell) => expect(cell).toHaveAttribute("draggable", "true"));
     expect(
       screen.getByRole("button", { name: "Actions for Sub" }),
@@ -243,7 +255,7 @@ describe("showcase child reordering", () => {
 
     const canvas = document.querySelector(".showcase-screen");
 
-    for (let step = 0; step < 20; step += 1) {
+    for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
       await user.tab();
 
       if (!canvas?.contains(document.activeElement)) {
@@ -279,7 +291,11 @@ describe("showcase child reordering", () => {
     });
 
     await waitFor(() => {
-      expect(reorderNodes).toHaveBeenCalledWith(1, 10, [11, 12, 20]);
+      expect(reorderNodes).toHaveBeenCalledWith(
+        1,
+        CATEGORY_NODE_ID,
+        REORDERED_CHILD_IDS,
+      );
     });
     expect(canvasOrder()).toEqual([
       "2020 · 1",

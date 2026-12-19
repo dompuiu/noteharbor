@@ -4,13 +4,18 @@ import type { Tag } from "../types/domain";
 import { computeVisibleTagPlan } from "./tagChipPlan";
 import { makeTag } from "../test/fixtures";
 
+const CHAR_WIDTH_PX = 8;
+const WIDE_COLUMN_WIDTH = 10_000;
+const MEDIUM_COLUMN_WIDTH = 80;
+const NARROW_COLUMN_WIDTH = 10;
+
 // jsdom has no canvas backend, so the plan's text measure needs a stand-in
-// whose widths are predictable (8px per character).
+// whose widths are predictable (CHAR_WIDTH_PX per character).
 let measureText: Mock<(text: string) => { width: number }>;
 
 beforeEach(() => {
   measureText = vi.fn((text: string) => ({
-    width: String(text).length * 8,
+    width: String(text).length * CHAR_WIDTH_PX,
   }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     font: "",
@@ -26,21 +31,21 @@ describe("tag chip plan", () => {
   ];
 
   test("a wide column shows every chip", () => {
-    const plan = computeVisibleTagPlan(tags, 10_000);
+    const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
 
     expect(plan.visibleTags).toEqual(tags);
     expect(plan.hiddenTags).toEqual([]);
   });
 
   test("a medium column keeps what fits and counts the rest", () => {
-    const plan = computeVisibleTagPlan(tags, 80);
+    const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
 
     expect(plan.visibleTags.map((tag) => tag.name)).toEqual(["aaa"]);
     expect(plan.hiddenTags.map((tag) => tag.name)).toEqual(["bbbb", "cc"]);
   });
 
   test("a narrow column keeps the +N counter even with no chip shown", () => {
-    const plan = computeVisibleTagPlan(tags, 10);
+    const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
 
     expect(plan.visibleTags).toEqual([]);
     expect(plan.hiddenTags).toEqual(tags);
@@ -51,10 +56,10 @@ describe("tag chip plan", () => {
       makeTag({ id: 1, name: "cache-alpha" }),
       makeTag({ id: 2, name: "cache-beta" }),
     ];
-    computeVisibleTagPlan(first, 10_000);
+    computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
     const callsAfterFirst = measureText.mock.calls.length;
 
-    computeVisibleTagPlan(first, 10_000);
+    computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
     expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
   });
 });

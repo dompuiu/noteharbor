@@ -11,6 +11,8 @@ import {
   TOAST_DURATION_MS,
 } from "./Toast";
 
+const ONE_SECOND_MS = 1000;
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -64,7 +66,7 @@ describe("toast host", () => {
       toastRef.current?.show("Moved to Other.");
     });
     act(() => {
-      vi.advanceTimersByTime(TOAST_DURATION_MS - 1000);
+      vi.advanceTimersByTime(TOAST_DURATION_MS - ONE_SECOND_MS);
       toastRef.current?.show("Tags updated on 2 notes", "success");
     });
 
@@ -74,13 +76,13 @@ describe("toast host", () => {
     );
 
     act(() => {
-      vi.advanceTimersByTime(TOAST_DURATION_MS - 1000);
+      vi.advanceTimersByTime(TOAST_DURATION_MS - ONE_SECOND_MS);
     });
 
     expect(screen.getByRole("status")).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(ONE_SECOND_MS);
     });
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();

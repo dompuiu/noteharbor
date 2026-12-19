@@ -43,6 +43,9 @@ import {
   parseFilterInput,
 } from "../lib/tableFilters";
 
+const TAG_SUGGESTION_GAP = 6;
+const TAG_SUGGESTION_MIN_WIDTH = 220;
+
 export interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
@@ -199,9 +202,9 @@ export const TableFilterBar = forwardRef<
 
       const bounds = input.getBoundingClientRect();
       setTagSuggestionPosition({
-        top: bounds.bottom + 6,
+        top: bounds.bottom + TAG_SUGGESTION_GAP,
         left: bounds.left,
-        width: Math.max(bounds.width, 220),
+        width: Math.max(bounds.width, TAG_SUGGESTION_MIN_WIDTH),
       });
     };
 

@@ -26,17 +26,22 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
+const ROW_HEIGHT = 43;
+const NEW_NOTE_ID = 99;
+const THIRD_NOTE_ID = 3;
+const TAG_ID_STRIDE = 100;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -159,7 +164,7 @@ async function openSlideshowOn(
 
 beforeEach(() => {
   window.localStorage.clear();
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
 
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -185,7 +190,7 @@ beforeEach(() => {
   }));
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
   vi.mocked(createNote).mockImplementation(async (payload: NoteInput) => {
-    const created = note(99, payload.denomination || "NEW");
+    const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
     notesDb = [...notesDb, created];
     return { note: created };
   });
@@ -208,7 +213,7 @@ beforeEach(() => {
         notes: payload.notes,
         owned: payload.owned,
         tags: payload.tags.map((name, index) =>
-          makeTag({ id: id * 100 + index, name }),
+          makeTag({ id: id * TAG_ID_STRIDE + index, name }),
         ),
       });
       notesDb = notesDb.map((entry) => (entry.id === id ? updated : entry));
@@ -357,7 +362,10 @@ describe("Adding from the Note slideshow", () => {
     // (collection + filter/sort snapshot) survives the save-and-return.
     expect(currentHash()).toContain("collection=1");
     // The new Note landed immediately before BBBB (id 2).
-    expect(reorderNotes).toHaveBeenCalledWith([1, 99, 2, 3], 1);
+    expect(reorderNotes).toHaveBeenCalledWith(
+      [1, NEW_NOTE_ID, 2, THIRD_NOTE_ID],
+      1,
+    );
   });
 
   test("the slideshow's own counter jumps to a typed Note", async () => {
@@ -1097,7 +1105,10 @@ describe("The editor's collection actions", () => {
 
     // The new Note landed immediately before BBBB (id 2).
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 99, 2, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, NEW_NOTE_ID, 2, THIRD_NOTE_ID],
+        1,
+      );
     });
   });
 
@@ -1145,7 +1156,10 @@ describe("The editor's collection actions", () => {
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 99, 2, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, NEW_NOTE_ID, 2, THIRD_NOTE_ID],
+        1,
+      );
     });
   });
 

@@ -19,6 +19,11 @@ import {
 } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const KINGDOM_1917_ID = 101;
+const KINGDOM_1950_ID = 102;
+const INFLATION_1920_ID = 103;
+const INFLATION_1943_ID = 104;
+
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
     id,
@@ -34,18 +39,18 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 }
 
 const notes = [
-  note(101, {
+  note(KINGDOM_1917_ID, {
     denomination: "1 leu",
     issue_date: "1917",
     catalog_number: "22",
   }),
-  note(102, {
+  note(KINGDOM_1950_ID, {
     denomination: "2 lei",
     issue_date: "1950",
     catalog_number: "22a",
     tags: [makeTag({ name: "Rare" })],
   }),
-  note(103, {
+  note(INFLATION_1920_ID, {
     denomination: "1 leu",
     issue_date: "1920",
     catalog_number: "220",
@@ -53,7 +58,7 @@ const notes = [
     collection_order: 2,
     tags: [makeTag({ name: "Rare" })],
   }),
-  note(104, {
+  note(INFLATION_1943_ID, {
     denomination: "5 lei",
     issue_date: "1943",
     catalog_number: "M1",

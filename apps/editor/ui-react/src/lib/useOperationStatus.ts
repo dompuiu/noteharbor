@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { getOperationStatus } from "./api";
 import type { OperationStatus } from "../types/api";
 
+const TRANSFER_POLL_INTERVAL_MS = 500;
+const IDLE_POLL_INTERVAL_MS = 2000;
+
 const IDLE_STATUS: OperationStatus = {
   currentOperation: "idle",
   isBusy: false,
@@ -35,7 +38,7 @@ export function useOperationStatus(isTransferring: boolean): OperationStatus {
     void loadStatus();
     const timer = window.setInterval(
       () => void loadStatus(),
-      isTransferring ? 500 : 2000,
+      isTransferring ? TRANSFER_POLL_INTERVAL_MS : IDLE_POLL_INTERVAL_MS,
     );
 
     return () => {

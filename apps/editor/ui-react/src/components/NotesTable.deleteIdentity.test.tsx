@@ -25,17 +25,21 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const SELECTED_NOTE_COUNT = 3;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -131,7 +135,7 @@ beforeEach(() => {
         }),
       ]),
       note(2, "M2", "65 EPQ", "A.1773 0862"),
-      note(3, "M3", "55", "N.983 0026"),
+      note(THIRD_NOTE_ID, "M3", "55", "N.983 0026"),
     ],
   });
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
@@ -197,7 +201,7 @@ describe("a delete confirmation names the note", () => {
     const listed = [...dialog.querySelectorAll("li")].map(
       (item) => item.textContent,
     );
-    expect(listed).toHaveLength(3);
+    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
     expect(listed[0]).toContain("M1");
     expect(listed[1]).toContain("M2");
     expect(listed[2]).toContain("M3");

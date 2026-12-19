@@ -5,9 +5,14 @@ interface GlyphProps {
   strokeWidth?: number;
 }
 
+const DEFAULT_GLYPH_STROKE_WIDTH = 1.7;
+
 /* Shared line-art shell: every glyph on the Import screen draws on the same
    24px grid, so only the paths and the stroke weight differ. */
-function Glyph({ children, strokeWidth = 1.7 }: GlyphProps) {
+function Glyph({
+  children,
+  strokeWidth = DEFAULT_GLYPH_STROKE_WIDTH,
+}: GlyphProps) {
   return (
     <svg
       aria-hidden="true"

@@ -11,6 +11,10 @@ const measurementCacheLimit = 500;
 const valueProbeClass = "table-filter-chip-value";
 const labelProbeClass = "table-filter-facet-label";
 const moreProbeClass = "table-filter-more";
+const valueProbeCharWidth = 6.8;
+const labelProbeCharWidth = 6.2;
+const moreProbeCharWidth = 7;
+const moreBadgeChromeWidth = 14;
 
 // Horizontal cost beyond the text itself: the chip's 2px border, its 1px
 // right padding, the 1px gap before the cross, the value button's 9px of
@@ -81,16 +85,19 @@ function measureWithProbe(
 }
 
 function measureValue(text: string): number {
-  return measureWithProbe(valueProbeClass, text, 6.8);
+  return measureWithProbe(valueProbeClass, text, valueProbeCharWidth);
 }
 
 function measureLabel(text: string): number {
-  return measureWithProbe(labelProbeClass, text, 6.2);
+  return measureWithProbe(labelProbeClass, text, labelProbeCharWidth);
 }
 
 function measureMore(text: string): number {
   // The count badge's own 6px paddings and 2px border on each side.
-  return measureWithProbe(moreProbeClass, text, 7) + 14;
+  return (
+    measureWithProbe(moreProbeClass, text, moreProbeCharWidth) +
+    moreBadgeChromeWidth
+  );
 }
 
 interface FilterChipUnit {

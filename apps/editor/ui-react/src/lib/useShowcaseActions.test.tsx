@@ -29,6 +29,13 @@ vi.mock("./api", () => api);
 
 import { useShowcaseActions } from "./useShowcaseActions";
 
+const CATEGORY_NODE_ID = 5;
+
+const CHILD_NOTE_NODE_ID = 3;
+const ROOT_NOTE_NODE_ID = 4;
+const UNKNOWN_NODE_ID = 999;
+const UNKNOWN_NOTE_ID = 999;
+
 const note30 = makeNote({
   id: 30,
   owned: true,
@@ -46,7 +53,7 @@ const note31 = makeNote({
 function buildNodes(): ShowcaseNode[] {
   return [
     makeShowcaseNode({
-      id: 5,
+      id: CATEGORY_NODE_ID,
       node_type: "category",
       name: "Romania",
       category_id: 1,
@@ -57,7 +64,7 @@ function buildNodes(): ShowcaseNode[] {
       name: "Group",
       children: [
         makeShowcaseNode({
-          id: 3,
+          id: CHILD_NOTE_NODE_ID,
           node_type: "note",
           note_id: 30,
           note: note30,
@@ -65,7 +72,7 @@ function buildNodes(): ShowcaseNode[] {
       ],
     }),
     makeShowcaseNode({
-      id: 4,
+      id: ROOT_NOTE_NODE_ID,
       node_type: "note",
       note_id: 31,
       note: note31,
@@ -186,7 +193,11 @@ describe("useShowcaseActions categories and reorder", () => {
     api.reorderNodes.mockRejectedValueOnce(new Error("boom"));
 
     await act(async () => {
-      await result.current.actions.handleReorder(null, [4, 2, 5]);
+      await result.current.actions.handleReorder(null, [
+        ROOT_NOTE_NODE_ID,
+        2,
+        CATEGORY_NODE_ID,
+      ]);
     });
 
     expect(tree.setNodes).toHaveBeenCalledWith(nodes);
@@ -217,7 +228,7 @@ describe("useShowcaseActions moves and adds", () => {
     const [category, grouping, note] = buildNodes();
 
     await expect(
-      result.current.actions.handleMoveNode(999, null, 0),
+      result.current.actions.handleMoveNode(UNKNOWN_NODE_ID, null, 0),
     ).resolves.toBe(false);
 
     expect(
@@ -241,9 +252,13 @@ describe("useShowcaseActions moves and adds", () => {
       "That card needs a category or grouping.",
     );
 
-    expect(await result.current.actions.handleMoveNode(note.id, 3, 0)).toBe(
-      false,
-    );
+    expect(
+      await result.current.actions.handleMoveNode(
+        note.id,
+        CHILD_NOTE_NODE_ID,
+        0,
+      ),
+    ).toBe(false);
     expect(tree.setActionError).toHaveBeenLastCalledWith(
       "That level can't hold items.",
     );
@@ -262,7 +277,7 @@ describe("useShowcaseActions moves and adds", () => {
     api.moveNode.mockRejectedValueOnce(new Error("move failed"));
 
     await act(async () => {
-      await result.current.actions.handleMoveNode(4, 2, 0);
+      await result.current.actions.handleMoveNode(ROOT_NOTE_NODE_ID, 2, 0);
     });
 
     expect(tree.setNodes).toHaveBeenCalledWith(nodes);
@@ -319,7 +334,7 @@ describe("useShowcaseActions moves and adds", () => {
     const notes = [note30, note31];
     const noTarget = setup({ dialogs: { addTarget: null } });
     await expect(
-      noTarget.result.current.actions.handleAddNotes([30], notes),
+      noTarget.result.current.actions.handleAddNotes([note30.id], notes),
     ).rejects.toThrow("Notes need a category or grouping.");
     await expect(
       noTarget.result.current.actions.handleAddShells([makeCatalogEntry()]),
@@ -331,13 +346,13 @@ describe("useShowcaseActions moves and adds", () => {
 
     const { result, tree } = setup();
     await act(async () => {
-      await result.current.actions.handleAddNotes([999], notes);
+      await result.current.actions.handleAddNotes([UNKNOWN_NOTE_ID], notes);
     });
     expect(api.createShowcaseNode).not.toHaveBeenCalled();
 
     api.createShowcaseNode.mockRejectedValueOnce(new Error("add failed"));
     await expect(
-      result.current.actions.handleAddNotes([30], notes),
+      result.current.actions.handleAddNotes([note30.id], notes),
     ).rejects.toThrow("add failed");
     expect(tree.reportActionError).toHaveBeenCalledWith(
       expect.any(Error),
@@ -480,7 +495,11 @@ describe("useShowcaseActions note ownership and replacement", () => {
     api.updateNote.mockRejectedValueOnce(new Error("owned failed"));
 
     await act(async () => {
-      result.current.actions.handleOwnershipToggle(note30, false, 3);
+      result.current.actions.handleOwnershipToggle(
+        note30,
+        false,
+        CHILD_NOTE_NODE_ID,
+      );
       await Promise.resolve();
     });
 
@@ -491,7 +510,7 @@ describe("useShowcaseActions note ownership and replacement", () => {
   test("replace requires a target and a note", async () => {
     const { result } = setup();
     await act(async () => {
-      await result.current.actions.handleReplaceNode([31]);
+      await result.current.actions.handleReplaceNode([note31.id]);
     });
 
     const withTarget = setup({ dialogs: { replaceNodeId: 3 } });
@@ -524,7 +543,7 @@ describe("useShowcaseActions note ownership and replacement", () => {
     });
 
     await act(async () => {
-      await result.current.actions.handleReplaceNode([31]);
+      await result.current.actions.handleReplaceNode([note31.id]);
     });
 
     expect(api.getShowcaseTree).toHaveBeenCalledWith(1);

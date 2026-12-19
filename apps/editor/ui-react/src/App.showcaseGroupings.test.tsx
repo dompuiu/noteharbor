@@ -71,6 +71,11 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
+const TOP_NOTE_NODE_ID = 11;
+const DEEP_NOTE_NODE_ID = 12;
+const SUB_GROUPING_NODE_ID = 20;
+const PROOFS_GROUPING_NODE_ID = 41;
+
 function requireElement<E extends Element>(element: E | null): E {
   if (!element) {
     throw new Error("Expected element to exist");
@@ -149,11 +154,11 @@ function summerTree({
     name: "Sub",
     coverNote,
     children: [
-      noteNode(11, DERIVED_NOTE),
+      noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
       groupingNode({
         id: 30,
         name: "Deep",
-        children: [noteNode(12, DERIVED_NOTE)],
+        children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
       }),
     ],
   });
@@ -410,7 +415,7 @@ describe("grouping cover", () => {
       nodes: [
         {
           ...summerTree(),
-          children: [noteNode(11, DERIVED_NOTE), emptyGrouping],
+          children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
         },
       ],
     });
@@ -430,7 +435,7 @@ describe("grouping cover", () => {
       nodes: [
         {
           ...summerTree(),
-          children: [noteNode(11, DERIVED_NOTE), emptyGrouping],
+          children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
         },
       ],
     });
@@ -452,7 +457,7 @@ describe("grouping cover", () => {
             {
               ...groupingNode({ id: 20, name: "Sub" }),
               children: [
-                noteNode(11, DERIVED_NOTE),
+                noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
                 groupingNode({ id: 30, name: "Deep" }),
               ],
             },
@@ -484,7 +489,10 @@ describe("grouping cover", () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
-        { ...summerTree(), children: [noteNode(11, DERIVED_NOTE), parent] },
+        {
+          ...summerTree(),
+          children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), parent],
+        },
       ],
     });
 
@@ -549,7 +557,9 @@ describe("editing groupings on the canvas", () => {
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
-      expect(updateNode).toHaveBeenCalledWith(20, { name: "Renamed" });
+      expect(updateNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID, {
+        name: "Renamed",
+      });
     });
     expect(groupingCard("Renamed")).toBeInTheDocument();
   });
@@ -567,7 +577,7 @@ describe("editing groupings on the canvas", () => {
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
     await waitFor(() => {
-      expect(deleteNode).toHaveBeenCalledWith(20);
+      expect(deleteNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID);
     });
     expect(
       screen.queryByRole("button", { name: "Open grouping Sub" }),
@@ -615,7 +625,9 @@ describe("setting a grouping cover from the canvas", () => {
     );
 
     await waitFor(() => {
-      expect(updateNode).toHaveBeenCalledWith(20, { cover_note_id: 100 });
+      expect(updateNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID, {
+        cover_note_id: 100,
+      });
     });
   });
 
@@ -636,7 +648,9 @@ describe("setting a grouping cover from the canvas", () => {
     await user.click(screen.getByRole("menuitem", { name: "Clear the cover" }));
 
     await waitFor(() => {
-      expect(updateNode).toHaveBeenCalledWith(20, { cover_note_id: null });
+      expect(updateNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID, {
+        cover_note_id: null,
+      });
     });
   });
 });
@@ -729,7 +743,11 @@ describe("duplicating a grouping into another showcase", () => {
     await user.click(within(dialog).getByRole("button", { name: "Duplicate" }));
 
     await waitFor(() => {
-      expect(duplicateNode).toHaveBeenCalledWith(20, 2, 41);
+      expect(duplicateNode).toHaveBeenCalledWith(
+        SUB_GROUPING_NODE_ID,
+        2,
+        PROOFS_GROUPING_NODE_ID,
+      );
     });
     expect(
       await screen.findByText("Duplicated Sub to Target"),

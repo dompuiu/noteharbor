@@ -133,23 +133,42 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
-const OWNED_NOTE = note(101, {
+const OWNED_NOTE_ID = 101;
+const SECOND_OWNED_NOTE_ID = 105;
+const SEEN_NOTE_ID = 103;
+const PICKER_NOTE_ID = 201;
+const CATALOG_26_NOTE_ID = 106;
+const CATALOG_27_NOTE_ID = 107;
+const OWNED_NOTE_NODE_ID = 30;
+const SECOND_NOTE_NODE_ID = 31;
+const THIRD_CHILD_NODE_ID = 32;
+const PRESENTATION_NOTE_NODE_ID = 400;
+const SECOND_PRESENTATION_NODE_ID = 401;
+const BARE_NOTE_NODE_ID = 402;
+const ENTRY_NODE_ID = 22;
+const FIRST_ROOT_CHILD_NODE_ID = 20;
+const FIRST_PLACEHOLDER_NODE_ID = 501;
+const SECOND_PLACEHOLDER_NODE_ID = 502;
+const THIRD_POSITION = 3;
+const FOURTH_POSITION = 4;
+
+const OWNED_NOTE = note(OWNED_NOTE_ID, {
   catalog_number: "22a",
   denomination: "1 leu",
   issue_date: "1917",
 });
-const SECOND_OWNED_ENTRY_NOTE = note(105, {
+const SECOND_OWNED_ENTRY_NOTE = note(SECOND_OWNED_NOTE_ID, {
   catalog_number: "23b",
   denomination: "2 lei",
   issue_date: "1919",
 });
-const SEEN_NOTE = note(103, {
+const SEEN_NOTE = note(SEEN_NOTE_ID, {
   catalog_number: "24c",
   denomination: "5 lei",
   issue_date: "1920",
   owned: false,
 });
-const PICKER_NOTE = note(201, {
+const PICKER_NOTE = note(PICKER_NOTE_ID, {
   catalog_number: "25d",
   denomination: "10 lei",
   issue_date: "1921",
@@ -199,13 +218,13 @@ function catalogTree(): ShowcaseNode[] {
     categoryNode([
       // Two owned note leaves, one seen reference, and one planned shell: the
       // three card states the checklist paints.
-      noteNode(30, OWNED_NOTE, 1),
-      noteNode(31, SECOND_OWNED_ENTRY_NOTE, 2),
-      noteNode(32, SEEN_NOTE, 3),
+      noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+      noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+      noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
       entryNode(
-        22,
+        ENTRY_NODE_ID,
         { catalog_number: "25d", denomination: "10 lei", issue_date: "1921" },
-        4,
+        FOURTH_POSITION,
       ),
     ]),
   ];
@@ -276,7 +295,10 @@ beforeEach(() => {
 describe("a presentation-only showcase", () => {
   function presentationOnlyTree() {
     return [
-      categoryNode([noteNode(400, OWNED_NOTE, 1), noteNode(401, SEEN_NOTE, 2)]),
+      categoryNode([
+        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+      ]),
     ];
   }
 
@@ -370,7 +392,7 @@ describe("a presentation-only showcase", () => {
     );
 
     expect(updateNote).toHaveBeenCalledWith(
-      103,
+      SEEN_NOTE_ID,
       expect.objectContaining({ owned: true }),
       1,
     );
@@ -378,7 +400,7 @@ describe("a presentation-only showcase", () => {
 
   test("a complete presentation showcase wears the Complete chip", async () => {
     const { container } = await openShowcase([
-      categoryNode([noteNode(400, OWNED_NOTE, 1)]),
+      categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1)]),
     ]);
 
     expect(summary(container)).toHaveTextContent("Complete");
@@ -391,7 +413,7 @@ describe("a presentation-only showcase", () => {
       tags: [makeTag({ name: "margin" })],
     };
     const { container } = await openShowcase([
-      categoryNode([noteNode(400, detailed, 1)]),
+      categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
     ]);
 
     expect(
@@ -405,14 +427,16 @@ describe("a presentation-only showcase", () => {
 
   test("a note with no catalog metadata still renders", async () => {
     const bare = makeNote({ id: 150 });
-    await openShowcase([categoryNode([noteNode(402, bare, 1)])]);
+    await openShowcase([categoryNode([noteNode(BARE_NOTE_NODE_ID, bare, 1)])]);
 
     expect(noteCard("Untitled note")).toBeInTheDocument();
   });
 
   test("uses the neutral empty copy without owned cards", async () => {
     const user = userEvent.setup();
-    await openShowcase([categoryNode([noteNode(401, SEEN_NOTE, 1)])]);
+    await openShowcase([
+      categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 1)]),
+    ]);
 
     await user.click(screen.getByRole("button", { name: "Owned (0)" }));
 
@@ -464,13 +488,13 @@ describe("a presentation-only showcase", () => {
     ).not.toBeInTheDocument();
 
     vi.mocked(updateNode).mockResolvedValue({
-      node: noteNode(400, PICKER_NOTE, 1),
+      node: noteNode(PRESENTATION_NOTE_NODE_ID, PICKER_NOTE, 1),
     });
     await user.click(screen.getByRole("checkbox", { name: /10 lei · 1921/ }));
     await user.click(screen.getByRole("button", { name: "Use selected note" }));
 
     await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(400, {
+      expect(updateNode).toHaveBeenCalledWith(PRESENTATION_NOTE_NODE_ID, {
         note_id: PICKER_NOTE.id,
       }),
     );
@@ -611,10 +635,16 @@ describe("the catalog card layouts", () => {
       name: "Some",
       parent_node_id: 10,
       position: 5,
-      children: [noteNode(400, OWNED_NOTE, 1), noteNode(401, SEEN_NOTE, 2)],
+      children: [
+        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+      ],
     });
     await openShowcase([
-      categoryNode([entryNode(20, { catalog_number: "22a" }, 1), group]),
+      categoryNode([
+        entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
+        group,
+      ]),
     ]);
 
     const grouping = screen.getByRole("button", { name: "Open grouping Some" });
@@ -636,7 +666,7 @@ describe("the catalog card layouts", () => {
 
   test("prints the note's grade in both layouts", async () => {
     const user = userEvent.setup();
-    const graded = note(106, {
+    const graded = note(CATALOG_26_NOTE_ID, {
       catalog_number: "26e",
       denomination: "50 lei",
       issue_date: "1922",
@@ -645,7 +675,7 @@ describe("the catalog card layouts", () => {
     graded.grading_company = "PMG";
 
     const { container } = await openShowcase([
-      categoryNode([noteNode(30, graded, 1)]),
+      categoryNode([noteNode(OWNED_NOTE_NODE_ID, graded, 1)]),
     ]);
 
     expect(
@@ -775,13 +805,19 @@ describe("the catalog checklist", () => {
       parent_node_id: 10,
       position: 5,
       children: [
-        noteNode(30, OWNED_NOTE, 1),
-        noteNode(31, SECOND_OWNED_ENTRY_NOTE, 2),
-        entryNode(32, { catalog_number: "25d" }, 3),
+        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+        entryNode(
+          THIRD_CHILD_NODE_ID,
+          { catalog_number: "25d" },
+          THIRD_POSITION,
+        ),
       ],
     });
 
-    await openShowcase([categoryNode([noteNode(20, SEEN_NOTE, 1), group])]);
+    await openShowcase([
+      categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE, 1), group]),
+    ]);
 
     // At the root the counts describe the whole showcase tree.
     expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
@@ -817,7 +853,7 @@ describe("the catalog checklist", () => {
       node_type: "grouping",
       name: "Sub",
       parent_node_id: 10,
-      children: [noteNode(30, OWNED_NOTE, 1)],
+      children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
     });
 
     await openShowcase([categoryNode([group])]);
@@ -935,20 +971,23 @@ describe("the catalog checklist", () => {
   });
 
   test("the flip chord flips without moving card focus", async () => {
-    const first = note(106, {
+    const first = note(CATALOG_26_NOTE_ID, {
       catalog_number: "26a",
       denomination: "2 lei",
       issue_date: "1922",
-      images: [FRONT(106), BACK(106)],
+      images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
     });
-    const second = note(107, {
+    const second = note(CATALOG_27_NOTE_ID, {
       catalog_number: "27a",
       denomination: "3 lei",
       issue_date: "1923",
-      images: [FRONT(107), BACK(107)],
+      images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
     });
     await openShowcase([
-      categoryNode([noteNode(400, first, 1), noteNode(401, second, 2)]),
+      categoryNode([
+        noteNode(PRESENTATION_NOTE_NODE_ID, first, 1),
+        noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
+      ]),
     ]);
 
     const card = await screen.findByRole("button", {
@@ -997,9 +1036,9 @@ describe("the catalog checklist", () => {
     const user = userEvent.setup();
     const tree = [
       categoryNode([
-        noteNode(20, OWNED_NOTE, 1),
+        noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
         entryNode(
-          22,
+          ENTRY_NODE_ID,
           {
             catalog_number: "25d",
             denomination: "10 lei",
@@ -1076,7 +1115,7 @@ describe("the catalog checklist", () => {
     const tree = [
       categoryNode([
         entryNode(
-          22,
+          ENTRY_NODE_ID,
           {
             catalog_number: "25d",
             denomination: "10 lei",
@@ -1084,7 +1123,7 @@ describe("the catalog checklist", () => {
           },
           1,
         ),
-        noteNode(400, SEEN_NOTE, 2),
+        noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
       ]),
     ];
     await openShowcase(tree);
@@ -1102,7 +1141,7 @@ describe("the catalog checklist", () => {
   test("an unseen shell opens the finder and a picked note replaces it", async () => {
     const user = userEvent.setup();
     vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
-      node: noteNode(22, PICKER_NOTE, 3),
+      node: noteNode(ENTRY_NODE_ID, PICKER_NOTE, THIRD_POSITION),
     });
     await openShowcase();
 
@@ -1124,7 +1163,7 @@ describe("the catalog checklist", () => {
 
     await waitFor(() =>
       expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
-        22,
+        ENTRY_NODE_ID,
         PICKER_NOTE.id,
       ),
     );
@@ -1139,13 +1178,13 @@ describe("the catalog checklist", () => {
     // shell; the canvas must not claim the shell became a note.
     vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
       node: entryNode(
-        22,
+        ENTRY_NODE_ID,
         {
           catalog_number: "25d",
           denomination: "10 lei",
           issue_date: "1921",
         },
-        3,
+        THIRD_POSITION,
       ),
     });
     await openShowcase();
@@ -1219,7 +1258,7 @@ describe("the catalog checklist", () => {
     );
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
-    expectNoteEditorOpen(101, 1);
+    expectNoteEditorOpen(OWNED_NOTE_ID, 1);
     expect(screen.getByTestId("hash")).toHaveTextContent("#edit/101");
   });
 
@@ -1227,7 +1266,7 @@ describe("the catalog checklist", () => {
     await openShowcase(catalogTree(), "#edit/101");
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
-    expectNoteEditorOpen(101, 1);
+    expectNoteEditorOpen(OWNED_NOTE_ID, 1);
   });
 
   test("Slideshow lists only owned notes", async () => {
@@ -1259,7 +1298,9 @@ describe("the catalog checklist", () => {
   });
 
   test("a complete catalog wears the Complete chip", async () => {
-    const tree = [categoryNode([noteNode(20, OWNED_NOTE, 1)])];
+    const tree = [
+      categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
+    ];
     const { container } = await openShowcase(tree);
 
     expect(summary(container)).toHaveTextContent("Complete");
@@ -1269,8 +1310,8 @@ describe("the catalog checklist", () => {
     const user = userEvent.setup();
     const tree = [
       categoryNode([
-        entryNode(20, { catalog_number: "22a" }, 1),
-        noteNode(400, SEEN_NOTE, 2),
+        entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
+        noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
       ]),
     ];
     await openShowcase(tree);
@@ -1309,10 +1350,16 @@ describe("placeholders in the one view", () => {
     });
     vi.mocked(createCatalogEntry)
       .mockResolvedValueOnce({
-        node: entryNode(501, { catalog_number: "22a", denomination: "20 lei" }),
+        node: entryNode(FIRST_PLACEHOLDER_NODE_ID, {
+          catalog_number: "22a",
+          denomination: "20 lei",
+        }),
       })
       .mockResolvedValueOnce({
-        node: entryNode(502, { catalog_number: "22b", denomination: "20 lei" }),
+        node: entryNode(SECOND_PLACEHOLDER_NODE_ID, {
+          catalog_number: "22b",
+          denomination: "20 lei",
+        }),
       });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -1376,7 +1423,7 @@ describe("placeholders in the one view", () => {
     await openShowcase([
       categoryNode([
         entryNode(
-          22,
+          ENTRY_NODE_ID,
           {
             catalog_number: "25d",
             denomination: "10 lei",
@@ -1400,7 +1447,7 @@ describe("placeholders in the one view", () => {
     const { container } = await openShowcase([
       categoryNode([
         entryNode(
-          22,
+          ENTRY_NODE_ID,
           {
             catalog_number: "25d",
             denomination: "10 lei",
@@ -1411,7 +1458,7 @@ describe("placeholders in the one view", () => {
       ]),
     ]);
     vi.mocked(updateCatalogEntry).mockResolvedValue({
-      node: entryNode(22, {
+      node: entryNode(ENTRY_NODE_ID, {
         catalog_number: "25d",
         denomination: "100 lei",
         issue_date: "1921",
@@ -1438,7 +1485,7 @@ describe("placeholders in the one view", () => {
     );
 
     await waitFor(() =>
-      expect(updateCatalogEntry).toHaveBeenCalledWith(22, {
+      expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
         catalog_number: "25d",
         denomination: "100 lei",
         issue_date: "1921",
@@ -1458,7 +1505,7 @@ describe("placeholders in the one view", () => {
     await openShowcase([
       categoryNode([
         entryNode(
-          22,
+          ENTRY_NODE_ID,
           {
             catalog_number: "25d",
             denomination: "10 lei",
@@ -1481,7 +1528,7 @@ describe("placeholders in the one view", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
 
-    await waitFor(() => expect(deleteNode).toHaveBeenCalledWith(22));
+    await waitFor(() => expect(deleteNode).toHaveBeenCalledWith(ENTRY_NODE_ID));
     expect(
       screen.queryByRole("button", { name: /25d is unseen/ }),
     ).not.toBeInTheDocument();

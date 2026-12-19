@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TagsCell } from "./TagsCell";
 
+const HOVER_OPEN_DELAY_MS = 300;
+const HOVER_CLOSE_DELAY_MS = 150;
+
 const tags = [
   { id: 1, name: "silver" },
   { id: 2, name: "proof" },
@@ -46,12 +49,12 @@ describe("the +N tags chip", () => {
     // The chip waits out the pointer before it commits to opening.
     expect(popover()).toBeNull();
 
-    advance(300);
+    advance(HOVER_OPEN_DELAY_MS);
     expect(popover()).not.toBeNull();
     expect(screen.getByRole("button", { name: "proof" })).toBeInTheDocument();
 
     fireEvent.mouseLeave(more);
-    advance(150);
+    advance(HOVER_CLOSE_DELAY_MS);
 
     expect(popover()).toBeNull();
   });
@@ -65,7 +68,7 @@ describe("the +N tags chip", () => {
     expect(popover()).not.toBeNull();
 
     fireEvent.blur(more);
-    advance(150);
+    advance(HOVER_CLOSE_DELAY_MS);
 
     expect(popover()).toBeNull();
   });

@@ -4,7 +4,20 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { useAllNotesRoute } from "./useAllNotesRoute";
 
-const notes = [{ id: 10 }, { id: 20 }, { id: 30 }];
+const FIRST_NOTE_ID = 10;
+const SECOND_NOTE_ID = 20;
+const THIRD_NOTE_ID = 30;
+const COLLECTION_ID = 7;
+const WRAP_INDEX_STEP = 10;
+const PREVIEW_STEPS_BACK = -2;
+const FAR_PREVIEW_INDEX = 99;
+const NEGATIVE_PREVIEW_INDEX = -5;
+
+const notes = [
+  { id: FIRST_NOTE_ID },
+  { id: SECOND_NOTE_ID },
+  { id: THIRD_NOTE_ID },
+];
 
 function setup({
   initialEntry = "/all-notes",
@@ -39,7 +52,7 @@ describe("useAllNotesRoute filters and sort", () => {
         "/all-notes?collection=7&fc=denomination%3A20%20lei&sort=catalog_number&dir=desc",
     });
 
-    expect(result.current.route.rawCollection).toBe(7);
+    expect(result.current.route.rawCollection).toBe(COLLECTION_ID);
     expect(result.current.route.conditions).toHaveLength(1);
     expect(result.current.route.conditions[0].value).toBe("20 lei");
     expect(result.current.route.sortKey).toBe("catalog_number");
@@ -130,10 +143,10 @@ describe("useAllNotesRoute slideshow and previews", () => {
   test("opens, indexes, and closes the slideshow", () => {
     const { result } = setup();
 
-    act(() => result.current.route.openSlideshow(20));
+    act(() => result.current.route.openSlideshow(SECOND_NOTE_ID));
     expect(result.current.location.hash).toBe("#slideshow/20");
     expect(result.current.route.slideshowActive).toBe(true);
-    expect(result.current.route.slideshowNoteId).toBe(20);
+    expect(result.current.route.slideshowNoteId).toBe(SECOND_NOTE_ID);
     expect(result.current.route.previewKind).toBeNull();
 
     act(() =>
@@ -146,7 +159,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     act(() =>
       result.current.route.handleChangeSlideshowIndex(
-        (current) => current - 10,
+        (current) => current - WRAP_INDEX_STEP,
         notes,
       ),
     );
@@ -162,11 +175,11 @@ describe("useAllNotesRoute slideshow and previews", () => {
   test("opens and closes a preview page", () => {
     const { result } = setup({ initialEntry: "/all-notes#slideshow/20" });
 
-    act(() => result.current.route.handleOpenPreview(20, "back"));
+    act(() => result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back"));
     expect(result.current.location.hash).toBe("#slideshow/20/preview/back");
     expect(result.current.route.previewKind).toBe("back");
 
-    act(() => result.current.route.handleClosePreview(20));
+    act(() => result.current.route.handleClosePreview(SECOND_NOTE_ID));
     expect(result.current.location.hash).toBe("#slideshow/20");
   });
 
@@ -182,7 +195,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
     act(() => result.current.route.movePreview(1, notes));
     expect(result.current.location.hash).toBe("#slideshow/30/preview/front");
 
-    act(() => result.current.route.movePreview(-2, notes));
+    act(() => result.current.route.movePreview(PREVIEW_STEPS_BACK, notes));
     expect(result.current.location.hash).toBe("#slideshow/20/preview/front");
 
     act(() => result.current.route.movePreview(1, [{ id: 99 }]));
@@ -221,10 +234,12 @@ describe("useAllNotesRoute slideshow and previews", () => {
       previewKinds: ["front", "back"],
     });
 
-    act(() => result.current.route.jumpToPreview(99, notes));
+    act(() => result.current.route.jumpToPreview(FAR_PREVIEW_INDEX, notes));
     expect(result.current.location.hash).toBe("#slideshow/30/preview/back");
 
-    act(() => result.current.route.jumpToPreview(-5, notes));
+    act(() =>
+      result.current.route.jumpToPreview(NEGATIVE_PREVIEW_INDEX, notes),
+    );
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
   });
 
@@ -241,20 +256,20 @@ describe("useAllNotesRoute slideshow and previews", () => {
     expect(moved).toBe(true);
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
 
-    act(() => result.current.route.handleOpenPreview(20, "back"));
+    act(() => result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back"));
     act(() => {
       moved = result.current.route.jumpPreview("end", notes);
     });
     expect(moved).toBe(true);
     expect(result.current.location.hash).toBe("#slideshow/30/preview/back");
 
-    act(() => result.current.route.handleOpenPreview(10, "front"));
+    act(() => result.current.route.handleOpenPreview(FIRST_NOTE_ID, "front"));
     act(() => {
       moved = result.current.route.jumpPreview("start", notes);
     });
     expect(moved).toBe(false);
 
-    act(() => result.current.route.handleOpenPreview(30, "back"));
+    act(() => result.current.route.handleOpenPreview(THIRD_NOTE_ID, "back"));
     act(() => {
       moved = result.current.route.jumpPreview("end", notes);
     });

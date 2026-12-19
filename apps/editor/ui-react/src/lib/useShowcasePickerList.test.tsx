@@ -19,11 +19,20 @@ vi.mock("./useVirtualizer", () => ({
 
 import { useShowcasePickerList } from "./useShowcasePickerList";
 
+const DEFAULT_RECT_BOTTOM = 300;
+const DEFAULT_RECT_RIGHT = 200;
+const DEFAULT_SHELL_CLIENT_HEIGHT = 128;
+const DEFAULT_SHELL_OFFSET_WIDTH = 220;
+const SHELL_CLIENT_WIDTH = 100;
+const SCROLLBAR_GUTTER_WIDTH = DEFAULT_SHELL_OFFSET_WIDTH - SHELL_CLIENT_WIDTH;
+const SCROLL_OFFSET_ABOVE_VIEWPORT = -50;
+const SCROLL_OFFSET_BELOW_VIEWPORT = 50;
+
 function rect({
   top = 0,
-  bottom = 300,
+  bottom = DEFAULT_RECT_BOTTOM,
   left = 0,
-  right = 200,
+  right = DEFAULT_RECT_RIGHT,
 }: {
   top?: number;
   bottom?: number;
@@ -45,8 +54,8 @@ function rect({
 
 function makeShell({
   bounds = rect(),
-  clientHeight = 128,
-  offsetWidth = 220,
+  clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
+  offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
 }: {
   bounds?: DOMRect;
   clientHeight?: number;
@@ -59,7 +68,7 @@ function makeShell({
   });
   Object.defineProperty(shell, "clientWidth", {
     configurable: true,
-    value: 100,
+    value: SHELL_CLIENT_WIDTH,
   });
   Object.defineProperty(shell, "offsetWidth", {
     configurable: true,
@@ -160,14 +169,14 @@ describe("useShowcasePickerList measurements", () => {
   });
 
   test("measures the scrollbar gutter on resize", () => {
-    const list = makeShell({ offsetWidth: 220 });
+    const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
     const { result } = setup({ list });
 
-    expect(result.current.scrollbarWidth).toBe(120);
+    expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
     act(() => {
       window.dispatchEvent(new Event("resize"));
     });
-    expect(result.current.scrollbarWidth).toBe(120);
+    expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
   });
 
   test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
@@ -181,7 +190,7 @@ describe("useShowcasePickerList measurements", () => {
 
     act(() => result.current.registerRowElement(1, firstRow.row));
     expect(firstRow.checkbox).toHaveFocus();
-    expect(list.scrollTop).toBe(-50);
+    expect(list.scrollTop).toBe(SCROLL_OFFSET_ABOVE_VIEWPORT);
 
     act(() => result.current.registerRowElement(2, secondRow.row));
     act(() => {
@@ -190,7 +199,7 @@ describe("useShowcasePickerList measurements", () => {
       );
     });
     expect(secondRow.checkbox).toHaveFocus();
-    expect(list.scrollTop).toBe(50);
+    expect(list.scrollTop).toBe(SCROLL_OFFSET_BELOW_VIEWPORT);
   });
 
   test("drops a thumbnail preview whose element or shell is missing", () => {
@@ -280,7 +289,7 @@ describe("useShowcasePickerList keyboard guards", () => {
   });
 
   test("pages through rows and activates a checkbox with Enter", () => {
-    const list = makeShell({ clientHeight: 128 });
+    const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
     const first = makeRow(rect({ top: 120, bottom: 160 }));
     const second = makeRow(rect({ top: 160, bottom: 200 }));
     const click = vi.fn();

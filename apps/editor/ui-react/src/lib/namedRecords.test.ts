@@ -6,32 +6,41 @@ import {
   showsEmptyRow,
 } from "./namedRecords";
 
+const THIRD_RECORD_ID = 3;
+const SAMPLE_RECORD_IDS = [1, 2, THIRD_RECORD_ID];
+const PAGE_SIZE = 10;
+const RECORD_COUNT = 30;
+const LAST_RECORD_ID = RECORD_COUNT;
+const PREVIOUS_PAGE_TARGET_INDEX = LAST_RECORD_ID - PAGE_SIZE - 1;
+
 describe("nextFocusIndex", () => {
   test("has nowhere to go in an empty table", () => {
     expect(nextFocusIndex([], null, 1)).toBe(-1);
   });
 
   test("starts at the first row from either direction", () => {
-    expect(nextFocusIndex([1, 2, 3], null, 1)).toBe(0);
-    expect(nextFocusIndex([1, 2, 3], null, -1)).toBe(0);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, 1)).toBe(0);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, -1)).toBe(0);
   });
 
   test("stops at the ends instead of wrapping", () => {
-    expect(nextFocusIndex([1, 2, 3], 1, -1)).toBe(0);
-    expect(nextFocusIndex([1, 2, 3], 3, 1)).toBe(2);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, 1, -1)).toBe(0);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, THIRD_RECORD_ID, 1)).toBe(2);
   });
 
   test("steps past a page", () => {
-    const ids = Array.from({ length: 30 }, (_, index) => index + 1);
+    const ids = Array.from({ length: RECORD_COUNT }, (_, index) => index + 1);
 
-    expect(nextFocusIndex(ids, 1, 10)).toBe(10);
-    expect(nextFocusIndex(ids, 30, -10)).toBe(19);
+    expect(nextFocusIndex(ids, 1, PAGE_SIZE)).toBe(PAGE_SIZE);
+    expect(nextFocusIndex(ids, LAST_RECORD_ID, -PAGE_SIZE)).toBe(
+      PREVIOUS_PAGE_TARGET_INDEX,
+    );
   });
 });
 
 describe("pageRowCount", () => {
   test("falls back to a fixed page when the viewport cannot be measured", () => {
-    expect(pageRowCount(null)).toBe(10);
+    expect(pageRowCount(null)).toBe(PAGE_SIZE);
   });
 });
 

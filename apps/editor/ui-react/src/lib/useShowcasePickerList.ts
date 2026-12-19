@@ -5,6 +5,8 @@ import { resolveListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
 
 const ROW_ESTIMATE = 64;
+const PREVIEW_MARGIN = 8;
+const DEFAULT_VISIBLE_ROWS = 5;
 
 interface ThumbPreview {
   noteId: number;
@@ -111,8 +113,8 @@ export function useShowcasePickerList({
       const previewHeight = 186;
       const desiredTop =
         thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2;
-      const minTop = shellBounds.top + 8;
-      const maxTop = shellBounds.bottom - previewHeight - 8;
+      const minTop = shellBounds.top + PREVIEW_MARGIN;
+      const maxTop = shellBounds.bottom - previewHeight - PREVIEW_MARGIN;
       const clampedTop = Math.min(Math.max(desiredTop, minTop), maxTop);
       const offsetY = Math.round(clampedTop - desiredTop);
 
@@ -288,7 +290,10 @@ export function useShowcasePickerList({
     const shell = listRef.current;
     const pageSize = Math.max(
       1,
-      Math.floor((shell?.clientHeight || ROW_ESTIMATE * 5) / ROW_ESTIMATE),
+      Math.floor(
+        (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
+          ROW_ESTIMATE,
+      ),
     );
     const currentIndex = visible.findIndex(
       (note) => note.id === activeNoteIdRef.current,

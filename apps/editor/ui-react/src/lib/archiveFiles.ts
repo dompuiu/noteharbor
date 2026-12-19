@@ -26,6 +26,9 @@ export function formatOperationLabel(operation: string): string {
   return String(operation || "idle").replaceAll("_", " ");
 }
 
+const BYTES_PER_KILOBYTE = 1024;
+const BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
+
 // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
 // non-empty file never reads "0 KB". A negative or non-numeric size has no
 // label at all.
@@ -34,11 +37,11 @@ export function formatFileSize(bytes: number | null | undefined): string {
     return "";
   }
 
-  if (bytes < 1024 * 1024) {
-    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < BYTES_PER_MEGABYTE) {
+    return `${Math.max(1, Math.round(bytes / BYTES_PER_KILOBYTE))} KB`;
   }
 
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
 }
 
 // The desktop shell reports the file it saved; a browser download has no path.

@@ -2,6 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { useVirtualizer } from "./useVirtualizer";
 
+const ROW_HEIGHT = 40;
+const INITIAL_COUNT = 3;
+const NEXT_COUNT = 5;
+
 function scrollElement(): HTMLDivElement {
   const element = document.createElement("div");
   Object.defineProperty(element, "offsetWidth", { value: 800 });
@@ -29,25 +33,25 @@ describe("useVirtualizer", () => {
       ({ count }: { count: number }) =>
         useVirtualizer({
           count,
-          estimateSize: () => 40,
+          estimateSize: () => ROW_HEIGHT,
           getScrollElement: () => element,
           overscan: 2,
         }),
-      { initialProps: { count: 3 } },
+      { initialProps: { count: INITIAL_COUNT } },
     );
 
     const firstHandle = mounted.result.current;
-    expect(firstHandle.options.count).toBe(3);
+    expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);
 
-    mounted.rerender({ count: 5 });
+    mounted.rerender({ count: NEXT_COUNT });
     expect(mounted.result.current).not.toBe(firstHandle);
-    expect(mounted.result.current.options.count).toBe(5);
+    expect(mounted.result.current.options.count).toBe(NEXT_COUNT);
 
     act(() => {
       mounted.result.current.scrollToIndex(2);
     });
-    expect(mounted.result.current.getTotalSize()).toBe(200);
+    expect(mounted.result.current.getTotalSize()).toBe(NEXT_COUNT * ROW_HEIGHT);
 
     mounted.unmount();
     expect(removeListener).toHaveBeenCalled();

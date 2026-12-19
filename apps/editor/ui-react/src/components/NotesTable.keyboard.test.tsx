@@ -21,6 +21,9 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+
 const virtualWindow = vi.hoisted(() => ({
   start: 0,
   end: Number.POSITIVE_INFINITY,
@@ -32,14 +35,14 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })).filter(
         (item) =>
           item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -133,7 +136,7 @@ function noteIn(notes: Note[], id: number): Note {
 const threeNotes = [
   notePayload(1, "AAAA"),
   notePayload(2, "BBBB"),
-  notePayload(3, "CCCC"),
+  notePayload(THIRD_NOTE_ID, "CCCC"),
 ];
 
 beforeEach(() => {
@@ -935,7 +938,7 @@ describe("Arrow modifiers and h/j/k/l aliases", () => {
     const notes = [
       notePayload(1, "AAAA"),
       notePayload(2, "BBBB"),
-      notePayload(3, "CCCC"),
+      notePayload(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockResolvedValue({ notes });
     vi.mocked(reorderNotes).mockImplementation((ids) =>
@@ -958,7 +961,7 @@ describe("Arrow modifiers and h/j/k/l aliases", () => {
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
     });
     await waitFor(() => {
       expect(firstRow).toHaveFocus();

@@ -1,19 +1,27 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+const ROW_HEIGHT = 45;
+const THIRD_NOTE_ID = 3;
+const VIEWPORT_HEIGHT = 200;
+const PAGE_DOWN_TARGET_ROW = 4;
+const PAGE_DOWN_TARGET_ID = PAGE_DOWN_TARGET_ROW + 1;
+const REVEALED_ROW_INDEX = 7;
+const REVEALED_ROW_ID = REVEALED_ROW_INDEX + 1;
+
 const virtualizerCalls = { scrollToIndex: vi.fn() };
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * 45,
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
-        size: 45,
-        start: index * 45,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 45,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: (...args: unknown[]) => {
       virtualizerCalls.scrollToIndex(...args);
@@ -78,7 +86,7 @@ describe("useTableCursor", () => {
   });
 
   test("moves the cursor and hands off before the first row", () => {
-    const rows = [note(1), note(2), note(3)];
+    const rows = [note(1), note(2), note(THIRD_NOTE_ID)];
     const { result } = renderHook(() => useTableCursor({ rows }));
     const first = rowElement();
     const second = rowElement();
@@ -115,7 +123,9 @@ describe("useTableCursor", () => {
     const { result } = renderHook(() => useTableCursor({ rows }));
     const scroller = document.createElement("div");
 
-    Object.defineProperty(scroller, "clientHeight", { value: 200 });
+    Object.defineProperty(scroller, "clientHeight", {
+      value: VIEWPORT_HEIGHT,
+    });
     result.current.scrollRef.current = scroller;
 
     act(() => result.current.requestFocus(1));
@@ -126,21 +136,27 @@ describe("useTableCursor", () => {
       targetId = result.current.pageRows(1);
     });
 
-    expect(targetId).toBe(5);
-    expect(virtualizerCalls.scrollToIndex).toHaveBeenLastCalledWith(4, {
-      align: "start",
-    });
+    expect(targetId).toBe(PAGE_DOWN_TARGET_ID);
+    expect(virtualizerCalls.scrollToIndex).toHaveBeenLastCalledWith(
+      PAGE_DOWN_TARGET_ROW,
+      {
+        align: "start",
+      },
+    );
   });
 
   test("reveals an off-screen row by centering it", () => {
     const rows = Array.from({ length: 10 }, (_, index) => note(index + 1));
     const { result } = renderHook(() => useTableCursor({ rows }));
 
-    act(() => result.current.revealRow(8));
+    act(() => result.current.revealRow(REVEALED_ROW_ID));
 
-    expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(7, {
-      align: "center",
-    });
+    expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
+      REVEALED_ROW_INDEX,
+      {
+        align: "center",
+      },
+    );
   });
 
   test("marks and clears the cursor", () => {

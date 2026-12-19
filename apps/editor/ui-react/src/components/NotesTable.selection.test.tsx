@@ -12,17 +12,20 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -92,7 +95,7 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")],
+    notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
   });
   vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
 });
@@ -243,7 +246,7 @@ describe("NotesTable bulk bar", () => {
 
     await waitFor(() => {
       expect(deleteNote).toHaveBeenCalledWith(1, 1);
-      expect(deleteNote).toHaveBeenCalledWith(3, 1);
+      expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
     });
     await waitFor(() => {
       expect(

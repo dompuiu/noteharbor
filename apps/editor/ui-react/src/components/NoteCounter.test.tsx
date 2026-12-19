@@ -4,6 +4,10 @@ import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { NoteCounter } from "./NoteCounter";
 
+const ENTERED_POSITION = 7;
+const DIGITS_ONLY_POSITION = 123;
+const SHORT_TOTAL = 5;
+
 function renderCounter(
   props: Partial<ComponentProps<typeof NoteCounter>> = {},
 ) {
@@ -114,7 +118,7 @@ describe("NoteCounter's editable number", () => {
     });
     await user.type(input, "7{Enter}");
 
-    expect(onJump).toHaveBeenCalledWith(7);
+    expect(onJump).toHaveBeenCalledWith(ENTERED_POSITION);
   });
 
   test("only digits can be typed", async () => {
@@ -125,7 +129,7 @@ describe("NoteCounter's editable number", () => {
     });
     await user.type(input, "1a2b3{Enter}");
 
-    expect(onJump).toHaveBeenCalledWith(123);
+    expect(onJump).toHaveBeenCalledWith(DIGITS_ONLY_POSITION);
   });
 
   test("the textbox exposes the number alone, not the total", async () => {
@@ -138,14 +142,14 @@ describe("NoteCounter's editable number", () => {
   });
 
   test("an out-of-range value clamps to the nearest position", async () => {
-    const { onJump, user } = await openEditable({ total: 5 });
+    const { onJump, user } = await openEditable({ total: SHORT_TOTAL });
 
     const input = screen.getByRole<HTMLInputElement>("textbox", {
       name: "Note position",
     });
     await user.type(input, "99{Enter}");
 
-    expect(onJump).toHaveBeenCalledWith(5);
+    expect(onJump).toHaveBeenCalledWith(SHORT_TOTAL);
   });
 
   test("Escape restores the current number and blurs without jumping", async () => {

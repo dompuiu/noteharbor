@@ -8,6 +8,9 @@ vi.mock("./api", () => ({
 import { getOperationStatus } from "./api";
 import { useOperationStatus } from "./useOperationStatus";
 
+const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999;
+const FAST_POLL_INTERVAL_MS = 500;
+
 const idle = {
   currentOperation: "idle",
   isBusy: false,
@@ -32,7 +35,7 @@ describe("useOperationStatus", () => {
     expect(getOperationStatus).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1999);
+      await vi.advanceTimersByTimeAsync(SLOW_POLL_JUST_BEFORE_TICK_MS);
     });
     expect(getOperationStatus).toHaveBeenCalledTimes(1);
 
@@ -47,7 +50,7 @@ describe("useOperationStatus", () => {
     renderHook(() => useOperationStatus(true));
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(FAST_POLL_INTERVAL_MS);
     });
 
     expect(getOperationStatus).toHaveBeenCalledTimes(2);
@@ -71,7 +74,7 @@ describe("useOperationStatus", () => {
     expect(result.current.currentOperation).toBe("export_archive");
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(FAST_POLL_INTERVAL_MS);
     });
 
     expect(result.current.currentOperation).toBe("export_archive");

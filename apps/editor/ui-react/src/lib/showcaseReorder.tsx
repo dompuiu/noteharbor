@@ -9,6 +9,7 @@ import { appendPositionFor } from "./showcaseTree";
 // column gap, never above or below a card.
 const EDGE_RATIO = 0.24;
 const SPRING_DELAY_MS = 450;
+const AUTO_SCROLL_STEP = 18;
 
 type ReorderPlacement = "before" | "after" | "into";
 
@@ -223,9 +224,9 @@ function useShowcaseReorder({
     const margin = 80;
 
     if (clientY < top + margin) {
-      scroller.scrollBy(0, -18);
+      scroller.scrollBy(0, -AUTO_SCROLL_STEP);
     } else if (clientY > bottom - margin) {
-      scroller.scrollBy(0, 18);
+      scroller.scrollBy(0, AUTO_SCROLL_STEP);
     }
   }
 

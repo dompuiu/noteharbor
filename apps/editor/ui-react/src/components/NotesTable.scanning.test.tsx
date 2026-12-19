@@ -6,6 +6,10 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const ROW_HEIGHT = 48;
+const THIRD_NOTE_ID = 3;
+const THIRD_DISPLAY_ORDER = 3;
+
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
   getNotes: vi.fn(),
@@ -18,11 +22,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 48,
-        start: index * 48,
-        end: (index + 1) * 48,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 48,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -110,9 +114,15 @@ beforeEach(() => {
   // pass if the table sorts by display order rather than by id.
   vi.mocked(getNotes).mockResolvedValue({
     notes: [
-      note(1, "CCCC", 3, { serial: "SER-3", catalog_number: "Fr. 3" }),
+      note(1, "CCCC", THIRD_DISPLAY_ORDER, {
+        serial: "SER-3",
+        catalog_number: "Fr. 3",
+      }),
       note(2, "AAAA", 1, { serial: "SER-1", catalog_number: "Fr. 1" }),
-      note(3, "BBBB", 2, { serial: "SER-2", catalog_number: "Fr. 2" }),
+      note(THIRD_NOTE_ID, "BBBB", 2, {
+        serial: "SER-2",
+        catalog_number: "Fr. 2",
+      }),
     ],
   });
 });

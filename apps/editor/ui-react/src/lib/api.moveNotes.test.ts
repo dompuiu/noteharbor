@@ -2,9 +2,14 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { moveNotes } from "./api";
 import { textValue } from "./text";
 
+const HTTP_OK_STATUS = 200;
+const HTTP_MULTIPLE_CHOICES_STATUS = 300;
+const SOURCE_COLLECTION_ID = 7;
+const TARGET_COLLECTION_ID = 9;
+
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK_STATUS && status < HTTP_MULTIPLE_CHOICES_STATUS,
     status,
     json: async () => body,
   };
@@ -17,20 +22,23 @@ afterEach(() => {
 describe("moveNotes", () => {
   test("posts the group to the scoped bulk route in the caller's order", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { notes: [{ id: 2 }, { id: 1 }] }),
+      jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 2 }, { id: 1 }] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      moveNotes([2, 1], 7, 9, { mode: "before", referenceId: 42 }),
+      moveNotes([2, 1], SOURCE_COLLECTION_ID, TARGET_COLLECTION_ID, {
+        mode: "before",
+        referenceId: 42,
+      }),
     ).resolves.toEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/collections/7/notes/move");
+    expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
     expect(options.method).toBe("POST");
     expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
       note_ids: [2, 1],
-      target_collection_id: 9,
+      target_collection_id: TARGET_COLLECTION_ID,
       position_mode: "before",
       position_reference_id: 42,
     });
@@ -38,15 +46,17 @@ describe("moveNotes", () => {
 
   test("sends no reference for a start/end position", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { notes: [] }),
+      jsonResponse(HTTP_OK_STATUS, { notes: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await moveNotes([1], 7, 9, { mode: "end" });
+    await moveNotes([1], SOURCE_COLLECTION_ID, TARGET_COLLECTION_ID, {
+      mode: "end",
+    });
 
     expect(JSON.parse(textValue(fetchMock.mock.calls[0][1]?.body))).toEqual({
       note_ids: [1],
-      target_collection_id: 9,
+      target_collection_id: TARGET_COLLECTION_ID,
       position_mode: "end",
       position_reference_id: null,
     });

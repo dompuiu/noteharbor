@@ -6,6 +6,10 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const FOURTH_NOTE_ID = 4;
+
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
   getNotes: vi.fn(),
@@ -25,11 +29,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -98,8 +102,11 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       notes: [
         note(1, { denomination: "Year only", issue_date: "1917" }),
         note(2, { denomination: "Oldest", issue_date: "07/12/1877" }),
-        note(3, { denomination: "Latest", issue_date: "12/21/1938" }),
-        note(4, { denomination: "No date", issue_date: "" }),
+        note(THIRD_NOTE_ID, {
+          denomination: "Latest",
+          issue_date: "12/21/1938",
+        }),
+        note(FOURTH_NOTE_ID, { denomination: "No date", issue_date: "" }),
       ],
     });
 
@@ -126,8 +133,11 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       notes: [
         note(1, { denomination: "Year only", issue_date: "1917" }),
         note(2, { denomination: "Oldest", issue_date: "07/12/1877" }),
-        note(3, { denomination: "Latest", issue_date: "12/21/1938" }),
-        note(4, { denomination: "No date", issue_date: "" }),
+        note(THIRD_NOTE_ID, {
+          denomination: "Latest",
+          issue_date: "12/21/1938",
+        }),
+        note(FOURTH_NOTE_ID, { denomination: "No date", issue_date: "" }),
       ],
     });
 
@@ -154,8 +164,8 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       notes: [
         note(1, { denomination: "1,000 Lei" }),
         note(2, { denomination: "25 Bani" }),
-        note(3, { denomination: "100 Lei" }),
-        note(4, { denomination: "1 Leu" }),
+        note(THIRD_NOTE_ID, { denomination: "100 Lei" }),
+        note(FOURTH_NOTE_ID, { denomination: "1 Leu" }),
       ],
     });
 
@@ -182,8 +192,8 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       notes: [
         note(1, { denomination: "A", grade: "66 EPQ" }),
         note(2, { denomination: "B", grade: "30" }),
-        note(3, { denomination: "C", grade: "70" }),
-        note(4, { denomination: "D", grade: "55" }),
+        note(THIRD_NOTE_ID, { denomination: "C", grade: "70" }),
+        note(FOURTH_NOTE_ID, { denomination: "D", grade: "55" }),
       ],
     });
 

@@ -32,6 +32,27 @@ import {
   visibleChildNodes,
 } from "./showcaseTree";
 
+const NOTE_ID = 3;
+const SEEN_NOTE_ID = 4;
+const ADDITIONAL_OWNED_NOTE_ID = 5;
+const APPENDED_NOTE_ID = 6;
+const NESTED_NOTE_ID = 7;
+const CHILD_ENTRY_ID = 8;
+const FIRST_SHELL_ID = 20;
+const SECOND_SHELL_ID = 21;
+const THIRD_SHELL_ID = 22;
+const FOURTH_SHELL_ID = 23;
+const EXTRA_SHELL_ID = 30;
+const TOP_CATEGORY_ID = 5;
+const NESTED_GROUP_ID = 6;
+const SIBLING_GROUP_ID = 3;
+const NOTE_ID_OFFSET = 100;
+const NOTE_RECORD_ID = NOTE_ID + NOTE_ID_OFFSET;
+const MISSING_ID = 999;
+const UNKNOWN_SOURCE_ID = 99;
+const SIBLING_COUNT = 3;
+const OUT_OF_RANGE_INDEX = 99;
+
 function noteNode(id: number): ShowcaseNode {
   return makeShowcaseNode({
     id,
@@ -71,18 +92,21 @@ function requireNode(nodes: ShowcaseNode[], id: number): ShowcaseNode {
 
 // Category 1 > [Group 2 > note 4, note 3], category 5.
 function tree(): ShowcaseNode[] {
-  return [category(1, [grouping(2, [noteNode(4)]), noteNode(3)]), category(5)];
+  return [
+    category(1, [grouping(2, [noteNode(SEEN_NOTE_ID)]), noteNode(NOTE_ID)]),
+    category(TOP_CATEGORY_ID),
+  ];
 }
 
 describe("findNodePath", () => {
   test("returns the nodes along an id chain", () => {
-    const path = findNodePath(tree(), [1, 2, 4]);
+    const path = findNodePath(tree(), [1, 2, SEEN_NOTE_ID]);
 
-    expect(path.map((node) => node.id)).toEqual([1, 2, 4]);
+    expect(path.map((node) => node.id)).toEqual([1, 2, SEEN_NOTE_ID]);
   });
 
   test("stops at the last resolvable level when an id is stale", () => {
-    const path = findNodePath(tree(), [1, 999]);
+    const path = findNodePath(tree(), [1, MISSING_ID]);
 
     expect(path.map((node) => node.id)).toEqual([1]);
   });
@@ -90,41 +114,41 @@ describe("findNodePath", () => {
 
 describe("findNodeIdPath", () => {
   test("returns the id chain to a nested node", () => {
-    expect(findNodeIdPath(tree(), 4)).toEqual([1, 2, 4]);
+    expect(findNodeIdPath(tree(), SEEN_NOTE_ID)).toEqual([1, 2, SEEN_NOTE_ID]);
   });
 
   test("returns empty for an id not in the tree", () => {
-    expect(findNodeIdPath(tree(), 999)).toEqual([]);
+    expect(findNodeIdPath(tree(), MISSING_ID)).toEqual([]);
   });
 });
 
 describe("findNodeById", () => {
   test("finds a node at any depth", () => {
-    expect(findNodeById(tree(), 4)?.id).toBe(4);
+    expect(findNodeById(tree(), SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
   });
 
   test("returns null for a missing node", () => {
-    expect(findNodeById(tree(), 999)).toBeNull();
+    expect(findNodeById(tree(), MISSING_ID)).toBeNull();
   });
 });
 
 describe("updateNodeTree", () => {
   test("replaces one nested node and keeps untouched references", () => {
     const before = tree();
-    const after = updateNodeTree(before, 4, (node) => ({
+    const after = updateNodeTree(before, SEEN_NOTE_ID, (node) => ({
       ...node,
       name: "updated",
     }));
 
-    expect(requireNode(after, 4).name).toBe("updated");
-    expect(findNodeById(after, 3)).toBe(before[0].children[1]);
+    expect(requireNode(after, SEEN_NOTE_ID).name).toBe("updated");
+    expect(findNodeById(after, NOTE_ID)).toBe(before[0].children[1]);
     expect(after[1]).toBe(before[1]);
   });
 
   test("returns the same array when nothing changed", () => {
     const before = tree();
 
-    expect(updateNodeTree(before, 999, (node) => node)).toBe(before);
+    expect(updateNodeTree(before, MISSING_ID, (node) => node)).toBe(before);
   });
 });
 
@@ -133,53 +157,55 @@ describe("removeNodeTree", () => {
     const after = removeNodeTree(tree(), 2);
 
     expect(findNodeById(after, 2)).toBeNull();
-    expect(findNodeById(after, 4)).toBeNull();
-    expect(findNodeById(after, 3)?.id).toBe(3);
+    expect(findNodeById(after, SEEN_NOTE_ID)).toBeNull();
+    expect(findNodeById(after, NOTE_ID)?.id).toBe(NOTE_ID);
   });
 });
 
 describe("appendChildren", () => {
   test("appends to the matching parent anywhere in the tree", () => {
-    const after = appendChildren(tree(), 2, [noteNode(6)]);
+    const after = appendChildren(tree(), 2, [noteNode(APPENDED_NOTE_ID)]);
 
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
-      4, 6,
+      SEEN_NOTE_ID,
+      APPENDED_NOTE_ID,
     ]);
   });
 });
 
 describe("applyChildOrder", () => {
   test("orders the known ids and keeps the omitted ones at the end", () => {
-    const children = [noteNode(1), noteNode(2), noteNode(3)];
+    const children = [noteNode(1), noteNode(2), noteNode(NOTE_ID)];
 
-    expect(applyChildOrder(children, [3, 1]).map((node) => node.id)).toEqual([
-      3, 1, 2,
-    ]);
+    expect(
+      applyChildOrder(children, [NOTE_ID, 1]).map((node) => node.id),
+    ).toEqual([NOTE_ID, 1, 2]);
   });
 });
 
 describe("reorderNodeTree", () => {
   test("reorders the top level when the parent is null", () => {
-    const after = reorderNodeTree(tree(), null, [5, 1]);
+    const after = reorderNodeTree(tree(), null, [TOP_CATEGORY_ID, 1]);
 
-    expect(after.map((node) => node.id)).toEqual([5, 1]);
+    expect(after.map((node) => node.id)).toEqual([TOP_CATEGORY_ID, 1]);
   });
 
   test("reorders a nested parent's children", () => {
-    const after = reorderNodeTree(tree(), 1, [3, 2]);
+    const after = reorderNodeTree(tree(), 1, [NOTE_ID, 2]);
 
     expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([
-      3, 2,
+      NOTE_ID,
+      2,
     ]);
   });
 });
 
 describe("appendPositionFor", () => {
   test("counts the list as it stands after the source leaves", () => {
-    const children = [grouping(2), noteNode(3), noteNode(4)];
+    const children = [grouping(2), noteNode(NOTE_ID), noteNode(SEEN_NOTE_ID)];
 
-    expect(appendPositionFor(children, 3)).toBe(2);
-    expect(appendPositionFor(children, 99)).toBe(3);
+    expect(appendPositionFor(children, NOTE_ID)).toBe(2);
+    expect(appendPositionFor(children, UNKNOWN_SOURCE_ID)).toBe(SIBLING_COUNT);
   });
 });
 
@@ -202,28 +228,34 @@ describe("showcaseNodeLabel", () => {
 describe("moveNodeTree", () => {
   test("reparents a note into a grouping at the requested index", () => {
     const before = tree();
-    const after = moveNodeTree(before, 3, 2, 1);
+    const after = moveNodeTree(before, NOTE_ID, 2, 1);
 
     expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([2]);
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
-      4, 3,
+      SEEN_NOTE_ID,
+      NOTE_ID,
     ]);
     // The caller's tree is untouched.
-    expect(requireNode(before, 2).children.map((node) => node.id)).toEqual([4]);
+    expect(requireNode(before, 2).children.map((node) => node.id)).toEqual([
+      SEEN_NOTE_ID,
+    ]);
   });
 
   test("moves a grouping to the top level", () => {
     const after = moveNodeTree(tree(), 2, null, 0);
 
-    expect(after.map((node) => node.id)).toEqual([2, 1, 5]);
-    expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([3]);
+    expect(after.map((node) => node.id)).toEqual([2, 1, TOP_CATEGORY_ID]);
+    expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([
+      NOTE_ID,
+    ]);
   });
 
   test("clamps the index to the target list", () => {
-    const after = moveNodeTree(tree(), 3, 2, 99);
+    const after = moveNodeTree(tree(), NOTE_ID, 2, OUT_OF_RANGE_INDEX);
 
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
-      4, 3,
+      SEEN_NOTE_ID,
+      NOTE_ID,
     ]);
   });
 
@@ -236,7 +268,7 @@ describe("moveNodeTree", () => {
   test("returns the tree unchanged for a missing node", () => {
     const before = tree();
 
-    expect(moveNodeTree(before, 999, 2, 0)).toBe(before);
+    expect(moveNodeTree(before, MISSING_ID, 2, 0)).toBe(before);
   });
 });
 
@@ -252,21 +284,23 @@ describe("countNoteNodes", () => {
 
 describe("visibleChildNodes", () => {
   test("keeps everything in edit mode", () => {
-    const children = [grouping(2), noteNode(3)];
+    const children = [grouping(2), noteNode(NOTE_ID)];
 
     expect(visibleChildNodes(children, true)).toBe(children);
   });
 
   test("hides empty groupings in view mode but keeps notes", () => {
-    const children = [grouping(2), noteNode(3)];
+    const children = [grouping(2), noteNode(NOTE_ID)];
 
     expect(visibleChildNodes(children, false).map((node) => node.id)).toEqual([
-      3,
+      NOTE_ID,
     ]);
   });
 
   test("keeps a grouping with a nested note in view mode", () => {
-    const children = [grouping(2, [grouping(6, [noteNode(7)])])];
+    const children = [
+      grouping(2, [grouping(NESTED_GROUP_ID, [noteNode(NESTED_NOTE_ID)])]),
+    ];
 
     expect(visibleChildNodes(children, false).map((node) => node.id)).toEqual([
       2,
@@ -274,13 +308,13 @@ describe("visibleChildNodes", () => {
   });
 
   test("hides a grouping holding only empty groupings in view mode", () => {
-    const children = [grouping(2, [grouping(6)])];
+    const children = [grouping(2, [grouping(NESTED_GROUP_ID)])];
 
     expect(visibleChildNodes(children, false)).toEqual([]);
   });
 
   test("keeps a grouping that holds a catalog entry", () => {
-    const children = [grouping(2, [entryNode(8)])];
+    const children = [grouping(2, [entryNode(CHILD_ENTRY_ID)])];
 
     expect(visibleChildNodes(children, false).map((node) => node.id)).toEqual([
       2,
@@ -311,7 +345,7 @@ function noteLeaf(id: number, owned: boolean): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "note",
-    note: makeNote({ id: id + 100, owned }),
+    note: makeNote({ id: id + NOTE_ID_OFFSET, owned }),
   });
 }
 
@@ -320,33 +354,36 @@ function noteLeaf(id: number, owned: boolean): ShowcaseNode {
 function catalogTree(): ShowcaseNode[] {
   return [
     category(1, [
-      grouping(2, [entryNode(20), entryNode(21)]),
-      entryNode(22),
-      noteLeaf(3, true),
+      grouping(2, [entryNode(FIRST_SHELL_ID), entryNode(SECOND_SHELL_ID)]),
+      entryNode(THIRD_SHELL_ID),
+      noteLeaf(NOTE_ID, true),
     ]),
-    category(5, [grouping(6, [entryNode(23)]), noteLeaf(4, false)]),
+    category(TOP_CATEGORY_ID, [
+      grouping(NESTED_GROUP_ID, [entryNode(FOURTH_SHELL_ID)]),
+      noteLeaf(SEEN_NOTE_ID, false),
+    ]),
   ];
 }
 
 describe("catalogEntryState", () => {
   test("a planned shell is always unseen", () => {
     expect(catalogEntryState()).toBe("unseen");
-    expect(nodeCatalogState(entryNode(20))).toBe("unseen");
-    expect(nodeCatalogState(entryNode(21))).toBe("unseen");
+    expect(nodeCatalogState(entryNode(FIRST_SHELL_ID))).toBe("unseen");
+    expect(nodeCatalogState(entryNode(SECOND_SHELL_ID))).toBe("unseen");
   });
 });
 
 describe("showcaseNoteState", () => {
   test("a note leaf follows the note's owned flag", () => {
-    expect(showcaseNoteState(noteLeaf(3, true))).toBe("owned");
-    expect(showcaseNoteState(noteLeaf(4, false))).toBe("seen");
+    expect(showcaseNoteState(noteLeaf(NOTE_ID, true))).toBe("owned");
+    expect(showcaseNoteState(noteLeaf(SEEN_NOTE_ID, false))).toBe("seen");
   });
 });
 
 describe("nodeCatalogState", () => {
   test("answers for entries and note leaves but not containers", () => {
-    expect(nodeCatalogState(entryNode(20))).toBe("unseen");
-    expect(nodeCatalogState(noteLeaf(3, true))).toBe("owned");
+    expect(nodeCatalogState(entryNode(FIRST_SHELL_ID))).toBe("unseen");
+    expect(nodeCatalogState(noteLeaf(NOTE_ID, true))).toBe("owned");
     expect(nodeCatalogState(category(1))).toBeNull();
     expect(nodeCatalogState(grouping(2))).toBeNull();
   });
@@ -387,22 +424,25 @@ describe("catalogPresentationNotes", () => {
   test("keeps one slide per owned note leaf and skips seen notes and shells", () => {
     const tree = [
       category(1, [
-        grouping(2, [entryNode(20), noteLeaf(5, true)]),
-        noteLeaf(3, true),
-        noteLeaf(4, false),
+        grouping(2, [
+          entryNode(FIRST_SHELL_ID),
+          noteLeaf(ADDITIONAL_OWNED_NOTE_ID, true),
+        ]),
+        noteLeaf(NOTE_ID, true),
+        noteLeaf(SEEN_NOTE_ID, false),
       ]),
     ];
 
     expect(catalogPresentationNotes(tree).map((slide) => slide.nodeId)).toEqual(
-      [5, 3],
+      [ADDITIONAL_OWNED_NOTE_ID, NOTE_ID],
     );
   });
 
   test("a slide carries the leaf's own note", () => {
-    const tree = [entryNode(30), noteLeaf(7, true)];
+    const tree = [entryNode(EXTRA_SHELL_ID), noteLeaf(NESTED_NOTE_ID, true)];
 
     expect(catalogPresentationNotes(tree)).toEqual([
-      { nodeId: 7, note: noteLeaf(7, true).note },
+      { nodeId: NESTED_NOTE_ID, note: noteLeaf(NESTED_NOTE_ID, true).note },
     ]);
   });
 });
@@ -419,7 +459,12 @@ describe("catalogCounts", () => {
   });
 
   test("is complete only when nothing is seen or unseen", () => {
-    const tree = [category(1, [noteLeaf(3, true), noteLeaf(5, true)])];
+    const tree = [
+      category(1, [
+        noteLeaf(NOTE_ID, true),
+        noteLeaf(ADDITIONAL_OWNED_NOTE_ID, true),
+      ]),
+    ];
 
     expect(catalogCounts(tree)).toMatchObject({
       owned: 2,
@@ -447,48 +492,51 @@ describe("filterCatalogTree", () => {
   test("keeps owned note leaves and drops the groupings around them", () => {
     const filtered = filterCatalogTree(catalogTree(), "owned");
 
-    expect(findNodeById(filtered, 3)?.id).toBe(3);
+    expect(findNodeById(filtered, NOTE_ID)?.id).toBe(NOTE_ID);
     expect(findNodeById(filtered, 2)).toBeNull();
-    expect(findNodeById(filtered, 20)).toBeNull();
-    expect(findNodeById(filtered, 5)).toBeNull();
+    expect(findNodeById(filtered, FIRST_SHELL_ID)).toBeNull();
+    expect(findNodeById(filtered, TOP_CATEGORY_ID)).toBeNull();
   });
 
   test("keeps every shell and drops the note leaves", () => {
     const filtered = filterCatalogTree(catalogTree(), "unseen");
 
-    expect(findNodeById(filtered, 22)?.id).toBe(22);
+    expect(findNodeById(filtered, THIRD_SHELL_ID)?.id).toBe(THIRD_SHELL_ID);
     expect(findNodeById(filtered, 2)?.children.map((node) => node.id)).toEqual([
-      20, 21,
+      FIRST_SHELL_ID,
+      SECOND_SHELL_ID,
     ]);
-    expect(findNodeById(filtered, 3)).toBeNull();
-    expect(findNodeById(filtered, 4)).toBeNull();
+    expect(findNodeById(filtered, NOTE_ID)).toBeNull();
+    expect(findNodeById(filtered, SEEN_NOTE_ID)).toBeNull();
   });
 
   test("keeps seen note leaves", () => {
     const filtered = filterCatalogTree(catalogTree(), "seen");
 
-    expect(findNodeById(filtered, 4)?.id).toBe(4);
-    expect(findNodeById(filtered, 6)).toBeNull();
-    expect(findNodeById(filtered, 3)).toBeNull();
+    expect(findNodeById(filtered, SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
+    expect(findNodeById(filtered, NESTED_GROUP_ID)).toBeNull();
+    expect(findNodeById(filtered, NOTE_ID)).toBeNull();
   });
 
   test("returns an empty tree when nothing matches", () => {
     expect(
-      filterCatalogTree([category(1, [noteLeaf(3, true)])], "unseen"),
+      filterCatalogTree([category(1, [noteLeaf(NOTE_ID, true)])], "unseen"),
     ).toEqual([]);
   });
 
   test("drops an empty sibling grouping but keeps the matching branch", () => {
     const tree = [
       category(1, [
-        grouping(2, [noteLeaf(6, false)]),
-        grouping(3, [noteLeaf(7, true)]),
-        entryNode(22),
+        grouping(2, [noteLeaf(APPENDED_NOTE_ID, false)]),
+        grouping(SIBLING_GROUP_ID, [noteLeaf(NESTED_NOTE_ID, true)]),
+        entryNode(THIRD_SHELL_ID),
       ]),
     ];
     const filtered = filterCatalogTree(tree, "unseen");
 
-    expect(filtered[0].children.map((node) => node.id)).toEqual([22]);
+    expect(filtered[0].children.map((node) => node.id)).toEqual([
+      THIRD_SHELL_ID,
+    ]);
   });
 });
 
@@ -573,47 +621,53 @@ describe("showcaseCountLabel", () => {
 
 describe("findNodeIdForNote", () => {
   test("finds the note leaf that shows the note", () => {
-    const tree = [category(1, [entryNode(20), noteLeaf(3, true)])];
+    const tree = [
+      category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, true)]),
+    ];
 
-    expect(findNodeIdForNote(tree, 103)).toBe(3);
-    expect(findNodeIdForNote(tree, 999)).toBeNull();
+    expect(findNodeIdForNote(tree, NOTE_RECORD_ID)).toBe(NOTE_ID);
+    expect(findNodeIdForNote(tree, MISSING_ID)).toBeNull();
   });
 });
 
 describe("noteOwnedInTree", () => {
   test("reads the live flag from the note leaf", () => {
-    const tree = [category(1, [entryNode(20), noteLeaf(3, true)])];
+    const tree = [
+      category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, true)]),
+    ];
 
-    expect(noteOwnedInTree(tree, 103)).toBe(true);
-    expect(noteOwnedInTree(tree, 999)).toBeUndefined();
+    expect(noteOwnedInTree(tree, NOTE_RECORD_ID)).toBe(true);
+    expect(noteOwnedInTree(tree, MISSING_ID)).toBeUndefined();
   });
 });
 
 describe("setNoteOwned", () => {
   test("marks every note leaf that shows the note", () => {
-    const tree = [category(1, [entryNode(20), noteLeaf(3, false)])];
-    const next = setNoteOwned(tree, 103, true);
+    const tree = [
+      category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, false)]),
+    ];
+    const next = setNoteOwned(tree, NOTE_RECORD_ID, true);
 
     expect(next).not.toBe(tree);
     expect(next[0].children[1].note).toEqual(
-      makeNote({ id: 103, owned: true }),
+      makeNote({ id: NOTE_RECORD_ID, owned: true }),
     );
     expect(next[0].children[0]).toBe(tree[0].children[0]);
   });
 
   test("marks a note leaf by the Note's own id", () => {
-    const tree = [category(1, [noteLeaf(3, true)])];
-    const next = setNoteOwned(tree, 103, false);
+    const tree = [category(1, [noteLeaf(NOTE_ID, true)])];
+    const next = setNoteOwned(tree, NOTE_RECORD_ID, false);
 
     expect(next[0].children[0].note).toEqual(
-      makeNote({ id: 103, owned: false }),
+      makeNote({ id: NOTE_RECORD_ID, owned: false }),
     );
   });
 
   test("keeps the same tree when nothing carries the flag", () => {
-    const tree = [category(1, [noteLeaf(3, true)])];
+    const tree = [category(1, [noteLeaf(NOTE_ID, true)])];
 
-    expect(setNoteOwned(tree, 999, false)).toBe(tree);
-    expect(setNoteOwned(tree, 103, true)).toBe(tree);
+    expect(setNoteOwned(tree, MISSING_ID, false)).toBe(tree);
+    expect(setNoteOwned(tree, NOTE_RECORD_ID, true)).toBe(tree);
   });
 });

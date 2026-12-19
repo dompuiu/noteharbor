@@ -7,6 +7,8 @@ import {
   writeStoredLastVisitedRoute,
 } from "./lastVisitedRoute";
 
+const OVERSIZED_ROUTE_LENGTH = 3000;
+
 beforeEach(() => {
   window.localStorage.clear();
 });
@@ -88,7 +90,9 @@ describe("normalizeLastVisitedRoute", () => {
     expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeNull();
     expect(normalizeLastVisitedRoute(String.raw`/catalog/\x`)).toBeNull();
     expect(normalizeLastVisitedRoute(`"/catalog/x"`)).toBeNull();
-    expect(normalizeLastVisitedRoute("a".repeat(3000))).toBeNull();
+    expect(
+      normalizeLastVisitedRoute("a".repeat(OVERSIZED_ROUTE_LENGTH)),
+    ).toBeNull();
   });
 });
 

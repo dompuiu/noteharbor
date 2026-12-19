@@ -6,6 +6,11 @@ import {
   filterChipUnits,
 } from "./tableFilterChips";
 
+const WIDE_LINE_WIDTH = 800;
+const CONSTRAINED_LINE_WIDTH = 220;
+const NARROW_LINE_WIDTH = 40;
+const GROUP_LINE_WIDTH = 600;
+
 type FilterChipUnit = ReturnType<typeof filterChipUnits>[number];
 
 function unit(
@@ -29,7 +34,7 @@ function unit(
 
 describe("computeFilterChipPlan", () => {
   test("keeps every unit when the line has room or no width is known", () => {
-    expect(computeFilterChipPlan([unit("PMG")], 800)).toEqual({
+    expect(computeFilterChipPlan([unit("PMG")], WIDE_LINE_WIDTH)).toEqual({
       hiddenCount: 0,
       visibleCount: 1,
     });
@@ -48,7 +53,7 @@ describe("computeFilterChipPlan", () => {
       unit("TQG", { index: 2 }),
       unit("NGC", { index: 3 }),
     ];
-    const plan = computeFilterChipPlan(units, 220);
+    const plan = computeFilterChipPlan(units, CONSTRAINED_LINE_WIDTH);
 
     expect(plan.visibleCount).toBeGreaterThanOrEqual(1);
     expect(plan.visibleCount).toBeLessThan(units.length);
@@ -56,7 +61,7 @@ describe("computeFilterChipPlan", () => {
   });
 
   test("always keeps one chip on the line, even when it is wider than the budget", () => {
-    const plan = computeFilterChipPlan([unit("A")], 40);
+    const plan = computeFilterChipPlan([unit("A")], NARROW_LINE_WIDTH);
 
     expect(plan).toEqual({ hiddenCount: 0, visibleCount: 1 });
   });
@@ -64,7 +69,7 @@ describe("computeFilterChipPlan", () => {
   test("adds the AND connector's cost to a new field group", () => {
     const group = [unit("PMG"), unit("PCGS", { groupIndex: 1, index: 0 })];
 
-    expect(computeFilterChipPlan(group, 600).hiddenCount).toBe(0);
+    expect(computeFilterChipPlan(group, GROUP_LINE_WIDTH).hiddenCount).toBe(0);
   });
 });
 

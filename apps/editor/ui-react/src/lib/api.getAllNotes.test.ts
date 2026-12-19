@@ -2,9 +2,13 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { getAllNotes } from "./api";
 import { makeCollection } from "../test/fixtures";
 
+const HTTP_OK_STATUS = 200;
+const HTTP_REDIRECT_STATUS = 300;
+const HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
+
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
     status,
     json: async () => body,
   };
@@ -18,10 +22,10 @@ describe("getAllNotes", () => {
   test("fans out per collection and flattens in sidebar order with collection context", async () => {
     const fetchMock = vi.fn(async (url: string) =>
       url === "/api/collections/2/notes"
-        ? jsonResponse(200, {
+        ? jsonResponse(HTTP_OK_STATUS, {
             notes: [{ id: 3, catalog_number: "P-22a" }],
           })
-        : jsonResponse(200, {
+        : jsonResponse(HTTP_OK_STATUS, {
             notes: [
               { id: 1, catalog_number: "Fr. 2300" },
               { id: 2, catalog_number: "Fr. 500" },
@@ -72,8 +76,8 @@ describe("getAllNotes", () => {
       "fetch",
       vi.fn(async (url: string) =>
         url === "/api/collections/2/notes"
-          ? jsonResponse(500, { error: "boom" })
-          : jsonResponse(200, { notes: [{ id: 1 }] }),
+          ? jsonResponse(HTTP_INTERNAL_SERVER_ERROR_STATUS, { error: "boom" })
+          : jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 1 }] }),
       ),
     );
 
@@ -95,7 +99,7 @@ describe("getAllNotes", () => {
 
   test("a field projection narrows every per-collection request", async () => {
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(200, { notes: [] }),
+      jsonResponse(HTTP_OK_STATUS, { notes: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 

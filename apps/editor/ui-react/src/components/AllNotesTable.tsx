@@ -18,6 +18,7 @@ import { isEditableElement } from "../lib/editableElement";
 import { resolveListboxMove } from "../lib/listboxMove";
 import { useNotesTable } from "../lib/useNotesTable";
 import { getTableColumn } from "../lib/tableColumns";
+import { COLUMN_SCROLL_STEP } from "../lib/tableColumnPan";
 import type {
   FilterCondition,
   Note,
@@ -511,7 +512,7 @@ export function AllNotesTable({
       }
 
       if (event.key === "ArrowRight" || event.key === "l") {
-        if (table.columnPan.panColumnsBy(200)) {
+        if (table.columnPan.panColumnsBy(COLUMN_SCROLL_STEP)) {
           event.preventDefault();
         }
         return;
@@ -519,7 +520,7 @@ export function AllNotesTable({
 
       if (
         (event.key === "ArrowLeft" || event.key === "h") &&
-        table.columnPan.panColumnsBy(-200)
+        table.columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
       ) {
         event.preventDefault();
       }

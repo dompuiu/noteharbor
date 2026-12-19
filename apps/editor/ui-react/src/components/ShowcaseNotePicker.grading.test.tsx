@@ -12,6 +12,10 @@ import { getAllNotes } from "../lib/api";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const THIRD_GRADED_NOTE_ID = 3;
+const PARTIAL_COMPANY_NOTE_ID = 4;
+const PARTIAL_GRADE_NOTE_ID = 5;
+
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
     id,
@@ -29,7 +33,7 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 const gradedNotes = [
   note(1, { grade: "66 EPQ", grading_company: "PMG" }),
   note(2),
-  note(3, { grade: "58", grading_company: "PCGS" }),
+  note(THIRD_GRADED_NOTE_ID, { grade: "58", grading_company: "PCGS" }),
 ];
 
 const collections = [makeCollection({ id: 1, name: "Kingdom" })];
@@ -106,8 +110,8 @@ describe("ShowcaseNotePicker grading column", () => {
   test("keeps a partial grading legible", async () => {
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [
-        note(4, { grading_company: "PMG" }),
-        note(5, {
+        note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
+        note(PARTIAL_GRADE_NOTE_ID, {
           grade: "66 EPQ",
           catalog_number: "",
           collection_name: "",

@@ -26,6 +26,9 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
+const FALLBACK_PAGE_SIZE = 5;
+const THIRD_NOTE_ID = 3;
+
 const notes = Array.from({ length: 12 }, (_, index) => note(index + 1));
 const collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
@@ -138,7 +141,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
     // jsdom has no layout, so the picker falls back to a five-row page.
     await user.keyboard("{PageDown}");
-    expect(boxes[5]).toHaveFocus();
+    expect(boxes[FALLBACK_PAGE_SIZE]).toHaveFocus();
 
     await user.keyboard("{PageUp}");
     expect(boxes[0]).toHaveFocus();
@@ -146,7 +149,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
   test("skips rows that are already attached when walking", async () => {
     vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [note(1), note(2), note(3)],
+      notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
     const user = userEvent.setup();
 

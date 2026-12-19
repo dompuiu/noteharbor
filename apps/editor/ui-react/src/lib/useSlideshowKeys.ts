@@ -7,6 +7,8 @@ import { isEditableElement } from "./editableElement";
 import type { PreviewItem } from "./slideshowPreview";
 import type { Note } from "../types/domain";
 
+const KEY_SCROLL_STEP = 80;
+
 export interface SlideshowKeyOptions {
   cancelMove: () => void;
   currentIndex: number;
@@ -123,7 +125,7 @@ function scrollRule(
   if (screen && screen.scrollHeight > screen.clientHeight + 1) {
     event.preventDefault();
     screen.scrollBy({
-      top: direction === "down" ? 80 : -80,
+      top: direction === "down" ? KEY_SCROLL_STEP : -KEY_SCROLL_STEP,
     });
   }
 

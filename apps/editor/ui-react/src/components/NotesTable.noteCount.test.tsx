@@ -4,6 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NotesTable } from "./NotesTable";
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const INITIAL_NOTE_COUNT = 3;
+const CREATED_NOTE_ID = 99;
+const NOTE_COUNT_AFTER_ADD = 4;
+
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
   deleteNote: vi.fn(),
@@ -32,11 +38,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -124,7 +130,7 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
 
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
   vi.mocked(getNotes).mockImplementation(async () => ({
     notes: notesDb.map((entry) => ({ ...entry })),
   }));
@@ -133,7 +139,7 @@ beforeEach(() => {
   }));
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
   vi.mocked(createNote).mockImplementation(async (payload) => {
-    const created = note(99, payload.denomination || "NEW");
+    const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
     notesDb = [...notesDb, created];
     return { note: created };
   });
@@ -159,7 +165,7 @@ describe("The collection badge follows the table's notes", () => {
 
     await screen.findByText("AAAA");
 
-    expect(onNoteCountChange).toHaveBeenCalledWith(1, 3);
+    expect(onNoteCountChange).toHaveBeenCalledWith(1, INITIAL_NOTE_COUNT);
   });
 
   test("a new note raises the reported count", async () => {
@@ -172,7 +178,10 @@ describe("The collection badge follows the table's notes", () => {
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 
     await waitFor(() => {
-      expect(onNoteCountChange).toHaveBeenLastCalledWith(1, 4);
+      expect(onNoteCountChange).toHaveBeenLastCalledWith(
+        1,
+        NOTE_COUNT_AFTER_ADD,
+      );
     });
   });
 

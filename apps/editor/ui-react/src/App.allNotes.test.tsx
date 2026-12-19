@@ -121,6 +121,15 @@ const COLLECTIONS: Collection[] = [
   makeCollection({ id: 2, name: "Vault" }),
 ];
 
+const THIRD_NOTE_ID = 3;
+const FIFTH_NOTE_ID = 5;
+
+const MEASURED_CHAR_WIDTH = 8;
+const HORIZONTAL_PAN_OFFSET = 200;
+const WALK_STEPS = 4;
+const WALK_SETTLE_MS = 210;
+const DETAIL_FETCH_DELAY_MS = 250;
+
 function note(
   id: number,
   collection: Collection,
@@ -162,7 +171,7 @@ const NOTES = [
     grade: "58",
     serial: "SER-2",
   }),
-  note(3, COLLECTIONS[1], {
+  note(THIRD_NOTE_ID, COLLECTIONS[1], {
     catalog_number: "P-22a",
     denomination: "25 Bani",
     issue_date: "01/01/1917",
@@ -226,7 +235,9 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     font: "",
-    measureText: (text: string) => ({ width: String(text).length * 8 }),
+    measureText: (text: string) => ({
+      width: String(text).length * MEASURED_CHAR_WIDTH,
+    }),
   } as unknown as CanvasRenderingContext2D);
   vi.stubGlobal(
     "ResizeObserver",
@@ -472,7 +483,7 @@ describe("All notes screen", () => {
     // The projected list carries no scraped details, so the slideshow asks for
     // the full note of the row it opens.
     await waitFor(() => {
-      expect(getNote).toHaveBeenCalledWith(3, 2);
+      expect(getNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 2);
     });
   });
 
@@ -869,7 +880,7 @@ describe("All notes screen", () => {
     });
 
     await user.keyboard("{ArrowRight}");
-    expect(scroller.scrollLeft).toBe(200);
+    expect(scroller.scrollLeft).toBe(HORIZONTAL_PAN_OFFSET);
 
     await user.keyboard("{ArrowLeft}");
     expect(scroller.scrollLeft).toBe(0);
@@ -937,10 +948,10 @@ describe("All notes screen", () => {
         "/catalog/all-notes#slideshow/1",
       );
 
-      for (let step = 0; step < 4; step += 1) {
+      for (let step = 0; step < WALK_STEPS; step += 1) {
         fireEvent.keyDown(window, { key: "ArrowRight" });
         act(() => {
-          vi.advanceTimersByTime(210);
+          vi.advanceTimersByTime(WALK_SETTLE_MS);
         });
       }
 
@@ -951,12 +962,12 @@ describe("All notes screen", () => {
       expect(getNote).not.toHaveBeenCalled();
 
       await act(async () => {
-        vi.advanceTimersByTime(250);
+        vi.advanceTimersByTime(DETAIL_FETCH_DELAY_MS);
       });
 
-      expect(getNote).toHaveBeenCalledWith(5, 1);
+      expect(getNote).toHaveBeenCalledWith(FIFTH_NOTE_ID, 1);
       expect(getNote).not.toHaveBeenCalledWith(2, 1);
-      expect(getNote).not.toHaveBeenCalledWith(3, 1);
+      expect(getNote).not.toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
     } finally {
       vi.useRealTimers();
     }

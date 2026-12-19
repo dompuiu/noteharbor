@@ -20,17 +20,23 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const SCROLL_CONTENT_WIDTH = 1600;
+const PAN_STEP = 200;
+const DRAG_PAN_SCROLL_LEFT = 100;
+const RESUME_PAN_SCROLL_LEFT = 150;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -127,13 +133,13 @@ describe("NotesTable column keyboard panning", () => {
     scroller.scrollLeft = 400;
 
     await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
-    expect(scroller.scrollLeft).toBe(1600);
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
     await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
     expect(scroller.scrollLeft).toBe(0);
 
     await user.keyboard("{Control>}{ArrowRight}{/Control}");
-    expect(scroller.scrollLeft).toBe(1600);
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
     await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
     expect(scroller.scrollLeft).toBe(0);
@@ -171,20 +177,20 @@ describe("NotesTable column keyboard panning", () => {
     const scroller = armHorizontalOverflow(container);
 
     await user.keyboard("l");
-    expect(scroller.scrollLeft).toBe(200);
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
 
     await user.keyboard("h");
     expect(scroller.scrollLeft).toBe(0);
 
     await user.keyboard("{Control>}l{/Control}");
-    expect(scroller.scrollLeft).toBe(1600);
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
     await user.keyboard("{Shift>}h{/Shift}");
     expect(scroller.scrollLeft).toBe(0);
 
     // Caps Lock spells the alias uppercase without a held Shift; it still pans.
     fireEvent.keyDown(window, { key: "L" });
-    expect(scroller.scrollLeft).toBe(200);
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
 
     fireEvent.keyDown(window, { key: "H" });
     expect(scroller.scrollLeft).toBe(0);
@@ -306,7 +312,7 @@ describe("NotesTable column panning", () => {
     );
 
     await waitFor(() => {
-      expect(scroller.scrollLeft).toBe(100);
+      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
     });
 
     cell.dispatchEvent(
@@ -358,7 +364,7 @@ describe("NotesTable column panning", () => {
     ]);
 
     await waitFor(() => {
-      expect(scroller.scrollLeft).toBe(100);
+      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
     });
     expect(firstRow).toHaveFocus();
     expect(firstRow).toHaveClass("table-row-link--active");
@@ -431,7 +437,7 @@ describe("NotesTable column panning", () => {
     );
 
     await waitFor(() => {
-      expect(scroller.scrollLeft).toBe(150);
+      expect(scroller.scrollLeft).toBe(RESUME_PAN_SCROLL_LEFT);
     });
   });
 

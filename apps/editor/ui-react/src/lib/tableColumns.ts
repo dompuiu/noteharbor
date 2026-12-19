@@ -49,6 +49,14 @@ export function normalizeDenominationFilterValue(
 const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 const YEAR_ONLY = /^\d{4}$/;
+const DATE_YEAR_WEIGHT = 10_000;
+const DATE_MONTH_WEIGHT = 100;
+const YEAR_ONLY_DATE_SUFFIX = 101;
+const DATE_MAX_MONTH = 12;
+const DATE_MAX_DAY = 31;
+const BANI_PER_LEU = 100;
+const UNCIRCULATED_GRADE_MIN = 65;
+const CHOICE_GRADE_MIN = 50;
 
 // Returns a YYYYMMDD-shaped number. The stored dates are month-first
 // (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
@@ -62,7 +70,7 @@ export function parseNoteDate(value: string | null | undefined): number | null {
   }
 
   if (YEAR_ONLY.test(raw)) {
-    return Number(raw) * 10_000 + 101;
+    return Number(raw) * DATE_YEAR_WEIGHT + YEAR_ONLY_DATE_SUFFIX;
   }
 
   let match = MONTH_FIRST_DATE.exec(raw);
@@ -86,11 +94,18 @@ export function parseNoteDate(value: string | null | undefined): number | null {
   const monthNumber = Number(month);
   const dayNumber = Number(day);
 
-  if (monthNumber < 1 || monthNumber > 12 || dayNumber < 1 || dayNumber > 31) {
+  if (
+    monthNumber < 1 ||
+    monthNumber > DATE_MAX_MONTH ||
+    dayNumber < 1 ||
+    dayNumber > DATE_MAX_DAY
+  ) {
     return null;
   }
 
-  return yearNumber * 10_000 + monthNumber * 100 + dayNumber;
+  return (
+    yearNumber * DATE_YEAR_WEIGHT + monthNumber * DATE_MONTH_WEIGHT + dayNumber
+  );
 }
 
 const DENOMINATION_PATTERN = /^(\d[\d.,]*)\s*(.*)$/;
@@ -118,7 +133,7 @@ export function parseDenominationValue(
   const perLeu = unit.startsWith("ban")
     ? 1
     : unit.startsWith("leu") || unit.startsWith("lei")
-      ? 100
+      ? BANI_PER_LEU
       : 1;
 
   return amount * perLeu;
@@ -154,11 +169,11 @@ export function gradeTier(
     return "none";
   }
 
-  if (numeric >= 65) {
+  if (numeric >= UNCIRCULATED_GRADE_MIN) {
     return "unc";
   }
 
-  return numeric >= 50 ? "choice" : "circulated";
+  return numeric >= CHOICE_GRADE_MIN ? "choice" : "circulated";
 }
 
 // For data columns `width` is a preferred share of the viewport rather than a

@@ -142,6 +142,13 @@ function currentHash() {
   return screen.getByTestId("hash").textContent;
 }
 
+const NOTE_WITH_BACK_ID = 100;
+const NOTE_FRONT_ONLY_ID = 200;
+const SUB_NOTE_ID = 300;
+const NOTE_WITH_BACK_NODE_ID = 400;
+const SUB_NOTE_NODE_ID = 410;
+const FRONT_ONLY_NODE_ID = 420;
+
 const FRONT = (id: number): ImageRecord =>
   makeImage({
     type: "front",
@@ -242,18 +249,21 @@ function categoryNode({
   });
 }
 
-const NOTE_WITH_BACK = note(100, {
+const NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
   denomination: "1 leu",
   issue_date: "1917",
-  images: [FRONT(100), BACK(100)],
+  images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
 });
 
-const NOTE_FRONT_ONLY = note(200, {
+const NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
   denomination: "5 lei",
   issue_date: "1920",
 });
 
-const SUB_NOTE = note(300, { denomination: "10 lei", issue_date: "1930" });
+const SUB_NOTE = note(SUB_NOTE_ID, {
+  denomination: "10 lei",
+  issue_date: "1930",
+});
 
 function presentationTree(): ShowcaseNode[] {
   return [
@@ -262,12 +272,12 @@ function presentationTree(): ShowcaseNode[] {
       name: "Summer",
       position: 1,
       children: [
-        noteNode(400, NOTE_WITH_BACK, 1),
+        noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK, 1),
         groupingNode({
           id: 20,
           name: "Sub",
           position: 2,
-          children: [noteNode(410, SUB_NOTE, 1)],
+          children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
         }),
       ],
     }),
@@ -678,7 +688,7 @@ describe("the note card in view mode", () => {
           id: 12,
           name: "Solo",
           position: 1,
-          children: [noteNode(420, NOTE_FRONT_ONLY, 1)],
+          children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
         }),
       ],
     });

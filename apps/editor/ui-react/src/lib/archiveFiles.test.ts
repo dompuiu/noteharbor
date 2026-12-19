@@ -7,6 +7,16 @@ import {
   isArchiveFile,
 } from "./archiveFiles";
 
+const KILOBYTE_BYTES = 1024;
+const MEGABYTE_BYTES = KILOBYTE_BYTES * KILOBYTE_BYTES;
+const SUB_KILOBYTE_SAMPLE_BYTES = 512;
+const TWO_KILOBYTE_SAMPLE_BYTES = 2 * KILOBYTE_BYTES;
+const LARGE_KILOBYTE_COUNT = 900;
+const LARGE_KILOBYTE_SAMPLE_BYTES = LARGE_KILOBYTE_COUNT * KILOBYTE_BYTES;
+const MEGABYTE_SAMPLE_COUNT = 1.5;
+const ONE_AND_HALF_MEGABYTE_SAMPLE_BYTES =
+  MEGABYTE_BYTES * MEGABYTE_SAMPLE_COUNT;
+
 function file(name: string, type = ""): File {
   return new File(["data"], name, { type });
 }
@@ -64,14 +74,14 @@ describe("formatOperationLabel", () => {
 
 describe("formatFileSize", () => {
   test("reads whole kilobytes under a megabyte, with a 1 KB floor", () => {
-    expect(formatFileSize(512)).toBe("1 KB");
-    expect(formatFileSize(2048)).toBe("2 KB");
-    expect(formatFileSize(1024 * 900)).toBe("900 KB");
+    expect(formatFileSize(SUB_KILOBYTE_SAMPLE_BYTES)).toBe("1 KB");
+    expect(formatFileSize(TWO_KILOBYTE_SAMPLE_BYTES)).toBe("2 KB");
+    expect(formatFileSize(LARGE_KILOBYTE_SAMPLE_BYTES)).toBe("900 KB");
   });
 
   test("reads megabytes to one decimal", () => {
-    expect(formatFileSize(1024 * 1024)).toBe("1.0 MB");
-    expect(formatFileSize(1024 * 1024 * 1.5)).toBe("1.5 MB");
+    expect(formatFileSize(MEGABYTE_BYTES)).toBe("1.0 MB");
+    expect(formatFileSize(ONE_AND_HALF_MEGABYTE_SAMPLE_BYTES)).toBe("1.5 MB");
   });
 
   test("has no label for a missing or impossible size", () => {

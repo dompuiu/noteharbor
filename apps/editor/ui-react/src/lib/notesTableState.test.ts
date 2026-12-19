@@ -14,6 +14,8 @@ import {
 import { defaultSortKey } from "./tableColumns";
 
 const collectionId = 7;
+const otherCollectionId = 12;
+const nonObjectStateCollectionId = 3;
 const storageKey = "noteharbor.notesTableState.7";
 
 function savedState(overrides: Partial<StoredTableState> = {}): string {
@@ -42,8 +44,10 @@ beforeEach(() => {
 
 describe("notes table state storage", () => {
   test("keys one payload per collection", () => {
-    expect(tableStateStorageKey(7)).toBe(storageKey);
-    expect(tableStateStorageKey(12)).toBe("noteharbor.notesTableState.12");
+    expect(tableStateStorageKey(collectionId)).toBe(storageKey);
+    expect(tableStateStorageKey(otherCollectionId)).toBe(
+      "noteharbor.notesTableState.12",
+    );
   });
 
   test("defaults to display order with every column visible", () => {
@@ -252,7 +256,11 @@ describe("desktop-backed table states", () => {
     });
     expect(loadTableState(2).sortKey).toBe("grade");
     expect(window.localStorage.getItem(tableStateStorageKey(0))).toBeNull();
-    expect(window.localStorage.getItem(tableStateStorageKey(3))).toBeNull();
+    expect(
+      window.localStorage.getItem(
+        tableStateStorageKey(nonObjectStateCollectionId),
+      ),
+    ).toBeNull();
   });
 
   test("a structure already in localStorage wins over the file", async () => {

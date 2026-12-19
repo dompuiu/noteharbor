@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { MockInstance } from "vitest";
 import { exportArchive } from "./api";
 
+const FIRST_SHOWCASE_ID = 10;
+const SECOND_SHOWCASE_ID = 11;
+
 function archiveResponse({
   omittedHeader = null,
 }: { omittedHeader?: string | null } = {}) {
@@ -54,12 +57,12 @@ describe("exportArchive", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(exportArchive([1, 2], [10])).resolves.toEqual({
+    await expect(exportArchive([1, 2], [FIRST_SHOWCASE_ID])).resolves.toEqual({
       filename: "noteharbor-archive-2026-01-01.zip",
       path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
       omittedShowcases: ["Outside Show"],
     });
-    expect(saveArchive).toHaveBeenCalledWith([1, 2], [10]);
+    expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(download).not.toHaveBeenCalled();
   });
@@ -113,7 +116,7 @@ describe("exportArchive", () => {
     );
     const fetchMock = vi.mocked(fetch);
 
-    await exportArchive([1, 2], [10, 11]);
+    await exportArchive([1, 2], [FIRST_SHOWCASE_ID, SECOND_SHOWCASE_ID]);
 
     const url = fetchMock.mock.calls[0][0];
     expect(url).toContain("collectionIds=1%2C2");

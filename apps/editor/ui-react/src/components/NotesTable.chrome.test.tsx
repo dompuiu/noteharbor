@@ -9,6 +9,10 @@ import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { NotesPayload } from "../types/api";
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const SHORTCUT_COLUMN_COUNT = 3;
+
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
   getNotes: vi.fn(),
@@ -21,11 +25,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -66,7 +70,7 @@ const collectionNotes = [
     grade: "64",
     serial: "SER-2",
   }),
-  note(3, {
+  note(THIRD_NOTE_ID, {
     denomination: "CCCC",
     catalog_number: "Fr. 2301",
     issue_date: "1935",
@@ -396,7 +400,7 @@ describe("NotesTable chrome", () => {
     // The long Table and Showcase groups each hold a column of their own,
     // instead of stacking every section on one side.
     const columns = dialog.querySelectorAll(".shortcuts-column");
-    expect(columns).toHaveLength(3);
+    expect(columns).toHaveLength(SHORTCUT_COLUMN_COUNT);
     expect(columns[0]).toHaveTextContent("Table");
     expect(columns[1]).toHaveTextContent("Slideshow");
     expect(columns[2]).toHaveTextContent("Showcase");
@@ -541,7 +545,7 @@ describe("NotesTable chrome", () => {
     // on screen, they have only stopped accepting a drop. Unmounting them here
     // would blank the reorder rail on every reorder.
     const handles = container.querySelectorAll(".drag-handle");
-    expect(handles).toHaveLength(3);
+    expect(handles).toHaveLength(collectionNotes.length);
     handles.forEach((grip) => {
       expect(grip).toHaveAttribute("draggable", "false");
     });

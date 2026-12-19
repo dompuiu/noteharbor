@@ -9,12 +9,16 @@ interface DragRecord {
   isDefault: boolean;
 }
 
+const DEFAULT_ROW_HEIGHT = 40;
+const DEFAULT_CLIENT_Y = 10;
+const MISSING_ROW_ID = 99;
+
 const records: DragRecord[] = [
   { id: 1, name: "First", isDefault: true },
   { id: 2, name: "Second", isDefault: false },
 ];
 
-function rect(top = 0, height = 40) {
+function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
   return {
     top,
     bottom: top + height,
@@ -29,7 +33,7 @@ function rect(top = 0, height = 40) {
 }
 
 function dragEvent({
-  clientY = 10,
+  clientY = DEFAULT_CLIENT_Y,
   currentTarget = document.createElement("tr"),
   relatedTarget = null,
   defaultPrevented = false,
@@ -93,7 +97,7 @@ describe("useNamedRecordsDrag", () => {
 
     act(() => {
       result.current.beginDrag(1, dragEvent() as never);
-      result.current.handleRowDragOver(99, dragEvent() as never);
+      result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent() as never);
       result.current.leaveRow(1, dragEvent() as never);
     });
     expect(result.current.draggedId).toBe(1);

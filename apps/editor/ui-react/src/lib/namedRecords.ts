@@ -34,6 +34,7 @@ export interface NamedRecordDropTarget {
 // plain offset of one viewport of rows; this is the fallback when the viewport
 // cannot be measured (notably jsdom).
 const PAGE_FALLBACK_ROWS = 10;
+const DEFAULT_ROW_HEIGHT = 43;
 
 // The index the cursor lands on after moving `offset` places from `focusedId`.
 // A cursor that sits nowhere starts at the first row going down, and at the
@@ -65,7 +66,7 @@ export function pageRowCount(wrap: HTMLElement | null): number {
     wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0;
   const rowHeight =
     wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")
-      ?.offsetHeight || 43;
+      ?.offsetHeight || DEFAULT_ROW_HEIGHT;
   const viewport = (wrap?.clientHeight ?? 0) - headerHeight;
 
   return viewport > 0

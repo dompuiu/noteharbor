@@ -21,11 +21,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -33,6 +33,17 @@ vi.mock("../lib/useVirtualizer", () => ({
 }));
 
 import { getNotes } from "../lib/api";
+
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const THIRD_NOTE_ID = 3;
+const WRAPPING_UNIT_COUNT = 3;
+const MEASURED_CHAR_WIDTH = 8;
+const WIDE_RAIL_WIDTH = 1200;
+const WIDE_ACTIONS_WIDTH = 200;
+const MEDIUM_RAIL_WIDTH = 900;
+const MEDIUM_ACTIONS_WIDTH = 380;
+const NARROW_RAIL_WIDTH = 640;
+const NARROW_ACTIONS_WIDTH = 260;
 
 class FakeResizeObserver {
   observe() {}
@@ -87,7 +98,7 @@ function readSavedTableState(collectionId: number): SavedTableState {
 const tagNotes = [
   note(1, { denomination: "AAAA", tags: [makeTag({ name: "2 digits" })] }),
   note(2, { denomination: "BBBB", tags: [makeTag({ name: "BNR: 298b" })] }),
-  note(3, { denomination: "CCCC" }),
+  note(THIRD_NOTE_ID, { denomination: "CCCC" }),
 ];
 
 const collectionNotes = [
@@ -103,7 +114,7 @@ const collectionNotes = [
     grading_company: "PCGS",
     serial: "SER-2",
   }),
-  note(3, {
+  note(THIRD_NOTE_ID, {
     denomination: "CCCC",
     catalog_number: "Fr. 2300",
     grading_company: "PMG",
@@ -166,7 +177,9 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     font: "",
-    measureText: (text: string) => ({ width: String(text).length * 8 }),
+    measureText: (text: string) => ({
+      width: String(text).length * MEASURED_CHAR_WIDTH,
+    }),
   } as unknown as CanvasRenderingContext2D);
   rectMock = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
@@ -364,7 +377,7 @@ describe("NotesTable filter chips", () => {
     // Three chips, three wrapping units: the OR run and the ANDed field each
     // break between chips.
     const units = chips.querySelectorAll(".table-filter-unit");
-    expect(units).toHaveLength(3);
+    expect(units).toHaveLength(WRAPPING_UNIT_COUNT);
     expect(chips.querySelector(":scope > .table-filter-and")).toBeNull();
     expect(chips.querySelector(":scope > .table-filter-or")).toBeNull();
 
@@ -394,7 +407,7 @@ describe("NotesTable filter chips", () => {
           tags: [makeTag({ name: "2 digits" }), makeTag({ name: "BNR: 298b" })],
         }),
         note(2, { denomination: "BBBB" }),
-        note(3, { denomination: "CCCC" }),
+        note(THIRD_NOTE_ID, { denomination: "CCCC" }),
       ],
     });
     renderTable();
@@ -447,7 +460,7 @@ describe("NotesTable filter chips", () => {
           tags: [makeTag({ name: "2 digits" })],
         }),
         note(2, { denomination: "BBBB" }),
-        note(3, { denomination: "CCCC" }),
+        note(THIRD_NOTE_ID, { denomination: "CCCC" }),
       ],
     });
     renderTable();
@@ -522,7 +535,7 @@ describe("NotesTable filter chips", () => {
           tags: [makeTag({ name: "2 digits" })],
         }),
         note(2, { denomination: "BBBB" }),
-        note(3, { denomination: "CCCC" }),
+        note(THIRD_NOTE_ID, { denomination: "CCCC" }),
       ],
     });
     renderTable();
@@ -567,7 +580,7 @@ describe("NotesTable filter chips", () => {
       notes: [
         note(1, { denomination: "AAAA", catalog_number: "23" }),
         note(2, { denomination: "BBBB", catalog_number: "30" }),
-        note(3, { denomination: "CCCC", catalog_number: "25a" }),
+        note(THIRD_NOTE_ID, { denomination: "CCCC", catalog_number: "25a" }),
       ],
     });
     renderTable();
@@ -999,7 +1012,7 @@ describe("NotesTable filter commit mode", () => {
       catalog_number: "23",
       grading_company: "PCGS",
     }),
-    note(3, {
+    note(THIRD_NOTE_ID, {
       denomination: "CCCC",
       catalog_number: "24",
       grading_company: "PMG",
@@ -1582,7 +1595,7 @@ describe("NotesTable filter rail", () => {
   test("the chips share the field's line while they fit beside it", async () => {
     // 1200 − 20 of padding − 400 of field − 200 of controls − two 12px gaps
     // leaves 556px: one short unit fits with its Clear all.
-    mockRailWidths(1200, 200);
+    mockRailWidths(WIDE_RAIL_WIDTH, WIDE_ACTIONS_WIDTH);
     renderTable();
     const user = userEvent.setup();
 
@@ -1606,7 +1619,7 @@ describe("NotesTable filter rail", () => {
     // 900 − 20 − 400 of field − 380 of controls − the gaps leaves 76px. A
     // single condition never needs a count, so it has nothing to gain from
     // moving down: it stays and truncates.
-    mockRailWidths(900, 380);
+    mockRailWidths(MEDIUM_RAIL_WIDTH, MEDIUM_ACTIONS_WIDTH);
     renderTable();
     const user = userEvent.setup();
 
@@ -1621,7 +1634,7 @@ describe("NotesTable filter rail", () => {
     // a `+1`, and a count belongs to a row with room to name what it hides.
     // The chips move down; the long row holds both, so no count is needed
     // there either.
-    mockRailWidths(900, 380);
+    mockRailWidths(MEDIUM_RAIL_WIDTH, MEDIUM_ACTIONS_WIDTH);
     renderTable();
     const user = userEvent.setup();
 
@@ -1650,7 +1663,7 @@ describe("NotesTable filter rail", () => {
   test("the row drops when the field's line has no room at all", async () => {
     // 640 − 20 − 400 of field − 260 of controls − the gaps leaves nothing, so
     // the chips take the full 620px row whatever they hold.
-    mockRailWidths(640, 260);
+    mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
     renderTable();
     const user = userEvent.setup();
 
@@ -1667,7 +1680,7 @@ describe("NotesTable filter rail", () => {
   test("the count appears on the own row only when that row is full too", async () => {
     // Same zero-room rail, 620px of row. Five short filters need more than it
     // has, so the row keeps what fits and names the rest in `+N`.
-    mockRailWidths(640, 260);
+    mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
     renderTable();
     const user = userEvent.setup();
 

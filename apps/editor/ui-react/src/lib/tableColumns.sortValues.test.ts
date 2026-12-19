@@ -5,6 +5,16 @@ import {
   parseNoteDate,
 } from "./tableColumns";
 
+const DATE_JAN_1_1917 = 19_170_101;
+const DATE_DEC_21_1938 = 19_381_221;
+const DATE_MAY_13_1893 = 18_930_513;
+const DENOMINATION_1000_LEI = 100_000;
+const DENOMINATION_100_LEI = 10_000;
+const GRADE_66 = 66;
+const GRADE_65 = 65;
+const GRADE_63 = 63;
+const GRADE_58 = 58;
+
 // The printed text is what the collector reads; these values are what the
 // table orders on. A column that reads as a date or a number must never be
 // sorted as a string: `1917` and `01/01/1917` are the same year, and
@@ -19,20 +29,20 @@ function numberOrFail(value: number | null): number {
 
 describe("parseNoteDate", () => {
   test("reads the stored month-first dates", () => {
-    expect(parseNoteDate("01/01/1917")).toBe(19_170_101);
-    expect(parseNoteDate("12/21/1938")).toBe(19_381_221);
-    expect(parseNoteDate("05/13/1893")).toBe(18_930_513);
+    expect(parseNoteDate("01/01/1917")).toBe(DATE_JAN_1_1917);
+    expect(parseNoteDate("12/21/1938")).toBe(DATE_DEC_21_1938);
+    expect(parseNoteDate("05/13/1893")).toBe(DATE_MAY_13_1893);
   });
 
   test("places a year-only value at the start of that year", () => {
-    expect(parseNoteDate("1917")).toBe(19_170_101);
+    expect(parseNoteDate("1917")).toBe(DATE_JAN_1_1917);
     expect(numberOrFail(parseNoteDate("1917"))).toBeLessThan(
       numberOrFail(parseNoteDate("12/21/1917")),
     );
   });
 
   test("accepts ISO dates", () => {
-    expect(parseNoteDate("1938-12-21")).toBe(19_381_221);
+    expect(parseNoteDate("1938-12-21")).toBe(DATE_DEC_21_1938);
   });
 
   test("returns null for what it cannot read", () => {
@@ -53,8 +63,8 @@ describe("parseDenominationValue", () => {
   });
 
   test("reads a thousands separator as a thousands separator", () => {
-    expect(parseDenominationValue("1,000 Lei")).toBe(100_000);
-    expect(parseDenominationValue("100 Lei")).toBe(10_000);
+    expect(parseDenominationValue("1,000 Lei")).toBe(DENOMINATION_1000_LEI);
+    expect(parseDenominationValue("100 Lei")).toBe(DENOMINATION_100_LEI);
   });
 
   test("returns null for something that is not a denomination", () => {
@@ -65,10 +75,10 @@ describe("parseDenominationValue", () => {
 
 describe("parseGradeValue", () => {
   test("reads the numeric part of a grade", () => {
-    expect(parseGradeValue("66 EPQ")).toBe(66);
-    expect(parseGradeValue("65")).toBe(65);
-    expect(parseGradeValue("Choice UNC 63")).toBe(63);
-    expect(parseGradeValue("58 EPQ")).toBe(58);
+    expect(parseGradeValue("66 EPQ")).toBe(GRADE_66);
+    expect(parseGradeValue("65")).toBe(GRADE_65);
+    expect(parseGradeValue("Choice UNC 63")).toBe(GRADE_63);
+    expect(parseGradeValue("58 EPQ")).toBe(GRADE_58);
   });
 
   test("returns null when a grade carries no number", () => {

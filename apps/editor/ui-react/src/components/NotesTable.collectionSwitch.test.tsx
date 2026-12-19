@@ -11,6 +11,10 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const NOTE_ID_STRIDE = 100;
+const SCROLL_LEFT_OFFSET = 400;
+const SCROLL_TOP_OFFSET = 200;
 const scrollToOffsetMock = vi.fn();
 
 vi.mock("../lib/useVirtualizer", () => ({
@@ -19,11 +23,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: (...args: [number]) => {
@@ -60,7 +64,7 @@ beforeEach(() => {
     // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
     const requestedId = collectionId ?? 1;
     return Promise.resolve({
-      notes: [notePayload(requestedId * 100 + 1, requestedId)],
+      notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
     });
   });
 });
@@ -93,10 +97,10 @@ describe("NotesTable collection switch scroll reset", () => {
 
     // Simulate the user having panned right and scrolled down in the first
     // collection. One scroller owns both axes.
-    scroller.scrollLeft = 400;
-    scroller.scrollTop = 200;
-    expect(scroller.scrollLeft).toBe(400);
-    expect(scroller.scrollTop).toBe(200);
+    scroller.scrollLeft = SCROLL_LEFT_OFFSET;
+    scroller.scrollTop = SCROLL_TOP_OFFSET;
+    expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
+    expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
 
     scrollToOffsetMock.mockClear();
 

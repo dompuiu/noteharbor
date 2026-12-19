@@ -8,6 +8,7 @@ const tagChipHorizontalPadding = 16;
 const tagMoreChipHorizontalPadding = 14;
 const tagListGap = 5;
 const tagChipMeasureSafetyMargin = 2;
+const tagChipFallbackCharWidth = 8;
 const measurementCacheLimit = 500;
 
 let tagTextMeasureContext: CanvasRenderingContext2D | null = null;
@@ -58,7 +59,7 @@ function measureTagChipWidth(
     ? Math.ceil(context.measureText(text).width) +
       horizontalPadding +
       tagChipMeasureSafetyMargin
-    : text.length * 8 + horizontalPadding;
+    : text.length * tagChipFallbackCharWidth + horizontalPadding;
 
   if (chipWidthCache.size >= measurementCacheLimit) {
     chipWidthCache.clear();

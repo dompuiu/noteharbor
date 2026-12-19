@@ -52,8 +52,19 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-const rowHeight = 45;
-const viewportHeight = 600;
+const ROW_HEIGHT = 45;
+const VIEWPORT_HEIGHT = 600;
+const RENDER_BUDGET_ROWS = 60;
+const LARGE_TABLE_ROWS = 200;
+const SHORT_TABLE_ROWS = 3;
+const MAX_DEFERRED_RENDERS = 3;
+const MAX_FIND_ROW_RENDERS = 12;
+const PAN_SCROLL_LEFT = 100;
+const SCROLL_START_ROW = 80;
+const MIN_VISIBLE_ROWS = 14;
+const MAX_WINDOW_ROWS = 22;
+const DROP_TARGET_ROW_ID = 5;
+const ZEBRA_ROW_INDEX = 17;
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
@@ -102,7 +113,7 @@ function scrollerFor(container: HTMLElement): Element {
 
 function setScrollMetrics(
   scroller: Element,
-  { height = viewportHeight }: { height?: number } = {},
+  { height = VIEWPORT_HEIGHT }: { height?: number } = {},
 ) {
   Object.defineProperty(scroller, "clientHeight", {
     configurable: true,
@@ -179,11 +190,11 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 1000,
-    height: viewportHeight,
+    height: VIEWPORT_HEIGHT,
     top: 0,
     left: 0,
     right: 1000,
-    bottom: viewportHeight,
+    bottom: VIEWPORT_HEIGHT,
     x: 0,
     y: 0,
     toJSON: () => ({}),
@@ -197,7 +208,9 @@ describe("NotesTable render budget", () => {
   // the table body exactly once. Break any of these and this block goes red.
   describe("performance guard rail", () => {
     test("a cursor move renders at most two note rows", async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: manyNotes(RENDER_BUDGET_ROWS),
+      });
       const { container } = renderTable();
 
       await screen.findByText("NOTE-1");
@@ -219,7 +232,9 @@ describe("NotesTable render budget", () => {
     });
 
     test("a filter keystroke renders no note row", async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: manyNotes(RENDER_BUDGET_ROWS),
+      });
       const { container } = renderTable();
 
       await screen.findByText("NOTE-1");
@@ -242,7 +257,7 @@ describe("NotesTable render budget", () => {
 
     test("a find keystroke remounts no rows and commits once per deferred update", async () => {
       vi.mocked(getNotes).mockResolvedValue({
-        notes: manyNotes(60).map((item) => ({
+        notes: manyNotes(RENDER_BUDGET_ROWS).map((item) => ({
           ...item,
           serial: `SER-${item.id}`,
         })),
@@ -273,14 +288,18 @@ describe("NotesTable render budget", () => {
       // commits without touching the rows, and the deferred match update is
       // the only extra commit. A remount would detach every row.
       expect(virtualizerStats.measureElementCalls).toBe(0);
-      expect(virtualizerStats.renders).toBeLessThanOrEqual(3);
+      expect(virtualizerStats.renders).toBeLessThanOrEqual(
+        MAX_DEFERRED_RENDERS,
+      );
       // Only visible rows whose marks changed paint again: the `SER-1`
       // matches on screen, not the whole window.
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(12);
+      expect(noteRowRenderCount()).toBeLessThanOrEqual(MAX_FIND_ROW_RENDERS);
     });
 
     test("a scroll tick commits the table body once", async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: manyNotes(RENDER_BUDGET_ROWS),
+      });
       const { container } = renderTable();
 
       await screen.findByText("NOTE-1");
@@ -292,7 +311,7 @@ describe("NotesTable render budget", () => {
       resetNoteRowRenders();
       virtualizerStats.renders = 0;
 
-      await scrollBy(scroller, 2 * rowHeight);
+      await scrollBy(scroller, 2 * ROW_HEIGHT);
 
       // Two rows scrolled out at the top, two entered at the bottom; the rows
       // that stayed in the window did not re-render.
@@ -306,7 +325,7 @@ describe("NotesTable render budget", () => {
 
   test("committing a filter renders each visible row once", async () => {
     vi.mocked(getNotes).mockResolvedValue({
-      notes: manyNotes(60).map((item, index) => ({
+      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => ({
         ...item,
         grading_company: index % 2 === 0 ? "PMG" : "PCGS",
       })),
@@ -341,7 +360,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("panning the columns renders no note rows and no table commit", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -374,7 +395,7 @@ describe("NotesTable render budget", () => {
       );
     });
 
-    expect(scroller.scrollLeft).toBe(100);
+    expect(scroller.scrollLeft).toBe(PAN_SCROLL_LEFT);
     // The shadow and the grabbing cursor are painted on the scroller itself,
     // so the pan paints no row and does not commit the table body.
     expect(scroller.classList.contains("is-panning")).toBe(true);
@@ -416,7 +437,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("fixed row height keeps the rendered window near 22 rows", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(200) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(LARGE_TABLE_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -425,16 +448,18 @@ describe("NotesTable render budget", () => {
     await flushFrame();
 
     // Land mid-list so both overscan bands are painted.
-    await scrollBy(scroller, 80 * rowHeight);
+    await scrollBy(scroller, SCROLL_START_ROW * ROW_HEIGHT);
 
     const rows = container.querySelectorAll("tbody tr.table-row-link").length;
     // 14 rows fit the viewport; the overscan is four above and four below.
-    expect(rows).toBeGreaterThanOrEqual(14);
-    expect(rows).toBeLessThanOrEqual(22);
+    expect(rows).toBeGreaterThanOrEqual(MIN_VISIBLE_ROWS);
+    expect(rows).toBeLessThanOrEqual(MAX_WINDOW_ROWS);
   });
 
   test("a scroll tick creates only the rows that enter the window", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(200) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(LARGE_TABLE_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -463,7 +488,7 @@ describe("NotesTable render budget", () => {
       },
     );
 
-    await scrollBy(scroller, 2 * rowHeight);
+    await scrollBy(scroller, 2 * ROW_HEIGHT);
     observer.disconnect();
 
     // Only the bottom two rows are new DOM; the rest are moved into place by
@@ -472,7 +497,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("ticking a checkbox renders one row", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -488,7 +515,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("opening a row's actions menu renders one row", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -510,7 +539,7 @@ describe("NotesTable render budget", () => {
 
   test("hovering a thumbnail renders its row only", async () => {
     vi.mocked(getNotes).mockResolvedValue({
-      notes: manyNotes(60).map((item, index) =>
+      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) =>
         index === 0
           ? {
               ...item,
@@ -546,7 +575,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("starting a drag renders the dragged row only", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -572,7 +603,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("dragging a note repaints only the rows that change", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -612,7 +645,9 @@ describe("NotesTable render budget", () => {
     // Hovering a drop target repaints exactly two rows: the dragged row, which
     // gives up its own placeholder, and the row that takes it. The rest of the
     // table body does not commit.
-    expect(new Set(noteRowRenders.ids)).toEqual(new Set([1, 5]));
+    expect(new Set(noteRowRenders.ids)).toEqual(
+      new Set([1, DROP_TARGET_ROW_ID]),
+    );
     expect(virtualizerStats.renders).toBe(0);
     expect(
       container.querySelectorAll(".table-drop-placeholder-row"),
@@ -655,7 +690,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("zebra parity follows the row's list position while scrolling", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const { container } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -672,12 +709,16 @@ describe("NotesTable render budget", () => {
       );
     }
 
-    const before = rowAt(17).classList.contains("table-row-link--zebra");
-    await scrollBy(scroller, 2 * rowHeight);
-    const after = rowAt(17).classList.contains("table-row-link--zebra");
+    const before = rowAt(ZEBRA_ROW_INDEX).classList.contains(
+      "table-row-link--zebra",
+    );
+    await scrollBy(scroller, 2 * ROW_HEIGHT);
+    const after = rowAt(ZEBRA_ROW_INDEX).classList.contains(
+      "table-row-link--zebra",
+    );
 
     expect(after).toBe(before);
-    expect(after).toBe(17 % 2 === 1);
+    expect(after).toBe(ZEBRA_ROW_INDEX % 2 === 1);
     // Every row on screen agrees with its position in the filtered list.
     for (const row of container.querySelectorAll<HTMLTableRowElement>(
       "tbody tr.table-row-link",
@@ -690,7 +731,9 @@ describe("NotesTable render budget", () => {
   });
 
   test("the custom scrollbar hides on a short list and tracks a long one", async () => {
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(3) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(SHORT_TABLE_ROWS),
+    });
     const { container, unmount } = renderTable();
 
     await screen.findByText("NOTE-1");
@@ -700,18 +743,20 @@ describe("NotesTable render budget", () => {
     expect(screen.queryByRole("scrollbar")).not.toBeInTheDocument();
     unmount();
 
-    vi.mocked(getNotes).mockResolvedValue({ notes: manyNotes(60) });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: manyNotes(RENDER_BUDGET_ROWS),
+    });
     const long = renderTable();
 
     await screen.findByText("NOTE-1");
     const scroller = scrollerFor(long.container);
     Object.defineProperty(scroller, "clientHeight", {
       configurable: true,
-      value: viewportHeight,
+      value: VIEWPORT_HEIGHT,
     });
     Object.defineProperty(scroller, "scrollHeight", {
       configurable: true,
-      value: 60 * rowHeight,
+      value: RENDER_BUDGET_ROWS * ROW_HEIGHT,
     });
     window.dispatchEvent(new Event("resize"));
     await flushFrame();
@@ -721,7 +766,7 @@ describe("NotesTable render budget", () => {
     });
     expect(scrollbar).toHaveAttribute("aria-valuenow", "0");
 
-    await scrollBy(scroller, 60 * rowHeight - viewportHeight);
+    await scrollBy(scroller, RENDER_BUDGET_ROWS * ROW_HEIGHT - VIEWPORT_HEIGHT);
 
     await waitFor(() => {
       expect(screen.getByRole("scrollbar")).toHaveAttribute(

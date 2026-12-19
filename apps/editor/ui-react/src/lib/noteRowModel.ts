@@ -11,6 +11,8 @@ import { computeVisibleTagPlan } from "./tagChipPlan";
 // a note scraped without one is still a note: the catalog number or the id
 // keeps every control from reading "Select " or "Reorder " with nothing after
 // it.
+const TAGS_CELL_HORIZONTAL_PADDING = 24;
+
 export function noteRowLabel(note: Note): string {
   return (
     String(note.denomination ?? "").trim() ||
@@ -46,7 +48,10 @@ export function buildNoteRowModel({
   const tagsWidth = columnWidths[tagsColumnKey] ?? 0;
   // Body cells carry 12px of horizontal padding on each side; the tags plan
   // measures the content box those paddings leave.
-  const tagsAvailableWidth = Math.max(0, tagsWidth - 24);
+  const tagsAvailableWidth = Math.max(
+    0,
+    tagsWidth - TAGS_CELL_HORIZONTAL_PADDING,
+  );
   // No observer of its own: the tags column width is part of the table's
   // geometry, and the table watches that with one ResizeObserver on the
   // scroller. A width change lands in `columnWidths`, which is why the model

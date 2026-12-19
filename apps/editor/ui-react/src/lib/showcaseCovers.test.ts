@@ -3,6 +3,14 @@ import type { Note, ShowcaseNode } from "../types/domain";
 import { makeNote, makeShowcaseNode } from "../test/fixtures";
 import { resolveGroupingCover } from "./showcaseCovers";
 
+const THIRD_NODE_ID = 3;
+const NESTED_NOTE_NODE_ID = 20;
+const DEEP_NOTE_NODE_ID = 30;
+const FIRST_NOTE_ID = 100;
+const SECOND_NOTE_ID = 200;
+const THIRD_NOTE_ID = 300;
+const MANUAL_COVER_NOTE_ID = 999;
+
 function note(id: number): Note {
   return makeNote({ id, denomination: String(id), issue_date: "2020" });
 }
@@ -37,38 +45,46 @@ describe("resolveGroupingCover", () => {
   });
 
   test("returns the first own note", () => {
-    const node = grouping(1, [noteNode(2, 100), noteNode(3, 200)]);
+    const node = grouping(1, [
+      noteNode(2, FIRST_NOTE_ID),
+      noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
+    ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(100));
+    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
   });
 
   test("descends depth-first in manual order", () => {
     const node = grouping(1, [
-      grouping(2, [noteNode(20, 100)]),
-      noteNode(3, 200),
+      grouping(2, [noteNode(NESTED_NOTE_NODE_ID, FIRST_NOTE_ID)]),
+      noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
     ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(100));
+    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
   });
 
   test("recurses past an empty grouping to the next note", () => {
-    const node = grouping(1, [grouping(2), grouping(3, [noteNode(30, 300)])]);
+    const node = grouping(1, [
+      grouping(2),
+      grouping(THIRD_NODE_ID, [noteNode(DEEP_NOTE_NODE_ID, THIRD_NOTE_ID)]),
+    ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(300));
+    expect(resolveGroupingCover(node)).toEqual(note(THIRD_NOTE_ID));
   });
 
   test("the manual cover wins over the derived note", () => {
-    const node = grouping(1, [noteNode(2, 100)], {
-      cover_note: note(999),
-      cover_note_id: 999,
+    const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
+      cover_note: note(MANUAL_COVER_NOTE_ID),
+      cover_note_id: MANUAL_COVER_NOTE_ID,
     });
 
-    expect(resolveGroupingCover(node)).toEqual(note(999));
+    expect(resolveGroupingCover(node)).toEqual(note(MANUAL_COVER_NOTE_ID));
   });
 
   test("clearing the manual cover returns to the derived note", () => {
-    const node = grouping(1, [noteNode(2, 100)], { cover_note: null });
+    const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
+      cover_note: null,
+    });
 
-    expect(resolveGroupingCover(node)).toEqual(note(100));
+    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
   });
 });

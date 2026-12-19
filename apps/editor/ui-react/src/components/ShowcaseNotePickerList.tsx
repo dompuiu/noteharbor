@@ -3,6 +3,8 @@ import { ShowcaseNotePickerRow } from "./ShowcaseNotePickerRow";
 import type { ShowcasePickerList } from "../lib/useShowcasePickerList";
 import type { Note } from "../types/domain";
 
+const PREVIEW_OVERLAY_Z_INDEX = 10;
+
 interface ShowcaseNotePickerListProps {
   addedIds: Set<number>;
   availableCount: number;
@@ -126,7 +128,7 @@ export function ShowcaseNotePickerList({
                   }}
                   style={{
                     transform: `translateY(${virtualRow.start}px)`,
-                    zIndex: isPreviewOpen ? 10 : undefined,
+                    zIndex: isPreviewOpen ? PREVIEW_OVERLAY_Z_INDEX : undefined,
                   }}
                 >
                   {row(note)}

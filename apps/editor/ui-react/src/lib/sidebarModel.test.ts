@@ -15,6 +15,11 @@ import {
 import type { SidebarItem } from "./sidebarModel";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
+const MISMATCHED_COLLECTION_ID = 3;
+const ARCHIVE_COLLECTION_STOP_INDEX = 3;
+const SHOWCASE_TWO_ID = 11;
+const SHOWCASE_TWO_STOP_INDEX = 7;
+
 const collections = [
   makeCollection({ id: 1, name: "Default", note_count: 4 }),
   makeCollection({ id: 2, name: "Archive", note_count: 0 }),
@@ -144,7 +149,7 @@ describe("rowTarget and sameRow", () => {
 
     expect(sameRow(target, "collection", 2)).toBe(true);
     expect(sameRow(target, "showcase", 2)).toBe(false);
-    expect(sameRow(target, "collection", 3)).toBe(false);
+    expect(sameRow(target, "collection", MISMATCHED_COLLECTION_ID)).toBe(false);
     expect(sameRow(null, "collection", 2)).toBe(false);
   });
 });
@@ -213,7 +218,9 @@ describe("cursorStopsFor", () => {
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
 
-    expect(activeStopIndex(stops, "/catalog/collections/2/view")).toBe(3);
+    expect(activeStopIndex(stops, "/catalog/collections/2/view")).toBe(
+      ARCHIVE_COLLECTION_STOP_INDEX,
+    );
     expect(activeStopIndex(stops, "/nowhere")).toBe(0);
   });
 
@@ -222,8 +229,12 @@ describe("cursorStopsFor", () => {
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
 
-    expect(stopIndexForRow(stops, "collection", 2)).toBe(3);
-    expect(stopIndexForRow(stops, "showcase", 11)).toBe(7);
+    expect(stopIndexForRow(stops, "collection", 2)).toBe(
+      ARCHIVE_COLLECTION_STOP_INDEX,
+    );
+    expect(stopIndexForRow(stops, "showcase", SHOWCASE_TWO_ID)).toBe(
+      SHOWCASE_TWO_STOP_INDEX,
+    );
     expect(stopIndexForRow(stops, "showcase", 2)).toBe(-1);
   });
 });

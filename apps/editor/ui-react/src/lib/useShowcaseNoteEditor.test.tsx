@@ -13,6 +13,8 @@ vi.mock("./api", () => api);
 
 import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
+const SHOWCASE_NODE_ID = 5;
+
 function setup({
   hash = "",
   nodes = [
@@ -77,7 +79,12 @@ describe("useShowcaseNoteEditor", () => {
     act(() => result.current.editor.openNoteEditor(null));
     expect(result.current.location.hash).toBe("");
 
-    act(() => result.current.editor.openNoteEditor(makeNote({ id: 30 }), 5));
+    act(() =>
+      result.current.editor.openNoteEditor(
+        makeNote({ id: 30 }),
+        SHOWCASE_NODE_ID,
+      ),
+    );
     expect(result.current.location.hash).toBe("#edit/30");
 
     act(() => result.current.editor.handleNoteEditorDirtyChange(true));
@@ -151,7 +158,10 @@ describe("useShowcaseNoteEditor", () => {
     first.section.append(card);
     document.body.append(first.section);
     act(() =>
-      first.result.current.editor.openNoteEditor(makeNote({ id: 30 }), 5),
+      first.result.current.editor.openNoteEditor(
+        makeNote({ id: 30 }),
+        SHOWCASE_NODE_ID,
+      ),
     );
     act(() => first.result.current.editor.closeNoteEditor());
     expect(card).toHaveFocus();

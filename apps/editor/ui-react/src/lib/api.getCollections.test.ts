@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { getCollections } from "./api";
 
+const HTTP_OK = 200;
+const HTTP_REDIRECT = 300;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+
 function stubFetch(implementation: () => Promise<unknown>) {
   vi.stubGlobal("fetch", vi.fn(implementation));
 }
 
 function jsonResponse(status: number, body: unknown) {
   return {
-    ok: status >= 200 && status < 300,
+    ok: status >= HTTP_OK && status < HTTP_REDIRECT,
     status,
     json: async () => body,
   };
@@ -28,7 +33,9 @@ describe("getCollections connection reason", () => {
 
   test("flags a database outage from a 503", async () => {
     stubFetch(async () =>
-      jsonResponse(503, { error: "Database unavailable." }),
+      jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+        error: "Database unavailable.",
+      }),
     );
 
     await expect(getCollections()).rejects.toMatchObject({
@@ -37,13 +44,15 @@ describe("getCollections connection reason", () => {
   });
 
   test("flags any other failure as generic", async () => {
-    stubFetch(async () => jsonResponse(500, { error: "boom" }));
+    stubFetch(async () =>
+      jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
+    );
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "generic" });
   });
 
   test("resolves the payload on success", async () => {
-    stubFetch(async () => jsonResponse(200, { collections: [] }));
+    stubFetch(async () => jsonResponse(HTTP_OK, { collections: [] }));
 
     await expect(getCollections()).resolves.toEqual({ collections: [] });
   });

@@ -9,12 +9,19 @@ import { exportArchive } from "./api";
 import { useArchiveExport } from "./useArchiveExport";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
+const SHOWCASE_ID = 10;
+const RELOADED_COLLECTION_ID = 3;
+
 const collections = [
   makeCollection({ id: 1, name: "Default" }),
   makeCollection({ id: 2, name: "Extras" }),
 ];
 const showcases = [
-  makeShowcase({ id: 10, name: "Show One", required_collection_ids: [1] }),
+  makeShowcase({
+    id: SHOWCASE_ID,
+    name: "Show One",
+    required_collection_ids: [1],
+  }),
 ];
 
 function options(
@@ -43,7 +50,7 @@ describe("useArchiveExport selection", () => {
     const { result } = renderHook(() => useArchiveExport(options()));
 
     expect(result.current.selectedExportCollectionIds).toEqual([1, 2]);
-    expect(result.current.selectedExportShowcaseIds).toEqual([10]);
+    expect(result.current.selectedExportShowcaseIds).toEqual([SHOWCASE_ID]);
     expect(result.current.summary).toBe(
       "2 of 2 collections · 1 of 1 showcases",
     );
@@ -61,10 +68,16 @@ describe("useArchiveExport selection", () => {
     });
     // Collection 2 is deselected by the reload; 1 is gone; 3 is new.
     rerender(
-      options({ collections: [makeCollection({ id: 3, name: "New" })] }),
+      options({
+        collections: [
+          makeCollection({ id: RELOADED_COLLECTION_ID, name: "New" }),
+        ],
+      }),
     );
 
-    expect(result.current.selectedExportCollectionIds).toEqual([3]);
+    expect(result.current.selectedExportCollectionIds).toEqual([
+      RELOADED_COLLECTION_ID,
+    ]);
   });
 
   test("selecting a showcase pulls in the collections it needs", () => {
@@ -73,7 +86,7 @@ describe("useArchiveExport selection", () => {
         options({
           showcases: [
             makeShowcase({
-              id: 10,
+              id: SHOWCASE_ID,
               name: "Show One",
               required_collection_ids: [1, 2],
             }),
@@ -89,10 +102,10 @@ describe("useArchiveExport selection", () => {
     expect(result.current.isExportBlocked).toBe(true);
 
     act(() => {
-      result.current.handleShowcaseToggle(10, false);
+      result.current.handleShowcaseToggle(SHOWCASE_ID, false);
     });
     act(() => {
-      result.current.handleShowcaseToggle(10, true);
+      result.current.handleShowcaseToggle(SHOWCASE_ID, true);
     });
 
     expect(result.current.selectedExportCollectionIds).toEqual([1, 2]);
@@ -129,7 +142,7 @@ describe("useArchiveExport run", () => {
       await result.current.runExport();
     });
 
-    expect(exportArchive).toHaveBeenCalledWith([1, 2], [10]);
+    expect(exportArchive).toHaveBeenCalledWith([1, 2], [SHOWCASE_ID]);
     expect(onExported).toHaveBeenCalledWith({
       exported: "archive.zip",
       path: "/tmp/archive.zip",

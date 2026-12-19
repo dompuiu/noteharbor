@@ -36,6 +36,8 @@ import type {
   ViewportPoint,
 } from "./imagePanZoomLayout";
 
+const PAN_OVERFLOW_FRACTION = 0.05;
+
 export interface ImagePanZoom {
   actualSize: ActualSizeState;
   canZoomIn: boolean;
@@ -418,13 +420,13 @@ export function useImagePanZoom({
   // axis, so the step gets shorter near an edge.
   function panStep(direction: Direction): void {
     if (direction === "left") {
-      panBy(overflowX * 0.05, 0);
+      panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
     } else if (direction === "right") {
-      panBy(-overflowX * 0.05, 0);
+      panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
     } else if (direction === "up") {
-      panBy(0, overflowY * 0.05);
+      panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
     } else {
-      panBy(0, -overflowY * 0.05);
+      panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
     }
   }
 

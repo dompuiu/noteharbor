@@ -54,6 +54,9 @@ function Probe() {
   );
 }
 
+const LANDED_NOTE_COUNT = 5;
+const UNKNOWN_COLLECTION_ID = 99;
+
 function renderProvider() {
   return render(
     <CollectionsProvider>
@@ -147,7 +150,7 @@ describe("CollectionsProvider note counts", () => {
     const loadsBefore = vi.mocked(getCollections).mock.calls.length;
 
     act(() => {
-      context.setCollectionNoteCount(1, 5);
+      context.setCollectionNoteCount(1, LANDED_NOTE_COUNT);
     });
 
     expect(screen.getByTestId("counts")).toHaveTextContent("1:5,2:");
@@ -159,7 +162,7 @@ describe("CollectionsProvider note counts", () => {
     await screen.findByText("Default,Archive");
 
     act(() => {
-      context.setCollectionNoteCount(99, 5);
+      context.setCollectionNoteCount(UNKNOWN_COLLECTION_ID, LANDED_NOTE_COUNT);
     });
 
     expect(screen.getByTestId("counts")).toHaveTextContent("1:,2:");

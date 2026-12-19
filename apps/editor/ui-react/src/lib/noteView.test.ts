@@ -5,6 +5,13 @@ import { dataColumns } from "./tableColumns";
 import { makeCondition } from "./tableFilters";
 import { makeNote } from "../test/fixtures";
 
+const THIRD_NOTE_ID = 3;
+const FOURTH_NOTE_ID = 4;
+const FIFTH_NOTE_ID = 5;
+const SIXTH_NOTE_ID = 6;
+const SEVENTH_NOTE_ID = 7;
+const NOTE_COUNT = 100;
+
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
     id,
@@ -27,7 +34,7 @@ describe("applyNoteView", () => {
     const notes = [
       note(1, { collection_id: 1, denomination: "alpha" }),
       note(2, { collection_id: 2, denomination: "alpha" }),
-      note(3, { collection_id: 2, denomination: "beta" }),
+      note(THIRD_NOTE_ID, { collection_id: 2, denomination: "beta" }),
     ];
 
     const result = applyNoteView(notes, {
@@ -43,11 +50,11 @@ describe("applyNoteView", () => {
     const notes = [
       note(1, { catalog_number: "M1" }),
       note(2, { catalog_number: "M2" }),
-      note(3, { catalog_number: "M10" }),
-      note(4, { catalog_number: "MA" }),
-      note(5, { catalog_number: "N1" }),
-      note(6, { catalog_number: "22" }),
-      note(7, { catalog_number: "220" }),
+      note(THIRD_NOTE_ID, { catalog_number: "M10" }),
+      note(FOURTH_NOTE_ID, { catalog_number: "MA" }),
+      note(FIFTH_NOTE_ID, { catalog_number: "N1" }),
+      note(SIXTH_NOTE_ID, { catalog_number: "22" }),
+      note(SEVENTH_NOTE_ID, { catalog_number: "220" }),
     ];
 
     const result = applyNoteView(notes, {
@@ -55,14 +62,19 @@ describe("applyNoteView", () => {
       searchColumns: dataColumns,
     });
 
-    expect(result.map((entry) => entry.id)).toEqual([1, 2, 3, 4]);
+    expect(result.map((entry) => entry.id)).toEqual([
+      1,
+      2,
+      THIRD_NOTE_ID,
+      FOURTH_NOTE_ID,
+    ]);
   });
 
   test("still excludes a longer number under a numeric catalog filter", () => {
     const notes = [
       note(1, { catalog_number: "22" }),
       note(2, { catalog_number: "22a" }),
-      note(3, { catalog_number: "220" }),
+      note(THIRD_NOTE_ID, { catalog_number: "220" }),
     ];
 
     const result = applyNoteView(notes, {
@@ -77,7 +89,7 @@ describe("applyNoteView", () => {
     const notes = [
       note(1, { catalog_number: "22" }),
       note(2, { catalog_number: "22-3" }),
-      note(3, { catalog_number: "220" }),
+      note(THIRD_NOTE_ID, { catalog_number: "220" }),
     ];
 
     const result = applyNoteView(notes, {
@@ -92,7 +104,7 @@ describe("applyNoteView", () => {
     const notes = [
       note(1, { denomination: "beta" }),
       note(2, { denomination: "alpha" }),
-      note(3, { denomination: "alphabet" }),
+      note(THIRD_NOTE_ID, { denomination: "alphabet" }),
     ];
 
     const result = applyNoteView(notes, {
@@ -112,7 +124,11 @@ describe("applyNoteView", () => {
     const notes = [
       note(1, { collection_id: 2, collection_order: 2, display_order: 1 }),
       note(2, { collection_id: 1, collection_order: 1, display_order: 2 }),
-      note(3, { collection_id: 1, collection_order: 1, display_order: 1 }),
+      note(THIRD_NOTE_ID, {
+        collection_id: 1,
+        collection_order: 1,
+        display_order: 1,
+      }),
     ];
 
     const result = applyNoteView(notes, {
@@ -120,7 +136,7 @@ describe("applyNoteView", () => {
       sortKey: "collection",
     });
 
-    expect(result.map((entry) => entry.id)).toEqual([3, 2, 1]);
+    expect(result.map((entry) => entry.id)).toEqual([THIRD_NOTE_ID, 2, 1]);
   });
 
   test("falls back to the collection order when no sort is chosen", () => {
@@ -156,7 +172,7 @@ describe("applyNoteView", () => {
 describe("sortNotesBySort", () => {
   test("reads each note's sort text and value once", () => {
     let reads = 0;
-    const notes = Array.from({ length: 100 }, (_, index) => {
+    const notes = Array.from({ length: NOTE_COUNT }, (_, index) => {
       const entry = note(index + 1);
 
       Object.defineProperty(entry, "denomination", {
@@ -164,7 +180,7 @@ describe("sortNotesBySort", () => {
         enumerable: true,
         get() {
           reads += 1;
-          return `NOTE-${100 - index}`;
+          return `NOTE-${NOTE_COUNT - index}`;
         },
       });
 

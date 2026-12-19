@@ -29,17 +29,21 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const THIRD_NOTE_ID = 3;
+const CREATED_NOTE_ID = 99;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -146,7 +150,7 @@ async function chooseRowAction(
 
 beforeEach(() => {
   window.localStorage.clear();
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
 
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -176,7 +180,7 @@ beforeEach(() => {
     return { note: deleted };
   });
   vi.mocked(createNote).mockImplementation(async (payload) => {
-    const created = note(99, payload.denomination || "NEW");
+    const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
     notesDb = [...notesDb, created];
     return { note: created };
   });

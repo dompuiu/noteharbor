@@ -3,6 +3,9 @@ import { useVirtualizer } from "./useVirtualizer";
 import type { Note } from "../types/domain";
 import { shouldHandOffToFilters } from "./filterFocusMemory";
 
+const DEFAULT_OVERSCAN = 4;
+const DEFAULT_ROW_HEIGHT = 45;
+
 interface FocusRequestOptions {
   after?: () => void;
   pinToTop?: boolean;
@@ -39,8 +42,8 @@ interface UseTableCursorOptions {
 // mechanism.
 export function useTableCursor({
   indexRows = null,
-  overscan = 4,
-  rowHeight = 45,
+  overscan = DEFAULT_OVERSCAN,
+  rowHeight = DEFAULT_ROW_HEIGHT,
   rows,
 }: UseTableCursorOptions) {
   const scrollRef = useRef<HTMLDivElement | null>(null);

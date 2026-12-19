@@ -14,6 +14,17 @@ import { ToastProvider } from "./Toast";
 import { makeImage, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const NATURAL_WIDTH = 2000;
+const NATURAL_HEIGHT = 1000;
+const PLATE_WIDTH = 500;
+const PLATE_HEIGHT = 250;
+const WRAP_WIDTH = 800;
+const WRAP_HEIGHT = 600;
+const DETAIL_VALUE_COUNT = 4;
+const PRESS_COUNT = 5;
+const PACED_MOVE_INTERVAL_MS = 200;
+const DISCRETE_SETTLE_MS = 120;
+
 function required<T>(value: T | null): T {
   if (value === null) {
     throw new Error("Expected element to be present");
@@ -415,11 +426,11 @@ describe("Image popover over the slideshow", () => {
         }),
       );
 
-      naturalSize(image, 2000, 1000);
-      image.getBoundingClientRect = () => plate(500, 250);
+      naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
+      image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
       required(
         document.querySelector<HTMLElement>(".image-popover-image-wrap"),
-      ).getBoundingClientRect = () => plate(800, 600);
+      ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
       fireEvent.load(image);
 
       fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
@@ -941,7 +952,7 @@ describe("Slideshow catalogue page", () => {
     });
 
     const values = document.querySelectorAll(".detail-grid p");
-    expect(values).toHaveLength(4);
+    expect(values).toHaveLength(DETAIL_VALUE_COUNT);
 
     values.forEach((value) => {
       expect(value.querySelector(".muted")).toHaveTextContent("-");
@@ -972,7 +983,7 @@ describe("Slideshow walking", () => {
     );
 
     act(() => {
-      for (let press = 0; press < 5; press += 1) {
+      for (let press = 0; press < PRESS_COUNT; press += 1) {
         fireEvent.keyDown(window, { key: "ArrowRight" });
       }
     });
@@ -980,7 +991,7 @@ describe("Slideshow walking", () => {
     expect(onChangeIndex).toHaveBeenCalledTimes(1);
 
     act(() => {
-      vi.advanceTimersByTime(199);
+      vi.advanceTimersByTime(PACED_MOVE_INTERVAL_MS - 1);
     });
     expect(onChangeIndex).toHaveBeenCalledTimes(1);
 
@@ -1024,7 +1035,7 @@ describe("Slideshow walking", () => {
     expect(onChangeIndex).toHaveBeenLastCalledWith(0);
 
     act(() => {
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(PACED_MOVE_INTERVAL_MS);
     });
 
     // The pending ArrowRight must not undo Home.
@@ -1095,7 +1106,7 @@ describe("Slideshow walking", () => {
     );
 
     act(() => {
-      vi.advanceTimersByTime(120);
+      vi.advanceTimersByTime(DISCRETE_SETTLE_MS);
     });
 
     expect(document.querySelector(".slide-plate-full")).toHaveAttribute(

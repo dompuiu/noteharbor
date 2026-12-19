@@ -69,6 +69,8 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
+const CREATED_SHOWCASE_ID = 9;
+
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="pathname">{location.pathname}</output>;
@@ -107,7 +109,7 @@ beforeEach(() => {
   vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(createShowcase).mockResolvedValue({
-    showcase: makeShowcase({ id: 9, name: "Showcase" }),
+    showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
   });
 });
 
@@ -149,7 +151,7 @@ describe("Creating a showcase", () => {
       expect(createShowcase).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(9));
+      expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID));
     });
     expect(
       await screen.findByRole("link", { name: "Showcase" }),

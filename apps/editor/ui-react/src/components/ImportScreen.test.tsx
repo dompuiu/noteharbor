@@ -21,6 +21,8 @@ import { exportArchive, getOperationStatus, importArchive } from "../lib/api";
 import { assignLocation } from "../lib/navigation";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
+const EXPORTED_SHOWCASE_ID = 10;
+
 function requireElement(value: Element | null): HTMLElement {
   if (!value) {
     throw new Error("Expected element to exist");
@@ -168,7 +170,7 @@ describe("ImportScreen showcase export", () => {
     await user.click(screen.getByRole("checkbox", { name: "Show Two" }));
     await user.click(screen.getByRole("button", { name: "Download archive" }));
 
-    expect(exportArchive).toHaveBeenCalledWith([1, 2], [10]);
+    expect(exportArchive).toHaveBeenCalledWith([1, 2], [EXPORTED_SHOWCASE_ID]);
     expect(
       await screen.findByText(/Showcases included: 1/),
     ).toBeInTheDocument();

@@ -6,6 +6,10 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const INITIAL_NOTE_COUNT = 3;
+
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
   deleteNote: vi.fn(),
@@ -30,11 +34,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -124,7 +128,7 @@ beforeEach(() => {
       url: "https://example.test/aaaa",
     }),
     note(2, "BBBB"),
-    note(3, "CCCC"),
+    note(THIRD_NOTE_ID, "CCCC"),
   ];
   vi.mocked(getNotes).mockImplementation(async () => ({
     notes: notesDb.map((entry) => ({ ...entry })),
@@ -148,7 +152,7 @@ describe("NotesTable semantics", () => {
     const bodyRows = within(
       requireElement(container.querySelector("tbody")),
     ).getAllByRole("row");
-    expect(bodyRows).toHaveLength(3);
+    expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
 
     for (const row of bodyRows) {
       expect(row.tagName).toBe("TR");

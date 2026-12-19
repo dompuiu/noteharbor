@@ -7,7 +7,9 @@ const { version: appVersion } = JSON.parse(
   readFileSync(new URL("package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
-const apiPort = process.env.NOTE_HARBOR_API_PORT || process.env.PORT || 3002;
+const DEFAULT_API_PORT = 3002;
+const apiPort =
+  process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;
 
 export default defineConfig({
   define: {

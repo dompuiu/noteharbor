@@ -8,6 +8,13 @@ vi.mock("../lib/api", () => ({
   getAllNotes: vi.fn(),
 }));
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 64 }));
+const LARGE_LIST_SIZE = 50;
+const FIRST_LARGE_NOTE_ID = 100;
+const VISIBLE_ROW_COUNT = 10;
+const SELECTION_TEST_NOTE_ID = 200;
+const PREVIEW_ROW_COUNT = 3;
+
 const virtualWindow = vi.hoisted(() => {
   const state: {
     start: number;
@@ -30,14 +37,14 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 64,
-        start: index * 64,
-        end: (index + 1) * 64,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })).filter(
         (item) =>
           item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
-    getTotalSize: () => count * 64,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: (...args: [number, { align?: string }?]) =>
       virtualWindow.scrollToIndex?.(...args),
@@ -134,7 +141,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
   });
 
   test("only mounts the virtual window for a large list", async () => {
-    const notes = Array.from({ length: 50 }, (_, index) => note(100 + index));
+    const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
+      note(FIRST_LARGE_NOTE_ID + index),
+    );
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
 
     renderPicker();
@@ -146,19 +155,21 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
       within(dialog)
         .getAllByRole("checkbox")
         .filter((box) => box.closest(".showcase-note-row")),
-    ).toHaveLength(10);
+    ).toHaveLength(VISIBLE_ROW_COUNT);
 
     const virtual = dialog.querySelector<HTMLElement>(
       ".showcase-picker-virtual",
     );
-    expect(virtual?.style.height).toBe(`${50 * 64}px`);
+    expect(virtual?.style.height).toBe(`${LARGE_LIST_SIZE * ROW_HEIGHT}px`);
 
     virtualWindow.start = 10;
     virtualWindow.end = 20;
   });
 
   test("selection accumulates and Add selected stays enabled in the virtual window", async () => {
-    const notes = Array.from({ length: 12 }, (_, index) => note(200 + index));
+    const notes = Array.from({ length: 12 }, (_, index) =>
+      note(SELECTION_TEST_NOTE_ID + index),
+    );
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
     const user = userEvent.setup();
 
@@ -270,7 +281,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
         ],
       });
     vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [withFull(1), withFull(2), withFull(3)],
+      notes: [withFull(1), withFull(2), withFull(PREVIEW_ROW_COUNT)],
     });
     const user = userEvent.setup();
 
@@ -283,7 +294,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     const rows = dialog.querySelectorAll<HTMLElement>(
       ".showcase-picker-virtual-row",
     );
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
     expect(rows[0].style.zIndex).toBe("10");
     expect(rows[1].style.zIndex).toBe("");
     expect(rows[2].style.zIndex).toBe("");
@@ -307,7 +318,9 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
   });
 
   test("End scrolls an unmounted row into the virtual window", async () => {
-    const notes = Array.from({ length: 50 }, (_, index) => note(100 + index));
+    const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
+      note(FIRST_LARGE_NOTE_ID + index),
+    );
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
     const user = userEvent.setup();
 
@@ -317,9 +330,12 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     within(dialog).getByRole("searchbox").focus();
     await user.keyboard("{ArrowDown}{End}");
 
-    expect(virtualWindow.scrollToIndex).toHaveBeenCalledWith(49, {
-      align: "auto",
-    });
+    expect(virtualWindow.scrollToIndex).toHaveBeenCalledWith(
+      LARGE_LIST_SIZE - 1,
+      {
+        align: "auto",
+      },
+    );
   });
 
   test("Escape dismisses the picker", async () => {

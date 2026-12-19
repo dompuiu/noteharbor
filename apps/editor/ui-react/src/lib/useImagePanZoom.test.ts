@@ -3,6 +3,14 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { useImagePanZoom } from "./useImagePanZoom";
 
+const IMAGE_FIT_WIDTH = 500;
+const IMAGE_FIT_HEIGHT = 250;
+const WRAPPER_WIDTH = 800;
+const WRAPPER_HEIGHT = 600;
+const PAN_STEP_PX = 60;
+const DRAG_OFFSET_X = 40;
+const DRAG_OFFSET_Y = 20;
+
 function plate(width: number, height: number): DOMRect {
   return {
     width,
@@ -29,8 +37,8 @@ function setupPanZoom() {
     configurable: true,
     value: 1000,
   });
-  image.getBoundingClientRect = () => plate(500, 250);
-  wrapper.getBoundingClientRect = () => plate(800, 600);
+  image.getBoundingClientRect = () => plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
+  wrapper.getBoundingClientRect = () => plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
   const overlayRef = { current: overlay };
 
   const rendered = renderHook(
@@ -151,7 +159,10 @@ describe("useImagePanZoom", () => {
     const beforePan = translation(result.current.imageStyle);
     act(() => result.current.panStep("left"));
     const initial = translation(result.current.imageStyle);
-    expect(initial).toEqual({ x: beforePan.x + 60, y: beforePan.y });
+    expect(initial).toEqual({
+      x: beforePan.x + PAN_STEP_PX,
+      y: beforePan.y,
+    });
     const target = pointerTarget();
 
     act(() => result.current.onImagePointerDown(pointerEvent(target)));
@@ -166,8 +177,8 @@ describe("useImagePanZoom", () => {
       ),
     );
     expect(translation(result.current.imageStyle)).toEqual({
-      x: initial.x - 40,
-      y: initial.y - 20,
+      x: initial.x - DRAG_OFFSET_X,
+      y: initial.y - DRAG_OFFSET_Y,
     });
 
     act(() =>
@@ -179,8 +190,8 @@ describe("useImagePanZoom", () => {
       result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 })),
     );
     expect(translation(result.current.imageStyle)).toEqual({
-      x: initial.x - 40,
-      y: initial.y - 20,
+      x: initial.x - DRAG_OFFSET_X,
+      y: initial.y - DRAG_OFFSET_Y,
     });
     expect(result.current.imageWrapClassName).toContain(
       "image-popover-image-wrap--dragging",

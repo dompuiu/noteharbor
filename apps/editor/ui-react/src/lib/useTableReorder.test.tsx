@@ -13,6 +13,10 @@ vi.mock("./api", () => ({
 
 import { useTableReorder } from "./useTableReorder";
 
+const MISSING_NOTE_ID = 999;
+const LAST_NOTE_ID = 3;
+const REORDER_SAVE_DEBOUNCE_MS = 250;
+
 function notes() {
   return [
     makeNote({ id: 1, display_order: 1 }),
@@ -73,7 +77,7 @@ describe("useTableReorder guards", () => {
     const { result, options } = setup();
 
     act(() => {
-      result.current.handleRowReorder(999, 1);
+      result.current.handleRowReorder(MISSING_NOTE_ID, 1);
       result.current.handleRowReorder(1, -1);
       result.current.handleSelectionReorder(1);
       result.current.handleUndoReorder();
@@ -83,7 +87,7 @@ describe("useTableReorder guards", () => {
 
     act(() => {
       void result.current.handleReorder(null, 2, "before");
-      void result.current.handleReorder(999, 2, "before");
+      void result.current.handleReorder(MISSING_NOTE_ID, 2, "before");
       void result.current.handleReorder(1, 1, "before");
       void result.current.handleReorder(2, 1, "after");
     });
@@ -150,10 +154,14 @@ describe("useTableReorder persistence", () => {
     act(() => {
       result.current.handleKeyboardReorder(1);
     });
-    expect(notesRef.current.map((note) => note.id)).toEqual([2, 1, 3]);
+    expect(notesRef.current.map((note) => note.id)).toEqual([
+      2,
+      1,
+      LAST_NOTE_ID,
+    ]);
 
     unmount();
-    expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+    expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
   });
 
   test("flushes a keyboard burst after the debounce and records undo", async () => {
@@ -164,11 +172,11 @@ describe("useTableReorder persistence", () => {
       result.current.handleKeyboardReorder(1);
     });
     await act(async () => {
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(REORDER_SAVE_DEBOUNCE_MS);
       await Promise.resolve();
     });
 
-    expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+    expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
     expect(options.setNotes).toHaveBeenCalled();
 
     await act(async () => {
@@ -187,11 +195,15 @@ describe("useTableReorder persistence", () => {
       result.current.handleKeyboardReorder(1);
     });
     await act(async () => {
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(REORDER_SAVE_DEBOUNCE_MS);
       await Promise.resolve();
     });
 
-    expect(notesRef.current.map((note) => note.id)).toEqual([1, 2, 3]);
+    expect(notesRef.current.map((note) => note.id)).toEqual([
+      1,
+      2,
+      LAST_NOTE_ID,
+    ]);
     expect(options.setActionError).toHaveBeenCalledWith("save failed");
   });
 
@@ -199,17 +211,17 @@ describe("useTableReorder persistence", () => {
     const { result } = setup();
 
     await act(async () => {
-      await result.current.handleReorder(1, 3, "after");
+      await result.current.handleReorder(1, LAST_NOTE_ID, "after");
     });
-    expect(api.reorderNotes).toHaveBeenCalledWith([2, 3, 1], 1);
+    expect(api.reorderNotes).toHaveBeenCalledWith([2, LAST_NOTE_ID, 1], 1);
     await act(async () => {
       await Promise.resolve();
     });
 
     await act(async () => {
-      await result.current.handleReorder(3, 1, "after");
+      await result.current.handleReorder(LAST_NOTE_ID, 1, "after");
     });
-    expect(api.reorderNotes).toHaveBeenLastCalledWith([2, 1, 3], 1);
+    expect(api.reorderNotes).toHaveBeenLastCalledWith([2, 1, LAST_NOTE_ID], 1);
   });
 
   test("moves selection runs and skips blocked runs", async () => {
@@ -219,10 +231,10 @@ describe("useTableReorder persistence", () => {
     await act(async () => {
       result.current.handleSelectionReorder(1);
     });
-    expect(api.reorderNotes).toHaveBeenCalledWith([3, 1, 2], 1);
+    expect(api.reorderNotes).toHaveBeenCalledWith([LAST_NOTE_ID, 1, 2], 1);
 
     api.reorderNotes.mockClear();
-    selectedIdsRef.current = [1, 2, 3];
+    selectedIdsRef.current = [1, 2, LAST_NOTE_ID];
     await act(async () => {
       result.current.handleSelectionReorder(-1);
     });

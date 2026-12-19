@@ -6,6 +6,13 @@ const LIST_GAP = 4;
 const VIEWPORT_MARGIN = 8;
 
 const FLOATING_LIST_MAX_HEIGHT = 220;
+const OPTION_ROW_HEIGHT = 32;
+const LIST_PADDING = 12;
+
+// The natural height passed to `useFloatingList` by the tag and select fields.
+export function estimatedListHeight(optionCount: number): number {
+  return Math.max(1, optionCount) * OPTION_ROW_HEIGHT + LIST_PADDING;
+}
 
 export function floatingListLayout(
   anchor: Element,

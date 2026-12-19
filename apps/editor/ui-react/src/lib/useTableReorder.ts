@@ -11,6 +11,8 @@ import type { NoteRun } from "./noteRuns";
 import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
 
+const REORDER_SAVE_DEBOUNCE_MS = 250;
+
 interface ReorderUndo {
   committedIds: number[];
   noteId: number;
@@ -257,7 +259,7 @@ export function useTableReorder({
     reorderSaveTimerRef.current = window.setTimeout(() => {
       reorderSaveTimerRef.current = null;
       void flushPendingReorder();
-    }, 250);
+    }, REORDER_SAVE_DEBOUNCE_MS);
   }
 
   // Reads the ref fresh: an assignment inside this module narrows the ref's

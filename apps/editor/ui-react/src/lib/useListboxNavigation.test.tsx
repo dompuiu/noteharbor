@@ -3,6 +3,8 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { useListboxNavigation } from "./useListboxNavigation";
 
+const DEFAULT_OPTION_COUNT = 3;
+
 interface Setup {
   isOpen?: boolean;
   optionCount?: number;
@@ -14,7 +16,7 @@ interface Setup {
 function setup(initial: Setup = {}) {
   let state = {
     isOpen: initial.isOpen ?? true,
-    optionCount: initial.optionCount ?? 3,
+    optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
     highlighted: initial.highlighted ?? 0,
   };
   const onOpen = vi.fn();

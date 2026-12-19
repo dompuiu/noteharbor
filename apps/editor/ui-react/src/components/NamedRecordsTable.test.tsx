@@ -26,6 +26,11 @@ interface HarnessProps {
   onUpdate?: (id: number, name: string) => void | Promise<void>;
 }
 
+const INITIAL_CREATED_RECORD_ID = 100;
+const COUNT_PER_RECORD = 10;
+const DRAG_HANDLE_DOT_COUNT = 6;
+const THIRD_RECORD_ID = 3;
+
 const baseRecords: NamedRecord[] = [
   { id: 1, isDefault: true, name: "Alpha" },
   { id: 2, isDefault: false, name: "Beta" },
@@ -43,7 +48,7 @@ function Harness({
   onUpdate = vi.fn(),
 }: HarnessProps) {
   const [records, setRecords] = useState(initialRecords);
-  const nextId = useRef(100);
+  const nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
   return (
     <NamedRecordsTable
@@ -168,7 +173,7 @@ describe("NamedRecordsTable rendering", () => {
             key: "count",
             header: "Notes",
             className: "named-records-count-cell",
-            render: (record) => record.id * 10,
+            render: (record) => record.id * COUNT_PER_RECORD,
           },
         ]}
         onCreate={vi.fn()}
@@ -552,7 +557,9 @@ describe("NamedRecordsTable reordering", () => {
     render(<Harness onReorder={vi.fn()} />);
 
     const handle = screen.getByLabelText("Reorder Alpha");
-    expect(handle.querySelectorAll(".drag-handle-dots span")).toHaveLength(6);
+    expect(handle.querySelectorAll(".drag-handle-dots span")).toHaveLength(
+      DRAG_HANDLE_DOT_COUNT,
+    );
   });
 
   test("tabbing from a row skips the pointer-only drag handle", async () => {
@@ -597,7 +604,7 @@ describe("NamedRecordsTable reordering", () => {
     });
 
     await waitFor(() => {
-      expect(onReorder).toHaveBeenCalledWith([2, 3, 1]);
+      expect(onReorder).toHaveBeenCalledWith([2, THIRD_RECORD_ID, 1]);
     });
 
     await waitFor(() => {

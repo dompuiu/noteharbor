@@ -7,6 +7,8 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+const MISSING_NOTE_ID = 99;
+
 function makeOptions(overrides: Record<string, unknown> = {}) {
   const note = makeNote({ id: 1 });
   return {
@@ -219,8 +221,8 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     );
 
     const missing = makeOptions({
-      focusedRowIdRef: { current: 99 },
-      rowElementMapRef: { current: new Map([[99, row]]) },
+      focusedRowIdRef: { current: MISSING_NOTE_ID },
+      rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
       orderedNotes: [makeNote({ id: 2 })],
     });
     const second = renderHook(() => useTableShortcuts(missing as never));

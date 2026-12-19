@@ -13,6 +13,12 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const ROW_HEIGHT = 43;
+const TAG_ID_STRIDE = 10;
+const ADDED_TAG_ID_STRIDE = 100;
+const CANVAS_CHAR_WIDTH = 7;
+const THIRD_NOTE_ID = 3;
+
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
   getNotes: vi.fn(),
@@ -27,11 +33,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -52,7 +58,9 @@ function note(id: number, denomination: string, tags: string[] = []): Note {
     id,
     display_order: id,
     denomination,
-    tags: tags.map((name, index) => makeTag({ id: id * 10 + index, name })),
+    tags: tags.map((name, index) =>
+      makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+    ),
   });
 }
 
@@ -118,7 +126,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     font: "",
-    measureText: (text: string) => ({ width: text.length * 7 }),
+    measureText: (text: string) => ({ width: text.length * CANVAS_CHAR_WIDTH }),
   } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 1000,
@@ -135,7 +143,7 @@ beforeEach(() => {
   notesDb = [
     note(1, "AAAA", ["Hoard", "Silver"]),
     note(2, "BBBB", ["Hoard"]),
-    note(3, "CCCC", ["For sale", "Hoard"]),
+    note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
   ];
 
   vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
@@ -165,7 +173,10 @@ beforeEach(() => {
         const keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase()));
         const added = add
           .filter((name) => !keptKeys.has(name.toLowerCase()))
-          .map((name, index) => ({ id: entry.id * 100 + index, name }));
+          .map((name, index) => ({
+            id: entry.id * ADDED_TAG_ID_STRIDE + index,
+            name,
+          }));
 
         return { ...entry, tags: [...kept, ...added] };
       });
@@ -358,7 +369,7 @@ describe("bulk Tag editing from the selection bar", () => {
     });
     expect(updateNotesTags).toHaveBeenCalledWith(
       1,
-      [1, 3],
+      [1, THIRD_NOTE_ID],
       ["Gold"],
       ["Silver"],
     );

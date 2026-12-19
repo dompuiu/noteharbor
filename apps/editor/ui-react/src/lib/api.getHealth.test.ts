@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { getHealth } from "./api";
 
+const HTTP_OK = 200;
+const HTTP_CREATED = 201;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+
 function stubFetch(implementation: () => Promise<unknown>) {
   vi.stubGlobal("fetch", vi.fn(implementation));
 }
@@ -24,7 +29,9 @@ describe("getHealth", () => {
   });
 
   test("reports the database when the server answers 503", async () => {
-    stubFetch(async () => jsonResponse(503, { ok: false }));
+    stubFetch(async () =>
+      jsonResponse(HTTP_SERVICE_UNAVAILABLE, { ok: false }),
+    );
 
     await expect(getHealth()).resolves.toEqual({
       connected: false,
@@ -33,7 +40,9 @@ describe("getHealth", () => {
   });
 
   test("reports a generic problem for other non-200 responses", async () => {
-    stubFetch(async () => jsonResponse(500, { ok: false }));
+    stubFetch(async () =>
+      jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { ok: false }),
+    );
 
     await expect(getHealth()).resolves.toEqual({
       connected: false,
@@ -42,13 +51,13 @@ describe("getHealth", () => {
   });
 
   test("reports connected on a clean 200 with ok:true", async () => {
-    stubFetch(async () => jsonResponse(200, { ok: true }));
+    stubFetch(async () => jsonResponse(HTTP_OK, { ok: true }));
 
     await expect(getHealth()).resolves.toEqual({ connected: true });
   });
 
   test("reports a generic problem when a 200 lacks ok:true", async () => {
-    stubFetch(async () => jsonResponse(200, {}));
+    stubFetch(async () => jsonResponse(HTTP_OK, {}));
 
     await expect(getHealth()).resolves.toEqual({
       connected: false,
@@ -57,7 +66,7 @@ describe("getHealth", () => {
   });
 
   test("does not treat another 2xx as connected", async () => {
-    stubFetch(async () => jsonResponse(201, { ok: true }));
+    stubFetch(async () => jsonResponse(HTTP_CREATED, { ok: true }));
 
     await expect(getHealth()).resolves.toEqual({
       connected: false,

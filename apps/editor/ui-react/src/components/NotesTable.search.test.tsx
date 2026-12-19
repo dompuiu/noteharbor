@@ -7,6 +7,10 @@ import type { NotesTableProps } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const FOURTH_NOTE_ID = 4;
+
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
   getNotes: vi.fn(),
@@ -19,11 +23,11 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -71,7 +75,7 @@ const collectionOneNotes = [
     catalog_number: "Fr. 500",
     serial: "SER-2",
   }),
-  note(3, {
+  note(THIRD_NOTE_ID, {
     denomination: "CCCC",
     catalog_number: "Fr. 2300",
     serial: "SER-3",
@@ -389,7 +393,7 @@ describe("NotesTable search", () => {
         notes:
           collectionId === 1
             ? collectionOneNotes
-            : [note(4, { denomination: "DDDD" })],
+            : [note(FOURTH_NOTE_ID, { denomination: "DDDD" })],
       }),
     );
 

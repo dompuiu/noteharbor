@@ -18,16 +18,20 @@ import type {
 } from "react";
 import { normalizeTag, splitTagInput, tagKey } from "../lib/tags";
 import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
+import { estimatedListHeight } from "../lib/floatingList";
+import { DEFAULT_SUGGESTION_LIMIT } from "../lib/tagSuggestions";
 import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { ChipRemoveButton } from "./ChipRemoveButton";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
+const TAG_SEARCH_DEBOUNCE_MS = 250;
+
 export function rankTagSuggestions(
   vocabulary: string[],
   selectedKeys: ReadonlySet<string>,
   query: string,
-  limit = 16,
+  limit = DEFAULT_SUGGESTION_LIMIT,
 ): string[] {
   const normalizedQuery = normalizeTag(query).toLowerCase();
   const pool = vocabulary
@@ -116,7 +120,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       inputProps,
       label,
       maxLength,
-      maxSuggestions = 16,
+      maxSuggestions = DEFAULT_SUGGESTION_LIMIT,
       maxTags,
       onArrowDown,
       onChange,
@@ -160,7 +164,10 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     }, [onHeightChange]);
 
     useEffect(() => {
-      const timer = setTimeout(() => onSearch?.(normalizeTag(input)), 250);
+      const timer = setTimeout(
+        () => onSearch?.(normalizeTag(input)),
+        TAG_SEARCH_DEBOUNCE_MS,
+      );
       return () => clearTimeout(timer);
     }, [input, onSearch]);
 
@@ -184,7 +191,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     const position: CSSProperties | null = useFloatingList(
       isOpen,
       containerRef,
-      Math.max(1, navList.length) * 32 + 12,
+      estimatedListHeight(navList.length),
     );
 
     useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);

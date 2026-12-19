@@ -29,12 +29,12 @@ vi.mock("../lib/useVirtualizer", () => ({
         .map((index) => ({
           index,
           key: index,
-          size: 43,
-          start: index * 43,
-          end: (index + 1) * 43,
+          size: ROW_HEIGHT,
+          start: index * ROW_HEIGHT,
+          end: (index + 1) * ROW_HEIGHT,
         }));
     },
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: (index: number, options?: { align?: string }) =>
       virtualizerCalls.scrollToIndex(index, options),
@@ -47,6 +47,13 @@ vi.mock("../lib/api", () => ({
   getNotes: vi.fn(),
   reorderNotes: vi.fn(),
 }));
+
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const THIRD_NOTE_ID = 3;
+const FOURTH_NOTE_ID = 4;
+const FIFTH_NOTE_ID = 5;
+const EXPECTED_MATCH_MARK_COUNT = 6;
+const OFFSCREEN_MATCH_INDEX = 99;
 
 import { getNotes } from "../lib/api";
 
@@ -78,19 +85,19 @@ const notes = [
     grading_company: "PCGS",
     serial: "SER-2",
   }),
-  note(3, {
+  note(THIRD_NOTE_ID, {
     denomination: "Fr. 2,300 Gamma",
     catalog_number: "Fr. 2300",
     grading_company: "PMG",
     serial: "SER-3",
   }),
-  note(4, {
+  note(FOURTH_NOTE_ID, {
     denomination: "PMG Delta",
     catalog_number: "Fr. 100",
     grading_company: "PMG",
     serial: "HIDDEN-9",
   }),
-  note(5, {
+  note(FIFTH_NOTE_ID, {
     denomination: "Fr. 2,300 Omega",
     catalog_number: "Fr. 2300",
     grading_company: "PCGS",
@@ -279,7 +286,7 @@ describe("NotesTable find", () => {
     // (literally) and the denomination (as its normalised `2,300` spelling).
     expect(
       container.querySelectorAll("tbody tr.table-row-link mark"),
-    ).toHaveLength(6);
+    ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
     expect(currentFindRow(container)?.textContent).toContain("Fr. 2,300 Alpha");
     expect(currentFindRow(container)).toHaveAttribute("aria-current", "true");
     // A mounted match is revealed in place, not by asking the virtualizer.
@@ -372,9 +379,12 @@ describe("NotesTable find", () => {
     await user.type(findInput(), "SER-100");
 
     await expectFindCount("1 of 1");
-    expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(99, {
-      align: "center",
-    });
+    expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
+      OFFSCREEN_MATCH_INDEX,
+      {
+        align: "center",
+      },
+    );
   });
 
   test("offers to search all notes when filters hide every match", async () => {

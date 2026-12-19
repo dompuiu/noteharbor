@@ -3,6 +3,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
 import { HighlightMatch, TagsField } from "./TagsField";
 
+const MEASURED_HEIGHT = 42;
+const SEARCH_DEBOUNCE_MS = 250;
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -74,11 +77,11 @@ describe("TagsField behaviors", () => {
     expect(onHeightChange).toHaveBeenCalledWith(0);
     Object.defineProperty(box, "offsetHeight", {
       configurable: true,
-      value: 42,
+      value: MEASURED_HEIGHT,
     });
     const observer = FakeResizeObserver.instances[0];
     observer.notify();
-    expect(onHeightChange).toHaveBeenLastCalledWith(42);
+    expect(onHeightChange).toHaveBeenLastCalledWith(MEASURED_HEIGHT);
   });
 
   test("debounces onSearch with the normalized draft", () => {
@@ -90,7 +93,7 @@ describe("TagsField behaviors", () => {
       target: { value: "  Silver  " },
     });
     act(() => {
-      vi.advanceTimersByTime(250);
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
 
     expect(onSearch).toHaveBeenCalledWith("Silver");

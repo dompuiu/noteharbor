@@ -12,6 +12,9 @@ vi.mock("./api", () => api);
 
 import { useNotePlacement } from "./useNotePlacement";
 
+const THIRD_COLLECTION_ID = 3;
+const CURRENT_DESTINATION_NOTE_ID = 9;
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.getNotes.mockResolvedValue({ notes: [] });
@@ -61,23 +64,31 @@ describe("useNotePlacement destination changes", () => {
     const { result, setError } = setup();
 
     act(() => result.current.handleDestinationCollectionChange(2));
-    act(() => result.current.handleDestinationCollectionChange(3));
+    act(() =>
+      result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
+    );
     expect(result.current.destinationNotesLoading).toBe(true);
 
     await act(async () => {
-      second.resolve({ notes: [makeNote({ id: 9 })] });
+      second.resolve({
+        notes: [makeNote({ id: CURRENT_DESTINATION_NOTE_ID })],
+      });
       await Promise.resolve();
     });
     await waitFor(() =>
       expect(result.current.destinationNotesLoading).toBe(false),
     );
-    expect(result.current.otherNotes.map((note) => note.id)).toEqual([9]);
+    expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+      CURRENT_DESTINATION_NOTE_ID,
+    ]);
 
     await act(async () => {
       first.resolve({ notes: [makeNote({ id: 8 })] });
       await Promise.resolve();
     });
-    expect(result.current.otherNotes.map((note) => note.id)).toEqual([9]);
+    expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+      CURRENT_DESTINATION_NOTE_ID,
+    ]);
     expect(setError).not.toHaveBeenCalled();
   });
 
@@ -90,7 +101,9 @@ describe("useNotePlacement destination changes", () => {
     const { result, setError } = setup();
 
     act(() => result.current.handleDestinationCollectionChange(2));
-    act(() => result.current.handleDestinationCollectionChange(3));
+    act(() =>
+      result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
+    );
     await act(async () => {
       current.reject(new Error("load failed"));
       await Promise.resolve();
@@ -120,7 +133,9 @@ describe("useNotePlacement destination changes", () => {
     });
 
     act(() => result.current.handleDestinationCollectionChange(2));
-    act(() => result.current.handleDestinationCollectionChange(3));
+    act(() =>
+      result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
+    );
     await act(async () => {
       secondTags.resolve({ tags: [makeTag({ name: "silver" })] });
       await Promise.resolve();

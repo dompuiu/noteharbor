@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { noteEditorHash, parseNoteEditorHash } from "./routes";
 
+const NOTE_ID = 7;
+
 describe("the note editor hash", () => {
   test("builds and reads the Note id", () => {
-    expect(noteEditorHash(7)).toBe("#edit/7");
-    expect(parseNoteEditorHash("#edit/7")).toBe(7);
-    expect(parseNoteEditorHash("#edit/007")).toBe(7);
-    expect(parseNoteEditorHash("#edit/7?overlay=edit")).toBe(7);
+    expect(noteEditorHash(NOTE_ID)).toBe("#edit/7");
+    expect(parseNoteEditorHash("#edit/7")).toBe(NOTE_ID);
+    expect(parseNoteEditorHash("#edit/007")).toBe(NOTE_ID);
+    expect(parseNoteEditorHash("#edit/7?overlay=edit")).toBe(NOTE_ID);
   });
 
   test("ignores any other hash", () => {

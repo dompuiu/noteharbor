@@ -43,6 +43,8 @@ import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const NOTE_URL = "https://www.pmgnotes.com/certlookup/123456";
+const BROWSER_READY_DELAY_MS = 15_000;
+const SCRAPE_WAIT_ADVANCE_MS = 16_000;
 
 function requireElement(value: Element | null, message: string): HTMLElement {
   if (!value) {
@@ -154,7 +156,9 @@ describe("Note editor Autopopulate browser handling", () => {
     vi.useFakeTimers();
     const startedAt = Date.now();
     bridge.getScrapeBrowserStatus.mockImplementation(async () =>
-      Date.now() - startedAt >= 15_000 ? availableStatus : unavailableStatus,
+      Date.now() - startedAt >= BROWSER_READY_DELAY_MS
+        ? availableStatus
+        : unavailableStatus,
     );
     bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
 
@@ -163,7 +167,7 @@ describe("Note editor Autopopulate browser handling", () => {
     });
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(16_000);
+      await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
     });
 
     expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);

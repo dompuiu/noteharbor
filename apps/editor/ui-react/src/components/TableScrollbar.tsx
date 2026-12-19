@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { PERCENT_SCALE } from "../lib/percent";
+
+const SCROLLBAR_BOTTOM_GAP = 4;
+const MIN_SCROLLBAR_TRACK_HEIGHT = 40;
+const MIN_SCROLLBAR_THUMB_HEIGHT = 24;
 
 const hiddenScroll = {
-  bottom: 4,
+  bottom: SCROLLBAR_BOTTOM_GAP,
   thumbHeight: 0,
   thumbTop: 0,
   top: 0,
@@ -68,11 +73,11 @@ export function TableScrollbar({
       const headerHeight = scroller.querySelector("thead")?.offsetHeight ?? 0;
       // Both native scrollbars are hidden, so the custom track runs to the
       // bottom edge instead of stopping above a bar.
-      const top = headerHeight + 4;
-      const bottom = 4;
+      const bottom = SCROLLBAR_BOTTOM_GAP;
+      const top = headerHeight + bottom;
       const trackHeight = Math.max(0, scroller.clientHeight - top - bottom);
 
-      if (trackHeight <= 40) {
+      if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
         metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
         setScroll((current) =>
           current.visible ? { ...current, visible: false } : current,
@@ -81,7 +86,7 @@ export function TableScrollbar({
       }
 
       const thumbHeight = Math.max(
-        24,
+        MIN_SCROLLBAR_THUMB_HEIGHT,
         Math.min(
           trackHeight,
           (scroller.clientHeight / scroller.scrollHeight) * trackHeight,
@@ -96,7 +101,7 @@ export function TableScrollbar({
         thumbHeight,
         thumbTop: ratio * range,
         top,
-        valueNow: Math.round(ratio * 100),
+        valueNow: Math.round(ratio * PERCENT_SCALE),
         visible: true,
       };
 

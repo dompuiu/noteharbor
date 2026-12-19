@@ -5,6 +5,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+const UPDATED_NOTE_COUNT = 4;
+const UNKNOWN_COLLECTION_ID = 99;
+
 vi.mock("../lib/collections", () => ({
   useCollections: vi.fn(),
 }));
@@ -133,7 +136,10 @@ vi.mock("./NotesTable", () => ({
         <button onClick={() => onDeleteCollection?.()} type="button">
           Mock delete
         </button>
-        <button onClick={() => onNoteCountChange?.(1, 4)} type="button">
+        <button
+          onClick={() => onNoteCountChange?.(1, UPDATED_NOTE_COUNT)}
+          type="button"
+        >
           Mock note count
         </button>
       </div>
@@ -258,7 +264,10 @@ describe("CollectionScreen view mode", () => {
     renderView(1);
     await user.click(screen.getByRole("button", { name: "Mock note count" }));
 
-    expect(context.setCollectionNoteCount).toHaveBeenCalledWith(1, 4);
+    expect(context.setCollectionNoteCount).toHaveBeenCalledWith(
+      1,
+      UPDATED_NOTE_COUNT,
+    );
   });
 
   test("hands the table the collection editing state in edit mode", () => {
@@ -327,7 +336,7 @@ describe("CollectionScreen view mode", () => {
   });
 
   test("an unknown collection shows the not-found state", () => {
-    renderView(99);
+    renderView(UNKNOWN_COLLECTION_ID);
 
     expect(screen.getByText("Collection not found.")).toBeInTheDocument();
   });

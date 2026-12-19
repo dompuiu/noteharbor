@@ -208,9 +208,11 @@ const shortcutGroups = [
 
 // Three balanced columns: the long Table and Showcase groups each get their
 // own column, while the middle holds the editor, slideshow and image preview.
-const shortcutColumns = [1, 2, 3].map((column) =>
-  shortcutGroups.filter((group) => group.column === column),
-);
+const SHORTCUT_COLUMN_COUNT = 3;
+const shortcutColumns = Array.from(
+  { length: SHORTCUT_COLUMN_COUNT },
+  (_, index) => index + 1,
+).map((column) => shortcutGroups.filter((group) => group.column === column));
 
 interface KeyboardShortcutsHelpProps {
   onClose: () => void;

@@ -69,6 +69,8 @@ import { CATALOG_ROUTES } from "./lib/routes";
 import { makeCollection } from "./test/fixtures";
 import type { CollectionsPayload } from "./types/api";
 
+const EDITED_NOTE_ID = 7;
+
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="pathname">{location.pathname}</output>;
@@ -170,7 +172,7 @@ describe("Catalog route prefixes", () => {
   });
 
   test("serves the note editor at /catalog/notes/:id/edit", async () => {
-    renderAt(CATALOG_ROUTES.noteEdit(7));
+    renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
     expect(currentPath()).toBe("/catalog/notes/7/edit");
@@ -264,7 +266,7 @@ describe("Empty library", () => {
 
   test("the note editor shows the empty-library prompt, not a dead form", async () => {
     vi.mocked(getCollections).mockResolvedValue({ collections: [] });
-    renderAt(CATALOG_ROUTES.noteEdit(7));
+    renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
     expect(await screen.findByText(/No collections yet/)).toBeInTheDocument();
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();

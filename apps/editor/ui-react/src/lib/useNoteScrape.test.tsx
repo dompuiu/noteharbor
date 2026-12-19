@@ -30,6 +30,9 @@ vi.mock("./api", () => ({
 import { useNoteScrape } from "./useNoteScrape";
 import type { NoteFormState } from "./noteForm";
 
+const SCRAPE_TOAST_MS = 4000;
+const BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
+
 function setup(form: Partial<NoteFormState> = {}) {
   let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
   const formRef = { current: currentForm };
@@ -83,7 +86,7 @@ describe("useNoteScrape web flows", () => {
       await result.current.handleAutoPopulate("https://example.com/x");
     });
     await act(async () => {
-      vi.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(SCRAPE_TOAST_MS);
     });
     expect(result.current.scrapeToast).toBeNull();
   });
@@ -300,7 +303,7 @@ describe("useNoteScrape desktop flows", () => {
       pending = result.current.handleAutoPopulate("https://example.com");
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(31_000);
+      await vi.advanceTimersByTimeAsync(BROWSER_READY_TIMEOUT_PAST_MS);
       await pending;
     });
 

@@ -27,16 +27,23 @@ vi.mock("../lib/useVirtualizer", () => ({
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
   }),
 }));
+
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const THIRD_NOTE_ID = 3;
+const FIRST_TARGET_NOTE_ID = 10;
+const SECOND_TARGET_NOTE_ID = 11;
+const TRAILING_MENU_ITEM_COUNT = 4;
+const MOVE_TO_SEPARATOR_DISTANCE = 3;
 
 import { getNotes, moveNotes } from "../lib/api";
 import { defaultTableState } from "../lib/notesTableState";
@@ -155,8 +162,11 @@ beforeEach(() => {
     toJSON: () => ({}),
   });
 
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
-  targetNotes = [note(10, "TARGET-1"), note(11, "TARGET-2")];
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+  targetNotes = [
+    note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
+    note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
+  ];
   vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
     notes: collectionId === 2 ? [...targetNotes] : [...notesDb],
   }));
@@ -213,7 +223,7 @@ describe("moving notes from the table", () => {
     const menuItems = within(menu).getAllByRole("menuitem");
     const labels = menuItems.map((item) => item.textContent);
 
-    expect(labels.slice(-4)).toEqual([
+    expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toEqual([
       "Move to…",
       "Move up",
       "Move down",
@@ -226,7 +236,9 @@ describe("moving notes from the table", () => {
     );
     expect(separatorIndex).toBeGreaterThan(0);
     expect(children[separatorIndex - 1].textContent).toContain("Move down");
-    expect(children[separatorIndex - 3].textContent).toContain("Move to…");
+    expect(
+      children[separatorIndex - MOVE_TO_SEPARATOR_DISTANCE].textContent,
+    ).toContain("Move to…");
     expect(children[separatorIndex + 1].textContent).toContain("Delete");
 
     unmount();
@@ -263,7 +275,7 @@ describe("moving notes from the table", () => {
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
     await waitFor(() => {
-      expect(moveNotes).toHaveBeenCalledWith([1, 3], 1, 2, {
+      expect(moveNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID], 1, 2, {
         mode: "end",
         referenceId: null,
       });

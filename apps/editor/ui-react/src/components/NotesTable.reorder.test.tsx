@@ -24,17 +24,27 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
+const ROW_HEIGHT = 43;
+const THIRD_NOTE_ID = 3;
+const FOURTH_NOTE_ID = 4;
+const FIFTH_NOTE_ID = 5;
+const SHELL_TOP = 100;
+const SCROLLER_TOP = 148;
+const TABLE_BOTTOM = 700;
+const INITIAL_SCROLL_TOP = 100;
+const DRAG_IMAGE_OFFSET = 24;
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         index,
         key: index,
-        size: 43,
-        start: index * 43,
-        end: (index + 1) * 43,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * 43,
+    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -51,6 +61,18 @@ class FakeResizeObserver {
 
 function note(id: number, denomination: string): Note {
   return makeNote({ id, display_order: id, denomination });
+}
+
+function sampleNotes(): Note[] {
+  return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+}
+
+function sampleFiveNotes(): Note[] {
+  return [
+    ...sampleNotes(),
+    note(FOURTH_NOTE_ID, "DDDD"),
+    note(FIFTH_NOTE_ID, "EEEE"),
+  ];
 }
 
 function dragEvent(type: string, props: Record<string, unknown>): Event {
@@ -149,7 +171,7 @@ beforeEach(() => {
       toJSON: () => ({}),
     });
   vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")],
+    notes: sampleNotes(),
   });
   vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
 });
@@ -281,7 +303,7 @@ describe("NotesTable row reordering", () => {
     });
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 3, 1], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
     });
   });
 
@@ -299,15 +321,15 @@ describe("NotesTable row reordering", () => {
       this: HTMLElement,
     ) {
       if (this === shell) {
-        return bounds(100, 700);
+        return bounds(SHELL_TOP, TABLE_BOTTOM);
       }
       if (this === scroller) {
-        return bounds(148, 700);
+        return bounds(SCROLLER_TOP, TABLE_BOTTOM);
       }
-      return bounds(0, 43);
+      return bounds(0, ROW_HEIGHT);
     });
 
-    scroller.scrollTop = 100;
+    scroller.scrollTop = INITIAL_SCROLL_TOP;
     const dataTransfer = makeDataTransfer();
 
     await act(async () => {
@@ -321,7 +343,7 @@ describe("NotesTable row reordering", () => {
         dragEvent("dragover", { clientY: 120, dataTransfer }),
       );
     });
-    expect(scroller.scrollTop).toBe(100);
+    expect(scroller.scrollTop).toBe(INITIAL_SCROLL_TOP);
 
     // A drag just inside the scrollport's own top edge still scrolls.
     await act(async () => {
@@ -329,7 +351,7 @@ describe("NotesTable row reordering", () => {
         dragEvent("dragover", { clientY: 160, dataTransfer }),
       );
     });
-    expect(scroller.scrollTop).toBeLessThan(100);
+    expect(scroller.scrollTop).toBeLessThan(INITIAL_SCROLL_TOP);
 
     // Cancel the drag so the preview clone does not outlive the test.
     await act(async () => {
@@ -406,7 +428,11 @@ describe("NotesTable row reordering", () => {
     expect(preview?.querySelector("colgroup")).not.toBeNull();
     expect(preview?.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(preview?.textContent).toContain("AAAA");
-    expect(dataTransfer.setDragImage).toHaveBeenCalledWith(preview, 24, 24);
+    expect(dataTransfer.setDragImage).toHaveBeenCalledWith(
+      preview,
+      DRAG_IMAGE_OFFSET,
+      DRAG_IMAGE_OFFSET,
+    );
 
     await act(async () => {
       handle.dispatchEvent(dragEvent("dragend", { dataTransfer }));
@@ -416,7 +442,7 @@ describe("NotesTable row reordering", () => {
 
   test("a committed drag announces its landed position and offers undo", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -455,7 +481,7 @@ describe("NotesTable row reordering", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, 3], 1);
+      expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, THIRD_NOTE_ID], 1);
     });
     expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
     await waitFor(() => {
@@ -467,7 +493,7 @@ describe("NotesTable row reordering", () => {
 
   test("a committed keyboard move announces the same position and offers undo", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -489,7 +515,7 @@ describe("NotesTable row reordering", () => {
 
   test("a second reorder replaces the one undo target", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -498,13 +524,13 @@ describe("NotesTable row reordering", () => {
     await focusRow(container, "AAAA");
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
     });
     await screen.findByRole("button", { name: "Undo" });
 
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenLastCalledWith([2, 3, 1], 1);
+      expect(reorderNotes).toHaveBeenLastCalledWith([2, THIRD_NOTE_ID, 1], 1);
     });
     await waitFor(() => {
       expect(container.querySelector(".table-footer-status")).toHaveTextContent(
@@ -515,14 +541,14 @@ describe("NotesTable row reordering", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenLastCalledWith([2, 1, 3], 1);
+      expect(reorderNotes).toHaveBeenLastCalledWith([2, 1, THIRD_NOTE_ID], 1);
     });
     expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
   });
 
   test("a failed save leaves the previous undo offer alone", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes, { failOnCall: 2 });
     const { container } = renderTable();
@@ -549,13 +575,13 @@ describe("NotesTable row reordering", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, 3], 1);
+      expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, THIRD_NOTE_ID], 1);
     });
   });
 
   test("changing the sort hides undo instead of saving an order it cannot show", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -577,7 +603,7 @@ describe("NotesTable row reordering", () => {
 
   test("a failed undo keeps the offer and restores the committed order", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes, { failOnCall: 2 });
     const { container } = renderTable();
@@ -604,7 +630,7 @@ describe("NotesTable row reordering", () => {
 
   test("deleting a row withdraws the undo offer", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -625,7 +651,7 @@ describe("NotesTable row reordering", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
-      expect(deleteNote).toHaveBeenCalledWith(3, 1);
+      expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
     });
     await waitFor(() => {
       expect(
@@ -637,7 +663,7 @@ describe("NotesTable row reordering", () => {
 
   test("undo is not offered while an order save is in flight", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     const byId = new Map(notes.map((item) => [item.id, item]));
     let saveCount = 0;
     let resolveSecondSave: () => void = () => {
@@ -682,7 +708,7 @@ describe("NotesTable row reordering", () => {
   test("dropping a row moves the keyboard cursor to its new place", async () => {
     // The server echoes the reordered notes back; the rows stay mounted.
     vi.mocked(reorderNotes).mockResolvedValue({
-      notes: [note(2, "BBBB"), note(3, "CCCC"), note(1, "AAAA")],
+      notes: [note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC"), note(1, "AAAA")],
     });
     const { container } = renderTable();
 
@@ -715,7 +741,7 @@ describe("NotesTable row reordering", () => {
     });
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 3, 1], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
     });
 
     const movedRow = rowFor(container, "AAAA");
@@ -727,7 +753,7 @@ describe("NotesTable row reordering", () => {
 
   test("Alt+Down saves the new order and focus follows the moved row", async () => {
     const user = userEvent.setup();
-    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    const notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -747,7 +773,7 @@ describe("NotesTable row reordering", () => {
     expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--active");
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
     expect(rowFor(container, "AAAA")).toHaveFocus();
@@ -766,20 +792,14 @@ describe("NotesTable row reordering", () => {
     expect(rowFor(container, "CCCC")).toHaveFocus();
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 3, 2], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID, 2], 1);
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
 
   test("a gapped selection refuses the keyboard move and announces why", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -810,13 +830,7 @@ describe("NotesTable row reordering", () => {
 
   test("the run moves past a neighbour as one block", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -837,7 +851,10 @@ describe("NotesTable row reordering", () => {
     ]);
     expect(rowFor(container, "CCCC")).toHaveFocus();
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 4, 2, 3, 5], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, FOURTH_NOTE_ID, 2, THIRD_NOTE_ID, FIFTH_NOTE_ID],
+        1,
+      );
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
@@ -921,7 +938,7 @@ describe("NotesTable row reordering", () => {
     expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 1, 3], 1);
+      expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
     });
     expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
 
@@ -974,13 +991,7 @@ describe("NotesTable row reordering", () => {
 
   test("the row menu disables the edge moves and moves only its row", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -1036,20 +1047,17 @@ describe("NotesTable row reordering", () => {
     ).toHaveAttribute("aria-disabled", "true");
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 2, 4, 3, 5], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, 2, FOURTH_NOTE_ID, THIRD_NOTE_ID, FIFTH_NOTE_ID],
+        1,
+      );
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
 
   test("the menu on a row outside the selection moves that row alone", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -1074,20 +1082,17 @@ describe("NotesTable row reordering", () => {
       "DDDD",
     ]);
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 2, 3, 5, 4], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, 2, THIRD_NOTE_ID, FIFTH_NOTE_ID, FOURTH_NOTE_ID],
+        1,
+      );
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
 
   test("the bulk bar moves a contiguous selection as one block", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -1115,20 +1120,17 @@ describe("NotesTable row reordering", () => {
     expect(screen.getByLabelText("Select CCCC")).toBeChecked();
     expect(moveDown).toHaveFocus();
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([1, 4, 2, 3, 5], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [1, FOURTH_NOTE_ID, 2, THIRD_NOTE_ID, FIFTH_NOTE_ID],
+        1,
+      );
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
 
   test("the bulk move stays mounted and focused while the save is in flight", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     const byId = new Map(notes.map((item) => [item.id, item]));
     let resolveSave: () => void = () => {
       throw new Error("save was never started");
@@ -1179,13 +1181,7 @@ describe("NotesTable row reordering", () => {
 
   test("the bulk bar refuses a gapped selection", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -1248,13 +1244,7 @@ describe("NotesTable row reordering", () => {
 
   test("the bulk bar disables the move at the bottom edge", async () => {
     const user = userEvent.setup();
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     const { container } = renderTable();
 
@@ -1315,13 +1305,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a burst of key presses saves once after the last move", async () => {
-    const notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
-      note(5, "EEEE"),
-    ];
+    const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
     const { container } = renderTable();
@@ -1344,7 +1328,10 @@ describe("NotesTable row reordering", () => {
       "EEEE",
     ]);
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 3, 1, 4, 5], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [2, THIRD_NOTE_ID, 1, FOURTH_NOTE_ID, FIFTH_NOTE_ID],
+        1,
+      );
     });
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   });
@@ -1354,8 +1341,8 @@ describe("NotesTable row reordering", () => {
     const notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
-      note(3, "CCCC"),
-      note(4, "DDDD"),
+      note(THIRD_NOTE_ID, "CCCC"),
+      note(FOURTH_NOTE_ID, "DDDD"),
     ];
     const byId = new Map(notes.map((item) => [item.id, item]));
     const resolvers: (() => void)[] = [];
@@ -1373,7 +1360,10 @@ describe("NotesTable row reordering", () => {
 
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 1, 3, 4], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID],
+        1,
+      );
     });
     // The first save is still open; this repeat queues behind it instead of
     // being dropped by the save-in-flight gate.
@@ -1391,7 +1381,10 @@ describe("NotesTable row reordering", () => {
     });
 
     await waitFor(() => {
-      expect(reorderNotes).toHaveBeenCalledWith([2, 3, 1, 4], 1);
+      expect(reorderNotes).toHaveBeenCalledWith(
+        [2, THIRD_NOTE_ID, 1, FOURTH_NOTE_ID],
+        1,
+      );
     });
 
     await act(async () => {

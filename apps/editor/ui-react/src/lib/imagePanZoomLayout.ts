@@ -21,10 +21,24 @@ export interface ActualSizeState {
   title: string;
 }
 
+import { PERCENT_SCALE } from "./percent";
+
+const ZOOM_ONE_AND_QUARTER = 1.25;
+const ZOOM_ONE_AND_HALF = 1.5;
+const ZOOM_TRIPLE = 3;
+const ZOOM_QUADRUPLE = 4;
+
 // Zoom stops as multiples of the fitted image, not of its natural pixels. A
 // scan that arrives much larger than the plate therefore steps up from the
 // size the reader already sees instead of jumping straight to 1:1.
-export const POPOVER_ZOOM_LEVELS = [1, 1.25, 1.5, 2, 3, 4];
+export const POPOVER_ZOOM_LEVELS = [
+  1,
+  ZOOM_ONE_AND_QUARTER,
+  ZOOM_ONE_AND_HALF,
+  2,
+  ZOOM_TRIPLE,
+  ZOOM_QUADRUPLE,
+];
 export const ZOOM_EPSILON = 0.001;
 
 // Measurements mostly repeat the size already in state, so returning the
@@ -134,7 +148,7 @@ export function getZoomPercent(
     return 0;
   }
 
-  return Math.round(shownScale * 100);
+  return Math.round(shownScale * PERCENT_SCALE);
 }
 
 export function getImageWrapClassName({

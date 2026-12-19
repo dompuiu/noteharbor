@@ -71,10 +71,14 @@ function windowBounds(
 //     const { makeWindowedVirtualizer } = await import("../test/windowedVirtualizer");
 //     return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
 //   });
+const DEFAULT_VIEWPORT_HEIGHT = 600;
+const DEFAULT_ROW_HEIGHT = 45;
+const DEFAULT_OVERSCAN = 5;
+
 export function makeWindowedVirtualizer({
-  viewportHeight = 600,
-  rowHeight: fixedRowHeight = 45,
-  overscan: fixedOverscan = 5,
+  viewportHeight = DEFAULT_VIEWPORT_HEIGHT,
+  rowHeight: fixedRowHeight = DEFAULT_ROW_HEIGHT,
+  overscan: fixedOverscan = DEFAULT_OVERSCAN,
 }: MakeWindowedVirtualizerOptions = {}) {
   return function useWindowedVirtualizer({
     count,

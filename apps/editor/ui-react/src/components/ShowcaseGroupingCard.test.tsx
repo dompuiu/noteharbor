@@ -10,13 +10,18 @@ import {
 } from "../test/fixtures";
 import type { Note, ShowcaseNode } from "../types/domain";
 
+const DEFAULT_NOTE_ID = 100;
+const FIRST_NOTE_NODE_ID = 11;
+const SECOND_NOTE_NODE_ID = 12;
+const THIRD_NOTE_NODE_ID = 13;
+
 const FRONT = makeImage({
   type: "front",
   variant: "thumbnail",
   localPath: "/api/images/notes/100/front-thumbnail.jpg",
 });
 
-function note(id = 100): Note {
+function note(id = DEFAULT_NOTE_ID): Note {
   return makeNote({
     id,
     denomination: "1",
@@ -26,7 +31,7 @@ function note(id = 100): Note {
   });
 }
 
-function noteNode(id = 11, theNote = note()): ShowcaseNode {
+function noteNode(id = FIRST_NOTE_NODE_ID, theNote = note()): ShowcaseNode {
   return makeShowcaseNode({
     id,
     node_type: "note",
@@ -117,8 +122,8 @@ describe("ShowcaseGroupingCard folio", () => {
 
   test("the footer summarizes direct children and no count sits in the header", () => {
     const node = groupingNode([
-      noteNode(11),
-      noteNode(12),
+      noteNode(FIRST_NOTE_NODE_ID),
+      noteNode(SECOND_NOTE_NODE_ID),
       makeShowcaseNode({
         id: 30,
         node_type: "grouping",
@@ -158,9 +163,11 @@ describe("ShowcaseGroupingCard folio", () => {
 
   test("the resolved cover is the image and the button opens the grouping", async () => {
     const onOpen = vi.fn();
-    const cover = note(100);
+    const cover = note(DEFAULT_NOTE_ID);
     const { container } = renderCard(
-      groupingNode([noteNode(11, cover)], { cover_note: cover }),
+      groupingNode([noteNode(FIRST_NOTE_NODE_ID, cover)], {
+        cover_note: cover,
+      }),
       { onOpen },
     );
     const card = screen.getByRole("button", {
@@ -182,7 +189,11 @@ describe("ShowcaseGroupingCard folio", () => {
 describe("ShowcaseGroupingCard rail label", () => {
   test("the Auction rail turns the grouping into a cover/identity split", () => {
     const { container } = renderCard(
-      groupingNode([noteNode(11), noteNode(12), noteNode(13)]),
+      groupingNode([
+        noteNode(FIRST_NOTE_NODE_ID),
+        noteNode(SECOND_NOTE_NODE_ID),
+        noteNode(THIRD_NOTE_NODE_ID),
+      ]),
       { layout: "rail" },
     );
 
@@ -219,9 +230,12 @@ describe("ShowcaseGroupingCard rail label", () => {
   });
 
   test("the rail label still carries the grip and menu outside the button", () => {
-    const { container } = renderCard(groupingNode([noteNode(11)]), {
-      layout: "rail",
-    });
+    const { container } = renderCard(
+      groupingNode([noteNode(FIRST_NOTE_NODE_ID)]),
+      {
+        layout: "rail",
+      },
+    );
     const card = screen.getByRole("button", {
       name: "Open grouping 1 leu - Tip 1 (1915-1938)",
     });
@@ -234,8 +248,8 @@ describe("ShowcaseGroupingCard rail label", () => {
   test("the rail count counts records, not nested containers", () => {
     const { container } = renderCard(
       groupingNode([
-        noteNode(11),
-        noteNode(12),
+        noteNode(FIRST_NOTE_NODE_ID),
+        noteNode(SECOND_NOTE_NODE_ID),
         makeShowcaseNode({
           id: 30,
           node_type: "grouping",
