@@ -1,4 +1,4 @@
-import { Profiler, useEffect, useRef } from "react";
+import { Profiler, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 // The note rows add their id here while they render (see NoteRow.jsx), and the
@@ -6,6 +6,12 @@ import type { CSSProperties, ReactNode } from "react";
 // the row does not import the overlay (or React's Profiler) unless the readout
 // is switched on.
 export const PERF_ROWS_KEY = "__noteHarborPerfRows";
+
+// Commits from one interaction can land in a burst: a data update, then a
+// nested layout update or a passive reset with no row renders. Keep the burst
+// together so a trailing empty commit cannot overwrite the rows the burst did
+// render. A pause longer than this starts a new burst.
+const burstGapMs = 200;
 
 const panelStyle: CSSProperties = {
   position: "fixed",
@@ -38,14 +44,29 @@ function perfGlobal(): PerfGlobal {
   return globalThis as PerfGlobal;
 }
 
-function rowSet(): Set<number> {
+// Called from a lazy state initializer, before any row renders, and again from
+// the mount effect. The effect re-registers after StrictMode's simulated
+// unmount deletes the global; keeping the creation in a hook plus effect (not
+// a bare render-time call) stops the compiler from caching the lookup across
+// that cleanup.
+function registerRowSet(rows: Set<number>): Set<number> {
   const globals = perfGlobal();
 
-  if (!globals.__noteHarborPerfRows) {
-    globals.__noteHarborPerfRows = new Set<number>();
+  if (globals.__noteHarborPerfRows !== rows) {
+    globals.__noteHarborPerfRows = rows;
   }
 
-  return globals.__noteHarborPerfRows;
+  return rows;
+}
+
+function newRowSet(): Set<number> {
+  const globals = perfGlobal();
+
+  if (globals.__noteHarborPerfRows) {
+    return globals.__noteHarborPerfRows;
+  }
+
+  return registerRowSet(new Set<number>());
 }
 
 // Wrap the Table screen when the URL carries the `perf` flag. React's commit
@@ -55,13 +76,20 @@ interface TablePerfOverlayProps {
   children: ReactNode;
 }
 
+interface CommitBurst {
+  duration: number;
+  rowIds: Set<number>;
+  lastCommitAt: number;
+}
+
 export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
-  const rows = rowSet();
+  const [rows] = useState(newRowSet);
   const durationRef = useRef<HTMLSpanElement | null>(null);
   const rowsRef = useRef<HTMLSpanElement | null>(null);
   // The profiler callback can run before the panel's refs are attached on the
   // first commit, so keep the latest numbers here and paint them after mount.
   const latestRef = useRef({ duration: "-", rows: "- rows" });
+  const burstRef = useRef<CommitBurst | null>(null);
 
   function paint() {
     if (durationRef.current) {
@@ -74,6 +102,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
   }
 
   useEffect(() => {
+    registerRowSet(rows);
     paint();
 
     return () => {
@@ -92,12 +121,28 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
     baseDuration: number,
     startTime: number,
   ) {
-    const renderedRows = rows.size;
+    const renderedRowIds = Array.from(rows);
+    const renderedRows = renderedRowIds.length;
     rows.clear();
 
+    const now = performance.now();
+    let burst = burstRef.current;
+
+    if (!burst || now - burst.lastCommitAt > burstGapMs) {
+      burst = { duration: 0, rowIds: new Set<number>(), lastCommitAt: now };
+      burstRef.current = burst;
+    }
+
+    burst.duration += actualDuration;
+    burst.lastCommitAt = now;
+
+    for (const rowId of renderedRowIds) {
+      burst.rowIds.add(rowId);
+    }
+
     latestRef.current = {
-      duration: `${actualDuration.toFixed(1)} ms`,
-      rows: `${renderedRows} rows`,
+      duration: `${burst.duration.toFixed(1)} ms`,
+      rows: `${burst.rowIds.size} rows`,
     };
     paint();
 

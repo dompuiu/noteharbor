@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { StrictMode, memo, useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
@@ -17,12 +17,56 @@ function Probe() {
   );
 }
 
+const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
+  globalThis[PERF_ROWS_KEY]?.add(rowId);
+  return <span>stable row {rowId}</span>;
+});
+
+// A click renders the memoized row once, then schedules a follow-up commit
+// that re-renders only its parent: the second commit renders zero rows, like
+// the trailing commits seen in the real table.
+function BurstProbe() {
+  const [tick, setTick] = useState(0);
+  const [extra, setExtra] = useState(0);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setTick(tick + 1);
+          setTimeout(() => setExtra((value) => value + 1), 0);
+        }}
+      >
+        bump
+      </button>
+      <span>{extra ? "extra" : "idle"}</span>
+      <StableRow rowId={tick} />
+    </>
+  );
+}
+
+function StableProbe() {
+  const [tick, setTick] = useState(0);
+  globalThis[PERF_ROWS_KEY]?.add(1);
+
+  return (
+    <button type="button" onClick={() => setTick(tick + 1)}>
+      stable {tick}
+    </button>
+  );
+}
+
 function durationValue(container: HTMLElement) {
   return container.querySelector(".table-perf-overlay-duration")?.textContent;
 }
 
 function rowsValue(container: HTMLElement) {
   return container.querySelector(".table-perf-overlay-rows")?.textContent;
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 afterEach(() => {
@@ -46,11 +90,59 @@ test("reports the last commit duration and the rows that commit rendered", async
   });
   expect(rowsValue(container)).toBe("1 rows");
 
+  // A pause separates the click into its own burst; the new commit rendered
+  // one row again, not the accumulated total.
+  await wait(250);
   await user.click(screen.getByRole("button", { name: "row 1" }));
 
-  // The new commit rendered one row again, not the accumulated total.
   expect(rowsValue(container)).toBe("1 rows");
   expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+});
+
+test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <TablePerfOverlay>
+      <BurstProbe />
+    </TablePerfOverlay>,
+  );
+
+  await waitFor(() => {
+    expect(rowsValue(container)).toBe("1 rows");
+  });
+  expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+
+  await wait(250);
+  await user.click(screen.getByRole("button", { name: "bump" }));
+
+  // The click's first commit rendered the memoized row; the deferred follow-up
+  // commit rendered zero rows but stays in the same burst.
+  await waitFor(() => {
+    expect(screen.getByText("extra")).toBeInTheDocument();
+  });
+  expect(rowsValue(container)).toBe("1 rows");
+});
+
+test("keeps its row counter registered across StrictMode effect reruns", async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <StrictMode>
+      <TablePerfOverlay>
+        <StableProbe />
+      </TablePerfOverlay>
+    </StrictMode>,
+  );
+
+  expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+  await waitFor(() => {
+    expect(rowsValue(container)).toBe("1 rows");
+  });
+
+  await wait(250);
+  await user.click(screen.getByRole("button", { name: "stable 0" }));
+
+  expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+  expect(rowsValue(container)).toBe("1 rows");
 });
 
 test("removes its row counter global when it unmounts", () => {
