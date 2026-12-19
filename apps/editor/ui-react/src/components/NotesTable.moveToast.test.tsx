@@ -17,7 +17,7 @@ import type { ComponentType } from "react";
 // The move toast used to be table state, so showing or dismissing it re-rendered
 // the whole Table screen. It now owns its message and its timer, and this suite
 // keeps it that way: the toast's own lifecycle must not reach the table.
-vi.mock("@tanstack/react-virtual", async () => {
+vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
 

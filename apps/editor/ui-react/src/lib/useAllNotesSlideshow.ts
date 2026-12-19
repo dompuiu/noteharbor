@@ -44,8 +44,13 @@ export function useAllNotesSlideshow({
 
   // A reload replaces every row, so a detail cached from the old list may be
   // stale and its request marker would suppress the new one.
-  useEffect(() => {
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (previousResetKey !== resetKey) {
+    setPreviousResetKey(resetKey);
     setNoteDetails(new Map());
+  }
+
+  useEffect(() => {
     detailRequestsRef.current = new Set();
   }, [resetKey]);
 

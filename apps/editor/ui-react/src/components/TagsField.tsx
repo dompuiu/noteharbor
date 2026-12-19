@@ -146,14 +146,6 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     const inputId = inputProps?.id ?? autoId;
     const dropdownId = `${inputId}-suggestions`;
 
-    useImperativeHandle(forwardedRef, () => ({
-      focus: () => inputRef.current?.focus(),
-      select: () => inputRef.current?.select(),
-      // Commit from outside (e.g. a suggestion cloud below the field)
-      // through the same dedupe/limit path as typing.
-      add: (raw) => commitRaw(raw),
-    }));
-
     useLayoutEffect(() => {
       const element = containerRef.current;
       if (!element || !onHeightChange) {
@@ -194,10 +186,6 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       containerRef,
       Math.max(1, navList.length) * 32 + 12,
     );
-
-    useEffect(() => {
-      setHighlighted(-1);
-    }, [input]);
 
     useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 
@@ -274,6 +262,14 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       setHighlighted(-1);
       requestAnimationFrame(focusInput);
     }
+
+    useImperativeHandle(forwardedRef, () => ({
+      focus: () => inputRef.current?.focus(),
+      select: () => inputRef.current?.select(),
+      // Commit from outside (e.g. a suggestion cloud below the field)
+      // through the same dedupe/limit path as typing.
+      add: (raw) => commitRaw(raw),
+    }));
 
     function removeTag(tag: string) {
       onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
@@ -415,6 +411,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
               onChange={(event) => {
                 setInput(event.target.value);
                 setIsOpen(true);
+                setHighlighted(-1);
               }}
               onDoubleClick={() => setIsOpen(true)}
               onBlur={(event) => {

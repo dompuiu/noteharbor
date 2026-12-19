@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getNote, getNotes, getTags } from "./api";
@@ -80,7 +80,6 @@ export function useNoteForm({
   const firstFieldRef = useRef<HTMLInputElement | null>(null);
   const formElementRef = useRef<HTMLFormElement | null>(null);
   const saveIntentRef = useRef<SaveIntent>("stay");
-  const baselineSignatureRef = useRef<string | null>(null);
 
   const images = useNoteImages({ denomination: form.denomination });
   const scrape = useNoteScrape({
@@ -121,24 +120,18 @@ export function useNoteForm({
   }
 
   const currentSignature = editorSnapshot();
+  const [baselineSignature, setBaselineSignature] = useState<string | null>(
+    null,
+  );
+  const [baselineLoading, setBaselineLoading] = useState(loading);
+  if (baselineLoading !== loading) {
+    setBaselineLoading(loading);
+    setBaselineSignature(loading ? null : currentSignature);
+  }
   const dirty =
     !loading &&
-    baselineSignatureRef.current != null &&
-    currentSignature !== baselineSignatureRef.current;
-
-  // The snapshot is taken once the note's data has loaded, and is not
-  // refreshed on every edit: it is the state the form started from, which is
-  // what "changed" is measured against.
-  useEffect(() => {
-    if (loading) {
-      baselineSignatureRef.current = null;
-      return;
-    }
-
-    baselineSignatureRef.current = editorSnapshot();
-    // The baseline is taken once per load, not on every form edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading]);
+    baselineSignature != null &&
+    currentSignature !== baselineSignature;
 
   // The scrape resolves asynchronously, so it reads the latest form from a
   // mirror rather than from the state captured when it started.
@@ -165,9 +158,10 @@ export function useNoteForm({
     return () => onImagePreviewChange?.(false);
   }, [onImagePreviewChange]);
 
-  useEffect(() => {
-    let active = true;
-
+  const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`;
+  const [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+  if (preparedLoadKey !== loadKey) {
+    setPreparedLoadKey(loadKey);
     setLoading(true);
     setError("");
     setSaveAnnouncement("");
@@ -175,6 +169,32 @@ export function useNoteForm({
     images.reset();
     placement.reset();
     scrape.reset();
+  }
+
+  const applyLoadedNote = useEffectEvent(
+    (
+      notePayload: { note?: Note } | null,
+      tags: { tags: { name: string }[] },
+      notesPayload: { notes: Note[] },
+    ) => {
+      if (notePayload?.note) {
+        setForm(noteToForm(notePayload.note));
+        images.loadNote(notePayload.note);
+        if (notePayload.note.scraped_data) {
+          scrape.setScrapeDetails(notePayload.note.scraped_data);
+        }
+      }
+      setSuggestions(tags.tags.map((tag) => tag.name));
+      placement.setAllNotes(notesPayload.notes);
+    },
+  );
+
+  const cancelPendingScrape = useEffectEvent(() => {
+    scrape.cancelPendingBrowser();
+  });
+
+  useEffect(() => {
+    let active = true;
 
     const tagsPromise = sourceCollectionSelected
       ? getTags(selectedCollectionId)
@@ -196,15 +216,7 @@ export function useNoteForm({
           return;
         }
 
-        if (notePayload?.note) {
-          setForm(noteToForm(notePayload.note));
-          images.loadNote(notePayload.note);
-          if (notePayload.note.scraped_data) {
-            scrape.setScrapeDetails(notePayload.note.scraped_data);
-          }
-        }
-        setSuggestions(tagsPayload.tags.map((tag) => tag.name));
-        placement.setAllNotes(notesPayload.notes);
+        applyLoadedNote(notePayload, tagsPayload, notesPayload);
       })
       .catch((fetchError: unknown) => {
         if (active) {
@@ -219,11 +231,8 @@ export function useNoteForm({
 
     return () => {
       active = false;
-      scrape.cancelPendingBrowser();
+      cancelPendingScrape();
     };
-    // The scrape and placement helpers are reset per load; their identities
-    // change with the form but must not restart the fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     initialPositionMode,
     initialPositionReferenceId,
@@ -460,7 +469,9 @@ export function useNoteForm({
 
       if (result.moved) {
         if (placement.destinationCollectionId === null) {
-          throw new Error("Select a collection before saving the note.");
+          setError("Select a collection before saving the note.");
+          setSaving(false);
+          return;
         }
 
         landInCollection({
@@ -470,6 +481,7 @@ export function useNoteForm({
           note: result.note,
           removing: true,
         });
+        setSaving(false);
         return;
       }
 
@@ -477,7 +489,7 @@ export function useNoteForm({
       // re-taken here; a create reloads the new note (and re-snapshots on
       // load) because the overlay switches into edit mode.
       if (!isCreateMode) {
-        baselineSignatureRef.current = editorSnapshot();
+        setBaselineSignature(editorSnapshot());
       }
 
       // A create can pick another collection: the note was written straight
@@ -490,6 +502,7 @@ export function useNoteForm({
           message: `Note added to ${destinationName}.`,
           note: result.note,
         });
+        setSaving(false);
         return;
       }
 
@@ -502,6 +515,7 @@ export function useNoteForm({
         if (intent === "stay" && !isCreateMode) {
           setSaveAnnouncement("Note saved.");
         }
+        setSaving(false);
         return;
       }
 
@@ -512,9 +526,8 @@ export function useNoteForm({
       );
     } catch (saveError) {
       setError(errorMessage(saveError));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   return {

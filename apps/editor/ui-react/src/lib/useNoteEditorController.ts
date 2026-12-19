@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { isEditableElement } from "./editableElement";
 import { dropNoteAndRenumber } from "./noteRows";
@@ -75,7 +75,6 @@ function editorNeighbours(
 interface UseNoteEditorControllerOptions {
   confirmOpenRef: RefObject<boolean>;
   currentRoute: TableRoute;
-  currentRouteRef: RefObject<TableRoute | null>;
   deferredRowFocusNoteIdRef: RefObject<number | null>;
   editorCloseFocusRef: RefObject<{ noteId: number | null } | null>;
   editorOverlayRef: RefObject<HTMLElement | null>;
@@ -97,7 +96,6 @@ interface UseNoteEditorControllerOptions {
   setActionError: (message: string) => void;
   setNotes: Dispatch<SetStateAction<Note[]>>;
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
-  setSlideshowNotes: Dispatch<SetStateAction<Note[]>>;
   showToast: (message: ReactNode) => void;
   slideshowRoute: (
     noteId: number | null,
@@ -113,7 +111,6 @@ interface UseNoteEditorControllerOptions {
 export function useNoteEditorController({
   confirmOpenRef,
   currentRoute,
-  currentRouteRef,
   deferredRowFocusNoteIdRef,
   editorCloseFocusRef,
   editorOverlayRef,
@@ -127,7 +124,6 @@ export function useNoteEditorController({
   setActionError,
   setNotes,
   setSelectedIds,
-  setSlideshowNotes,
   showToast,
   slideshowNotes,
   slideshowRoute,
@@ -278,8 +274,7 @@ export function useNoteEditorController({
       return;
     }
 
-    const route = currentRouteRef.current ?? emptyTableRoute();
-    const isCreate = isCreateRoute(route);
+    const isCreate = isCreateRoute(currentRoute);
     void requestConfirmation({
       title: isCreate ? "Discard new note?" : "Discard changes?",
       body: isCreate
@@ -366,7 +361,9 @@ export function useNoteEditorController({
     navigateToTableRoute(emptyTableRoute(), { replace: true });
   }
 
-  closeEditorRef.current = closeEditor;
+  useEffect(() => {
+    closeEditorRef.current = closeEditor;
+  });
 
   function resetEditorOverlayScroll() {
     if (editorOverlayRef.current) {
@@ -374,52 +371,49 @@ export function useNoteEditorController({
     }
   }
 
+  const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape") {
+      return;
+    }
+
+    // While a confirmation is open, Escape belongs to the dialog.
+    if (confirmOpenRef.current) {
+      return;
+    }
+
+    // A focused field gets the first Escape: blurring it keeps the user in
+    // the editor, so closing the screen takes a second press.
+    const activeElement = document.activeElement;
+
+    // The editor's Image popover is a layer above the editor and owns
+    // Escape while it is open, whoever holds focus: the press must close
+    // the preview rather than the draft underneath.
+    if (editorImagePreviewOpenRef.current) {
+      return;
+    }
+
+    const fieldFocused =
+      isEditableElement(activeElement) &&
+      editorOverlayRef.current?.contains(activeElement);
+
+    if (fieldFocused && activeElement instanceof HTMLElement) {
+      activeElement.blur();
+      return;
+    }
+
+    guardEditorExit(() => closeEditorRef.current?.());
+  });
+
   useEffect(() => {
     if (!editorOverlayOpen) {
       return undefined;
     }
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      // While a confirmation is open, Escape belongs to the dialog.
-      if (confirmOpenRef.current) {
-        return;
-      }
-
-      // A focused field gets the first Escape: blurring it keeps the user in
-      // the editor, so closing the screen takes a second press.
-      const activeElement = document.activeElement;
-
-      // The editor's Image popover is a layer above the editor and owns
-      // Escape while it is open, whoever holds focus: the press must close
-      // the preview rather than the draft underneath.
-      if (editorImagePreviewOpenRef.current) {
-        return;
-      }
-
-      const fieldFocused =
-        isEditableElement(activeElement) &&
-        editorOverlayRef.current?.contains(activeElement);
-
-      if (fieldFocused && activeElement instanceof HTMLElement) {
-        activeElement.blur();
-        return;
-      }
-
-      guardEditorExit(() => closeEditorRef.current?.());
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleEditorKeyDown);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleEditorKeyDown);
     };
-    // The handler reads the latest refs and the confirm callback; only the
-    // overlay being open changes the keymap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editorOverlayOpen]);
 
   useEffect(() => {
@@ -454,20 +448,9 @@ export function useNoteEditorController({
       setSelectedIds((current) =>
         current.filter((id) => id !== updatedNote.id),
       );
-      setSlideshowNotes((current) =>
-        dropNoteAndRenumber(current, updatedNote.id),
-      );
       showToast(toastMessage ?? `Moved to ${movedToCollection.name}.`);
     } else if (reorderedNotes) {
       setNotes(reorderedNotes);
-      setSlideshowNotes((current) => {
-        if (!current.length) {
-          return current;
-        }
-
-        const slideshowIds = new Set(current.map((note) => note.id));
-        return reorderedNotes.filter((note) => slideshowIds.has(note.id));
-      });
     } else {
       setNotes((current) => {
         const noteExists = current.some((note) => note.id === updatedNote.id);
@@ -479,18 +462,6 @@ export function useNoteEditorController({
         }
 
         return [...current, updatedNote];
-      });
-      setSlideshowNotes((current) => {
-        if (!current.length) {
-          return current;
-        }
-
-        const noteExists = current.some((note) => note.id === updatedNote.id);
-        if (!noteExists) return current;
-
-        return current.map((note) =>
-          note.id === updatedNote.id ? updatedNote : note,
-        );
       });
     }
 

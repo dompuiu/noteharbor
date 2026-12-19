@@ -2,6 +2,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -167,7 +168,9 @@ export function useTableFind({
   // The window key handler re-subscribes on many unrelated state changes, so
   // keep this stable and read the latest render through the ref.
   const shortcutImplRef = useRef<ShortcutImpl | null>(null);
-  shortcutImplRef.current = { close, isOpen, open, step };
+  useEffect(() => {
+    shortcutImplRef.current = { close, isOpen, open, step };
+  });
 
   const handleShortcut = useCallback((event: KeyboardEvent): boolean => {
     const impl = shortcutImplRef.current;
@@ -204,22 +207,21 @@ export function useTableFind({
     return false;
   }, []);
 
-  useEffect(() => {
-    // Keep the stored current match honest: a filter, sort or column change
-    // can remove it, in which case find falls back to the first match.
-    if (!isOpen) {
-      return;
-    }
+  // Keep the stored current match honest: a filter, sort or column change
+  // can remove it, in which case find falls back to the first match.
+  if (isOpen && !matches.length && currentId !== null) {
+    setCurrentId(null);
+  } else if (
+    isOpen &&
+    matches.length &&
+    !matches.some((note) => note.id === currentId)
+  ) {
+    setCurrentId(matches[0].id);
+  }
 
-    if (!matches.length) {
-      setCurrentId(null);
-      return;
-    }
-
-    if (!matches.some((note) => note.id === currentId)) {
-      setCurrentId(matches[0].id);
-    }
-  }, [currentId, isOpen, matches]);
+  const revealMatch = useEffectEvent((noteId: number) => {
+    onRevealMatch?.(noteId);
+  });
 
   useEffect(() => {
     // Reveal the current match after it lands. Focus stays in the input, so no
@@ -228,10 +230,9 @@ export function useTableFind({
       return;
     }
 
-    onRevealMatch?.(currentMatchId);
+    revealMatch(currentMatchId);
     // The index is a dependency because a filter or sort change can re-order
     // the matches while the current note stays the same.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, currentMatchId, isOpen]);
 
   useEffect(() => {
@@ -247,16 +248,17 @@ export function useTableFind({
     return () => window.cancelAnimationFrame(frameId);
   }, [isOpen]);
 
-  useEffect(() => {
-    // Find belongs to one view. The Table screen resets it on a collection
-    // switch; All notes passes no key and keeps it across scope changes.
-    if (resetKey === undefined) {
-      return;
+  // Find belongs to one view. The Table screen resets it on a collection
+  // switch; All notes passes no key and keeps it across scope changes.
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (previousResetKey !== resetKey) {
+    setPreviousResetKey(resetKey);
+    if (resetKey !== undefined) {
+      setIsOpen(false);
+      setQuery("");
+      setCurrentId(null);
     }
-
-    setIsOpen(false);
-    reset();
-  }, [resetKey]);
+  }
 
   const status = queryActive
     ? ` · Find ${

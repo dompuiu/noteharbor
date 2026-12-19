@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -11,6 +17,7 @@ import {
   isColumnPanShadowVisible,
   isColumnPanTarget,
 } from "./tableColumnPan";
+import { useDependencyVersion } from "./useDependencyVersion";
 
 interface ColumnPanState {
   active: boolean;
@@ -40,6 +47,7 @@ export function useColumnPan({
 }: UseColumnPanOptions) {
   const columnPanRef = useRef<ColumnPanState | null>(null);
   const suppressColumnPanClickRef = useRef<boolean>(false);
+  const measureVersion = useDependencyVersion(measureDeps);
   const [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false);
 
   // Returns the table scroller when the columns actually overflow, so
@@ -64,9 +72,7 @@ export function useColumnPan({
   // keeps a pan from rebuilding the note rows or the header. They are also
   // kept in sync from the scroller's scroll event, because a scroll can arrive
   // from a wheel, a trackpad or a keyboard pan without passing through here.
-  function syncColumnScroll(
-    scroller: HTMLDivElement | null = scrollRef.current,
-  ): boolean {
+  function syncColumnScroll(scroller: HTMLDivElement | null): boolean {
     if (!scroller) {
       return false;
     }
@@ -261,17 +267,15 @@ export function useColumnPan({
   // capture can outlive the gesture. End the pan on blur so the grabbing
   // cursor and the suppressed text selection cannot stick. The handler only
   // touches refs, so the first render's copy stays correct.
-  useEffect(() => {
-    function endPanOnBlur(): void {
-      if (columnPanRef.current) {
-        handleColumnPanPointerEnd();
-      }
+  const endPanOnBlur = useEffectEvent(() => {
+    if (columnPanRef.current) {
+      handleColumnPanPointerEnd();
     }
+  });
 
+  useEffect(() => {
     window.addEventListener("blur", endPanOnBlur);
     return () => window.removeEventListener("blur", endPanOnBlur);
-    // The handler reads live refs; it must not be re-bound on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The scroller's content width is the sum of the rendered <col> widths, so
@@ -293,8 +297,7 @@ export function useColumnPan({
       current === overflows ? current : overflows,
     );
     // `measureDeps` is the caller's list of width-changing values.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollRef, ...measureDeps]);
+  }, [scrollRef, measureVersion]);
 
   return {
     columnPanAvailable,

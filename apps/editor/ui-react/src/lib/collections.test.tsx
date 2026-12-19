@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -25,25 +26,26 @@ let context: ReturnType<typeof useCollections> & {
   setDefaultCollection?: unknown;
 };
 function Probe() {
-  context = useCollections();
+  const value = useCollections();
+  useEffect(() => {
+    context = value;
+  });
   return (
     <>
       <output data-testid="names">
-        {context.collections.map((c) => c.name).join(",")}
+        {value.collections.map((c) => c.name).join(",")}
       </output>
       <output data-testid="counts">
-        {context.collections
+        {value.collections
           .map((c) => `${c.id}:${(c.note_count as number | undefined) ?? ""}`)
           .join(",")}
       </output>
       <output data-testid="pending">
-        {context.pendingCollection?.name ?? ""}
+        {value.pendingCollection?.name ?? ""}
       </output>
-      <output data-testid="reason">
-        {context.collectionsErrorReason ?? ""}
-      </output>
+      <output data-testid="reason">{value.collectionsErrorReason ?? ""}</output>
       <output data-testid="connection">
-        {context.connectionLostReason ?? ""}
+        {value.connectionLostReason ?? ""}
       </output>
     </>
   );

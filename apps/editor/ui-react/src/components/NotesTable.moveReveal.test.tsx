@@ -14,7 +14,7 @@ const { rowHeight, viewportHeight } = vi.hoisted(() => ({
 
 // The reveal only matters with real windowing: a moved note outside the
 // rendered window has to be scrolled in before it can take focus.
-vi.mock("@tanstack/react-virtual", async () => {
+vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
 

@@ -208,12 +208,12 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   // Reparent one card. The optimistic tree move lands first; a failed write
   // restores the previous tree so the canvas never claims an order the server
   // did not accept. `position` is the final zero-based sibling index.
-  async function handleMoveNode(
+  const handleMoveNode = async (
     sourceId: number,
     parentId: number | null,
     position: number,
     { silent = false }: { silent?: boolean } = {},
-  ) {
+  ) => {
     const previous = nodesRef.current;
     const source = findNodeById(previous, sourceId);
     const destination =
@@ -277,7 +277,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       reportActionError(error, "Could not move the item.");
       return false;
     }
-  }
+  };
 
   // The menu's one-level step out. A card inside a grouping lands at the end
   // of its grandparent (the grouping's category, or the grouping above it);
@@ -607,14 +607,14 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     }
   }
 
-  async function applyNoteOwnership(
+  const applyNoteOwnership = async (
     note: Note,
     owned: boolean,
     {
       nodeId = null,
       announce = true,
     }: { nodeId?: number | null; announce?: boolean } = {},
-  ) {
+  ) => {
     const previous = noteOwnedInTree(nodes, note.id) ?? note.owned;
     const targetNodeId: number | null =
       nodeId ?? findNodeIdForNote(nodes, note.id);
@@ -658,7 +658,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
         "danger",
       );
     }
-  }
+  };
 
   function handleOwnershipToggle(
     note: Note | null,

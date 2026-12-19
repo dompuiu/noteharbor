@@ -79,9 +79,7 @@ export function BulkPanel({
 }: BulkPanelProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
-  const [layout, setLayout] = useState(() =>
-    panelLayout(anchorRef.current, width),
-  );
+  const [layout, setLayout] = useState(() => panelLayout(null, width));
 
   useLayoutEffect(() => {
     const update = () => setLayout(panelLayout(anchorRef.current, width));

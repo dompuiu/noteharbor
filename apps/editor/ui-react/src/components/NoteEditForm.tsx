@@ -101,57 +101,121 @@ function NoteEditForm({
     selectedCollectionId,
   });
   const { images, placement, scrape } = editor;
+  const {
+    cancelHref,
+    collections,
+    error,
+    firstFieldRef,
+    form,
+    formElementRef,
+    handleCopyNoteDetails,
+    handleFieldChange,
+    handleOwnedChange,
+    handlePasteNoteDetails,
+    handleSubmit,
+    handleTagsChange,
+    isCreateMode,
+    loading,
+    saveAnnouncement,
+    saving,
+    setSaveIntent,
+    setTagCloudQuery,
+    suggestions,
+    tagCloudQuery,
+  } = editor;
+  const {
+    captionCollection,
+    destinationCollectionId,
+    destinationNotesError,
+    destinationNotesLoading,
+    handleDestinationCollectionChange,
+    handlePositionModeChange,
+    hasTargetCollection,
+    movingToDifferentCollection,
+    otherNotes,
+    positionInvalid,
+    positionMode,
+    positionReferenceId,
+    setPositionReferenceId,
+    setShowCollectionAfterSave,
+    showCollectionAfterSave,
+  } = placement;
+  const {
+    canPageImagePreview,
+    closeImagePreview,
+    imagePreviewIndex,
+    imagePreviewItem,
+    imagePreviewItems,
+    imagePreviewKey,
+    moveImagePreview,
+    previewNoteLabel,
+    selectImagePreviewSide,
+    showImagePreview,
+  } = images;
+  const {
+    handleAutoPopulate,
+    handleUndoScrape,
+    scrapeConflictOverlayOpen,
+    scrapeDetails,
+    scrapeProgress,
+    scrapeSummary,
+    scrapeToast,
+    scrapeUndo,
+    scrapedCount,
+    scrapedFieldSource,
+    scraping,
+  } = scrape;
   const wrapperClassName = overlay
     ? "edit-note-overlay-content"
     : "screen-stack note-editor-screen";
-  const canNavigatePrevious = Boolean(previousNoteId) && !editor.saving;
-  const canNavigateNext = Boolean(nextNoteId) && !editor.saving;
-  const canScrapeUrl = !scrape.scraping && Boolean(editor.form.url.trim());
+  const canNavigatePrevious = Boolean(previousNoteId) && !saving;
+  const canNavigateNext = Boolean(nextNoteId) && !saving;
+  const canScrapeUrl = !scraping && Boolean(form.url.trim());
   // Create mode titles the screen with the mode's own wording; edit mode
   // titles it with the note's denomination, falling back the same way the
   // slideshow does when the note has none.
-  const screenTitle = editor.isCreateMode
+  const screenTitle = isCreateMode
     ? "Add note"
-    : editor.form.denomination.trim() || "Untitled note";
-  const scrapeSummaryText = scrape.scrapeSummary
+    : form.denomination.trim() || "Untitled note";
+  const scrapeSummaryText = scrapeSummary
     ? formatScrapeSummary({
-        ...scrape.scrapeSummary,
-        count: scrape.scrapedCount,
-        source: scrape.scrapeProgress.source,
+        ...scrapeSummary,
+        count: scrapedCount,
+        source: scrapeProgress.source,
       })
     : "";
 
   useNoteEditorShortcuts({
     canNavigateNext,
     canNavigatePrevious,
-    imagePreviewOpen: images.imagePreviewKey != null,
-    isCreateMode: editor.isCreateMode,
-    loading: editor.loading,
+    imagePreviewOpen: imagePreviewKey != null,
+    isCreateMode: isCreateMode,
+    loading: loading,
     onAddBefore,
     onDelete,
     onNavigateNext,
     onNavigatePrevious,
     onSaveRequest: (intent) => {
-      editor.setSaveIntent(intent);
-      editor.formElementRef.current?.requestSubmit();
+      setSaveIntent(intent);
+      formElementRef.current?.requestSubmit();
     },
-    positionInvalid: placement.positionInvalid,
-    saving: editor.saving,
-    scrapeConflictOpen: scrape.scrapeConflictOverlayOpen,
+    positionInvalid: positionInvalid,
+    saving: saving,
+    scrapeConflictOpen: scrapeConflictOverlayOpen,
     shortcutsDisabled,
   });
 
-  if (editor.loading) {
+  if (loading) {
     return (
       <section className="panel narrow-stack note-editor-screen">
-        <p>{editor.isCreateMode ? "Preparing form..." : "Loading note..."}</p>
+        <p>{isCreateMode ? "Preparing form..." : "Loading note..."}</p>
       </section>
     );
   }
 
   return (
     <section className={wrapperClassName}>
-      {scrape.scrapeConflictOverlayOpen ? (
+      {scrapeConflictOverlayOpen ? (
         <ScrapeConflictOverlay scrape={scrape} />
       ) : null}
 
@@ -159,30 +223,30 @@ function NoteEditForm({
         <NoteEditorHeader
           canNavigateNext={canNavigateNext}
           canNavigatePrevious={canNavigatePrevious}
-          cancelHref={editor.cancelHref}
+          cancelHref={cancelHref}
           cancelLabel={cancelLabel}
-          captionCollection={placement.captionCollection}
+          captionCollection={captionCollection}
           currentNotePosition={currentNotePosition}
-          hasTargetCollection={placement.hasTargetCollection}
-          isCreateMode={editor.isCreateMode}
+          hasTargetCollection={hasTargetCollection}
+          isCreateMode={isCreateMode}
           onAddBefore={onAddBefore}
           onCancel={onCancel}
-          onCopyDetails={editor.handleCopyNoteDetails}
+          onCopyDetails={handleCopyNoteDetails}
           onJumpToPosition={onJumpToPosition}
           onNavigateNext={onNavigateNext}
           onNavigatePrevious={onNavigatePrevious}
-          onPasteDetails={editor.handlePasteNoteDetails}
-          onSaveIntent={editor.setSaveIntent}
-          positionInvalid={placement.positionInvalid}
-          saving={editor.saving}
+          onPasteDetails={handlePasteNoteDetails}
+          onSaveIntent={setSaveIntent}
+          positionInvalid={positionInvalid}
+          saving={saving}
           screenTitle={screenTitle}
           showCounter={showCounter}
           totalNotesInView={totalNotesInView}
         />
 
-        {editor.error ? (
+        {error ? (
           <p className="error-text" role="alert">
-            {editor.error}
+            {error}
           </p>
         ) : null}
         {/* Mounted even while empty so the region exists before a save
@@ -193,51 +257,46 @@ function NoteEditForm({
           aria-live="polite"
           className="note-editor-announcer"
         >
-          {editor.saveAnnouncement}
+          {saveAnnouncement}
         </p>
-        {scrape.scrapeToast ? (
-          <Toast tone="danger">{scrape.scrapeToast}</Toast>
-        ) : null}
+        {scrapeToast ? <Toast tone="danger">{scrapeToast}</Toast> : null}
 
         <form
-          aria-busy={editor.saving || undefined}
+          aria-busy={saving || undefined}
           className="form-grid"
           id="edit-note-form"
           autoComplete="off"
-          onSubmit={editor.handleSubmit}
-          ref={editor.formElementRef}
+          onSubmit={handleSubmit}
+          ref={formElementRef}
         >
           <NoteIdentityFields
-            firstFieldRef={editor.firstFieldRef}
-            form={editor.form}
-            onChange={editor.handleFieldChange}
+            firstFieldRef={firstFieldRef}
+            form={form}
+            onChange={handleFieldChange}
             onContextMenu={handleNoteEditorTextContextMenu}
-            scrapedFieldSource={scrape.scrapedFieldSource}
+            scrapedFieldSource={scrapedFieldSource}
           />
 
           <NoteUrlField
             canScrape={canScrapeUrl}
-            hasUndo={Boolean(scrape.scrapeSummary && scrape.scrapeUndo)}
-            onChange={editor.handleFieldChange}
+            hasUndo={Boolean(scrapeSummary && scrapeUndo)}
+            onChange={handleFieldChange}
             onContextMenu={handleNoteEditorTextContextMenu}
-            onScrape={() => scrape.handleAutoPopulate(editor.form.url)}
-            onUndo={scrape.handleUndoScrape}
+            onScrape={() => handleAutoPopulate(form.url)}
+            onUndo={handleUndoScrape}
             scrapeSummaryText={scrapeSummaryText}
-            scraping={scrape.scraping}
-            url={editor.form.url}
+            scraping={scraping}
+            url={form.url}
           />
 
           <NoteNotesField
-            form={editor.form}
-            onChange={editor.handleFieldChange}
+            form={form}
+            onChange={handleFieldChange}
             onContextMenu={handleNoteEditorTextContextMenu}
-            scrapedFieldSource={scrape.scrapedFieldSource}
+            scrapedFieldSource={scrapedFieldSource}
           />
 
-          <NoteOwnershipField
-            owned={editor.form.owned}
-            onChange={editor.handleOwnedChange}
-          />
+          <NoteOwnershipField owned={form.owned} onChange={handleOwnedChange} />
 
           <NoteImageSlots images={images} imagesGroupId={imagesGroupId} />
 
@@ -250,51 +309,49 @@ function NoteEditForm({
                 onContextMenu: handleNoteEditorTextContextMenu,
               } as InputHTMLAttributes<HTMLInputElement>
             }
-            onChange={editor.handleTagsChange}
-            onSearch={editor.setTagCloudQuery}
+            onChange={handleTagsChange}
+            onSearch={setTagCloudQuery}
             onSelectSuggestion={(tag) => tagsFieldRef.current?.add(tag)}
-            selected={editor.form.tags}
-            suggestions={editor.suggestions}
-            tagCloudQuery={editor.tagCloudQuery}
+            selected={form.tags}
+            suggestions={suggestions}
+            tagCloudQuery={tagCloudQuery}
             tagsFieldRef={tagsFieldRef}
           />
 
           <CollectionPositionFields
-            collections={editor.collections}
+            collections={collections}
             currentCollectionId={selectedCollectionId}
             emptyPositionMessage={
-              placement.destinationCollectionId !== selectedCollectionId
+              destinationCollectionId !== selectedCollectionId
                 ? "This note will be the only one in the destination collection."
                 : null
             }
-            onCollectionChange={placement.handleDestinationCollectionChange}
-            onPositionModeChange={placement.handlePositionModeChange}
-            onPositionReferenceChange={placement.setPositionReferenceId}
-            onShowCollectionAfterChange={placement.setShowCollectionAfterSave}
-            positionError={placement.destinationNotesError}
-            positionLoading={placement.destinationNotesLoading}
-            positionMode={placement.positionMode}
-            positionNotes={placement.otherNotes}
-            positionReferenceId={placement.positionReferenceId}
-            selectedCollectionId={placement.destinationCollectionId}
+            onCollectionChange={handleDestinationCollectionChange}
+            onPositionModeChange={handlePositionModeChange}
+            onPositionReferenceChange={setPositionReferenceId}
+            onShowCollectionAfterChange={setShowCollectionAfterSave}
+            positionError={destinationNotesError}
+            positionLoading={destinationNotesLoading}
+            positionMode={positionMode}
+            positionNotes={otherNotes}
+            positionReferenceId={positionReferenceId}
+            selectedCollectionId={destinationCollectionId}
             showAfterAction="saving"
-            showCollectionAfter={placement.showCollectionAfterSave}
-            showKeepPosition={
-              !editor.isCreateMode && !placement.movingToDifferentCollection
-            }
+            showCollectionAfter={showCollectionAfterSave}
+            showKeepPosition={!isCreateMode && !movingToDifferentCollection}
           />
         </form>
 
-        <ScrapedDetailsPanel scrapeDetails={scrape.scrapeDetails} />
+        <ScrapedDetailsPanel scrapeDetails={scrapeDetails} />
 
         {/* Destructive, and it stays away from the save path: at the foot of
             the record, under a hairline, named for what it removes. */}
-        {!editor.isCreateMode && onDelete ? (
+        {!isCreateMode && onDelete ? (
           <div className="note-editor-danger-zone">
             <button
               className="button button-danger-soft"
               data-shortcut="Ctrl+D"
-              disabled={editor.saving}
+              disabled={saving}
               onClick={onDelete}
               type="button"
             >
@@ -306,29 +363,27 @@ function NoteEditForm({
 
       {/* The enlarged scan is a layer above the draft: read-only, and it
           closes back onto the card that opened it. */}
-      {images.imagePreviewItem ? (
+      {imagePreviewItem ? (
         <ImagePopover
-          alt={images.imagePreviewItem.alt}
-          availableSides={images.imagePreviewItems.map((item) => item.type)}
-          canGoNext={images.canPageImagePreview}
-          canGoPrevious={images.canPageImagePreview}
-          collectionName={placement.captionCollection?.name ?? ""}
-          counterPosition={images.imagePreviewIndex + 1}
-          counterTotal={images.imagePreviewItems.length}
+          alt={imagePreviewItem.alt}
+          availableSides={imagePreviewItems.map((item) => item.type)}
+          canGoNext={canPageImagePreview}
+          canGoPrevious={canPageImagePreview}
+          collectionName={captionCollection?.name ?? ""}
+          counterPosition={imagePreviewIndex + 1}
+          counterTotal={imagePreviewItems.length}
           noteKey={Number(noteId) || 0}
-          noteLabel={images.previewNoteLabel}
-          onClose={images.closeImagePreview}
-          onJump={(position) => images.showImagePreview(position - 1)}
-          onNext={() => images.moveImagePreview(1)}
-          onPreviewEnd={() =>
-            images.showImagePreview(images.imagePreviewItems.length - 1)
-          }
-          onPreviewStart={() => images.showImagePreview(0)}
-          onPrevious={() => images.moveImagePreview(-1)}
-          onSelectSide={images.selectImagePreviewSide}
-          side={images.imagePreviewItem.type}
-          src={images.imagePreviewItem.src}
-          thumb={images.imagePreviewItem.thumb}
+          noteLabel={previewNoteLabel}
+          onClose={closeImagePreview}
+          onJump={(position) => showImagePreview(position - 1)}
+          onNext={() => moveImagePreview(1)}
+          onPreviewEnd={() => showImagePreview(imagePreviewItems.length - 1)}
+          onPreviewStart={() => showImagePreview(0)}
+          onPrevious={() => moveImagePreview(-1)}
+          onSelectSide={selectImagePreviewSide}
+          side={imagePreviewItem.type}
+          src={imagePreviewItem.src}
+          thumb={imagePreviewItem.thumb}
         />
       ) : null}
     </section>

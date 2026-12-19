@@ -31,7 +31,9 @@ export function useShowcaseTree({
 }: UseShowcaseTreeOptions) {
   const [nodes, setNodes] = useState<ShowcaseNode[]>([]);
   const nodesRef = useRef(nodes);
-  nodesRef.current = nodes;
+  useEffect(() => {
+    nodesRef.current = nodes;
+  }, [nodes]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -41,25 +43,27 @@ export function useShowcaseTree({
   const [actionError, setActionError] = useState("");
   const [announcement, setAnnouncement] = useState("");
 
-  useEffect(() => {
-    let active = true;
-
+  const loadKey = `${showcaseId}:${loadAttempt}`;
+  const [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+  if (preparedLoadKey !== loadKey) {
+    setPreparedLoadKey(loadKey);
     if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
       setNodes([]);
       setLoading(false);
+    } else {
+      setLoading(true);
+      setLoadError("");
+    }
+  }
+
+  useEffect(() => {
+    if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
       return undefined;
     }
 
-    setLoading(true);
-    setLoadError("");
-
-    async function load() {
-      try {
-        const [tree, pool] = await Promise.all([
-          getShowcaseTree(showcaseId),
-          getCategories(),
-        ]);
-
+    let active = true;
+    void Promise.all([getShowcaseTree(showcaseId), getCategories()])
+      .then(([tree, pool]) => {
         if (!active) {
           return;
         }
@@ -67,23 +71,21 @@ export function useShowcaseTree({
         setNodes(tree.nodes);
         setCategories(pool.categories);
         setActionError("");
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         if (active) {
           setLoadError(errorText(error, "Could not load the showcase."));
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) {
           setLoading(false);
         }
-      }
-    }
+      });
 
-    void load();
     return () => {
       active = false;
     };
-    // setState is stable; the fetch reruns only for a new showcase or a retry.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadAttempt, showcaseId]);
 
   function reportActionError(error: unknown, fallback: string) {

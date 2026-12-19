@@ -78,14 +78,26 @@ function MoveNotesDialog({
   // The position picker names notes in the destination, so a collection change
   // loads that collection's list. The source collection needs none: choosing
   // it is the no-op the dialog closes on.
-  useEffect(() => {
-    const requestId = ++targetRequestRef.current;
+  const requestKey = `${destinationCollectionId ?? "none"}:${sameCollection ? "same" : "other"}:${noteIds.join(",")}`;
+  const [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(
+    null,
+  );
+  if (preparedRequestKey !== requestKey) {
+    setPreparedRequestKey(requestKey);
     setPositionReferenceId(null);
     setError("");
-
     if (destinationCollectionId == null || sameCollection) {
       setTargetNotes([]);
-      return;
+    }
+  }
+
+  useEffect(() => {
+    const requestId = ++targetRequestRef.current;
+
+    if (destinationCollectionId == null || sameCollection) {
+      return () => {
+        targetRequestRef.current += 1;
+      };
     }
 
     api
@@ -174,15 +186,13 @@ function MoveNotesDialog({
         void navigate(CATALOG_ROUTES.collection(destinationCollectionId), {
           state: { highlightNoteIds: noteIds, toast: message },
         });
-        return;
+      } else {
+        onStayed?.(message, noteIds);
       }
-
-      onStayed?.(message, noteIds);
     } catch (moveError: unknown) {
       setError(errorMessage(moveError));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   return (

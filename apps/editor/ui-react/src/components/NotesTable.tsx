@@ -1,6 +1,8 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,14 +81,13 @@ function NotesTable({
   canSaveCollectionEdit = false,
   collectionEditDialog = null,
 }: NotesTableProps) {
-  const initialRouteRef = useRef<TableRoute>(
+  const [initialRoute] = useState<TableRoute>(() =>
     typeof window === "undefined"
       ? emptyTableRoute()
       : parseTableHash(window.location.hash),
   );
   const {
     bulkBarRef,
-    currentRouteRef,
     deferredAnchorFocusRef,
     deferredRowFocusNoteIdRef,
     dragStateRef,
@@ -104,6 +105,10 @@ function NotesTable({
   } = useTableRefs();
   const location = useLocation();
   const navigate = useNavigate();
+  const currentRoute = useMemo(
+    () => parseTableHash(location.hash),
+    [location.hash],
+  );
   const {
     applyTagFilter,
     clearAllFilters,
@@ -114,9 +119,9 @@ function NotesTable({
     setConditions,
   } = useTableFilters({
     collectionId,
-    currentRouteRef,
+    currentRoute,
     filterBarRef,
-    initialConditions: () => conditionsFromRoute(initialRouteRef.current),
+    initialConditions: () => conditionsFromRoute(initialRoute),
     resetColumnScrollRef,
   });
   // Table structure — sort and visible columns — is one saved, per-collection
@@ -133,7 +138,7 @@ function NotesTable({
     collectionId,
     collections,
     collectionsError,
-    initialRoute: initialRouteRef.current,
+    initialRoute,
     loadingCollections,
     setConditions,
   });
@@ -181,7 +186,7 @@ function NotesTable({
     toast?: ReactNode;
     highlightNoteIds?: number[];
   } | null;
-  useEffect(() => {
+  const consumeHandoff = useEffectEvent(() => {
     if (!handoffState) {
       return;
     }
@@ -201,9 +206,14 @@ function NotesTable({
       replace: true,
       state: null,
     });
-    // The state is consumed exactly once; the navigation itself is not a
-    // reason to run again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    if (!handoffState) {
+      return;
+    }
+
+    consumeHandoff();
   }, [handoffState]);
 
   const canMoveNotes = Array.isArray(collections) && collections.length > 1;
@@ -215,7 +225,9 @@ function NotesTable({
     dialog: confirmDialog,
     isOpen: confirmOpen,
   } = useConfirmation();
-  confirmOpenRef.current = confirmOpen;
+  useLayoutEffect(() => {
+    confirmOpenRef.current = confirmOpen;
+  }, [confirmOpen]);
 
   const {
     cancelCollectionRename,
@@ -254,13 +266,6 @@ function NotesTable({
     collectionsError,
     loadingCollections,
   });
-  const currentRoute = useMemo(
-    () => parseTableHash(location.hash),
-    [location.hash],
-  );
-  // Latest route for effects that must not re-run on route changes (e.g.
-  // the filter reset below, which answers only to collection changes).
-  currentRouteRef.current = currentRoute;
   const [removedNoteIds, setRemovedNoteIds] = useState<number[]>([]);
   const {
     deferredConditions,
@@ -347,7 +352,10 @@ function NotesTable({
     scrollRef: tableScrollRef,
     setActiveNoteId,
   } = cursor;
-  resetColumnScrollRef.current = resetColumnScroll;
+  // The filter reset effects run in the passive phase.
+  useLayoutEffect(() => {
+    resetColumnScrollRef.current = resetColumnScroll;
+  }, [resetColumnScroll, resetColumnScrollRef]);
   const {
     hideThumbPreview,
     setThumbPreviewState,
@@ -375,7 +383,6 @@ function NotesTable({
     openPreview,
     openSlideshow,
     pendingSlideshowLandingRef,
-    setSlideshowNotes,
     slideshowFilterConditions,
     slideshowIndex,
     slideshowNotes,
@@ -433,7 +440,6 @@ function NotesTable({
       setActionError,
       setNotes,
       setSelectedIds,
-      setSlideshowNotes,
       slideshowNotes,
     });
 
@@ -476,7 +482,6 @@ function NotesTable({
     selectedNotes,
     setActionError,
     setNotes,
-    setSlideshowNotes,
     showToast: (message) => toastRef.current?.show(message),
   });
 
@@ -506,7 +511,6 @@ function NotesTable({
   } = useNoteEditorController({
     confirmOpenRef,
     currentRoute,
-    currentRouteRef,
     deferredRowFocusNoteIdRef,
     editorCloseFocusRef,
     editorOverlayRef,
@@ -520,7 +524,6 @@ function NotesTable({
     setActionError,
     setNotes,
     setSelectedIds,
-    setSlideshowNotes,
     showToast: (message) => toastRef.current?.show(message),
     slideshowNotes,
     slideshowRoute,
@@ -654,7 +657,6 @@ function NotesTable({
     reorderHint,
     reorderRail,
     reorderSaveInFlightRef,
-    reorderTrigger: rowVirtualizer,
     rowActionsMenuMapRef,
     rowElementMapRef,
     savingCollectionRename,

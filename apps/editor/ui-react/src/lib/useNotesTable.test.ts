@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () => [],
     getTotalSize: () => count * 45,

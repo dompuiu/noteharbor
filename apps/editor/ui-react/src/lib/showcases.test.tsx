@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -30,11 +31,14 @@ type TestShowcasesContext = ReturnType<typeof useShowcases> & {
 // and read back the state the provider hands out.
 let context: TestShowcasesContext;
 function Probe() {
-  context = useShowcases() as TestShowcasesContext;
+  const value = useShowcases() as TestShowcasesContext;
+  useEffect(() => {
+    context = value;
+  });
   return (
     <>
       <output data-testid="names">
-        {context.showcases.map((showcase) => showcase.name).join(",")}
+        {value.showcases.map((showcase) => showcase.name).join(",")}
       </output>
     </>
   );

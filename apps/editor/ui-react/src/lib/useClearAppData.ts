@@ -50,9 +50,8 @@ export function useClearAppData({
       assignLocation(CATALOG_ROUTES.collections);
     } catch (clearError: unknown) {
       setError(errorMessage(clearError));
-    } finally {
-      setClearingData(false);
     }
+    setClearingData(false);
   }
 
   return { clearData, clearingData };

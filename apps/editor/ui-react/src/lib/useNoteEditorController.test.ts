@@ -23,7 +23,6 @@ function setup(
   const options = {
     confirmOpenRef: { current: false },
     currentRoute,
-    currentRouteRef: { current: currentRoute },
     deferredRowFocusNoteIdRef: { current: null },
     editorCloseFocusRef: { current: null },
     editorOverlayRef: { current: document.createElement("section") },
@@ -37,7 +36,6 @@ function setup(
     setActionError: vi.fn(),
     setNotes: vi.fn(),
     setSelectedIds: vi.fn(),
-    setSlideshowNotes: vi.fn(),
     showToast: vi.fn(),
     slideshowNotes: [],
     slideshowRoute: vi.fn(
@@ -173,10 +171,7 @@ describe("useNoteEditorController effects and saves", () => {
     act(() => {
       result.current.handleSaveEditedNote(reordered, [reordered], null);
     });
-    const updateSlideshow = options.setSlideshowNotes.mock.calls.at(
-      -1,
-    )?.[0] as (notes: Note[]) => Note[];
-    expect(updateSlideshow([])).toEqual([]);
+    expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
 
     act(() => {
       result.current.handleSaveEditedNote(reordered, null, null);
@@ -187,12 +182,6 @@ describe("useNoteEditorController effects and saves", () => {
     expect(appendNotes([makeNote({ id: 9 })])).toEqual([
       makeNote({ id: 9 }),
       reordered,
-    ]);
-    const updateExistingSlideshow = options.setSlideshowNotes.mock.calls.at(
-      -1,
-    )?.[0] as (notes: Note[]) => Note[];
-    expect(updateExistingSlideshow([makeNote({ id: 9 })])).toEqual([
-      makeNote({ id: 9 }),
     ]);
   });
 

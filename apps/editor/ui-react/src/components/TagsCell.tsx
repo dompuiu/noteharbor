@@ -48,7 +48,6 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
 
   useEffect(() => {
     if (!isOpen) {
-      setPopoverPosition(null);
       popoverHeightRef.current = null;
       return undefined;
     }

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "./useVirtualizer";
 import { resolveListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
 
@@ -68,11 +68,15 @@ export function useShowcasePickerList({
 
   // A new filter or sort is a new list: jump back to the top so the window
   // never opens mid-list on stale scroll, and drop the old row cursor.
-  useEffect(() => {
+  const resetPickerScroll = useEffectEvent(() => {
     rowVirtualizer.scrollToOffset(0);
     pendingFocusRef.current = null;
     activeNoteIdRef.current = null;
-  }, [resetKey, rowVirtualizer]);
+  });
+
+  useEffect(() => {
+    resetPickerScroll();
+  }, [resetKey]);
 
   function showThumbPreview(noteId: number): void {
     setThumbPreview({ noteId, offsetY: 0 });

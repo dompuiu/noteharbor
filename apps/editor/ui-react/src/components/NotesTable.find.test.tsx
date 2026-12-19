@@ -17,7 +17,7 @@ const virtualizerCalls: {
   windowed: number[] | null;
 } = { scrollToIndex: vi.fn(), windowed: null };
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () => {
       const indices =

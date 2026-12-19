@@ -25,7 +25,9 @@ export function useTableNotes({
   // Synchronous mirror of the painted list for a key repeat that lands before
   // the state update has committed.
   const notesRef: RefObject<Note[]> = useRef(notes);
-  notesRef.current = notes;
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
   // The collection the `notes` state belongs to. A route change renders once
   // with the new id and the previous collection's rows still in state, so the
   // hand-off reveal waits for this to name the destination before it looks
@@ -56,14 +58,28 @@ export function useTableNotes({
     return payload.notes;
   }
 
+  const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`;
+  const [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+  if (preparedLoadKey !== loadKey) {
+    setPreparedLoadKey(loadKey);
+    if (!loadingCollections) {
+      if (!Number.isInteger(collectionId)) {
+        setLoading(false);
+        setNotes([]);
+      } else {
+        setLoading(true);
+        setLoadError("");
+      }
+    }
+  }
+
   useEffect(() => {
     if (loadingCollections) {
       return;
     }
 
     if (!Number.isInteger(collectionId)) {
-      setLoading(false);
-      showNotes([], null);
+      notesCollectionIdRef.current = null;
       return;
     }
 
@@ -72,8 +88,6 @@ export function useTableNotes({
     // once with the new id and the previous collection's notes, and a reveal
     // must not read that stale list as the destination's.
     notesCollectionIdRef.current = null;
-    setLoading(true);
-    setLoadError("");
 
     getNotes(collectionId)
       .then((notesPayload) => {

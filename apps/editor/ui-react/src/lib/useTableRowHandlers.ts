@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useInsertionEffect, useMemo, useRef } from "react";
 import type {
   Dispatch,
   FocusEvent as ReactFocusEvent,
@@ -149,84 +149,87 @@ export function useTableRowHandlers({
     }
   }
 
-  const rowHandlers = useMemo(() => {
-    const invoke =
-      (name: keyof RowHandlers) =>
-      (...args: unknown[]) => {
-        const handler = rowHandlerImplRef.current?.[name] as
-          | ((...params: unknown[]) => void)
-          | undefined;
-
-        handler?.(...args);
-      };
-
-    // Drag-and-drop feedback is added by TableRows.jsx, which owns it.
-    return {
-      onActionsRef: invoke("onActionsRef"),
-      onApplyTagFilter: invoke("onApplyTagFilter"),
-      onCopyNote: invoke("onCopyNote"),
-      onDeleteNote: invoke("onDeleteNote"),
-      onEditNote: invoke("onEditNote"),
-      onInsertNoteAfter: invoke("onInsertNoteAfter"),
-      onMoveNote: invoke("onMoveNote"),
-      onOpenNote: invoke("onOpenNote"),
-      onReorderNote: invoke("onReorderNote"),
-      onRowBlur: invoke("onRowBlur"),
-      onRowClick: invoke("onRowClick"),
-      onRowElement: invoke("onRowElement"),
-      onRowFocus: invoke("onRowFocus"),
-      onRowKeyDown: invoke("onRowKeyDown"),
-      onRowMouseDown: invoke("onRowMouseDown"),
-      onRowMouseUp: invoke("onRowMouseUp"),
-      onThumbElement: invoke("onThumbElement"),
-      onThumbEnter: invoke("onThumbEnter"),
-      onThumbLeave: invoke("onThumbLeave"),
-      onToggleSelection: invoke("onToggleSelection"),
+  const rowHandlers = useMemo<RowHandlers>(
+    () => ({
+      onActionsRef: (noteId, instance) =>
+        rowHandlerImplRef.current?.onActionsRef(noteId, instance),
+      onApplyTagFilter: (tagName, options) =>
+        rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+      onCopyNote: (note) => rowHandlerImplRef.current?.onCopyNote(note),
+      onDeleteNote: (noteId) => rowHandlerImplRef.current?.onDeleteNote(noteId),
+      onEditNote: (noteId) => rowHandlerImplRef.current?.onEditNote(noteId),
+      onInsertNoteAfter: (noteId) =>
+        rowHandlerImplRef.current?.onInsertNoteAfter(noteId),
+      onMoveNote: (noteId) => rowHandlerImplRef.current?.onMoveNote(noteId),
+      onOpenNote: (noteId) => rowHandlerImplRef.current?.onOpenNote(noteId),
+      onReorderNote: (noteId, direction) =>
+        rowHandlerImplRef.current?.onReorderNote(noteId, direction),
+      onRowBlur: (note, event) =>
+        rowHandlerImplRef.current?.onRowBlur(note, event),
+      onRowClick: (note, event) =>
+        rowHandlerImplRef.current?.onRowClick(note, event),
+      onRowElement: (noteId, element) =>
+        rowHandlerImplRef.current?.onRowElement(noteId, element),
+      onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+      onRowKeyDown: (note, event) =>
+        rowHandlerImplRef.current?.onRowKeyDown(note, event),
+      onRowMouseDown: () => rowHandlerImplRef.current?.onRowMouseDown(),
+      onRowMouseUp: () => rowHandlerImplRef.current?.onRowMouseUp(),
+      onThumbElement: (noteId, element) =>
+        rowHandlerImplRef.current?.onThumbElement(noteId, element),
+      onThumbEnter: (noteId) => rowHandlerImplRef.current?.onThumbEnter(noteId),
+      onThumbLeave: (noteId) => rowHandlerImplRef.current?.onThumbLeave(noteId),
+      onToggleSelection: (noteId) =>
+        rowHandlerImplRef.current?.onToggleSelection(noteId),
+    }),
+    [],
+  );
+  // Callback refs attach during layout, before any parent layout effect runs,
+  // so mirror the handlers during mutation to be ready for the first rows.
+  useInsertionEffect(() => {
+    rowHandlerImplRef.current = {
+      onActionsRef(noteId, instance) {
+        if (instance) {
+          rowActionsMenuMapRef.current.set(noteId, instance);
+        } else {
+          rowActionsMenuMapRef.current.delete(noteId);
+        }
+      },
+      onApplyTagFilter: applyTagFilter,
+      onCopyNote(note) {
+        handleCopyNoteDetails(note);
+      },
+      onDeleteNote(noteId) {
+        void handleDeleteNote(noteId);
+      },
+      onEditNote: openEditor,
+      onInsertNoteAfter: openCreateNoteAfter,
+      onMoveNote: openMoveForNote,
+      onOpenNote: openSlideshow,
+      onReorderNote: handleRowReorder,
+      onRowBlur: handleRowBlur,
+      onRowClick: handleRowClick,
+      onRowElement: registerRowElement,
+      onRowFocus: handleRowFocus,
+      onRowKeyDown: handleRowKeyDown,
+      onRowMouseDown() {
+        mouseFocusSuppressRef.current = true;
+      },
+      onRowMouseUp() {
+        mouseFocusSuppressRef.current = false;
+      },
+      onThumbElement(noteId, element) {
+        if (element) {
+          thumbPreviewElementMapRef.current.set(noteId, element);
+        } else {
+          thumbPreviewElementMapRef.current.delete(noteId);
+        }
+      },
+      onThumbEnter: showThumbPreview,
+      onThumbLeave: hideThumbPreview,
+      onToggleSelection: toggleNote,
     };
-  }, []);
-
-  rowHandlerImplRef.current = {
-    onActionsRef(noteId, instance) {
-      if (instance) {
-        rowActionsMenuMapRef.current.set(noteId, instance);
-      } else {
-        rowActionsMenuMapRef.current.delete(noteId);
-      }
-    },
-    onApplyTagFilter: applyTagFilter,
-    onCopyNote(note) {
-      handleCopyNoteDetails(note);
-    },
-    onDeleteNote(noteId) {
-      void handleDeleteNote(noteId);
-    },
-    onEditNote: openEditor,
-    onInsertNoteAfter: openCreateNoteAfter,
-    onMoveNote: openMoveForNote,
-    onOpenNote: openSlideshow,
-    onReorderNote: handleRowReorder,
-    onRowBlur: handleRowBlur,
-    onRowClick: handleRowClick,
-    onRowElement: registerRowElement,
-    onRowFocus: handleRowFocus,
-    onRowKeyDown: handleRowKeyDown,
-    onRowMouseDown() {
-      mouseFocusSuppressRef.current = true;
-    },
-    onRowMouseUp() {
-      mouseFocusSuppressRef.current = false;
-    },
-    onThumbElement(noteId, element) {
-      if (element) {
-        thumbPreviewElementMapRef.current.set(noteId, element);
-      } else {
-        thumbPreviewElementMapRef.current.delete(noteId);
-      }
-    },
-    onThumbEnter: showThumbPreview,
-    onThumbLeave: hideThumbPreview,
-    onToggleSelection: toggleNote,
-  };
+  });
 
   return { rowActionsMenuMapRef, rowHandlers };
 }

@@ -42,7 +42,9 @@ export function useTableSelection({
     prevHasSelectionRef.current = hasSelection;
   }, [selectedIds]);
 
-  useEffect(() => {
+  const [previousNotes, setPreviousNotes] = useState(notes);
+  if (previousNotes !== notes) {
+    setPreviousNotes(notes);
     setSelectedIds((current) => {
       const next = current.filter((id) => notes.some((note) => note.id === id));
 
@@ -50,7 +52,7 @@ export function useTableSelection({
       // like a user selection change (and must not re-render the table).
       return next.length === current.length ? current : next;
     });
-  }, [notes]);
+  }
 
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   // The bulk Tag panel counts and writes against the whole selection, not only

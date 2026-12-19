@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import {
   isEditableElement,
@@ -62,9 +62,6 @@ interface UseTableShortcutsOptions {
   reorderHint: string | null;
   reorderRail: boolean;
   reorderSaveInFlightRef: RefObject<boolean>;
-  // The row virtualizer's identity: the handler re-subscribes when it changes,
-  // and nothing else about it matters here.
-  reorderTrigger: { scrollToOffset: (offset: number) => void };
   rowActionsMenuMapRef: RefObject<Map<number, ActionsMenuHandle>>;
   rowElementMapRef: RefObject<Map<number, HTMLElement>>;
   savingCollectionRename: boolean;
@@ -147,7 +144,6 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     reorderHint,
     reorderRail,
     reorderSaveInFlightRef,
-    reorderTrigger,
     rowActionsMenuMapRef,
     rowElementMapRef,
     savingCollectionRename,
@@ -164,7 +160,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     tableShellRef,
   } = options;
 
-  useEffect(() => {
+  const runGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // The row-navigation keys share one meaning whether the row itself or a
     // checkbox inside it holds focus: arrows/j/k move the cursor, Page and
     // Home/End jump, and a held Shift rests where it is. Returns whether the
@@ -906,33 +902,11 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       handleRowKeys(event, context);
     }
 
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-    // The handlers close over the latest props and refs; the deps name the
-    // state that changes the keymap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    activeNoteId,
-    canRenameCollection,
-    canReorder,
-    clearRowCursor,
-    clearSelection,
-    collection,
-    collectionId,
-    editorOverlayOpen,
-    findHandleShortcut,
-    hasActiveFilters,
-    isCollectionEditing,
-    isNewCollection,
-    noCollections,
-    onCancelCollectionEdit,
-    orderedNotes,
-    renamingCollection,
-    reorderHint,
-    reorderRail,
-    reorderTrigger,
-    savingCollectionRename,
-    slideshowRouteActive,
-    showShortcutsHelp,
-  ]);
+    handleGlobalKeyDown(event);
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", runGlobalKeyDown);
+    return () => window.removeEventListener("keydown", runGlobalKeyDown);
+  }, []);
 }

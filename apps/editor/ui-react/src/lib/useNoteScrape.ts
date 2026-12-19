@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { isCdpUnreachableError, planScrapeResult } from "./noteScrape";
 import type {
@@ -146,18 +146,6 @@ export function useNoteScrape({
     setScrapeSummary(null);
   }
 
-  function openScrapeConflictOverlay(conflicts: ScrapeConflict[]): void {
-    setScrapeConflicts(conflicts);
-    setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
-    setScrapeConflictOverlayOpen(true);
-  }
-
-  function closeScrapeConflictOverlay(): void {
-    setScrapeConflicts([]);
-    setScrapeConflictSelections({});
-    setScrapeConflictOverlayOpen(false);
-  }
-
   function selectionsFor(
     conflicts: ScrapeConflict[],
     decision: ConflictDecision,
@@ -169,6 +157,18 @@ export function useNoteScrape({
       },
       {},
     );
+  }
+
+  function openScrapeConflictOverlay(conflicts: ScrapeConflict[]): void {
+    setScrapeConflicts(conflicts);
+    setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
+    setScrapeConflictOverlayOpen(true);
+  }
+
+  function closeScrapeConflictOverlay(): void {
+    setScrapeConflicts([]);
+    setScrapeConflictSelections({});
+    setScrapeConflictOverlayOpen(false);
   }
 
   function handleScrapeConflictSelection(
@@ -354,6 +354,39 @@ export function useNoteScrape({
     }
   }
 
+  function applyScrapePlan(plan: ReturnType<typeof planScrapeResult>): void {
+    if (Object.keys(plan.mappedUpdates).length === 0) {
+      showScrapeToast(NO_FIELDS_MESSAGE);
+      return;
+    }
+
+    if (plan.details) {
+      setScrapeDetails(plan.details);
+    }
+
+    setPendingScrapedImages(plan.pendingImages);
+
+    // The grading company is inferred from the URL. It stays in the form
+    // update, but it alone is not evidence that the page yielded a field.
+    if (plan.pageFieldNames.length === 0) {
+      showScrapeToast(NO_FIELDS_MESSAGE);
+      return;
+    }
+
+    const autoFilledCount = applyScrapedValues(plan.autoFillUpdates);
+
+    setScrapeProgress({ source: plan.source, count: autoFilledCount });
+
+    if (plan.conflicts.length) {
+      openScrapeConflictOverlay(plan.conflicts);
+      return;
+    }
+
+    // A successful scrape always says what it did, even when every scraped
+    // value already matched: no fill is ever silent.
+    reportScrapeResult(autoFilledCount ? "filled" : "match");
+  }
+
   async function handleAutoPopulate(url: string): Promise<void> {
     setScraping(true);
     setScrapeToast(null);
@@ -362,55 +395,26 @@ export function useNoteScrape({
     try {
       const scrapeUrl = url.trim();
       const result = await scrapePage(scrapeUrl);
-      if (!result) {
-        return;
+
+      if (result) {
+        applyScrapePlan(
+          planScrapeResult({
+            currentForm: formRef.current,
+            result,
+            url: scrapeUrl,
+          }),
+        );
       }
-
-      const plan = planScrapeResult({
-        currentForm: formRef.current,
-        result,
-        url: scrapeUrl,
-      });
-
-      if (Object.keys(plan.mappedUpdates).length === 0) {
-        showScrapeToast(NO_FIELDS_MESSAGE);
-        return;
-      }
-
-      if (plan.details) {
-        setScrapeDetails(plan.details);
-      }
-
-      setPendingScrapedImages(plan.pendingImages);
-
-      // The grading company is inferred from the URL. It stays in the form
-      // update, but it alone is not evidence that the page yielded a field.
-      if (plan.pageFieldNames.length === 0) {
-        showScrapeToast(NO_FIELDS_MESSAGE);
-        return;
-      }
-
-      const autoFilledCount = applyScrapedValues(plan.autoFillUpdates);
-
-      setScrapeProgress({ source: plan.source, count: autoFilledCount });
-
-      if (plan.conflicts.length) {
-        openScrapeConflictOverlay(plan.conflicts);
-        return;
-      }
-
-      // A successful scrape always says what it did, even when every scraped
-      // value already matched: no fill is ever silent.
-      reportScrapeResult(autoFilledCount ? "filled" : "match");
     } catch (err) {
       const message = errorMessage(err) || "Scraping failed.";
       const timedOut = /timed out|timeout .*exceeded/i.test(message);
       showScrapeToast(timedOut ? scrapeTimeoutMessage : message);
-    } finally {
-      setScraping(false);
     }
+    setScraping(false);
   }
 
+  // Pure state reset so the note form can call it while adjusting state during
+  // render for a new note; the form's load effect cleanup stops browser polls.
   function reset(): void {
     setScraping(false);
     setScrapeToast(null);
@@ -419,13 +423,14 @@ export function useNoteScrape({
     setScrapeConflictSelections({});
     setScrapeConflictOverlayOpen(false);
     resetScrapeResult();
-    clearScrapeBrowserPollTimer();
   }
 
-  useEffect(() => {
+  const probeScrapeBrowser = useEffectEvent(() => {
     void refreshScrapeBrowserAvailability();
-    // A mount-time probe only; the helper reads the bridge and a ref.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    probeScrapeBrowser();
   }, []);
 
   useEffect(

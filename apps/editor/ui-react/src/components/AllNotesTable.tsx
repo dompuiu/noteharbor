@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useInsertionEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type {
   ComponentType,
   KeyboardEvent as ReactKeyboardEvent,
@@ -268,31 +275,35 @@ export function AllNotesTable({
     onOpenNote(note);
   }
 
-  rowHandlerImplRef.current = {
-    onApplyTagFilter,
-    onOpenNote: openNote,
-    onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => {
-      if (isInteractiveTarget(event.target)) {
-        return;
-      }
+  // Callback refs attach during layout, before any parent layout effect runs,
+  // so mirror the handlers during mutation to be ready for the first rows.
+  useInsertionEffect(() => {
+    rowHandlerImplRef.current = {
+      onApplyTagFilter,
+      onOpenNote: openNote,
+      onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => {
+        if (isInteractiveTarget(event.target)) {
+          return;
+        }
 
-      openNote(note);
-    },
-    onRowElement: cursor.registerRowElement,
-    onRowFocus: (note: Note) => {
-      cursor.markActiveNote(note.id);
-    },
-    onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => {
-      if (event.target !== event.currentTarget) {
-        return;
-      }
-
-      if (event.key === "Enter") {
-        event.preventDefault();
         openNote(note);
-      }
-    },
-  };
+      },
+      onRowElement: cursor.registerRowElement,
+      onRowFocus: (note: Note) => {
+        cursor.markActiveNote(note.id);
+      },
+      onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
+
+        if (event.key === "Enter") {
+          event.preventDefault();
+          openNote(note);
+        }
+      },
+    };
+  });
 
   // One stable handlers object keeps the memoized rows from re-rendering when
   // only find or the cursor changed; every member reads the latest render
@@ -328,51 +339,48 @@ export function AllNotesTable({
     };
   }, []);
 
+  const resetStaleCursor = useEffectEvent(() => {
+    cursor.cancelPendingFocus();
+    cursor.clearRowCursor();
+  });
+
   useEffect(() => {
     // A filter, sort or column change produces a new row order: drop a
     // not-yet-landed virtualized focus so the next arrow starts from the new
     // first row. The painted conditions land with the rows they mark.
-    cursor.cancelPendingFocus();
-    cursor.clearRowCursor();
-    // The cursor object is rebuilt each render; the row order is what says
-    // whether a pending focus is stale.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    resetStaleCursor();
   }, [paintedConditions, sortDirection, sortKey, visibleColumnKeys]);
+
+  const handleDocumentFocusIn = useEffectEvent((event: FocusEvent) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    if (
+      event.target.closest("tr.table-row-link") ||
+      event.target.closest(".table-find-bar") ||
+      event.target.closest("#app-sidebar") ||
+      event.target.closest(".table-rail")
+    ) {
+      return;
+    }
+
+    if (event.target === document.body) {
+      return;
+    }
+
+    cursor.clearRowCursor();
+  });
 
   useEffect(() => {
     // Focus moving out of a row and the table's own chrome drops the painted
     // cursor. The sidebar keeps it lit while the rail is open, matching the
     // collection table.
-    function handleFocusIn(event: FocusEvent) {
-      if (!(event.target instanceof Element)) {
-        return;
-      }
-
-      if (
-        event.target.closest("tr.table-row-link") ||
-        event.target.closest(".table-find-bar") ||
-        event.target.closest("#app-sidebar") ||
-        event.target.closest(".table-rail")
-      ) {
-        return;
-      }
-
-      if (event.target === document.body) {
-        return;
-      }
-
-      cursor.clearRowCursor();
-    }
-
-    document.addEventListener("focusin", handleFocusIn);
-    return () => document.removeEventListener("focusin", handleFocusIn);
-    // Subscribed once; `clearRowCursor` only touches the cursor's setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    document.addEventListener("focusin", handleDocumentFocusIn);
+    return () => document.removeEventListener("focusin", handleDocumentFocusIn);
   }, []);
 
-  useEffect(() => {
-    // Returning from the slideshow hands the cursor back to the row that
-    // opened it, so Esc lands on the All notes page exactly where it left.
+  const restoreCursorAfterSlideshow = useEffectEvent(() => {
     const wasActive = previousSlideshowActiveRef.current;
     previousSlideshowActiveRef.current = slideshowActive;
 
@@ -391,8 +399,12 @@ export function AllNotesTable({
     });
 
     return () => window.cancelAnimationFrame(frameId);
-    // `focusRowByNoteId` reads the painted list of the render it runs in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    // Returning from the slideshow hands the cursor back to the row that
+    // opened it, so Esc lands on the All notes page exactly where it left.
+    return restoreCursorAfterSlideshow();
   }, [notes, slideshowActive]);
 
   useEffect(() => {

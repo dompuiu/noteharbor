@@ -63,14 +63,25 @@ function ShowcaseDuplicateDialog({
   });
   const [retryCount, setRetryCount] = useState(0);
 
+  const treeQueryKey =
+    isGrouping && selectedId != null ? `${selectedId}:${retryCount}` : null;
+  const [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
+    string | null
+  >(null);
+  if (preparedTreeQueryKey !== treeQueryKey) {
+    setPreparedTreeQueryKey(treeQueryKey);
+    if (treeQueryKey != null) {
+      setTree({ status: "loading", choices: [], error: "" });
+      setParentId(null);
+    }
+  }
+
   useEffect(() => {
-    if (!isGrouping || selectedId == null) {
+    if (treeQueryKey == null || selectedId == null) {
       return;
     }
 
     let active = true;
-    setTree({ status: "loading", choices: [], error: "" });
-    setParentId(null);
 
     getShowcaseTree(selectedId)
       .then((payload) => {
@@ -97,7 +108,7 @@ function ShowcaseDuplicateDialog({
     return () => {
       active = false;
     };
-  }, [isGrouping, retryCount, selectedId]);
+  }, [isGrouping, retryCount, selectedId, treeQueryKey]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -13,7 +13,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
-  plugins: [react()],
+  plugins: [react({ compiler: true })],
   build: {
     // Tauri serves dist from disk, so splitting node_modules into separate
     // chunks only silences the >500 kB warning and improves caching. Vite

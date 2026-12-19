@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "./useVirtualizer";
 import type { Note } from "../types/domain";
 import { shouldHandOffToFilters } from "./filterFocusMemory";
 

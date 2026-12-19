@@ -119,7 +119,9 @@ function useShowcaseReorder({
   const springTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestNodes = useRef(nodes);
 
-  latestNodes.current = nodes;
+  useEffect(() => {
+    latestNodes.current = nodes;
+  }, [nodes]);
 
   useEffect(
     () => () => {
@@ -142,6 +144,22 @@ function useShowcaseReorder({
       springId,
     });
   }, [draggedId, dropTarget, drawerId, drawerTarget, springId, onDragState]);
+
+  function clearSpring() {
+    if (springTimer.current) {
+      clearTimeout(springTimer.current);
+      springTimer.current = null;
+    }
+    setSpringId(null);
+  }
+
+  function clear() {
+    clearSpring();
+    setDraggedId(null);
+    setDropTarget(null);
+    setDrawerId(null);
+    setDrawerTarget(null);
+  }
 
   // Escape steps out one layer at a time: the open drawer first (the drag goes
   // on), then the drag itself. The browser still ends the native drag, but
@@ -171,22 +189,6 @@ function useShowcaseReorder({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [draggedId, drawerId]);
-
-  function clearSpring() {
-    if (springTimer.current) {
-      clearTimeout(springTimer.current);
-      springTimer.current = null;
-    }
-    setSpringId(null);
-  }
-
-  function clear() {
-    clearSpring();
-    setDraggedId(null);
-    setDropTarget(null);
-    setDrawerId(null);
-    setDrawerTarget(null);
-  }
 
   // The canvas scrolls inside `.screen-body`, not in the window: the columns
   // are a viewport and the page never grows. Autoscroll therefore has to find

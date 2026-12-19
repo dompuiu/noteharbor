@@ -29,12 +29,16 @@ export function noteRowRenderCount(): number {
   return noteRowRenders.count;
 }
 
+function recordRowRender(noteId: number): void {
+  noteRowRenders.count += 1;
+  noteRowRenders.ids.push(noteId);
+}
+
 export function trackNoteRows(NoteRowComponent: ComponentType<{ note: Note }>) {
   // The wrapper is memoized the same way the real row is, so it is called only
   // when that row's props change rather than on every parent render.
   return memo(function TrackedNoteRow(props: { note: Note }) {
-    noteRowRenders.count += 1;
-    noteRowRenders.ids.push(props.note.id);
+    recordRowRender(props.note.id);
     return <NoteRowComponent {...props} />;
   });
 }

@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -46,6 +47,20 @@ export interface CollectionsContextValue {
 
 const CollectionsContext = createContext<CollectionsContextValue | null>(null);
 
+type CollectionsLoad =
+  | { ok: true; collections: Collection[] }
+  | { ok: false; error: unknown };
+
+function requestCollections(): Promise<CollectionsLoad> {
+  return getCollections().then(
+    (payload) => ({
+      ok: true,
+      collections: (payload.collections as Collection[] | undefined) ?? [],
+    }),
+    (error: unknown) => ({ ok: false, error }),
+  );
+}
+
 function collectionErrorReason(error: unknown): ConnectionReason {
   if (error && typeof error === "object" && "reason" in error) {
     const reason = error.reason;
@@ -89,202 +104,240 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
   // this ref lets it tell "saved" from "discarded" and announce only the real
   // discard.
   const pendingCollectionRef = useRef<PendingCollection | null>(null);
+  // Each reported connection failure outranks an older in-flight load's
+  // success: only a load started after the last failure may clear it.
+  const connectionFailureVersionRef = useRef(0);
 
-  async function refreshCollections(): Promise<void> {
-    setLoadingCollections(true);
-    setCollectionsError("");
-    setCollectionsErrorReason(null);
-
-    try {
-      const payload = await getCollections();
-      const nextCollections =
-        (payload.collections as typeof collections | undefined) ?? [];
-      setCollections(nextCollections);
-      // A load that lands proves the connection is back.
-      setConnectionLostReason(null);
-    } catch (error) {
-      const reason = collectionErrorReason(error);
-      setCollectionsError(collectionErrorMessage(error));
-      setCollectionsErrorReason(reason);
-      markDisconnected(reason);
-    } finally {
-      setLoadingCollections(false);
-    }
-  }
-
-  function markDisconnected(reason: unknown): void {
+  const markDisconnected = useCallback((reason: unknown): void => {
     if (
       isConnectionReason(reason) &&
       (reason === "server" || reason === "database")
     ) {
+      connectionFailureVersionRef.current += 1;
       setConnectionLostReason(reason);
     }
-  }
+  }, []);
+
+  const applyCollectionsLoad = useCallback(
+    (result: CollectionsLoad, failureVersion: number): void => {
+      if (result.ok) {
+        setCollections(result.collections);
+        // A load that lands proves the connection is back unless a newer
+        // failure arrived while this request was in flight.
+        if (connectionFailureVersionRef.current === failureVersion) {
+          setConnectionLostReason(null);
+        }
+      } else {
+        const reason = collectionErrorReason(result.error);
+        setCollectionsError(collectionErrorMessage(result.error));
+        setCollectionsErrorReason(reason);
+        markDisconnected(reason);
+      }
+    },
+    [markDisconnected],
+  );
+
+  const loadCollections = useCallback(async (): Promise<void> => {
+    const failureVersion = connectionFailureVersionRef.current;
+    const result = await requestCollections();
+    applyCollectionsLoad(result, failureVersion);
+    setLoadingCollections(false);
+  }, [applyCollectionsLoad]);
+
+  const refreshCollections = useCallback(async (): Promise<void> => {
+    setLoadingCollections(true);
+    setCollectionsError("");
+    setCollectionsErrorReason(null);
+    await loadCollections();
+  }, [loadCollections]);
 
   useEffect(() => {
-    void refreshCollections();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let active = true;
+    const failureVersion = connectionFailureVersionRef.current;
+
+    void requestCollections().then((result) => {
+      if (!active) {
+        return;
+      }
+
+      applyCollectionsLoad(result, failureVersion);
+      setLoadingCollections(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [applyCollectionsLoad]);
 
   // A screen's load can discover the server or database is gone, so the shell
   // listens where loads report instead of each parent handing it up.
   useEffect(() => {
-    const unsubscribe = subscribeConnectionFailure(markDisconnected);
-
-    return () => {
-      unsubscribe();
-    };
-    // `markDisconnected` only calls a state setter; subscribing once keeps the
-    // listener stable for the provider's lifetime.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return subscribeConnectionFailure(markDisconnected);
+  }, [markDisconnected]);
 
   // Reconcile the list from a single server row after a mutation, rather than
   // refetching every collection. A full refresh flips `loadingCollections`
   // (blanking the table) and can drop the caller's just-landed focus — neither
   // of which a one-row change should do.
-  function applyCollectionRow(
-    updatedCollection: Collection | null | undefined,
-  ): void {
-    if (!updatedCollection) {
-      return;
-    }
-
-    setCollections((current) => {
-      const exists = current.some(
-        (collection) => collection.id === updatedCollection.id,
-      );
-
-      if (!exists) {
-        return [...current, updatedCollection];
+  const applyCollectionRow = useCallback(
+    (updatedCollection: Collection | null | undefined): void => {
+      if (!updatedCollection) {
+        return;
       }
 
-      return current.map((collection) =>
-        collection.id === updatedCollection.id
-          ? { ...collection, ...updatedCollection }
-          : collection,
-      );
-    });
-  }
+      setCollections((current) => {
+        const exists = current.some(
+          (collection) => collection.id === updatedCollection.id,
+        );
+
+        if (!exists) {
+          return [...current, updatedCollection];
+        }
+
+        return current.map((collection) =>
+          collection.id === updatedCollection.id
+            ? { ...collection, ...updatedCollection }
+            : collection,
+        );
+      });
+    },
+    [],
+  );
 
   // The collection rows carry a note count from the list payload. Note
   // mutations happen on the Table screen, which owns the authoritative rows, so
   // it reports the landed count back here instead of refetching every
   // collection — a full refresh would blank the table it just painted and drop
   // the collector's place. The rail repaints from this one row.
-  function setCollectionNoteCount(collectionId: number, count: number): void {
-    if (
-      !Number.isInteger(collectionId) ||
-      !Number.isInteger(count) ||
-      count < 0
-    ) {
-      return;
-    }
+  const setCollectionNoteCount = useCallback(
+    (collectionId: number, count: number): void => {
+      if (
+        !Number.isInteger(collectionId) ||
+        !Number.isInteger(count) ||
+        count < 0
+      ) {
+        return;
+      }
 
-    setCollections((current) => {
-      const next = current.map((collection) =>
-        collection.id !== collectionId || collection.note_count === count
-          ? collection
-          : { ...collection, note_count: count },
-      );
+      setCollections((current) => {
+        const next = current.map((collection) =>
+          collection.id !== collectionId || collection.note_count === count
+            ? collection
+            : { ...collection, note_count: count },
+        );
 
-      return next.some((collection, index) => collection !== current[index])
-        ? next
-        : current;
-    });
-  }
+        return next.some((collection, index) => collection !== current[index])
+          ? next
+          : current;
+      });
+    },
+    [],
+  );
 
   // One writer for the staged row: the ref answers synchronously (a discard is
   // one-shot) and the state is what the rail renders, so they never drift.
-  function stagePendingCollection(next: PendingCollection | null): void {
-    pendingCollectionRef.current = next;
-    setPendingCollection(next);
-  }
+  const stagePendingCollection = useCallback(
+    (next: PendingCollection | null): void => {
+      pendingCollectionRef.current = next;
+      setPendingCollection(next);
+    },
+    [],
+  );
 
-  async function handleCreateCollection(name?: string): Promise<Collection> {
-    const payload = await createCollection(name);
-    const createdCollection = payload.collection as Collection | undefined;
+  const handleCreateCollection = useCallback(
+    async (name?: string): Promise<Collection> => {
+      const payload = await createCollection(name);
+      const createdCollection = payload.collection as Collection | undefined;
 
-    if (createdCollection) {
-      applyCollectionRow(createdCollection);
-      // A pending draft (if any) is now real; drop it so the sidebar shows
-      // only the server row. Clearing both says the draft was saved, not
-      // discarded.
-      stagePendingCollection(null);
-    }
+      if (createdCollection) {
+        applyCollectionRow(createdCollection);
+        // A pending draft (if any) is now real; drop it so the sidebar shows
+        // only the server row. Clearing both says the draft was saved, not
+        // discarded.
+        stagePendingCollection(null);
+      }
 
-    return createdCollection!;
-  }
+      return createdCollection!;
+    },
+    [applyCollectionRow, stagePendingCollection],
+  );
 
-  function beginPendingCollection(): void {
+  const beginPendingCollection = useCallback((): void => {
     if (!pendingCollectionRef.current) {
       stagePendingCollection({ id: "new", name: "Collection" });
     }
-  }
+  }, [stagePendingCollection]);
 
   // The draft's name follows the canvas field on every keystroke, so the rail
   // reads the name about to be saved rather than the placeholder it started
   // with. Nothing POSTs.
-  function updatePendingCollectionName(name: string): void {
-    if (pendingCollectionRef.current) {
-      stagePendingCollection({ ...pendingCollectionRef.current, name });
-    }
-  }
+  const updatePendingCollectionName = useCallback(
+    (name: string): void => {
+      if (pendingCollectionRef.current) {
+        stagePendingCollection({ ...pendingCollectionRef.current, name });
+      }
+    },
+    [stagePendingCollection],
+  );
 
   // Answers true when this call dropped a staged row, so the caller announces
   // only a real discard and a Save's clear is never mistaken for one.
-  function discardPendingCollection(): boolean {
+  const discardPendingCollection = useCallback((): boolean => {
     if (!pendingCollectionRef.current) {
       return false;
     }
 
     stagePendingCollection(null);
     return true;
-  }
+  }, [stagePendingCollection]);
 
-  async function handleRenameCollection(
-    collectionId: number,
-    name: string,
-  ): Promise<Collection> {
-    const payload = await renameCollection(collectionId, name);
-    applyCollectionRow(payload.collection);
-    return payload.collection;
-  }
+  const handleRenameCollection = useCallback(
+    async (collectionId: number, name: string): Promise<Collection> => {
+      const payload = await renameCollection(collectionId, name);
+      applyCollectionRow(payload.collection);
+      return payload.collection;
+    },
+    [applyCollectionRow],
+  );
 
-  async function handleReorderCollections(
-    ids: number[],
-  ): Promise<Collection[]> {
-    const payload = await reorderCollections(ids);
-    const nextCollections =
-      (payload.collections as typeof collections | undefined) ?? [];
-    // Apply the server's order directly instead of round-tripping through
-    // refreshCollections: a reorder is not a load, and flipping the loading
-    // flag would blank the table mid-drag.
-    setCollections(nextCollections);
-    return nextCollections;
-  }
+  const handleReorderCollections = useCallback(
+    async (ids: number[]): Promise<Collection[]> => {
+      const payload = await reorderCollections(ids);
+      const nextCollections =
+        (payload.collections as Collection[] | undefined) ?? [];
+      // Apply the server's order directly instead of round-tripping through
+      // refreshCollections: a reorder is not a load, and flipping the loading
+      // flag would blank the table mid-drag.
+      setCollections(nextCollections);
+      return nextCollections;
+    },
+    [],
+  );
 
-  async function handleDeleteCollection(
-    collectionId: number,
-  ): Promise<{ nextCollectionId: number | null }> {
-    const index = collections.findIndex(
-      (collection) => collection.id === collectionId,
-    );
-    const nextCollection =
-      (collections.at(index + 1) as Collection | undefined) ??
-      (collections.at(index - 1) as Collection | undefined) ??
-      collections.find((collection) => collection.id !== collectionId) ??
-      null;
+  const handleDeleteCollection = useCallback(
+    async (
+      collectionId: number,
+    ): Promise<{ nextCollectionId: number | null }> => {
+      const index = collections.findIndex(
+        (collection) => collection.id === collectionId,
+      );
+      const nextCollection =
+        (collections.at(index + 1) as Collection | undefined) ??
+        (collections.at(index - 1) as Collection | undefined) ??
+        collections.find((collection) => collection.id !== collectionId) ??
+        null;
 
-    await deleteCollection(collectionId);
+      await deleteCollection(collectionId);
 
-    const remaining = collections.filter(
-      (collection) => collection.id !== collectionId,
-    );
-    setCollections(remaining);
+      const remaining = collections.filter(
+        (collection) => collection.id !== collectionId,
+      );
+      setCollections(remaining);
 
-    return { nextCollectionId: nextCollection?.id ?? null };
-  }
+      return { nextCollectionId: nextCollection?.id ?? null };
+    },
+    [collections],
+  );
 
   const value = useMemo<CollectionsContextValue>(
     () => ({
@@ -307,7 +360,6 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     }),
     // The handlers close over the state above, so keying the value on that
     // state keeps the context stable when nothing has changed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       collections,
       collectionsError,
@@ -315,6 +367,16 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
       connectionLostReason,
       loadingCollections,
       pendingCollection,
+      beginPendingCollection,
+      discardPendingCollection,
+      handleCreateCollection,
+      handleDeleteCollection,
+      handleRenameCollection,
+      handleReorderCollections,
+      markDisconnected,
+      refreshCollections,
+      setCollectionNoteCount,
+      updatePendingCollectionName,
     ],
   );
 

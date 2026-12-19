@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getNotes, getTags } from "./api";
 import { errorMessage } from "./errors";
 import { isCollectionId, needsPositionReference } from "./noteForm";
@@ -44,6 +44,15 @@ export function useNotePlacement({
   const [destinationNotesError, setDestinationNotesError] = useState("");
   const destinationRequestRef = useRef(0);
   const sourceCollectionSelected = Number.isInteger(selectedCollectionId);
+
+  useEffect(() => {
+    destinationRequestRef.current += 1;
+  }, [
+    initialPositionMode,
+    initialPositionReferenceId,
+    noteId,
+    selectedCollectionId,
+  ]);
 
   const positionNeedsReference = needsPositionReference(positionMode);
   const positionInvalid =
@@ -140,7 +149,6 @@ export function useNotePlacement({
     setDestinationNotesOverride(null);
     setDestinationNotesLoading(false);
     setDestinationNotesError("");
-    destinationRequestRef.current += 1;
     setShowCollectionAfterSave(true);
   }
 

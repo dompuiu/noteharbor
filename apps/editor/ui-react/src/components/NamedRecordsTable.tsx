@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FocusEvent as ReactFocusEvent } from "react";
 import { useConfirmation } from "./ConfirmDialog";
 import {
@@ -152,19 +152,20 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     input?.select();
   }, [editingId]);
 
+  const handledFocusRequestRef = useRef<FocusRequest | null>(null);
   useEffect(() => {
-    if (!focusRequest) {
+    if (!focusRequest || handledFocusRequestRef.current === focusRequest) {
       return;
     }
 
     if (focusRequest.add) {
-      setFocusRequest(null);
+      handledFocusRequestRef.current = focusRequest;
       addButtonRef.current?.focus();
       return;
     }
 
     if (focusRequest.anchor) {
-      setFocusRequest(null);
+      handledFocusRequestRef.current = focusRequest;
       anchorRef.current?.focus();
       return;
     }
@@ -179,7 +180,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
       return;
     }
 
-    setFocusRequest(null);
+    handledFocusRequestRef.current = focusRequest;
     element.focus();
   }, [focusRequest, records]);
 
@@ -227,29 +228,28 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     moveFocus(direction * pageRowCount(tableWrapRef.current));
   }
 
-  useEffect(() => {
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      handleNamedRecordsKey(event, {
-        anchor: anchorRef.current,
-        clearCursor,
-        confirmOpen,
-        focusRow,
-        focusedId: focusedIdRef.current,
-        isAdding,
-        moveFocus,
-        onAdd: beginAdd,
-        onDelete: (record: T) => void requestDelete(record),
-        onEdit: beginEdit,
-        pageFocus,
-        records,
-        rowFor: (id: number) => rowRefs.current.get(id) ?? null,
-      });
-    }
+  const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    handleNamedRecordsKey(event, {
+      anchor: anchorRef.current,
+      clearCursor,
+      confirmOpen,
+      focusRow,
+      focusedId: focusedIdRef.current,
+      isAdding,
+      moveFocus,
+      onAdd: beginAdd,
+      onDelete: (record: T) => void requestDelete(record),
+      onEdit: beginEdit,
+      pageFocus,
+      records,
+      rowFor: (id: number) => rowRefs.current.get(id) ?? null,
+    });
+  });
 
+  useEffect(() => {
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [confirmOpen, records, isAdding]);
+  }, []);
 
   function handleRowBlur(
     record: T,

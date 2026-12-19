@@ -18,7 +18,7 @@ import type { ComponentType } from "react";
 // viewport render) and a per-commit note-row render counter. The counter wraps
 // the real memoized row, so a parent commit that leaves a row's props alone
 // does not count it.
-vi.mock("@tanstack/react-virtual", async () => {
+vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
 

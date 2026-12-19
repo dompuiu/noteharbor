@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type {
   CSSProperties,
   PointerEvent as ReactPointerEvent,
@@ -82,7 +88,6 @@ export function useImagePanZoom({
     x: number;
     y: number;
   } | null>(null);
-  const zoomAnchorRef = useRef<Offset | null>(null);
   const offsetRef = useRef<Offset>({ x: 0, y: 0 });
   const zoomScaleRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -101,10 +106,6 @@ export function useImagePanZoom({
   // queued by the previous render can arrive after the reader has left the
   // zoom: it must read the scale in hand, not the one it was scheduled with.
   useLayoutEffect(() => {
-    offsetRef.current = offset;
-  }, [offset]);
-
-  useLayoutEffect(() => {
     zoomScaleRef.current = zoomScale;
   }, [zoomScale]);
 
@@ -115,6 +116,11 @@ export function useImagePanZoom({
   const overflowX = getOverflow(scaledSize.width, viewportSize.width);
   const overflowY = getOverflow(scaledSize.height, viewportSize.height);
   const pannable = isPannable(zoomed, overflowX, overflowY);
+  const effectiveOffset = zoomScale ? clampOffset(offset) : offset;
+
+  useLayoutEffect(() => {
+    offsetRef.current = effectiveOffset;
+  }, [effectiveOffset]);
   const maxZoomScale = getMaxZoomScale(fitScale);
   // A broken scan still shows the instrument, but every control in it is
   // inert: there are no pixels to step through.
@@ -185,9 +191,11 @@ export function useImagePanZoom({
 
       try {
         imageRect = image.getBoundingClientRect();
-      } finally {
+      } catch (measureError) {
         image.setAttribute("style", inlineStyle);
+        throw measureError;
       }
+      image.setAttribute("style", inlineStyle);
     } else {
       imageRect = image.getBoundingClientRect();
     }
@@ -239,6 +247,12 @@ export function useImagePanZoom({
     return rect?.width && rect.height ? rect : null;
   }
 
+  function syncViewportSize(nextViewportSize: Size): void {
+    setViewportSize((current) =>
+      sameSize(current, nextViewportSize) ? current : nextViewportSize,
+    );
+  }
+
   function measureViewport(): void {
     const imageWrapRect = wrapRect();
 
@@ -246,29 +260,10 @@ export function useImagePanZoom({
       return;
     }
 
-    const nextViewportSize = {
+    syncViewportSize({
       width: imageWrapRect.width,
       height: imageWrapRect.height,
-    };
-    const zoomAnchor = zoomAnchorRef.current;
-
-    setViewportSize((current) =>
-      sameSize(current, nextViewportSize) ? current : nextViewportSize,
-    );
-
-    if (zoomAnchor) {
-      zoomAnchorRef.current = null;
-      setOffset(
-        clampOffset(
-          {
-            x: nextViewportSize.width / 2 - zoomAnchor.x * zoomScale,
-            y: nextViewportSize.height / 2 - zoomAnchor.y * zoomScale,
-          },
-          zoomScale,
-          nextViewportSize,
-        ),
-      );
-    }
+    });
   }
 
   function anchorInViewport(e: ViewportPoint): Offset | null {
@@ -293,7 +288,6 @@ export function useImagePanZoom({
   }
 
   function resetZoom(): void {
-    zoomAnchorRef.current = null;
     setZoomScale(0);
     setOffset({ x: 0, y: 0 });
     setIsDragging(false);
@@ -335,25 +329,34 @@ export function useImagePanZoom({
     }
 
     const viewport = liveViewportSize();
+    syncViewportSize(viewport);
     const point = anchor ?? {
       x: viewport.width / 2,
       y: viewport.height / 2,
     };
 
     if (!zoomed) {
-      // The zoomed plate has its own viewport, so remember the anchor in image
-      // pixels and centre it after the layout settles, rather than pinning it
-      // to the top-left corner.
+      // Centre the clicked point instead of pinning it to the top-left corner.
       const fitOrigin = {
         x: (viewport.width - fitSize.width) / 2,
         y: (viewport.height - fitSize.height) / 2,
       };
-
-      zoomAnchorRef.current = {
+      const anchorPoint = {
         x: (point.x - fitOrigin.x) / fitScale,
         y: (point.y - fitOrigin.y) / fitScale,
       };
+
       setZoomScale(nextScale);
+      setOffset(
+        clampOffset(
+          {
+            x: viewport.width / 2 - anchorPoint.x * nextScale,
+            y: viewport.height / 2 - anchorPoint.y * nextScale,
+          },
+          nextScale,
+          viewport,
+        ),
+      );
       return;
     }
 
@@ -402,12 +405,13 @@ export function useImagePanZoom({
       return;
     }
 
-    setOffset((currentOffset) =>
-      clampOffset({
-        x: currentOffset.x + deltaX,
-        y: currentOffset.y + deltaY,
-      }),
-    );
+    setOffset((currentOffset) => {
+      const base = clampOffset(currentOffset);
+      return clampOffset({
+        x: base.x + deltaX,
+        y: base.y + deltaY,
+      });
+    });
   }
 
   // A modified arrow moves the plate by a fraction of the overflow on that
@@ -432,7 +436,7 @@ export function useImagePanZoom({
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = {
-      offset,
+      offset: effectiveOffset,
       pointerId: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -472,7 +476,7 @@ export function useImagePanZoom({
   // A wheel over the plate zooms at the pointer. The overlay is a fixed room,
   // so scrolling it would only walk the page behind: the wheel belongs to the
   // image, and the native non-passive listener is what cancels the default.
-  function onImageWheel(e: WheelEvent): void {
+  const onImageWheel = useEffectEvent((e: WheelEvent) => {
     e.preventDefault();
 
     if (!fullLoaded) {
@@ -480,20 +484,13 @@ export function useImagePanZoom({
     }
 
     changeZoom(e.deltaY < 0 ? 1 : -1, anchorInViewport(e));
-  }
+  });
 
   // React delegates `wheel` through a passive root listener, where
   // `preventDefault()` is a no-op (and warns). The image owns a native,
   // non-passive listener instead so zooming does not also scroll the overlay.
-  // The listener is attached once per painted image and reads the handler
-  // through a ref, so it is never torn down and re-added while zooming.
-  const onImageWheelRef = useRef(onImageWheel);
-  useLayoutEffect(() => {
-    onImageWheelRef.current = onImageWheel;
-    // The latest handler is mirrored into the ref every render on purpose.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onImageWheel]);
-
+  // The listener is attached once per painted image and reads the latest
+  // handler, so it is never torn down and re-added while zooming.
   useEffect(() => {
     const image = imageRef.current;
 
@@ -501,30 +498,39 @@ export function useImagePanZoom({
       return undefined;
     }
 
-    function handleWheel(e: WheelEvent): void {
-      onImageWheelRef.current(e);
-    }
+    image.addEventListener("wheel", onImageWheel, { passive: false });
 
-    image.addEventListener("wheel", handleWheel, { passive: false });
-
-    return () => image.removeEventListener("wheel", handleWheel);
+    return () => image.removeEventListener("wheel", onImageWheel);
   }, [displayedSrc]);
 
   // The zoom belongs to the note, not the face: a note's front and back keep
   // the chosen scale, while opening another note returns the popover to Fit.
-  // A layout effect, not a passive one: the displayed image swaps before paint,
-  // so a cross-note page must not paint the old note's scale first.
+  const [zoomedNoteKey, setZoomedNoteKey] = useState(noteKey);
+  if (zoomedNoteKey !== noteKey) {
+    setZoomedNoteKey(noteKey);
+    setZoomScale(0);
+    setOffset({ x: 0, y: 0 });
+    setIsDragging(false);
+  }
   useLayoutEffect(() => {
-    resetZoom();
+    dragRef.current = null;
   }, [noteKey]);
 
   // Measuring is only needed for zoom and the level readout, so let the new
   // plate paint first. A layout effect here forced a rect read and a second
   // synchronous render before every page could appear. The overlay is watched
-  // beside the well: zooming pins the well's height, so a window that only
-  // loses height would otherwise leave the fit stale and the panel too tall.
+  // beside the well: zooming pins the well's height, and the observer catches
+  // any size change after a face switch or a window resize.
+  const lastMeasuredSrcRef = useRef<string | null>(null);
+  const measurePlate = useEffectEvent((includeImage: boolean) => {
+    measureViewport();
+    if (includeImage) {
+      measureImage();
+    }
+  });
   useEffect(() => {
     if (!displayedSrc) {
+      lastMeasuredSrcRef.current = null;
       return undefined;
     }
 
@@ -534,18 +540,17 @@ export function useImagePanZoom({
       return undefined;
     }
 
-    function measure() {
-      measureViewport();
-      measureImage();
-    }
-
-    measure();
+    const includeImage = lastMeasuredSrcRef.current !== displayedSrc;
+    lastMeasuredSrcRef.current = displayedSrc;
+    measurePlate(includeImage);
 
     if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
 
-    const resizeObserver = new ResizeObserver(measure);
+    const resizeObserver = new ResizeObserver(() => {
+      measurePlate(true);
+    });
     resizeObserver.observe(imageWrap);
 
     const overlay = overlayRef.current;
@@ -555,32 +560,7 @@ export function useImagePanZoom({
     }
 
     return () => resizeObserver.disconnect();
-    // The measured node and the measure helper are stable for one plate.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayedSrc]);
-
-  // A zoom step moves the plate inside the well without moving its edges, so
-  // only the viewport is re-read: the fit does not need another measurement and
-  // the plate is not pushed through a synchronous layout on every notch.
-  useEffect(() => {
-    if (!displayedSrc) {
-      return;
-    }
-
-    measureViewport();
-    // Only the viewport is re-read; the helper reads the current plate.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [displayedSrc, zoomScale]);
-
-  useEffect(() => {
-    if (!zoomScale) {
-      return;
-    }
-
-    setOffset((currentOffset) => clampOffset(currentOffset));
-    // The clamp reads the current viewport on every scale or overflow change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [overflowX, overflowY, zoomScale]);
+  }, [displayedSrc, overlayRef]);
 
   const imageWrapClassName = getImageWrapClassName({
     isDragging,
@@ -589,7 +569,7 @@ export function useImagePanZoom({
     zoomed,
   });
   const imageWrapStyle = getImageWrapStyle(zoomed, fitSize);
-  const imageStyle = getImageStyle(zoomed, scaledSize, offset);
+  const imageStyle = getImageStyle(zoomed, scaledSize, effectiveOffset);
   const zoomPercent = getZoomPercent(hasImage, fullLoaded, shownScale);
 
   return {

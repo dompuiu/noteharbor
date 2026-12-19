@@ -50,7 +50,6 @@ function setup(overrides: Record<string, unknown> = {}) {
     setActionError: vi.fn(),
     setNotes: vi.fn(),
     setSelectedIds: vi.fn(),
-    setSlideshowNotes: vi.fn(),
     slideshowNotes: [note],
     ...overrides,
   };

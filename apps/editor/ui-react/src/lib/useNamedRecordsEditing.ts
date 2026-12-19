@@ -87,9 +87,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
       requestFocus({ id: record.id });
     } catch (updateError: unknown) {
       setError(errorMessage(updateError));
-    } finally {
-      setBusyId(null);
     }
+    setBusyId(null);
   }
 
   function beginAdd() {
@@ -120,9 +119,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
       requestFocus(created?.id != null ? { id: created.id } : { add: true });
     } catch (createError: unknown) {
       setError(errorMessage(createError));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   }
 
   async function requestDelete(record: T) {
@@ -147,9 +145,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
       requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
     } catch (deleteError: unknown) {
       setError(errorMessage(deleteError));
-    } finally {
-      setBusyId(null);
     }
+    setBusyId(null);
   }
 
   async function setDefault(record: T) {
@@ -164,9 +161,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
       await onSetDefault(record.id);
     } catch (defaultError: unknown) {
       setError(errorMessage(defaultError));
-    } finally {
-      setBusyId(null);
     }
+    setBusyId(null);
   }
 
   function handleRowKeyDown(

@@ -108,11 +108,9 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   // A slot edit can remove the image the popover was showing; the key then
   // names no page. The layer is gone, so its guard on the editor's shortcuts
   // must go with it.
-  useEffect(() => {
-    if (imagePreviewKey != null && imagePreviewIndex < 0) {
-      setImagePreviewKey(null);
-    }
-  }, [imagePreviewIndex, imagePreviewKey]);
+  if (imagePreviewKey != null && imagePreviewIndex < 0) {
+    setImagePreviewKey(null);
+  }
 
   // Closing the popover hands focus back to the View action that opened it,
   // so keyboard work continues where it left off instead of dropping to the

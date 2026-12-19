@@ -6,7 +6,7 @@
 // paint. A small bounded set of `Image` objects is kept alive so the decoded
 // frame survives too, and speculative loads are marked low priority so they
 // never compete with the image the collector is looking at.
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 type CacheKind = "full" | "thumbnail";
 type FetchPriority = "auto" | "high" | "low";
@@ -188,6 +188,9 @@ function useImagePreload(
   // The callers build fresh arrays each render; the joined key is what tells
   // the effect whether the set actually changed.
   const key = urls.join("\n");
+  const preloadCurrentUrls = useEffectEvent(() => {
+    preloadImages(urls, { cache, decode, priority });
+  });
 
   useEffect(() => {
     if (!key) {
@@ -199,7 +202,7 @@ function useImagePreload(
     let timer: ReturnType<typeof setTimeout> | null = null;
     const run = () => {
       if (!cancelled) {
-        preloadImages(urls, { cache, decode, priority });
+        preloadCurrentUrls();
       }
     };
     const runWhenIdle = () => {
@@ -233,7 +236,6 @@ function useImagePreload(
     };
     // The callers pass fresh arrays each render; `key` is what says whether
     // the set of sources actually changed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cache, decode, delay, key, priority]);
 }
 

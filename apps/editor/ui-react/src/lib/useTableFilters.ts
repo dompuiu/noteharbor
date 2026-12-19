@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { addTagCondition } from "./noteView";
 import { hasSlideshowContext } from "./tableRoute";
@@ -8,7 +8,7 @@ import type { FilterCondition } from "../types/domain";
 
 interface UseTableFiltersOptions {
   collectionId: number | null;
-  currentRouteRef: RefObject<TableRoute | null>;
+  currentRoute: TableRoute;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
   initialConditions: () => FilterCondition[];
   resetColumnScrollRef: RefObject<(() => void) | null>;
@@ -18,7 +18,7 @@ interface UseTableFiltersOptions {
 // and the updaters the chip rail and the rows call.
 export function useTableFilters({
   collectionId,
-  currentRouteRef,
+  currentRoute,
   filterBarRef,
   initialConditions,
   resetColumnScrollRef,
@@ -33,18 +33,29 @@ export function useTableFilters({
   // Filters reset only when the viewed collection actually changes. Route
   // changes (opening/closing the slideshow) leave them alone, and while a
   // slideshow URL with filter+sort context is open the URL owns them.
+  const [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
+  if (filtersCollectionId !== collectionId) {
+    setFiltersCollectionId(collectionId);
+    if (!(
+      currentRoute.kind === "slideshow" && hasSlideshowContext(currentRoute)
+    )) {
+      setConditions([]);
+    }
+  }
+
+  const readCurrentRoute = useEffectEvent(() => currentRoute);
+
   useEffect(() => {
     resetColumnScrollRef.current?.();
 
-    const route = currentRouteRef.current;
+    const route = readCurrentRoute();
 
-    if (route?.kind === "slideshow" && hasSlideshowContext(route)) {
+    if (route.kind === "slideshow" && hasSlideshowContext(route)) {
       return;
     }
 
-    setConditions([]);
     filterBarRef.current?.reset();
-  }, [collectionId, currentRouteRef, filterBarRef, resetColumnScrollRef]);
+  }, [collectionId, filterBarRef, resetColumnScrollRef]);
 
   useEffect(() => {
     // Clearing the filters brings the whole table back: return the columns to

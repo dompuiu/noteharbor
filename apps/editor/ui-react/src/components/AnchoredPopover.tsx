@@ -57,6 +57,7 @@ interface AnchoredPopoverRenderArgs {
     "aria-controls": string | undefined;
     "aria-expanded": boolean;
     "aria-haspopup": "dialog" | "menu";
+    id: string;
     onBlur: (event: ReactFocusEvent<HTMLButtonElement>) => void;
     onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
     onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
@@ -109,6 +110,7 @@ export const AnchoredPopover = forwardRef<
   const { buttonRef, menuRef, open, openPopover, position, setOpen } =
     useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen });
   const panelId = useId();
+  const triggerId = useId();
   // The callbacks are read when the panel opens, not when it renders, so a
   // caller can pass a fresh arrow function without re-running the focus move
   // on every render.
@@ -151,7 +153,7 @@ export const AnchoredPopover = forwardRef<
     setOpen(false);
 
     if (returnFocus) {
-      buttonRef.current?.focus();
+      document.getElementById(triggerId)?.focus();
     }
   }
 
@@ -229,6 +231,7 @@ export const AnchoredPopover = forwardRef<
           "aria-controls": open ? panelId : undefined,
           "aria-expanded": open,
           "aria-haspopup": role,
+          id: triggerId,
           onBlur: handleTriggerBlur,
           onClick: toggle,
           onKeyDown: handleTriggerKeyDown,

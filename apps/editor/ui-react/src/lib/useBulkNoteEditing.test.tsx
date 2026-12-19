@@ -44,7 +44,6 @@ function setup(overrides: Record<string, unknown> = {}) {
     selectedNotes,
     setActionError: vi.fn(),
     setNotes: vi.fn(),
-    setSlideshowNotes: vi.fn(),
     showToast: vi.fn(),
     ...overrides,
   };
@@ -167,7 +166,6 @@ describe("useBulkNoteEditing writes", () => {
     act(() => result.current.handleMoveStayed("Moved.", [1]));
     expect(options.onNotesRemoved).toHaveBeenCalledWith([1]);
     expect(options.setNotes).toHaveBeenCalled();
-    expect(options.setSlideshowNotes).toHaveBeenCalled();
     expect(options.showToast).toHaveBeenCalledWith("Moved.");
   });
 

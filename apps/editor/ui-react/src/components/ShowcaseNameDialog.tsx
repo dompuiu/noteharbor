@@ -75,9 +75,8 @@ function ShowcaseNameDialog({
         (deleteError instanceof Error ? deleteError.message : "") ||
           "Could not delete the category.",
       );
-    } finally {
-      setDeletingId(null);
     }
+    setDeletingId(null);
   }
 
   return (

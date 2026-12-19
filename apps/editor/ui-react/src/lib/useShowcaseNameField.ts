@@ -26,13 +26,11 @@ export function useShowcaseNameField({
   // Keep the local draft in step with the provider row. The draft only exists
   // while the title is a field; opening the field seeds it from the row and
   // closing it drops back to the row's name.
-  useEffect(() => {
-    if (renamingName) {
-      return;
-    }
-
+  const [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
+  if (!renamingName && syncedShowcaseName !== showcaseName) {
+    setSyncedShowcaseName(showcaseName);
     setNameDraft(showcaseName);
-  }, [renamingName, showcaseName]);
+  }
 
   // Entering the rename lands the cursor in the title field, selected, so the
   // name can be retyped at once.
@@ -99,9 +97,8 @@ export function useShowcaseNameField({
       requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
     } catch (error) {
       setNameError(errorText(error, "Could not rename the showcase."));
-    } finally {
-      setSavingName(false);
     }
+    setSavingName(false);
   }
 
   return {

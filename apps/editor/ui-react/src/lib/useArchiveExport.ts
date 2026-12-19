@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { exportArchive } from "./api";
 import { exportedPath } from "./archiveFiles";
 import { errorMessage } from "./errors";
@@ -54,6 +55,25 @@ function usableIds(records: { id: number | string }[]): number[] {
     .filter((id) => Number.isInteger(id) && id > 0);
 }
 
+// Tracks a selection against the records the screen currently has, dropping
+// ids that vanished during render instead of in an effect.
+function useRetainedIds(
+  records: {
+    id: number | string;
+  }[],
+): [number[], Dispatch<SetStateAction<number[]>>] {
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const usableIdsNow = usableIds(records);
+  const usableKey = usableIdsNow.join(",");
+  const [previousKey, setPreviousKey] = useState<string | null>(null);
+  if (previousKey !== usableKey) {
+    setPreviousKey(usableKey);
+    setSelectedIds((current) => retainIds(usableIdsNow, current));
+  }
+
+  return [selectedIds, setSelectedIds];
+}
+
 // The export half of the Import screen. It owns which collections and
 // showcases travel in the archive, the rule that a selected showcase pulls in
 // the collections it needs, and the confirmed export itself. The screen owns
@@ -70,22 +90,9 @@ export function useArchiveExport({
   setExportingArchive,
 }: UseArchiveExportOptions) {
   const [selectedExportCollectionIds, setSelectedExportCollectionIds] =
-    useState<number[]>([]);
-  const [selectedExportShowcaseIds, setSelectedExportShowcaseIds] = useState<
-    number[]
-  >([]);
-
-  useEffect(() => {
-    setSelectedExportCollectionIds((current) =>
-      retainIds(usableIds(collections), current),
-    );
-  }, [collections]);
-
-  useEffect(() => {
-    setSelectedExportShowcaseIds((current) =>
-      retainIds(usableIds(showcases), current),
-    );
-  }, [showcases]);
+    useRetainedIds(collections);
+  const [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
+    useRetainedIds(showcases);
 
   // The collections each selected showcase needs to work. Selecting a
   // showcase auto-selects its collections; deselecting a needed collection
@@ -188,22 +195,19 @@ export function useArchiveExport({
 
       // A null payload means the desktop shell's save dialog was dismissed:
       // there is no file to report and nothing to explain.
-      if (!payload) {
-        return;
+      if (payload) {
+        onExported({
+          exported: payload.filename,
+          path: exportedPath(payload),
+          selectedCount: selectedExportCollectionIds.length,
+          selectedShowcaseCount: selectedExportShowcaseIds.length,
+          omittedShowcases: payload.omittedShowcases,
+        });
       }
-
-      onExported({
-        exported: payload.filename,
-        path: exportedPath(payload),
-        selectedCount: selectedExportCollectionIds.length,
-        selectedShowcaseCount: selectedExportShowcaseIds.length,
-        omittedShowcases: payload.omittedShowcases,
-      });
     } catch (exportError: unknown) {
       setError(errorMessage(exportError));
-    } finally {
-      setExportingArchive(false);
     }
+    setExportingArchive(false);
   }
 
   return {

@@ -115,10 +115,9 @@ export function useArchiveImport({
       onImported();
     } catch (importError: unknown) {
       setError(errorMessage(importError));
-    } finally {
-      setSubmittingArchive(false);
-      setArchiveUploadProgress(null);
     }
+    setSubmittingArchive(false);
+    setArchiveUploadProgress(null);
   }
 
   function handleDragEnter(event: ReactDragEvent<HTMLDivElement>) {

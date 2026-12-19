@@ -103,12 +103,17 @@ export function useTableReorder({
 
   // A collection switch abandons a burst: the queued order names the previous
   // collection's rows, so it must not land under the new collection.
+  const [reorderCollectionId, setReorderCollectionId] = useState(collectionId);
+  if (reorderCollectionId !== collectionId) {
+    setReorderCollectionId(collectionId);
+    setReorderUndo(null);
+  }
+
   useEffect(() => {
     clearTimer(reorderSaveTimerRef.current);
     reorderSaveTimerRef.current = null;
     pendingReorderRef.current = null;
     reorderRollbackRef.current = null;
-    setReorderUndo(null);
   }, [collectionId]);
 
   useEffect(
@@ -208,6 +213,7 @@ export function useTableReorder({
     }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
   ): Promise<{ notes: Note[]; ok: boolean }> {
     setReorderLoading(true);
+    let outcome: { notes: Note[]; ok: boolean };
 
     try {
       const payload = await saveNotesOrder(
@@ -231,7 +237,7 @@ export function useTableReorder({
         );
       }
 
-      return { notes: payload.notes, ok: true };
+      outcome = { notes: payload.notes, ok: true };
     } catch (reorderError) {
       if (notesCollectionIdRef.current === ownerCollectionId) {
         notesRef.current = previousNotes;
@@ -239,10 +245,11 @@ export function useTableReorder({
         setActionError((reorderError as ApiError).message);
       }
 
-      return { notes: previousNotes, ok: false };
-    } finally {
-      setReorderLoading(false);
+      outcome = { notes: previousNotes, ok: false };
     }
+
+    setReorderLoading(false);
+    return outcome;
   }
 
   function scheduleReorderSave() {

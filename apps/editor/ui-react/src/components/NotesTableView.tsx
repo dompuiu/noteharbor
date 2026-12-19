@@ -339,7 +339,9 @@ export function NotesTableView({
               onLastRow={cursor.focusLastRow}
               onPage={cursor.pageRows}
               onReorder={surface.onReorder}
-              onScroll={() => columnPan.syncColumnScroll()}
+              onScroll={() =>
+                columnPan.syncColumnScroll(cursor.scrollRef.current)
+              }
               onVisibleChange={table.setVScrollVisible}
               reorderRail={surface.reorderRail}
               rowCount={rows.length}

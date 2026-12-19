@@ -24,7 +24,7 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -715,6 +715,9 @@ describe("NotesTable row reordering", () => {
 
   test("Alt+Down saves the new order and focus follows the moved row", async () => {
     const user = userEvent.setup();
+    const notes = [note(1, "AAAA"), note(2, "BBBB"), note(3, "CCCC")];
+    vi.mocked(getNotes).mockResolvedValue({ notes });
+    echoReorderedNotes(notes);
     const { container } = renderTable();
 
     await screen.findByText("AAAA");

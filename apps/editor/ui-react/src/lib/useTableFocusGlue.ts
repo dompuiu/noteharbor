@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 import type { RefObject } from "react";
 import type { FilterCondition, Note, SortDirection } from "../types/domain";
 import type { PendingSlideshowLanding } from "./useTableSlideshow";
@@ -85,19 +85,19 @@ export function useTableFocusGlue({
     }
   }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
-  useEffect(() => {
+  const scrollTableToTop = useEffectEvent(() => {
     rowVirtualizer.scrollToOffset(0);
-  }, [conditions, rowVirtualizer, sortDirection, sortKey]);
+  });
+
+  useEffect(() => {
+    scrollTableToTop();
+  }, [conditions, sortDirection, sortKey]);
 
   // Switching collections opens a fresh table view at its first fields and
   // first rows, not where the previous collection was left. The notes load
   // unmounts the scrollers, so a reset issued before the remount is lost —
   // reset again once the new table has mounted (loading false).
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
-
+  const resetCollectionScroll = useEffectEvent(() => {
     resetColumnScroll();
 
     if (tableScrollRef.current) {
@@ -105,17 +105,24 @@ export function useTableFocusGlue({
     }
 
     rowVirtualizer.scrollToOffset(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [collectionId, loading]);
+  });
 
   useEffect(() => {
-    // A changed filter or sort produces a new row order: drop any keyboard
-    // focus target from the previous order (including a not-yet-landed
-    // virtualized focus) so the next ArrowDown starts at the first row of
-    // the new order. The active-row cue belongs to the old order too, and so
-    // do the last-focused-row memory and any focus still waiting on a list
-    // change: they name rows of the old order. A collection switch is a new
-    // order too.
+    if (loading) {
+      return;
+    }
+
+    resetCollectionScroll();
+  }, [collectionId, loading]);
+
+  // A changed filter or sort produces a new row order: drop any keyboard
+  // focus target from the previous order (including a not-yet-landed
+  // virtualized focus) so the next ArrowDown starts at the first row of
+  // the new order. The active-row cue belongs to the old order too, and so
+  // do the last-focused-row memory and any focus still waiting on a list
+  // change: they name rows of the old order. A collection switch is a new
+  // order too.
+  const clearOrderScopedFocus = useEffectEvent(() => {
     cursor.cancelPendingFocus();
     deferredRowFocusNoteIdRef.current = null;
     deferredAnchorFocusRef.current = false;
@@ -123,16 +130,17 @@ export function useTableFocusGlue({
     editorCloseFocusRef.current = null;
     lastRowFocusNoteIdRef.current = null;
     clearRowCursor();
-    // The cursor object is rebuilt each render; the order inputs are what
-    // says whether a pending focus is stale.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clearRowCursor, collectionId, conditions, sortDirection, sortKey]);
+  });
 
   useEffect(() => {
-    // Land a focus request that was made while the list was still settling.
-    // The note is looked up instead of focused at request time because a
-    // create appends it and a delete removes a neighbour, and neither is in
-    // the list on the render that started the request.
+    clearOrderScopedFocus();
+  }, [collectionId, conditions, sortDirection, sortKey]);
+
+  // Land a focus request that was made while the list was still settling.
+  // The note is looked up instead of focused at request time because a
+  // create appends it and a delete removes a neighbour, and neither is in
+  // the list on the render that started the request.
+  const landDeferredFocus = useEffectEvent(() => {
     const noteId = deferredRowFocusNoteIdRef.current;
 
     if (noteId != null) {
@@ -156,16 +164,17 @@ export function useTableFocusGlue({
       deferredAnchorFocusRef.current = false;
       focusTableAnchor();
     }
-    // `focusRowByNoteId` reads the list of the render it runs in, so it must
-    // not be a dependency: including it would fire this on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    landDeferredFocus();
   }, [orderedNotes]);
 
   // Reveal the notes handed over by a move or a create in another collection
   // once this table's own rows have landed. It deliberately runs after the
   // collection-switch reset above: that reset is how the new collection opens
   // at the top, and a reveal issued earlier is undone before its row mounts.
-  useEffect(() => {
+  const revealHandedOverNotes = useEffectEvent(() => {
     const pendingIds = pendingHighlightNoteIdsRef.current;
 
     if (
@@ -174,7 +183,7 @@ export function useTableFocusGlue({
       rowsPending ||
       notesCollectionIdRef.current !== collectionId
     ) {
-      return;
+      return undefined;
     }
 
     const presentIds = pendingIds.filter((noteId) =>
@@ -186,7 +195,7 @@ export function useTableFocusGlue({
       // or moved on again). Drop the hand-off rather than let a later reload
       // in this collection scroll to rows the collector did not just move.
       pendingHighlightNoteIdsRef.current = null;
-      return;
+      return undefined;
     }
 
     pendingHighlightNoteIdsRef.current = null;
@@ -200,28 +209,25 @@ export function useTableFocusGlue({
     });
 
     return () => window.cancelAnimationFrame(frameId);
-    // `focusRowByNoteId` reads the painted list of the render it runs in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, orderedNotes, rowsPending]);
+  });
 
   useEffect(() => {
+    return revealHandedOverNotes();
+  }, [collectionId, loading, orderedNotes, rowsPending]);
+
+  const restoreSlideshowFocus = useEffectEvent(() => {
     if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
       const noteId = focusRestoreNoteIdRef.current;
       focusRestoreNoteIdRef.current = null;
       focusRowByNoteId(noteId);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    restoreSlideshowFocus();
   }, [slideshowRouteActive]);
 
-  useLayoutEffect(() => {
-    // The close hand-off waits for the commit that unmounts the overlay
-    // (and clears the table's `inert`): a focus call made while `closeEditor`
-    // is still running lands in the inert subtree and is refused, which would
-    // leave the painted cursor without real focus and swallow the next Space.
-    if (editorOverlayOpen || slideshowRouteActive) {
-      return;
-    }
-
+  const applyEditorCloseFocus = useEffectEvent(() => {
     const request = editorCloseFocusRef.current;
 
     if (!request) {
@@ -235,8 +241,18 @@ export function useTableFocusGlue({
     } else {
       focusRowByNoteId(request.noteId);
     }
-    // `focusRowByNoteId` reads the painted list of the render it runs in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useLayoutEffect(() => {
+    // The close hand-off waits for the commit that unmounts the overlay
+    // (and clears the table's `inert`): a focus call made while `closeEditor`
+    // is still running lands in the inert subtree and is refused, which would
+    // leave the painted cursor without real focus and swallow the next Space.
+    if (editorOverlayOpen || slideshowRouteActive) {
+      return;
+    }
+
+    applyEditorCloseFocus();
   }, [editorOverlayOpen, slideshowRouteActive]);
 
   useEffect(() => {

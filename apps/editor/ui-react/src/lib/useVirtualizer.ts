@@ -1,0 +1,86 @@
+import { useEffect, useLayoutEffect, useReducer, useState } from "react";
+import { flushSync } from "react-dom";
+import {
+  Virtualizer,
+  elementScroll,
+  observeElementOffset,
+  observeElementRect,
+} from "@tanstack/react-virtual";
+import type { ReactVirtualizerOptions } from "@tanstack/react-virtual";
+
+const useIsomorphicLayoutEffect =
+  typeof document !== "undefined" ? useLayoutEffect : useEffect;
+
+type CompatibleVirtualizerOptions<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+> = Omit<
+  ReactVirtualizerOptions<TScrollElement, TItemElement>,
+  "observeElementRect" | "observeElementOffset" | "scrollToFn"
+>;
+
+// TanStack Virtual's hooks and class both default to their own observers and
+// scroll functions. The wrapper supplies the same built-ins for the initial
+// options and every update so both paths stay identical.
+function virtualizerOptions<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+>(
+  options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
+  rerender: () => void,
+): ReactVirtualizerOptions<TScrollElement, TItemElement> {
+  return {
+    ...options,
+    observeElementRect,
+    observeElementOffset,
+    scrollToFn: elementScroll,
+    onChange: (current, sync) => {
+      if (options.useFlushSync !== false && sync) {
+        flushSync(() => rerender());
+      } else {
+        rerender();
+      }
+      options.onChange?.(current, sync);
+    },
+  };
+}
+
+// The React Compiler skips components and hooks that call TanStack Virtual's
+// useVirtualizer(), because the returned instance has mutable methods. This
+// hook drives the Virtualizer class directly, keeping the same options and
+// lifecycle without exposing the incompatible hook API to the compiler.
+export function useVirtualizer<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+>(options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>) {
+  const [renderVersion, rerender] = useReducer(
+    (version: number) => version + 1,
+    0,
+  );
+  const [instance] = useState(
+    () =>
+      new Virtualizer<TScrollElement, TItemElement>(
+        virtualizerOptions(options, rerender),
+      ),
+  );
+
+  instance.setOptions(virtualizerOptions(options, rerender));
+
+  useIsomorphicLayoutEffect(() => instance._didMount(), [instance]);
+  useIsomorphicLayoutEffect(() => instance._willUpdate());
+
+  // Return a fresh handle whenever the options or the virtualizer's own
+  // render version change. The React Compiler memoizes method calls on a
+  // stable object identity, which would freeze getVirtualItems() at its first
+  // result; a new handle per snapshot keeps callers reading live rows.
+  return {
+    getVirtualItems: () => instance.getVirtualItems(),
+    getTotalSize: () => instance.getTotalSize(),
+    measureElement: (node: TItemElement | null) =>
+      instance.measureElement(node),
+    options,
+    renderVersion,
+    scrollToIndex: instance.scrollToIndex,
+    scrollToOffset: instance.scrollToOffset,
+  };
+}

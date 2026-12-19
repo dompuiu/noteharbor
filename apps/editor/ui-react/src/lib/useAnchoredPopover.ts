@@ -130,15 +130,16 @@ export function useAnchoredPopover({
     setOpen(true);
   }, [revealOnOpen]);
 
-  useEffect(() => {
+  const [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
+  if (previousLocationKey !== locationKey) {
+    setPreviousLocationKey(locationKey);
     if (closeOnRouteChange) {
       setOpen(false);
     }
-  }, [closeOnRouteChange, locationKey]);
+  }
 
   useEffect(() => {
     if (!open) {
-      setPosition(null);
       return undefined;
     }
 
@@ -219,5 +220,12 @@ export function useAnchoredPopover({
     setPosition({ left, top });
   }, [align, open]);
 
-  return { buttonRef, menuRef, open, openPopover, position, setOpen };
+  return {
+    buttonRef,
+    menuRef,
+    open,
+    openPopover,
+    position: open ? position : null,
+    setOpen,
+  };
 }

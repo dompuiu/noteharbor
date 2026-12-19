@@ -11,6 +11,7 @@ import {
   tableColumnWidths,
 } from "./tableColumns";
 import { useColumnPan } from "./useColumnPan";
+import { useDependencyVersion } from "./useDependencyVersion";
 import { useTableCursor } from "./useTableCursor";
 import { useTableFind } from "./useTableFind";
 
@@ -35,6 +36,62 @@ interface UseNotesTableOptions {
 // The controller both note tables share: the virtualized cursor, find, column
 // geometry, the pan gesture and the row models. The screen supplies the rows,
 // the visible columns and the focus/search callbacks; the module owns the rest.
+function createRowModelLookup({
+  columnWidths,
+  columns,
+  conditions,
+  firstPinnedEndColumnKey,
+  lastStickyColumnKey,
+  notesById,
+  searchColumns,
+  stickyLeftByColumn,
+  stickyRightByColumn,
+}: {
+  columnWidths: Record<string, number>;
+  columns: readonly TableColumn[];
+  conditions: readonly FilterCondition[];
+  firstPinnedEndColumnKey: string | null;
+  lastStickyColumnKey: string | null;
+  notesById: Map<number, Note>;
+  searchColumns: readonly TableColumn[];
+  stickyLeftByColumn: Record<string, number>;
+  stickyRightByColumn: Record<string, number>;
+}) {
+  const models = new Map<number, ReturnType<typeof buildNoteRowModel>>();
+
+  return {
+    get(noteId: number) {
+      const cached = models.get(noteId);
+
+      if (cached) {
+        return cached;
+      }
+
+      const note = notesById.get(noteId);
+
+      if (!note) {
+        return undefined;
+      }
+
+      const model = buildNoteRowModel({
+        columnWidths,
+        columns,
+        firstPinnedEndColumnKey,
+        lastStickyColumnKey,
+        marks: conditions.length
+          ? marksForNote(note, conditions, searchColumns)
+          : null,
+        note,
+        stickyLeftByColumn,
+        stickyRightByColumn,
+      });
+
+      models.set(noteId, model);
+      return model;
+    },
+  };
+}
+
 export function useNotesTable({
   allRows,
   columns,
@@ -50,6 +107,7 @@ export function useNotesTable({
   searchColumns,
 }: UseNotesTableOptions) {
   const cursor = useTableCursor({ indexRows, rows });
+  const measureVersion = useDependencyVersion(measureDeps);
   const [tableWidth, setTableWidth] = useState<number | null>(null);
   const [vScrollVisible, setVScrollVisible] = useState<boolean>(false);
   const focusRows = indexRows ?? rows;
@@ -96,7 +154,7 @@ export function useNotesTable({
   const totalColumnCount = columns.length + (vScrollVisible ? 1 : 0);
 
   const columnPan = useColumnPan({
-    measureDeps: [columnWidths, rows.length, vScrollVisible],
+    measureDeps: [tableWidth, columnWidths, rows.length, vScrollVisible],
     onPanEnd,
     scrollRef: cursor.scrollRef,
   });
@@ -121,8 +179,7 @@ export function useNotesTable({
     observer.observe(scroller);
     return () => observer.disconnect();
     // `measureDeps` is the caller's list of values that remount the scroller.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor.scrollRef, ...measureDeps]);
+  }, [cursor.scrollRef, measureVersion]);
 
   // The lazy model cache answers by note id, so it needs an id lookup. That
   // one pass is cheap next to a row model and survives a geometry change.
@@ -139,51 +196,31 @@ export function useNotesTable({
   // O(N) on every filter or sort even though the virtualizer paints only the
   // window; the cache keeps each model's identity stable across scroll, so a
   // row that stays in the window does not re-render.
-  const rowModelsByNoteId = useMemo(() => {
-    const models = new Map<number, ReturnType<typeof buildNoteRowModel>>();
-
-    return {
-      get(noteId: number) {
-        const cached = models.get(noteId);
-
-        if (cached) {
-          return cached;
-        }
-
-        const note = notesById.get(noteId);
-
-        if (!note) {
-          return undefined;
-        }
-
-        const model = buildNoteRowModel({
-          columnWidths,
-          columns,
-          firstPinnedEndColumnKey,
-          lastStickyColumnKey,
-          marks: conditions.length
-            ? marksForNote(note, conditions, searchColumns)
-            : null,
-          note,
-          stickyLeftByColumn,
-          stickyRightByColumn,
-        });
-
-        models.set(noteId, model);
-        return model;
-      },
-    };
-  }, [
-    columnWidths,
-    columns,
-    conditions,
-    firstPinnedEndColumnKey,
-    lastStickyColumnKey,
-    notesById,
-    searchColumns,
-    stickyLeftByColumn,
-    stickyRightByColumn,
-  ]);
+  const rowModelsByNoteId = useMemo(
+    () =>
+      createRowModelLookup({
+        columnWidths,
+        columns,
+        conditions,
+        firstPinnedEndColumnKey,
+        lastStickyColumnKey,
+        notesById,
+        searchColumns,
+        stickyLeftByColumn,
+        stickyRightByColumn,
+      }),
+    [
+      columnWidths,
+      columns,
+      conditions,
+      firstPinnedEndColumnKey,
+      lastStickyColumnKey,
+      notesById,
+      searchColumns,
+      stickyLeftByColumn,
+      stickyRightByColumn,
+    ],
+  );
 
   function tableCellAttributes(column: TableColumn) {
     return stickyCellAttributes(column, cellClass(column), {

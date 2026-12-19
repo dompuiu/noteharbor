@@ -175,7 +175,9 @@ function ShellContent() {
   // /api/health whether the server is still there; neither polls it. The ref
   // lets the probe read the latest card without resubscribing the listener.
   const disconnectedRef = useRef<ConnectionReason | null>(disconnectedReason);
-  disconnectedRef.current = disconnectedReason;
+  useEffect(() => {
+    disconnectedRef.current = disconnectedReason;
+  }, [disconnectedReason]);
   const previousPathRef = useRef(location.pathname);
 
   const probeConnection = useCallback(async () => {
@@ -213,28 +215,26 @@ function ShellContent() {
 
   // A failed retry pins its reason; a collections load that later succeeds
   // proves the connection is back, so drop the pin.
-  useEffect(() => {
-    if (!collectionsError && !loadingCollections) {
-      setRetryReason(null);
-    }
-  }, [collectionsError, loadingCollections]);
+  if (retryReason !== null && !collectionsError && !loadingCollections) {
+    setRetryReason(null);
+  }
 
   async function handleRetry() {
     setCheckingConnection(true);
 
-    try {
-      const result = await getHealth();
+    await getHealth()
+      .then(async (result) => {
+        if (!result.connected) {
+          setRetryReason(result.reason);
+          return;
+        }
 
-      if (!result.connected) {
-        setRetryReason(result.reason);
-        return;
-      }
-
-      setRetryReason(null);
-      await refreshCollections();
-    } finally {
-      setCheckingConnection(false);
-    }
+        setRetryReason(null);
+        await refreshCollections();
+      })
+      .finally(() => {
+        setCheckingConnection(false);
+      });
   }
 
   const showEmptyLibrary = isEmptyLibrary({

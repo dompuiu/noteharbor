@@ -83,8 +83,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
     };
     // The panel is painted once on mount; later commits paint from the
     // profiler callback itself, before re-rendering anything.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [rows]);
 
   function handleRender(
     id: string,

@@ -153,9 +153,9 @@ function LastVisitedRouteSync() {
   const navigate = useNavigate();
   const restoredRef = useRef(false);
   const lastWrittenRouteRef = useRef<string | null>(null);
+  const route = routeFromLocation(location);
 
   useEffect(() => {
-    const route = routeFromLocation(location);
     if (route === null) {
       return;
     }
@@ -172,7 +172,7 @@ function LastVisitedRouteSync() {
     getDesktopLastVisitedRouteBridge()
       ?.setLastVisitedRoute(route)
       .catch(() => {});
-  }, [location.pathname, location.search, location.hash]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [route]);
 
   useEffect(() => {
     if (restoredRef.current) {
@@ -199,8 +199,7 @@ function LastVisitedRouteSync() {
     if (stored) {
       void navigate(stored, { replace: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [location.pathname, navigate]);
 
   return null;
 }

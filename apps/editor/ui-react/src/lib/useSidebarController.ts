@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
@@ -92,7 +92,9 @@ export function useSidebarController({
   );
   // The pin is the first stop, in the head above every group.
   const pinIndex = 0;
-  linksRef.current.length = cursorStops.length;
+  useEffect(() => {
+    linksRef.current.length = cursorStops.length;
+  }, [cursorStops.length]);
 
   const newCollectionTo = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
 
@@ -136,6 +138,34 @@ export function useSidebarController({
     void handleNewShowcase();
   }
 
+  // Leaving the rail hands focus back to the control that opened it when
+  // there is one still on the page (a table row, the selection bar, a button),
+  // so the page keeps its place. Otherwise focus falls to the shell's inert
+  // focus anchor at the top of <main>, which keeps Tab inside the page rather
+  // than on <body>.
+  function leaveCursor({
+    restoreFocus = false,
+  }: { restoreFocus?: boolean } = {}): void {
+    setCursorIndex(null);
+
+    const returnFocus = restoreFocus ? returnFocusRef.current : null;
+    returnFocusRef.current = null;
+
+    if (returnFocus?.isConnected) {
+      returnFocus.focus({ preventScroll: true });
+
+      if (document.activeElement === returnFocus) {
+        return;
+      }
+    }
+
+    if (pageFocusRef?.current) {
+      pageFocusRef.current.focus({ preventScroll: true });
+    } else if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }
+
   function handleActionClick(item: SidebarItem) {
     runNewAction(item.actionKind);
     leaveCursor();
@@ -167,34 +197,6 @@ export function useSidebarController({
     setCursorIndex(activeStopIndex(cursorStops, pathname));
   }
 
-  // Leaving the rail hands focus back to the control that opened it when
-  // there is one still on the page (a table row, the selection bar, a button),
-  // so the page keeps its place. Otherwise focus falls to the shell's inert
-  // focus anchor at the top of <main>, which keeps Tab inside the page rather
-  // than on <body>.
-  function leaveCursor({
-    restoreFocus = false,
-  }: { restoreFocus?: boolean } = {}): void {
-    setCursorIndex(null);
-
-    const returnFocus = restoreFocus ? returnFocusRef.current : null;
-    returnFocusRef.current = null;
-
-    if (returnFocus?.isConnected) {
-      returnFocus.focus({ preventScroll: true });
-
-      if (document.activeElement === returnFocus) {
-        return;
-      }
-    }
-
-    if (pageFocusRef?.current) {
-      pageFocusRef.current.focus({ preventScroll: true });
-    } else if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-  }
-
   function activateItemStop(item: SidebarItem | undefined) {
     if (item?.type === "action") {
       runNewAction(item.actionKind);
@@ -223,16 +225,9 @@ export function useSidebarController({
 
   // The stops rebuild when the order reconciles. Clamp a cursor left past the
   // end so it never points at a stop that no longer exists.
-  useEffect(() => {
-    if (cursorIndex === null) {
-      return;
-    }
-
-    if (cursorIndex >= cursorStops.length) {
-      setCursorIndex(cursorStops.length - 1);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursorStops.length]);
+  if (cursorIndex !== null && cursorIndex >= cursorStops.length) {
+    setCursorIndex(cursorStops.length - 1);
+  }
 
   // Land focus on a row's link by its own id, in whichever place it now sits.
   // In cursor mode the cursor index moves; in native Tab mode focus is handed
@@ -283,7 +278,7 @@ export function useSidebarController({
   // After a move lands, focus follows the moved row's link in its new place.
   // The effect runs when the provider's order reconciles; a failure clears
   // the parked row and reports instead.
-  useEffect(() => {
+  const landPendingMoveFocus = useEffectEvent(() => {
     if (pendingMoveFocusRef.current == null) {
       return;
     }
@@ -291,7 +286,10 @@ export function useSidebarController({
     const moved = pendingMoveFocusRef.current;
     pendingMoveFocusRef.current = null;
     focusRowAfterMove(moved.scope, moved.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    landPendingMoveFocus();
   }, [showcases, collections]);
 
   function clearDrag() {
@@ -352,15 +350,16 @@ export function useSidebarController({
     }
 
     reorderInFlightRef.current = true;
+    let landed: boolean;
 
     try {
       await reorder(ids);
-      return true;
+      landed = true;
     } catch {
-      return false;
-    } finally {
-      reorderInFlightRef.current = false;
+      landed = false;
     }
+    reorderInFlightRef.current = false;
+    return landed;
   }
 
   function listFor(scope: RowScope): { id: number }[] {
@@ -579,47 +578,37 @@ export function useSidebarController({
     stepCursor(command);
   }
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (shouldIgnoreSidebarKey(event)) {
-        return;
-      }
-
-      const target = event.target;
-      const inSidebar =
-        target instanceof Node && Boolean(navRef.current?.contains(target));
-
-      if (event.key === "Escape") {
-        handleEscape(event, inSidebar);
-        return;
-      }
-
-      const jump = shiftArrowDirection(event);
-
-      if (jump != null && inSidebar) {
-        if (handleJump(jump)) {
-          event.preventDefault();
-        }
-
-        return;
-      }
-
-      handleCursorKey(event, inSidebar);
+  const handleSidebarKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (shouldIgnoreSidebarKey(event)) {
+      return;
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cursorIndex,
-    pathname,
-    pinned,
-    showcases,
-    collections,
-    pendingCollection,
-    dragActive,
-    cursorStops.length,
-  ]);
+    const target = event.target;
+    const inSidebar =
+      target instanceof Node && Boolean(navRef.current?.contains(target));
+
+    if (event.key === "Escape") {
+      handleEscape(event, inSidebar);
+      return;
+    }
+
+    const jump = shiftArrowDirection(event);
+
+    if (jump != null && inSidebar) {
+      if (handleJump(jump)) {
+        event.preventDefault();
+      }
+
+      return;
+    }
+
+    handleCursorKey(event, inSidebar);
+  });
+
+  useEffect(() => {
+    window.addEventListener("keydown", handleSidebarKeyDown);
+    return () => window.removeEventListener("keydown", handleSidebarKeyDown);
+  }, []);
 
   function handleLinkClick(to: string) {
     // A click means "I'm leaving the rail". The browser focuses a clicked
@@ -635,9 +624,12 @@ export function useSidebarController({
   // own navigation already cleared it) drops the pending row and announces
   // it. The effect only watches the pathname so staging a draft and
   // navigating to it in one click never discards itself mid-flight.
+  const discardPendingOnRoute = useEffectEvent((nextPath: string) => {
+    discardPendingFor(nextPath);
+  });
+
   useEffect(() => {
-    discardPendingFor(pathname);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    discardPendingOnRoute(pathname);
   }, [pathname]);
 
   // A click outside the rail ends a drag that is still in flight (for example
@@ -663,7 +655,6 @@ export function useSidebarController({
     document.addEventListener("pointerdown", handlePointerDown, true);
     return () =>
       document.removeEventListener("pointerdown", handlePointerDown, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragActive]);
 
   return {

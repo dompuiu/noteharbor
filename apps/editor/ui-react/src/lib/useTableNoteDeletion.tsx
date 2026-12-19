@@ -39,7 +39,6 @@ interface UseTableNoteDeletionOptions {
   setActionError: (message: string) => void;
   setNotes: Dispatch<SetStateAction<Note[]>>;
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
-  setSlideshowNotes: Dispatch<SetStateAction<Note[]>>;
   slideshowNotes: Note[];
 }
 
@@ -60,7 +59,6 @@ export function useTableNoteDeletion({
   setActionError,
   setNotes,
   setSelectedIds,
-  setSlideshowNotes,
   slideshowNotes,
 }: UseTableNoteDeletionOptions) {
   async function handleBulkDelete(reportWorkStarted?: () => void) {
@@ -204,7 +202,6 @@ export function useTableNoteDeletion({
 
       setNotes((current) => dropNoteAndRenumber(current, noteId));
       setSelectedIds((current) => current.filter((id) => id !== noteId));
-      setSlideshowNotes((current) => dropNoteAndRenumber(current, noteId));
 
       if (!fromSlideshow && removal) {
         landFocusAfterDelete(removal);

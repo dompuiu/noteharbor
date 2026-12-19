@@ -202,11 +202,10 @@ function ShowcaseSiblingTray({
 
     setReplacing(true);
 
-    try {
-      await onReplace?.(selected);
-    } finally {
+    const runReplace = async () => onReplace?.(selected);
+    await runReplace().finally(() => {
       setReplacing(false);
-    }
+    });
   }
 
   return (

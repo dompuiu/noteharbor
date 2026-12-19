@@ -105,11 +105,14 @@ export function useCollectionRename({
 
   // A collection switch abandons an open rename: its draft belongs to the
   // collection that was on screen.
-  useEffect(() => {
+  const [renderedCollectionId, setRenderedCollectionId] =
+    useState(collectionId);
+  if (renderedCollectionId !== collectionId) {
+    setRenderedCollectionId(collectionId);
     setRenamingCollection(false);
     setCollectionRenameDraft("");
     setCollectionActionError("");
-  }, [collectionId]);
+  }
 
   function startCollectionRename() {
     if (!collection || !onRenameCollection) {
@@ -161,9 +164,8 @@ export function useCollectionRename({
       setCollectionActionError(
         (error as ApiError).message || "Could not rename the collection.",
       );
-    } finally {
-      setSavingCollectionRename(false);
     }
+    setSavingCollectionRename(false);
   }
 
   function handleCollectionRenameKeyDown(

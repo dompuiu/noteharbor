@@ -87,7 +87,6 @@ describe("useTableSlideshow route guards", () => {
       route({ kind: "slideshow", noteId: 999, previewKind: "front" }),
     );
 
-    act(() => result.current.setSlideshowNotes(notes));
     navigate.mockClear();
     act(() => result.current.movePreview(1));
 

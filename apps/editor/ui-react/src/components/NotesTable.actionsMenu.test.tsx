@@ -32,7 +32,7 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({

@@ -21,7 +21,7 @@ vi.mock("../lib/api", () => ({
   updateNote: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({

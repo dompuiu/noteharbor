@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, ReactNode, RefObject } from "react";
 import type { Note, TableColumn } from "../types/domain";
 import type {
@@ -73,7 +73,10 @@ export function TableRows({
   totalColumnCount,
   virtualRows,
 }: TableRowsProps) {
-  const [drag, setDrag] = useState<DragState>(() => dragStateRef.current);
+  const [drag, setDrag] = useState<DragState>(() => ({
+    draggedNoteId: null,
+    dropTarget: null,
+  }));
   const dragPreviewRef = useRef<HTMLTableElement | null>(null);
 
   // The drag handlers have to keep their identity for the row memo boundary to
@@ -84,7 +87,9 @@ export function TableRows({
     onReorder,
     rowElementFor,
   });
-  latestPropsRef.current = { canReorder, onReorder, rowElementFor };
+  useEffect(() => {
+    latestPropsRef.current = { canReorder, onReorder, rowElementFor };
+  });
 
   const dragHandlers = useMemo(() => {
     function clearDragPreview() {

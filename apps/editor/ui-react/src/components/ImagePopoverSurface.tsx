@@ -29,6 +29,19 @@ export function ImagePopoverSurface({
   thumb,
 }: ImagePopoverSurfaceProps) {
   const { displayedSrc, failImage, fileName, fullLoaded, hasImage } = image;
+  const {
+    imageRef,
+    imageStyle,
+    imageWrapClassName,
+    imageWrapRef,
+    imageWrapStyle,
+    measureImage,
+    onImagePointerDown,
+    onImagePointerMove,
+    onImagePointerUp,
+    showThumb,
+    toggleZoom,
+  } = panZoom;
 
   return (
     <div className="image-popover-stage">
@@ -43,9 +56,9 @@ export function ImagePopoverSurface({
       </button>
 
       <div
-        className={panZoom.imageWrapClassName}
-        ref={panZoom.imageWrapRef}
-        style={panZoom.imageWrapStyle}
+        className={imageWrapClassName}
+        ref={imageWrapRef}
+        style={imageWrapStyle}
       >
         {hasImage ? (
           <>
@@ -54,20 +67,20 @@ export function ImagePopoverSurface({
                 alt={alt}
                 className="image-popover-full"
                 decoding="sync"
-                onDoubleClick={panZoom.toggleZoom}
+                onDoubleClick={toggleZoom}
                 onDragStart={(e) => e.preventDefault()}
                 onError={() => failImage(displayedSrc || src)}
-                onLoad={panZoom.measureImage}
-                onPointerCancel={panZoom.onImagePointerUp}
-                onPointerDown={panZoom.onImagePointerDown}
-                onPointerMove={panZoom.onImagePointerMove}
-                onPointerUp={panZoom.onImagePointerUp}
-                ref={panZoom.imageRef}
+                onLoad={measureImage}
+                onPointerCancel={onImagePointerUp}
+                onPointerDown={onImagePointerDown}
+                onPointerMove={onImagePointerMove}
+                onPointerUp={onImagePointerUp}
+                ref={imageRef}
                 src={displayedSrc}
-                style={panZoom.imageStyle}
+                style={imageStyle}
               />
             ) : null}
-            {panZoom.showThumb ? (
+            {showThumb ? (
               <img
                 alt=""
                 aria-hidden="true"

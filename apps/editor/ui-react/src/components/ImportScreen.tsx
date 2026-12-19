@@ -123,7 +123,6 @@ function ImportScreen({
       window.clearTimeout(timer);
       window.removeEventListener("resize", updatePanelScrollFades);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     archiveResult,
     collections.length,

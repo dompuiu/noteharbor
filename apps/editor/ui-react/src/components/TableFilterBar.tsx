@@ -153,6 +153,9 @@ export const TableFilterBar = forwardRef<
     filterField === tagsColumnKey &&
     tagSuggestionOpen &&
     Boolean(tagSuggestionPosition);
+  const visibleTagSuggestionPosition = tagListVisible
+    ? tagSuggestionPosition
+    : null;
   // The chips are one line. Each unit is one connector (or field label) plus
   // its chip, in table order. The Table screen hands the list down so the row
   // it plans and the row it paints are the same list; a caller without a rail
@@ -185,7 +188,6 @@ export const TableFilterBar = forwardRef<
 
   useEffect(() => {
     if (filterField !== tagsColumnKey || !tagSuggestionOpen) {
-      setTagSuggestionPosition(null);
       return undefined;
     }
 
@@ -238,26 +240,26 @@ export const TableFilterBar = forwardRef<
     return () => document.removeEventListener("mousedown", closeOnOutsidePress);
   }, [tagListVisible]);
 
-  useEffect(() => {
+  const [previousFilterField, setPreviousFilterField] = useState(filterField);
+  if (previousFilterField !== filterField) {
+    setPreviousFilterField(filterField);
     if (filterField !== tagsColumnKey) {
       setTagSuggestionOpen(false);
       setTagSuggestionIndex(-1);
     }
-  }, [filterField]);
+  }
 
   // A hidden column must not keep filtering: the table drops its chips, and
   // the field picker falls back to the default field.
   const visibleFieldKeys = searchColumns.map((column) => column.key).join(",");
 
-  useEffect(() => {
-    if (
-      filterField !== "all" &&
-      filterField !== defaultField &&
-      !visibleFieldKeys.split(",").includes(filterField)
-    ) {
-      setFilterField(defaultField);
-    }
-  }, [defaultField, filterField, visibleFieldKeys]);
+  if (
+    filterField !== "all" &&
+    filterField !== defaultField &&
+    !visibleFieldKeys.split(",").includes(filterField)
+  ) {
+    setFilterField(defaultField);
+  }
 
   // Commit is explicit: Enter turns the field text into chips through the
   // latched mode. Replace (the default) clears every existing chip and commits
@@ -677,9 +679,9 @@ export const TableFilterBar = forwardRef<
               ref={tagSuggestionListRef}
               role="listbox"
               style={{
-                top: tagSuggestionPosition?.top,
-                left: tagSuggestionPosition?.left,
-                width: tagSuggestionPosition?.width,
+                top: visibleTagSuggestionPosition?.top,
+                left: visibleTagSuggestionPosition?.left,
+                width: visibleTagSuggestionPosition?.width,
               }}
             >
               {tagMatches.map((tag, index) => (

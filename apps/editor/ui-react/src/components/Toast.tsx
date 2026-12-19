@@ -74,8 +74,6 @@ export function Toast({
 export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
   const [toast, setToast] = useState<StoredToast | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const toastRefCurrent = useRef<StoredToast | null>(null);
-  toastRefCurrent.current = toast;
 
   function clearTimer() {
     if (timerRef.current) {
@@ -90,13 +88,13 @@ export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
   }
 
   function pauseTimer() {
-    if (toastRefCurrent.current) {
+    if (toast) {
       clearTimer();
     }
   }
 
   function resumeTimer() {
-    if (toastRefCurrent.current) {
+    if (toast) {
       startTimer();
     }
   }

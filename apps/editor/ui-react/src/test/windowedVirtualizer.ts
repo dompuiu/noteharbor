@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 
 // Every call to the mocked hook is one Table screen commit. Budget tests reset
 // this before an interaction to prove a scroll tick commits once.
@@ -67,7 +67,7 @@ function windowBounds(
 // budget and the windowing under test.
 //
 // Usage:
-//   vi.mock("@tanstack/react-virtual", async () => {
+//   vi.mock("../lib/useVirtualizer", async () => {
 //     const { makeWindowedVirtualizer } = await import("../test/windowedVirtualizer");
 //     return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
 //   });
@@ -91,10 +91,13 @@ export function makeWindowedVirtualizer({
 
     virtualizerStats.renders += 1;
 
+    const readScrollElement = useEffectEvent(
+      () => getScrollElement?.() ?? null,
+    );
     useEffect(() => {
       // The ref is attached after the first render, so read the element here
       // rather than trusting the render-time snapshot.
-      const element = getScrollElement?.();
+      const element = readScrollElement();
 
       if (!element) {
         return undefined;
@@ -105,7 +108,6 @@ export function makeWindowedVirtualizer({
       return () => element.removeEventListener("scroll", onScroll);
       // The scroller mounts only once the notes load, so re-attach when the
       // list size changes; the ref is read inside the effect.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [count]);
 
     const { start, end } = windowBounds(
@@ -127,16 +129,17 @@ export function makeWindowedVirtualizer({
       });
     }
 
-    stateRef.current = {
+    const state = {
       count,
       rowHeight,
       scroller,
       virtualItems,
     };
+    stateRef.current = state;
 
-    // The real virtualizer keeps one instance for the life of the screen.
-    // Returning a fresh object each render would re-run the table's
-    // `scrollToOffset(0)` effect on every commit and reset test scrolling.
+    // The React Compiler memoizes method calls on a stable object identity, so
+    // return a fresh handle when the window changes; otherwise getVirtualItems
+    // stays frozen at its first result.
     if (!apiRef.current) {
       apiRef.current = {
         getVirtualItems: () => stateRef.current?.virtualItems ?? [],
@@ -148,10 +151,10 @@ export function makeWindowedVirtualizer({
           virtualizerStats.measureElementCalls += 1;
         },
         scrollToIndex: (index: number) => {
-          const state = stateRef.current;
+          const current = stateRef.current;
 
-          if (state?.scroller) {
-            state.scroller.scrollTop = index * state.rowHeight;
+          if (current?.scroller) {
+            current.scroller.scrollTop = index * current.rowHeight;
           }
         },
         scrollToOffset: (offset: number) => {
@@ -164,6 +167,12 @@ export function makeWindowedVirtualizer({
       };
     }
 
-    return apiRef.current;
+    return {
+      getVirtualItems: () => state.virtualItems,
+      getTotalSize: () => state.count * state.rowHeight,
+      measureElement: apiRef.current.measureElement,
+      scrollToIndex: apiRef.current.scrollToIndex,
+      scrollToOffset: apiRef.current.scrollToOffset,
+    };
   };
 }

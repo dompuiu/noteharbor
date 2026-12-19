@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 import type { RefObject } from "react";
 import { isEditableElement } from "./editableElement";
 import { findNodeById, SHOWCASE_CARD_SELECTOR } from "./showcaseScreen";
@@ -253,46 +253,43 @@ export function useShowcaseShortcuts({
     }
   }
 
-  useEffect(() => {
-    function handleGlobalKeyDown(event: KeyboardEvent) {
-      if (!enabled) {
-        return;
-      }
-
-      if (isEditableElement(event.target)) {
-        return;
-      }
-
-      if (
-        event.target instanceof Element &&
-        event.target.closest("#app-sidebar")
-      ) {
-        return;
-      }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-
-      if (event.key === "?") {
-        event.preventDefault();
-        onShowHelp();
-        return;
-      }
-
-      const shortcut = cardShortcut(event);
-
-      if (shortcut) {
-        runCardShortcut(shortcut, event);
-      }
+  const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!enabled) {
+      return;
     }
 
+    if (isEditableElement(event.target)) {
+      return;
+    }
+
+    if (
+      event.target instanceof Element &&
+      event.target.closest("#app-sidebar")
+    ) {
+      return;
+    }
+
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+
+    if (event.key === "?") {
+      event.preventDefault();
+      onShowHelp();
+      return;
+    }
+
+    const shortcut = cardShortcut(event);
+
+    if (shortcut) {
+      runCardShortcut(shortcut, event);
+    }
+  });
+
+  useEffect(() => {
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-    // The callbacks capture the latest tree and dialogs; the effect only has
-    // to rerun when the map becomes blocked or unblocked.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, drillDepth, onAddAfter, onNavigateUp, onShowHelp]);
+  }, []);
 
   return { focusCardAt };
 }

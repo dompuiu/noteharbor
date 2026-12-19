@@ -23,7 +23,6 @@ export function useFloatingList(
 
   useEffect(() => {
     if (!isOpen) {
-      setPosition(null);
       return undefined;
     }
     const update = (): void => {
@@ -42,5 +41,5 @@ export function useFloatingList(
     };
   }, [anchorRef, contentHeight, isOpen]);
 
-  return position;
+  return isOpen ? position : null;
 }

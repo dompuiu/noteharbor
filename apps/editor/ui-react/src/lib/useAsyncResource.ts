@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DependencyList } from "react";
 import { errorDetail } from "./errors";
+import { useDependencyVersion } from "./useDependencyVersion";
 
 interface UseAsyncResourceOptions<T> {
   // The value the resource holds before its first load and after a reset.
@@ -43,8 +44,11 @@ export function useAsyncResource<T>(
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reloadToken, setReloadToken] = useState(0);
+  const dependencyVersion = useDependencyVersion(deps);
   const latest = useRef({ ...options, load });
-  latest.current = { ...options, load };
+  useEffect(() => {
+    latest.current = { ...options, load };
+  });
 
   useEffect(() => {
     if (!ready) {
@@ -100,8 +104,7 @@ export function useAsyncResource<T>(
     };
     // The caller names the values its request depends on; the options ref
     // keeps the callbacks out of the re-run decision.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, ready, reloadToken]);
+  }, [dependencyVersion, ready, reloadToken]);
 
   return {
     data,

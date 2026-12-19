@@ -8,7 +8,7 @@ const virtual = vi.hoisted(() => ({
   scrollToOffset: vi.fn(),
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("./useVirtualizer", () => ({
   useVirtualizer: () => ({
     getVirtualItems: () => [],
     getTotalSize: () => 0,

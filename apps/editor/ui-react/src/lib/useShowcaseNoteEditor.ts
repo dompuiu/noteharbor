@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getShowcaseTree } from "./api";
@@ -164,7 +164,9 @@ export function useShowcaseNoteEditor({
   // has no menu hand-off, so the tree-resolved card fills the gap.
   useEffect(() => {
     if (editingNote != null) {
-      noteEditorReturnNodeIdRef.current ??= editingNote.nodeId;
+      if (noteEditorReturnNodeIdRef.current == null) {
+        noteEditorReturnNodeIdRef.current = editingNote.nodeId;
+      }
       return;
     }
 
@@ -211,35 +213,34 @@ export function useShowcaseNoteEditor({
   // Escape belongs to the editor while it is open: a focused field gets the
   // first press (blur keeps the collector in the editor), and a second press
   // asks to discard or closes an untouched form.
+  const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || confirmOpen) {
+      return;
+    }
+
+    const activeElement = document.activeElement;
+
+    if (
+      activeElement instanceof HTMLElement &&
+      isEditableElement(activeElement) &&
+      noteEditorOverlayRef.current?.contains(activeElement)
+    ) {
+      activeElement.blur();
+      return;
+    }
+
+    guardNoteEditorExit(closeNoteEditor);
+  });
+
   useEffect(() => {
     if (editingNote == null) {
       return undefined;
     }
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || confirmOpen) {
-        return;
-      }
+    window.addEventListener("keydown", handleEditorKeyDown);
 
-      const activeElement = document.activeElement;
-
-      if (
-        activeElement instanceof HTMLElement &&
-        isEditableElement(activeElement) &&
-        noteEditorOverlayRef.current?.contains(activeElement)
-      ) {
-        activeElement.blur();
-        return;
-      }
-
-      guardNoteEditorExit(closeNoteEditor);
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [confirmOpen, editingNote]);
+    return () => window.removeEventListener("keydown", handleEditorKeyDown);
+  }, [editingNote]);
 
   return {
     editingNote,

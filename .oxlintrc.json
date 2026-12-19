@@ -49,12 +49,8 @@
     "typescript/unbound-method": "warn",
     // Keep cycles checked here as well as in dependency-cruiser's no-circular.
     "import/no-cycle": "error",
-    // The React Compiler is not enabled, so these compiler-contract rules
-    // reject patterns the app relies on (ref mirrors, TanStack virtual).
-    "react/set-state-in-effect": "off",
-    "react/refs": "off",
-    "react/globals": "off",
-    "react/incompatible-library": "off",
+    // React Compiler contract rules stay on: the app compiles with the React
+    // Compiler, so components must not rely on patterns it rejects.
     // These jsx-a11y rules fire on patterns the markup uses deliberately:
     // explicit ARIA roles, dialog autoFocus, empty table cells, and bubbled
     // handlers on drag surfaces and popover wrappers.

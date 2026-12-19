@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type {
   ChangeEvent,
   CSSProperties,
@@ -92,13 +92,22 @@ export function SelectField({
   // A closed field always shows the current choice, however the value moved
   // (a URL restore, a parent reset, or the choice just made). A free-text
   // field is driven by `value` directly, so there is nothing to restore.
-  useEffect(() => {
-    if (freeText || isOpen) {
-      return;
+  const [fieldSyncKey, setFieldSyncKey] = useState({
+    freeText,
+    isOpen,
+    selectedLabel,
+  });
+  if (
+    fieldSyncKey.freeText !== freeText ||
+    fieldSyncKey.isOpen !== isOpen ||
+    fieldSyncKey.selectedLabel !== selectedLabel
+  ) {
+    setFieldSyncKey({ freeText, isOpen, selectedLabel });
+    if (!freeText && !isOpen) {
+      setInput(selectedLabel);
+      setFilter("");
     }
-    setInput(selectedLabel);
-    setFilter("");
-  }, [freeText, isOpen, selectedLabel]);
+  }
 
   useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 

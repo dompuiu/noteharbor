@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import { applyNoteView } from "./noteView";
 import { dataColumns, defaultSortKey, validSortKeys } from "./tableColumns";
@@ -18,6 +18,8 @@ import type {
 import type { FilterCondition, Note, SortDirection } from "../types/domain";
 
 type SlideshowRoute = TableRoute;
+
+const EMPTY_SLIDESHOW_NOTES: Note[] = [];
 
 export interface PendingSlideshowLanding {
   removedId: number;
@@ -57,7 +59,6 @@ export function useTableSlideshow({
   sortDirection,
   sortKey,
 }: UseTableSlideshowOptions) {
-  const [slideshowNotes, setSlideshowNotes] = useState<Note[]>([]);
   // A delete from the Notes editor records the slide it should land on before
   // it removes the note. The route-sync effect is the single place that reacts
   // to a route whose note has left the list, so it consumes this intent and
@@ -65,21 +66,6 @@ export function useTableSlideshow({
   const pendingSlideshowLandingRef = useRef<PendingSlideshowLanding | null>(
     null,
   );
-
-  const slideshowRouteActive = currentRoute.kind === "slideshow";
-  const slideshowIndex = slideshowRouteActive
-    ? slideshowNotes.findIndex((note) => note.id === currentRoute.noteId)
-    : -1;
-  // The header chip names the filter the walk is actually using: the route's
-  // snapshot, not the live chips the table may have edited behind the room.
-  const slideshowFilterConditions = slideshowRouteActive
-    ? conditionsFromRoute(currentRoute)
-    : conditions;
-  // The room only exists once both the route and its frozen list have landed.
-  // Everything that hides the page behind it keys off the same condition, so a
-  // cold link or a list still settling can never leave a dead, inert screen.
-  const slideshowOpen =
-    slideshowRouteActive && slideshowNotes.length > 0 && slideshowIndex >= 0;
 
   // The note list encoded in a slideshow URL (filter + sort snapshot taken
   // when the slideshow was opened). Recomputed live so a cold-opened tab
@@ -110,6 +96,42 @@ export function useTableSlideshow({
       sortKey: contextSortKey,
     });
   }, [currentRoute, notes]);
+
+  const slideshowBaseNotes =
+    currentRoute.kind === "slideshow"
+      ? hasSlideshowContext(currentRoute)
+        ? (slideshowContextNotes ?? [])
+        : orderedNotes
+      : null;
+  const slideshowBaseTargetIndex =
+    slideshowBaseNotes && currentRoute.kind === "slideshow"
+      ? slideshowBaseNotes.findIndex((note) => note.id === currentRoute.noteId)
+      : -1;
+  // The open slideshow walks the live rows in the route's own order, so an
+  // edit updates the note in place and a note that left the collection drops
+  // out without a second copied list to keep in step.
+  const slideshowNotes =
+    !loading &&
+    currentRoute.kind === "slideshow" &&
+    slideshowBaseNotes &&
+    slideshowBaseTargetIndex >= 0
+      ? slideshowBaseNotes
+      : EMPTY_SLIDESHOW_NOTES;
+
+  const slideshowRouteActive = currentRoute.kind === "slideshow";
+  const slideshowIndex = slideshowRouteActive
+    ? slideshowNotes.findIndex((note) => note.id === currentRoute.noteId)
+    : -1;
+  // The header chip names the filter the walk is actually using: the route's
+  // snapshot, not the live chips the table may have edited behind the room.
+  const slideshowFilterConditions = slideshowRouteActive
+    ? conditionsFromRoute(currentRoute)
+    : conditions;
+  // The room only exists once both the route and its frozen list have landed.
+  // Everything that hides the page behind it keys off the same condition, so a
+  // cold link or a list still settling can never leave a dead, inert screen.
+  const slideshowOpen =
+    slideshowRouteActive && slideshowNotes.length > 0 && slideshowIndex >= 0;
 
   function navigateToTableRoute(
     nextRoute: TableRouteInput,
@@ -164,49 +186,15 @@ export function useTableSlideshow({
     };
   }
 
-  // Keep the open slideshow showing current note objects: an edit updates the
-  // note in place, and a note that left the collection drops out of the list.
-  function refreshSlideshowNotes(current: Note[]): Note[] {
-    if (!current.length) {
-      return current;
-    }
-
-    const notesById = new Map(notes.map((note) => [note.id, note]));
-    const nextNotes = current
-      .map((note) => notesById.get(note.id))
-      .filter((note): note is Note => Boolean(note));
-
-    if (
-      nextNotes.length === current.length &&
-      nextNotes.every((note, index) => note === current[index])
-    ) {
-      return current;
-    }
-
-    return nextNotes;
-  }
-
-  useEffect(() => {
-    if (!slideshowRouteActive || !slideshowNotes.length) {
-      return;
-    }
-
-    setSlideshowNotes(refreshSlideshowNotes);
-    // The helper rebuilds from the same live rows; `notes` is the input that
-    // decides whether the list changed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notes, slideshowNotes.length, slideshowRouteActive]);
-
   // Keep the route and the slideshow list in step: a route naming a note the
-  // list no longer holds goes back to the table, and a route that is open
-  // fills the list from the table's order or from the URL's own context.
-  function syncSlideshowToRoute() {
+  // list no longer holds goes back to the table. The list itself is derived
+  // above from the live rows and the route's own context.
+  const syncSlideshowNavigation = useEffectEvent(() => {
     if (loading) {
       return;
     }
 
     if (currentRoute.kind === "table") {
-      setSlideshowNotes([]);
       return;
     }
 
@@ -220,34 +208,22 @@ export function useTableSlideshow({
         navigateToTableRoute({ kind: "create" }, { replace: true });
       }
 
-      setSlideshowNotes([]);
       return;
     }
 
     if (currentRoute.kind === "edit") {
       if (!notes.some((note) => note.id === currentRoute.noteId)) {
         navigateToTableRoute(emptyTableRoute(), { replace: true });
-        return;
       }
 
-      setSlideshowNotes([]);
       return;
     }
 
-    const hasSlideshowUrlContext = hasSlideshowContext(currentRoute);
-    // A slideshow URL carrying filter+sort context rebuilds that exact list,
-    // so a new tab, refresh, or bookmark keeps the same 1/N position. Without
-    // context the slideshow walks the table's own order: filters start empty
-    // and the sort is the collection's saved one.
-    const baseNotes = hasSlideshowUrlContext
-      ? (slideshowContextNotes ?? [])
-      : orderedNotes;
-
-    const targetIndex = baseNotes.findIndex(
+    const targetIndex = slideshowBaseNotes?.findIndex(
       (note) => note.id === currentRoute.noteId,
     );
 
-    if (targetIndex < 0) {
+    if (targetIndex == null || targetIndex < 0) {
       const pendingLanding = pendingSlideshowLandingRef.current;
 
       // A delete that removed this route's note recorded where to land. The
@@ -269,17 +245,6 @@ export function useTableSlideshow({
       return;
     }
 
-    setSlideshowNotes((current) => {
-      if (
-        current.length === baseNotes.length &&
-        current.every((note, index) => note.id === baseNotes[index]?.id)
-      ) {
-        return current;
-      }
-
-      return baseNotes;
-    });
-
     if (
       currentRoute.previewKind &&
       !validPreviewKinds.has(currentRoute.previewKind)
@@ -299,19 +264,17 @@ export function useTableSlideshow({
         { replace: true },
       );
     }
-  }
+  });
 
-  // The route fields are the data the helpers read; adding the helpers
-  // themselves would rerun this on every render.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(syncSlideshowToRoute, [
+  useEffect(() => {
+    syncSlideshowNavigation();
+  }, [
     collectionId,
     currentRoute,
     loading,
     notes,
     orderedNotes,
     slideshowContextNotes,
-    slideshowNotes.length,
   ]);
 
   function openSlideshow(startId?: number | null) {
@@ -505,7 +468,6 @@ export function useTableSlideshow({
     openPreview,
     openSlideshow,
     pendingSlideshowLandingRef,
-    setSlideshowNotes,
     slideshowFilterConditions,
     slideshowIndex,
     slideshowNotes,

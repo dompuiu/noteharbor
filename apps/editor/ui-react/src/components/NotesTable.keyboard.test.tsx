@@ -26,7 +26,7 @@ const virtualWindow = vi.hoisted(() => ({
   end: Number.POSITIVE_INFINITY,
 }));
 
-vi.mock("@tanstack/react-virtual", () => ({
+vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({

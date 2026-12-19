@@ -98,8 +98,7 @@ export function useCollectionEditing({
     if (isNew) {
       beginPendingCollection();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isNew]);
+  }, [beginPendingCollection, isNew]);
 
   function clearErrors() {
     setNameError("");
@@ -140,6 +139,32 @@ export function useCollectionEditing({
 
     setNameDraft(trimmed);
     setNameError("");
+  }
+
+  function handleCancel() {
+    if (saving) {
+      return;
+    }
+
+    // A draft collection has no view to return to: discard it and land on the
+    // last collection in the list (or home when the list is empty) so the
+    // sidebar row disappears with it.
+    if (isNew) {
+      if (discardPendingCollection()) {
+        toastHost?.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
+      }
+
+      const lastCollection = collections.at(-1) ?? null;
+
+      void navigate(
+        lastCollection
+          ? CATALOG_ROUTES.collection(lastCollection.id)
+          : DEFAULT_DESTINATION,
+      );
+      return;
+    }
+
+    void navigate(CATALOG_ROUTES.collection(collectionId));
   }
 
   function handleNameKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
@@ -195,11 +220,14 @@ export function useCollectionEditing({
         const createdId = created.id as number | null | undefined;
 
         if (createdId == null) {
-          throw new Error("Could not save the collection.");
+          setSaveError("Could not save the collection.");
+          setSaving(false);
+          return;
         }
 
         // createCollection clears the pending draft; land on the real view.
         void navigate(CATALOG_ROUTES.collection(created.id));
+        setSaving(false);
         return;
       }
 
@@ -210,35 +238,8 @@ export function useCollectionEditing({
       void navigate(CATALOG_ROUTES.collection(collectionId));
     } catch (error: unknown) {
       setSaveError(errorMessage(error) || "Could not save the collection.");
-    } finally {
-      setSaving(false);
     }
-  }
-
-  function handleCancel() {
-    if (saving) {
-      return;
-    }
-
-    // A draft collection has no view to return to: discard it and land on the
-    // last collection in the list (or home when the list is empty) so the
-    // sidebar row disappears with it.
-    if (isNew) {
-      if (discardPendingCollection()) {
-        toastHost?.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
-      }
-
-      const lastCollection = collections.at(-1) ?? null;
-
-      void navigate(
-        lastCollection
-          ? CATALOG_ROUTES.collection(lastCollection.id)
-          : DEFAULT_DESTINATION,
-      );
-      return;
-    }
-
-    void navigate(CATALOG_ROUTES.collection(collectionId));
+    setSaving(false);
   }
 
   function requireCollection(): Collection {

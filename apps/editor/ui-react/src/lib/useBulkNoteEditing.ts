@@ -26,7 +26,6 @@ interface UseBulkNoteEditingOptions {
   selectedNotes: Note[];
   setActionError: (message: string) => void;
   setNotes: Dispatch<SetStateAction<Note[]>>;
-  setSlideshowNotes: Dispatch<SetStateAction<Note[]>>;
   showToast: (message: ReactNode) => void;
 }
 
@@ -45,7 +44,6 @@ export function useBulkNoteEditing({
   selectedNotes,
   setActionError,
   setNotes,
-  setSlideshowNotes,
   showToast,
 }: UseBulkNoteEditingOptions) {
   // The one Move dialog, opened by the bulk bar or a row menu. It holds the
@@ -72,21 +70,36 @@ export function useBulkNoteEditing({
 
   // A staged change belongs to the selection it was built against: any row
   // checkbox or Select all change closes the open panel and discards it.
-  useEffect(() => {
+  const [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
+  if (previousSelectedIds !== selectedIds) {
+    setPreviousSelectedIds(selectedIds);
     setTagsOpen(false);
     setTagsError("");
     setOwnershipOpen(false);
     setOwnershipError("");
-  }, [selectedIds]);
+  }
+
+  const tagFetchKey =
+    tagsOpen && collectionId != null && Number.isInteger(collectionId)
+      ? `${collectionId}`
+      : null;
+  const [previousTagFetchKey, setPreviousTagFetchKey] = useState<string | null>(
+    null,
+  );
+  if (previousTagFetchKey !== tagFetchKey) {
+    setPreviousTagFetchKey(tagFetchKey);
+    if (tagFetchKey != null) {
+      setTagVocabularyLoading(true);
+      setTagVocabularyError("");
+    }
+  }
 
   useEffect(() => {
-    if (!tagsOpen || collectionId == null || !Number.isInteger(collectionId)) {
+    if (tagFetchKey == null || collectionId == null) {
       return undefined;
     }
 
     let active = true;
-    setTagVocabularyLoading(true);
-    setTagVocabularyError("");
 
     getTags(collectionId)
       .then((payload) => {
@@ -111,7 +124,7 @@ export function useBulkNoteEditing({
     return () => {
       active = false;
     };
-  }, [collectionId, tagsOpen]);
+  }, [collectionId, tagFetchKey]);
 
   function openMoveDialog(noteIds: number[]) {
     if (!canMoveNotes || !noteIds.length) {
@@ -151,6 +164,7 @@ export function useBulkNoteEditing({
   function closeTagsPanel() {
     setTagsOpen(false);
     setTagsError("");
+    setTagVocabularyLoading(false);
     requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
   }
 
@@ -299,7 +313,6 @@ export function useBulkNoteEditing({
       // Renumber like a delete: the backend closes the source gap, so the ID
       // column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));
-      setSlideshowNotes((current) => dropNotesAndRenumber(current, movedIds));
       onNotesRemoved?.(movedIds);
     }
 

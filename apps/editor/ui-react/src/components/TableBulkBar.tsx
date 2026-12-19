@@ -100,14 +100,13 @@ export function TableBulkBar({
       setWorking(true);
     }
 
-    try {
-      // The delete clears the selection when it finishes, which unmounts this
-      // bar; the reset then lands on an unmounted component and is a no-op.
-      await onDelete(reportWorkStarted);
-    } finally {
+    const runDelete = async () => onDelete(reportWorkStarted);
+    // The delete clears the selection when it finishes, which unmounts this
+    // bar; the reset then lands on an unmounted component and is a no-op.
+    await runDelete().finally(() => {
       workingRef.current = false;
       setWorking(false);
-    }
+    });
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
