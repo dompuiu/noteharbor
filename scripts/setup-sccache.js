@@ -28,6 +28,15 @@ import {
 } from "./cargo-cache.js";
 
 const SCCACHE_VERSION = "0.21.0";
+const DOWNLOAD_TIMEOUT_MS = 60_000;
+const EXECUTABLE_FILE_MODE = 0o755;
+const TAR_BLOCK_SIZE = 512;
+const TAR_NAME_LENGTH = 100;
+const TAR_PREFIX_OFFSET = 345;
+const TAR_PREFIX_END = 500;
+const TAR_SIZE_OFFSET = 124;
+const TAR_SIZE_END = 136;
+const TAR_TYPE_OFFSET = 156;
 
 const RELEASE_TARGETS = {
   "linux-x64": {
@@ -84,32 +93,38 @@ function tarString(buffer, start, end) {
 export function extractTarGzFile(archive, filename) {
   const tar = gunzipSync(archive);
   let offset = 0;
-  while (offset + 512 <= tar.length) {
-    const header = tar.subarray(offset, offset + 512);
+  while (offset + TAR_BLOCK_SIZE <= tar.length) {
+    const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE);
     if (header.every((byte) => byte === 0)) {
       break;
     }
-    const name = tarString(header, 0, 100);
-    const prefix = tarString(header, 345, 500);
+    const name = tarString(header, 0, TAR_NAME_LENGTH);
+    const prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END);
     const fullName = prefix ? `${prefix}/${name}` : name;
-    const size = Number.parseInt(tarString(header, 124, 136).trim() || "0", 8);
+    const size = Number.parseInt(
+      tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
+      8,
+    );
     if (!Number.isFinite(size) || size < 0) {
       throw new Error("archive has an invalid tar entry size");
     }
-    const dataStart = offset + 512;
-    const type = header[156] === 0 ? "0" : String.fromCodePoint(header[156]);
+    const dataStart = offset + TAR_BLOCK_SIZE;
+    const type =
+      header[TAR_TYPE_OFFSET] === 0
+        ? "0"
+        : String.fromCodePoint(header[TAR_TYPE_OFFSET]);
     const matches = fullName === filename || fullName.endsWith(`/${filename}`);
     if (type === "0" && matches) {
       return Buffer.from(tar.subarray(dataStart, dataStart + size));
     }
-    offset = dataStart + Math.ceil(size / 512) * 512;
+    offset = dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
   }
   throw new Error(`archive did not contain ${filename}`);
 }
 
 async function download(url, fetchImpl) {
   const response = await fetchImpl(url, {
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`download failed with HTTP ${response.status}`);
@@ -152,7 +167,7 @@ export async function ensureSccache(options = {}) {
     const temp = `${binary}.${process.pid}.tmp`;
     try {
       writeFileSync(temp, executable);
-      chmodSync(temp, 0o755);
+      chmodSync(temp, EXECUTABLE_FILE_MODE);
       rmSync(binary, { force: true });
       renameSync(temp, binary);
     } finally {

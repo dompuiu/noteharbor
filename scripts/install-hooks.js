@@ -14,6 +14,7 @@ import { chmodSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const repoRoot = resolve(import.meta.dirname, "..");
+const HOOK_FILE_MODE = 0o755;
 
 function git(args) {
   return execFileSync("git", args, {
@@ -42,6 +43,6 @@ for (const file of [
 ]) {
   const path = join(repoRoot, file);
   if (existsSync(path)) {
-    chmodSync(path, 0o755);
+    chmodSync(path, HOOK_FILE_MODE);
   }
 }

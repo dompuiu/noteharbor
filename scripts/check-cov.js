@@ -54,10 +54,16 @@ const STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url);
 // worktrees running coverage from a shared dir corrupt each other's profiles.
 // Give each worktree its own instrumented dir under the cache; the plain gate
 // build still shares dependency artifacts.
+const WORKTREE_KEY_LENGTH = 12;
+const PERCENT_SCALE = 100;
+const DECIMAL_ROUNDING_SCALE = 10;
+const RATCHET_EPSILON = 1e-9;
+const METRIC_NAME_WIDTH = 10;
+const METRIC_PERCENT_WIDTH = 5;
 const WORKTREE_KEY = createHash("sha256")
   .update(ROOT)
   .digest("hex")
-  .slice(0, 12);
+  .slice(0, WORKTREE_KEY_LENGTH);
 const COVERAGE_TARGET_PATH = join(resolveTargetDir(), "coverage", WORKTREE_KEY);
 const LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target");
 const KEY_PATHS = [
@@ -100,11 +106,11 @@ function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
 }
 
 function linePercent(lines) {
-  return lines.count === 0 ? 0 : (lines.covered / lines.count) * 100;
+  return lines.count === 0 ? 0 : (lines.covered / lines.count) * PERCENT_SCALE;
 }
 
 function round1(value) {
-  return Math.round(value * 10) / 10;
+  return Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE;
 }
 
 function normalizePath(filename) {
@@ -213,7 +219,7 @@ function report(rows, files) {
   for (const row of rows) {
     const floorOk = row.percent >= row.floor;
     const drop = row.baseline === null ? 0 : row.baseline - row.percent;
-    const ratchetOk = drop <= RATCHET_TOLERANCE + 1e-9;
+    const ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
     if (!floorOk || !ratchetOk) {
       failed += 1;
     }
@@ -229,7 +235,7 @@ function report(rows, files) {
         ? "no baseline"
         : `baseline ${row.baseline.toFixed(1)}%  ` +
           `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
-    const metrics = `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  (${counts})`;
+    const metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`;
     const requirement = `floor ${row.floor}%  ${baseline}`;
     const status = floorOk && ratchetOk ? "ok" : "FAIL";
     console.log(`${metrics}  ${requirement}  ${status}`);

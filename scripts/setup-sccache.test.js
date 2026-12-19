@@ -22,35 +22,77 @@ import {
   sccacheRelease,
 } from "./setup-sccache.js";
 
+const TAR_BLOCK_SIZE = 512;
+const TAR_NAME_LENGTH = 100;
+const TAR_PERMISSION_OFFSET = 100;
+const TAR_UID_OFFSET = 108;
+const TAR_GID_OFFSET = 116;
+const TAR_OCTAL_FIELD_LENGTH = 8;
+const TAR_SIZE_OFFSET = 124;
+const TAR_NUMERIC_FIELD_LENGTH = 12;
+const TAR_SIZE_DIGITS = 11;
+const TAR_MTIME_OFFSET = 136;
+const TAR_CHECKSUM_OFFSET = 148;
+const TAR_CHECKSUM_DIGITS = 6;
+const TAR_TYPE_OFFSET = 156;
+const TAR_MAGIC_OFFSET = 257;
+const TAR_MAGIC_LENGTH = 6;
+const TAR_VERSION_OFFSET = 263;
+const TAR_VERSION_LENGTH = 2;
+const TAR_HEADER_SPACE = 0x20;
+const TAR_OCTAL_RADIX = 8;
+const TAR_END_ARCHIVE_BYTES = 1024;
+const EXECUTABLE_MASK = 0o111;
+const SHA256_HEX_LENGTH = 64;
+
 function tarEntry(name, contents) {
-  const header = Buffer.alloc(512);
-  header.write(name, 0, 100, "utf8");
-  header.write("0000755\0", 100, 8, "utf8");
-  header.write("0000000\0", 108, 8, "utf8");
-  header.write("0000000\0", 116, 8, "utf8");
+  const header = Buffer.alloc(TAR_BLOCK_SIZE);
+  header.write(name, 0, TAR_NAME_LENGTH, "utf8");
   header.write(
-    `${contents.length.toString(8).padStart(11, "0")}\0`,
-    124,
-    12,
+    "0000755\0",
+    TAR_PERMISSION_OFFSET,
+    TAR_OCTAL_FIELD_LENGTH,
     "utf8",
   );
-  header.write("00000000000\0", 136, 12, "utf8");
-  header.fill(0x20, 148, 156);
-  header.write("0", 156, 1, "utf8");
-  header.write("ustar\0", 257, 6, "utf8");
-  header.write("00", 263, 2, "utf8");
+  header.write("0000000\0", TAR_UID_OFFSET, TAR_OCTAL_FIELD_LENGTH, "utf8");
+  header.write("0000000\0", TAR_GID_OFFSET, TAR_OCTAL_FIELD_LENGTH, "utf8");
+  header.write(
+    `${contents.length.toString(TAR_OCTAL_RADIX).padStart(TAR_SIZE_DIGITS, "0")}\0`,
+    TAR_SIZE_OFFSET,
+    TAR_NUMERIC_FIELD_LENGTH,
+    "utf8",
+  );
+  header.write(
+    "00000000000\0",
+    TAR_MTIME_OFFSET,
+    TAR_NUMERIC_FIELD_LENGTH,
+    "utf8",
+  );
+  header.fill(TAR_HEADER_SPACE, TAR_CHECKSUM_OFFSET, TAR_TYPE_OFFSET);
+  header.write("0", TAR_TYPE_OFFSET, 1, "utf8");
+  header.write("ustar\0", TAR_MAGIC_OFFSET, TAR_MAGIC_LENGTH, "utf8");
+  header.write("00", TAR_VERSION_OFFSET, TAR_VERSION_LENGTH, "utf8");
   let sum = 0;
   for (const byte of header) {
     sum += byte;
   }
-  header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "utf8");
-  const body = Buffer.alloc(Math.ceil(contents.length / 512) * 512);
+  header.write(
+    `${sum.toString(TAR_OCTAL_RADIX).padStart(TAR_CHECKSUM_DIGITS, "0")}\0 `,
+    TAR_CHECKSUM_OFFSET,
+    TAR_OCTAL_FIELD_LENGTH,
+    "utf8",
+  );
+  const body = Buffer.alloc(
+    Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+  );
   contents.copy(body);
   return Buffer.concat([header, body]);
 }
 
 function tarGz(entries) {
-  return gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)]));
+  return gzipSync(
+    Buffer.concat([...entries, Buffer.alloc(TAR_END_ARCHIVE_BYTES)]),
+  );
 }
 
 function sha256(buffer) {
@@ -131,7 +173,7 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
     assert.equal(readFileSync(binary, "utf8"), "#!/bin/sh\n");
     assert.match(logs[0], /downloading sccache 0\.21\.0/);
     if (process.platform !== "win32") {
-      assert.notEqual(statSync(binary).mode & 0o111, 0);
+      assert.notEqual(statSync(binary).mode & EXECUTABLE_MASK, 0);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -216,7 +258,7 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
       release: {
         asset: "test.tar.gz",
         url: "https://example.test/test.tar.gz",
-        sha256: "0".repeat(64),
+        sha256: "0".repeat(SHA256_HEX_LENGTH),
         binary: "sccache",
       },
       fetchImpl: async () => ({
@@ -247,7 +289,7 @@ void test("ensureSccache reports a failed download", async () => {
       release: {
         asset: "test.tar.gz",
         url: "https://example.test/test.tar.gz",
-        sha256: "0".repeat(64),
+        sha256: "0".repeat(SHA256_HEX_LENGTH),
         binary: "sccache",
       },
       fetchImpl: async () => ({

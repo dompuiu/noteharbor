@@ -23,7 +23,14 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const MIN_SCCACHE_VERSION = [0, 21, 0];
+const MIN_SCCACHE_MAJOR = 0;
+const MIN_SCCACHE_MINOR = 21;
+const MIN_SCCACHE_PATCH = 0;
+const MIN_SCCACHE_VERSION = [
+  MIN_SCCACHE_MAJOR,
+  MIN_SCCACHE_MINOR,
+  MIN_SCCACHE_PATCH,
+];
 const TARGET_CACHE = {
   name: "cargo-target",
   override: "NOTE_HARBOR_CARGO_TARGET",
@@ -115,7 +122,8 @@ function versionAtLeast(output, minimum) {
   if (!match) {
     return false;
   }
-  const parts = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+  const [, major, minor, patch] = match;
+  const parts = [Number(major), Number(minor), Number(patch ?? 0)];
   const index = parts.findIndex((part, i) => part !== minimum[i]);
   return index === -1 || parts[index] > minimum[index];
 }

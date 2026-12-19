@@ -27,6 +27,7 @@ const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CLI = fileURLToPath(new URL("cargo-cache.js", import.meta.url));
 
 const okSpawnResult = { status: 0, stdout: "sccache 0.21.0\n" };
+const CARGO_FAILURE_STATUS = 101;
 
 function fakeSpawn(result = okSpawnResult) {
   const calls = [];
@@ -490,11 +491,11 @@ void test("main propagates a non-zero cargo status", () => {
   const code = main(["test"], {
     env: CACHE_ENV,
     spawn: (command, args) =>
-      args[0] === "clean" ? { status: 0 } : { status: 101 },
+      args[0] === "clean" ? { status: 0 } : { status: CARGO_FAILURE_STATUS },
     members: ["a"],
     install: null,
   });
-  assert.equal(code, 101);
+  assert.equal(code, CARGO_FAILURE_STATUS);
 });
 
 void test("--print prints the resolved target directory", () => {

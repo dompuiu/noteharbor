@@ -14,6 +14,8 @@ const isWindows = process.platform === "win32";
 // Only forward PORT when the caller pinned one; otherwise the server uses its
 // default (3002) and is free to fall back to an ephemeral port when busy.
 const pinnedPort = process.env.PORT?.trim() || null;
+const FORCED_KILL_TIMEOUT_MS = 2000;
+const EXIT_POLL_INTERVAL_MS = 100;
 
 const children = new Set();
 let shuttingDown = false;
@@ -72,7 +74,7 @@ function shutdown(code) {
       killTree(child, "SIGKILL");
     }
     process.exit(code);
-  }, 2000);
+  }, FORCED_KILL_TIMEOUT_MS);
   const poll = setInterval(() => {
     const alive = pending.some(
       (child) => child.exitCode === null && child.signalCode === null,
@@ -83,7 +85,7 @@ function shutdown(code) {
     clearInterval(poll);
     clearTimeout(forced);
     process.exit(code);
-  }, 100);
+  }, EXIT_POLL_INTERVAL_MS);
 }
 
 const server = start("cargo", ["run", "-p", "editor_server_rust"], {
