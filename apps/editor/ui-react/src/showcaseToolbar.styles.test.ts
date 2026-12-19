@@ -12,7 +12,7 @@ import { styles } from "./test/stylesSource";
 function atRule(source: string, header: string): string | null {
   const start = source.indexOf(header);
 
-  if (start < 0) {
+  if (start === -1) {
     return null;
   }
 

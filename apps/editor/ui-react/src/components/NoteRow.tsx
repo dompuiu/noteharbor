@@ -122,7 +122,7 @@ export const NoteRow = memo(function NoteRow({
   // should read the same way, and merging keeps a term matched by both from
   // being marked twice.
   const rowMarks = useMemo(() => {
-    if (!findMarks || !Object.keys(findMarks).length) {
+    if (!findMarks || Object.keys(findMarks).length === 0) {
       return model.marks;
     }
 
@@ -446,20 +446,27 @@ export const NoteRow = memo(function NoteRow({
 
   function renderCell(column: TableColumn) {
     switch (column.kind) {
-      case "reorder":
+      case "reorder": {
         return renderReorderCell(column);
-      case "selection":
+      }
+      case "selection": {
         return renderSelectionCell(column);
-      case "order":
+      }
+      case "order": {
         return renderOrderCell(column);
-      case "thumbnail":
+      }
+      case "thumbnail": {
         return renderThumbnailCell(column);
-      case "data":
+      }
+      case "data": {
         return renderDataCell(column);
-      case "actions":
+      }
+      case "actions": {
         return renderActionsCell(column);
-      default:
+      }
+      default: {
         return null;
+      }
     }
   }
 
@@ -477,7 +484,7 @@ export const NoteRow = memo(function NoteRow({
   }
 
   return (
-    <Fragment>
+    <>
       {dropPlacement === "before" ? (
         <tr className="table-drop-placeholder-row" aria-hidden="true">
           <td
@@ -524,6 +531,6 @@ export const NoteRow = memo(function NoteRow({
           </td>
         </tr>
       ) : null}
-    </Fragment>
+    </>
   );
 });

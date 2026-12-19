@@ -65,7 +65,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
       const preview = row.cloneNode(true) as HTMLElement;
       preview.classList.add("table-drag-preview");
       preview.style.width = `${row.getBoundingClientRect().width}px`;
-      document.body.appendChild(preview);
+      document.body.append(preview);
       dragPreviewRef.current = preview;
       event.dataTransfer.setDragImage(preview, 24, 24);
     }

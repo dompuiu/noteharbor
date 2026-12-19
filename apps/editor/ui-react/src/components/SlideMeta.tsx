@@ -8,7 +8,7 @@ import type { Note } from "../types/domain";
 function NoteValue({ value }: { value: string | number | null | undefined }) {
   const text = String(value ?? "").trim();
 
-  return text ? text : <span className="muted">-</span>;
+  return text || <span className="muted">-</span>;
 }
 
 export function SlideMeta({ note }: { note: Note }) {

@@ -13,13 +13,13 @@ const hosts: HTMLElement[] = [];
 function mount(html: string): HTMLDivElement {
   const host = document.createElement("div");
   host.innerHTML = html;
-  document.body.appendChild(host);
+  document.body.append(host);
   hosts.push(host);
   return host;
 }
 
 afterEach(() => {
-  while (hosts.length) {
+  while (hosts.length > 0) {
     hosts.pop()?.remove();
   }
 });

@@ -18,7 +18,7 @@ export function ShowcaseDragDock({
       <p aria-hidden="true" className="showcase-drag-outcome">
         {outcomeLabel}
       </p>
-      {displayPath.length ? (
+      {displayPath.length > 0 ? (
         <div
           aria-label="Move to a level"
           className="showcase-drag-levels"

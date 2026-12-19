@@ -76,8 +76,8 @@ function makeRow(bounds = rect()) {
   row.getBoundingClientRect = () => bounds;
   const checkbox = document.createElement("input");
   checkbox.type = "checkbox";
-  row.appendChild(checkbox);
-  document.body.appendChild(row);
+  row.append(checkbox);
+  document.body.append(row);
   return { row, checkbox };
 }
 
@@ -149,7 +149,7 @@ describe("useShowcasePickerList measurements", () => {
     expect(checkbox).toHaveFocus();
 
     const noCheckbox = document.createElement("div");
-    document.body.appendChild(noCheckbox);
+    document.body.append(noCheckbox);
     act(() => result.current.registerRowElement(2, noCheckbox));
     act(() => {
       result.current.handleListKeyDown(
@@ -222,7 +222,7 @@ describe("useShowcasePickerList measurements", () => {
 describe("useShowcasePickerList keyboard guards", () => {
   test("ignores modified keys and non-row controls", () => {
     const { row, checkbox } = makeRow();
-    row.appendChild(checkbox);
+    row.append(checkbox);
     const { result } = setup();
 
     act(() => {

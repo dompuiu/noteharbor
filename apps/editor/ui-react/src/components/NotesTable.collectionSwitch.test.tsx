@@ -57,6 +57,7 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.mocked(getNotes).mockImplementation((collectionId) => {
+    // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
     const requestedId = collectionId ?? 1;
     return Promise.resolve({
       notes: [notePayload(requestedId * 100 + 1, requestedId)],

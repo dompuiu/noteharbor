@@ -38,7 +38,7 @@ export function useShowcaseDnd({
     const siblings =
       levelId == null ? nodesRef.current : (level?.children ?? []);
     const position = appendPositionFor(siblings, dragState.sourceId);
-    const sourceId = dragState.sourceId;
+    const { sourceId } = dragState;
 
     setDragState(null);
     void onMoveNode(sourceId, levelId, position);

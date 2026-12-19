@@ -27,7 +27,7 @@ export function TagSuggestionCloud({
       .slice(0, limit);
   }, [limit, query, selected, vocabulary]);
 
-  if (!items.length) {
+  if (items.length === 0) {
     return null;
   }
 

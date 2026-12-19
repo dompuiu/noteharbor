@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { RefObject } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { RefObject, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useVirtualizer } from "./useVirtualizer";
 import { resolveListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
@@ -92,7 +91,7 @@ export function useShowcasePickerList({
   // drops the preview when its row scrolls out of the virtual window.
   useEffect(() => {
     if (!thumbPreview) {
-      return undefined;
+      return;
     }
 
     const preview = thumbPreview;
@@ -163,7 +162,7 @@ export function useShowcasePickerList({
   function focusRow(noteId: number): void {
     const index = visible.findIndex((note) => note.id === noteId);
 
-    if (index < 0) {
+    if (index === -1) {
       return;
     }
 
@@ -258,7 +257,7 @@ export function useShowcasePickerList({
   }
 
   function moveRowFocus(offset: number): void {
-    if (!visible.length) {
+    if (visible.length === 0) {
       return;
     }
 
@@ -273,7 +272,7 @@ export function useShowcasePickerList({
       return;
     }
 
-    const baseIndex = currentIndex >= 0 ? currentIndex : offset > 0 ? -1 : 0;
+    const baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0;
     const nextIndex = selectableIndex(baseIndex + offset, offset > 0 ? 1 : -1);
 
     if (nextIndex >= 0) {
@@ -282,7 +281,7 @@ export function useShowcasePickerList({
   }
 
   function pageRows(direction: number): void {
-    if (!visible.length) {
+    if (visible.length === 0) {
       return;
     }
 
@@ -294,7 +293,7 @@ export function useShowcasePickerList({
     const currentIndex = visible.findIndex(
       (note) => note.id === activeNoteIdRef.current,
     );
-    const baseIndex = currentIndex >= 0 ? currentIndex : 0;
+    const baseIndex = currentIndex !== -1 ? currentIndex : 0;
     const nextIndex = selectableIndex(
       Math.min(
         Math.max(baseIndex + direction * pageSize, 0),
@@ -311,7 +310,7 @@ export function useShowcasePickerList({
   function focusEdgeRow(last: boolean): void {
     const selectable = visible.filter((note) => !addedIds.has(note.id));
 
-    if (!selectable.length) {
+    if (selectable.length === 0) {
       return;
     }
 
@@ -325,7 +324,7 @@ export function useShowcasePickerList({
       return;
     }
 
-    const target = event.target;
+    const { target } = event;
 
     if (
       !(target instanceof HTMLInputElement) ||

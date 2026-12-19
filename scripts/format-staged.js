@@ -16,8 +16,7 @@
 // first.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
 
 const CHECK_STAGED = "--check-staged";
@@ -31,7 +30,7 @@ try {
   process.exit(args.includes(CHECK_STAGED) ? 2 : 1);
 }
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(import.meta.dirname, "..");
 
 function git(root, args) {
   return execFileSync("git", args, {
@@ -203,6 +202,6 @@ export async function run(argv = [], { root = repoRoot, log = console } = {}) {
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = await run(args);
 }

@@ -61,7 +61,7 @@ export function useTableFilters({
     // Clearing the filters brings the whole table back: return the columns to
     // their start edge so the collector sees the widest table, not the pan
     // position that belonged to the filtered view.
-    if (hadConditionsRef.current && !conditions.length) {
+    if (hadConditionsRef.current && conditions.length === 0) {
       resetColumnScrollRef.current?.();
     }
 

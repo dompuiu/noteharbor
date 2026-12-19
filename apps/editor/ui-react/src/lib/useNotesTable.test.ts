@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { buildNoteRowModel as BuildNoteRowModelType } from "./noteRowModel";
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 
@@ -14,7 +15,9 @@ vi.mock("./useVirtualizer", () => ({
 }));
 
 vi.mock("./noteRowModel", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./noteRowModel")>();
+  const actual = await importOriginal<{
+    buildNoteRowModel: typeof BuildNoteRowModelType;
+  }>();
   return { ...actual, buildNoteRowModel: vi.fn(actual.buildNoteRowModel) };
 });
 

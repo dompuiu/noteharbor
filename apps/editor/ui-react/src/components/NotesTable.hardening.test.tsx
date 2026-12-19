@@ -344,7 +344,8 @@ describe("NotesTable hardening: degenerate rows", () => {
 
     renderTable();
 
-    const cell = (await screen.findByText(longDenomination)).closest("td");
+    const cellText = await screen.findByText(longDenomination);
+    const cell = cellText.closest("td");
     expect(cell).toHaveAttribute("title", longDenomination);
   });
 });

@@ -100,7 +100,7 @@ export function makeWindowedVirtualizer({
       const element = readScrollElement();
 
       if (!element) {
-        return undefined;
+        return;
       }
 
       const onScroll = (): void => forceRender();

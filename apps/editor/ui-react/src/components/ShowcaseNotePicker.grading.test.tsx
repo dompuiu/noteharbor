@@ -50,7 +50,7 @@ function renderEmbedded() {
 
 function requireHtmlElement(element: Element | null): HTMLElement {
   if (!(element instanceof HTMLElement)) {
-    throw new Error("expected HTMLElement");
+    throw new TypeError("expected HTMLElement");
   }
 
   return element;

@@ -212,7 +212,8 @@ describe("arriving in the destination collection after a move", () => {
     });
     await flushFrame();
 
-    const firstMovedRow = (await screen.findByText("NOTE-3")).closest("tr");
+    const firstMovedText = await screen.findByText("NOTE-3");
+    const firstMovedRow = firstMovedText.closest("tr");
     await waitFor(() => {
       expect(document.activeElement).toBe(firstMovedRow);
     });
@@ -249,7 +250,8 @@ describe("arriving in the destination collection after a move", () => {
     });
     await flushFrame();
 
-    const movedRow = (await screen.findByText("NOTE-3")).closest("tr");
+    const movedText = await screen.findByText("NOTE-3");
+    const movedRow = movedText.closest("tr");
     await waitFor(() => {
       expect(document.activeElement).toBe(movedRow);
     });

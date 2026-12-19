@@ -7,7 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, type ComponentProps } from "react";
+import { createRef } from "react";
+import type { ComponentProps } from "react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AnchoredPopover } from "./AnchoredPopover";
@@ -131,7 +132,7 @@ const panelBox = rect({
 function mockRects(anchor: DOMRect, panel: DOMRect) {
   return vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockImplementation(function (this: HTMLElement) {
+    .mockImplementation(function mockedRect(this: HTMLElement) {
       return this.classList.contains("test-panel") ? panel : anchor;
     });
 }

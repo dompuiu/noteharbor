@@ -34,7 +34,9 @@ function start(command, args, { env = {}, stdio = "inherit" } = {}) {
 }
 
 function killTree(child, signal = "SIGTERM") {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null) {
+    return;
+  }
   if (isWindows) {
     spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
       stdio: "ignore",
@@ -53,23 +55,31 @@ function killTree(child, signal = "SIGTERM") {
 }
 
 function shutdown(code) {
-  if (shuttingDown) return;
+  if (shuttingDown) {
+    return;
+  }
   shuttingDown = true;
   process.exitCode = code;
   const pending = [...children];
-  for (const child of pending) killTree(child, "SIGTERM");
+  for (const child of pending) {
+    killTree(child, "SIGTERM");
+  }
 
   // Escalate and never leave orphans behind: a pane closing must not leave a
   // detached server or Vite holding 3002/5173 for the next pane.
   const forced = setTimeout(() => {
-    for (const child of pending) killTree(child, "SIGKILL");
+    for (const child of pending) {
+      killTree(child, "SIGKILL");
+    }
     process.exit(code);
   }, 2000);
   const poll = setInterval(() => {
     const alive = pending.some(
       (child) => child.exitCode === null && child.signalCode === null,
     );
-    if (alive) return;
+    if (alive) {
+      return;
+    }
     clearInterval(poll);
     clearTimeout(forced);
     process.exit(code);
@@ -86,7 +96,9 @@ const lines = createInterface({ input: server.stdout });
 lines.on("line", (line) => {
   console.log(line);
   const match = /Server listening on https?:\/\/\S+:(\d+)/.exec(line);
-  if (!match || apiPort) return;
+  if (!match || apiPort) {
+    return;
+  }
 
   apiPort = match[1];
 
@@ -94,7 +106,9 @@ lines.on("line", (line) => {
     env: { NOTE_HARBOR_API_PORT: apiPort },
   });
   ui.on("exit", (code, signal) => {
-    if (shuttingDown) return;
+    if (shuttingDown) {
+      return;
+    }
     console.error(`[dev] UI exited (${signal ?? code})`);
     shutdown(code ?? 1);
   });
@@ -105,7 +119,9 @@ lines.on("line", (line) => {
 });
 
 server.on("exit", (code, signal) => {
-  if (shuttingDown) return;
+  if (shuttingDown) {
+    return;
+  }
   if (!apiPort) {
     console.error("[dev] the server exited before reporting a port");
   }
@@ -125,5 +141,7 @@ for (const [signal, code] of Object.entries(signals)) {
 }
 
 process.on("exit", () => {
-  for (const child of children) killTree(child);
+  for (const child of children) {
+    killTree(child);
+  }
 });

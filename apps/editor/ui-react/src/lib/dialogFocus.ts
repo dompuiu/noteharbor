@@ -17,7 +17,7 @@ function focusableWithin(
     return [];
   }
 
-  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
     .filter(
       (element) =>
         element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
@@ -42,15 +42,16 @@ export function trapTabKey(
 
   const focusable = focusableWithin(container, visibleOnly);
 
-  if (!focusable.length) {
+  const active = document.activeElement;
+  const first = focusable[0];
+  const last = focusable.at(-1);
+
+  if (!last) {
     event.preventDefault();
     container?.focus({ preventScroll: true });
     return true;
   }
 
-  const active = document.activeElement;
-  const first = focusable[0];
-  const last = focusable[focusable.length - 1];
   const atRoom = active === container;
   const inside =
     atRoom || (active instanceof Node && container?.contains(active));

@@ -122,7 +122,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
     const input = document.createElement("input");
     const row = document.createElement("tr");
     row.className = "table-row-link";
-    row.appendChild(input);
+    row.append(input);
     const unrelated = document.createElement("div");
     document.body.append(row, unrelated);
     const options = makeOptions({
@@ -145,9 +145,9 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
     const table = document.createElement("table");
     const thead = document.createElement("thead");
     const input = document.createElement("input");
-    thead.appendChild(input);
-    table.appendChild(thead);
-    document.body.appendChild(table);
+    thead.append(input);
+    table.append(thead);
+    document.body.append(table);
     const options = makeOptions({ orderedNotes: [] });
     renderHook(() => useTableShortcuts(options as never));
 
@@ -176,8 +176,8 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   test("Tab does nothing when the bulk bar has no focusable item", () => {
     const shell = document.createElement("div");
     const target = document.createElement("button");
-    shell.appendChild(target);
-    document.body.appendChild(shell);
+    shell.append(target);
+    document.body.append(shell);
     const options = makeOptions({
       tableShellRef: { current: shell },
       selectionTabArmedRef: { current: true },
@@ -196,7 +196,7 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     const row = document.createElement("tr");
     row.tabIndex = 0;
     row.className = "table-row-link";
-    document.body.appendChild(row);
+    document.body.append(row);
     const options = makeOptions({
       focusedRowIdRef: { current: 1 },
       rowElementMapRef: { current: new Map([[1, row]]) },

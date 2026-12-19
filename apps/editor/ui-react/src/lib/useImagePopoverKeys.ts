@@ -165,7 +165,7 @@ export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      const current = optionsRef.current;
+      const { current } = optionsRef;
 
       if (event.defaultPrevented) {
         return;

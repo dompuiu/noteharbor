@@ -71,7 +71,7 @@ export function useTableCommands({
     }
 
     const ids = selectedIdsRef.current;
-    return ids.length ? ids[ids.length - 1] : null;
+    return ids.at(-1) ?? null;
   }
 
   function focusRowControlByNoteId(

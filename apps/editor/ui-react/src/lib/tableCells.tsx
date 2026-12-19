@@ -27,7 +27,8 @@ export function cellClass(column: TableColumn): string {
 }
 
 function escapeRegExp(value: string): string {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
+  return String(value).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // A pinned column keeps its identity block in place while the columns scrolled
@@ -136,11 +137,11 @@ const highlightPatternCache = new Map<string, RegExp>();
 export function compileHighlightTerms(
   terms: readonly string[] | null | undefined,
 ): RegExp | null {
-  const needles = [
-    ...new Set((terms ?? []).filter(Boolean).map((term) => String(term))),
-  ].sort((left, right) => right.length - left.length);
+  const needles = [...new Set((terms ?? []).filter(Boolean).map(String))].sort(
+    (left, right) => right.length - left.length,
+  );
 
-  if (!needles.length) {
+  if (needles.length === 0) {
     return null;
   }
 
@@ -212,7 +213,7 @@ function pickImage(note: Note, type: string, variant = "full"): string | null {
 // then front full, then back thumbnail, then back full.
 function pickFirstAvailableImage(
   note: Note,
-  slots: ReadonlyArray<readonly [string, string]>,
+  slots: readonly (readonly [string, string])[],
 ): { path: string; type: string; variant: string } | null {
   for (const [type, variant] of slots) {
     const imagePath = pickImage(note, type, variant);
@@ -225,7 +226,7 @@ function pickFirstAvailableImage(
   return null;
 }
 
-const tableThumbnailSlots: ReadonlyArray<readonly [string, string]> = [
+const tableThumbnailSlots: readonly (readonly [string, string])[] = [
   ["front", "thumbnail"],
   ["front", "full"],
   ["back", "thumbnail"],

@@ -32,14 +32,18 @@ function pkgConfig(...args) {
 }
 
 function checkLinuxDeps() {
-  if (process.platform !== "linux") return;
+  if (process.platform !== "linux") {
+    return;
+  }
 
   const hasPkgConfig = pkgConfig("--version").error === undefined;
   const modules = hasPkgConfig
     ? MODULES.filter((module) => pkgConfig("--exists", module).status !== 0)
     : [];
 
-  if (hasPkgConfig && modules.length === 0) return;
+  if (hasPkgConfig && modules.length === 0) {
+    return;
+  }
 
   console.error(
     "Rust gate: the Tauri crate's Linux build dependencies are missing.",
@@ -60,7 +64,9 @@ function checkLinuxDeps() {
 function ensureWebDist() {
   mkdirSync(WEB_DIST, { recursive: true });
   const index = join(WEB_DIST, "index.html");
-  if (existsSync(index)) return;
+  if (existsSync(index)) {
+    return;
+  }
   writeFileSync(
     index,
     "<!doctype html>\n<title>Note Harbor</title>\n" +

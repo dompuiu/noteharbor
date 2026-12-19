@@ -86,7 +86,7 @@ describe("normalizeLastVisitedRoute", () => {
     expect(normalizeLastVisitedRoute("https://example.com/")).toBeNull();
     expect(normalizeLastVisitedRoute("//catalog/x")).toBeNull();
     expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeNull();
-    expect(normalizeLastVisitedRoute("/catalog/\\x")).toBeNull();
+    expect(normalizeLastVisitedRoute(String.raw`/catalog/\x`)).toBeNull();
     expect(normalizeLastVisitedRoute(`"/catalog/x"`)).toBeNull();
     expect(normalizeLastVisitedRoute("a".repeat(3000))).toBeNull();
   });

@@ -36,7 +36,7 @@ function ExportSelectionList({
         </span>
       </span>
       <div className="export-collection-list" role="group" aria-label={label}>
-        {items.length ? (
+        {items.length > 0 ? (
           items.map((item) => {
             const id = Number(item.id);
 
@@ -153,7 +153,7 @@ export function ExportArchivePanel({
             exportingArchive ||
             busy ||
             isExportBlocked ||
-            !selectedExportCollectionIds.length
+            selectedExportCollectionIds.length === 0
           }
           onClick={runExport}
           type="button"

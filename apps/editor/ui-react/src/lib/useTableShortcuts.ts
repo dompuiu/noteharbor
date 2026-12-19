@@ -169,7 +169,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // With a selection on screen, moving the row cursor makes the bar the
       // next Tab stop again. The cursor calls this after the target row has
       // focus, including a virtualized row that had to mount first.
-      if (noteId == null || !selectedIdsRef.current.length) {
+      if (noteId == null || selectedIdsRef.current.length === 0) {
         return;
       }
 
@@ -306,7 +306,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // Escape.
       if (
         event.key !== "Escape" ||
-        !selectedIdsRef.current.length ||
+        selectedIdsRef.current.length === 0 ||
         !(event.target instanceof Element)
       ) {
         return false;
@@ -343,9 +343,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // clicked checkbox still holds focus. Remember that row so the next
       // arrow press can paint it once the user is back on the keyboard.
       const mouseOnlyResumeId =
-        activeNoteId == null
-          ? (selectedIdsRef.current[selectedIdsRef.current.length - 1] ?? null)
-          : null;
+        activeNoteId == null ? (selectedIdsRef.current.at(-1) ?? null) : null;
 
       event.preventDefault();
       clearSelection();
@@ -477,7 +475,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         !(event.target instanceof Node) ||
         !tableShellRef.current?.contains(event.target) ||
         !selectionTabArmedRef.current ||
-        !selectedIdsRef.current.length
+        selectedIdsRef.current.length === 0
       ) {
         return false;
       }
@@ -840,7 +838,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       const focusedRowElement = focusedRowIdRef.current
         ? rowElementMapRef.current.get(focusedRowIdRef.current)
         : null;
-      const activeElement = document.activeElement;
+      const { activeElement } = document;
       // A row checkbox is a nested control with no text of its own. Treat it
       // like the row for the single-key shortcuts, while Space keeps toggling
       // the selection and the arrow keys keep walking the table.

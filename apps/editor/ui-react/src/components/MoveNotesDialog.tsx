@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import * as api from "../lib/api";
+import { getNotes, moveNotes } from "../lib/api";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 import { CATALOG_ROUTES } from "../lib/routes";
@@ -100,8 +100,7 @@ function MoveNotesDialog({
       };
     }
 
-    api
-      .getNotes(destinationCollectionId)
+    getNotes(destinationCollectionId)
       .then((payload) => {
         if (requestId !== targetRequestRef.current) {
           return;
@@ -160,12 +159,10 @@ function MoveNotesDialog({
     setSaving(true);
 
     try {
-      await api.moveNotes(
-        noteIds,
-        currentCollectionId,
-        destinationCollectionId,
-        { mode: positionMode, referenceId: positionReferenceId },
-      );
+      await moveNotes(noteIds, currentCollectionId, destinationCollectionId, {
+        mode: positionMode,
+        referenceId: positionReferenceId,
+      });
 
       const collectionName = targetCollection?.name ?? "the collection";
       const message =

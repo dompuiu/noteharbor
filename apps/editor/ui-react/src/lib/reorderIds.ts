@@ -21,7 +21,7 @@ export function droppedOrder<T extends Identified>(
   const startIndex = records.findIndex((record) => record.id === draggedId);
   const targetIndex = records.findIndex((record) => record.id === targetId);
 
-  if (startIndex < 0 || targetIndex < 0) {
+  if (startIndex === -1 || targetIndex === -1) {
     return null;
   }
 
@@ -61,7 +61,7 @@ export function steppedOrder<T extends Identified>(
 ): T["id"][] | null {
   const index = records.findIndex((record) => record.id === id);
 
-  if (index < 0) {
+  if (index === -1) {
     return null;
   }
 

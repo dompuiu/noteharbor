@@ -42,14 +42,14 @@ describe("scrapePreview timeout", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await scrapePreview("https://www.pmgnotes.com/certlookup/123", {
-      timeoutMs: 45000,
+      timeoutMs: 45_000,
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
       url: "https://www.pmgnotes.com/certlookup/123",
-      timeoutMs: 45000,
+      timeoutMs: 45_000,
     });
     expect(options.signal).toBeInstanceOf(AbortSignal);
   });
@@ -67,7 +67,7 @@ describe("scrapePreview timeout", () => {
 
     await expect(
       scrapePreview("https://www.pmgnotes.com/certlookup/123", {
-        timeoutMs: 30000,
+        timeoutMs: 30_000,
       }),
     ).rejects.toThrow(/timed out before the page loaded/i);
   });

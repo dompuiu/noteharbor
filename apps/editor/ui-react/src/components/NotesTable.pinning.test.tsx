@@ -43,7 +43,9 @@ function pointerEvent(type: string, props: Record<string, unknown>): Event {
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 
@@ -79,16 +81,18 @@ function armHorizontalOverflow(container: HTMLElement): HTMLElement {
 }
 
 function columnGroupWidths(container: HTMLElement): string[] {
-  return Array.from(
-    container.querySelectorAll<HTMLTableColElement>("table > colgroup > col"),
-  ).map((col) => col.style.width);
+  return [
+    ...container.querySelectorAll<HTMLTableColElement>(
+      "table > colgroup > col",
+    ),
+  ].map((col) => col.style.width);
 }
 
 beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function (this: HTMLElement) {
+    function mockedRect(this: HTMLElement) {
       // The scroller stands in for a wide window; the table's width follows it
       // (clamped to the 1200px minimum). Other elements keep the old 1000px.
       const width = this.classList.contains("table-scroll-x") ? 1600 : 1000;
@@ -140,12 +144,14 @@ describe("NotesTable pinned identity columns", () => {
     // reorder, selection, id, thumbnail
     expect(widths.slice(0, 4)).toEqual(["24px", "44px", "48px", "68px"]);
     expect(
-      widths.every((width) => width.endsWith("px") && parseFloat(width) > 0),
+      widths.every(
+        (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
+      ),
     ).toBe(true);
     // Every column, including the scrollbar gutter, adds up to the table width
     // so the browser has no leftover to spread across the fixed columns.
     expect(
-      widths.reduce((total, width) => total + parseFloat(width), 0),
+      widths.reduce((total, width) => total + Number.parseFloat(width), 0),
     ).toBeCloseTo(1600);
   });
 

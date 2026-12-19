@@ -87,7 +87,7 @@ export function ShowcaseCanvas({
 
             return (
               <ShowcaseCategorySection
-                canMoveDown={rootIndex >= 0 && rootIndex < nodes.length - 1}
+                canMoveDown={rootIndex !== -1 && rootIndex < nodes.length - 1}
                 canMoveUp={rootIndex > 0}
                 category={node}
                 key={node.id}

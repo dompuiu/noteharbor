@@ -385,13 +385,13 @@ export function AllNotesTable({
     previousSlideshowActiveRef.current = slideshowActive;
 
     if (!wasActive || slideshowActive) {
-      return undefined;
+      return;
     }
 
     const noteId = cursor.lastActiveNoteIdRef.current;
 
     if (noteId == null || !notes.some((note) => note.id === noteId)) {
-      return undefined;
+      return;
     }
 
     const frameId = window.requestAnimationFrame(() => {
@@ -401,11 +401,12 @@ export function AllNotesTable({
     return () => window.cancelAnimationFrame(frameId);
   });
 
-  useEffect(() => {
+  useEffect(
     // Returning from the slideshow hands the cursor back to the row that
     // opened it, so Esc lands on the All notes page exactly where it left.
-    return restoreCursorAfterSlideshow();
-  }, [notes, slideshowActive]);
+    () => restoreCursorAfterSlideshow(),
+    [notes, slideshowActive],
+  );
 
   useEffect(() => {
     function overlayOwnsKeys(target: EventTarget | null): boolean {
@@ -516,10 +517,11 @@ export function AllNotesTable({
         return;
       }
 
-      if (event.key === "ArrowLeft" || event.key === "h") {
-        if (table.columnPan.panColumnsBy(-200)) {
-          event.preventDefault();
-        }
+      if (
+        (event.key === "ArrowLeft" || event.key === "h") &&
+        table.columnPan.panColumnsBy(-200)
+      ) {
+        event.preventDefault();
       }
     }
 

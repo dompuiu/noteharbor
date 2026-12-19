@@ -30,7 +30,7 @@ export function SlideImages({
     <div className="slide-images">
       {hasSlideImages ? (
         items.map((item) => {
-          const thumb = item.thumb;
+          const { thumb } = item;
           const plateFailed = thumb != null && failedSources.has(thumb);
           const plateFileName = plateFailed
             ? fileNameFromPath(thumb) || "Image file"

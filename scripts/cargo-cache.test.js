@@ -24,9 +24,11 @@ const CACHE_ENV = {
   NOTE_HARBOR_SCCACHE_BIN: "/tmp/missing-sccache",
 };
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const CLI = fileURLToPath(new URL("./cargo-cache.js", import.meta.url));
+const CLI = fileURLToPath(new URL("cargo-cache.js", import.meta.url));
 
-function fakeSpawn(result = { status: 0, stdout: "sccache 0.21.0\n" }) {
+const okSpawnResult = { status: 0, stdout: "sccache 0.21.0\n" };
+
+function fakeSpawn(result = okSpawnResult) {
   const calls = [];
   const spawn = (command, args, options) => {
     calls.push({ command, args, options });
@@ -35,7 +37,9 @@ function fakeSpawn(result = { status: 0, stdout: "sccache 0.21.0\n" }) {
   return { calls, spawn };
 }
 
-function fakeMissingSccache(result = { status: 0 }) {
+const missingSccacheResult = { status: 0 };
+
+function fakeMissingSccache(result = missingSccacheResult) {
   const calls = [];
   const spawn = (command, args, options) => {
     calls.push({ command, args, options });
@@ -411,7 +415,9 @@ void test("main falls back when sccache is too old", () => {
   const calls = [];
   const spawn = (command, args, options) => {
     calls.push({ command, args, options });
-    if (command === "sccache") return { status: 0, stdout: "sccache 0.9.1\n" };
+    if (command === "sccache") {
+      return { status: 0, stdout: "sccache 0.9.1\n" };
+    }
     return { status: 0 };
   };
   const code = main(["test"], {

@@ -1,7 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // The react plugin carries the react-hooks rules; oxlint has no separate
-  // react-hooks plugin. style stays off because Oxfmt owns layout.
+  // react-hooks plugin. style is enabled as a policy; rules that conflict
+  // with Oxfmt or the app conventions are turned off with reasons below.
   "plugins": [
     "eslint",
     "oxc",
@@ -12,9 +13,12 @@
     "unicorn",
     "vitest"
   ],
+  // eslint-plugin-unicorn 81.0.2 supplies the rules native oxlint lacks.
+  // Aliasing it as unicorn-js keeps those rules distinct from native unicorn.
+  "jsPlugins": [{ "name": "unicorn-js", "specifier": "eslint-plugin-unicorn" }],
   "categories": {
     "correctness": "error",
-    "style": "off"
+    "style": "error"
   },
   "rules": {
     // rules-of-hooks is pedantic in oxlint, so it needs naming. exhaustive-deps
@@ -74,8 +78,678 @@
           "waitForFirstSiblingFocus"
         ]
       }
-    ]
+    ],
+    // Style category rules turned off because they conflict with Oxfmt, the
+    // app conventions, or a more precise sibling rule.
+    // Comments in this tree are technical prose; capitalization is not enforced.
+    "capitalized-comments": "off",
+    // One declaration per statement is easier to read.
+    "one-var": "off",
+    // Object key order follows domain and reading order.
+    "sort-keys": "off",
+    // Ternaries are used for compact expressions and render code.
+    "no-ternary": "off",
+    "eslint/no-nested-ternary": "off",
+    // Import order groups by role and dependency direction, not alphabetically.
+    "sort-imports": "off",
+    // Components and helpers mix declarations and arrows.
+    "func-style": "off",
+    // Anonymous capture groups keep regexes readable.
+    "prefer-named-capture-group": "off",
+    // Loops and early returns declare values when needed.
+    "init-declarations": "off",
+    // Early continue keeps guard flow flat.
+    "no-continue": "off",
+    // Standalone function expressions are used with this and spies.
+    "prefer-arrow-callback": "off",
+    // Named exports at declaration sites are the app convention.
+    "import/no-named-export": "off",
+    "import/group-exports": "off",
+    "import/exports-last": "off",
+    "import/prefer-default-export": "off",
+    // Tests declare vi.mock before importing mocked modules.
+    "import/first": "off",
+    // vite.config.ts and test helpers import Node builtins on purpose.
+    "import/no-nodejs-modules": "off",
+    // Wrapper components pass props through with spreads deliberately.
+    "react/jsx-props-no-spreading": "off",
+    // Handlers use domain verbs; component props need not use an on prefix.
+    "react/jsx-handler-names": "off",
+    // Ambient desktop contracts keep method signatures.
+    "typescript/method-signature-style": "off",
+    // Indexed access keeps the index and slice visible.
+    "eslint/prefer-destructuring": "off",
+    // import/no-duplicates understands type-only imports; this ESLint copy does not.
+    "eslint/no-duplicate-imports": "off",
+    // Vitest style rules that conflict with the suite's test shape.
+    // Tests vary between test and it, use component names in titles, and group
+    // between describe blocks as the feature reads.
+    "vitest/consistent-test-it": "off",
+    "vitest/prefer-lowercase-title": "off",
+    "vitest/prefer-describe-function-title": "off",
+    "vitest/require-top-level-describe": "off",
+    // Tests use local hooks, multiple assertions, and focused test bodies.
+    "vitest/no-hooks": "off",
+    "vitest/require-hook": "off",
+    "vitest/max-expects": "off",
+    "vitest/prefer-expect-assertions": "off",
+    // Oxfmt owns spacing; padding rules duplicate its layout decisions.
+    "vitest/padding-around-after-all-blocks": "off",
+    "vitest/padding-around-after-each-blocks": "off",
+    "vitest/padding-around-all": "off",
+    "vitest/padding-around-before-all-blocks": "off",
+    "vitest/padding-around-before-each-blocks": "off",
+    "vitest/padding-around-describe-blocks": "off",
+    "vitest/padding-around-expect-groups": "off",
+    "vitest/padding-around-test-blocks": "off",
+    // Tests compare objects with toEqual where prototypes are not the subject,
+    // and assert explicit boolean values with toBe(true) or toBe(false).
+    "vitest/prefer-strict-equal": "off",
+    "vitest/prefer-to-be-falsy": "off",
+    "vitest/prefer-to-be-truthy": "off",
+    // Tests import from vitest explicitly because globals are off.
+    "vitest/no-importing-vitest-globals": "off",
+    // Test idioms vary: async assertions, mock setup, and spy assertions are
+    // chosen for the behavior under test, and direct assignment replaces globals.
+    "vitest/prefer-expect-resolves": "off",
+    "vitest/prefer-import-in-mock": "off",
+    "vitest/prefer-called-once": "off",
+    "vitest/prefer-called-with": "off",
+    "vitest/prefer-spy-on": "off",
+
+    // Complexity, magic-number, and identifier-length policy. The complexity
+    // thresholds keep their defaults: max-statements 10, max-params 3,
+    // jsx-max-depth 2, and max-nested-calls 3. These run on tests too because
+    // no override excludes test files. They are warnings for the existing
+    // backlog, like the type-aware backlog above.
+    "eslint/max-statements": "warn",
+    "eslint/max-params": "warn",
+    "react/jsx-max-depth": "warn",
+    "unicorn/max-nested-calls": "warn",
+    // The ignore list leaves small counters and sentinels unnumbered.
+    "eslint/no-magic-numbers": ["warn", { "ignore": [0, 1, 2, -1] }],
+    // Short names are allowed for coordinates (x, y), loops (i, j, k), the
+    // keyboard aliases (h, j, k, l), node:test contexts (t), generic type
+    // parameters (T, K, E), and unused placeholders (_).
+    "eslint/id-length": [
+      "error",
+      {
+        "min": 2,
+        "exceptions": [
+          "x",
+          "y",
+          "i",
+          "j",
+          "k",
+          "h",
+          "l",
+          "t",
+          "T",
+          "K",
+          "_",
+          "E"
+        ]
+      }
+    ],
+    // Uppercase test fixture builders FRONT and BACK are functions, not classes.
+    "eslint/new-cap": ["error", { "capIsNewExceptions": ["FRONT", "BACK"] }],
+
+    // Native unicorn plugin: every rule is listed explicitly so a plugin
+    // update cannot add an enabled rule without a policy decision. Rules
+    // turned off conflict with the app or need broad refactors.
+    "unicorn/catch-error-name": "error",
+    "unicorn/consistent-assert": "error",
+    "unicorn/consistent-date-clone": "error",
+    "unicorn/consistent-empty-array-spread": "error",
+    "unicorn/consistent-existence-index-check": "error",
+    // Helpers inside hooks and tests capture local setup on purpose; hoisting changes closure scope.
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/consistent-template-literal-escape": "error",
+    "unicorn/custom-error-definition": "error",
+    "unicorn/empty-brace-spaces": "error",
+    "unicorn/error-message": "error",
+    "unicorn/escape-case": "error",
+    "unicorn/explicit-length-check": "error",
+    "unicorn/explicit-timer-delay": "error",
+    // React components use PascalCase and tests use dotted names.
+    "unicorn/filename-case": "off",
+    "unicorn/import-style": "error",
+    "unicorn/new-for-builtins": "error",
+    "unicorn/no-abusive-eslint-disable": "error",
+    "unicorn/no-accessor-recursion": "error",
+    "unicorn/no-anonymous-default-export": "error",
+    // Typed single-argument helpers are passed directly to array methods.
+    "unicorn/no-array-callback-reference": "off",
+    "unicorn/no-array-fill-with-reference-type": "error",
+    // forEach callbacks close over local state and read clearly.
+    "unicorn/no-array-for-each": "off",
+    "unicorn/no-array-method-this-argument": "error",
+    "unicorn/no-array-reduce": "error",
+    // The ES2022 target has no Array#toReversed; in-place reverse on a fresh array is intended.
+    "unicorn/no-array-reverse": "off",
+    // The ES2022 target has no Array#toSorted; in-place sort on local arrays is intended.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-await-expression-member": "error",
+    "unicorn/no-await-in-promise-methods": "error",
+    "unicorn/no-confusing-array-with": "error",
+    "unicorn/no-console-spaces": "error",
+    "unicorn/no-document-cookie": "error",
+    "unicorn/no-empty-file": "error",
+    "unicorn/no-hex-escape": "error",
+    "unicorn/no-immediate-mutation": "error",
+    "unicorn/no-instanceof-array": "error",
+    "unicorn/no-instanceof-builtins": "error",
+    "unicorn/no-invalid-fetch-options": "error",
+    "unicorn/no-invalid-remove-event-listener": "error",
+    "unicorn/no-length-as-slice-end": "error",
+    "unicorn/no-lonely-if": "error",
+    "unicorn/no-magic-array-flat-depth": "error",
+    // Negated guards match domain predicates.
+    "unicorn/no-negated-condition": "off",
+    "unicorn/no-negation-in-equality-check": "error",
+    // Nested ternaries are used for compact render expressions.
+    "unicorn/no-nested-ternary": "off",
+    "unicorn/no-new-array": "error",
+    "unicorn/no-new-buffer": "error",
+    // The app uses null in API and DOM contracts.
+    "unicorn/no-null": "off",
+    "unicorn/no-object-as-default-parameter": "error",
+    "unicorn/no-process-exit": "error",
+    "unicorn/no-single-promise-in-promise-methods": "error",
+    "unicorn/no-static-only-class": "error",
+    "unicorn/no-thenable": "error",
+    "unicorn/no-this-assignment": "error",
+    "unicorn/no-typeof-undefined": "error",
+    "unicorn/no-unnecessary-array-flat-depth": "error",
+    "unicorn/no-unnecessary-array-splice-count": "error",
+    "unicorn/no-unnecessary-await": "error",
+    "unicorn/no-unnecessary-slice-end": "error",
+    "unicorn/no-unreadable-array-destructuring": "error",
+    "unicorn/no-unreadable-iife": "error",
+    "unicorn/no-useless-collection-argument": "error",
+    "unicorn/no-useless-error-capture-stack-trace": "error",
+    "unicorn/no-useless-fallback-in-spread": "error",
+    "unicorn/no-useless-iterator-to-array": "error",
+    "unicorn/no-useless-length-check": "error",
+    "unicorn/no-useless-promise-resolve-reject": "error",
+    "unicorn/no-useless-spread": "error",
+    "unicorn/no-useless-switch-case": "error",
+    // Tests pass explicit undefined to exercise default and missing-value paths.
+    "unicorn/no-useless-undefined": "off",
+    "unicorn/no-zero-fractions": "error",
+    "unicorn/number-literal-case": "error",
+    "unicorn/numeric-separators-style": "error",
+    // One-shot image and request handlers are assigned once.
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-array-find": "error",
+    "unicorn/prefer-array-flat": "error",
+    "unicorn/prefer-array-flat-map": "error",
+    "unicorn/prefer-array-index-of": "error",
+    "unicorn/prefer-array-some": "error",
+    "unicorn/prefer-at": "error",
+    "unicorn/prefer-bigint-literals": "error",
+    "unicorn/prefer-blob-reading-methods": "error",
+    "unicorn/prefer-class-fields": "error",
+    "unicorn/prefer-classlist-toggle": "error",
+    "unicorn/prefer-code-point": "error",
+    "unicorn/prefer-date-now": "error",
+    "unicorn/prefer-default-parameters": "error",
+    "unicorn/prefer-dom-node-append": "error",
+    "unicorn/prefer-dom-node-dataset": "error",
+    "unicorn/prefer-dom-node-remove": "error",
+    "unicorn/prefer-dom-node-text-content": "error",
+    "unicorn/prefer-event-target": "error",
+    "unicorn/prefer-export-from": "error",
+    // Browser code and tests name window, document, and location directly.
+    "unicorn/prefer-global-this": "off",
+    "unicorn/prefer-import-meta-properties": "error",
+    "unicorn/prefer-includes": "error",
+    "unicorn/prefer-keyboard-event-key": "error",
+    "unicorn/prefer-logical-operator-over-ternary": "error",
+    "unicorn/prefer-math-min-max": "error",
+    "unicorn/prefer-math-trunc": "error",
+    "unicorn/prefer-modern-dom-apis": "error",
+    "unicorn/prefer-modern-math-apis": "error",
+    "unicorn/prefer-module": "error",
+    "unicorn/prefer-native-coercion-functions": "error",
+    "unicorn/prefer-negative-index": "error",
+    "unicorn/prefer-node-protocol": "error",
+    // parseInt and parseFloat parse leading numeric text on purpose.
+    "unicorn/prefer-number-coercion": "off",
+    "unicorn/prefer-number-properties": "error",
+    "unicorn/prefer-object-from-entries": "error",
+    "unicorn/prefer-optional-catch-binding": "error",
+    "unicorn/prefer-prototype-methods": "error",
+    "unicorn/prefer-query-selector": "error",
+    "unicorn/prefer-reflect-apply": "error",
+    "unicorn/prefer-regexp-test": "error",
+    "unicorn/prefer-response-static-json": "error",
+    "unicorn/prefer-set-has": "error",
+    "unicorn/prefer-set-size": "error",
+    "unicorn/prefer-single-call": "error",
+    "unicorn/prefer-spread": "error",
+    "unicorn/prefer-string-raw": "error",
+    "unicorn/prefer-string-replace-all": "error",
+    "unicorn/prefer-string-slice": "error",
+    "unicorn/prefer-string-starts-ends-with": "error",
+    "unicorn/prefer-string-trim-start-end": "error",
+    "unicorn/prefer-structured-clone": "error",
+    "unicorn/prefer-ternary": "error",
+    "unicorn/prefer-top-level-await": "error",
+    "unicorn/prefer-type-error": "error",
+    "unicorn/relative-url-style": "error",
+    "unicorn/require-array-join-separator": "error",
+    "unicorn/require-module-attributes": "error",
+    "unicorn/require-module-specifiers": "error",
+    "unicorn/require-number-to-fixed-digits-argument": "error",
+    "unicorn/require-post-message-target-origin": "error",
+    "unicorn/switch-case-braces": "error",
+    "unicorn/switch-case-break-position": "error",
+    "unicorn/text-encoding-identifier-case": "error",
+    "unicorn/throw-new-error": "error",
+
+    // eslint-plugin-unicorn 81.0.2 rules that native oxlint does not implement,
+    // loaded through the unicorn-js alias. The first block is the plugin's
+    // recommended set; the second block accounts for the remaining missing
+    // rules (plugin rules left off in recommended) with reasons, or enabled
+    // where safe. Off entries below list the app's policy decisions.
+    // DOM traversal helpers are deliberate.
+    "unicorn-js/better-dom-traversing": "off",
+    "unicorn-js/class-reference-in-static-methods": "error",
+    // Domain names follow the app vocabulary rather than boolean prefixes.
+    "unicorn-js/consistent-boolean-name": "off",
+    "unicorn-js/consistent-class-member-order": "error",
+    "unicorn-js/consistent-compound-words": "error",
+    // Conditional object spread is clear where used.
+    "unicorn-js/consistent-conditional-object-spread": "off",
+    "unicorn-js/consistent-export-decorator-position": "error",
+    "unicorn-js/consistent-json-file-read": "error",
+    "unicorn-js/consistent-optional-chaining": "error",
+    "unicorn-js/consistent-tuple-labels": "error",
+    "unicorn-js/default-export-style": "error",
+    // Native unicorn/prefer-dom-node-dataset already covers dataset access.
+    "unicorn-js/dom-node-dataset": "off",
+    "unicorn-js/expiring-todo-comments": "error",
+    "unicorn-js/isolated-functions": "error",
+    // The ESLint logical-assignment-operators rule covers this.
+    "unicorn-js/logical-assignment-operators": "off",
+    // Renaming existing identifiers is too invasive and breaks public names.
+    "unicorn-js/name-replacements": "off",
+    "unicorn-js/no-accidental-bitwise-operator": "error",
+    "unicorn-js/no-adjacent-block-comments": "error",
+    "unicorn-js/no-array-concat-in-loop": "error",
+    "unicorn-js/no-array-from-fill": "error",
+    "unicorn-js/no-array-sort-for-min-max": "error",
+    "unicorn-js/no-array-splice": "error",
+    // Documentation comments follow repo style.
+    "unicorn-js/no-asterisk-prefix-in-documentation-comments": "off",
+    "unicorn-js/no-async-iterator-callback": "error",
+    "unicorn-js/no-blob-to-file": "error",
+    "unicorn-js/no-boolean-sort-comparator": "error",
+    "unicorn-js/no-break-in-nested-loop": "error",
+    "unicorn-js/no-canvas-to-image": "error",
+    "unicorn-js/no-chained-comparison": "error",
+    "unicorn-js/no-collection-bracket-access": "error",
+    // Existence checks follow domain guards.
+    "unicorn-js/no-computed-property-existence-check": "off",
+    "unicorn-js/no-conflicting-constraints": "error",
+    "unicorn-js/no-confusing-array-splice": "error",
+    "unicorn-js/no-constant-zero-expression": "error",
+    // Declarations before early returns read better here.
+    "unicorn-js/no-declarations-before-early-exit": "off",
+    "unicorn-js/no-double-comparison": "error",
+    // Branches differ by context.
+    "unicorn-js/no-duplicate-if-branches": "off",
+    "unicorn-js/no-duplicate-logical-operands": "error",
+    // Loops differ in side effects.
+    "unicorn-js/no-duplicate-loops": "off",
+    "unicorn-js/no-duplicate-set-values": "error",
+    // Error properties are part of the API error shape.
+    "unicorn-js/no-error-property-assignment": "off",
+    "unicorn-js/no-exports-in-scripts": "error",
+    // Native unicorn/no-array-for-each covers this rule.
+    "unicorn-js/no-for-each": "off",
+    "unicorn-js/no-for-loop": "error",
+    // Tests assign globals on purpose.
+    "unicorn-js/no-global-object-property-assignment": "off",
+    "unicorn-js/no-impossible-length-comparison": "error",
+    "unicorn-js/no-incomplete-accessor-override": "error",
+    "unicorn-js/no-incorrect-query-selector": "error",
+    // Template strings are intentional.
+    "unicorn-js/no-incorrect-template-string-interpolation": "off",
+    "unicorn-js/no-ineffective-csp-directives": "error",
+    "unicorn-js/no-invalid-argument-count": "error",
+    "unicorn-js/no-invalid-boolean-attribute-value": "error",
+    "unicorn-js/no-invalid-character-comparison": "error",
+    "unicorn-js/no-invalid-dom-token": "error",
+    "unicorn-js/no-invalid-integrity": "error",
+    "unicorn-js/no-invalid-intl-options": "error",
+    "unicorn-js/no-invalid-property-descriptor": "error",
+    "unicorn-js/no-invalid-response-options": "error",
+    "unicorn-js/no-invalid-style-set-property": "error",
+    "unicorn-js/no-invalid-temporal-arithmetic": "error",
+    "unicorn-js/no-invalid-url-protocol-comparison": "error",
+    "unicorn-js/no-invalid-well-known-symbol-methods": "error",
+    "unicorn-js/no-late-current-target-access": "error",
+    "unicorn-js/no-late-event-control": "error",
+    "unicorn-js/no-leading-empty-lines": "error",
+    "unicorn-js/no-loop-iterable-mutation": "error",
+    // Escape sequences are intentional.
+    "unicorn-js/no-magic-escape-sequences": "off",
+    "unicorn-js/no-mismatched-map-key": "error",
+    "unicorn-js/no-misrefactored-assignment": "error",
+    "unicorn-js/no-multiple-promise-resolver-calls": "error",
+    "unicorn-js/no-named-default": "error",
+    // Negated predicates match domain conditions.
+    "unicorn-js/no-negated-array-predicate": "off",
+    "unicorn-js/no-negated-comparison": "error",
+    "unicorn-js/no-non-function-verb-prefix": "error",
+    "unicorn-js/no-nonstandard-builtin-properties": "error",
+    "unicorn-js/no-object-methods-with-collections": "error",
+    // Global optional checks are guarded.
+    "unicorn-js/no-optional-chaining-on-undeclared-variable": "off",
+    "unicorn-js/no-prevent-default-in-passive-listener": "error",
+    "unicorn-js/no-redundant-comparison": "error",
+    // Helpers return explicit array pushes.
+    "unicorn-js/no-return-array-push": "off",
+    "unicorn-js/no-selector-as-dom-name": "error",
+    "unicorn-js/no-shorthand-property-overrides": "error",
+    "unicorn-js/no-subtraction-comparison": "error",
+    // this is guarded at the call site.
+    "unicorn-js/no-this-outside-of-class": "off",
+    // Module setup and tests assign top-level state.
+    "unicorn-js/no-top-level-assignment-in-function": "off",
+    "unicorn-js/no-top-level-side-effects": "error",
+    "unicorn-js/no-transition-all": "error",
+    "unicorn-js/no-uncalled-method": "error",
+    "unicorn-js/no-undeclared-class-members": "error",
+    // flatMap chains mirror the data shape.
+    "unicorn-js/no-unnecessary-array-flat-map": "off",
+    "unicorn-js/no-unnecessary-boolean-comparison": "error",
+    "unicorn-js/no-unnecessary-fetch-options": "error",
+    "unicorn-js/no-unnecessary-global-this": "error",
+    // Nested ternaries are used in render expressions.
+    "unicorn-js/no-unnecessary-nested-ternary": "off",
+    // Function signatures match callbacks and hooks.
+    "unicorn-js/no-unnecessary-parameters": "off",
+    "unicorn-js/no-unnecessary-polyfills": "error",
+    "unicorn-js/no-unnecessary-splice": "error",
+    "unicorn-js/no-unnecessary-string-trim": "error",
+    // for-of expressions are readable in this code.
+    "unicorn-js/no-unreadable-for-of-expression": "off",
+    "unicorn-js/no-unreadable-object-destructuring": "error",
+    "unicorn-js/no-unsafe-buffer-conversion": "error",
+    "unicorn-js/no-unsafe-json-serialization": "error",
+    "unicorn-js/no-unsafe-promise-all-settled-values": "error",
+    // Property keys are internal constants.
+    "unicorn-js/no-unsafe-property-key": "off",
+    "unicorn-js/no-unsafe-sqlite-interpolation": "error",
+    "unicorn-js/no-unsafe-string-replacement": "error",
+    "unicorn-js/no-unused-builtin-method-return": "error",
+    "unicorn-js/no-unused-iterator-helper": "error",
+    "unicorn-js/no-url-in-search-params": "error",
+    "unicorn-js/no-useless-boolean-cast": "error",
+    // Some coercions mark external values.
+    "unicorn-js/no-useless-coercion": "off",
+    "unicorn-js/no-useless-compound-assignment": "error",
+    "unicorn-js/no-useless-concat": "error",
+    // Loop shape is explicit.
+    "unicorn-js/no-useless-continue": "off",
+    "unicorn-js/no-useless-delete-check": "error",
+    "unicorn-js/no-useless-else": "error",
+    "unicorn-js/no-useless-logical-operand": "error",
+    "unicorn-js/no-useless-override": "error",
+    "unicorn-js/no-useless-re-export": "error",
+    // Recursion mirrors the tree shape.
+    "unicorn-js/no-useless-recursion": "off",
+    "unicorn-js/no-useless-set-construction": "error",
+    "unicorn-js/no-useless-template-literals": "error",
+    "unicorn-js/no-using-resource-escape": "error",
+    "unicorn-js/no-xor-as-exponentiation": "error",
+    "unicorn-js/operator-assignment": "error",
+    "unicorn-js/prefer-abort-signal-any": "error",
+    "unicorn-js/prefer-abort-signal-timeout": "error",
+    // Event listener options are explicit.
+    "unicorn-js/prefer-add-event-listener-options": "off",
+    "unicorn-js/prefer-aggregate-error": "error",
+    "unicorn-js/prefer-array-from-async": "error",
+    // Array.from maps iterables where they appear.
+    "unicorn-js/prefer-array-from-map": "off",
+    "unicorn-js/prefer-array-from-range": "error",
+    "unicorn-js/prefer-array-iterable-methods": "error",
+    // Index access at the end of an array is clear.
+    "unicorn-js/prefer-array-last-methods": "off",
+    "unicorn-js/prefer-array-slice": "error",
+    // Promise chains are used in non-async callbacks and startup.
+    "unicorn-js/prefer-await": "off",
+    "unicorn-js/prefer-block-statement-over-iife": "error",
+    "unicorn-js/prefer-boolean-return": "error",
+    // Combined guards reduce readability in domain checks.
+    "unicorn-js/prefer-combined-guards": "off",
+    // Loop shape is local.
+    "unicorn-js/prefer-continue": "off",
+    "unicorn-js/prefer-direct-iteration": "error",
+    // innerHTML and textContent are deliberate.
+    "unicorn-js/prefer-dom-node-html-methods": "off",
+    // replaceChildren use is clear.
+    "unicorn-js/prefer-dom-node-replace-children": "off",
+    // Early returns need refactors across existing code.
+    "unicorn-js/prefer-early-return": "off",
+    "unicorn-js/prefer-else-if": "error",
+    "unicorn-js/prefer-escaped-irregular-whitespace": "error",
+    "unicorn-js/prefer-flat-math-min-max": "error",
+    "unicorn-js/prefer-get-or-insert-computed": "error",
+    // Numeric globals are clear in place.
+    "unicorn-js/prefer-global-number-constants": "off",
+    "unicorn-js/prefer-group-by": "error",
+    "unicorn-js/prefer-has-check": "error",
+    "unicorn-js/prefer-hoisting-branch-code": "error",
+    "unicorn-js/prefer-https": "error",
+    "unicorn-js/prefer-identifier-import-export-specifiers": "error",
+    // Comparison chains mirror domain logic.
+    "unicorn-js/prefer-includes-over-repeated-comparisons": "off",
+    "unicorn-js/prefer-iterable-in-constructor": "error",
+    // Iterator helpers need runtime support.
+    "unicorn-js/prefer-iterator-helpers": "off",
+    // Array spread is used for iterables.
+    "unicorn-js/prefer-iterator-to-array": "off",
+    "unicorn-js/prefer-iterator-to-array-at-end": "error",
+    "unicorn-js/prefer-iterator-zip": "error",
+    "unicorn-js/prefer-literal-ascii": "error",
+    "unicorn-js/prefer-location-assign": "error",
+    "unicorn-js/prefer-map-from-entries": "error",
+    "unicorn-js/prefer-map-get": "error",
+    "unicorn-js/prefer-math-abs": "error",
+    "unicorn-js/prefer-math-constants": "error",
+    // Ternary shape follows existing style.
+    "unicorn-js/prefer-minimal-ternary": "off",
+    "unicorn-js/prefer-named-character-references": "error",
+    // Number.isInteger supports larger values.
+    "unicorn-js/prefer-number-is-safe-integer": "off",
+    // Object literals are clearer than defineProperty.
+    "unicorn-js/prefer-object-define-properties": "off",
+    "unicorn-js/prefer-object-destructuring-defaults": "error",
+    "unicorn-js/prefer-object-iterable-methods": "error",
+    // Browser APIs are used deliberately.
+    "unicorn-js/prefer-observer-apis": "off",
+    // Domain functions keep explicit parameters.
+    "unicorn-js/prefer-options-parameter": "off",
+    "unicorn-js/prefer-path2d": "error",
+    "unicorn-js/prefer-private-class-fields": "error",
+    "unicorn-js/prefer-promise-static-methods": "error",
+    "unicorn-js/prefer-promise-try": "error",
+    // Resolve closures are deliberate in callbacks.
+    "unicorn-js/prefer-promise-with-resolvers": "off",
+    "unicorn-js/prefer-queue-microtask": "error",
+    // Regex test style varies in tests.
+    "unicorn-js/prefer-regexp-exec": "off",
+    // Selector scope is deliberate in tests.
+    "unicorn-js/prefer-scoped-selector": "off",
+    "unicorn-js/prefer-set-methods": "error",
+    // Escape sequences are explicit.
+    "unicorn-js/prefer-short-escape-sequences": "off",
+    // Condition order follows domain reading.
+    "unicorn-js/prefer-simple-condition-first": "off",
+    "unicorn-js/prefer-simple-sort-comparator": "error",
+    "unicorn-js/prefer-simplified-conditions": "error",
+    "unicorn-js/prefer-single-array-predicate": "error",
+    // Destructuring shape follows call sites.
+    "unicorn-js/prefer-single-object-destructuring": "off",
+    "unicorn-js/prefer-single-replace": "error",
+    // Variable scope follows existing structure.
+    "unicorn-js/prefer-smaller-scope": "off",
+    // split calls are local and clear.
+    "unicorn-js/prefer-split-limit": "off",
+    "unicorn-js/prefer-string-coercion": "error",
+    "unicorn-js/prefer-string-match-all": "error",
+    "unicorn-js/prefer-string-pad-start-end": "error",
+    // String repeat clarity is local.
+    "unicorn-js/prefer-string-repeat": "off",
+    // if chains carry guards.
+    "unicorn-js/prefer-switch": "off",
+    "unicorn-js/prefer-temporal-conversion": "error",
+    // try/catch and promise chains are both local.
+    "unicorn-js/prefer-then-catch": "off",
+    "unicorn-js/prefer-toggle-attribute": "error",
+    "unicorn-js/prefer-type-literal-last": "error",
+    "unicorn-js/prefer-unary-minus": "error",
+    // Code point escapes are explicit.
+    "unicorn-js/prefer-unicode-code-point-escapes": "off",
+    "unicorn-js/prefer-url-can-parse": "error",
+    "unicorn-js/prefer-url-href": "error",
+    "unicorn-js/prefer-url-search-parameters": "error",
+    "unicorn-js/prefer-while-loop-condition": "error",
+    // Sorts run on known string or number arrays.
+    "unicorn-js/require-array-sort-compare": "off",
+    // CSS strings are constants or escaped elsewhere.
+    "unicorn-js/require-css-escape": "off",
+    "unicorn-js/require-passive-events": "error",
+    "unicorn-js/require-proxy-trap-boolean-return": "error",
+    "unicorn-js/require-spread-parentheses": "error",
+    "unicorn-js/require-text-decoder-streaming": "error",
+    // Comments follow existing style.
+    "unicorn-js/single-line-block-comment-style": "off",
+    "unicorn-js/template-indent": "error",
+    // Remaining eslint-plugin-unicorn rules missing from native oxlint.
+    // Formatter-owned spacing matches Oxfmt.
+    "unicorn-js/comma-spacing": "off",
+    // Comment content is not machine-policed.
+    "unicorn-js/comment-content": "off",
+    // Multiline arrows keep implicit returns across the tree.
+    "unicorn-js/consistent-arrow-return-style": "off",
+    // Indexed access keeps the index and slice visible.
+    "unicorn-js/consistent-destructuring": "off",
+    // Components and helpers mix declarations and arrows.
+    "unicorn-js/consistent-function-style": "off",
+    // Identifier naming follows domain names.
+    "unicorn-js/id-match": "off",
+    // Oxfmt owns indentation.
+    "unicorn-js/indent": "off",
+    // Loop recovery style is local.
+    "unicorn-js/iteration-fallback-style": "off",
+    // Object keys follow domain and API casing.
+    "unicorn-js/key-name-casing": "off",
+    // Local array front mutation is intentional.
+    "unicorn-js/no-array-front-mutation": "off",
+    "unicorn-js/no-async-promise-finally": "error",
+    // Module layout follows dependency-cruiser.
+    "unicorn-js/no-barrel-files": "off",
+    "unicorn-js/no-caught-error-message-rewrite": "error",
+    "unicorn-js/no-empty-link-text": "error",
+    // File input accept value is intentional.
+    "unicorn-js/no-invalid-file-input-accept": "off",
+    "unicorn-js/no-javascript-url": "error",
+    // Domain names use keyword prefixes where they read clearly.
+    "unicorn-js/no-keyword-prefix": "off",
+    // Duplicate of the ESLint correctness rule.
+    "unicorn-js/no-loss-of-precision": "off",
+    // Comments are wrapped by hand for 80-column prose.
+    "unicorn-js/no-manually-wrapped-comments": "off",
+    // Coverage path is generated at test time.
+    "unicorn-js/no-missing-local-resource": "off",
+    // Explicit wrappers read clearly.
+    "unicorn-js/no-repeated-call-wrappers": "off",
+    // Small array literals are clear.
+    "unicorn-js/no-two-element-array-literal-loop": "off",
+    // Default arguments document optional parameters.
+    "unicorn-js/no-unnecessary-default-arguments": "off",
+    // New expressions with configuration objects are clear.
+    "unicorn-js/no-unreadable-new-expression": "off",
+    // Internal HTML is trusted and reviewed per call.
+    "unicorn-js/no-unsafe-dom-html": "off",
+    // Properties are part of exported data contracts.
+    "unicorn-js/no-unused-properties": "off",
+    // Explicit cleanup functions are the API.
+    "unicorn-js/prefer-dispose": "off",
+    // Error narrowing uses local checks.
+    "unicorn-js/prefer-error-is-error": "off",
+    // Iterable concatenation is local.
+    "unicorn-js/prefer-iterator-concat": "off",
+    // Vite config reads JSON to check its shape.
+    "unicorn-js/prefer-json-import": "off",
+    // Regex escapes are checked by tests.
+    "unicorn-js/prefer-regexp-escape": "off",
+    // Arrow methods match the existing style.
+    "unicorn-js/prefer-short-arrow-method": "off",
+    // Runtime support for Temporal is not available.
+    "unicorn-js/prefer-temporal": "off",
+    // Uint8Array base64 helpers need newer runtimes.
+    "unicorn-js/prefer-uint8array-base64": "off",
+    // Uint8Array hex helpers need newer runtimes.
+    "unicorn-js/prefer-uint8array-hex": "off",
+    // Markdown frontmatter is not linted here.
+    "unicorn-js/require-frontmatter-fields": "off",
+    // No string content policy is configured.
+    "unicorn-js/string-content": "off",
+    // Try block complexity is a backlog item.
+    "unicorn-js/try-complexity": "off",
+    // Experimental plugin rule is not adopted.
+    "unicorn-js/no-unused-array-method-return": "off",
+    // Deprecated plugin rule; regex style is local.
+    "unicorn-js/better-regex": "off",
+    // Plugin does not include it in recommended configs.
+    "unicorn-js/no-array-push-push": "off",
+    // Deprecated naming rule; domain names use full words.
+    "unicorn-js/prevent-abbreviations": "off",
+    // Node Buffer parsing is not used in the UI.
+    "unicorn-js/prefer-json-parse-buffer": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-deprecated-css-features": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-duplicate-css-selectors": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-duplicate-font-family-names": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-invalid-media-features": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-nesting-with-mixed-specificity": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-redundant-nested-style-rules": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-unknown-css-annotations": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-unknown-pseudo-selectors": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/no-unscoped-css-nesting-selector": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/prefer-explicit-viewport-units": "off",
+    // CSS rule; oxlint lints JS and TS sources.
+    "unicorn-js/prefer-media-feature-range-syntax": "off"
   },
+  // Node CLI scripts keep named node builtins and process.exit; their tests
+  // use node:test and the modules export helpers for the gate tests.
+  "overrides": [
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "unicorn/import-style": "off",
+        "unicorn/no-process-exit": "off",
+        "unicorn-js/no-exports-in-scripts": "off",
+        "unicorn-js/no-top-level-side-effects": "off",
+        "vitest/no-import-node-test": "off"
+      }
+    }
+  ],
   "env": {
     "browser": true,
     "es2022": true,

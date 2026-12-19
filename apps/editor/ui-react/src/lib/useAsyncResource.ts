@@ -52,7 +52,7 @@ export function useAsyncResource<T>(
 
   useEffect(() => {
     if (!ready) {
-      return undefined;
+      return;
     }
 
     const runtime = latest.current;
@@ -62,7 +62,7 @@ export function useAsyncResource<T>(
       setData(runtime.initial);
       setError("");
       setLoading(false);
-      return undefined;
+      return;
     }
 
     let active = true;
@@ -76,7 +76,7 @@ export function useAsyncResource<T>(
           setData(next);
         }
       })
-      .catch((failure) => {
+      .catch((error_) => {
         if (!active) {
           return;
         }
@@ -86,11 +86,9 @@ export function useAsyncResource<T>(
         }
 
         setError(
-          runtime.suppressError?.(failure)
+          runtime.suppressError?.(error_)
             ? ""
-            : errorDetail(failure) ||
-                runtime.errorFallback ||
-                "Request failed.",
+            : errorDetail(error_) || runtime.errorFallback || "Request failed.",
         );
       })
       .finally(() => {

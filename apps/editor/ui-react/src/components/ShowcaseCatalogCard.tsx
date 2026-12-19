@@ -357,7 +357,7 @@ function ShowcaseCatalogCard({
   // Cards render catalog entries and notes only; a container never reaches
   // this component, so the null state never reaches the DOM.
   const state: OwnershipState = nodeCatalogState(node) ?? "unseen";
-  const note = node.note;
+  const { note } = node;
   const image = firstAvailableNoteImage(note);
   const backPath = pickBackImage(note);
   // A distinct back is a front primary with a back beside it. A back-only note

@@ -2,7 +2,8 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable, type NotesTableProps } from "./NotesTable";
+import { NotesTable } from "./NotesTable";
+import type { NotesTableProps } from "./NotesTable";
 import { chooseFilterField } from "../test/filterBar";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
@@ -137,22 +138,22 @@ describe("NotesTable header controls", () => {
     // Cancel/Save sit right after the field; Delete stays in the rail.
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
-    const formLabels = Array.from(
-      requireElement(
+    const formLabels = [
+      ...requireElement(
         screen
           .getByRole("textbox", { name: "Collection name" })
           .closest("form"),
         "collection form",
       ).querySelectorAll("button"),
-    ).map((button) => button.textContent.trim());
+    ].map((button) => button.textContent.trim());
     expect(formLabels).toEqual(["Save", "Cancel"]);
 
-    const railLabels = Array.from(
-      requireElement(
+    const railLabels = [
+      ...requireElement(
         deleteButton.closest(".inline-actions"),
         "collection actions",
       ).querySelectorAll("button"),
-    ).map((button) => button.textContent.trim());
+    ].map((button) => button.textContent.trim());
     expect(railLabels).toEqual(["Delete collection"]);
   });
 
@@ -286,9 +287,9 @@ describe("NotesTable header emphasis", () => {
 
     await screen.findByLabelText("Reorder AAAA");
 
-    const labels = Array.from(
-      container.querySelectorAll("thead tr:first-child .sort-button"),
-    ).map((button) => button.textContent.trim());
+    const labels = [
+      ...container.querySelectorAll("thead tr:first-child .sort-button"),
+    ].map((button) => button.textContent.trim());
     expect(labels.length).toBeGreaterThan(0);
     expect(labels).toContain("Denomination");
     expect(labels).toContain("Catalog #");

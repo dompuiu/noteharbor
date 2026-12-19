@@ -55,12 +55,16 @@ function note(
 
 function requireNotesNote(id: number): Note {
   const found = notesDb.find((entry) => entry.id === id);
-  if (!found) throw new Error(`Missing note ${id}`);
+  if (!found) {
+    throw new Error(`Missing note ${id}`);
+  }
   return found;
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 
@@ -162,7 +166,7 @@ describe("NotesTable semantics", () => {
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
-    const headerCells = Array.from(container.querySelectorAll("thead th"));
+    const headerCells = [...container.querySelectorAll("thead th")];
     expect(headerCells.length).toBeGreaterThan(0);
 
     for (const cell of headerCells) {

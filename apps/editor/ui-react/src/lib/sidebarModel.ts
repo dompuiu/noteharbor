@@ -160,13 +160,17 @@ export function initialsOf(name: string | null | undefined): string {
     return "?";
   }
 
-  const first = Array.from(words[0]);
+  const firstWord = words[0];
+  // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
+  const first = Array.from(firstWord);
 
   if (words.length === 1) {
     return first.slice(0, 2).join("").toUpperCase();
   }
 
-  const last = Array.from(words[words.length - 1]);
+  const lastWord = words.at(-1) ?? "";
+  // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
+  const last = Array.from(lastWord);
 
   return `${first[0]}${last[0]}`.toUpperCase();
 }
@@ -185,7 +189,7 @@ export function railIdentity(item: SidebarItem): string {
     typeof item.count === "string" &&
     item.count.trim()
   ) {
-    return item.count.replace(/\s+/g, "");
+    return item.count.replaceAll(/\s+/g, "");
   }
 
   return initialsOf(item.label);

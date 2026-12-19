@@ -30,22 +30,22 @@ const headers = {
   "Content-Type": "application/json",
 };
 
-const imageFieldNames = [
+const imageFieldNames = new Set([
   "image_front_full",
   "image_front_thumbnail",
   "image_back_full",
   "image_back_thumbnail",
-];
-const imageDeleteFieldNames = [
+]);
+const imageDeleteFieldNames = new Set([
   "delete_image_front_full",
   "delete_image_front_thumbnail",
   "delete_image_back_full",
   "delete_image_back_thumbnail",
-];
-const generatedThumbnailFieldNames = [
+]);
+const generatedThumbnailFieldNames = new Set([
   "generate_image_front_thumbnail_from_full",
   "generate_image_back_thumbnail_from_full",
-];
+]);
 
 function isFileValue(value: unknown): value is File | Blob {
   return (
@@ -84,7 +84,7 @@ function buildNoteRequestOptions(
       return;
     }
 
-    if (imageFieldNames.includes(key)) {
+    if (imageFieldNames.has(key)) {
       if (isFileValue(value)) {
         const fallbackName = `${key}.png`;
         const file: Blob = value;
@@ -96,8 +96,8 @@ function buildNoteRequestOptions(
     }
 
     if (
-      imageDeleteFieldNames.includes(key) ||
-      generatedThumbnailFieldNames.includes(key)
+      imageDeleteFieldNames.has(key) ||
+      generatedThumbnailFieldNames.has(key)
     ) {
       formData.append(key, value ? "true" : "false");
       return;
@@ -263,7 +263,7 @@ function fieldsQuery(fields?: string[] | null): string {
 
   // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
   // encoding and matches the server's `fields=a,b` parsing exactly.
-  return names.length ? `?fields=${names.join(",")}` : "";
+  return names.length > 0 ? `?fields=${names.join(",")}` : "";
 }
 
 function tagsBasePath(collectionId?: number | null): string {
@@ -566,7 +566,7 @@ async function exportArchive(
 
   const searchParams = new URLSearchParams();
 
-  if (Array.isArray(collectionIds) && collectionIds.length) {
+  if (Array.isArray(collectionIds) && collectionIds.length > 0) {
     searchParams.set("collectionIds", collectionIds.join(","));
   }
 
@@ -590,7 +590,7 @@ async function exportArchive(
 
   const blob = await response.blob();
   const contentDisposition = response.headers.get("content-disposition") || "";
-  const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/i);
+  const filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition);
   const filename = filenameMatch?.[1] || "noteharbor-archive.zip";
   const objectUrl = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -855,7 +855,7 @@ async function moveNode(
 }
 
 const SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS = 5000;
-const SCRAPE_NAVIGATION_TIMEOUT_MAX_MS = 120000;
+const SCRAPE_NAVIGATION_TIMEOUT_MAX_MS = 120_000;
 
 const scrapeTimeoutMessage =
   "Autopopulate timed out before the page loaded. Check the Chrome window for a " +

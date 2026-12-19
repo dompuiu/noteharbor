@@ -1,4 +1,5 @@
 import { textValue } from "./text";
+
 export const CATALOG_ROUTES = {
   allNotes: "/catalog/all-notes",
   collections: "/catalog/collections",
@@ -39,7 +40,7 @@ export function parseNoteEditorHash(hash: unknown): number | null {
   const [path] = textValue(hash ?? "")
     .replace(/^#/, "")
     .split("?");
-  const match = path.match(/^edit\/(\d+)$/);
+  const match = /^edit\/(\d+)$/.exec(path);
   const noteId = match ? Number(match[1]) : 0;
   return Number.isSafeInteger(noteId) && noteId > 0 ? noteId : null;
 }

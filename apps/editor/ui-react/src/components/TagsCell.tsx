@@ -49,7 +49,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
   useEffect(() => {
     if (!isOpen) {
       popoverHeightRef.current = null;
-      return undefined;
+      return;
     }
 
     function updatePosition() {
@@ -114,8 +114,8 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
     setPopoverPosition((current) => (current ? { ...current, top } : current));
   }, [isOpen, popoverPosition]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (openTimeoutRef.current) {
         clearTimeout(openTimeoutRef.current);
       }
@@ -123,8 +123,9 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
       if (closeTimeoutRef.current) {
         clearTimeout(closeTimeoutRef.current);
       }
-    };
-  }, []);
+    },
+    [],
+  );
 
   function cancelScheduledOpen() {
     if (openTimeoutRef.current) {
@@ -205,12 +206,12 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
     }
 
     if (event.key === "Tab") {
-      const buttons = Array.from(
-        popoverRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [],
-      );
+      const buttons = [
+        ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>("button") ??
+          []),
+      ];
       const atLast =
-        !event.shiftKey &&
-        document.activeElement === buttons[buttons.length - 1];
+        !event.shiftKey && document.activeElement === buttons.at(-1);
       const atFirst = event.shiftKey && document.activeElement === buttons[0];
 
       if (atLast || atFirst) {
@@ -228,7 +229,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
 
   return (
     <div className="tag-list tag-list-clip" ref={containerRef}>
-      {!tags.length ? <span className="muted">-</span> : null}
+      {tags.length === 0 ? <span className="muted">-</span> : null}
       {visibleTags.map((tag) => (
         <button
           className={tableTagClass}
@@ -243,7 +244,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
           {tag.name}
         </button>
       ))}
-      {hiddenTags.length ? (
+      {hiddenTags.length > 0 ? (
         <span className="tag-more-wrap">
           <button
             aria-label={`${hiddenTags.length} more tags`}

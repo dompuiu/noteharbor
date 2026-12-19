@@ -376,9 +376,10 @@ describe("grouping cover", () => {
   test("a grouping card shows the first note beneath it as its cover", async () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const image = (
-      await screen.findByRole("button", { name: "Open grouping Sub" })
-    ).querySelector("img");
+    const groupButton = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
+    const image = groupButton.querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/100/front-thumbnail.jpg?v=2024-05-01",
@@ -392,9 +393,10 @@ describe("grouping cover", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const image = (
-      await screen.findByRole("button", { name: "Open grouping Sub" })
-    ).querySelector("img");
+    const groupButton = await screen.findByRole("button", {
+      name: "Open grouping Sub",
+    });
+    const image = groupButton.querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/200/front-thumbnail.jpg?v=2024-06-01",

@@ -23,7 +23,7 @@ export function ScrapedDetailsPanel({
           .filter(([, value]) => value != null && value !== "")
           .map(([key, value]) => (
             <div className="scraped-detail-row" key={key}>
-              <dt>{key.replace(/_/g, " ")}</dt>
+              <dt>{key.replaceAll("_", " ")}</dt>
               <dd>
                 {key === "source_url" && typeof value === "string" ? (
                   <a href={value} rel="noreferrer" target="_blank">

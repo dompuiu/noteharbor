@@ -17,7 +17,7 @@ const NOTE_CLIPBOARD_FIELD_NAMES = [
 
 function normalizeForClipboard(value: unknown): string {
   return textValue(value ?? "")
-    .replace(/[\t\r\n]+/g, " ")
+    .replaceAll(/[\t\r\n]+/g, " ")
     .trim();
 }
 
@@ -67,7 +67,7 @@ function parseNoteDetailsFromClipboardText(
   text: unknown,
 ): Record<string, string | string[]> {
   const rawClipboardText = textValue(text ?? "");
-  const normalizedLineEndings = rawClipboardText.replace(/\r\n?/g, "\n");
+  const normalizedLineEndings = rawClipboardText.replaceAll(/\r\n?/g, "\n");
   const clipboardText = normalizedLineEndings.endsWith("\n")
     ? normalizedLineEndings.slice(0, -1)
     : normalizedLineEndings;
@@ -86,15 +86,15 @@ function parseNoteDetailsFromClipboardText(
     );
   }
 
-  return NOTE_CLIPBOARD_FIELD_NAMES.reduce<Record<string, string | string[]>>(
-    (note, fieldName, index) => {
-      const value = values[index] ?? "";
+  const note: Record<string, string | string[]> = {};
 
-      note[fieldName] = fieldName === "tags" ? parseTags(value) : value.trim();
-      return note;
-    },
-    {},
-  );
+  for (const [index, fieldName] of NOTE_CLIPBOARD_FIELD_NAMES.entries()) {
+    const value = values[index] ?? "";
+
+    note[fieldName] = fieldName === "tags" ? parseTags(value) : value.trim();
+  }
+
+  return note;
 }
 
 async function copyTextToClipboard(text: string): Promise<void> {
@@ -110,9 +110,11 @@ async function copyTextToClipboard(text: string): Promise<void> {
   textArea.setAttribute("readonly", "");
   textArea.style.position = "absolute";
   textArea.style.left = "-9999px";
+  // eslint-disable-next-line unicorn/prefer-dom-node-append -- test spies on appendChild
   document.body.appendChild(textArea);
   textArea.select();
   document.execCommand("copy");
+  // eslint-disable-next-line unicorn/prefer-dom-node-remove -- test spies on removeChild
   document.body.removeChild(textArea);
 }
 

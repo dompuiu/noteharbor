@@ -24,7 +24,7 @@ import {
 } from "./cargo-cache.js";
 
 const SETUP_SCRIPT = fileURLToPath(
-  new URL("./setup-sccache.js", import.meta.url),
+  new URL("setup-sccache.js", import.meta.url),
 );
 
 function runSetupSccache(env) {
@@ -32,20 +32,30 @@ function runSetupSccache(env) {
     env,
     stdio: ["ignore", "ignore", "inherit"],
   });
-  if (result.error || result.status !== 0) return null;
+  if (result.error || result.status !== 0) {
+    return null;
+  }
   return resolveSccacheBinary({ env });
 }
 
 function findSccache(env, spawn, install) {
   if (env.NOTE_HARBOR_SCCACHE_BIN) {
     const configured = resolveSccacheBinary({ env });
-    if (cachedSccacheAvailable(env, spawn, configured)) return configured;
+    if (cachedSccacheAvailable(env, spawn, configured)) {
+      return configured;
+    }
   } else {
-    if (sccacheAvailable(env, spawn)) return "sccache";
+    if (sccacheAvailable(env, spawn)) {
+      return "sccache";
+    }
     const cached = resolveSccacheBinary({ env });
-    if (cachedSccacheAvailable(env, spawn, cached)) return cached;
+    if (cachedSccacheAvailable(env, spawn, cached)) {
+      return cached;
+    }
   }
-  if (!install) return null;
+  if (!install) {
+    return null;
+  }
   let installed;
   try {
     installed = install(env);
@@ -53,7 +63,9 @@ function findSccache(env, spawn, install) {
     console.error(`cargo-gate: sccache setup failed: ${error.message}`);
     return null;
   }
-  if (!installed) return null;
+  if (!installed) {
+    return null;
+  }
   return sccacheAvailable(env, spawn, installed) ? installed : null;
 }
 
@@ -75,7 +87,9 @@ export function main(
   const gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
   if (!command) {
     const cleaned = cleanWorkspaceMembers(gate, { spawn, members });
-    if (cleaned !== 0) return cleaned;
+    if (cleaned !== 0) {
+      return cleaned;
+    }
   }
 
   const result = spawn("cargo", args, {
@@ -94,6 +108,6 @@ export function main(
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main(process.argv.slice(2));
 }

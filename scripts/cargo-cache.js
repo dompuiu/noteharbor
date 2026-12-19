@@ -48,8 +48,12 @@ function resolveCacheDir({ name, override, preset }, options = {}) {
     platform = process.platform,
     home = homedir(),
   } = options;
-  if (env[override]) return resolve(env[override]);
-  if (env[preset]) return resolve(env[preset]);
+  if (env[override]) {
+    return resolve(env[override]);
+  }
+  if (env[preset]) {
+    return resolve(env[preset]);
+  }
   return join(cacheRoot({ env, platform, home }), "noteharbor", name);
 }
 
@@ -108,7 +112,9 @@ export function sccacheEnv(
 
 function versionAtLeast(output, minimum) {
   const match = /\b(\d+)\.(\d+)(?:\.(\d+))?/.exec(output ?? "");
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const parts = [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
   const index = parts.findIndex((part, i) => part !== minimum[i]);
   return index === -1 || parts[index] > minimum[index];
@@ -124,7 +130,9 @@ export function sccacheAvailable(
     env,
     stdio: ["ignore", "pipe", "ignore"],
   });
-  if (result.error || result.status !== 0) return false;
+  if (result.error || result.status !== 0) {
+    return false;
+  }
   return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
 }
 
@@ -142,7 +150,9 @@ export function workspaceMembers(env = process.env, spawn = spawnSync) {
     ["metadata", "--no-deps", "--format-version", "1"],
     { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] },
   );
-  if (result.error || result.status !== 0) return null;
+  if (result.error || result.status !== 0) {
+    return null;
+  }
   return JSON.parse(result.stdout).packages.map((pkg) => pkg.name);
 }
 
@@ -152,7 +162,9 @@ export function cleanWorkspaceMembers(
   env = process.env,
   { spawn = spawnSync, members = workspaceMembers(env, spawn) } = {},
 ) {
-  if (!members?.length) return 0;
+  if (!members?.length) {
+    return 0;
+  }
   const args = ["clean", ...members.flatMap((name) => ["-p", name])];
   const result = spawn("cargo", args, {
     stdio: ["ignore", "ignore", "inherit"],
@@ -166,7 +178,7 @@ export function cleanWorkspaceMembers(
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--print") {
     console.log(resolveTargetDir());

@@ -30,7 +30,7 @@ import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
-const container = document.getElementById("root");
+const container = document.querySelector("#root");
 
 if (!container) {
   throw new Error("Root element not found");
@@ -49,6 +49,13 @@ function renderApp() {
 // The desktop shell's localStorage origin changes with the embedded server's
 // port, so the saved table structures are restored from the file-backed
 // preferences before the first render reads them.
-Promise.all([hydrateDesktopTableStates(), hydrateDesktopAllNotesTableState()])
-  .catch(() => {})
-  .finally(renderApp);
+try {
+  await Promise.all([
+    hydrateDesktopTableStates(),
+    hydrateDesktopAllNotesTableState(),
+  ]);
+} catch {
+  // The app still renders when desktop preference hydration fails.
+} finally {
+  renderApp();
+}

@@ -108,8 +108,9 @@ describe("ShowcaseNotePicker append mode", () => {
     renderEmbedded();
 
     const region = await screen.findByRole("region", { name: "Add notes" });
-    const boxes = (await within(region).findAllByRole("checkbox")).filter(
-      (box) => box.closest(".showcase-note-row"),
+    const checkboxNodes = await within(region).findAllByRole("checkbox");
+    const boxes = checkboxNodes.filter((box) =>
+      box.closest(".showcase-note-row"),
     );
 
     expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([

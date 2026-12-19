@@ -52,7 +52,9 @@ function note(
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 

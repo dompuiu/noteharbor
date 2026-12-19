@@ -111,7 +111,7 @@ describe("exportArchive", () => {
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
     );
-    const fetchMock = vi.mocked(globalThis.fetch);
+    const fetchMock = vi.mocked(fetch);
 
     await exportArchive([1, 2], [10, 11]);
 
@@ -125,7 +125,7 @@ describe("exportArchive", () => {
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
     );
-    const fetchMock = vi.mocked(globalThis.fetch);
+    const fetchMock = vi.mocked(fetch);
 
     await exportArchive([1], []);
 
@@ -138,7 +138,7 @@ describe("exportArchive", () => {
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
     );
-    const fetchMock = vi.mocked(globalThis.fetch);
+    const fetchMock = vi.mocked(fetch);
 
     await exportArchive([1]);
 

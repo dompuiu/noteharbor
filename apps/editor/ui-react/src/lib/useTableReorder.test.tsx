@@ -49,11 +49,8 @@ function setup(overrides: Record<string, unknown> = {}) {
     selectedIdsRef,
     setActionError: vi.fn(),
     setNotes: vi.fn((next: Note[] | ((current: Note[]) => Note[])) => {
-      if (typeof next === "function") {
-        notesRef.current = next(notesRef.current);
-      } else {
-        notesRef.current = next;
-      }
+      notesRef.current =
+        typeof next === "function" ? next(notesRef.current) : next;
     }),
     ...overrides,
   };

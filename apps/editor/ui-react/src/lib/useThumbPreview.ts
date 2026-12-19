@@ -21,14 +21,14 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
 
   useEffect(() => {
     if (!thumbPreviewState) {
-      return undefined;
+      return;
     }
 
     const previewNoteId = thumbPreviewState.noteId;
     const scroller = tableScrollRef.current;
 
     if (!scroller) {
-      return undefined;
+      return;
     }
 
     const scrollerElement = scroller;

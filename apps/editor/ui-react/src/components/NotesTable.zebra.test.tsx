@@ -56,9 +56,11 @@ function renderTable() {
 }
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
-  );
+  return [
+    ...container.querySelectorAll<HTMLTableRowElement>(
+      "tbody tr.table-row-link",
+    ),
+  ];
 }
 
 beforeEach(() => {
@@ -128,11 +130,11 @@ describe("NotesTable zebra striping", () => {
 
     await screen.findByLabelText("Reorder AAAA");
 
-    const nonDataRows = Array.from(
-      container.querySelectorAll(
+    const nonDataRows = [
+      ...container.querySelectorAll(
         "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
       ),
-    );
+    ];
     expect(
       nonDataRows.every(
         (row) => !row.classList.contains("table-row-link--zebra"),

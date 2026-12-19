@@ -23,8 +23,8 @@ export function useTableDragScroll({
       return;
     }
 
-    const top = scroller.getBoundingClientRect().top;
-    const bottom = shell.getBoundingClientRect().bottom;
+    const { top } = scroller.getBoundingClientRect();
+    const { bottom } = shell.getBoundingClientRect();
     const threshold = 56;
     const maxStep = 24;
 

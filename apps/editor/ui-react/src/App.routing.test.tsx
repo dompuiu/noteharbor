@@ -441,7 +441,7 @@ describe("Connection state", () => {
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("a focus probe in a healthy shell does not refetch collections", async () => {
@@ -453,7 +453,7 @@ describe("Connection state", () => {
       window.dispatchEvent(new Event("focus"));
     });
 
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("a healthy probe clears a card pinned by a generic load failure", async () => {

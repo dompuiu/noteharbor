@@ -15,7 +15,7 @@
 import type { Note, TableColumn } from "../types/domain";
 
 function addThousandsSeparators(value: string): string {
-  return value.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 // Denominations are stored with thousands separators (`$1,000`), so a filter
@@ -24,13 +24,13 @@ export function normalizeDenominationFilterValue(
   value: string | null | undefined,
 ): string {
   const trimmed = String(value ?? "").trim();
-  const match = trimmed.match(/^(\d[\d,]*)(\.\d+)?(.*)$/);
+  const match = /^(\d[\d,]*)(\.\d+)?(.*)$/.exec(trimmed);
   if (!match) {
     return trimmed;
   }
 
   const [, rawIntegerPart, decimalPart = "", suffix = ""] = match;
-  const integerDigits = rawIntegerPart.replace(/,/g, "");
+  const integerDigits = rawIntegerPart.replaceAll(",", "");
   if (!/^\d+$/.test(integerDigits)) {
     return trimmed;
   }
@@ -62,10 +62,10 @@ export function parseNoteDate(value: string | null | undefined): number | null {
   }
 
   if (YEAR_ONLY.test(raw)) {
-    return Number(raw) * 10000 + 101;
+    return Number(raw) * 10_000 + 101;
   }
 
-  let match = raw.match(MONTH_FIRST_DATE);
+  let match = MONTH_FIRST_DATE.exec(raw);
   let year;
   let month;
   let day;
@@ -73,7 +73,7 @@ export function parseNoteDate(value: string | null | undefined): number | null {
   if (match) {
     [, month, day, year] = match;
   } else {
-    match = raw.match(ISO_DATE);
+    match = ISO_DATE.exec(raw);
 
     if (!match) {
       return null;
@@ -90,7 +90,7 @@ export function parseNoteDate(value: string | null | undefined): number | null {
     return null;
   }
 
-  return yearNumber * 10000 + monthNumber * 100 + dayNumber;
+  return yearNumber * 10_000 + monthNumber * 100 + dayNumber;
 }
 
 const DENOMINATION_PATTERN = /^(\d[\d.,]*)\s*(.*)$/;
@@ -102,13 +102,13 @@ export function parseDenominationValue(
   value: string | null | undefined,
 ): number | null {
   const raw = String(value ?? "").trim();
-  const match = raw.match(DENOMINATION_PATTERN);
+  const match = DENOMINATION_PATTERN.exec(raw);
 
   if (!match) {
     return null;
   }
 
-  const amount = Number.parseFloat(match[1].replace(/,/g, ""));
+  const amount = Number.parseFloat(match[1].replaceAll(",", ""));
 
   if (!Number.isFinite(amount)) {
     return null;
@@ -132,7 +132,7 @@ const GRADE_NUMBER = /(\d+(?:\.\d+)?)/;
 export function parseGradeValue(
   value: string | null | undefined,
 ): number | null {
-  const match = String(value ?? "").match(GRADE_NUMBER);
+  const match = GRADE_NUMBER.exec(String(value ?? ""));
 
   if (!match) {
     return null;
@@ -435,7 +435,7 @@ export function matchesSearchQuery(
     .split(/\s+/)
     .filter(Boolean);
 
-  if (!terms.length) {
+  if (terms.length === 0) {
     return true;
   }
 

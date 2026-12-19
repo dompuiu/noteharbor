@@ -17,9 +17,9 @@ import type { ScrapePreviewResult } from "../types/api";
 import type { JsonValue } from "../types/domain";
 
 const SCRAPE_BROWSER_POLL_INTERVAL_MS = 500;
-const SCRAPE_BROWSER_READY_TIMEOUT_MS = 30000;
+const SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000;
 // Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
-const SCRAPE_NAVIGATION_TIMEOUT_MS = 45000;
+const SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000;
 const NO_FIELDS_MESSAGE =
   "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.";
 
@@ -85,8 +85,7 @@ export function useNoteScrape({
   // The undo targets and the provenance marks are the same set: every field a
   // scrape wrote has an entry until the user edits it or undoes the scrape.
   function scrapedFieldSource(fieldName: string): string {
-    return scrapeUndo &&
-      Object.prototype.hasOwnProperty.call(scrapeUndo, fieldName)
+    return scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)
       ? scrapeProgress.source
       : "";
   }
@@ -97,7 +96,7 @@ export function useNoteScrape({
   function applyScrapedValues(updates: Record<string, string>): number {
     const fieldNames = Object.keys(updates);
 
-    if (!fieldNames.length) {
+    if (fieldNames.length === 0) {
       return 0;
     }
 
@@ -116,17 +115,14 @@ export function useNoteScrape({
   }
 
   function handleFieldEdited(fieldName: string): void {
-    if (
-      !scrapeUndo ||
-      !Object.prototype.hasOwnProperty.call(scrapeUndo, fieldName)
-    ) {
+    if (!scrapeUndo || !Object.hasOwn(scrapeUndo, fieldName)) {
       return;
     }
 
     const nextUndo = { ...scrapeUndo };
     delete nextUndo[fieldName];
 
-    if (!Object.keys(nextUndo).length) {
+    if (Object.keys(nextUndo).length === 0) {
       setScrapeSummary(null);
       setScrapeUndo(null);
       return;
@@ -150,13 +146,13 @@ export function useNoteScrape({
     conflicts: ScrapeConflict[],
     decision: ConflictDecision,
   ): Record<string, ConflictDecision> {
-    return conflicts.reduce<Record<string, ConflictDecision>>(
-      (selections, conflict) => {
-        selections[conflict.fieldName] = decision;
-        return selections;
-      },
-      {},
-    );
+    const selections: Record<string, ConflictDecision> = {};
+
+    for (const conflict of conflicts) {
+      selections[conflict.fieldName] = decision;
+    }
+
+    return selections;
   }
 
   function openScrapeConflictOverlay(conflicts: ScrapeConflict[]): void {
@@ -190,16 +186,13 @@ export function useNoteScrape({
   }
 
   function handleApplyScrapeConflictSelections(): void {
-    const selectedUpdates = scrapeConflicts.reduce<Record<string, string>>(
-      (updates, conflict) => {
-        if (scrapeConflictSelections[conflict.fieldName] === "replace") {
-          updates[conflict.fieldName] = conflict.scrapedValue;
-        }
+    const selectedUpdates: Record<string, string> = {};
 
-        return updates;
-      },
-      {},
-    );
+    for (const conflict of scrapeConflicts) {
+      if (scrapeConflictSelections[conflict.fieldName] === "replace") {
+        selectedUpdates[conflict.fieldName] = conflict.scrapedValue;
+      }
+    }
     const replacedCount = applyScrapedValues(selectedUpdates);
     const count = scrapeProgress.count + replacedCount;
 
@@ -377,7 +370,7 @@ export function useNoteScrape({
 
     setScrapeProgress({ source: plan.source, count: autoFilledCount });
 
-    if (plan.conflicts.length) {
+    if (plan.conflicts.length > 0) {
       openScrapeConflictOverlay(plan.conflicts);
       return;
     }
@@ -405,8 +398,8 @@ export function useNoteScrape({
           }),
         );
       }
-    } catch (err) {
-      const message = errorMessage(err) || "Scraping failed.";
+    } catch (error) {
+      const message = errorMessage(error) || "Scraping failed.";
       const timedOut = /timed out|timeout .*exceeded/i.test(message);
       showScrapeToast(timedOut ? scrapeTimeoutMessage : message);
     }
@@ -435,7 +428,9 @@ export function useNoteScrape({
 
   useEffect(
     () => () => {
-      if (scrapeToastTimer.current) clearTimeout(scrapeToastTimer.current);
+      if (scrapeToastTimer.current) {
+        clearTimeout(scrapeToastTimer.current);
+      }
       clearScrapeBrowserPollTimer();
     },
     [],

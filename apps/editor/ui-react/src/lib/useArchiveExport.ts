@@ -35,7 +35,7 @@ function retainIds(validIds: number[], current: number[]): number[] {
   const currentSet = new Set(current);
   const retained = validIds.filter((id) => currentSet.has(id));
 
-  if (!retained.length) {
+  if (retained.length === 0) {
     return validIds;
   }
 
@@ -101,7 +101,7 @@ export function useArchiveExport({
     showcases.map((showcase) => [
       Number(showcase.id),
       showcase.required_collection_ids
-        .map((id) => Number(id))
+        .map(Number)
         .filter((id) => Number.isInteger(id) && id > 0),
     ]),
   );
@@ -121,19 +121,17 @@ export function useArchiveExport({
       selectedExportShowcaseIds.includes(Number(showcase.id)) &&
       missingCollections(Number(showcase.id)).length > 0,
   );
-  const blockedExportMessage = blockedShowcases.length
-    ? blockedShowcases
-        .map((showcase) => {
-          const missing = missingCollections(Number(showcase.id))
-            .map((id) => collectionNameById.get(id) ?? `#${id}`)
-            .map((name) => `"${name}"`);
+  const blockedMessages = blockedShowcases.map((showcase) => {
+    const missing = missingCollections(Number(showcase.id))
+      .map((id) => collectionNameById.get(id) ?? `#${id}`)
+      .map((name) => `"${name}"`);
 
-          return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
-        })
-        .join("; ") +
-      ". Select the missing collections or deselect the showcase."
+    return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
+  });
+  const isExportBlocked = blockedMessages.length > 0;
+  const blockedExportMessage = isExportBlocked
+    ? `${blockedMessages.join("; ")}. Select the missing collections or deselect the showcase.`
     : "";
-  const isExportBlocked = blockedShowcases.length > 0;
 
   function handleCollectionToggle(collectionId: number, checked: boolean) {
     setSelectedExportCollectionIds((current) => {
@@ -163,11 +161,11 @@ export function useArchiveExport({
     // it pulls those collections into the export.
     const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
 
-    if (required.length) {
+    if (required.length > 0) {
       setSelectedExportCollectionIds((current) => {
         const missing = required.filter((id) => !current.includes(id));
 
-        return missing.length ? [...current, ...missing] : current;
+        return missing.length > 0 ? [...current, ...missing] : current;
       });
     }
   }

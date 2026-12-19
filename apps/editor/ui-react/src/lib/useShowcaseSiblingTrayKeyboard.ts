@@ -25,7 +25,7 @@ function trayStops(panel: HTMLElement | null) {
     return [];
   }
 
-  return Array.from(panel.querySelectorAll<HTMLElement>(TRAY_STOP));
+  return [...panel.querySelectorAll<HTMLElement>(TRAY_STOP)];
 }
 
 function focusTrayStop(stop: HTMLElement | null) {
@@ -43,7 +43,7 @@ function focusTrayStop(stop: HTMLElement | null) {
 function focusTrayStopAt(panel: HTMLElement | null, index: number) {
   const stops = trayStops(panel);
 
-  if (!stops.length) {
+  if (stops.length === 0) {
     return;
   }
 
@@ -57,11 +57,11 @@ function focusTrayStopAt(panel: HTMLElement | null, index: number) {
 function moveTrayFocus(panel: HTMLElement | null, offset: number) {
   const stops = trayStops(panel);
 
-  if (!stops.length) {
+  if (stops.length === 0) {
     return;
   }
 
-  const activeElement = document.activeElement;
+  const { activeElement } = document;
   const currentIndex =
     activeElement instanceof HTMLElement ? stops.indexOf(activeElement) : -1;
 

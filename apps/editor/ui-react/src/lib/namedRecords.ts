@@ -43,12 +43,12 @@ export function nextFocusIndex(
   focusedId: number | null,
   offset: number,
 ): number {
-  if (!recordIds.length) {
+  if (recordIds.length === 0) {
     return -1;
   }
 
   const currentIndex = recordIds.indexOf(focusedId ?? -1);
-  const baseIndex = currentIndex >= 0 ? currentIndex : offset > 0 ? -1 : 0;
+  const baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0;
   const nextIndex = Math.min(
     Math.max(baseIndex + offset, 0),
     recordIds.length - 1,

@@ -189,8 +189,8 @@ function NoteEditForm({
     canNavigateNext,
     canNavigatePrevious,
     imagePreviewOpen: imagePreviewKey != null,
-    isCreateMode: isCreateMode,
-    loading: loading,
+    isCreateMode,
+    loading,
     onAddBefore,
     onDelete,
     onNavigateNext,
@@ -199,8 +199,8 @@ function NoteEditForm({
       setSaveIntent(intent);
       formElementRef.current?.requestSubmit();
     },
-    positionInvalid: positionInvalid,
-    saving: saving,
+    positionInvalid,
+    saving,
     scrapeConflictOpen: scrapeConflictOverlayOpen,
     shortcutsDisabled,
   });

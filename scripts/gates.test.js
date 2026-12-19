@@ -3,13 +3,12 @@
 // the pre-push hook, or a written exemption.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { CASES } from "./gate-drill.js";
 import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(import.meta.dirname, "..");
 const { scripts } = JSON.parse(
   readFileSync(resolve(ROOT, "package.json"), "utf8"),
 );
@@ -24,9 +23,13 @@ function prePushScripts() {
   const names = new Set();
   for (const line of prePushHook.split("\n")) {
     const trimmed = line.trimStart();
-    if (trimmed.startsWith("#")) continue;
-    const match = trimmed.match(PRE_PUSH_COMMAND);
-    if (match) names.add(match[1]);
+    if (trimmed.startsWith("#")) {
+      continue;
+    }
+    const match = PRE_PUSH_COMMAND.exec(trimmed);
+    if (match) {
+      names.add(match[1]);
+    }
   }
   return names;
 }
@@ -98,7 +101,9 @@ void test("every script referenced by a gate exists in package.json", () => {
 
 void test("every leaf lint, test, or gate script is covered or exempt", () => {
   const covered = new Set(GATES.map((gate) => gate.script));
-  for (const name of prePushScripts()) covered.add(name);
+  for (const name of prePushScripts()) {
+    covered.add(name);
+  }
   const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script));
   const uncovered = leafScripts().filter(
     (name) => !covered.has(name) && !exempt.has(name),
@@ -146,7 +151,9 @@ void test("every commit gate has a gate-drill case", () => {
 void test("gate-drill refusal cases name their gate failure message", () => {
   const gates = new Map(GATES.map((gate) => [gate.id, gate]));
   for (const item of CASES) {
-    if (item.expected === "pass") continue;
+    if (item.expected === "pass") {
+      continue;
+    }
     const failure = gates.get(item.gate).failure.message;
     assert.equal(
       item.expect,

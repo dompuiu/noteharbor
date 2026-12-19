@@ -58,7 +58,7 @@ export function useShowcaseTree({
 
   useEffect(() => {
     if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
-      return undefined;
+      return;
     }
 
     let active = true;
@@ -116,7 +116,7 @@ export function useShowcaseTree({
     afterId: number | null,
     created: ShowcaseNode[],
   ) {
-    if (!created.length) {
+    if (created.length === 0) {
       return;
     }
 

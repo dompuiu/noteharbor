@@ -68,7 +68,7 @@ export function ImagePopoverSurface({
                 className="image-popover-full"
                 decoding="sync"
                 onDoubleClick={toggleZoom}
-                onDragStart={(e) => e.preventDefault()}
+                onDragStart={(event) => event.preventDefault()}
                 onError={() => failImage(displayedSrc || src)}
                 onLoad={measureImage}
                 onPointerCancel={onImagePointerUp}

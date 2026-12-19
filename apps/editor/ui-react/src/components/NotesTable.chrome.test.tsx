@@ -119,9 +119,9 @@ function makeDataTransfer() {
 }
 
 function rowFor(container: HTMLElement, denomination: string): HTMLElement {
-  const row = Array.from(
-    container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-  ).find((candidate) => candidate.textContent.includes(denomination));
+  const row = [
+    ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+  ].find((candidate) => candidate.textContent.includes(denomination));
 
   if (!row) {
     throw new Error(`missing table row: ${denomination}`);
@@ -311,7 +311,7 @@ describe("NotesTable chrome", () => {
 
     expect(
       reset.compareDocumentPosition(columns) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).not.toBe(0);
     // It pairs with Columns' icon rather than reading as plain text, and the
     // tooltip states what it leaves alone.
     expect(reset.querySelector("svg")).not.toBeNull();

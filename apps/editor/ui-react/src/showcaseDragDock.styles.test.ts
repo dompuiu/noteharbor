@@ -8,7 +8,7 @@ import { styles } from "./test/stylesSource";
 function rule(selector: string): string {
   const start = styles.indexOf(`${selector} {`);
 
-  if (start < 0) {
+  if (start === -1) {
     return "";
   }
 

@@ -368,7 +368,7 @@ export function useTableReorder({
     const currentNotes = notesRef.current;
     const index = currentNotes.findIndex((note) => note.id === noteId);
 
-    if (index < 0) {
+    if (index === -1) {
       return;
     }
 
@@ -418,7 +418,7 @@ export function useTableReorder({
     let run: NoteRun | null;
     let focusNoteId: number | null;
 
-    if (selectedIds.length) {
+    if (selectedIds.length > 0) {
       // A selection is the command's scope, exactly like the bar.
       run = selectedRunFor(currentNotes, new Set(selectedIds));
 
@@ -439,7 +439,7 @@ export function useTableReorder({
       const cursorId = focusedRowIdRef.current;
       const index = currentNotes.findIndex((note) => note.id === cursorId);
 
-      if (index < 0) {
+      if (index === -1) {
         return;
       }
 
@@ -490,7 +490,7 @@ export function useTableReorder({
       (note) => note.id === targetNoteId,
     );
 
-    if (startIndex < 0 || targetIndex < 0) {
+    if (startIndex === -1 || targetIndex === -1) {
       return;
     }
 

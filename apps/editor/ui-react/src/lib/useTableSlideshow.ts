@@ -298,7 +298,7 @@ export function useTableSlideshow({
   function changeSlideshowIndex(
     updater: number | ((currentIndex: number) => number),
   ) {
-    if (!slideshowNotes.length || !slideshowRouteActive) {
+    if (slideshowNotes.length === 0 || !slideshowRouteActive) {
       return;
     }
 
@@ -334,7 +334,7 @@ export function useTableSlideshow({
   function movePreview(offset: number) {
     if (
       !slideshowRouteActive ||
-      !slideshowNotes.length ||
+      slideshowNotes.length === 0 ||
       !currentRoute.previewKind
     ) {
       return;
@@ -352,9 +352,7 @@ export function useTableSlideshow({
     let nextItems: string[] = previewKinds.filter((kind) =>
       validPreviewKinds.has(kind),
     );
-    let nextItemIndex = nextItems.findIndex(
-      (kind) => kind === currentRoute.previewKind,
-    );
+    let nextItemIndex = nextItems.indexOf(currentRoute.previewKind);
 
     if (nextItemIndex < 0) {
       nextItemIndex = direction > 0 ? -1 : nextItems.length;
@@ -392,7 +390,7 @@ export function useTableSlideshow({
   function jumpToPreview(position: number) {
     if (
       !slideshowRouteActive ||
-      !slideshowNotes.length ||
+      slideshowNotes.length === 0 ||
       !currentRoute.previewKind
     ) {
       return;
@@ -431,7 +429,7 @@ export function useTableSlideshow({
   function jumpPreview(edge: "start" | "end"): boolean {
     if (
       !slideshowRouteActive ||
-      !slideshowNotes.length ||
+      slideshowNotes.length === 0 ||
       !currentRoute.previewKind
     ) {
       return false;

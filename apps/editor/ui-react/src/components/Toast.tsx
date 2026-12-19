@@ -5,10 +5,8 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type ReactNode,
-  type Ref,
-  type RefObject,
 } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 

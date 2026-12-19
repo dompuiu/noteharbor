@@ -83,7 +83,7 @@ export function useShowcasePreview({
 
     const nodeItems = previewItems.filter((item) => item.nodeId === node.id);
 
-    if (!nodeItems.length) {
+    if (nodeItems.length === 0) {
       return;
     }
 
@@ -196,7 +196,7 @@ export function useShowcasePreview({
   }
 
   function openPresentation(nodeId: number | null = null) {
-    if (!presentationNotes.length) {
+    if (presentationNotes.length === 0) {
       return;
     }
 
@@ -204,7 +204,7 @@ export function useShowcasePreview({
       nodeId == null
         ? 0
         : presentationNotes.findIndex((item) => item.nodeId === nodeId);
-    const resolved = index >= 0 ? index : 0;
+    const resolved = Math.max(index, 0);
 
     presentReturnNodeIdRef.current =
       presentationNotes[resolved]?.nodeId ?? null;

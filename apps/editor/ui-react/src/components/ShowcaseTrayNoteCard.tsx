@@ -75,7 +75,7 @@ export function TrayNoteCard({
         {text(note.serial) || "No serial"}
       </span>
       <span className="showcase-tray-grade">{gradeLabel(note)}</span>
-      {tags.length ? (
+      {tags.length > 0 ? (
         <span className="showcase-tray-tags">
           {tags.map((tag) => (
             <span className="showcase-tray-tag" key={tag}>

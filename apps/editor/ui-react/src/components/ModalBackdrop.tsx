@@ -1,5 +1,9 @@
-import type { ElementType, ReactNode, Ref } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type {
+  ElementType,
+  ReactNode,
+  Ref,
+  MouseEvent as ReactMouseEvent,
+} from "react";
 
 // The shared modal shell: a dismissible scrim holding one dialog panel. A
 // click only dismisses when it lands on the scrim itself, so panel content

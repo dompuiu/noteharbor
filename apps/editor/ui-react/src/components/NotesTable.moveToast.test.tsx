@@ -27,7 +27,7 @@ vi.mock("../lib/useVirtualizer", async () => {
 });
 
 vi.mock("./NoteRow", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./NoteRow")>();
+  const actual = await importOriginal<{ NoteRow: unknown }>();
   const { trackNoteRows } = await import("../test/noteRowRenderCounter");
 
   return {
@@ -161,8 +161,8 @@ let notesDb: Note[];
 // The toast clears itself on a four-second timer. Rather than wait it out,
 // the test captures that one timeout and fires it: the assertion is about the
 // dismissal path, not about wall-clock time. Every other timer passes through.
-const realSetTimeout = globalThis.setTimeout;
-const dismissTimers: Array<(...args: unknown[]) => void> = [];
+const realSetTimeout = setTimeout;
+const dismissTimers: ((...args: unknown[]) => void)[] = [];
 vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
   if (delay === 4000) {
     dismissTimers.push(callback);

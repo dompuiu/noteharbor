@@ -52,7 +52,7 @@ function measureWithProbe(
       probe.style.visibility = "hidden";
       probe.style.pointerEvents = "none";
       probe.textContent = "x";
-      document.body.appendChild(probe);
+      document.body.append(probe);
       const computed = window.getComputedStyle(probe);
       const canvas = document.createElement("canvas");
       const canvasContext = canvas.getContext("2d");
@@ -62,7 +62,7 @@ function measureWithProbe(
         context = canvasContext;
       }
 
-      document.body.removeChild(probe);
+      probe.remove();
     }
 
     chipTextMeasureContexts.set(className, context);
@@ -202,7 +202,7 @@ export function computeFilterChipPlan(
   units: readonly FilterChipUnit[],
   availableWidth: number,
 ): { hiddenCount: number; visibleCount: number } {
-  if (!units.length) {
+  if (units.length === 0) {
     return { hiddenCount: 0, visibleCount: 0 };
   }
 

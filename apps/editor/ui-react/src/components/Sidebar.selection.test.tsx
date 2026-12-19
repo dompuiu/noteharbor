@@ -116,7 +116,8 @@ test("b opens the rail without dropping the selection or the row focus", async (
   const user = userEvent.setup();
   await renderApp();
 
-  const row = (await screen.findByText("AAAA")).closest("tr");
+  const rowText = await screen.findByText("AAAA");
+  const row = rowText.closest("tr");
 
   if (!row) {
     throw new Error("Expected the note row");

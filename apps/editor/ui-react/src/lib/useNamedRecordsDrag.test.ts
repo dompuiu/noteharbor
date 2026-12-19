@@ -115,9 +115,9 @@ describe("useNamedRecordsDrag", () => {
       result.current.handleRowDragOver(1, event as never);
     });
     const body = document.createElement("tbody");
-    body.appendChild(row);
+    body.append(row);
     const child = document.createElement("td");
-    body.appendChild(child);
+    body.append(child);
     act(() => {
       result.current.leaveRow(
         1,
@@ -155,9 +155,9 @@ describe("useNamedRecordsDrag", () => {
       result.current.handleBodyDrop(bodyEvent as never);
       await Promise.resolve();
     });
-    const preventDefault = (
-      bodyEvent as unknown as { preventDefault: ReturnType<typeof vi.fn> }
-    ).preventDefault;
+    const { preventDefault } = bodyEvent as unknown as {
+      preventDefault: ReturnType<typeof vi.fn>;
+    };
     expect(preventDefault).toHaveBeenCalled();
     expect(onReorder).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
@@ -196,6 +196,6 @@ function rowFor(id: number) {
   row.dataset.id = String(id);
   row.getBoundingClientRect = () => rect();
   const table = document.createElement("tbody");
-  table.appendChild(row);
+  table.append(row);
   return row;
 }

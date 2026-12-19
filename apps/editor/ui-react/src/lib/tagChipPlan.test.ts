@@ -26,7 +26,7 @@ describe("tag chip plan", () => {
   ];
 
   test("a wide column shows every chip", () => {
-    const plan = computeVisibleTagPlan(tags, 10000);
+    const plan = computeVisibleTagPlan(tags, 10_000);
 
     expect(plan.visibleTags).toEqual(tags);
     expect(plan.hiddenTags).toEqual([]);
@@ -51,10 +51,10 @@ describe("tag chip plan", () => {
       makeTag({ id: 1, name: "cache-alpha" }),
       makeTag({ id: 2, name: "cache-beta" }),
     ];
-    computeVisibleTagPlan(first, 10000);
+    computeVisibleTagPlan(first, 10_000);
     const callsAfterFirst = measureText.mock.calls.length;
 
-    computeVisibleTagPlan(first, 10000);
-    expect(measureText.mock.calls.length).toBe(callsAfterFirst);
+    computeVisibleTagPlan(first, 10_000);
+    expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
   });
 });

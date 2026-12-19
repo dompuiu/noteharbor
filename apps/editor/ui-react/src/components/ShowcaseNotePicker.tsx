@@ -110,7 +110,7 @@ function ShowcaseNotePicker({
     error: loadError,
   } = useAsyncResource<Note[]>(
     () =>
-      collections.length
+      collections.length > 0
         ? getAllNotes(collections, showcasePickerFields).then(
             (payload) => payload.notes,
           )
@@ -152,7 +152,7 @@ function ShowcaseNotePicker({
   // showing it disabled: there is nothing to pick on a note already attached.
   // A missing list keeps the standalone finder unchanged.
   const excludedIds = useMemo<Set<number>>(
-    () => new Set(excludeNoteIds ?? []),
+    () => new Set(excludeNoteIds),
     [excludeNoteIds],
   );
 
@@ -223,7 +223,7 @@ function ShowcaseNotePicker({
   async function add(closeAfter: boolean): Promise<void> {
     const ids = [...selection.selectedIds];
 
-    if (!ids.length || busy) {
+    if (ids.length === 0 || busy) {
       return;
     }
 

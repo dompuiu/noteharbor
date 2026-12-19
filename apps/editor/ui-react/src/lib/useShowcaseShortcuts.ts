@@ -81,9 +81,9 @@ function pageStep(cards: HTMLElement[]) {
   const firstTop = rects[0].top;
   const columns =
     rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1;
-  const tops = Array.from(
-    new Set(rects.map((rect) => Math.round(rect.top))),
-  ).sort((a, b) => a - b);
+  const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))].sort(
+    (left, right) => left - right,
+  );
   const pitch = tops.length > 1 ? tops[1] - tops[0] : rects[0].height;
   const viewport = window.innerHeight || 0;
   const rowsPerPage =
@@ -111,9 +111,7 @@ export function useShowcaseShortcuts({
       return [];
     }
 
-    return Array.from(
-      root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR),
-    );
+    return [...root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR)];
   }
 
   function focusedCard(): HTMLElement | null {
@@ -135,7 +133,7 @@ export function useShowcaseShortcuts({
   function focusCardAt(index: number) {
     const cards = cardElements();
 
-    if (!cards.length) {
+    if (cards.length === 0) {
       return;
     }
 
@@ -146,7 +144,7 @@ export function useShowcaseShortcuts({
   function moveCardFocus(offset: number) {
     const cards = cardElements();
 
-    if (!cards.length) {
+    if (cards.length === 0) {
       return;
     }
 
@@ -164,13 +162,13 @@ export function useShowcaseShortcuts({
   function pageCardFocus(direction: number) {
     const cards = cardElements();
 
-    if (!cards.length) {
+    if (cards.length === 0) {
       return;
     }
 
     const current = focusedCard();
     const currentIndex = current ? cards.indexOf(current) : -1;
-    const baseIndex = currentIndex >= 0 ? currentIndex : 0;
+    const baseIndex = Math.max(currentIndex, 0);
 
     focusCardAt(baseIndex + direction * pageStep(cards));
   }
@@ -217,38 +215,46 @@ export function useShowcaseShortcuts({
 
   function runCardShortcut(shortcut: CardShortcut, event: KeyboardEvent) {
     switch (shortcut) {
-      case "next":
+      case "next": {
         event.preventDefault();
         moveCardFocus(1);
         return;
-      case "previous":
+      }
+      case "previous": {
         event.preventDefault();
         moveCardFocus(-1);
         return;
-      case "first":
+      }
+      case "first": {
         event.preventDefault();
         focusCardAt(0);
         return;
-      case "last":
+      }
+      case "last": {
         event.preventDefault();
         focusCardAt(cardElements().length - 1);
         return;
-      case "page-forward":
+      }
+      case "page-forward": {
         event.preventDefault();
         pageCardFocus(1);
         return;
-      case "page-back":
+      }
+      case "page-back": {
         event.preventDefault();
         pageCardFocus(-1);
         return;
-      case "add":
+      }
+      case "add": {
         if (addAfterFocusedCard()) {
           event.preventDefault();
         }
         return;
-      case "escape":
+      }
+      case "escape": {
         runEscape(event);
         return;
+      }
       default:
     }
   }

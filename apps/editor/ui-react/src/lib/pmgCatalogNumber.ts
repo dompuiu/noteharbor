@@ -22,8 +22,8 @@ function extractCatalogNumberFromPmNote(
   }
 
   // Pages without a region keep the historical digit-run read.
-  const compact = normalized.replace(/[\s_-]+/g, "");
-  const match = compact.match(/(\d+[A-Za-z]*)/);
+  const compact = normalized.replaceAll(/[\s_-]+/g, "");
+  const match = /(\d+[A-Za-z]*)/.exec(compact);
   return match ? match[1] : null;
 }
 

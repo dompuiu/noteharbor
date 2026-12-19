@@ -96,7 +96,7 @@ function requireElement<T extends Element>(
 function closestRow(element: Element): HTMLTableRowElement {
   const row = element.closest("tr");
   if (!(row instanceof HTMLTableRowElement)) {
-    throw new Error("missing table row");
+    throw new TypeError("missing table row");
   }
 
   return row;

@@ -152,7 +152,7 @@ function useConfirmation(): ConfirmationApi {
   );
 
   const settle = useCallback((result: boolean) => {
-    const current = requestRef.current;
+    const { current } = requestRef;
     const previousFocus = restoreFocusRef.current;
     requestRef.current = null;
     restoreFocusRef.current = null;

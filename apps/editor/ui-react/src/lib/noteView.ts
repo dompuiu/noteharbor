@@ -105,7 +105,7 @@ function parseFilterValue(
 function parseScalarFilters(
   rawFilterValue: unknown,
   normalizeValue?: ((value: string) => string) | null,
-): Array<{ negated: boolean; value: string }> {
+): { negated: boolean; value: string }[] {
   return textValue(rawFilterValue ?? "")
     .split(",")
     .map((value) => parseFilterValue(value, normalizeValue))
@@ -160,6 +160,7 @@ function makeColumnLookup(
     columns.map((column): [string, TableColumn] => [column.key, column]),
   );
 
+  // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
   return (key) => byKey.get(key) ?? null;
 }
 
@@ -179,14 +180,14 @@ function matchesFilterValue(
         ({ value }) => value,
       );
 
-  if (!filters.length) {
+  if (filters.length === 0) {
     return true;
   }
 
   const positiveFilters = filters.filter(({ negated }) => !negated);
   const negativeFilters = filters.filter(({ negated }) => negated);
 
-  if (positiveFilters.length) {
+  if (positiveFilters.length > 0) {
     const hasPositiveMatch = positiveFilters.some(({ value }) =>
       matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
     );
@@ -204,7 +205,7 @@ function matchesFilterValue(
 function matchesTagFilter(note: Note, rawFilterValue: unknown): boolean {
   const filters = parseScalarFilters(rawFilterValue);
 
-  if (!filters.length) {
+  if (filters.length === 0) {
     return true;
   }
 
@@ -292,7 +293,7 @@ export function filterNotesByConditions(
       const positives = list.filter((condition) => !condition.negated);
 
       if (
-        positives.length &&
+        positives.length > 0 &&
         !positives.some((condition) =>
           conditionMatches(note, condition, searchColumns, getColumn),
         )
@@ -324,7 +325,8 @@ export function marksForNote(
 ): Record<string, string[]> {
   const marks: Record<string, string[]> = {};
   const add = (key: string, term: string): void => {
-    const list = marks[key] ?? (marks[key] = []);
+    const list = marks[key] ?? [];
+    marks[key] = list;
     if (!list.includes(term)) {
       list.push(term);
     }

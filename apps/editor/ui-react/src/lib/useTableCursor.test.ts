@@ -34,7 +34,7 @@ function rowElement(): HTMLTableRowElement {
   const row = document.createElement("tr");
 
   row.tabIndex = -1;
-  document.body.appendChild(row);
+  document.body.append(row);
   return row;
 }
 
@@ -105,9 +105,9 @@ describe("useTableCursor", () => {
       targetId = result.current.moveRowFocus(-1, { onBeforeFirst });
     });
 
-    expect(targetId).toBe(null);
+    expect(targetId).toBeNull();
     expect(onBeforeFirst).toHaveBeenCalledTimes(1);
-    expect(result.current.activeNoteId).toBe(null);
+    expect(result.current.activeNoteId).toBeNull();
   });
 
   test("pages from the focused row and pins the target to the top", () => {
@@ -152,7 +152,7 @@ describe("useTableCursor", () => {
     expect(result.current.lastActiveNoteIdRef.current).toBe(1);
 
     act(() => result.current.clearRowCursor());
-    expect(result.current.activeNoteId).toBe(null);
-    expect(result.current.focusedRowIdRef.current).toBe(null);
+    expect(result.current.activeNoteId).toBeNull();
+    expect(result.current.focusedRowIdRef.current).toBeNull();
   });
 });

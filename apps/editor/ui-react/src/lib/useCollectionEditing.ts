@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, DEFAULT_DESTINATION } from "./routes";
 import { collectionDeleteConfirmation } from "./collectionActions";
 import { errorMessage } from "./errors";
 import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { Collection } from "../types/domain";
-import type { RefObject } from "react";
 import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import type { CollectionsContextValue } from "./collections";
 

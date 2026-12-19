@@ -23,7 +23,7 @@ export function useFloatingList(
 
   useEffect(() => {
     if (!isOpen) {
-      return undefined;
+      return;
     }
     const update = (): void => {
       const element = anchorRef.current;

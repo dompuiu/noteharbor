@@ -44,7 +44,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const UI_ROOT = join(ROOT, "apps", "editor", "ui-react");
 const REPORT_DIR = join(ROOT, "target", "ui-coverage");
 const REPORT_PATH = join(REPORT_DIR, "coverage-summary.json");
-const BASELINE_PATH = new URL("./ui-coverage-baseline.json", import.meta.url);
+const BASELINE_PATH = new URL("ui-coverage-baseline.json", import.meta.url);
 const STAMP_PATH = new URL("../target/ui-coverage-stamp.json", import.meta.url);
 const KEY_PATHS = [
   "apps/editor/ui-react",
@@ -86,8 +86,12 @@ function hasSuffix(file, suffix) {
 function sumLines(files, path) {
   const lines = { count: 0, covered: 0 };
   for (const file of files) {
-    if (isExempt(file)) continue;
-    if (path && !normalizePath(file.filename).includes(path)) continue;
+    if (isExempt(file)) {
+      continue;
+    }
+    if (path && !normalizePath(file.filename).includes(path)) {
+      continue;
+    }
     lines.count += file.summary.lines.count;
     lines.covered += file.summary.lines.covered;
   }
@@ -153,7 +157,9 @@ function treeKey() {
 }
 
 function readBaseline() {
-  if (!existsSync(BASELINE_PATH)) return {};
+  if (!existsSync(BASELINE_PATH)) {
+    return {};
+  }
   return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 }
 
@@ -173,8 +179,12 @@ function report(rows, files) {
     const floorOk = row.percent >= row.floor;
     const drop = row.baseline === null ? 0 : row.baseline - row.percent;
     const ratchetOk = drop <= RATCHET_TOLERANCE + 1e-9;
-    if (!floorOk || !ratchetOk) failed += 1;
-    if (!ratchetOk) ratchetFailures.push({ ...row, drop });
+    if (!floorOk || !ratchetOk) {
+      failed += 1;
+    }
+    if (!ratchetOk) {
+      ratchetFailures.push({ ...row, drop });
+    }
     const counts =
       row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
     const delta =
@@ -184,11 +194,10 @@ function report(rows, files) {
         ? "no baseline"
         : `baseline ${row.baseline.toFixed(1)}%  ` +
           `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
-    console.log(
-      `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  ` +
-        `(${counts})  floor ${row.floor}%  ${baseline}  ` +
-        `${floorOk && ratchetOk ? "ok" : "FAIL"}`,
-    );
+    const metrics = `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  (${counts})`;
+    const requirement = `floor ${row.floor}%  ${baseline}`;
+    const status = floorOk && ratchetOk ? "ok" : "FAIL";
+    console.log(`${metrics}  ${requirement}  ${status}`);
   }
 
   if (ratchetFailures.length > 0) {
@@ -375,9 +384,13 @@ function clean() {
 }
 
 const mode = process.argv[2];
-if (mode === "--status") status();
-else if (mode === "--clean") clean();
-else if (mode) {
+if (mode === "--status") {
+  status();
+} else if (mode === "--clean") {
+  clean();
+} else if (mode) {
   console.error(`Unknown argument: ${mode}`);
   process.exitCode = 2;
-} else run();
+} else {
+  run();
+}

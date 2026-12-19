@@ -42,10 +42,10 @@ export function deleteFocusAfterRemoval(
 
   return {
     rowNoteId:
-      firstRemovedIndex < 0 || !remaining.length
+      firstRemovedIndex === -1 || remaining.length === 0
         ? null
         : remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id,
-    emptiesView: noteList.length > 0 && !remaining.length,
+    emptiesView: noteList.length > 0 && remaining.length === 0,
   };
 }
 
@@ -60,13 +60,13 @@ export function slideshowLandingNoteId(
 ): number | null {
   const removedIndex = noteList.findIndex((note) => note.id === removedId);
 
-  if (removedIndex < 0) {
+  if (removedIndex === -1) {
     return null;
   }
 
   const remaining = noteList.filter((note) => note.id !== removedId);
 
-  if (!remaining.length) {
+  if (remaining.length === 0) {
     return null;
   }
 
@@ -88,7 +88,7 @@ export function dropNotesAndRenumber(
 ): Note[] {
   const removed = new Set(removedIds);
 
-  if (!removed.size) {
+  if (removed.size === 0) {
     return noteList;
   }
 
@@ -98,7 +98,7 @@ export function dropNotesAndRenumber(
     .filter((order): order is number => order != null);
   const remaining = noteList.filter((note) => !removed.has(note.id));
 
-  if (!removedOrders.length) {
+  if (removedOrders.length === 0) {
     return remaining;
   }
 

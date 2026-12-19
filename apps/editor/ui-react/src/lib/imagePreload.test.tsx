@@ -1,7 +1,20 @@
 import { act, render } from "@testing-library/react";
+import type {
+  getPreloadedImage,
+  neighbouringImageSources,
+  preloadImage,
+  preloadImages,
+  useImagePreload,
+} from "./imagePreload";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-type ImagePreloadModule = typeof import("./imagePreload");
+interface ImagePreloadModule {
+  getPreloadedImage: typeof getPreloadedImage;
+  neighbouringImageSources: typeof neighbouringImageSources;
+  preloadImage: typeof preloadImage;
+  preloadImages: typeof preloadImages;
+  useImagePreload: typeof useImagePreload;
+}
 type PreloadHookOptions = NonNullable<
   Parameters<ImagePreloadModule["useImagePreload"]>[1]
 >;

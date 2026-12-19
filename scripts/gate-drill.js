@@ -26,9 +26,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(import.meta.dirname, "..");
 
 const RUST_TESTS = "apps/editor/server-rust/src/error.rs";
 const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
@@ -64,7 +63,9 @@ function statePath() {
 
 function readState() {
   const path = statePath();
-  if (!existsSync(path)) return null;
+  if (!existsSync(path)) {
+    return null;
+  }
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
@@ -79,13 +80,17 @@ function writeState(state) {
 
 function insertBeforeLastBrace(source, snippet) {
   const at = source.lastIndexOf("}");
-  if (at < 0) throw new Error("no closing brace to insert before");
+  if (at === -1) {
+    throw new Error("no closing brace to insert before");
+  }
   return source.slice(0, at) + snippet + source.slice(at);
 }
 
 function replaceFirst(source, anchor, next) {
   const at = source.indexOf(anchor);
-  if (at < 0) throw new Error(`anchor not found: ${JSON.stringify(anchor)}`);
+  if (at === -1) {
+    throw new Error(`anchor not found: ${JSON.stringify(anchor)}`);
+  }
   return source.slice(0, at) + next + source.slice(at + anchor.length);
 }
 
@@ -96,9 +101,13 @@ function rustCaseTest(snippet) {
 function duplicateRustTest(source, name) {
   const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`;
   const start = source.indexOf(startAnchor);
-  if (start < 0) throw new Error(`anchor not found: ${startAnchor}`);
+  if (start === -1) {
+    throw new Error(`anchor not found: ${startAnchor}`);
+  }
   const end = source.indexOf("\n    }\n", start);
-  if (end < 0) throw new Error(`end of ${name} not found`);
+  if (end === -1) {
+    throw new Error(`end of ${name} not found`);
+  }
   const block = source.slice(start, end + "\n    }".length);
   const copy = replaceFirst(
     block,
@@ -106,7 +115,9 @@ function duplicateRustTest(source, name) {
     "async fn gate_drill_duplicate_http_error()",
   );
   const insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
-  if (insertAt < 0) throw new Error("anchor not found: end of tests module");
+  if (insertAt === -1) {
+    throw new Error("anchor not found: end of tests module");
+  }
   return `${source.slice(0, insertAt)}\n\n${copy}${source.slice(insertAt)}`;
 }
 
@@ -338,7 +349,7 @@ export const CASES = [
     expect: "staged format rewrites and commits",
     expected: "pass",
     file: MOVES_ADR,
-    mutate: (source) => source.replace(/^- /gm, "* "),
+    mutate: (source) => source.replaceAll(/^- /gm, "* "),
     breaks: "Oxfmt: Markdown list markers the hook formats and re-stages",
   },
   {
@@ -369,7 +380,8 @@ function commitOutcome(item) {
 
 function list() {
   const width = Math.max(...CASES.map(({ name }) => name.length));
-  console.log("case".padEnd(width + 2) + "gate");
+  const caseLabel = "case".padEnd(width + 2);
+  console.log(`${caseLabel}gate`);
   for (const item of CASES) {
     console.log(
       `${item.name.padEnd(width + 2)}${item.expect.replace("pre-commit: ", "")}`,
@@ -405,11 +417,16 @@ function requireHooks() {
 }
 
 function requireDeps(item) {
-  if (item.deps === null) return;
-  if (existsSync(join(ROOT, item.deps))) return;
+  if (item.deps === null) {
+    return;
+  }
+  if (existsSync(join(ROOT, item.deps))) {
+    return;
+  }
   console.error(
-    `gate-drill: ${item.name} needs ${item.deps}; ` +
-      `${item.install ?? "run `pnpm install` first."}`,
+    `gate-drill: ${item.name} needs ${item.deps}; ${
+      item.install ?? "run `pnpm install` first."
+    }`,
   );
   process.exit(1);
 }
@@ -487,7 +504,7 @@ function reset() {
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("--list")) {
     list();

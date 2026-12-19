@@ -30,9 +30,15 @@ export function inferGradingCompany(
   url: string,
 ): "PMG" | "PCGS" | "TQG" | null {
   const lower = url.toLowerCase();
-  if (lower.includes("pmgnotes.com")) return "PMG";
-  if (lower.includes("pcgs.com/banknotes/cert/")) return "PCGS";
-  if (lower.includes("tqggrading.com")) return "TQG";
+  if (lower.includes("pmgnotes.com")) {
+    return "PMG";
+  }
+  if (lower.includes("pcgs.com/banknotes/cert/")) {
+    return "PCGS";
+  }
+  if (lower.includes("tqggrading.com")) {
+    return "TQG";
+  }
   return null;
 }
 
@@ -54,7 +60,7 @@ function normalizePcgsGrade(
     return null;
   }
 
-  const numericGrade = explicitGrade.match(/\b(\d{1,3})\b/)?.[1] ?? null;
+  const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
   if (!numericGrade) {
     return explicitGrade;
   }
@@ -70,7 +76,7 @@ function extractWatermarkFromPmSignaturesVignettes(
     return null;
   }
 
-  const match = normalized.match(/\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i);
+  const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
   return match?.[1]?.trim() || null;
 }
 
@@ -100,8 +106,12 @@ function pickSerial({
   company: ReturnType<typeof inferGradingCompany>;
   data: Record<string, unknown>;
 }): unknown {
-  if (company === "PCGS") return data.serial_number;
-  if (company === "TQG") return data.serial_no;
+  if (company === "PCGS") {
+    return data.serial_number;
+  }
+  if (company === "TQG") {
+    return data.serial_no;
+  }
   return data.serial_number ?? data.serial;
 }
 
@@ -117,8 +127,12 @@ function pickCatalogNumber({
     data.region,
   );
 
-  if (company === "PCGS") return data.catalog_number;
-  if (company === "TQG") return data.world_pick;
+  if (company === "PCGS") {
+    return data.catalog_number;
+  }
+  if (company === "TQG") {
+    return data.world_pick;
+  }
 
   return (
     pmgNoteCatalogNumber ??
@@ -139,8 +153,12 @@ function pickDenomination({
   data: Record<string, unknown>;
   pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
 }): unknown {
-  if (data.denomination != null) return data.denomination;
-  if (company === "TQG" && data.face_value != null) return data.face_value;
+  if (data.denomination != null) {
+    return data.denomination;
+  }
+  if (company === "TQG" && data.face_value != null) {
+    return data.face_value;
+  }
   return pmgDescriptionFields.denomination;
 }
 
@@ -153,16 +171,28 @@ function pickIssueDate({
   data: Record<string, unknown>;
   pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
 }): unknown {
-  if (company === "PCGS" && data.date != null) return data.date;
-  if (data.issue_date != null) return data.issue_date;
-  if (data.year != null) return data.year;
-  if (data.date != null) return data.date;
-  if (company === "TQG" && data.years != null) return data.years;
+  if (company === "PCGS" && data.date != null) {
+    return data.date;
+  }
+  if (data.issue_date != null) {
+    return data.issue_date;
+  }
+  if (data.year != null) {
+    return data.year;
+  }
+  if (data.date != null) {
+    return data.date;
+  }
+  if (company === "TQG" && data.years != null) {
+    return data.years;
+  }
   return pmgDescriptionFields.issueDate;
 }
 
 function pickWatermark(data: Record<string, unknown>): unknown {
-  if (data.watermark != null) return data.watermark;
+  if (data.watermark != null) {
+    return data.watermark;
+  }
   return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
 }
 
@@ -173,7 +203,9 @@ function pickNotes({
   company: ReturnType<typeof inferGradingCompany>;
   data: Record<string, unknown>;
 }): unknown {
-  if (company !== "PCGS") return null;
+  if (company !== "PCGS") {
+    return null;
+  }
   return data.banknote_details ?? data.details ?? null;
 }
 
@@ -191,35 +223,51 @@ export function mapScrapedFields(
       : {};
 
   const grade = pickGrade({ company, data: scrapedData });
-  if (grade) updates.grade = grade;
+  if (grade) {
+    updates.grade = grade;
+  }
 
   const serial = pickSerial({ company, data: scrapedData });
-  if (serial) updates.serial = serial;
+  if (serial) {
+    updates.serial = serial;
+  }
 
   const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
-  if (catalogNumber) updates.catalog_number = catalogNumber;
+  if (catalogNumber) {
+    updates.catalog_number = catalogNumber;
+  }
 
   const denomination = pickDenomination({
     company,
     data: scrapedData,
     pmgDescriptionFields,
   });
-  if (denomination) updates.denomination = denomination;
+  if (denomination) {
+    updates.denomination = denomination;
+  }
 
   const issueDate = pickIssueDate({
     company,
     data: scrapedData,
     pmgDescriptionFields,
   });
-  if (issueDate) updates.issue_date = issueDate;
+  if (issueDate) {
+    updates.issue_date = issueDate;
+  }
 
   const watermark = pickWatermark(scrapedData);
-  if (watermark) updates.watermark = watermark;
+  if (watermark) {
+    updates.watermark = watermark;
+  }
 
   const notes = pickNotes({ company, data: scrapedData });
-  if (notes) updates.notes = notes;
+  if (notes) {
+    updates.notes = notes;
+  }
 
-  if (company) updates.grading_company = company;
+  if (company) {
+    updates.grading_company = company;
+  }
 
   return updates;
 }
@@ -228,38 +276,38 @@ export function resolveScrapeUpdates(
   currentForm: NoteFormState,
   scrapedUpdates: Record<string, unknown>,
 ): { autoFillUpdates: Record<string, string>; conflicts: ScrapeConflict[] } {
-  return Object.entries(scrapedUpdates).reduce<{
+  const result: {
     autoFillUpdates: Record<string, string>;
     conflicts: ScrapeConflict[];
-  }>(
-    (result, [fieldName, scrapedValue]) => {
-      const nextValue = textValue(scrapedValue ?? "").trim();
+  } = { autoFillUpdates: {}, conflicts: [] };
 
-      if (!nextValue) {
-        return result;
-      }
+  for (const [fieldName, scrapedValue] of Object.entries(scrapedUpdates)) {
+    const nextValue = textValue(scrapedValue ?? "").trim();
 
-      const currentValue = String(currentForm[fieldName] ?? "").trim();
+    if (!nextValue) {
+      continue;
+    }
 
-      if (!currentValue) {
-        result.autoFillUpdates[fieldName] = nextValue;
-        return result;
-      }
+    const currentValue = String(currentForm[fieldName] ?? "").trim();
 
-      if (currentValue === nextValue) {
-        return result;
-      }
+    if (!currentValue) {
+      result.autoFillUpdates[fieldName] = nextValue;
+      continue;
+    }
 
-      result.conflicts.push({
-        fieldName,
-        label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-        currentValue,
-        scrapedValue: nextValue,
-      });
-      return result;
-    },
-    { autoFillUpdates: {}, conflicts: [] },
-  );
+    if (currentValue === nextValue) {
+      continue;
+    }
+
+    result.conflicts.push({
+      fieldName,
+      label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
+      currentValue,
+      scrapedValue: nextValue,
+    });
+  }
+
+  return result;
 }
 
 export function urlHostname(url: string): string {
@@ -308,9 +356,10 @@ export function planScrapeResult({
   const pageFieldNames = Object.keys(mappedUpdates).filter(
     (fieldName) => fieldName !== "grading_company",
   );
-  const details = Object.keys(result.scraped_data).length
-    ? (result.scraped_data as JsonValue)
-    : null;
+  const details =
+    Object.keys(result.scraped_data).length > 0
+      ? (result.scraped_data as JsonValue)
+      : null;
   const source = inferGradingCompany(url) || urlHostname(url) || "the page";
   const { autoFillUpdates, conflicts } = resolveScrapeUpdates(
     currentForm,

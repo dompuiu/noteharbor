@@ -143,9 +143,7 @@ export function useNoteForm({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  useEffect(() => {
-    return () => onDirtyChange?.(false);
-  }, [onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   // The editor overlay keys its Escape handling off this: the Image popover
   // layers above the editor, so the press that closes it must not also close
@@ -154,9 +152,7 @@ export function useNoteForm({
     onImagePreviewChange?.(images.imagePreviewKey != null);
   }, [images.imagePreviewKey, onImagePreviewChange]);
 
-  useEffect(() => {
-    return () => onImagePreviewChange?.(false);
-  }, [onImagePreviewChange]);
+  useEffect(() => () => onImagePreviewChange?.(false), [onImagePreviewChange]);
 
   const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`;
   const [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);

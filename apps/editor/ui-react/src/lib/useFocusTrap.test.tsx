@@ -11,7 +11,7 @@ function panel() {
   first.textContent = "first";
   last.textContent = "last";
   container.append(first, last);
-  document.body.appendChild(container);
+  document.body.append(container);
   return { container, first, last };
 }
 
@@ -88,7 +88,7 @@ describe("useFocusTrap", () => {
     const hidden = document.createElement("button");
 
     hidden.setAttribute("aria-hidden", "true");
-    container.insertBefore(hidden, first);
+    first.before(hidden);
 
     const ref = createRef<HTMLElement>();
     ref.current = container;
@@ -105,7 +105,7 @@ describe("useFocusTrap", () => {
 
   test("keeps Tab on a panel with no focusable control", () => {
     const container = document.createElement("div");
-    document.body.appendChild(container);
+    document.body.append(container);
     const ref = createRef<HTMLElement>();
     ref.current = container;
     const { result } = renderHook(() => useFocusTrap(ref));

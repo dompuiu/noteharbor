@@ -109,16 +109,22 @@ export function useNotePlacement({
 
     getNotes(nextCollectionId)
       .then((payload) => {
-        if (!isCurrentRequest()) return;
+        if (!isCurrentRequest()) {
+          return;
+        }
         setDestinationNotesOverride(payload.notes);
       })
       .catch((fetchError: unknown) => {
-        if (!isCurrentRequest()) return;
+        if (!isCurrentRequest()) {
+          return;
+        }
         setDestinationNotesError("Could not load this collection’s notes.");
         setError(errorMessage(fetchError));
       })
       .finally(() => {
-        if (!isCurrentRequest()) return;
+        if (!isCurrentRequest()) {
+          return;
+        }
         setDestinationNotesLoading(false);
       });
 
@@ -128,7 +134,9 @@ export function useNotePlacement({
     if (!sourceCollectionSelected) {
       getTags(nextCollectionId)
         .then((payload) => {
-          if (!isCurrentRequest()) return;
+          if (!isCurrentRequest()) {
+            return;
+          }
           setSuggestions(payload.tags.map((tag) => tag.name));
         })
         .catch(() => {

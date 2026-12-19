@@ -70,7 +70,7 @@ function createRowModelLookup({
       const note = notesById.get(noteId);
 
       if (!note) {
-        return undefined;
+        return;
       }
 
       const model = buildNoteRowModel({
@@ -78,9 +78,10 @@ function createRowModelLookup({
         columns,
         firstPinnedEndColumnKey,
         lastStickyColumnKey,
-        marks: conditions.length
-          ? marksForNote(note, conditions, searchColumns)
-          : null,
+        marks:
+          conditions.length > 0
+            ? marksForNote(note, conditions, searchColumns)
+            : null,
         note,
         stickyLeftByColumn,
         stickyRightByColumn,
@@ -166,7 +167,7 @@ export function useNotesTable({
     const scroller = cursor.scrollRef.current;
 
     if (!scroller) {
-      return undefined;
+      return;
     }
 
     const measure = (): void => {

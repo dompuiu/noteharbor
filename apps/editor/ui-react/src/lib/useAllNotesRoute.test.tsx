@@ -92,10 +92,9 @@ describe("useAllNotesRoute filters and sort", () => {
     act(() =>
       result.current.route.handleApplyTagFilter("silver", { replace: true }),
     );
-    expect(result.current.route.conditions.map((c) => c.value)).toEqual([
-      "20",
-      "silver",
-    ]);
+    expect(
+      result.current.route.conditions.map((condition) => condition.value),
+    ).toEqual(["20", "silver"]);
 
     act(() =>
       result.current.route.handleConditionsChange([
@@ -105,10 +104,9 @@ describe("useAllNotesRoute filters and sort", () => {
     expect(result.current.route.conditions[0].value).toBe("1");
 
     act(() => result.current.route.handleApplyTagFilter("proof"));
-    expect(result.current.route.conditions.map((c) => c.value)).toEqual([
-      "1",
-      "proof",
-    ]);
+    expect(
+      result.current.route.conditions.map((condition) => condition.value),
+    ).toEqual(["1", "proof"]);
 
     act(() => result.current.route.handleConditionsChange([]));
     expect(result.current.location.search).not.toContain("fc=");

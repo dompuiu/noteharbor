@@ -94,7 +94,7 @@ function renderPicker(
 
 function requireHtmlElement(element: Element | null): HTMLElement {
   if (!(element instanceof HTMLElement)) {
-    throw new Error("expected HTMLElement");
+    throw new TypeError("expected HTMLElement");
   }
 
   return element;
@@ -165,10 +165,10 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     renderPicker();
 
     const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-    const [first] = within(dialog)
+    const first = within(dialog)
       .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"));
-    await user.click(first);
+      .find((box) => box.closest(".showcase-note-row"));
+    await user.click(requireHtmlElement(first ?? null));
 
     expect(
       within(dialog).getByRole("button", { name: "Add selected (1)" }),
@@ -248,7 +248,7 @@ describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     expect(
       within(dialog)
         .getAllByRole("checkbox")
-        .filter((box) => box.closest(".showcase-note-row"))[0],
+        .find((box) => box.closest(".showcase-note-row")),
     ).toHaveFocus();
     expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
   });

@@ -234,7 +234,7 @@ describe("useArchiveImport drop zone", () => {
 
     const container = document.createElement("div");
     const child = document.createElement("span");
-    container.appendChild(child);
+    container.append(child);
     act(() => {
       result.current.dropHandlers.onDragLeave({
         currentTarget: container,

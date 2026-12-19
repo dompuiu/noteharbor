@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
 import { flushSync } from "react-dom";
 import {
   Virtualizer,
@@ -57,11 +57,12 @@ export function useVirtualizer<
     (version: number) => version + 1,
     0,
   );
-  const [instance] = useState(
+  const instance = useMemo(
     () =>
       new Virtualizer<TScrollElement, TItemElement>(
         virtualizerOptions(options, rerender),
       ),
+    [],
   );
 
   instance.setOptions(virtualizerOptions(options, rerender));

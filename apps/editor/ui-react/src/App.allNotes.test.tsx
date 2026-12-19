@@ -203,7 +203,7 @@ function renderAllNotes(path = "/catalog/all-notes") {
 }
 
 function catalogLinks() {
-  return Array.from(document.querySelectorAll("tr.table-row-link")).map(
+  return [...document.querySelectorAll("tr.table-row-link")].map(
     (row) =>
       row.querySelector(".table-col-catalog_number")?.textContent.trim() ?? "",
   );

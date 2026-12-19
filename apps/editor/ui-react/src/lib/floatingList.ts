@@ -18,8 +18,8 @@ export function floatingListLayout(
   width: number;
 } {
   const bounds = anchor.getBoundingClientRect();
-  const top = bounds.top;
-  const bottom = bounds.bottom;
+  const { top } = bounds;
+  const { bottom } = bounds;
   const width = Math.min(bounds.width, window.innerWidth - VIEWPORT_MARGIN * 2);
   const spaceBelow = window.innerHeight - bottom - LIST_GAP - VIEWPORT_MARGIN;
   const spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN;

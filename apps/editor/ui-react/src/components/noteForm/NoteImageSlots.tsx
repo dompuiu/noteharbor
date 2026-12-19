@@ -25,7 +25,7 @@ interface NoteImageSlotCardProps {
 function getPastedImageFile(
   event: ClipboardEvent<HTMLButtonElement>,
 ): File | null {
-  const items = Array.from(event.clipboardData.items);
+  const items = [...event.clipboardData.items];
   const imageItem = items.find((item) => item.type.startsWith("image/"));
   return imageItem?.getAsFile() ?? null;
 }

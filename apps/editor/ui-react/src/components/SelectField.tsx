@@ -117,7 +117,7 @@ export function SelectField({
 
   function openList() {
     // A free-text field has nothing to browse when the pool is empty.
-    if (freeText && !options.length) {
+    if (freeText && options.length === 0) {
       return;
     }
     setIsOpen(true);
@@ -158,7 +158,7 @@ export function SelectField({
     setInput(next);
     setFilter(next);
     setIsOpen(true);
-    setHighlighted(nextMatches.length ? 0 : -1);
+    setHighlighted(nextMatches.length > 0 ? 0 : -1);
   }
 
   const navigation = useListboxNavigation({
@@ -317,7 +317,7 @@ export function SelectField({
                   row
                 );
               })}
-              {!filtered.length ? (
+              {filtered.length === 0 ? (
                 <div
                   className="muted"
                   style={{ padding: "6px 8px", fontSize: "0.82rem" }}

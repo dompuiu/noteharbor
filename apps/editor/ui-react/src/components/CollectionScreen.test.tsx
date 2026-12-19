@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import type { NotesTable } from "./NotesTable";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,7 +13,7 @@ vi.mock("./ConfirmDialog", () => ({
   useConfirmation: vi.fn(),
 }));
 
-type NotesTableProps = ComponentProps<typeof import("./NotesTable").NotesTable>;
+type NotesTableProps = ComponentProps<typeof NotesTable>;
 
 vi.mock("./NotesTable", () => ({
   NotesTable: ({

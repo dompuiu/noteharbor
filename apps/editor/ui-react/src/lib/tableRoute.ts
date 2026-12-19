@@ -171,7 +171,7 @@ function parseSlideshowSortDirection(value: unknown): SortDirection | null {
 
 function parseSlideshowQuery(value: unknown): string | null {
   const normalized = textValue(value ?? "").trim();
-  return normalized ? normalized : null;
+  return normalized || null;
 }
 
 export function parseTableHash(hash: string): TableRoute {

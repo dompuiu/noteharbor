@@ -141,7 +141,7 @@ describe("notes table state storage", () => {
       visibleColumnKeys: ["id", "denomination"],
     });
 
-    expect(window.localStorage.length).toBe(0);
+    expect(window.localStorage).toHaveLength(0);
     expect(loadTableState(missingCollectionId)).toEqual(defaultTableState());
   });
 

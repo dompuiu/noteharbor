@@ -12,6 +12,7 @@ vi.mock("./TablePerfOverlay", () => {
   overlayModule.loads += 1;
 
   return {
+    // eslint-disable-next-line func-name-matching -- named mock keeps stack traces readable
     default: function FakeTablePerfOverlay({
       children,
     }: {

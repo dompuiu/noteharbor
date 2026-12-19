@@ -220,7 +220,7 @@ describe("moving notes from the table", () => {
       "Delete",
     ]);
 
-    const children = Array.from(menu.children);
+    const children = [...menu.children];
     const separatorIndex = children.findIndex(
       (child) => child.className === "row-actions-menu-separator",
     );

@@ -26,7 +26,7 @@ export function useAllNotes({
     reloadToken,
   } = useAsyncResource<Note[]>(
     () =>
-      collections.length
+      collections.length > 0
         ? getAllNotes(collections, allNotesListFields).then(
             (payload) => payload.notes,
           )

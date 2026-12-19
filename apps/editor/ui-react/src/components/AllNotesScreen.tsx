@@ -200,7 +200,7 @@ export function AllNotesScreen() {
       (currentKey) => currentKey !== key,
     );
 
-    if (!remaining.length) {
+    if (remaining.length === 0) {
       return;
     }
 
@@ -280,7 +280,7 @@ export function AllNotesScreen() {
 
   useEffect(() => {
     if (!creatingNote && !editingNote) {
-      return undefined;
+      return;
     }
 
     function handleKeyDown(event: KeyboardEvent) {

@@ -40,7 +40,9 @@ function tarEntry(name, contents) {
   header.write("ustar\0", 257, 6, "utf8");
   header.write("00", 263, 2, "utf8");
   let sum = 0;
-  for (const byte of header) sum += byte;
+  for (const byte of header) {
+    sum += byte;
+  }
   header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, 8, "utf8");
   const body = Buffer.alloc(Math.ceil(contents.length / 512) * 512);
   contents.copy(body);
@@ -60,8 +62,9 @@ void test("sccacheRelease maps supported platforms and rejects the rest", () => 
   assert.equal(linux.asset, "sccache-v0.21.0-x86_64-unknown-linux-musl.tar.gz");
   assert.equal(
     linux.url,
-    "https://github.com/mozilla/sccache/releases/download/v0.21.0/" +
-      linux.asset,
+    `https://github.com/mozilla/sccache/releases/download/v0.21.0/${
+      linux.asset
+    }`,
   );
   assert.equal(linux.binary, "sccache");
   assert.equal(

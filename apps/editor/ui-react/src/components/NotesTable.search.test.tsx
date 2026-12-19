@@ -2,7 +2,8 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable, type NotesTableProps } from "./NotesTable";
+import { NotesTable } from "./NotesTable";
+import type { NotesTableProps } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
@@ -48,7 +49,9 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 
@@ -360,10 +363,11 @@ describe("NotesTable search", () => {
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     renderTable();
 
+    const emptyText = await screen.findByText(
+      "No notes in this collection yet.",
+    );
     const emptyCell = requireElement<HTMLElement>(
-      (await screen.findByText("No notes in this collection yet.")).closest(
-        ".table-empty-cell",
-      ),
+      emptyText.closest(".table-empty-cell"),
     );
     expect(
       screen.queryByText("No notes match the active filters."),

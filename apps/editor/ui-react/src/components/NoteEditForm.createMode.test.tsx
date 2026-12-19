@@ -130,7 +130,7 @@ describe("Note editor create mode over the table", () => {
     const title = screen.getByRole("heading", { level: 1, name: "Add note" });
     expect(
       eyebrow.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).not.toBe(0);
   });
 
   test("an existing note without a denomination titles as Untitled note", async () => {

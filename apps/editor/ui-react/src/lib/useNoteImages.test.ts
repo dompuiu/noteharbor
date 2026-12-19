@@ -79,7 +79,7 @@ describe("useNoteImages previews", () => {
 
   test("removing the previewed image clears the preview key", () => {
     const trigger = document.createElement("button");
-    document.body.appendChild(trigger);
+    document.body.append(trigger);
     const { result } = renderHook(() =>
       useNoteImages({ denomination: "20 lei" }),
     );

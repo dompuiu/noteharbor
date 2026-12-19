@@ -1,4 +1,4 @@
-import { Profiler, useEffect, useRef, useState } from "react";
+import { Profiler, useEffect, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 // The note rows add their id here while they render (see NoteRow.jsx), and the
@@ -83,7 +83,7 @@ interface CommitBurst {
 }
 
 export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
-  const [rows] = useState(newRowSet);
+  const rows = useMemo(() => newRowSet(), []);
   const durationRef = useRef<HTMLSpanElement | null>(null);
   const rowsRef = useRef<HTMLSpanElement | null>(null);
   // The profiler callback can run before the panel's refs are attached on the
@@ -121,7 +121,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
     baseDuration: number,
     startTime: number,
   ) {
-    const renderedRowIds = Array.from(rows);
+    const renderedRowIds = [...rows];
     const renderedRows = renderedRowIds.length;
     rows.clear();
 

@@ -2,16 +2,20 @@ import { useId } from "react";
 import type { ChangeEvent as ReactChangeEvent } from "react";
 import { PositionPicker } from "./PositionPicker";
 import { SelectField } from "./SelectField";
+import type { Collection, Note } from "../types/domain";
+// eslint-disable-next-line unicorn/prefer-export-from -- needsPositionReference is used locally and re-exported
 import { needsPositionReference } from "../lib/noteForm";
 import type { PositionMode } from "../lib/noteForm";
-import type { Collection, Note } from "../types/domain";
 
 export type { PositionMode } from "../lib/noteForm";
 
 // SelectField is still untyped, so its `options` default narrows that prop to
 // `never[]`. Keep the real option shapes here and pin the boundary until the
 // field itself carries types.
-type SelectFieldOption = { label: string; value: number | string };
+interface SelectFieldOption {
+  label: string;
+  value: number | string;
+}
 
 // The destination Collection, the position inside it, and the "show it after
 // saving/moving" choice. Both surfaces that put a note somewhere else — the

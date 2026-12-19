@@ -112,7 +112,9 @@ function Slideshow({
   // keyboard hand-off. One derivation per note change.
   const previewItems = useMemo(
     () =>
-      notes.length ? getPreviewItems(note, { includeMissingSides: true }) : [],
+      notes.length > 0
+        ? getPreviewItems(note, { includeMissingSides: true })
+        : [],
     [note, notes.length],
   );
 
@@ -205,7 +207,7 @@ function Slideshow({
     wasPreviewRef.current = Boolean(previewKind);
 
     if (keyboardDisabled || previewKind) {
-      return undefined;
+      return;
     }
 
     // Focus moves into the room when it opens, and again when a nested layer
@@ -216,7 +218,7 @@ function Slideshow({
     const active = document.activeElement;
 
     if (!screen || (active instanceof HTMLElement && screen.contains(active))) {
-      return undefined;
+      return;
     }
 
     const trigger = wasPreview ? previewTriggerRef.current : null;
@@ -224,11 +226,11 @@ function Slideshow({
 
     if (trigger?.isConnected) {
       trigger.focus({ preventScroll: true });
-      return undefined;
+      return;
     }
 
     screen.focus({ preventScroll: true });
-    return undefined;
+    return;
   }, [keyboardDisabled, previewKind]);
 
   useSlideshowKeys({
@@ -250,7 +252,7 @@ function Slideshow({
     screenRef,
   });
 
-  if (!notes.length) {
+  if (notes.length === 0) {
     return null;
   }
 

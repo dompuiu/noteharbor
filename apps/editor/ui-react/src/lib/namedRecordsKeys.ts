@@ -81,7 +81,7 @@ function handleEdgeKey<T extends NamedRecord>(
     event.key === "Home"
       ? context.records[0]
       : event.key === "End"
-        ? context.records[context.records.length - 1]
+        ? context.records.at(-1)
         : null;
 
   if (!target) {

@@ -7,11 +7,11 @@ import { textValue } from "./text";
 //
 // `compact` shortens the prefix to `P` (`P17`) for a small card's title bar,
 // where the whole line has to survive in about 130px.
-type ShowcaseNoteLabelSource = {
+interface ShowcaseNoteLabelSource {
   catalog_number?: string | null;
   denomination?: string | null;
   issue_date?: string | null;
-};
+}
 
 function formatShowcaseCatalogNumber(
   value: unknown,

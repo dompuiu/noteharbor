@@ -34,7 +34,7 @@ function renderBar(props: Partial<FilterBarProps> = {}) {
 }
 
 function findUpdater(fn: unknown): FilterCondition[] {
-  expect(typeof fn).toBe("function");
+  expect(fn).toBeTypeOf("function");
   return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
 }
 

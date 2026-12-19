@@ -17,7 +17,9 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
 
   const filteredNotes = useMemo(() => {
     const term = filter.trim().toLowerCase();
-    if (!term) return notes;
+    if (!term) {
+      return notes;
+    }
     return notes.filter((note) => {
       const denom = (note.denomination ?? "").toLowerCase();
       const catalog = (note.catalog_number ?? "").toLowerCase();

@@ -56,9 +56,11 @@ function renderTable() {
 }
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
-  );
+  return [
+    ...container.querySelectorAll<HTMLTableRowElement>(
+      "tbody tr.table-row-link",
+    ),
+  ];
 }
 
 function rowFor(
@@ -68,7 +70,9 @@ function rowFor(
   const row = rowsInOrder(container).find((candidate) =>
     candidate.textContent.includes(denomination),
   );
-  if (!row) throw new Error(`Missing row for ${denomination}`);
+  if (!row) {
+    throw new Error(`Missing row for ${denomination}`);
+  }
   return row;
 }
 

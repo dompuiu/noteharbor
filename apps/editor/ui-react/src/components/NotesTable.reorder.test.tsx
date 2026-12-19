@@ -83,19 +83,25 @@ function bounds(top: number, bottom: number): DOMRect {
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 
 function requireNote(byId: Map<number, Note>, id: number): Note {
   const found = byId.get(id);
-  if (!found) throw new Error(`Missing note ${id}`);
+  if (!found) {
+    throw new Error(`Missing note ${id}`);
+  }
   return found;
 }
 
-function nextResolver(resolvers: Array<() => void>): () => void {
+function nextResolver(resolvers: (() => void)[]): () => void {
   const resolver = resolvers.shift();
-  if (!resolver) throw new Error("No queued resolver");
+  if (!resolver) {
+    throw new Error("No queued resolver");
+  }
   return resolver;
 }
 
@@ -149,9 +155,11 @@ beforeEach(() => {
 });
 
 function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLTableRowElement>("tbody tr.table-row-link"),
-  );
+  return [
+    ...container.querySelectorAll<HTMLTableRowElement>(
+      "tbody tr.table-row-link",
+    ),
+  ];
 }
 
 function rowFor(
@@ -161,13 +169,15 @@ function rowFor(
   const row = rowsInOrder(container).find((candidate) =>
     candidate.textContent.includes(denomination),
   );
-  if (!row) throw new Error(`Missing row for ${denomination}`);
+  if (!row) {
+    throw new Error(`Missing row for ${denomination}`);
+  }
   return row;
 }
 
 function rowDenominations(container: HTMLElement): string[] {
   return rowsInOrder(container).map(
-    (row) => row.textContent.match(/[A-E]{4}/)?.[0] ?? "",
+    (row) => /[A-E]{4}/.exec(row.textContent)?.[0] ?? "",
   );
 }
 
@@ -177,7 +187,7 @@ async function focusRow(
 ): Promise<HTMLTableRowElement> {
   const row = rowFor(container, denomination);
 
-  expect(row).toBeTruthy();
+  expect(row).not.toBeNull();
   await act(async () => {
     row.focus();
   });
@@ -225,7 +235,7 @@ describe("NotesTable row reordering", () => {
 
     const handle = await screen.findByLabelText("Reorder AAAA");
     const targetRow = rowFor(container, "CCCC");
-    expect(targetRow).toBeTruthy();
+    expect(targetRow).not.toBeNull();
 
     const dataTransfer = makeDataTransfer();
 
@@ -285,7 +295,9 @@ describe("NotesTable row reordering", () => {
     // The rail is 48px tall, so the scrollport starts that far below the
     // card's top edge. This is the geometry that used to make the rail a
     // scroll hot zone.
-    getBoundingClientRectSpy.mockImplementation(function (this: HTMLElement) {
+    getBoundingClientRectSpy.mockImplementation(function mockedRect(
+      this: HTMLElement,
+    ) {
       if (this === shell) {
         return bounds(100, 700);
       }
@@ -333,7 +345,7 @@ describe("NotesTable row reordering", () => {
 
     const handle = await screen.findByLabelText("Reorder AAAA");
     const targetRow = rowFor(container, "CCCC");
-    expect(targetRow).toBeTruthy();
+    expect(targetRow).not.toBeNull();
 
     const dataTransfer = makeDataTransfer();
 
@@ -357,9 +369,9 @@ describe("NotesTable row reordering", () => {
 
     // The optimistic order is rolled back, so the collector never keeps a
     // position the server rejected.
-    const rows = Array.from(
-      container.querySelectorAll("tbody tr.table-row-link"),
-    ).map((row) => row.textContent);
+    const rows = [...container.querySelectorAll("tbody tr.table-row-link")].map(
+      (row) => row.textContent,
+    );
 
     expect(rows[0]).toContain("AAAA");
     expect(rows[1]).toContain("BBBB");
@@ -676,7 +688,7 @@ describe("NotesTable row reordering", () => {
 
     const handle = await screen.findByLabelText("Reorder AAAA");
     const targetRow = rowFor(container, "CCCC");
-    expect(targetRow).toBeTruthy();
+    expect(targetRow).not.toBeNull();
 
     const dataTransfer = makeDataTransfer();
 
@@ -1346,7 +1358,7 @@ describe("NotesTable row reordering", () => {
       note(4, "DDDD"),
     ];
     const byId = new Map(notes.map((item) => [item.id, item]));
-    const resolvers: Array<() => void> = [];
+    const resolvers: (() => void)[] = [];
     vi.mocked(getNotes).mockResolvedValue({ notes });
     vi.mocked(reorderNotes).mockImplementation(
       (ids) =>

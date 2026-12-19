@@ -194,7 +194,7 @@ function useImagePreload(
 
   useEffect(() => {
     if (!key) {
-      return undefined;
+      return;
     }
 
     let cancelled = false;

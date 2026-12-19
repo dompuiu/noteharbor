@@ -1,5 +1,4 @@
 import {
-  Fragment,
   forwardRef,
   useEffect,
   useId,
@@ -153,7 +152,7 @@ export const AnchoredPopover = forwardRef<
     setOpen(false);
 
     if (returnFocus) {
-      document.getElementById(triggerId)?.focus();
+      document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
     }
   }
 
@@ -224,7 +223,7 @@ export const AnchoredPopover = forwardRef<
   }
 
   return (
-    <Fragment>
+    <>
       {renderTrigger({
         open,
         triggerProps: {
@@ -261,6 +260,6 @@ export const AnchoredPopover = forwardRef<
             document.body,
           )
         : null}
-    </Fragment>
+    </>
   );
 });

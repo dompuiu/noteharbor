@@ -187,7 +187,7 @@ export function useSlideshowKeys(options: SlideshowKeyOptions): void {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      const current = optionsRef.current;
+      const { current } = optionsRef;
 
       if (!current.enabled || current.previewOpen || event.defaultPrevented) {
         return;

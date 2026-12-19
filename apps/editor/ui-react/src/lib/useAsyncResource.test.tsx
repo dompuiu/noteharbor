@@ -52,6 +52,7 @@ describe("useAsyncResource", () => {
     );
 
     await act(async () => {
+      // eslint-disable-next-line unicorn/error-message -- empty message exercises fallback
       withoutMessage.reject(new Error(""));
     });
 

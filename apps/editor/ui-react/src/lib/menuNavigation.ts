@@ -16,36 +16,40 @@ export function handleMenuNavigation(
 ): void {
   // A disabled item is not a stop: native focus() refuses it, which would
   // otherwise leave the arrow key stuck on its neighbour.
-  const items = Array.from(
-    panel?.querySelectorAll<MenuItem>(itemSelector) ?? [],
-  ).filter(
+  const items = [
+    ...(panel?.querySelectorAll<MenuItem>(itemSelector) ?? []),
+  ].filter(
     (item) => !item.disabled && item.getAttribute("aria-disabled") !== "true",
   );
 
-  if (!items.length) {
+  if (items.length === 0) {
     return;
   }
 
-  const currentIndex = items.findIndex(
-    (item) => item === document.activeElement,
-  );
+  const activeItem = items.find((item) => item === document.activeElement);
+  const currentIndex = activeItem ? items.indexOf(activeItem) : -1;
   let target: number;
 
   switch (event.key) {
-    case "ArrowDown":
+    case "ArrowDown": {
       target = currentIndex + 1;
       break;
-    case "ArrowUp":
+    }
+    case "ArrowUp": {
       target = currentIndex - 1;
       break;
-    case "Home":
+    }
+    case "Home": {
       target = 0;
       break;
-    case "End":
+    }
+    case "End": {
       target = items.length - 1;
       break;
-    default:
+    }
+    default: {
       return;
+    }
   }
 
   event.preventDefault();

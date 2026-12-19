@@ -68,11 +68,11 @@ function renderTable() {
 }
 
 function columnValues(container: HTMLElement, columnKey: string): string[] {
-  return Array.from(
-    container.querySelectorAll<HTMLTableCellElement>(
+  return [
+    ...container.querySelectorAll<HTMLTableCellElement>(
       `tbody td.table-col-${columnKey}`,
     ),
-  ).map((cell) => cell.textContent.trim());
+  ].map((cell) => cell.textContent.trim());
 }
 
 beforeEach(() => {
@@ -204,7 +204,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
 
     // The bands are visible while scanning: uncirculated 65+, choice 50–64,
     // circulated below.
-    const badges = Array.from(container.querySelectorAll(".table-grade"));
+    const badges = [...container.querySelectorAll(".table-grade")];
     expect(badges.map((badge) => badge.className)).toEqual([
       expect.stringContaining("table-grade--circulated"),
       expect.stringContaining("table-grade--choice"),

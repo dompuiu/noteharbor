@@ -68,7 +68,9 @@ function note(id: number, denomination: string): Note {
 
 function requireNotesNote(id: number): Note {
   const found = notesDb.find((entry) => entry.id === id);
-  if (!found) throw new Error(`Missing note ${id}`);
+  if (!found) {
+    throw new Error(`Missing note ${id}`);
+  }
   return found;
 }
 

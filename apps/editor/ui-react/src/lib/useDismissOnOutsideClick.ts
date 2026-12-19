@@ -11,7 +11,7 @@ export function useDismissOnOutsideClick(
 ) {
   useEffect(() => {
     if (!isOpen) {
-      return undefined;
+      return;
     }
 
     const handleMouseDown = (event: MouseEvent) => {

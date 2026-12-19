@@ -50,7 +50,7 @@ function findNodeIdPath(nodes: ShowcaseNode[], targetId: number): number[] {
 
     const nested = findNodeIdPath(node.children, targetId);
 
-    if (nested.length) {
+    if (nested.length > 0) {
       return [node.id, ...nested];
     }
   }
@@ -72,8 +72,7 @@ function containerNodes(
     }
 
     const path = [...trail, node.name ?? "Untitled"];
-    found.push({ id: node.id, path });
-    found.push(...containerNodes(node.children, path));
+    found.push({ id: node.id, path }, ...containerNodes(node.children, path));
   }
 
   return found;
@@ -186,7 +185,7 @@ function updateNodeTree(
       return update(node);
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       const children = updateNodeTree(node.children, nodeId, update);
 
       if (children !== node.children) {
@@ -206,7 +205,7 @@ function removeNodeTree(nodes: ShowcaseNode[], nodeId: number): ShowcaseNode[] {
       return [];
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       const children = removeNodeTree(node.children, nodeId);
 
       if (children !== node.children) {
@@ -235,7 +234,7 @@ function appendChildren(
       return { ...node, children: [...node.children, ...added] };
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       return {
         ...node,
         children: appendChildren(node.children, parentId, added),
@@ -354,7 +353,7 @@ function collectShowcaseNoteIds(
       ids.push(node.note_id);
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       ids.push(...collectShowcaseNoteIds(node.children));
     }
   }
@@ -370,7 +369,7 @@ function countNoteNodes(nodes: ShowcaseNode[]): number {
       total += 1;
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       total += countNoteNodes(node.children);
     }
   }
@@ -476,13 +475,13 @@ function catalogPresentationNotes(
 // Header and filter counts over every card in the tree: Catalog entries and
 // note leaves. `complete` means nothing is missing (no seen and no unseen).
 // The sidebar row is entry-based instead (see `showcaseCountLabel`).
-export type CatalogCounts = {
+export interface CatalogCounts {
   owned: number;
   seen: number;
   unseen: number;
   total: number;
   complete: boolean;
-};
+}
 
 function catalogCounts(
   nodes: ShowcaseNode[] | null | undefined,
@@ -537,7 +536,7 @@ function filterCatalogTree(
 
       const children = keep(node.children);
 
-      if (children.length) {
+      if (children.length > 0) {
         result.push({ ...node, children });
       }
     }
@@ -612,11 +611,11 @@ function sameCatalogEntry(
   left: Partial<CatalogEntry> | null | undefined,
   right: Partial<CatalogEntry> | null | undefined,
 ): boolean {
-  const a = normalizeCatalogEntry(left);
-  const b = normalizeCatalogEntry(right);
+  const normalizedLeft = normalizeCatalogEntry(left);
+  const normalizedRight = normalizeCatalogEntry(right);
 
-  return (Object.keys(a) as (keyof CatalogEntry)[]).every(
-    (field) => a[field] === b[field],
+  return (Object.keys(normalizedLeft) as (keyof CatalogEntry)[]).every(
+    (field) => normalizedLeft[field] === normalizedRight[field],
   );
 }
 
@@ -642,7 +641,7 @@ function setNoteOwned(
       updated = { ...node, note: { ...node.note, owned } };
     }
 
-    if (node.children.length) {
+    if (node.children.length > 0) {
       const children = setNoteOwned(node.children, noteId, owned);
 
       if (children !== node.children) {

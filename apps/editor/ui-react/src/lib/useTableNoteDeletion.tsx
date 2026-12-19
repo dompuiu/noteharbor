@@ -62,7 +62,7 @@ export function useTableNoteDeletion({
   slideshowNotes,
 }: UseTableNoteDeletionOptions) {
   async function handleBulkDelete(reportWorkStarted?: () => void) {
-    if (!selectedIds.length) {
+    if (selectedIds.length === 0) {
       return;
     }
 
@@ -81,25 +81,26 @@ export function useTableNoteDeletion({
         title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
         body: "This cannot be undone.",
         confirmLabel: "Delete",
-        children: listedNotes.length ? (
-          <div className="confirm-note-list">
-            <ul>
-              {listedNotes.map((note) => (
-                <li key={note.id}>
-                  <span className="confirm-note-name">
-                    {noteDisplayName(note)}
-                  </span>
-                  <span className="confirm-note-sub">
-                    {noteIdentityDetails(note)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {remainingCount > 0 ? (
-              <p className="confirm-note-more">and {remainingCount} more</p>
-            ) : null}
-          </div>
-        ) : null,
+        children:
+          listedNotes.length > 0 ? (
+            <div className="confirm-note-list">
+              <ul>
+                {listedNotes.map((note) => (
+                  <li key={note.id}>
+                    <span className="confirm-note-name">
+                      {noteDisplayName(note)}
+                    </span>
+                    <span className="confirm-note-sub">
+                      {noteIdentityDetails(note)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {remainingCount > 0 ? (
+                <p className="confirm-note-more">and {remainingCount} more</p>
+              ) : null}
+            </div>
+          ) : null,
       });
 
       if (!confirmed) {

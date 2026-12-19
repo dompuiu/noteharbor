@@ -148,7 +148,7 @@ export function useTableFocusGlue({
 
       if (orderedNotes.some((note) => note.id === noteId)) {
         focusRowByNoteId(noteId);
-      } else if (!orderedNotes.length) {
+      } else if (orderedNotes.length === 0) {
         // The request named a note that left the view (moved to another
         // collection, fell out of the filter) and took the last row with it:
         // there is no row to land on, so use the anchor rather than <body>.
@@ -190,7 +190,7 @@ export function useTableFocusGlue({
       orderedNotes.some((note) => note.id === noteId),
     );
 
-    if (!presentIds.length) {
+    if (presentIds.length === 0) {
       // The destination settled without these notes (deleted by someone else,
       // or moved on again). Drop the hand-off rather than let a later reload
       // in this collection scroll to rows the collector did not just move.
@@ -211,9 +211,10 @@ export function useTableFocusGlue({
     return () => window.cancelAnimationFrame(frameId);
   });
 
-  useEffect(() => {
-    return revealHandedOverNotes();
-  }, [collectionId, loading, orderedNotes, rowsPending]);
+  useEffect(
+    () => revealHandedOverNotes(),
+    [collectionId, loading, orderedNotes, rowsPending],
+  );
 
   const restoreSlideshowFocus = useEffectEvent(() => {
     if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {

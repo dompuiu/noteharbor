@@ -218,7 +218,7 @@ export function useShowcaseNoteEditor({
       return;
     }
 
-    const activeElement = document.activeElement;
+    const { activeElement } = document;
 
     if (
       activeElement instanceof HTMLElement &&
@@ -234,7 +234,7 @@ export function useShowcaseNoteEditor({
 
   useEffect(() => {
     if (editingNote == null) {
-      return undefined;
+      return;
     }
 
     window.addEventListener("keydown", handleEditorKeyDown);

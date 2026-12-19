@@ -71,7 +71,8 @@ async function normalizePastedImageFile(
     dependencies.createImageBitmap ??
     (typeof window !== "undefined" ? window.createImageBitmap : undefined) ??
     (typeof globalThis !== "undefined"
-      ? globalThis.createImageBitmap
+      ? // eslint-disable-next-line unicorn-js/no-unnecessary-global-this -- guard keeps missing browser APIs safe
+        globalThis.createImageBitmap
       : undefined);
   if (typeof createImageBitmapFn !== "function") {
     return file;

@@ -8,16 +8,19 @@
 // from node_modules to start the runner.
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, realpathSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { GATES, PATH_TOOLS } from "./gates.js";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(import.meta.dirname, "..");
 
 function isExecutable(file, platform) {
   try {
-    if (!statSync(file).isFile()) return false;
-    if (platform !== "win32") accessSync(file, constants.X_OK);
+    if (!statSync(file).isFile()) {
+      return false;
+    }
+    if (platform !== "win32") {
+      accessSync(file, constants.X_OK);
+    }
     return true;
   } catch {
     return false;
@@ -38,7 +41,9 @@ export function commandOnPath(
   for (const entry of value.split(separator)) {
     const dir = entry === "" ? "." : entry;
     for (const name of names) {
-      if (isExecutable(join(dir, name), platform)) return true;
+      if (isExecutable(join(dir, name), platform)) {
+        return true;
+      }
     }
   }
   return false;
@@ -52,7 +57,9 @@ function depAvailable(dep, context) {
       })?.isDirectory() === true
     );
   }
-  if (PATH_TOOLS.has(dep.tool)) return commandOnPath(dep.tool, context);
+  if (PATH_TOOLS.has(dep.tool)) {
+    return commandOnPath(dep.tool, context);
+  }
   throw new Error(`unknown gate dependency tool: ${String(dep.tool)}`);
 }
 
@@ -78,7 +85,9 @@ function stagedPaths(gate, context) {
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   if (result.status !== 0) {
     const detail = (result.stderr ?? "").trim();
     throw new Error(
@@ -108,7 +117,9 @@ function printFailure(failure, output) {
 }
 
 function reportFailure(result, failure, output) {
-  if (result.error) output.error(`pre-commit: ${result.error.message}`);
+  if (result.error) {
+    output.error(`pre-commit: ${result.error.message}`);
+  }
   printFailure(failure, output);
   return 1;
 }
@@ -128,7 +139,9 @@ export function main({
     output.error(`pre-commit: ${error.message}`);
     return 1;
   }
-  if (triggered.length === 0) return 0;
+  if (triggered.length === 0) {
+    return 0;
+  }
 
   if (!commandOnPath("pnpm", context)) {
     output.error(
@@ -145,13 +158,17 @@ export function main({
       if (missing.missing.install) {
         output.error(`  Install: ${missing.missing.install}`);
       }
-      if (missing.optional) continue;
+      if (missing.optional) {
+        continue;
+      }
       return 1;
     }
 
     if (gate.probe) {
       const probe = runScript(gate, gate.probe.args, context);
-      if (probe.status === gate.probe.skipStatus) continue;
+      if (probe.status === gate.probe.skipStatus) {
+        continue;
+      }
       if (probe.status !== 0) {
         return reportFailure(probe, gate.probe.failure, output);
       }
@@ -170,6 +187,6 @@ export function main({
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main();
 }

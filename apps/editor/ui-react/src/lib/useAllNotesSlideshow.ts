@@ -64,7 +64,7 @@ export function useAllNotesSlideshow({
 
   useEffect(() => {
     if (!slideshowActive || slideshowIndex < 0) {
-      return undefined;
+      return;
     }
 
     // A held arrow key changes the index faster than the full note can
@@ -126,7 +126,7 @@ export function useAllNotesSlideshow({
   }, [slideshowActive, slideshowIndex, visibleNotes]);
 
   const slideshowNotes = useMemo<Note[]>(() => {
-    if (!noteDetails.size) {
+    if (noteDetails.size === 0) {
       return visibleNotes;
     }
 

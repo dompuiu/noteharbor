@@ -63,7 +63,7 @@ export function HighlightMatch({ text, query }: HighlightMatchProps) {
     return text;
   }
   const index = text.toLowerCase().indexOf(needle.toLowerCase());
-  if (index < 0) {
+  if (index === -1) {
     return text;
   }
   return (
@@ -149,7 +149,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     useLayoutEffect(() => {
       const element = containerRef.current;
       if (!element || !onHeightChange) {
-        return undefined;
+        return;
       }
       onHeightChange(element.offsetHeight);
       const observer = new ResizeObserver(() => {
@@ -216,7 +216,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
 
     function commitRaw(raw: string) {
       const parts = splitTagInput(raw);
-      if (!parts.length) {
+      if (parts.length === 0) {
         return;
       }
       const fresh = [];
@@ -247,7 +247,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
         batchKeys.add(key);
         fresh.push(part);
       }
-      if (!fresh.length) {
+      if (fresh.length === 0) {
         return;
       }
       setNotice(null);
@@ -255,7 +255,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
       const unknown = fresh.filter(
         (tag) => !vocabularyKeys.has(tag.toLowerCase()),
       );
-      if (unknown.length) {
+      if (unknown.length > 0) {
         onCreate?.(unknown);
       }
       setInput("");
@@ -296,15 +296,15 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
     });
 
     function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-      if (event.key === "Backspace" && !input && value.length) {
+      if (event.key === "Backspace" && !input && value.length > 0) {
         event.preventDefault();
-        removeTag(value[value.length - 1]);
+        removeTag(value.at(-1) ?? "");
         return;
       }
       if (
         event.key === "ArrowDown" &&
         onArrowDown &&
-        (!isOpen || !navList.length)
+        (!isOpen || navList.length === 0)
       ) {
         // Suggestion dropdown is closed (or has nothing to suggest): let the
         // parent move focus elsewhere (e.g. into table rows) instead of
@@ -361,14 +361,14 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
             style={{ fontWeight: 700, display: "block", marginBottom: 6 }}
           >
             {label}
-            {value.length && maxTags != null
+            {value.length > 0 && maxTags != null
               ? ` · ${value.length}/${maxTags}`
               : null}
           </label>
         ) : null}
         <div className="tags-filter-combobox" ref={containerRef}>
           <div className="tags-filter-chips-scroll">
-            {value.length ? (
+            {value.length > 0 ? (
               value.map((tag) => (
                 // Same chip as the table filter's, but the value is not an
                 // in-place editor here: the drawn cross is the only control.
@@ -386,7 +386,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
                 {emptyText}
               </span>
             )}
-            {value.length && showClearAll ? (
+            {value.length > 0 && showClearAll ? (
               <button
                 aria-label="Clear all tags"
                 className="table-filter-clear-all"
@@ -424,7 +424,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
               }}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={value.length ? "" : placeholder}
+              placeholder={value.length > 0 ? "" : placeholder}
               ref={inputRef}
               role="combobox"
               value={input}
@@ -494,7 +494,7 @@ export const TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(
                     + Create “{trimmed}”
                   </button>
                 ) : null}
-                {!filtered.length && !showCreate ? (
+                {filtered.length === 0 && !showCreate ? (
                   <div
                     className="muted"
                     style={{ padding: "6px 8px", fontSize: "0.82rem" }}

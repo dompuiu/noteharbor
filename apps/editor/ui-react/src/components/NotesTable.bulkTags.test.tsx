@@ -373,9 +373,9 @@ describe("bulk Tag editing from the selection bar", () => {
     expect(screen.getByRole("checkbox", { name: "Select CCCC" })).toBeChecked();
 
     await waitFor(() => {
-      const row = Array.from(
-        container.querySelectorAll("tbody tr.table-row-link"),
-      ).find((entry) => entry.textContent.includes("AAAA"));
+      const row = [
+        ...container.querySelectorAll("tbody tr.table-row-link"),
+      ].find((entry) => entry.textContent.includes("AAAA"));
       expect(row).toBeDefined();
 
       if (!row) {

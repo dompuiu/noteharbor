@@ -25,7 +25,7 @@ function createSlotFor(
 
   const referenceIndex = list.findIndex((note) => note.id === referenceId);
 
-  if (referenceIndex < 0) {
+  if (referenceIndex === -1) {
     return list.length;
   }
 
@@ -35,7 +35,7 @@ function createSlotFor(
 // The note at `index` in the editor's list, wrapping around the ends (only the
 // Note editor wraps; the Table screen keeps its clamps).
 function noteAtWrappedIndex(list: Note[], index: number): Note {
-  const length = list.length;
+  const { length } = list;
   return list[((index % length) + length) % length];
 }
 
@@ -50,7 +50,7 @@ function editorNeighbours(
   editingIndex: number,
 ): EditorNeighbours {
   if (createSlotIndex >= 0) {
-    if (!list.length) {
+    if (list.length === 0) {
       return { previous: null, next: null };
     }
 
@@ -166,7 +166,7 @@ export function useNoteEditorController({
   // the slideshow's frozen list when opened over it, the current table view
   // otherwise. This is what makes "5" mean the same thing in both places.
   const editorList =
-    slideshowRouteActive && slideshowNotes.length
+    slideshowRouteActive && slideshowNotes.length > 0
       ? slideshowNotes
       : orderedNotes;
   const editingNoteIndex = editingNoteId
@@ -383,7 +383,7 @@ export function useNoteEditorController({
 
     // A focused field gets the first Escape: blurring it keeps the user in
     // the editor, so closing the screen takes a second press.
-    const activeElement = document.activeElement;
+    const { activeElement } = document;
 
     // The editor's Image popover is a layer above the editor and owns
     // Escape while it is open, whoever holds focus: the press must close
@@ -406,7 +406,7 @@ export function useNoteEditorController({
 
   useEffect(() => {
     if (!editorOverlayOpen) {
-      return undefined;
+      return;
     }
 
     window.addEventListener("keydown", handleEditorKeyDown);
@@ -418,7 +418,7 @@ export function useNoteEditorController({
 
   useEffect(() => {
     if (!editorOverlayOpen) {
-      return undefined;
+      return;
     }
 
     const frameId = window.requestAnimationFrame(() => {

@@ -10,11 +10,10 @@
 // `node scripts/check-docs.js <file>...` checks just those files on disk.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
 const fix = args.includes("--fix");
 const explicit = args.filter((arg) => !arg.startsWith("--"));

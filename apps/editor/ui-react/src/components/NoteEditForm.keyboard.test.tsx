@@ -289,7 +289,7 @@ describe("Note editor keyboard navigation", () => {
         "off",
       );
     }
-    expect(document.getElementById("edit-note-form")).toHaveAttribute(
+    expect(document.querySelector("#edit-note-form")).toHaveAttribute(
       "autocomplete",
       "off",
     );

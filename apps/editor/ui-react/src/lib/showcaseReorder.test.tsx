@@ -203,7 +203,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
 
     const cell = document.createElement("div");
     const child = document.createElement("span");
-    cell.appendChild(child);
+    cell.append(child);
     act(() => {
       result.current.handleDragLeave(
         dragEvent({ currentTarget: cell, relatedTarget: child }),
@@ -263,7 +263,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
 
     const cell = document.createElement("div");
     const child = document.createElement("span");
-    cell.appendChild(child);
+    cell.append(child);
     act(() => {
       result.current.handleDragLeave(
         dragEvent({ currentTarget: cell, relatedTarget: child }),
@@ -425,8 +425,8 @@ describe("useShowcaseReorder drawers and drops", () => {
     scroller.scrollBy = scrollBy;
     scroller.getBoundingClientRect = () => rect({ top: 0, height: 100 });
     const card = document.createElement("div");
-    scroller.appendChild(card);
-    document.body.appendChild(scroller);
+    scroller.append(card);
+    document.body.append(scroller);
 
     const windowScroll = vi.fn();
     vi.stubGlobal("scrollBy", windowScroll);
@@ -459,7 +459,7 @@ describe("useShowcaseReorder drawers and drops", () => {
     expect(scrollBy).toHaveBeenLastCalledWith(0, 18);
 
     const plain = document.createElement("div");
-    document.body.appendChild(plain);
+    document.body.append(plain);
     act(() => {
       result.current.handleDragOver(
         dragEvent({ clientY: 10, currentTarget: plain }),

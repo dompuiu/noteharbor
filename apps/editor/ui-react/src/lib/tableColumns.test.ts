@@ -68,7 +68,7 @@ describe("table column model", () => {
     expect(
       tableColumns
         .filter((column) => "pin" in column && column.pin === "end")
-        .map((c) => c.key),
+        .map((column) => column.key),
     ).toEqual(["actions"]);
   });
 
@@ -186,7 +186,7 @@ describe("table column model", () => {
     for (const column of tableColumns.filter(
       (entry) => entry.kind === "data",
     )) {
-      expect(typeof column.width).toBe("number");
+      expect(column.width).toBeTypeOf("number");
       expect(column.width).toBeGreaterThan(0);
     }
   });

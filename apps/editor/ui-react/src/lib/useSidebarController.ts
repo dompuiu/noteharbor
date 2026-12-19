@@ -453,7 +453,7 @@ export function useSidebarController({
     const index = list.findIndex((entry) => entry.id === Number(id));
 
     return {
-      canMoveDown: index >= 0 && index < list.length - 1,
+      canMoveDown: index !== -1 && index < list.length - 1,
       canMoveUp: index > 0,
     };
   }
@@ -471,8 +471,10 @@ export function useSidebarController({
       return null;
     }
 
-    const link = active.closest(".sidebar-row")?.querySelector(".sidebar-link");
-    const index = link ? Number(link.getAttribute("data-sidebar-index")) : NaN;
+    const link = active
+      .closest(".sidebar-row")
+      ?.querySelector<HTMLElement>(".sidebar-link");
+    const index = link ? Number(link.dataset.sidebarIndex) : Number.NaN;
     const stop = Number.isInteger(index) ? cursorStops[index] : null;
 
     return stop?.kind === "item" ? stop : null;
@@ -583,7 +585,7 @@ export function useSidebarController({
       return;
     }
 
-    const target = event.target;
+    const { target } = event;
     const inSidebar =
       target instanceof Node && Boolean(navRef.current?.contains(target));
 
@@ -638,7 +640,7 @@ export function useSidebarController({
   // never does.
   useEffect(() => {
     if (!dragActive) {
-      return undefined;
+      return;
     }
 
     function handlePointerDown(event: PointerEvent) {

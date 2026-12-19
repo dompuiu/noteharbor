@@ -124,7 +124,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect(boxes[0]).toHaveFocus();
 
     await user.keyboard("{End}");
-    expect(boxes[boxes.length - 1]).toHaveFocus();
+    expect(boxes.at(-1)).toHaveFocus();
 
     await user.keyboard("{Home}");
     expect(boxes[0]).toHaveFocus();
@@ -268,7 +268,7 @@ describe("ShowcaseNotePicker shell", () => {
     );
     const rows = dialog.querySelectorAll(".showcase-note-row");
 
-    expect(rows.length).toBe(notes.length);
+    expect(rows).toHaveLength(notes.length);
     rows.forEach((row) => {
       expect(row).toHaveClass("showcase-note-row--catalog");
       expect(row.querySelector(".showcase-note-row-catalog")).not.toBeNull();

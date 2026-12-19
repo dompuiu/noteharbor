@@ -150,7 +150,7 @@ function findShowcasePreviewIndex(
     (item) => item.nodeId === nodeId && item.kind === kind,
   );
 
-  if (exact >= 0) {
+  if (exact !== -1) {
     return exact;
   }
 
@@ -221,7 +221,7 @@ function getShowcasePreviewContainingLevelId(
 ): number | null {
   const path = findNodeIdPath(nodes, previewNodeId);
 
-  if (!path.length) {
+  if (path.length === 0) {
     return null;
   }
 
@@ -242,7 +242,7 @@ function getShowcasePreviewContainingLevelId(
 // Front | Back toggle beside it, never in this string.
 function showcasePreviewLabel(note: Note | null | undefined): string {
   const parts = showcaseNoteDisplayParts(note);
-  return parts.length ? parts.join(", ") : "Untitled note";
+  return parts.length > 0 ? parts.join(", ") : "Untitled note";
 }
 
 export {

@@ -148,8 +148,8 @@ describe("useShowcaseNoteEditor", () => {
     card.className = "showcase-card";
     card.tabIndex = 0;
     const first = setup();
-    first.section.appendChild(card);
-    document.body.appendChild(first.section);
+    first.section.append(card);
+    document.body.append(first.section);
     act(() =>
       first.result.current.editor.openNoteEditor(makeNote({ id: 30 }), 5),
     );
@@ -167,8 +167,8 @@ describe("useShowcaseNoteEditor", () => {
     });
     const overlay = document.createElement("div");
     const input = document.createElement("input");
-    overlay.appendChild(input);
-    document.body.appendChild(overlay);
+    overlay.append(input);
+    document.body.append(overlay);
     result.current.editor.noteEditorOverlayRef.current = overlay;
     input.focus();
 

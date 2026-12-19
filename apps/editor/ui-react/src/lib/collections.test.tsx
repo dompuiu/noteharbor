@@ -33,11 +33,14 @@ function Probe() {
   return (
     <>
       <output data-testid="names">
-        {value.collections.map((c) => c.name).join(",")}
+        {value.collections.map((collection) => collection.name).join(",")}
       </output>
       <output data-testid="counts">
         {value.collections
-          .map((c) => `${c.id}:${(c.note_count as number | undefined) ?? ""}`)
+          .map(
+            (collection) =>
+              `${collection.id}:${(collection.note_count as number | undefined) ?? ""}`,
+          )
           .join(",")}
       </output>
       <output data-testid="pending">
@@ -87,7 +90,7 @@ describe("CollectionsProvider mutations", () => {
     expect(screen.getByTestId("names")).toHaveTextContent(
       "Default,Archive,Third",
     );
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("renaming patches the row in place without refetching", async () => {
@@ -104,7 +107,7 @@ describe("CollectionsProvider mutations", () => {
     });
 
     expect(screen.getByTestId("names")).toHaveTextContent("Default,Renamed");
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("exposes no default-collection control", async () => {
@@ -131,7 +134,7 @@ describe("CollectionsProvider mutations", () => {
     });
 
     expect(screen.getByTestId("names")).toHaveTextContent("Archive");
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
     expect(result?.nextCollectionId).toBe(2);
   });
 });
@@ -148,7 +151,7 @@ describe("CollectionsProvider note counts", () => {
     });
 
     expect(screen.getByTestId("counts")).toHaveTextContent("1:5,2:");
-    expect(vi.mocked(getCollections).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("leaves the row alone for an unknown collection", async () => {

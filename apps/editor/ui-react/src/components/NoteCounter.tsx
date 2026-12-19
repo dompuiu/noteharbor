@@ -191,7 +191,7 @@ function NoteCounter({
               inputMode="numeric"
               onBlur={() => setEditing(false)}
               onChange={(event) =>
-                setDraft(event.target.value.replace(/\D/g, ""))
+                setDraft(event.target.value.replaceAll(/\D/g, ""))
               }
               onKeyDown={handleInputKeyDown}
               placeholder={currentPosition}

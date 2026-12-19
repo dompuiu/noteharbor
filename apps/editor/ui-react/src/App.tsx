@@ -358,7 +358,7 @@ function App() {
   // hidden on Windows/Linux, and solitary Alt presses toggle it back.
   useEffect(() => {
     if (!isDesktopRuntime) {
-      return undefined;
+      return;
     }
     return attachMenuBarToggle(window);
   }, []);
@@ -368,7 +368,7 @@ function App() {
   // current screen; the Note editor reuses it for previous/next note.
   useEffect(() => {
     if (!isDesktopRuntime) {
-      return undefined;
+      return;
     }
 
     function blockHistoryKeys(event: KeyboardEvent) {

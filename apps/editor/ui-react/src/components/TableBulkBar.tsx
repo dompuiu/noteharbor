@@ -114,18 +114,18 @@ export function TableBulkBar({
       return;
     }
 
-    const items = Array.from(
-      barRef.current?.querySelectorAll<HTMLButtonElement>(
+    const items = [
+      ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
         "button:not([disabled]):not([tabindex='-1'])",
-      ) ?? [],
-    );
+      ) ?? []),
+    ];
 
-    if (!items.length) {
+    if (items.length === 0) {
       return;
     }
 
     const atFirst = document.activeElement === items[0];
-    const atLast = document.activeElement === items[items.length - 1];
+    const atLast = document.activeElement === items.at(-1);
 
     // The bar sits between a row and its controls in the tab cycle: forward
     // from the last control lands on the row's checkbox, backward from the

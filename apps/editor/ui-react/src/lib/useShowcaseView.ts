@@ -47,9 +47,7 @@ export function useShowcaseView({
     ? findNodeIdPath(nodes, Number(entryNode))
     : [];
   const currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds);
-  const currentNode: ShowcaseNode | null = currentPath.length
-    ? currentPath[currentPath.length - 1]
-    : null;
+  const currentNode: ShowcaseNode | null = currentPath.at(-1) ?? null;
   const displayNode =
     currentNode?.node_type === "category" ? null : currentNode;
   const displayPath: ShowcaseNode[] = displayNode ? currentPath : [];

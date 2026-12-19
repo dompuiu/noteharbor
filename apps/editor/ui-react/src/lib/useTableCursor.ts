@@ -62,9 +62,10 @@ export function useTableCursor({
     useFlushSync: false,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
-  const topSpacerHeight = virtualRows.length ? virtualRows[0].start : 0;
-  const bottomSpacerHeight = virtualRows.length
-    ? rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end
+  const topSpacerHeight = virtualRows[0]?.start ?? 0;
+  const lastVirtualRow = virtualRows.at(-1);
+  const bottomSpacerHeight = lastVirtualRow
+    ? rowVirtualizer.getTotalSize() - lastVirtualRow.end
     : 0;
 
   function ensureRowVisible(element: HTMLElement): void {
@@ -147,7 +148,7 @@ export function useTableCursor({
 
     const index = navigationRows.findIndex((note) => note.id === noteId);
 
-    if (index < 0) {
+    if (index === -1) {
       return;
     }
 
@@ -173,8 +174,10 @@ export function useTableCursor({
   }
 
   function focusLastRow(): void {
-    if (navigationRows.length) {
-      focusRowByNoteId(navigationRows[navigationRows.length - 1].id);
+    const lastRow = navigationRows.at(-1);
+
+    if (lastRow) {
+      focusRowByNoteId(lastRow.id);
     }
   }
 
@@ -221,7 +224,7 @@ export function useTableCursor({
     offset: number,
     { onAfterFocus, onBeforeFirst }: MoveRowFocusOptions = {},
   ): number | null {
-    if (!navigationRows.length) {
+    if (navigationRows.length === 0) {
       return null;
     }
 
@@ -247,7 +250,7 @@ export function useTableCursor({
       return null;
     }
 
-    const baseIndex = currentIndex >= 0 ? currentIndex : offset > 0 ? -1 : 0;
+    const baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0;
     const nextIndex = Math.min(
       Math.max(baseIndex + offset, 0),
       navigationRows.length - 1,
@@ -266,7 +269,7 @@ export function useTableCursor({
   ): number | null {
     const scroller = scrollRef.current;
 
-    if (!scroller || !navigationRows.length) {
+    if (!scroller || navigationRows.length === 0) {
       return null;
     }
 
@@ -282,7 +285,7 @@ export function useTableCursor({
     // first visible row so the first press already jumps a full page.
     const firstVisibleIndex = rowVirtualizer.getVirtualItems()[0]?.index ?? 0;
     const baseIndex =
-      currentIndex >= 0
+      currentIndex !== -1
         ? currentIndex
         : Math.min(Math.max(firstVisibleIndex, 0), navigationRows.length - 1);
     const targetIndex = Math.min(
@@ -307,7 +310,7 @@ export function useTableCursor({
   function revealRow(noteId: number): void {
     const index = rows.findIndex((note) => note.id === noteId);
 
-    if (index < 0) {
+    if (index === -1) {
       return;
     }
 

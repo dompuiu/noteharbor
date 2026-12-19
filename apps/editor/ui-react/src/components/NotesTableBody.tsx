@@ -5,7 +5,12 @@ import { CollectionHeading } from "./CollectionHeading";
 import type { CollectionHeadingProps } from "./CollectionHeading";
 import { MoveNotesDialog } from "./MoveNotesDialog";
 import { NotesTableView } from "./NotesTableView";
-import type { RowHandlers } from "./NotesTableView";
+import type {
+  RowHandlers,
+  ConditionsUpdater,
+  NotesTableController,
+  DragState,
+} from "./NotesTableView";
 import { TableBulkBar } from "./TableBulkBar";
 import { TableEmptyContent } from "./TableEmptyContent";
 import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
@@ -19,8 +24,6 @@ import type {
   Note,
   TableColumn,
 } from "../types/domain";
-import type { ConditionsUpdater, NotesTableController } from "./NotesTableView";
-import type { DragState } from "./NotesTableView";
 
 interface BulkBarModel {
   barRef: RefObject<HTMLDivElement | null>;
@@ -265,7 +268,7 @@ export function NotesTableBody({
         />
       ) : null}
 
-      {panels.ownershipOpen && panels.selectedNotes.length ? (
+      {panels.ownershipOpen && panels.selectedNotes.length > 0 ? (
         <BulkOwnershipPanel
           anchorRef={panels.bulkBarRef}
           error={panels.ownershipError}
@@ -276,7 +279,7 @@ export function NotesTableBody({
         />
       ) : null}
 
-      {panels.tagsOpen && panels.selectedNotes.length ? (
+      {panels.tagsOpen && panels.selectedNotes.length > 0 ? (
         <BulkTagPanel
           anchorRef={panels.bulkBarRef}
           error={panels.tagsError}
@@ -350,7 +353,7 @@ export function NotesTableBody({
             {container.notesCount === 1 ? "note" : "notes"} · sorted by{" "}
             {sortLabel} {sortWord}
             {table.findStatus}
-            {table.selectedIdSet.size
+            {table.selectedIdSet.size > 0
               ? ` · ${table.selectedIdSet.size} selected`
               : ""}
           </>

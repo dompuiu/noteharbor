@@ -28,7 +28,7 @@ vi.mock("../lib/useVirtualizer", async () => {
 });
 
 vi.mock("./NoteRow", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./NoteRow")>();
+  const actual = await importOriginal<{ NoteRow: unknown }>();
   const { trackNoteRows } = await import("../test/noteRowRenderCounter");
 
   return {
@@ -615,8 +615,8 @@ describe("NotesTable render budget", () => {
     expect(new Set(noteRowRenders.ids)).toEqual(new Set([1, 5]));
     expect(virtualizerStats.renders).toBe(0);
     expect(
-      container.querySelectorAll(".table-drop-placeholder-row").length,
-    ).toBe(1);
+      container.querySelectorAll(".table-drop-placeholder-row"),
+    ).toHaveLength(1);
 
     resetNoteRowRenders();
 
@@ -633,8 +633,8 @@ describe("NotesTable render budget", () => {
     // Leaving the row for its own placeholder must not remove it, and must
     // not repaint anything.
     expect(
-      container.querySelectorAll(".table-drop-placeholder-row").length,
-    ).toBe(1);
+      container.querySelectorAll(".table-drop-placeholder-row"),
+    ).toHaveLength(1);
     expect(noteRowRenderCount()).toBe(0);
 
     // Cancelling the drag clears the placeholder and the preview clone.
@@ -650,8 +650,8 @@ describe("NotesTable render budget", () => {
     });
 
     expect(
-      container.querySelectorAll(".table-drop-placeholder-row").length,
-    ).toBe(0);
+      container.querySelectorAll(".table-drop-placeholder-row"),
+    ).toHaveLength(0);
   });
 
   test("zebra parity follows the row's list position while scrolling", async () => {

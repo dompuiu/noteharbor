@@ -6,7 +6,7 @@ type MarkElement = ReactElement<{ children?: ReactNode }>;
 
 function markElements(node: ReactNode): MarkElement[] {
   if (!Array.isArray(node)) {
-    throw new Error("expected highlighted parts");
+    throw new TypeError("expected highlighted parts");
   }
 
   return node.filter(

@@ -102,13 +102,13 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     (item) => item.key === imagePreviewKey,
   );
   const imagePreviewItem =
-    imagePreviewIndex >= 0 ? imagePreviewItems[imagePreviewIndex] : null;
+    imagePreviewIndex !== -1 ? imagePreviewItems[imagePreviewIndex] : null;
   const canPageImagePreview = imagePreviewItems.length > 1;
 
   // A slot edit can remove the image the popover was showing; the key then
   // names no page. The layer is gone, so its guard on the editor's shortcuts
   // must go with it.
-  if (imagePreviewKey != null && imagePreviewIndex < 0) {
+  if (imagePreviewKey != null && imagePreviewIndex === -1) {
     setImagePreviewKey(null);
   }
 
@@ -132,7 +132,9 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
 
   function clearScrapedImage(slotKey: string): void {
     setPendingScrapedImages((current) => {
-      if (!current[slotKey]) return current;
+      if (!current[slotKey]) {
+        return current;
+      }
       const next = { ...current };
       delete next[slotKey];
       return next;
@@ -162,7 +164,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   // Paging wraps, so the two scans keep both arrows live; a note with one
   // scan disables them, exactly like a slideshow with one note.
   function moveImagePreview(offset: number): void {
-    if (!imagePreviewItems.length) {
+    if (imagePreviewItems.length === 0) {
       return;
     }
 

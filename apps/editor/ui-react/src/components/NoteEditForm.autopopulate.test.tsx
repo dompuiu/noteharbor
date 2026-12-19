@@ -124,7 +124,7 @@ describe("Note editor Autopopulate browser handling", () => {
     await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
     expect(scrapePreview).toHaveBeenCalledWith(
       NOTE_URL,
-      expect.objectContaining({ timeoutMs: 45000 }),
+      expect.objectContaining({ timeoutMs: 45_000 }),
     );
     expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
   });
@@ -154,7 +154,7 @@ describe("Note editor Autopopulate browser handling", () => {
     vi.useFakeTimers();
     const startedAt = Date.now();
     bridge.getScrapeBrowserStatus.mockImplementation(async () =>
-      Date.now() - startedAt >= 15000 ? availableStatus : unavailableStatus,
+      Date.now() - startedAt >= 15_000 ? availableStatus : unavailableStatus,
     );
     bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
 
@@ -163,7 +163,7 @@ describe("Note editor Autopopulate browser handling", () => {
     });
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(16000);
+      await vi.advanceTimersByTimeAsync(16_000);
     });
 
     expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);

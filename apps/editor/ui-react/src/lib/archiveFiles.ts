@@ -17,13 +17,13 @@ export function isArchiveFile(file: File | null | undefined): boolean {
 export function getDroppedArchiveFile(
   event: ReactDragEvent<HTMLDivElement>,
 ): File | null {
-  const files = Array.from(event.dataTransfer.files);
+  const files = [...event.dataTransfer.files];
 
   return files.find((file) => isArchiveFile(file)) ?? null;
 }
 
 export function formatOperationLabel(operation: string): string {
-  return String(operation || "idle").replace(/_/g, " ");
+  return String(operation || "idle").replaceAll("_", " ");
 }
 
 // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a

@@ -48,7 +48,7 @@ function ImportScreen({
 
   const isTransferring = submittingArchive || exportingArchive;
   const operationStatus = useOperationStatus(isTransferring);
-  const isBusy = operationStatus.isBusy;
+  const { isBusy } = operationStatus;
   const busyMessage = isBusy
     ? `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`
     : "";

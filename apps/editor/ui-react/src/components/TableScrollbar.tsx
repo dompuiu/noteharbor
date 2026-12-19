@@ -49,7 +49,7 @@ export function TableScrollbar({
     const scroller = scrollRef.current;
 
     if (!scroller) {
-      return undefined;
+      return;
     }
 
     let frameId = 0;
@@ -138,7 +138,7 @@ export function TableScrollbar({
     };
   }, [loading, rowCount, scrollRef]);
 
-  const visible = scroll.visible;
+  const { visible } = scroll;
 
   useEffect(() => {
     onVisibleChange(visible);

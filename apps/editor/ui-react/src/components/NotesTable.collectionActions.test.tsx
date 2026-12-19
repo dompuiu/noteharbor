@@ -71,14 +71,14 @@ beforeEach(() => {
     value: vi.fn(),
     writable: true,
   });
-  window.matchMedia = vi.fn().mockImplementation(() => ({
+  window.matchMedia = vi.fn().mockReturnValue({
     matches: false,
     addEventListener: () => {},
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
     toJSON: () => ({}),
-  }));
+  });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [note(1, "AAAA"), note(2, "BBBB")],
   });
@@ -130,7 +130,7 @@ describe("collection actions in the table header", () => {
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
     expect(
-      Array.from(field.closest("form")?.querySelectorAll("button") ?? []).map(
+      [...(field.closest("form")?.querySelectorAll("button") ?? [])].map(
         (button) => button.textContent.trim(),
       ),
     ).toEqual(["Save", "Cancel"]);

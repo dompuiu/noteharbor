@@ -266,7 +266,7 @@ export function useImagePanZoom({
     });
   }
 
-  function anchorInViewport(e: ViewportPoint): Offset | null {
+  function anchorInViewport(event: ViewportPoint): Offset | null {
     const imageWrapRect = wrapRect();
 
     if (!imageWrapRect) {
@@ -274,8 +274,8 @@ export function useImagePanZoom({
     }
 
     return {
-      x: e.clientX - imageWrapRect.left,
-      y: e.clientY - imageWrapRect.top,
+      x: event.clientX - imageWrapRect.left,
+      y: event.clientY - imageWrapRect.top,
     };
   }
 
@@ -391,13 +391,13 @@ export function useImagePanZoom({
     changeZoom(-1);
   }
 
-  function toggleZoom(e: ViewportPoint): void {
+  function toggleZoom(event: ViewportPoint): void {
     if (zoomed) {
       resetZoom();
       return;
     }
 
-    changeZoom(1, anchorInViewport(e));
+    changeZoom(1, anchorInViewport(event));
   }
 
   function panBy(deltaX: number, deltaY: number): void {
@@ -428,46 +428,50 @@ export function useImagePanZoom({
     }
   }
 
-  function onImagePointerDown(e: ReactPointerEvent<HTMLImageElement>): void {
+  function onImagePointerDown(
+    event: ReactPointerEvent<HTMLImageElement>,
+  ): void {
     if (!pannable) {
       return;
     }
 
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       offset: effectiveOffset,
-      pointerId: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
     };
     setIsDragging(true);
   }
 
-  function onImagePointerMove(e: ReactPointerEvent<HTMLImageElement>): void {
+  function onImagePointerMove(
+    event: ReactPointerEvent<HTMLImageElement>,
+  ): void {
     const drag = dragRef.current;
 
-    if (!drag || drag.pointerId !== e.pointerId) {
+    if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
 
     setOffset(
       clampOffset({
-        x: drag.offset.x + e.clientX - drag.x,
-        y: drag.offset.y + e.clientY - drag.y,
+        x: drag.offset.x + event.clientX - drag.x,
+        y: drag.offset.y + event.clientY - drag.y,
       }),
     );
   }
 
-  function onImagePointerUp(e: ReactPointerEvent<HTMLImageElement>): void {
+  function onImagePointerUp(event: ReactPointerEvent<HTMLImageElement>): void {
     const drag = dragRef.current;
 
-    if (!drag || drag.pointerId !== e.pointerId) {
+    if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
 
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
     }
     dragRef.current = null;
     setIsDragging(false);
@@ -476,14 +480,14 @@ export function useImagePanZoom({
   // A wheel over the plate zooms at the pointer. The overlay is a fixed room,
   // so scrolling it would only walk the page behind: the wheel belongs to the
   // image, and the native non-passive listener is what cancels the default.
-  const onImageWheel = useEffectEvent((e: WheelEvent) => {
-    e.preventDefault();
+  const onImageWheel = useEffectEvent((event: WheelEvent) => {
+    event.preventDefault();
 
     if (!fullLoaded) {
       return;
     }
 
-    changeZoom(e.deltaY < 0 ? 1 : -1, anchorInViewport(e));
+    changeZoom(event.deltaY < 0 ? 1 : -1, anchorInViewport(event));
   });
 
   // React delegates `wheel` through a passive root listener, where
@@ -495,7 +499,7 @@ export function useImagePanZoom({
     const image = imageRef.current;
 
     if (!image) {
-      return undefined;
+      return;
     }
 
     image.addEventListener("wheel", onImageWheel, { passive: false });
@@ -531,13 +535,13 @@ export function useImagePanZoom({
   useEffect(() => {
     if (!displayedSrc) {
       lastMeasuredSrcRef.current = null;
-      return undefined;
+      return;
     }
 
     const imageWrap = imageWrapRef.current;
 
     if (!imageWrap) {
-      return undefined;
+      return;
     }
 
     const includeImage = lastMeasuredSrcRef.current !== displayedSrc;
@@ -545,7 +549,7 @@ export function useImagePanZoom({
     measurePlate(includeImage);
 
     if (typeof ResizeObserver === "undefined") {
-      return undefined;
+      return;
     }
 
     const resizeObserver = new ResizeObserver(() => {

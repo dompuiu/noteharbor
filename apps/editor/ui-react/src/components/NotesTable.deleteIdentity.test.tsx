@@ -173,9 +173,9 @@ describe("a delete confirmation names the note", () => {
     const { container } = renderTable();
     await screen.findByText("M1");
 
-    const rowChecks = Array.from(
-      container.querySelectorAll('tbody input[type="checkbox"]'),
-    );
+    const rowChecks = [
+      ...container.querySelectorAll('tbody input[type="checkbox"]'),
+    ];
     for (const check of rowChecks) {
       await user.click(check);
     }
@@ -194,7 +194,7 @@ describe("a delete confirmation names the note", () => {
     expect(bulkDelete).toHaveTextContent("Delete");
     expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
 
-    const listed = Array.from(dialog.querySelectorAll("li")).map(
+    const listed = [...dialog.querySelectorAll("li")].map(
       (item) => item.textContent,
     );
     expect(listed).toHaveLength(3);

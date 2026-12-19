@@ -154,11 +154,11 @@ export function TableRows({
         preview.style.width = `${row.getBoundingClientRect().width}px`;
 
         if (sourceColumns) {
-          preview.appendChild(sourceColumns.cloneNode(true));
+          preview.append(sourceColumns.cloneNode(true));
         }
 
-        preview.createTBody().appendChild(row.cloneNode(true));
-        document.body.appendChild(preview);
+        preview.createTBody().append(row.cloneNode(true));
+        document.body.append(preview);
         dragPreviewRef.current = preview;
         event.dataTransfer.setDragImage(preview, 24, 24);
       }
@@ -213,7 +213,7 @@ export function TableRows({
     }
 
     function reorderOver(targetNoteId: number, placement: DropPlacement) {
-      const draggedNoteId = dragStateRef.current.draggedNoteId;
+      const { draggedNoteId } = dragStateRef.current;
 
       clearDrag();
       void latestPropsRef.current.onReorder(

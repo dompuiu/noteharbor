@@ -1,12 +1,12 @@
 import { useState } from "react";
 
 function sameDependencies(
-  a: readonly unknown[],
-  b: readonly unknown[],
+  left: readonly unknown[],
+  right: readonly unknown[],
 ): boolean {
   return (
-    a.length === b.length &&
-    a.every((value, index) => Object.is(value, b[index]))
+    left.length === right.length &&
+    left.every((value, index) => Object.is(value, right[index]))
   );
 }
 

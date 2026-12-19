@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { STYLE_FILES, styles } from "./test/stylesSource";
 
@@ -23,7 +23,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 function atRule(source: string, header: string): string | null {
   const start = source.indexOf(header);
 
-  if (start < 0) {
+  if (start === -1) {
     return null;
   }
 
@@ -55,14 +55,14 @@ describe("style feature files", () => {
   test("each file ends a complete rule and balances its braces", () => {
     for (const file of STYLE_FILES) {
       const source = readFileSync(
-        join(process.cwd(), "src", "styles", file),
+        path.join(process.cwd(), "src", "styles", file),
         "utf8",
       );
       expect(source.trimEnd().endsWith("}"), file).toBe(true);
 
       let depth = 0;
 
-      for (const char of source.replace(/\/\*[\s\S]*?\*\//g, "")) {
+      for (const char of source.replaceAll(/\/\*[\s\S]*?\*\//g, "")) {
         if (char === "{") {
           depth += 1;
         } else if (char === "}") {
@@ -1255,8 +1255,8 @@ describe("table styles", () => {
   test("the actions menu clears the edit-note overlay", () => {
     const menu = requireMatch(styles, /\.row-actions-menu\s*\{([^}]*)\}/);
     const overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/);
-    const menuZ = Number(menu[1].match(/z-index:\s*(\d+)/)?.[1]);
-    const overlayZ = Number(overlay[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const menuZ = Number(/z-index:\s*(\d+)/.exec(menu[1])?.[1]);
+    const overlayZ = Number(/z-index:\s*(\d+)/.exec(overlay[1])?.[1]);
     expect(menuZ).toBeGreaterThan(overlayZ);
   });
 
@@ -1322,11 +1322,11 @@ describe("table styles", () => {
     expect(list).not.toBeNull();
     expect(cell).not.toBeNull();
 
-    const outline = Number(ring[1].match(/outline:\s*(\d+)px/)?.[1]);
-    const offset = Number(ring[1].match(/outline-offset:\s*(\d+)px/)?.[1]);
-    const padding = Number(list[1].match(/padding:\s*(\d+)px/)?.[1]);
-    const margin = Number(list[1].match(/margin:\s*-(\d+)px/)?.[1]);
-    const cellPadding = Number(cell[1].match(/padding:\s*0\s+(\d+)px/)?.[1]);
+    const outline = Number(/outline:\s*(\d+)px/.exec(ring[1])?.[1]);
+    const offset = Number(/outline-offset:\s*(\d+)px/.exec(ring[1])?.[1]);
+    const padding = Number(/padding:\s*(\d+)px/.exec(list[1])?.[1]);
+    const margin = Number(/margin:\s*-(\d+)px/.exec(list[1])?.[1]);
+    const cellPadding = Number(/padding:\s*0\s+(\d+)px/.exec(cell[1])?.[1]);
 
     expect(padding).toBeGreaterThanOrEqual(outline + offset);
     // The negative margin cancels the padding, so no chip width is stolen.
@@ -1393,7 +1393,7 @@ describe("table styles", () => {
 
     const thead = requireMatch(styles, /\nthead\s*\{([^}]*)\}/);
     expect(thead).not.toBeNull();
-    const theadZ = Number(thead[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const theadZ = Number(/z-index:\s*(\d+)/.exec(thead[1])?.[1]);
     expect(theadZ).toBeGreaterThan(2);
   });
 
@@ -1418,12 +1418,12 @@ describe("table styles", () => {
     );
     expect(cell).not.toBeNull();
 
-    const cellZ = Number(cell[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const cellZ = Number(/z-index:\s*(\d+)/.exec(cell[1])?.[1]);
     expect(cellZ).toBeGreaterThan(2);
 
     const thead = requireMatch(styles, /\nthead\s*\{([^}]*)\}/);
     expect(thead).not.toBeNull();
-    const theadZ = Number(thead[1].match(/z-index:\s*(\d+)/)?.[1]);
+    const theadZ = Number(/z-index:\s*(\d+)/.exec(thead[1])?.[1]);
     expect(theadZ).toBeGreaterThan(cellZ);
   });
 
@@ -3354,7 +3354,7 @@ describe("showcase picker filter popovers", () => {
   function zIndex(selector: string): number {
     // Comments can sit between rules, so read the declarations from a copy
     // without them; a grouped selector list still counts as one rule.
-    const source = styles.replace(/\/\*[\s\S]*?\*\//g, "");
+    const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, "");
     const rule = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
       ([, selectors]) =>
         selectors
@@ -3366,7 +3366,7 @@ describe("showcase picker filter popovers", () => {
       throw new Error(`Expected a rule for ${selector}`);
     }
 
-    return Number(rule[2].match(/z-index:\s*(\d+)/)?.[1]);
+    return Number(/z-index:\s*(\d+)/.exec(rule[2])?.[1]);
   }
 
   test("the field menu, tag list and more-filters menu clear the scrim", () => {
@@ -3394,13 +3394,13 @@ describe("showcase picker scroll bodies", () => {
     );
     expect(ring).not.toBeNull();
 
-    const outline = Number(ring[1].match(/outline:\s*(\d+)px/)?.[1]);
-    const offset = Number(ring[1].match(/outline-offset:\s*(\d+)px/)?.[1]);
+    const outline = Number(/outline:\s*(\d+)px/.exec(ring[1])?.[1]);
+    const offset = Number(/outline-offset:\s*(\d+)px/.exec(ring[1])?.[1]);
 
     // Read every side of a box shorthand, so a padding-only token cannot
     // hide a broken inline edge.
     function sides(block: string, property: string): number[] {
-      const value = block.match(new RegExp(`${property}:\\s*([^;]+);`))?.[1];
+      const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1];
 
       if (value == null) {
         throw new Error(`Expected ${property} on the rule`);
@@ -3409,7 +3409,7 @@ describe("showcase picker scroll bodies", () => {
       const [top, right = top, bottom = top, left = right] = value
         .trim()
         .split(/\s+/)
-        .map((part) => Number(part.match(/-?\d+(?:\.\d+)?/)?.[0]));
+        .map((part) => Number(/-?\d+(?:\.\d+)?/.exec(part)?.[0]));
 
       return [top, right, bottom, left];
     }
@@ -3417,7 +3417,8 @@ describe("showcase picker scroll bodies", () => {
     for (const selector of [".showcase-picker-body", ".showcase-add-body"]) {
       const body = requireMatch(
         styles,
-        new RegExp(`^${selector.replace(/\./g, "\\.")}\\s*\\{([^}]*)\\}`, "m"),
+        // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
+        new RegExp(`^${selector.replaceAll(".", "\\.")}\\s*\\{([^}]*)\\}`, "m"),
       );
       expect(body, selector).not.toBeNull();
       expect(body[1], selector).toMatch(/overflow-y:\s*auto/);
@@ -3538,11 +3539,11 @@ describe("primary buttons", () => {
     expect(styles).not.toMatch(/\.table-add-note/);
 
     const table = readFileSync(
-      join(process.cwd(), "src", "components", "NotesTable.tsx"),
+      path.join(process.cwd(), "src", "components", "NotesTable.tsx"),
       "utf8",
     );
     const button = readFileSync(
-      join(process.cwd(), "src", "components", "AddNoteButton.tsx"),
+      path.join(process.cwd(), "src", "components", "AddNoteButton.tsx"),
       "utf8",
     );
     expect(table).not.toMatch(/table-add-note/);
@@ -3655,7 +3656,7 @@ describe("image popover styles", () => {
     // reach in and reshape the stage rows.
     expect(narrow).not.toMatch(/image-popover-(content|image-wrap)--zoomed/);
 
-    const arrow = narrow.match(/\.image-popover-arrow\s*\{([^}]*)\}/);
+    const arrow = /\.image-popover-arrow\s*\{([^}]*)\}/.exec(narrow);
 
     if (!arrow) {
       throw new Error("Expected an image-popover-arrow rule");

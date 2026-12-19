@@ -75,7 +75,9 @@ describe("moveNotesRun", () => {
 describe("withDisplayOrder", () => {
   test("renumbers the rows from one", () => {
     expect(
-      withDisplayOrder([note(7, null), note(9, 5)]).map((n) => n.display_order),
+      withDisplayOrder([note(7, null), note(9, 5)]).map(
+        (note) => note.display_order,
+      ),
     ).toEqual([1, 2]);
   });
 });

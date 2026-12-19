@@ -112,7 +112,7 @@ async function rowFor(denomination: string): Promise<HTMLTableRowElement> {
   const cell = await screen.findByText(denomination);
   const row = cell.closest("tr");
   if (!(row instanceof HTMLTableRowElement)) {
-    throw new Error(`missing row for ${denomination}`);
+    throw new TypeError(`missing row for ${denomination}`);
   }
 
   return row;
@@ -287,7 +287,7 @@ describe("The note editor hands the cursor back", () => {
 
     await user.click(railAddButton());
     await waitFor(() => {
-      expect(editorSubmitButton()).toBeTruthy();
+      expect(editorSubmitButton()).not.toBeNull();
     });
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 

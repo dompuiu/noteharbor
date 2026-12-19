@@ -12,7 +12,7 @@ export function errorDetail(error: unknown): string {
   }
 
   if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
+    const { message } = error as { message?: unknown };
     if (typeof message === "string") {
       return message;
     }

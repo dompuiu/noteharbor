@@ -20,7 +20,7 @@ describe("noteView edge cases", () => {
     ];
 
     expect(
-      sortNotesBySort(notes, tagsColumnKey, "asc").map((n) => n.id),
+      sortNotesBySort(notes, tagsColumnKey, "asc").map((note) => note.id),
     ).toEqual([2, 1]);
   });
 
@@ -84,7 +84,9 @@ describe("noteView edge cases", () => {
     ];
 
     expect(
-      filterNotesByConditions(notes, conditions, dataColumns).map((n) => n.id),
+      filterNotesByConditions(notes, conditions, dataColumns).map(
+        (note) => note.id,
+      ),
     ).toEqual([2]);
   });
 

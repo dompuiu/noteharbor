@@ -2,7 +2,8 @@ import { MemoryRouter } from "react-router-dom";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable, type NotesTableProps } from "./NotesTable";
+import { NotesTable } from "./NotesTable";
+import type { NotesTableProps } from "./NotesTable";
 import { makeCollection } from "../test/fixtures";
 
 vi.mock("../lib/api", () => ({
@@ -35,7 +36,9 @@ class FakeResizeObserver {
 }
 
 function requireElement<T extends Element>(element: T | null): T {
-  if (!element) throw new Error("Expected element to exist");
+  if (!element) {
+    throw new Error("Expected element to exist");
+  }
   return element;
 }
 
@@ -81,9 +84,9 @@ describe("NotesTable new collection draft", () => {
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
     expect(
-      Array.from(
-        requireElement(input.closest("form")).querySelectorAll("button"),
-      ).map((button) => button.textContent.trim()),
+      [...requireElement(input.closest("form")).querySelectorAll("button")].map(
+        (button) => button.textContent.trim(),
+      ),
     ).toEqual(["Save", "Cancel"]);
   });
 

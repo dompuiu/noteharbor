@@ -67,7 +67,7 @@ function isNoopMove(
   const from = nodes.findIndex((node) => node.id === sourceId);
   const to = nodes.findIndex((node) => node.id === targetId);
 
-  if (from < 0 || to < 0) {
+  if (from === -1 || to === -1) {
     return true;
   }
 
@@ -88,7 +88,7 @@ function indexForDrop(
   const withoutSource = children.filter((child) => child.id !== sourceId);
   const at = withoutSource.findIndex((child) => child.id === targetId);
 
-  if (at < 0) {
+  if (at === -1) {
     return null;
   }
 
@@ -166,7 +166,7 @@ function useShowcaseReorder({
   // nothing is left armed in the canvas.
   useEffect(() => {
     if (draggedId == null) {
-      return undefined;
+      return;
     }
 
     function handleKeyDown(event: KeyboardEvent) {
@@ -365,11 +365,11 @@ function useShowcaseReorder({
   }
 
   function dropOrder(targetId: number, placement: "before" | "after") {
-    const current = latestNodes.current;
+    const { current } = latestNodes;
     const from = current.findIndex((node) => node.id === draggedId);
     const to = current.findIndex((node) => node.id === targetId);
 
-    if (from < 0 || to < 0) {
+    if (from === -1 || to === -1) {
       return;
     }
 

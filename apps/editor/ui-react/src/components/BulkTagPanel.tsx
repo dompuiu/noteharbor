@@ -203,7 +203,7 @@ export function BulkTagPanel({
           <span className="bulk-panel-label">On these notes</span>
           <span className="bulk-tag-hint">count = how many carry it</span>
         </div>
-        {union.length ? (
+        {union.length > 0 ? (
           <ul className="bulk-tag-rows">
             {union.map((row) => {
               const staged = stagedRemove.includes(row.key);

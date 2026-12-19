@@ -49,7 +49,7 @@ describe("useShowcaseShortcuts", () => {
     const first = makeCard(3, 0);
     const second = makeCard(4, 100);
     section.append(first, second);
-    document.body.appendChild(section);
+    document.body.append(section);
     const nodes = [
       makeShowcaseNode({
         id: 2,
@@ -89,7 +89,7 @@ describe("useShowcaseShortcuts", () => {
 
   test("ignores navigation when there are no cards or no section", () => {
     const empty = document.createElement("section");
-    document.body.appendChild(empty);
+    document.body.append(empty);
     const { result } = renderHook(() =>
       useShowcaseShortcuts({
         sectionRef: { current: empty },
@@ -113,8 +113,8 @@ describe("useShowcaseShortcuts", () => {
   test("adds after the focused card only when it has a parent", () => {
     const section = document.createElement("section");
     const card = makeCard(3);
-    section.appendChild(card);
-    document.body.appendChild(section);
+    section.append(card);
+    document.body.append(section);
     const noteNode = makeShowcaseNode({
       id: 3,
       node_type: "note",
@@ -151,13 +151,13 @@ describe("useShowcaseShortcuts", () => {
   test("Escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
     const section = document.createElement("section");
     const card = makeCard(3);
-    section.appendChild(card);
-    document.body.appendChild(section);
+    section.append(card);
+    document.body.append(section);
     const sidebar = document.createElement("div");
     sidebar.id = "app-sidebar";
     const sidebarButton = document.createElement("button");
-    sidebar.appendChild(sidebarButton);
-    document.body.appendChild(sidebar);
+    sidebar.append(sidebarButton);
+    document.body.append(sidebar);
     const onShowHelp = vi.fn();
     const onNavigateUp = vi.fn();
     renderHook(() =>
@@ -189,8 +189,8 @@ describe("useShowcaseShortcuts", () => {
   test("does nothing while disabled or while typing in an editable field", () => {
     const section = document.createElement("section");
     const card = makeCard(3);
-    section.appendChild(card);
-    document.body.appendChild(section);
+    section.append(card);
+    document.body.append(section);
     const onShowHelp = vi.fn();
     const { rerender } = renderHook(
       ({ enabled }) =>
@@ -211,7 +211,7 @@ describe("useShowcaseShortcuts", () => {
 
     rerender({ enabled: true });
     const input = document.createElement("input");
-    document.body.appendChild(input);
+    document.body.append(input);
     key("?", {}, input);
     expect(onShowHelp).not.toHaveBeenCalled();
   });

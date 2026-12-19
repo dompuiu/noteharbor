@@ -284,7 +284,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   // categories and cards already on a level have nothing to step out of, so
   // their menu never offers it.
   function handleMoveOut(node: ShowcaseNode) {
-    const current = nodesRef.current;
+    const { current } = nodesRef;
     const parentId: number | null = findParentId(current, node.id);
 
     if (parentId == null) {
@@ -319,7 +319,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       (noteId) => Number.isInteger(noteId) && byId.has(noteId),
     );
 
-    if (!orderedIds.length) {
+    if (orderedIds.length === 0) {
       return;
     }
 
@@ -440,11 +440,13 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     const index = ids.indexOf(node.id);
     const nextIndex = index + direction;
 
-    if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) {
+    if (index === -1 || nextIndex < 0 || nextIndex >= ids.length) {
       return;
     }
 
-    [ids[index], ids[nextIndex]] = [ids[nextIndex], ids[index]];
+    const currentId = ids[index];
+    ids[index] = ids[nextIndex];
+    ids[nextIndex] = currentId;
     await handleReorder(null, ids);
   }
 

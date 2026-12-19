@@ -19,7 +19,5 @@ export function collectTagNames(
     });
   });
 
-  return Array.from(seen.values()).sort((left, right) =>
-    left.localeCompare(right),
-  );
+  return [...seen.values()].sort((left, right) => left.localeCompare(right));
 }

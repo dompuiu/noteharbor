@@ -134,7 +134,7 @@ function ShowcaseSiblingTray({
     return null;
   }
 
-  const inShowcase = new Set(inShowcaseNoteIds ?? []);
+  const inShowcase = new Set(inShowcaseNoteIds);
   const available = siblings.filter((sibling) => !inShowcase.has(sibling.id));
   const alreadyHere = siblings.length - available.length;
   const selected =
@@ -190,7 +190,7 @@ function ShowcaseSiblingTray({
       (item) => item.nodeId === previewItem.nodeId && item.kind === kind,
     );
 
-    if (index >= 0) {
+    if (index !== -1) {
       setPreviewIndex(index);
     }
   }

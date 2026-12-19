@@ -27,12 +27,11 @@ const SLIDE_PREVIEW_WIDTH = 1600;
 // scan on disk. An unknown name stays empty; callers that must name something
 // pass their own fallback.
 export function fileNameFromPath(path: string | null | undefined): string {
-  const name =
-    String(path ?? "")
-      .split(/[?#]/)[0]
-      .split("/")
-      .filter(Boolean)
-      .at(-1) ?? "";
+  const segments = String(path ?? "")
+    .split(/[?#]/)[0]
+    .split("/")
+    .filter(Boolean);
+  const name = segments.at(-1) ?? "";
 
   try {
     return decodeURIComponent(name);
@@ -61,7 +60,7 @@ function versionedImagePath(
     params.push(`w=${width}`);
   }
 
-  return params.length ? `${path}${separator}${params.join("&")}` : path;
+  return params.length > 0 ? `${path}${separator}${params.join("&")}` : path;
 }
 
 function pickImage(
@@ -120,7 +119,7 @@ export function getPreviewItems(
     items.push(backItem);
   }
 
-  if (!items.length) {
+  if (items.length === 0) {
     items.push({
       alt: `${note.denomination} preview unavailable`,
       kind: "missing",

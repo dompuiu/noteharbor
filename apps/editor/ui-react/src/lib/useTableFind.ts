@@ -73,7 +73,7 @@ export function useTableFind({
   }, [condition, queryActive, rows, searchColumns]);
 
   const currentPosition = matches.findIndex((note) => note.id === currentId);
-  const currentIndex = matches.length ? Math.max(currentPosition, 0) : -1;
+  const currentIndex = matches.length > 0 ? Math.max(currentPosition, 0) : -1;
   const currentMatchId = currentIndex >= 0 ? matches[currentIndex].id : null;
 
   // Keep the marks apart from the row models: an unmatchable row keeps its
@@ -95,7 +95,7 @@ export function useTableFind({
   // match. The wider scope is a parameter because the two screens clear to
   // different lists.
   const canSearchAll = useMemo(() => {
-    if (!hasActiveFilters || !queryActive || matches.length) {
+    if (!hasActiveFilters || !queryActive || matches.length > 0) {
       return false;
     }
 
@@ -150,7 +150,7 @@ export function useTableFind({
       return;
     }
 
-    const from = currentIndex >= 0 ? currentIndex : 0;
+    const from = Math.max(currentIndex, 0);
     const next = (from + direction + matches.length) % matches.length;
 
     setCurrentId(matches[next].id);
@@ -209,11 +209,11 @@ export function useTableFind({
 
   // Keep the stored current match honest: a filter, sort or column change
   // can remove it, in which case find falls back to the first match.
-  if (isOpen && !matches.length && currentId !== null) {
+  if (isOpen && matches.length === 0 && currentId !== null) {
     setCurrentId(null);
   } else if (
     isOpen &&
-    matches.length &&
+    matches.length > 0 &&
     !matches.some((note) => note.id === currentId)
   ) {
     setCurrentId(matches[0].id);
@@ -237,7 +237,7 @@ export function useTableFind({
 
   useEffect(() => {
     if (!isOpen) {
-      return undefined;
+      return;
     }
 
     const frameId = window.requestAnimationFrame(() => {
@@ -262,7 +262,7 @@ export function useTableFind({
 
   const status = queryActive
     ? ` · Find ${
-        matches.length
+        matches.length > 0
           ? `${currentIndex + 1} of ${matches.length}`
           : "no matches"
       }`

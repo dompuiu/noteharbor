@@ -1,4 +1,5 @@
 import { textValue } from "./text";
+
 function parseBooleanEnv(value: unknown): boolean {
   const normalized = textValue(value ?? "")
     .trim()

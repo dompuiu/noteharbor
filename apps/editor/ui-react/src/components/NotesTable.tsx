@@ -6,9 +6,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
-  type RefObject,
 } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isEmptyLibrary } from "../lib/libraryState";
 import { selectedRunFor } from "../lib/noteRuns";
@@ -81,10 +80,12 @@ function NotesTable({
   canSaveCollectionEdit = false,
   collectionEditDialog = null,
 }: NotesTableProps) {
-  const [initialRoute] = useState<TableRoute>(() =>
-    typeof window === "undefined"
-      ? emptyTableRoute()
-      : parseTableHash(window.location.hash),
+  const initialRoute = useMemo<TableRoute>(
+    () =>
+      typeof window === "undefined"
+        ? emptyTableRoute()
+        : parseTableHash(window.location.hash),
+    [],
   );
   const {
     bulkBarRef,
@@ -196,9 +197,8 @@ function NotesTable({
     }
 
     const highlightedIds = handoffState.highlightNoteIds ?? [];
-    pendingHighlightNoteIdsRef.current = highlightedIds.length
-      ? highlightedIds
-      : null;
+    pendingHighlightNoteIdsRef.current =
+      highlightedIds.length > 0 ? highlightedIds : null;
 
     resetSort();
 

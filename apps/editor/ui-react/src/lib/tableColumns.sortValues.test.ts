@@ -19,20 +19,20 @@ function numberOrFail(value: number | null): number {
 
 describe("parseNoteDate", () => {
   test("reads the stored month-first dates", () => {
-    expect(parseNoteDate("01/01/1917")).toBe(19170101);
-    expect(parseNoteDate("12/21/1938")).toBe(19381221);
-    expect(parseNoteDate("05/13/1893")).toBe(18930513);
+    expect(parseNoteDate("01/01/1917")).toBe(19_170_101);
+    expect(parseNoteDate("12/21/1938")).toBe(19_381_221);
+    expect(parseNoteDate("05/13/1893")).toBe(18_930_513);
   });
 
   test("places a year-only value at the start of that year", () => {
-    expect(parseNoteDate("1917")).toBe(19170101);
+    expect(parseNoteDate("1917")).toBe(19_170_101);
     expect(numberOrFail(parseNoteDate("1917"))).toBeLessThan(
       numberOrFail(parseNoteDate("12/21/1917")),
     );
   });
 
   test("accepts ISO dates", () => {
-    expect(parseNoteDate("1938-12-21")).toBe(19381221);
+    expect(parseNoteDate("1938-12-21")).toBe(19_381_221);
   });
 
   test("returns null for what it cannot read", () => {
@@ -53,8 +53,8 @@ describe("parseDenominationValue", () => {
   });
 
   test("reads a thousands separator as a thousands separator", () => {
-    expect(parseDenominationValue("1,000 Lei")).toBe(100000);
-    expect(parseDenominationValue("100 Lei")).toBe(10000);
+    expect(parseDenominationValue("1,000 Lei")).toBe(100_000);
+    expect(parseDenominationValue("100 Lei")).toBe(10_000);
   });
 
   test("returns null for something that is not a denomination", () => {

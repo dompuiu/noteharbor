@@ -43,9 +43,10 @@ function jsonResponse(status: number, body: unknown) {
   };
 }
 
-function stubJson(body: unknown = { ok: true }) {
+function stubJson(body?: unknown) {
+  const responseBody = body ?? { ok: true };
   const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-    jsonResponse(200, body),
+    jsonResponse(200, responseBody),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -471,7 +472,9 @@ describe("export archive edge cases", () => {
         blob: async () => new Blob(["zip"]),
         headers: {
           get(name: string) {
-            if (name === "x-noteharbor-omitted-showcases") return "not-json";
+            if (name === "x-noteharbor-omitted-showcases") {
+              return "not-json";
+            }
             return null;
           },
         },
@@ -494,11 +497,11 @@ describe("scrapePreview", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await scrapePreview("https://example.invalid", { timeoutMs: 999999 });
+    await scrapePreview("https://example.invalid", { timeoutMs: 999_999 });
     const options = fetchMock.mock.calls[0]?.[1];
     expect(JSON.parse(textValue(options.body))).toEqual({
       url: "https://example.invalid",
-      timeoutMs: 120000,
+      timeoutMs: 120_000,
     });
 
     vi.unstubAllGlobals();

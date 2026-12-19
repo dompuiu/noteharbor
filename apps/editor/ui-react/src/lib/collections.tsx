@@ -63,7 +63,7 @@ function requestCollections(): Promise<CollectionsLoad> {
 
 function collectionErrorReason(error: unknown): ConnectionReason {
   if (error && typeof error === "object" && "reason" in error) {
-    const reason = error.reason;
+    const { reason } = error;
 
     if (reason === "server" || reason === "database") {
       return reason;
@@ -171,9 +171,10 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
 
   // A screen's load can discover the server or database is gone, so the shell
   // listens where loads report instead of each parent handing it up.
-  useEffect(() => {
-    return subscribeConnectionFailure(markDisconnected);
-  }, [markDisconnected]);
+  useEffect(
+    () => subscribeConnectionFailure(markDisconnected),
+    [markDisconnected],
+  );
 
   // Reconcile the list from a single server row after a mutation, rather than
   // refetching every collection. A full refresh flips `loadingCollections`

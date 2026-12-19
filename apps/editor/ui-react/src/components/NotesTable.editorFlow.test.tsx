@@ -148,11 +148,9 @@ async function openSlideshowOn(
   user: UserEvent,
   denomination: string,
 ): Promise<void> {
+  const rowText = await screen.findByText(denomination);
   await user.click(
-    requireElement(
-      (await screen.findByText(denomination)).closest<HTMLElement>("tr"),
-      `${denomination} row`,
-    ),
+    requireElement(rowText.closest<HTMLElement>("tr"), `${denomination} row`),
   );
   await waitFor(() => {
     expect(currentHash()).toContain("slideshow");
@@ -280,7 +278,7 @@ describe("The counter in create mode", () => {
     renderTable();
 
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Add note" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Add note" })).not.toBeNull();
     });
     await user.click(railAddButton());
 

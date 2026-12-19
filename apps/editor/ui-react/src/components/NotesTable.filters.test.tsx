@@ -258,7 +258,7 @@ describe("NotesTable filter chips", () => {
     expect(checked).toHaveFocus();
 
     await user.keyboard("{End}");
-    expect(choices[choices.length - 1]).toHaveFocus();
+    expect(choices.at(-1)).toHaveFocus();
 
     await user.keyboard("{Home}");
     expect(choices[0]).toHaveFocus();
@@ -1361,8 +1361,8 @@ describe("NotesTable filter commit mode", () => {
       "Click or Shift+Enter to switch to Add",
     );
     expect(keycap).toHaveTextContent("/");
-    expect(Array.from(field.children).indexOf(button)).toBeLessThan(
-      Array.from(field.children).indexOf(keycap),
+    expect([...field.children].indexOf(button)).toBeLessThan(
+      [...field.children].indexOf(keycap),
     );
   });
 
@@ -1476,7 +1476,7 @@ describe("NotesTable filter rail", () => {
 
     await screen.findByText("AAAA");
 
-    const children = Array.from(shell().children);
+    const children = [...shell().children];
     const viewportIndex = children.findIndex((child) =>
       child.classList.contains("table-viewport"),
     );
@@ -1598,7 +1598,7 @@ describe("NotesTable filter rail", () => {
     );
     expect(
       field.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).not.toBe(0);
     expect(chips.nextElementSibling).toHaveClass("table-rail-actions");
   });
 

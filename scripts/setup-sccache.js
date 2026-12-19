@@ -20,7 +20,6 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import {
   cachedSccacheAvailable,
@@ -62,7 +61,9 @@ export function sccacheRelease(
   arch = process.arch,
 ) {
   const spec = RELEASE_TARGETS[`${platform}-${arch}`];
-  if (!spec) return null;
+  if (!spec) {
+    return null;
+  }
   const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
   return {
     asset,
@@ -85,7 +86,9 @@ export function extractTarGzFile(archive, filename) {
   let offset = 0;
   while (offset + 512 <= tar.length) {
     const header = tar.subarray(offset, offset + 512);
-    if (header.every((byte) => byte === 0)) break;
+    if (header.every((byte) => byte === 0)) {
+      break;
+    }
     const name = tarString(header, 0, 100);
     const prefix = tarString(header, 345, 500);
     const fullName = prefix ? `${prefix}/${name}` : name;
@@ -94,7 +97,7 @@ export function extractTarGzFile(archive, filename) {
       throw new Error("archive has an invalid tar entry size");
     }
     const dataStart = offset + 512;
-    const type = header[156] === 0 ? "0" : String.fromCharCode(header[156]);
+    const type = header[156] === 0 ? "0" : String.fromCodePoint(header[156]);
     const matches = fullName === filename || fullName.endsWith(`/${filename}`);
     if (type === "0" && matches) {
       return Buffer.from(tar.subarray(dataStart, dataStart + size));
@@ -126,7 +129,9 @@ export async function ensureSccache(options = {}) {
     spawn = spawnSync,
   } = options;
   const binary = resolveSccacheBinary({ env, platform, home });
-  if (cachedSccacheAvailable(env, spawn, binary)) return binary;
+  if (cachedSccacheAvailable(env, spawn, binary)) {
+    return binary;
+  }
   if (!release) {
     log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
     return null;
@@ -164,7 +169,7 @@ export async function ensureSccache(options = {}) {
 }
 
 const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-if (entry === realpathSync(fileURLToPath(import.meta.url))) {
+if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();
   if (!binary) {
     console.error("setup-sccache: could not install sccache.");

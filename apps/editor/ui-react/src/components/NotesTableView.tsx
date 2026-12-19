@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { useNotesTable } from "../lib/useNotesTable";
 import type {
   ComponentRef,
   DragEventHandler,
@@ -45,9 +46,7 @@ const tableGutterWidth = 14;
 // the menu mounts exactly when the standalone view controls hide.
 const compactRailWidth = 959;
 
-export type NotesTableController = ReturnType<
-  typeof import("../lib/useNotesTable").useNotesTable
->;
+export type NotesTableController = ReturnType<typeof useNotesTable>;
 
 interface TableSurfaceView {
   allVisibleSelected: boolean;
@@ -176,7 +175,7 @@ export function NotesTableView({
     const node = railActionsRef.current;
 
     if (!node || typeof ResizeObserver === "undefined") {
-      return undefined;
+      return;
     }
 
     const measure = () => {
@@ -384,7 +383,7 @@ export function NotesTableView({
             {footerStatus}
             <span className="table-footer-keys">
               {footerHint}
-              {rows.length ? (
+              {rows.length > 0 ? (
                 <span className="table-footer-segment">
                   <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
                 </span>

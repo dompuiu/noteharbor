@@ -166,7 +166,7 @@ export function parseFilterInput(
 // Chips grouped by field: same-field values OR, different fields AND.
 export function groupConditions(
   conditions: readonly FilterCondition[],
-): Array<{ field: FilterField; items: FilterCondition[] }> {
+): { field: FilterField; items: FilterCondition[] }[] {
   const groups = new Map<FilterField, FilterCondition[]>();
 
   for (const condition of conditions) {

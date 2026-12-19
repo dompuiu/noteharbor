@@ -13,9 +13,9 @@ import {
   getTableColumn,
   hideableColumnKeys,
   tableColumns,
+  validSortKeys,
 } from "./tableColumns";
 import type { TableRoute } from "./tableRoute";
-import { validSortKeys } from "./tableColumns";
 import type {
   Collection,
   FilterCondition,

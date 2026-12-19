@@ -68,7 +68,7 @@ function setup(overrides: Partial<FindOptions> = {}) {
   });
   const input = document.createElement("input");
 
-  document.body.appendChild(input);
+  document.body.append(input);
   view.result.current.inputRef.current = input;
 
   return {
@@ -166,7 +166,7 @@ describe("useTableFind", () => {
     act(() => result.current.searchAll());
 
     expect(onSearchAll).toHaveBeenCalledTimes(1);
-    expect(result.current.currentMatchId).toBe(null);
+    expect(result.current.currentMatchId).toBeNull();
     expect(input).toHaveFocus();
   });
 

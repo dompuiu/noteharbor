@@ -68,9 +68,9 @@ describe("collectShowcasePreviewNotes", () => {
       category(11, [noteNode(420, note(200))]),
     ];
 
-    expect(collectShowcasePreviewNotes(nodes).map((e) => e.nodeId)).toEqual([
-      400, 410, 420,
-    ]);
+    expect(
+      collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
+    ).toEqual([400, 410, 420]);
   });
 
   test("skips empty groupings and categories", () => {
@@ -79,9 +79,9 @@ describe("collectShowcasePreviewNotes", () => {
       category(11, []),
     ];
 
-    expect(collectShowcasePreviewNotes(nodes).map((e) => e.nodeId)).toEqual([
-      400,
-    ]);
+    expect(
+      collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
+    ).toEqual([400]);
   });
 });
 
@@ -110,7 +110,7 @@ describe("getShowcasePreviewItems", () => {
   });
 
   test("prefers the full image over the thumbnail", () => {
-    const n = makeNote({
+    const noteValue = makeNote({
       id: 1,
       denomination: "1",
       updated_at: "r",
@@ -119,7 +119,7 @@ describe("getShowcasePreviewItems", () => {
         makeImage({ type: "front", variant: "full", localPath: "/f.jpg" }),
       ],
     });
-    const items = getShowcasePreviewItems([noteNode(400, n)]);
+    const items = getShowcasePreviewItems([noteNode(400, noteValue)]);
     expect(items[0].src).toContain("/f.jpg");
   });
 });

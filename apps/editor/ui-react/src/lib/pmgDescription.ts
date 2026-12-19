@@ -6,14 +6,14 @@ function extractPmgDescriptionFields(value: unknown): {
   issueDate?: string | null;
 } {
   const normalized = textValue(value ?? "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
   if (!normalized) {
     return {};
   }
 
   const cleaned = normalized
-    .replace(/\s*"SPECIMEN"\s*/gi, " ")
+    .replaceAll(/\s*"SPECIMEN"\s*/gi, " ")
     .replace(/\s+-\s+Wmk:\s*.+$/i, "")
     .replace(/\s+-\s*Printer:\s*.+$/i, "")
     // Multiples are listed after the date ("10,000 Lei 2000 - Sheet of 4"):
@@ -28,14 +28,14 @@ function extractPmgDescriptionFields(value: unknown): {
 
   let issueDate: string | null = null;
   let denominationSource = cleaned;
-  const ndMatch = cleaned.match(/\bND\s*\(([^)]+)\)\s*$/i);
+  const ndMatch = /\bND\s*\(([^)]+)\)\s*$/i.exec(cleaned);
   if (ndMatch) {
     issueDate = ndMatch[1].trim();
     denominationSource = cleaned.slice(0, ndMatch.index).trim();
   } else {
-    const trailingDateMatch = cleaned.match(/(\d{4}(?:\s*-\s*\d{1,4})?)\s*$/);
+    const trailingDateMatch = /(\d{4}(?:\s*-\s*\d{1,4})?)\s*$/.exec(cleaned);
     if (trailingDateMatch) {
-      issueDate = trailingDateMatch[1].replace(/\s+/g, "");
+      issueDate = trailingDateMatch[1].replaceAll(/\s+/g, "");
       denominationSource = cleaned.slice(0, trailingDateMatch.index).trim();
     }
   }
@@ -52,9 +52,10 @@ function extractPmgDescriptionFields(value: unknown): {
 
   // Match the trailing amount on the full source. Splitting on commas
   // breaks thousands separators ("500,000 Lei" -> "000 Lei").
-  const denominationMatch = denominationSource.match(
-    /(\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/,
-  );
+  const denominationMatch =
+    /(\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
+      denominationSource,
+    );
   const denomination = denominationMatch?.[1]?.trim() || null;
 
   return {

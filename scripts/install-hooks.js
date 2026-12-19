@@ -11,10 +11,9 @@
 // themselves with its own bundled shell.
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(import.meta.dirname, "..");
 
 function git(args) {
   return execFileSync("git", args, {

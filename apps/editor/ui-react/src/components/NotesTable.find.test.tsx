@@ -124,9 +124,9 @@ function renderTable(overrides: Partial<NotesTableProps> = {}) {
 }
 
 function rowFor(container: HTMLElement, text: string): HTMLElement {
-  const row = Array.from(
-    container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-  ).find((candidate) => candidate.textContent.includes(text));
+  const row = [
+    ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+  ].find((candidate) => candidate.textContent.includes(text));
 
   if (!row) {
     throw new Error(`missing table row: ${text}`);
@@ -181,6 +181,26 @@ function currentFindRow(container: HTMLElement): HTMLElement | null {
   );
 }
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  virtualizerCalls.windowed = null;
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    width: 1000,
+    height: 600,
+    top: 0,
+    left: 0,
+    right: 1000,
+    bottom: 600,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  vi.mocked(getNotes).mockResolvedValue({ notes });
+});
+
 test("find floats over the view and leaves the field in place", async () => {
   const user = userEvent.setup();
   const { container } = renderTable();
@@ -216,26 +236,6 @@ test("find floats over the view and leaves the field in place", async () => {
     ).toBeNull(),
   );
   expect(filterField()).not.toBeNull();
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  virtualizerCalls.windowed = null;
-  window.localStorage.clear();
-  window.history.replaceState(null, "", "/");
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
-    height: 600,
-    top: 0,
-    left: 0,
-    right: 1000,
-    bottom: 600,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-  });
-  vi.mocked(getNotes).mockResolvedValue({ notes });
 });
 
 describe("NotesTable find", () => {
@@ -594,9 +594,9 @@ describe("NotesTable find", () => {
     await user.type(findInput(), "2300");
 
     await expectFindCount("1 of 2");
-    const marks = Array.from(
-      currentFindRow(container)?.querySelectorAll("mark") ?? [],
-    ).map((mark) => mark.textContent);
+    const marks = [
+      ...(currentFindRow(container)?.querySelectorAll("mark") ?? []),
+    ].map((mark) => mark.textContent);
     expect(marks).toContain("PMG");
     expect(marks).toContain("2300");
   });

@@ -1,5 +1,4 @@
 import {
-  Fragment,
   forwardRef,
   useEffect,
   useId,
@@ -139,7 +138,7 @@ export const TableFilterBar = forwardRef<
     isOpen: tagSuggestionOpen,
     closedArrow: "downOnly",
     onOpen: (key) =>
-      openTagSuggestions(key === "ArrowDown" && tagMatches.length ? 0 : -1),
+      openTagSuggestions(key === "ArrowDown" && tagMatches.length > 0 ? 0 : -1),
     onPick: (index) => pickTagSuggestion(tagMatches[index]),
     onEscape: (event) => {
       event.stopPropagation();
@@ -188,7 +187,7 @@ export const TableFilterBar = forwardRef<
 
   useEffect(() => {
     if (filterField !== tagsColumnKey || !tagSuggestionOpen) {
-      return undefined;
+      return;
     }
 
     const updatePosition = () => {
@@ -217,7 +216,7 @@ export const TableFilterBar = forwardRef<
 
   useEffect(() => {
     if (!tagListVisible) {
-      return undefined;
+      return;
     }
 
     const closeOnOutsidePress = (event: MouseEvent) => {
@@ -276,7 +275,7 @@ export const TableFilterBar = forwardRef<
 
     setRangeRefused(false);
 
-    if (!parsed.length) {
+    if (parsed.length === 0) {
       return;
     }
 
@@ -421,10 +420,12 @@ export const TableFilterBar = forwardRef<
       return;
     }
 
-    if (tagListOpen && event.key === "Escape") {
-      if (tagNavigation.handleKeyDown(event)) {
-        return;
-      }
+    if (
+      tagListOpen &&
+      event.key === "Escape" &&
+      tagNavigation.handleKeyDown(event)
+    ) {
+      return;
     }
 
     if (event.key === "ArrowDown" && !event.shiftKey) {
@@ -542,7 +543,7 @@ export const TableFilterBar = forwardRef<
   }
 
   return (
-    <Fragment>
+    <>
       <div className="table-search table-search--scoped" ref={fieldRef}>
         <svg
           aria-hidden="true"
@@ -640,7 +641,7 @@ export const TableFilterBar = forwardRef<
         ) : (
           // At rest the mode reads before the `/` keycap, so the field states
           // what ⏎ will do before anything is typed.
-          <Fragment>
+          <>
             <button aria-label={modeButtonName} {...modeButtonProps}>
               <svg
                 aria-hidden="true"
@@ -658,7 +659,7 @@ export const TableFilterBar = forwardRef<
               {commitMode}
             </button>
             <kbd className="table-search-hint">/</kbd>
-          </Fragment>
+          </>
         )}
       </div>
       {/* A mode flip moves focus back to the input, so the change needs its
@@ -703,7 +704,7 @@ export const TableFilterBar = forwardRef<
                   <HighlightMatch text={tag} query={trimmedTagDraft} />
                 </button>
               ))}
-              {!tagMatches.length ? (
+              {tagMatches.length === 0 ? (
                 <div
                   className="muted"
                   style={{ padding: "6px 8px", fontSize: "0.82rem" }}
@@ -715,7 +716,7 @@ export const TableFilterBar = forwardRef<
             document.body,
           )
         : null}
-      {chipUnits.length ? null : (
+      {chipUnits.length > 0 ? null : (
         // The idle rail teaches the commit model in the slot the chips will
         // take: Replace clears every chip, Add ORs the same field.
         <p className="table-filter-hint">
@@ -729,10 +730,10 @@ export const TableFilterBar = forwardRef<
           )}
         </p>
       )}
-      {chipUnits.length ? (
+      {chipUnits.length > 0 ? (
         <div className="table-filter-chips">
           {visibleChipUnits.map(renderChipUnit)}
-          {hiddenChipUnits.length ? (
+          {hiddenChipUnits.length > 0 ? (
             <AnchoredPopover
               className={`table-filter-chips--popover${popoverClassName ? ` ${popoverClassName}` : ""}`}
               initialFocus={(panel) =>
@@ -763,6 +764,6 @@ export const TableFilterBar = forwardRef<
           </button>
         </div>
       ) : null}
-    </Fragment>
+    </>
   );
 });

@@ -334,11 +334,11 @@ describe("moving card focus", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
-    const cards = Array.from(
-      document.querySelectorAll(
+    const cards = [
+      ...document.querySelectorAll(
         ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
       ),
-    );
+    ];
     stubGridRects(cards, 3, { height: 100 });
     Object.defineProperty(window, "innerHeight", {
       configurable: true,

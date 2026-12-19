@@ -300,7 +300,7 @@ describe("useNoteScrape desktop flows", () => {
       pending = result.current.handleAutoPopulate("https://example.com");
     });
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(31000);
+      await vi.advanceTimersByTimeAsync(31_000);
       await pending;
     });
 

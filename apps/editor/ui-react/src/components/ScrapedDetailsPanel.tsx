@@ -120,14 +120,14 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
   const { curated: curatedScrapedDetails, more: moreScrapedDetails } =
     getScrapedDetailSections(scrapedDetailEntries);
 
-  if (!scrapedDetailEntries.length) {
+  if (scrapedDetailEntries.length === 0) {
     return null;
   }
 
   return (
     <div className="scraped-details-panel">
       <p className="eyebrow">{getScrapePanelTitle(note)}</p>
-      {curatedScrapedDetails.length ? (
+      {curatedScrapedDetails.length > 0 ? (
         <div className="scraped-details-grid scraped-details-grid--curated">
           {curatedScrapedDetails.map(([label, value]) => {
             const isComment = label === "Comment";
@@ -144,7 +144,7 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
           })}
         </div>
       ) : null}
-      {moreScrapedDetails.length ? (
+      {moreScrapedDetails.length > 0 ? (
         <details className="scraped-details-more">
           <summary>Scraped details · {moreScrapedDetails.length}</summary>
           <div className="scraped-details-grid">

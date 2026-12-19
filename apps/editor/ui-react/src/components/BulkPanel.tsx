@@ -123,18 +123,18 @@ export function BulkPanel({
       return;
     }
 
-    const items = Array.from(
-      panelRef.current?.querySelectorAll<HTMLElement>(
+    const items = [
+      ...(panelRef.current?.querySelectorAll<HTMLElement>(
         "button:not([disabled]), input:not([disabled])",
-      ) ?? [],
-    );
+      ) ?? []),
+    ];
 
-    if (!items.length) {
+    const first = items.at(0);
+    const last = items.at(-1);
+
+    if (!first || !last) {
       return;
     }
-
-    const first = items[0];
-    const last = items[items.length - 1];
 
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();

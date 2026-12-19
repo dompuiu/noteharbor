@@ -33,7 +33,7 @@ function normalizeSortKey(raw: string | null): string | null {
 function parseSlideshowHash(
   hash: string | null,
 ): { noteId: number; previewKind: string | null } | null {
-  const match = String(hash ?? "").match(slideshowHashPattern);
+  const match = slideshowHashPattern.exec(String(hash ?? ""));
 
   if (!match) {
     return null;
@@ -119,7 +119,7 @@ export function useAllNotesRoute({
           typeof updater === "function" ? updater(currentConditions) : updater;
         const next = new URLSearchParams(current);
 
-        if (nextConditions.length) {
+        if (nextConditions.length > 0) {
           next.set("fc", serializeConditions(nextConditions));
         } else {
           next.delete("fc");
@@ -237,7 +237,7 @@ export function useAllNotesRoute({
       ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
       : -1;
 
-    if (!visibleNotes.length || slideshowIndex < 0) {
+    if (visibleNotes.length === 0 || slideshowIndex < 0) {
       return;
     }
 
@@ -267,7 +267,7 @@ export function useAllNotesRoute({
       ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
       : -1;
 
-    if (!slideshowActive || !visibleNotes.length || !previewKind) {
+    if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
       return;
     }
 
@@ -310,7 +310,7 @@ export function useAllNotesRoute({
   }
 
   function jumpToPreview(position: number, visibleNotes: { id: number }[]) {
-    if (!slideshowActive || !visibleNotes.length || !previewKind) {
+    if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
       return;
     }
 
@@ -337,15 +337,13 @@ export function useAllNotesRoute({
     edge: "start" | "end",
     visibleNotes: { id: number }[],
   ): boolean {
-    if (!slideshowActive || !visibleNotes.length || !previewKind) {
+    if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
       return false;
     }
 
     const atStart = edge === "start";
     const nextNoteIndex = atStart ? 0 : visibleNotes.length - 1;
-    const nextKind = atStart
-      ? previewKinds[0]
-      : previewKinds[previewKinds.length - 1];
+    const nextKind = atStart ? previewKinds[0] : previewKinds.at(-1);
     const nextNote = visibleNotes.at(nextNoteIndex);
 
     if (!nextNote) {

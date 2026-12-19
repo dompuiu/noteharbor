@@ -48,7 +48,7 @@ const PER_FILE_FLOOR = 90;
 const RATCHET_TOLERANCE = 0.5;
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const BASELINE_PATH = new URL("./coverage-baseline.json", import.meta.url);
+const BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url);
 const STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url);
 // cargo-llvm-cov deletes and merges every profraw under one target dir, so two
 // worktrees running coverage from a shared dir corrupt each other's profiles.
@@ -122,8 +122,12 @@ function hasSuffix(file, suffix) {
 function sumLines(files, path) {
   const lines = { count: 0, covered: 0 };
   for (const file of files) {
-    if (isExempt(file)) continue;
-    if (path && !normalizePath(file.filename).includes(path)) continue;
+    if (isExempt(file)) {
+      continue;
+    }
+    if (path && !normalizePath(file.filename).includes(path)) {
+      continue;
+    }
     lines.count += file.summary.lines.count;
     lines.covered += file.summary.lines.covered;
   }
@@ -188,7 +192,9 @@ function treeKey() {
 }
 
 function readBaseline() {
-  if (!existsSync(BASELINE_PATH)) return {};
+  if (!existsSync(BASELINE_PATH)) {
+    return {};
+  }
   return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 }
 
@@ -208,8 +214,12 @@ function report(rows, files) {
     const floorOk = row.percent >= row.floor;
     const drop = row.baseline === null ? 0 : row.baseline - row.percent;
     const ratchetOk = drop <= RATCHET_TOLERANCE + 1e-9;
-    if (!floorOk || !ratchetOk) failed += 1;
-    if (!ratchetOk) ratchetFailures.push({ ...row, drop });
+    if (!floorOk || !ratchetOk) {
+      failed += 1;
+    }
+    if (!ratchetOk) {
+      ratchetFailures.push({ ...row, drop });
+    }
     const counts =
       row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
     const delta =
@@ -219,11 +229,10 @@ function report(rows, files) {
         ? "no baseline"
         : `baseline ${row.baseline.toFixed(1)}%  ` +
           `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
-    console.log(
-      `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  ` +
-        `(${counts})  floor ${row.floor}%  ${baseline}  ` +
-        `${floorOk && ratchetOk ? "ok" : "FAIL"}`,
-    );
+    const metrics = `${row.name.padEnd(10)} ${row.percent.toFixed(1).padStart(5)}%  (${counts})`;
+    const requirement = `floor ${row.floor}%  ${baseline}`;
+    const status = floorOk && ratchetOk ? "ok" : "FAIL";
+    console.log(`${metrics}  ${requirement}  ${status}`);
   }
 
   if (ratchetFailures.length > 0) {
@@ -276,7 +285,9 @@ function run() {
     // Members must rebuild here too: their instrumented binaries embed this
     // worktree's paths.
     const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
-    if (cleaned !== 0) throw new Error("could not clean workspace members");
+    if (cleaned !== 0) {
+      throw new Error("could not clean workspace members");
+    }
     cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
     reportJson = cargo(["llvm-cov", "report", "--json", "--summary-only"]);
   } catch (error) {
@@ -383,9 +394,13 @@ function clean() {
 }
 
 const mode = process.argv[2];
-if (mode === "--status") status();
-else if (mode === "--clean") clean();
-else if (mode) {
+if (mode === "--status") {
+  status();
+} else if (mode === "--clean") {
+  clean();
+} else if (mode) {
   console.error(`Unknown argument: ${mode}`);
   process.exitCode = 2;
-} else run();
+} else {
+  run();
+}

@@ -425,7 +425,7 @@ describe("Row actions menu", () => {
     expect(items[0]).toHaveFocus();
 
     await user.keyboard("{End}");
-    expect(items[items.length - 1]).toHaveFocus();
+    expect(items.at(-1)).toHaveFocus();
 
     await user.keyboard("{Home}");
     expect(items[0]).toHaveFocus();

@@ -98,11 +98,13 @@ function ShowcaseItemsGrid({
     const index = ids.indexOf(node.id);
     const nextIndex = index + direction;
 
-    if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) {
+    if (index === -1 || nextIndex < 0 || nextIndex >= ids.length) {
       return;
     }
 
-    [ids[index], ids[nextIndex]] = [ids[nextIndex], ids[index]];
+    const currentId = ids[index];
+    ids[index] = ids[nextIndex];
+    ids[nextIndex] = currentId;
     onReorder(parent?.id ?? null, ids);
   }
 
@@ -132,7 +134,7 @@ function ShowcaseItemsGrid({
         onAddGrouping={() => onAddGroupingAfter(parent, node)}
         onAddNote={() => onAddNoteAfter(parent, node)}
         onClearCover={() => onClearCover(node)}
-        canMoveDown={index >= 0 && index < items.length - 1}
+        canMoveDown={index !== -1 && index < items.length - 1}
         canMoveUp={index > 0}
         onEditDetails={() => onEditShell(node)}
         onEditNote={

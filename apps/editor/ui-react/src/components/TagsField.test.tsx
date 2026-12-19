@@ -22,7 +22,7 @@ describe("HighlightMatch", () => {
     const label = container.firstElementChild;
 
     if (!(label instanceof HTMLSpanElement)) {
-      throw new Error("Expected the label span");
+      throw new TypeError("Expected the label span");
     }
 
     expect(container.childElementCount).toBe(1);

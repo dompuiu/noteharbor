@@ -86,7 +86,7 @@ describe("ShowcasesProvider", () => {
     expect(screen.getByTestId("names")).toHaveTextContent(
       "Summer,Vienna,Showcase 3",
     );
-    expect(vi.mocked(getShowcases).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
     expect(createShowcase).toHaveBeenCalledWith(undefined);
   });
 
@@ -105,7 +105,7 @@ describe("ShowcasesProvider", () => {
 
     expect(screen.getByTestId("names")).toHaveTextContent("Winter,Vienna");
     expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
-    expect(vi.mocked(getShowcases).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("deleting removes the row and hands back the next showcase", async () => {
@@ -125,7 +125,7 @@ describe("ShowcasesProvider", () => {
 
     expect(result).toEqual({ nextShowcaseId: 2 });
     expect(screen.getByTestId("names")).toHaveTextContent("Vienna");
-    expect(vi.mocked(getShowcases).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("deleting the last showcase hands back no next showcase", async () => {
@@ -164,7 +164,7 @@ describe("ShowcasesProvider", () => {
 
     expect(screen.getByTestId("names")).toHaveTextContent("Vienna,Summer");
     expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
-    expect(vi.mocked(getShowcases).mock.calls.length).toBe(loadsBefore);
+    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("creating appends the server row", async () => {

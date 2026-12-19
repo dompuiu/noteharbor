@@ -140,7 +140,7 @@ export function useAnchoredPopover({
 
   useEffect(() => {
     if (!open) {
-      return undefined;
+      return;
     }
 
     function closeOnOutsidePress(event: Event): void {

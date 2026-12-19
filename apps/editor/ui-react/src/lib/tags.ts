@@ -4,7 +4,7 @@ import { textValue } from "./text";
 // server's `normalize_tag_name` mirrors this; keep the two in step.
 export const normalizeTag = (value: unknown): string =>
   textValue(value ?? "")
-    .replace(/\s+/g, " ")
+    .replaceAll(/\s+/g, " ")
     .trim();
 
 export const tagKey = (value: unknown): string =>

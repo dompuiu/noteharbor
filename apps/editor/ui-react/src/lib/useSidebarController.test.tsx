@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import type { DragEvent } from "react";
+import type { ReactNode, DragEvent } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -67,7 +66,7 @@ function setup(overrides: Record<string, unknown> = {}) {
     { wrapper },
   );
   const nav = document.createElement("nav");
-  document.body.appendChild(nav);
+  document.body.append(nav);
   result.current.navRef.current = nav;
   return { result, options, toastShow, nav, unmount, rerender };
 }
@@ -90,7 +89,7 @@ function key(
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", () => {
     const pageButton = document.createElement("button");
-    document.body.appendChild(pageButton);
+    document.body.append(pageButton);
     pageButton.focus();
     const { result, nav } = setup({
       pageFocusRef: { current: pageButton },
@@ -296,7 +295,7 @@ describe("useSidebarController drag and reorder", () => {
   test("pointer down inside the rail does not cancel an active drag", () => {
     const { result, nav } = setup();
     const child = document.createElement("button");
-    nav.appendChild(child);
+    nav.append(child);
 
     act(() => {
       result.current.startDrag("collection", 1, dragEvent());

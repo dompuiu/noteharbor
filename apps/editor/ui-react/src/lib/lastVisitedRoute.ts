@@ -45,9 +45,8 @@ function collapseLastVisitedPathname(pathname: string): string | null {
   if (pathname === "/catalog/banknotes") {
     return "/catalog/collections";
   }
-  const collectionMatch = pathname.match(
-    /^\/catalog\/collections\/([^/]+)(?:\/(view|edit))?\/?$/,
-  );
+  const collectionMatch =
+    /^\/catalog\/collections\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
   if (collectionMatch) {
     const id = collectionMatch[1];
     if (/^[1-9][0-9]*$/.test(id)) {
@@ -55,9 +54,8 @@ function collapseLastVisitedPathname(pathname: string): string | null {
     }
     return null;
   }
-  const showcaseMatch = pathname.match(
-    /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/,
-  );
+  const showcaseMatch =
+    /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
   if (showcaseMatch) {
     const id = showcaseMatch[1];
     if (/^[1-9][0-9]*$/.test(id)) {
@@ -80,7 +78,7 @@ function normalizeLastVisitedRoute(value: unknown): string | null {
     return null;
   }
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f \\"<>`]/.test(raw)) {
+  if (/[\u0000-\u001F\u007F \\"<>`]/.test(raw)) {
     return null;
   }
   const pathEnd = raw.search(/[?#]/);

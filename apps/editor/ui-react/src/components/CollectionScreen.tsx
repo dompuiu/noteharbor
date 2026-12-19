@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, Ref } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEFAULT_DESTINATION, NEW_COLLECTION_ID } from "../lib/routes";
 import { collectionRouteNotFound } from "../lib/collectionRoute";
@@ -9,7 +9,6 @@ import { useConfirmation } from "./ConfirmDialog";
 import { NotesTable } from "./NotesTable";
 import { TablePerfBoundary } from "./TablePerfBoundary";
 import { useToastHost } from "./Toast";
-import type { Ref } from "react";
 
 // The table is the expensive part of this screen, so the opt-in dev readout
 // wraps it here rather than inside NotesTable. With the flag off the boundary

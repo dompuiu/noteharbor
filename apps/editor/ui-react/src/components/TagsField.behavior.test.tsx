@@ -67,7 +67,9 @@ describe("TagsField behaviors", () => {
       />,
     );
     const box = container.querySelector(".tags-filter-combobox");
-    if (!box) throw new Error("missing combobox wrapper");
+    if (!box) {
+      throw new Error("missing combobox wrapper");
+    }
 
     expect(onHeightChange).toHaveBeenCalledWith(0);
     Object.defineProperty(box, "offsetHeight", {

@@ -76,9 +76,9 @@ describe("tableViewState", () => {
 
   test("names the last visible data column only when it is alone", () => {
     expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
-    expect(lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"])).toBe(
-      null,
-    );
+    expect(
+      lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
+    ).toBeNull();
   });
 
   test("round-trips a stored record and removes invalid JSON", () => {
@@ -90,7 +90,7 @@ describe("tableViewState", () => {
 
     window.localStorage.setItem("test.broken", "{not json");
 
-    expect(readStoredTableState("test.broken")).toBe(null);
-    expect(window.localStorage.getItem("test.broken")).toBe(null);
+    expect(readStoredTableState("test.broken")).toBeNull();
+    expect(window.localStorage.getItem("test.broken")).toBeNull();
   });
 });

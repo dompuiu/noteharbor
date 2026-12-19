@@ -96,7 +96,7 @@ export function useBulkNoteEditing({
 
   useEffect(() => {
     if (tagFetchKey == null || collectionId == null) {
-      return undefined;
+      return;
     }
 
     let active = true;
@@ -127,7 +127,7 @@ export function useBulkNoteEditing({
   }, [collectionId, tagFetchKey]);
 
   function openMoveDialog(noteIds: number[]) {
-    if (!canMoveNotes || !noteIds.length) {
+    if (!canMoveNotes || noteIds.length === 0) {
       return;
     }
 
@@ -206,7 +206,11 @@ export function useBulkNoteEditing({
     add: string[];
     remove: string[];
   }) {
-    if (collectionId == null || tagsSaving || (!add.length && !remove.length)) {
+    if (
+      collectionId == null ||
+      tagsSaving ||
+      (add.length === 0 && remove.length === 0)
+    ) {
       return;
     }
 
@@ -228,9 +232,9 @@ export function useBulkNoteEditing({
       // Repaint from the server rather than patching the rows locally: the
       // request may have created Tags this table has never seen.
       await loadNotes();
-    } catch (loadFailure) {
+    } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
-      setActionError((loadFailure as ApiError).message);
+      setActionError((error as ApiError).message);
     }
 
     setTagsOpen(false);
@@ -248,7 +252,7 @@ export function useBulkNoteEditing({
 
     const noteIds = selectedNotes.map((note) => note.id);
 
-    if (!noteIds.length) {
+    if (noteIds.length === 0) {
       return;
     }
 
@@ -269,9 +273,9 @@ export function useBulkNoteEditing({
       // Repaint from the server so the rows carry the flag the write landed,
       // not just the one the panel asked for.
       await loadNotes();
-    } catch (loadFailure) {
+    } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
-      setActionError((loadFailure as ApiError).message);
+      setActionError((error as ApiError).message);
     }
 
     setOwnershipOpen(false);
@@ -283,7 +287,7 @@ export function useBulkNoteEditing({
   }
 
   async function handleClearAllTags(tagNames: string[]) {
-    if (tagsSaving || !tagNames.length) {
+    if (tagsSaving || tagNames.length === 0) {
       return;
     }
 
@@ -309,7 +313,7 @@ export function useBulkNoteEditing({
     message: ReactNode | null,
     movedIds: number[] = [],
   ) {
-    if (movedIds.length) {
+    if (movedIds.length > 0) {
       // Renumber like a delete: the backend closes the source gap, so the ID
       // column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));

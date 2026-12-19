@@ -24,7 +24,7 @@ function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
   probe.style.visibility = "hidden";
   probe.style.pointerEvents = "none";
   probe.textContent = "x";
-  document.body.appendChild(probe);
+  document.body.append(probe);
   const computed = window.getComputedStyle(probe);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
@@ -33,7 +33,7 @@ function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
     context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
   }
 
-  document.body.removeChild(probe);
+  probe.remove();
 
   tagTextMeasureContext = context;
   return tagTextMeasureContext;
@@ -72,7 +72,7 @@ export function computeVisibleTagPlan(
   tags: Tag[],
   availableWidth: number,
 ): { visibleTags: Tag[]; hiddenTags: Tag[] } {
-  if (!tags.length) {
+  if (tags.length === 0) {
     return { visibleTags: [], hiddenTags: [] };
   }
 
