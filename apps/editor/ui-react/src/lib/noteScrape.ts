@@ -8,27 +8,22 @@ import extractPmgDescriptionFields from "./pmgDescription";
 import noteFormModule from "./noteForm";
 import textValue from "./text";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type ConflictDecision = "keep" | "replace";
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type ScrapeSummaryReason = "filled" | "match" | "kept";
+type ConflictDecision = "keep" | "replace";
+type ScrapeSummaryReason = "filled" | "match" | "kept";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ScrapeConflict {
+interface ScrapeConflict {
   fieldName: string;
   label: string;
   currentValue: string;
   scrapedValue: string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ScrapeProgress {
+interface ScrapeProgress {
   source: string;
   count: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ScrapeSummary {
+interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
 
@@ -458,8 +453,7 @@ const inferGradingCompany = function inferGradingCompany(
     urlHostname,
   };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ScrapePlan {
+interface ScrapePlan {
   autoFillUpdates: Record<string, string>;
   conflicts: ScrapeConflict[];
   details: JsonValue | undefined;
@@ -468,5 +462,15 @@ export interface ScrapePlan {
   pendingImages: Record<string, string | undefined>;
   source: string;
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type {
+  ConflictDecision,
+  ScrapeConflict,
+  ScrapePlan,
+  ScrapeProgress,
+  ScrapeSummary,
+  ScrapeSummaryReason,
+};
 
 export default noteScrapeModule;

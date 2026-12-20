@@ -9,9 +9,9 @@ import type {
   Tag,
 } from "./domain";
 
-export type ConnectionReason = "server" | "database" | "generic";
+type ConnectionReason = "server" | "database" | "generic";
 
-export interface ApiError extends Error {
+interface ApiError extends Error {
   reason?: ConnectionReason;
 }
 
@@ -24,20 +24,20 @@ interface HealthDisconnected {
   reason: ConnectionReason;
 }
 
-export type HealthResult = HealthConnected | HealthDisconnected;
+type HealthResult = HealthConnected | HealthDisconnected;
 
 type UploadPhase = "uploading" | "processing";
 
-export interface UploadProgressEvent {
+interface UploadProgressEvent {
   loaded: number | undefined;
   total: number | undefined;
   percent: number | undefined;
   phase: UploadPhase;
 }
 
-export type UploadProgressHandler = (event: UploadProgressEvent) => void;
+type UploadProgressHandler = (event: UploadProgressEvent) => void;
 
-export interface NoteInput {
+interface NoteInput {
   denomination: string;
   issue_date: string;
   catalog_number: string;
@@ -53,86 +53,113 @@ export interface NoteInput {
   [key: string]: JsonValue | File | Blob | undefined;
 }
 
-export interface PositionInput {
+interface PositionInput {
   mode: string;
   referenceId?: number;
 }
 
-export interface NotePayload {
+interface NotePayload {
   note: Note;
 }
 
-export interface NotesPayload {
+interface NotesPayload {
   notes: Note[];
 }
 
-export interface SiblingPayload {
+interface SiblingPayload {
   siblings: Note[];
 }
 
-export interface CollectionsPayload {
+interface CollectionsPayload {
   collections: Collection[];
 }
 
-export interface CollectionPayload {
+interface CollectionPayload {
   collection: Collection;
 }
 
-export interface ShowcasesPayload {
+interface ShowcasesPayload {
   showcases: Showcase[];
 }
 
-export interface ShowcasePayload {
+interface ShowcasePayload {
   showcase: Showcase;
 }
 
-export interface CategoriesPayload {
+interface CategoriesPayload {
   categories: Category[];
 }
 
-export interface ShowcaseTreePayload {
+interface ShowcaseTreePayload {
   showcase_id: number;
   nodes: ShowcaseNode[];
 }
 
-export interface ShowcaseNodePayload {
+interface ShowcaseNodePayload {
   node: ShowcaseNode;
 }
 
-export interface ShowcaseNodesPayload {
+interface ShowcaseNodesPayload {
   nodes: ShowcaseNode[];
 }
 
-export interface TagsPayload {
+interface TagsPayload {
   tags: Tag[];
 }
 
-export interface OperationStatus {
+interface OperationStatus {
   currentOperation: string;
   isBusy: boolean;
   startedAt: string | undefined;
   details: JsonValue | undefined;
 }
 
-export interface ExportArchiveResult {
+interface ExportArchiveResult {
   filename: string;
   /** Present when the desktop shell saved the archive to disk. */
   path?: string;
   omittedShowcases: string[];
 }
 
-export interface CreateCatalogEntryInput {
+interface CreateCatalogEntryInput {
   parentId?: number;
   entry: CatalogEntry;
 }
 
-export interface ScrapePreviewImage {
+interface ScrapePreviewImage {
   type: string;
   variant: string;
   sourceUrl: string | undefined;
 }
 
-export interface ScrapePreviewResult {
+interface ScrapePreviewResult {
   scraped_data: Record<string, unknown>;
   images: ScrapePreviewImage[];
 }
+
+export type {
+  ApiError,
+  CategoriesPayload,
+  CollectionPayload,
+  CollectionsPayload,
+  ConnectionReason,
+  CreateCatalogEntryInput,
+  ExportArchiveResult,
+  HealthResult,
+  NoteInput,
+  NotePayload,
+  NotesPayload,
+  OperationStatus,
+  PositionInput,
+  ScrapePreviewImage,
+  ScrapePreviewResult,
+  ShowcaseNodePayload,
+  ShowcaseNodesPayload,
+  ShowcasePayload,
+  ShowcaseTreePayload,
+  ShowcasesPayload,
+  SiblingPayload,
+  TagsPayload,
+  UploadProgressEvent,
+  UploadProgressHandler,
+};

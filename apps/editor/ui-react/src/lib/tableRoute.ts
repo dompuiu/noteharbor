@@ -384,8 +384,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
 
 type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface TableRoute {
+interface TableRoute {
   afterId: number | undefined;
   beforeId: number | undefined;
   kind: TableRouteKind;
@@ -402,16 +401,17 @@ export interface TableRoute {
 }
 
 /** A route input: any subset of the full route plus the one required kind. */
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
+type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type TableSlideshowContext = Pick<
+type TableSlideshowContext = Pick<
   TableRoute,
   | "slideshowCollectionId"
   | "slideshowConditions"
   | "slideshowSortDirection"
   | "slideshowSortKey"
 >;
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type { TableRoute, TableRouteInput, TableSlideshowContext };
 
 export default tableRouteModule;

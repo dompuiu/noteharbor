@@ -11,18 +11,18 @@ import type {
 // Component so the lib hooks can use them without importing a component back
 // Into the lib, which would make the two folders depend on each other.
 
-export type DropPlacement = "before" | "after";
+type DropPlacement = "before" | "after";
 
-export interface DragState {
+interface DragState {
   draggedNoteId: number | undefined;
   dropTarget: { noteId: number; placement: DropPlacement } | undefined;
 }
 
-export interface ActionsMenuHandle {
+interface ActionsMenuHandle {
   open: () => void;
 }
 
-export interface RowHandlers {
+interface RowHandlers {
   onActionsRef: (noteId: number, instance: ActionsMenuHandle | null) => void;
   onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onCopyNote: (note: Note) => void;
@@ -45,7 +45,7 @@ export interface RowHandlers {
   onToggleSelection: (noteId: number) => void;
 }
 
-export interface DragRowHandlers {
+interface DragRowHandlers {
   onDragEnd: () => void;
   onDragStart: (note: Note, event: ReactDragEvent<HTMLButtonElement>) => void;
   onRowDragLeave: (
@@ -64,13 +64,23 @@ interface TagPlan {
   hiddenTags: Note["tags"];
 }
 
-export interface NoteRowModel {
+interface NoteRowModel {
   cells: Map<string, TdHTMLAttributes<HTMLTableCellElement>>;
   frontThumb: string | undefined;
   marks: Record<string, string[]>;
   tagPlan: TagPlan | undefined;
 }
 
-export type ConditionsUpdater =
+type ConditionsUpdater =
   | FilterCondition[]
   | ((current: FilterCondition[]) => FilterCondition[]);
+
+export type {
+  ActionsMenuHandle,
+  ConditionsUpdater,
+  DragRowHandlers,
+  DragState,
+  DropPlacement,
+  NoteRowModel,
+  RowHandlers,
+};

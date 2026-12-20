@@ -41,7 +41,7 @@ const OXFMT_EXTENSIONS = new Set([
  * @param {string} file
  * @returns {boolean}
  */
-export function isOxfmtSupported(file) {
+function isOxfmtSupported(file) {
   return OXFMT_EXTENSIONS.has(extname(file).toLowerCase());
 }
 
@@ -80,7 +80,7 @@ function parseIgnorePatterns(value) {
  * @param {string} root
  * @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
  */
-export function readOxfmtConfig(root) {
+function readOxfmtConfig(root) {
   const { ignorePatterns = [], ...options } = JSON.parse(readConfigText(root)),
     patterns = parseIgnorePatterns(ignorePatterns),
     matcher = ignore().add(patterns);
@@ -95,3 +95,5 @@ export function readOxfmtConfig(root) {
     options,
   };
 }
+
+export { isOxfmtSupported, readOxfmtConfig };

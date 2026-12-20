@@ -3,21 +3,23 @@ import type { ReactNode } from "react";
 // Shared overlay contracts. They live here so lib hooks can accept toast and
 // Confirmation handles without importing components.
 
-export type ToastTone = "success" | "danger" | "info";
+type ToastTone = "success" | "danger" | "info";
 
-export interface ToastAction {
+interface ToastAction {
   label: string;
   onClick: () => void;
 }
 
-export interface ToastHandle {
+interface ToastHandle {
   show(message: ReactNode, tone?: ToastTone, action?: ToastAction): void;
 }
 
-export interface ConfirmationOptions {
+interface ConfirmationOptions {
   body?: string;
   cancelLabel?: string;
   children?: ReactNode;
   confirmLabel?: string;
   title: string;
 }
+
+export type { ConfirmationOptions, ToastAction, ToastHandle, ToastTone };

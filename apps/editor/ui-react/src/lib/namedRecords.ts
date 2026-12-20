@@ -1,15 +1,13 @@
 import type { DropPlacement } from "./reorderIds";
 import type { ReactNode } from "react";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NamedRecord {
+interface NamedRecord {
   id: number;
   name: string;
   isDefault: boolean;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NamedRecordsColumn<T extends NamedRecord> {
+interface NamedRecordsColumn<T extends NamedRecord> {
   key: string;
   header: ReactNode;
   className?: string;
@@ -19,16 +17,14 @@ export interface NamedRecordsColumn<T extends NamedRecord> {
 // Where the cursor has to land once a change has been applied: on a row by
 // `id`, back on the Add button, or on the table anchor. A missing row means
 // "not yet", so the request survives until it lands.
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface FocusRequest {
+interface FocusRequest {
   add?: boolean;
   anchor?: boolean;
   id?: number;
 }
 
 // The edge a drag hovers on one record row.
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NamedRecordDropTarget {
+interface NamedRecordDropTarget {
   recordId: number;
   placement: DropPlacement;
 }
@@ -109,5 +105,13 @@ const nextFocusIndex = function nextFocusIndex(
     placeholderSide,
     showsEmptyRow,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type {
+  FocusRequest,
+  NamedRecord,
+  NamedRecordDropTarget,
+  NamedRecordsColumn,
+};
 
 export default namedRecordsModule;

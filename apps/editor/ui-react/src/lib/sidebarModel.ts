@@ -318,19 +318,15 @@ const ICONS = {
     stopIndexForRow,
   };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type IconName = keyof typeof ICONS;
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type RowScope = "collection" | "showcase";
+type IconName = keyof typeof ICONS;
+type RowScope = "collection" | "showcase";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface RowTarget {
+interface RowTarget {
   scope: RowScope;
   id: number | string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface SidebarItem {
+interface SidebarItem {
   icon: IconName;
   key: string;
   label: string;
@@ -352,8 +348,7 @@ interface SidebarGroup {
   items: SidebarItem[];
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface CursorItemStop {
+interface CursorItemStop {
   kind: "item";
   item: SidebarItem;
   key: string;
@@ -364,12 +359,21 @@ interface CursorPinStop {
   key: string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type CursorStop = CursorItemStop | CursorPinStop;
+type CursorStop = CursorItemStop | CursorPinStop;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface SidebarDropTarget extends RowTarget {
+interface SidebarDropTarget extends RowTarget {
   placement: DropPlacement;
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type {
+  CursorItemStop,
+  CursorStop,
+  IconName,
+  RowScope,
+  RowTarget,
+  SidebarDropTarget,
+  SidebarItem,
+};
 
 export default sidebarModelModule;

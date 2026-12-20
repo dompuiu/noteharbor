@@ -130,7 +130,7 @@ function stagedFiles(root) {
  * @param {{ root?: string }} [options]
  * @returns {Promise<boolean>}
  */
-export async function hasStagedTargets({ root = repoRoot } = {}) {
+async function hasStagedTargets({ root = repoRoot } = {}) {
   const { targets } = await oxfmtTargets(root, stagedFiles(root));
   return targets.length > 0;
 }
@@ -333,11 +333,7 @@ async function applyFormatting({ log, options, root, targets, useIndex }) {
  * }} [options]
  * @returns {Promise<number>}
  */
-export async function main({
-  root = repoRoot,
-  explicit = [],
-  log = console,
-} = {}) {
+async function main({ root = repoRoot, explicit = [], log = console } = {}) {
   const useIndex = explicit.length === 0,
     files = useIndex
       ? stagedFiles(root)
@@ -416,7 +412,7 @@ async function dispatch({ check, explicit, log, root }) {
  * @param {{ root?: string, log?: Pick<Console, "log" | "error"> }} [options]
  * @returns {Promise<number>}
  */
-export async function run(argv = [], { root = repoRoot, log = console } = {}) {
+async function run(argv = [], { root = repoRoot, log = console } = {}) {
   const parsed = parseArgs(argv),
     invalid = argumentError(parsed, log);
   if (invalid !== 0) {
@@ -424,6 +420,8 @@ export async function run(argv = [], { root = repoRoot, log = console } = {}) {
   }
   return await dispatch({ ...parsed, log, root });
 }
+
+export { hasStagedTargets, main, run };
 
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = await run(args);

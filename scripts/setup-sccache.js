@@ -94,10 +94,7 @@ const SCCACHE_VERSION = "0.21.0",
  * @param {string} [arch]
  * @returns {Release | null}
  */
-export function sccacheRelease(
-  platform = process.platform,
-  arch = process.arch,
-) {
+function sccacheRelease(platform = process.platform, arch = process.arch) {
   const spec = RELEASE_TARGETS[`${platform}-${arch}`];
   if (!spec) {
     return null;
@@ -207,7 +204,7 @@ function findTarEntry(tar, filename) {
  * @param {string} filename
  * @returns {Buffer}
  */
-export function extractTarGzFile(archive, filename) {
+function extractTarGzFile(archive, filename) {
   const found = findTarEntry(gunzipSync(archive), filename);
   if (found) {
     return found;
@@ -313,7 +310,7 @@ async function downloadAndInstall({
  * @param {EnsureOptions} [options]
  * @returns {Promise<string | null>}
  */
-export async function ensureSccache(options = {}) {
+async function ensureSccache(options = {}) {
   const {
       env = process.env,
       platform = process.platform,
@@ -341,6 +338,8 @@ export async function ensureSccache(options = {}) {
     release,
   });
 }
+
+export { ensureSccache, extractTarGzFile, sccacheRelease };
 
 if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();

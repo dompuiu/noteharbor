@@ -2,7 +2,7 @@
 // Every method is optional: the browser build has no bridge at all, and the
 // Callers probe `typeof bridge.method === "function"` before using one.
 
-export interface TableStateRecord {
+interface TableStateRecord {
   sortKey?: string;
   sortDirection?: string;
   visibleColumnKeys?: string[];
@@ -22,7 +22,7 @@ interface NoteEditorTextMenuPayload {
   hasSelection: boolean;
 }
 
-export interface NoteHarborDesktop {
+interface NoteHarborDesktop {
   exportArchive?(
     collectionIds: number[] | null,
     showcaseIds?: number[],
@@ -58,3 +58,5 @@ declare global {
     noteHarborDesktop?: NoteHarborDesktop;
   }
 }
+
+export type { NoteHarborDesktop, TableStateRecord };

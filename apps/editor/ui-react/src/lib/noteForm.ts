@@ -4,13 +4,10 @@ import apiModule from "./api";
 
 let { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type PositionMode = "keep" | "start" | "end" | "before" | "after";
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type ThumbSide = "front" | "back";
+type PositionMode = "keep" | "start" | "end" | "before" | "after";
+type ThumbSide = "front" | "back";
 type ImageVariant = "full" | "thumbnail";
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type SaveIntent = "stay" | "return";
+type SaveIntent = "stay" | "return";
 
 const NOTE_FIELD_LABELS = {
     catalog_number: "Catalog #",
@@ -431,11 +428,9 @@ const NOTE_FIELD_LABELS = {
     validateNoteDraft,
   };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
+type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NoteFormState {
+interface NoteFormState {
   denomination: string;
   issue_date: string;
   catalog_number: string;
@@ -450,16 +445,14 @@ export interface NoteFormState {
   [field: string]: string | boolean | string[];
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ImageSlot {
+interface ImageSlot {
   key: string;
   type: ThumbSide;
   variant: ImageVariant;
   label: string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NoteDraftImages {
+interface NoteDraftImages {
   currentImages: ImageRecord[];
   deletedSlots: Record<string, boolean | undefined>;
   generatedThumbnails: Record<ThumbSide, boolean>;
@@ -467,8 +460,7 @@ export interface NoteDraftImages {
   pendingScrapedImages: Record<string, string | undefined>;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface EditorState extends NoteDraftImages {
+interface EditorState extends NoteDraftImages {
   destinationCollectionId: number | undefined;
   form: NoteFormState;
   positionMode: PositionMode;
@@ -496,5 +488,17 @@ interface SaveNoteDraftResult {
   note: Note;
   reorderedNotes: Note[] | undefined;
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type {
+  EditorState,
+  ImageSlot,
+  NoteDraftImages,
+  NoteFormState,
+  PositionMode,
+  SaveIntent,
+  TextFieldName,
+  ThumbSide,
+};
 
 export default noteFormModule;

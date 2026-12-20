@@ -3,8 +3,7 @@ import noteLabelsModule from "./noteLabels";
 
 type PreviewItemKind = "front" | "back" | "missing";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface PreviewItem {
+interface PreviewItem {
   alt: string;
   kind: PreviewItemKind;
   label: string;
@@ -13,8 +12,7 @@ export interface PreviewItem {
   thumb: string | undefined;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface PreviewSequenceItem extends PreviewItem {
+interface PreviewSequenceItem extends PreviewItem {
   note: Note;
 }
 
@@ -293,5 +291,8 @@ const fileNameFromPath = function fileNameFromPath(
     getWalkProgressCopy,
     resolveNoteCollectionName,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type { PreviewItem, PreviewSequenceItem };
 
 export default slideshowPreviewModule;

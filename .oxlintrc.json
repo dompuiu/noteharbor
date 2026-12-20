@@ -123,7 +123,9 @@
     "prefer-arrow-callback": "off",
     // Default exports are the app convention: each module has one default.
     "import/no-named-export": "error",
-    "import/group-exports": "off",
+    // Named exports, including type-only modules and types beside a default,
+    // stay in one grouped declaration per module.
+    "import/group-exports": "error",
     "import/exports-last": "off",
     "import/prefer-default-export": "off",
     // Tests declare vi.mock before importing mocked modules.
@@ -764,8 +766,8 @@
   // use node:test and the modules export helpers for the gate tests.
   "overrides": [
     {
-      // Type-only modules live in the bottom types layer; a module has one
-      // default export and these modules carry several named types.
+      // Type-only modules live in the bottom types layer. They have no
+      // runtime value for a default export, so they keep named type exports.
       "files": ["apps/editor/ui-react/src/types/**"],
       "rules": {
         "import/no-named-export": "off"

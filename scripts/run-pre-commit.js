@@ -70,7 +70,7 @@ function isExecutable(file, platform) {
  * @param {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [options]
  * @returns {boolean}
  */
-export function commandOnPath(
+function commandOnPath(
   command,
   { env = process.env, platform = process.platform } = {},
 ) {
@@ -335,7 +335,7 @@ function runGates(triggered, context, output) {
  * @param {MainOptions} [options]
  * @returns {number}
  */
-export function main({
+function main({
   root = ROOT,
   env = process.env,
   platform = process.platform,
@@ -355,6 +355,8 @@ export function main({
   }
   return runGates(triggered, context, output);
 }
+
+export { commandOnPath, main };
 
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main();

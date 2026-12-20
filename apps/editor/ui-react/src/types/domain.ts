@@ -4,7 +4,7 @@
 // Is an Array, never nullable. JsonValue keeps null because arbitrary JSON
 // Values can contain it.
 
-export type JsonValue =
+type JsonValue =
   | string
   | number
   | boolean
@@ -14,9 +14,9 @@ export type JsonValue =
 
 type ShowcaseNodeType = "category" | "grouping" | "note" | "catalog_entry";
 
-export type SortDirection = "asc" | "desc";
+type SortDirection = "asc" | "desc";
 
-export type OwnershipState = "owned" | "seen" | "unseen";
+type OwnershipState = "owned" | "seen" | "unseen";
 
 type ColumnKind =
   | "reorder"
@@ -30,14 +30,14 @@ type ColumnAlign = "left" | "center" | "right";
 
 type ColumnPin = "start" | "end";
 
-export type MatchMode =
+type MatchMode =
   | "includes"
   | "catalogPrefix"
   | "catalogFamily"
   | "startsWith"
   | undefined;
 
-export type FilterField =
+type FilterField =
   | "all"
   | "collection_name"
   | "catalog_number"
@@ -48,7 +48,7 @@ export type FilterField =
   | "serial"
   | "tags";
 
-export interface FilterCondition {
+interface FilterCondition {
   id: string;
   field: FilterField;
   value: string;
@@ -56,7 +56,7 @@ export interface FilterCondition {
 }
 
 /** One column model entry (Table screen and All notes screen). */
-export interface TableColumn {
+interface TableColumn {
   key: string;
   label: string;
   kind: ColumnKind;
@@ -75,12 +75,12 @@ export interface TableColumn {
   sortValue?: (note: Note) => number | undefined;
 }
 
-export interface Tag {
+interface Tag {
   id: number;
   name: string;
 }
 
-export interface ImageRecord {
+interface ImageRecord {
   type: string;
   variant: string;
   localPath: string;
@@ -88,7 +88,7 @@ export interface ImageRecord {
   origin: string;
 }
 
-export interface Note {
+interface Note {
   id: number;
   collection_id: number;
   display_order: number | undefined;
@@ -113,7 +113,7 @@ export interface Note {
   collection_order?: number;
 }
 
-export interface Collection {
+interface Collection {
   id: number;
   name: string;
   display_order: number | undefined;
@@ -122,7 +122,7 @@ export interface Collection {
   note_count: number;
 }
 
-export interface Category {
+interface Category {
   id: number;
   name: string;
   created_at: string | undefined;
@@ -130,7 +130,7 @@ export interface Category {
   showcase_count: number;
 }
 
-export interface CatalogEntry {
+interface CatalogEntry {
   catalog_number: string;
   denomination: string;
   issue_date: string;
@@ -138,7 +138,7 @@ export interface CatalogEntry {
   notes: string;
 }
 
-export interface ShowcaseNode {
+interface ShowcaseNode {
   id: number;
   node_type: ShowcaseNodeType;
   name: string | undefined;
@@ -154,7 +154,7 @@ export interface ShowcaseNode {
   children: ShowcaseNode[];
 }
 
-export interface Showcase {
+interface Showcase {
   id: number;
   name: string;
   display_order: number | undefined;
@@ -168,15 +168,35 @@ export interface Showcase {
   category_ids: number[];
 }
 
-export interface VisibleTableState {
+interface VisibleTableState {
   sortKey: string | undefined;
   sortDirection: SortDirection;
   visibleColumnKeys: string[];
 }
 
-export interface StoredTableState {
+interface StoredTableState {
   sortKey?: unknown;
   sortDirection?: unknown;
   visibleColumnKeys?: unknown;
   [key: string]: unknown;
 }
+
+export type {
+  CatalogEntry,
+  Category,
+  Collection,
+  FilterCondition,
+  FilterField,
+  ImageRecord,
+  JsonValue,
+  MatchMode,
+  Note,
+  OwnershipState,
+  Showcase,
+  ShowcaseNode,
+  SortDirection,
+  StoredTableState,
+  TableColumn,
+  Tag,
+  VisibleTableState,
+};

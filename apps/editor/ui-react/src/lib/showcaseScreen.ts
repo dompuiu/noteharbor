@@ -9,15 +9,11 @@ import showcaseTreeModule from "./showcaseTree";
 
 var { findNodeById: findNodeByIdRaw, showcaseNodeLabel } = showcaseTreeModule;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type PreviewKind = "front" | "back";
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type CardFilter = "all" | "owned" | "seen" | "unseen";
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type AddMode = "notes" | "grouping" | "catalog";
+type PreviewKind = "front" | "back";
+type CardFilter = "all" | "owned" | "seen" | "unseen";
+type AddMode = "notes" | "grouping" | "catalog";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface CardFilterOption {
+interface CardFilterOption {
   value: CardFilter;
   label: string;
   emptyText?: string;
@@ -33,8 +29,7 @@ interface DragTarget {
   childId?: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface DragState {
+interface DragState {
   sourceId: number;
   springId?: number;
   drawerId?: number;
@@ -42,15 +37,13 @@ export interface DragState {
   target?: DragTarget;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface AddTarget {
+interface AddTarget {
   parent: ShowcaseNode;
   afterId: number | undefined;
   mode: AddMode;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NameDialogBase {
+interface NameDialogBase {
   title: string;
   subtitle: string;
   label: string;
@@ -60,8 +53,7 @@ export interface NameDialogBase {
   onDeleteSuggestion?: (category: Category) => Promise<void>;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type NameDialogState =
+type NameDialogState =
   | (NameDialogBase & { kind: "add-category" })
   | (NameDialogBase & {
       kind: "rename";
@@ -69,21 +61,18 @@ export type NameDialogState =
       suggestions?: Category[];
     });
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface EditingNote {
+interface EditingNote {
   id: number;
   collectionId: number | undefined;
   nodeId: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface PresentationNote {
+interface PresentationNote {
   nodeId: number;
   note: Note;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ShowcasePreviewItem {
+interface ShowcasePreviewItem {
   alt: string;
   kind: PreviewKind;
   label: string;
@@ -95,8 +84,7 @@ export interface ShowcasePreviewItem {
   thumb: string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface MeterAria {
+interface MeterAria {
   role?: "progressbar";
   "aria-label"?: string;
   "aria-valuemax"?: number;
@@ -106,8 +94,7 @@ export interface MeterAria {
   "aria-hidden"?: "true";
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ActionMenuItem {
+interface ActionMenuItem {
   key: string;
   label: string;
   icon: string;
@@ -371,5 +358,22 @@ let placementWord = function placementWord(
 
     return `Moving “${nodeLabelById(nodes, state.sourceId)}” · edges reorder, middle nests`;
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type {
+  ActionMenuItem,
+  AddMode,
+  AddTarget,
+  CardFilter,
+  CardFilterOption,
+  DragState,
+  EditingNote,
+  MeterAria,
+  NameDialogBase,
+  NameDialogState,
+  PresentationNote,
+  PreviewKind,
+  ShowcasePreviewItem,
+};
 
 export default showcaseScreenModule;

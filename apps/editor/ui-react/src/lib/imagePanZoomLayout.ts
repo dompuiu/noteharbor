@@ -1,25 +1,21 @@
 import type { CSSProperties } from "react";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface Size {
+interface Size {
   width: number;
   height: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface Offset {
+interface Offset {
   x: number;
   y: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ViewportPoint {
+interface ViewportPoint {
   clientX: number;
   clientY: number;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ActualSizeState {
+interface ActualSizeState {
   inert: boolean;
   pressed: boolean;
   title: string;
@@ -296,5 +292,8 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     sameSize,
     shouldShowThumb,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
+export type { ActualSizeState, Offset, Size, ViewportPoint };
 
 export default imagePanZoomLayoutModule;

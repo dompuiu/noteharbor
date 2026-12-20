@@ -88,7 +88,7 @@ function resolveCacheDir({ name, override, preset }, options = {}) {
  * @param {CacheOptions} [options]
  * @returns {string}
  */
-export function resolveTargetDir(options) {
+function resolveTargetDir(options) {
   return resolveCacheDir(TARGET_CACHE, options);
 }
 
@@ -96,7 +96,7 @@ export function resolveTargetDir(options) {
  * @param {CacheOptions} [options]
  * @returns {string}
  */
-export function resolveSccacheDir(options) {
+function resolveSccacheDir(options) {
   return resolveCacheDir(SCCACHE_CACHE, options);
 }
 
@@ -104,7 +104,7 @@ export function resolveSccacheDir(options) {
  * @param {NodeJS.Platform} [platform]
  * @returns {string}
  */
-export function sccacheBinaryName(platform = process.platform) {
+function sccacheBinaryName(platform = process.platform) {
   return platform === "win32" ? "sccache.exe" : "sccache";
 }
 
@@ -112,7 +112,7 @@ export function sccacheBinaryName(platform = process.platform) {
  * @param {CacheOptions} [options]
  * @returns {string}
  */
-export function resolveSccacheBinary(options = {}) {
+function resolveSccacheBinary(options = {}) {
   const {
     env = process.env,
     platform = process.platform,
@@ -134,7 +134,7 @@ export function resolveSccacheBinary(options = {}) {
  * @param {string} [dir]
  * @returns {NodeJS.ProcessEnv}
  */
-export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
+function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
   return { ...env, CARGO_INCREMENTAL: "0", CARGO_TARGET_DIR: dir };
 }
 
@@ -143,7 +143,7 @@ export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
  * @param {{ dir?: string, basedir?: string, command?: string }} [options]
  * @returns {NodeJS.ProcessEnv}
  */
-export function sccacheEnv(
+function sccacheEnv(
   env = process.env,
   {
     dir = resolveSccacheDir({ env }),
@@ -187,7 +187,7 @@ function versionAtLeast(output, minimum) {
  * @param {string} [command]
  * @returns {boolean}
  */
-export function sccacheAvailable(
+function sccacheAvailable(
   env = process.env,
   spawn = defaultSpawn,
   command = "sccache",
@@ -209,7 +209,7 @@ export function sccacheAvailable(
  * @param {string} [binary]
  * @returns {boolean}
  */
-export function cachedSccacheAvailable(
+function cachedSccacheAvailable(
   env = process.env,
   spawn = defaultSpawn,
   binary = resolveSccacheBinary({ env }),
@@ -222,7 +222,7 @@ export function cachedSccacheAvailable(
  * @param {Spawn} [spawn]
  * @returns {string[] | null}
  */
-export function workspaceMembers(env = process.env, spawn = defaultSpawn) {
+function workspaceMembers(env = process.env, spawn = defaultSpawn) {
   const result = spawn(
     "cargo",
     ["metadata", "--no-deps", "--format-version", "1"],
@@ -243,7 +243,7 @@ export function workspaceMembers(env = process.env, spawn = defaultSpawn) {
  * @param {{ spawn?: Spawn, members?: string[] | null }} [options]
  * @returns {number}
  */
-export function cleanWorkspaceMembers(
+function cleanWorkspaceMembers(
   env = process.env,
   { spawn = defaultSpawn, members = workspaceMembers(env, spawn) } = {},
 ) {
@@ -261,6 +261,19 @@ export function cleanWorkspaceMembers(
   }
   return result.status ?? 1;
 }
+
+export {
+  cachedSccacheAvailable,
+  cargoEnv,
+  cleanWorkspaceMembers,
+  resolveSccacheBinary,
+  resolveSccacheDir,
+  resolveTargetDir,
+  sccacheAvailable,
+  sccacheBinaryName,
+  sccacheEnv,
+  workspaceMembers,
+};
 
 if (entry === realpathSync(import.meta.filename)) {
   const args = process.argv.slice(2);
