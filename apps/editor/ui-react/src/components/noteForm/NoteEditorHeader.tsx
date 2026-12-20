@@ -27,6 +27,126 @@ interface NoteEditorHeaderProps {
   totalNotesInView: number;
 }
 
+interface PositionContextProps {
+  canNavigateNext: boolean;
+  canNavigatePrevious: boolean;
+  currentNotePosition: number | undefined;
+  isCreateMode: boolean;
+  onAddBefore?: () => void;
+  onJumpToPosition?: (position: number) => void;
+  onNavigateNext?: () => void;
+  onNavigatePrevious?: () => void;
+  saving: boolean;
+  showCounter: boolean;
+  totalNotesInView: number;
+}
+
+let resolveCounterTitle = function resolveCounterTitle(
+    isCreateMode: boolean,
+  ): string {
+    if (isCreateMode) {
+      return "A new note will be inserted here";
+    }
+    return "Current note in table view";
+  },
+  resolveCancelLabel = function resolveCancelLabel(
+    isCreateMode: boolean,
+  ): string {
+    if (isCreateMode) {
+      return "Add & close";
+    }
+    return "Save & close";
+  },
+  resolveSaveLabel = function resolveSaveLabel(
+    saving: boolean,
+    isCreateMode: boolean,
+  ): string {
+    if (saving) {
+      if (isCreateMode) {
+        return "Adding...";
+      }
+      return "Saving...";
+    }
+    if (isCreateMode) {
+      return "Add";
+    }
+    return "Save";
+  },
+  CancelAction = function CancelAction({
+    cancelHref,
+    cancelLabel,
+    onCancel,
+  }: {
+    cancelHref: string;
+    cancelLabel: string;
+    onCancel?: () => void;
+  }) {
+    if (onCancel) {
+      return (
+        <button
+          className="button"
+          data-shortcut="Esc"
+          onClick={onCancel}
+          type="button"
+        >
+          {cancelLabel}
+        </button>
+      );
+    }
+    return (
+      <Link className="button" title={cancelLabel} to={cancelHref}>
+        {cancelLabel}
+      </Link>
+    );
+  },
+  PositionContext = function PositionContext({
+    canNavigateNext,
+    canNavigatePrevious,
+    currentNotePosition,
+    isCreateMode,
+    onAddBefore,
+    onJumpToPosition,
+    onNavigateNext,
+    onNavigatePrevious,
+    saving,
+    showCounter,
+    totalNotesInView,
+  }: PositionContextProps) {
+    return (
+      <div className="note-editor-position">
+        {showCounter && (
+          <NoteCounter
+            addMode={isCreateMode}
+            canGoNext={canNavigateNext}
+            canGoPrevious={canNavigatePrevious}
+            counterTitle={resolveCounterTitle(isCreateMode)}
+            jumpLabel="Current note position"
+            onJump={(position) => {
+              if (position != undefined) {
+                onJumpToPosition?.(position);
+              }
+            }}
+            onNext={onNavigateNext}
+            onPrevious={onNavigatePrevious}
+            position={currentNotePosition}
+            total={totalNotesInView}
+          />
+        )}
+        {Boolean(!isCreateMode && onAddBefore) && (
+          <button
+            className="button"
+            data-shortcut="Ctrl+A"
+            disabled={saving}
+            onClick={onAddBefore}
+            type="button"
+          >
+            Add before
+          </button>
+        )}
+      </div>
+    );
+  };
+
 export const NoteEditorHeader = function NoteEditorHeader({
   canNavigateNext,
   canNavigatePrevious,
@@ -50,95 +170,11 @@ export const NoteEditorHeader = function NoteEditorHeader({
   showCounter,
   totalNotesInView,
 }: NoteEditorHeaderProps) {
-  const closeDisabled = saving || positionInvalid || !hasTargetCollection;
+  const closeDisabled = saving || positionInvalid || !hasTargetCollection,
+    closeLabel = resolveCancelLabel(isCreateMode),
+    saveLabel = resolveSaveLabel(saving, isCreateMode),
+    showPosition = showCounter || (!isCreateMode && Boolean(onAddBefore));
 
-  let content, content3, content4, content5;
-  if (showCounter || (!isCreateMode && onAddBefore)) {
-    let content2;
-    if (showCounter) {
-      let resolvedCounterTitle;
-      if (isCreateMode) {
-        resolvedCounterTitle = "A new note will be inserted here";
-      } else {
-        resolvedCounterTitle = "Current note in table view";
-      }
-      content2 = (
-        <NoteCounter
-          addMode={isCreateMode}
-          canGoNext={canNavigateNext}
-          canGoPrevious={canNavigatePrevious}
-          counterTitle={resolvedCounterTitle}
-          jumpLabel="Current note position"
-          onJump={(position) => {
-            if (position != undefined) {
-              onJumpToPosition?.(position);
-            }
-          }}
-          onNext={onNavigateNext}
-          onPrevious={onNavigatePrevious}
-          position={currentNotePosition}
-          total={totalNotesInView}
-        />
-      );
-    } else {
-      content2 = undefined;
-    }
-    content = (
-      <div className="note-editor-position">
-        {content2}
-        {Boolean(!isCreateMode && onAddBefore) && (
-          <button
-            className="button"
-            data-shortcut="Ctrl+A"
-            disabled={saving}
-            onClick={onAddBefore}
-            type="button"
-          >
-            Add before
-          </button>
-        )}
-      </div>
-    );
-  } else {
-    content = undefined;
-  }
-
-  if (onCancel) {
-    content3 = (
-      <button
-        className="button"
-        data-shortcut="Esc"
-        onClick={onCancel}
-        type="button"
-      >
-        {cancelLabel}
-      </button>
-    );
-  } else {
-    content3 = (
-      <Link className="button" title={cancelLabel} to={cancelHref}>
-        {cancelLabel}
-      </Link>
-    );
-  }
-
-  if (isCreateMode) {
-    content4 = "Add & close";
-  } else {
-    content4 = "Save & close";
-  }
-
-  if (saving) {
-    if (isCreateMode) {
-      content5 = "Adding...";
-    } else {
-      content5 = "Saving...";
-    }
-  } else if (isCreateMode) {
-    content5 = "Add";
-  } else {
-    content5 = "Save";
-  }
   return (
     <div className="panel-heading note-editor-heading">
       <div className="panel-heading-copy">
@@ -153,7 +189,21 @@ export const NoteEditorHeader = function NoteEditorHeader({
         {/* Position context, with the one command that acts on it; the
             save path keeps the action side to itself. The Showcase overlay
             has no table sequence, so it hides the counter. */}
-        {content}
+        {showPosition && (
+          <PositionContext
+            canNavigateNext={canNavigateNext}
+            canNavigatePrevious={canNavigatePrevious}
+            currentNotePosition={currentNotePosition}
+            isCreateMode={isCreateMode}
+            onAddBefore={onAddBefore}
+            onJumpToPosition={onJumpToPosition}
+            onNavigateNext={onNavigateNext}
+            onNavigatePrevious={onNavigatePrevious}
+            saving={saving}
+            showCounter={showCounter}
+            totalNotesInView={totalNotesInView}
+          />
+        )}
       </div>
       <div className="inline-actions">
         <button
@@ -230,7 +280,11 @@ export const NoteEditorHeader = function NoteEditorHeader({
             />
           </svg>
         </button>
-        {content3}
+        <CancelAction
+          cancelHref={cancelHref}
+          cancelLabel={cancelLabel}
+          onCancel={onCancel}
+        />
         <button
           className="button"
           data-shortcut="Ctrl+Shift+S"
@@ -239,7 +293,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
           disabled={closeDisabled}
           type="submit"
         >
-          {content4}
+          {closeLabel}
         </button>
         <button
           className="button button-primary"
@@ -249,7 +303,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
           disabled={closeDisabled}
           type="submit"
         >
-          {content5}
+          {saveLabel}
         </button>
       </div>
     </div>

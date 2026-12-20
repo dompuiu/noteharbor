@@ -232,94 +232,180 @@ function writeBaseline(rows) {
 }
 
 /**
+ * @param {CoverageRow} row
+ * @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
+ */
+function rowStatus(row) {
+  const drop = row.baseline === null ? 0 : row.baseline - row.percent,
+    floorOk = row.percent >= row.floor,
+    ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
+  return { drop, floorOk, ratchetOk };
+}
+
+/**
+ * @param {CoverageRow} row
+ * @returns {string}
+ */
+function baselineLabel(row) {
+  if (row.baseline === null) {
+    return "no baseline";
+  }
+  const change = round1(row.percent - row.baseline),
+    sign = change > 0 ? "+" : "";
+  return `baseline ${row.baseline.toFixed(1)}%  (${sign}${change.toFixed(1)} vs baseline)`;
+}
+
+/**
+ * @param {CoverageRow} row
+ * @param {string} status
+ */
+function logRow(row, status) {
+  const counts =
+      row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
+    metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
+    requirement = `floor ${row.floor}%  ${baselineLabel(row)}`;
+  console.log(`${metrics}  ${requirement}  ${status}`);
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ * @returns {number}
+ */
+function failedRowCount(outcomes) {
+  return outcomes.filter(({ floorOk, ratchetOk }) => !floorOk || !ratchetOk)
+    .length;
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ * @returns {Array<CoverageRow & { drop: number }>}
+ */
+function ratchetFailuresFrom(outcomes) {
+  return outcomes
+    .filter(({ ratchetOk }) => !ratchetOk)
+    .map(({ drop, row }) => ({ ...row, drop }));
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ */
+function logRows(outcomes) {
+  for (const { floorOk, ratchetOk, row } of outcomes) {
+    logRow(row, floorOk && ratchetOk ? "ok" : "FAIL");
+  }
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ * @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
+ */
+function reportRows(rows) {
+  const outcomes = rows.map((row) => ({ ...rowStatus(row), row }));
+  logRows(outcomes);
+  return {
+    failed: failedRowCount(outcomes),
+    ratchetFailures: ratchetFailuresFrom(outcomes),
+  };
+}
+
+/**
+ * @param {Array<CoverageRow & { drop: number }>} ratchetFailures
+ */
+function reportRatchetFailures(ratchetFailures) {
+  if (ratchetFailures.length === 0) {
+    return;
+  }
+  console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
+  for (const row of ratchetFailures) {
+    console.log(
+      `${row.name} ${row.percent.toFixed(1)}% is ` +
+        `${row.drop.toFixed(2)} points below ` +
+        `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
+    );
+  }
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
+function reportPerFileFailures(files) {
+  const fileFailures = perFileFailures(files);
+  if (fileFailures.length === 0) {
+    return 0;
+  }
+  console.log(
+    `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
+  );
+  for (const file of fileFailures) {
+    console.log(
+      `${file.filename} ${file.percent.toFixed(1)}%  ` +
+        `(${file.covered}/${file.count})`,
+    );
+  }
+  return fileFailures.length;
+}
+
+/**
+ * @param {Exemption[]} unmatchedExemptions
+ */
+function logUnmatchedExemptions(unmatchedExemptions) {
+  if (unmatchedExemptions.length === 0) {
+    return;
+  }
+  console.log("\nExemptions that matched no file:");
+  for (const { suffix } of unmatchedExemptions) {
+    console.log(`  ${suffix.replace(/^\//, "")}`);
+  }
+}
+
+function logExemptions() {
+  console.log("\nExempt:");
+  for (const { suffix, reason } of EXEMPTIONS) {
+    console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+  }
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
+function reportExemptions(files) {
+  const unmatchedExemptions = missingExemptions(files);
+  logUnmatchedExemptions(unmatchedExemptions);
+  logExemptions();
+  return unmatchedExemptions.length;
+}
+
+/**
  * @param {CoverageRow[]} rows
  * @param {CoverageFile[]} files
  * @returns {number}
  */
 function report(rows, files) {
-  let failed = 0;
-  /** @type {Array<CoverageRow & { drop: number }>} */
-  const ratchetFailures = [];
   console.log("TypeScript UI line coverage (editor_ui_react)");
-  for (const row of rows) {
-    const floorOk = row.percent >= row.floor,
-      drop = row.baseline === null ? 0 : row.baseline - row.percent,
-      ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
-    if (!floorOk || !ratchetOk) {
-      failed += 1;
-    }
-    if (!ratchetOk) {
-      ratchetFailures.push({ ...row, drop });
-    }
-    {
-      const counts =
-          row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
-        delta =
-          row.baseline === null ? null : round1(row.percent - row.baseline),
-        change = /** @type {number} */ (delta),
-        baseline =
-          row.baseline === null
-            ? "no baseline"
-            : `baseline ${row.baseline.toFixed(1)}%  ` +
-              `(${change > 0 ? "+" : ""}${change.toFixed(1)} vs baseline)`,
-        metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
-        requirement = `floor ${row.floor}%  ${baseline}`,
-        status = floorOk && ratchetOk ? "ok" : "FAIL";
-      console.log(`${metrics}  ${requirement}  ${status}`);
-    }
-  }
+  const { failed, ratchetFailures } = reportRows(rows);
+  reportRatchetFailures(ratchetFailures);
+  return failed + reportPerFileFailures(files) + reportExemptions(files);
+}
 
-  if (ratchetFailures.length > 0) {
-    console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
-    for (const row of ratchetFailures) {
-      console.log(
-        `${row.name} ${row.percent.toFixed(1)}% is ` +
-          `${row.drop.toFixed(2)} points below ` +
-          `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
-      );
-    }
-  }
+function reportMissingVitest() {
+  console.error("UI coverage: vitest is not installed; run pnpm install.");
+  process.exitCode = 1;
+}
 
-  {
-    const fileFailures = perFileFailures(files);
-    if (fileFailures.length > 0) {
-      failed += fileFailures.length;
-      console.log(
-        `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
-      );
-      for (const file of fileFailures) {
-        console.log(
-          `${file.filename} ${file.percent.toFixed(1)}%  ` +
-            `(${file.covered}/${file.count})`,
-        );
-      }
-    }
-  }
-
-  {
-    const unmatchedExemptions = missingExemptions(files);
-    if (unmatchedExemptions.length > 0) {
-      failed += unmatchedExemptions.length;
-      console.log("\nExemptions that matched no file:");
-      for (const { suffix } of unmatchedExemptions) {
-        console.log(`  ${suffix.replace(/^\//, "")}`);
-      }
-    }
-
-    console.log("\nExempt:");
-    for (const { suffix, reason } of EXEMPTIONS) {
-      console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
-    }
-  }
-
-  return failed;
+/**
+ * @param {unknown} error
+ */
+function markSuiteFailed(error) {
+  const status = /** @type {{ status?: unknown }} */ (error).status;
+  process.exitCode = typeof status === "number" ? status : 1;
 }
 
 function runSuite() {
   const vitest = join(UI_ROOT, "node_modules", "vitest", "vitest.mjs");
   if (!existsSync(vitest)) {
-    console.error("UI coverage: vitest is not installed; run pnpm install.");
-    process.exitCode = 1;
+    reportMissingVitest();
     return false;
   }
   try {
@@ -329,8 +415,7 @@ function runSuite() {
     });
     return true;
   } catch (error) {
-    const status = /** @type {{ status?: unknown }} */ (error).status;
-    process.exitCode = typeof status === "number" ? status : 1;
+    markSuiteFailed(error);
     return false;
   }
 }
@@ -357,107 +442,203 @@ function readFiles() {
     );
 }
 
+function removeStamp() {
+  rmSync(STAMP_PATH, { force: true });
+}
+
+function reportMissingReport() {
+  removeStamp();
+  console.error(
+    `UI coverage: report missing at ${relative(ROOT, REPORT_PATH)}.`,
+  );
+  process.exitCode = 1;
+}
+
+function prepareUiReport() {
+  if (!runSuite()) {
+    removeStamp();
+    return false;
+  }
+  if (!existsSync(REPORT_PATH)) {
+    reportMissingReport();
+    return false;
+  }
+  return true;
+}
+
+/**
+ * @param {Record<string, number>} baseline
+ * @param {string} name
+ * @returns {number | null}
+ */
+function baselineValue(baseline, name) {
+  return typeof baseline[name] === "number" ? baseline[name] : null;
+}
+
+/**
+ * @param {{ name: string, count: number, covered: number, floor: number }} row
+ * @param {Record<string, number>} baseline
+ * @returns {CoverageRow}
+ */
+function coverageRow(row, baseline) {
+  return {
+    ...row,
+    baseline: baselineValue(baseline, row.name),
+    percent: linePercent(row),
+  };
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @param {Record<string, number>} baseline
+ * @returns {CoverageRow[]}
+ */
+function buildRows(files, baseline) {
+  const rows = [
+    { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
+    ...DIRECTORIES.map(({ name, path, floor }) => ({
+      name,
+      ...sumLines(files, path),
+      floor,
+    })),
+  ];
+  return rows.map((row) => coverageRow(row, baseline));
+}
+
+/**
+ * @returns {{ files: CoverageFile[], rows: CoverageRow[] }}
+ */
+function loadUiCoverage() {
+  const files = readFiles(),
+    rows = buildRows(files, readBaseline());
+  return { files, rows };
+}
+
+/**
+ * @param {CoverageRow} row
+ * @returns {string}
+ */
+function baselineChangeLabel(row) {
+  if (row.baseline === null) {
+    return `${row.name} ${round1(row.percent).toFixed(1)}%`;
+  }
+  return (
+    `${row.name} ${row.baseline.toFixed(1)}% -> ` +
+    `${round1(row.percent).toFixed(1)}%`
+  );
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ */
+function updateBaseline(rows) {
+  const raised = rows.filter(
+    (row) => row.baseline === null || round1(row.percent) > row.baseline,
+  );
+  if (raised.length === 0) {
+    return;
+  }
+  writeBaseline(rows);
+  console.log(
+    `\nBaseline updated: ${raised.map(baselineChangeLabel).join(", ")}`,
+  );
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ * @returns {{ at: string, key: string, rows: Record<string, number> }}
+ */
+function createStamp(rows) {
+  return {
+    at: new Date().toISOString(),
+    key: treeKey(),
+    rows: Object.fromEntries(
+      rows.map((row) => [row.name, round1(row.percent)]),
+    ),
+  };
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ */
+function writeStamp(rows) {
+  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
+  const stamp = createStamp(rows);
+  writeFileSync(STAMP_PATH, `${JSON.stringify(stamp, null, 2)}\n`);
+  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
+}
+
+/**
+ * @param {number} failed
+ */
+function reportCoverageFailure(failed) {
+  removeStamp();
+  console.error(`${failed} coverage check(s) failed.`);
+  process.exitCode = 1;
+}
+
+/**
+ * @param {number} failed
+ * @returns {boolean}
+ */
+function handleFailure(failed) {
+  if (failed === 0) {
+    return false;
+  }
+  reportCoverageFailure(failed);
+  return true;
+}
+
 function run() {
   // Run the instrumented suite once, then read the report from the same data.
   // A failed run leaves no stamp, so status cannot report an old green result.
-  if (!runSuite()) {
-    rmSync(STAMP_PATH, { force: true });
+  if (!prepareUiReport()) {
     return;
   }
-  if (!existsSync(REPORT_PATH)) {
-    rmSync(STAMP_PATH, { force: true });
-    console.error(
-      `UI coverage: report missing at ${relative(ROOT, REPORT_PATH)}.`,
-    );
-    process.exitCode = 1;
+  const { files, rows } = loadUiCoverage();
+  if (handleFailure(report(rows, files))) {
     return;
   }
+  updateBaseline(rows);
+  writeStamp(rows);
+}
 
-  const files = readFiles(),
-    baseline = readBaseline(),
-    rows = [
-      { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-      ...DIRECTORIES.map(({ name, path, floor }) => ({
-        name,
-        ...sumLines(files, path),
-        floor,
-      })),
-    ].map((row) => ({
-      ...row,
-      baseline:
-        typeof baseline[row.name] === "number" ? baseline[row.name] : null,
-      percent: linePercent(row),
-    })),
-    failed = report(rows, files);
-  if (failed > 0) {
-    rmSync(STAMP_PATH, { force: true });
-    console.error(`${failed} coverage check(s) failed.`);
-    process.exitCode = 1;
-    return;
-  }
+/**
+ * @param {string} message
+ */
+function reportStatusError(message) {
+  console.error(message);
+  process.exitCode = 1;
+}
 
-  {
-    const raised = rows.filter(
-      (row) => row.baseline === null || round1(row.percent) > row.baseline,
-    );
-    if (raised.length > 0) {
-      writeBaseline(rows);
-      console.log(
-        `\nBaseline updated: ${raised
-          .map((row) =>
-            row.baseline === null
-              ? `${row.name} ${round1(row.percent).toFixed(1)}%`
-              : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
-                `${round1(row.percent).toFixed(1)}%`,
-          )
-          .join(", ")}`,
-      );
-    }
-  }
-
-  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
-  writeFileSync(
-    STAMP_PATH,
-    `${JSON.stringify(
-      {
-        at: new Date().toISOString(),
-        key: treeKey(),
-        rows: Object.fromEntries(
-          rows.map((row) => [row.name, round1(row.percent)]),
-        ),
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
+/**
+ * @param {{ key: string, rows: Record<string, number>, at: string }} stamp
+ */
+function logStampStatus(stamp) {
+  const rows = Object.entries(stamp.rows)
+    .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
+    .join(", ");
+  console.log(`UI coverage: green for this tree (${rows}) at ${stamp.at}`);
 }
 
 function status() {
   if (!existsSync(STAMP_PATH)) {
-    console.error(
+    reportStatusError(
       "UI coverage: no stamp for this worktree. Run pnpm test:editor:ui:cov.",
     );
-    process.exitCode = 1;
     return;
   }
   const stamp =
     /** @type {{ key: string, rows: Record<string, number>, at: string }} */
     (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
   if (stamp.key !== treeKey()) {
-    console.error(
+    reportStatusError(
       "UI coverage: stamp is stale. UI files changed since the last green " +
         "run. Run pnpm test:editor:ui:cov.",
     );
-    process.exitCode = 1;
     return;
   }
-  {
-    const rows = Object.entries(stamp.rows)
-      .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
-      .join(", ");
-    console.log(`UI coverage: green for this tree (${rows}) at ${stamp.at}`);
-  }
+  logStampStatus(stamp);
 }
 
 function clean() {

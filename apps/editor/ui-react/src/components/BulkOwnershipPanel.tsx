@@ -16,6 +16,36 @@ interface BulkOwnershipPanelProps {
   saving?: boolean;
 }
 
+let pluralSuffix = function pluralSuffix(count: number): string {
+    if (count === 1) {
+      return "";
+    }
+    return "s";
+  },
+  ownershipWord = function ownershipWord(owned: boolean): string {
+    if (owned) {
+      return "owned";
+    }
+    return "unowned";
+  },
+  resolveAnnouncer = function resolveAnnouncer(
+    staged: boolean | undefined,
+  ): string {
+    if (staged == undefined) {
+      return "";
+    }
+    return `Selected notes will be marked ${ownershipWord(staged)}.`;
+  },
+  optionRef = function optionRef(
+    index: number,
+    firstOptionRef: RefObject<HTMLInputElement | null>,
+  ): RefObject<HTMLInputElement | null> | undefined {
+    if (index === 0) {
+      return firstOptionRef;
+    }
+    return undefined;
+  };
+
 export const BulkOwnershipPanel = function BulkOwnershipPanel({
   anchorRef,
   error = "",
@@ -29,48 +59,15 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
     [staged, setStaged] = useState<boolean | undefined>(undefined),
     selectedCount = notes.length,
     ownedCount = notes.filter((note) => note.owned).length,
-    unownedCount = selectedCount - ownedCount;
-  let selectedNoun,
-    canApply,
-    options: {
-      count: number;
-      key: string;
-      label: string;
-      value: boolean;
-    }[],
-    text,
-    resolvedAnnouncer,
-    resolvedPrimaryLabel;
-
-  if (selectedCount === 1) {
-    text = "";
-  } else {
-    text = "s";
-  }
-  selectedNoun = `${selectedCount} selected note${text}`;
-  canApply = !saving && staged != undefined;
-  options = [
-    { count: ownedCount, key: "owned", label: "Owned", value: true },
-    { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-  ];
-
-  if (staged == undefined) {
-    resolvedAnnouncer = "";
-  } else {
-    let text2;
-    if (staged) {
-      text2 = "owned";
-    } else {
-      text2 = "unowned";
-    }
-    resolvedAnnouncer = `Selected notes will be marked ${text2}.`;
-  }
-
-  if (selectedCount === 1) {
-    resolvedPrimaryLabel = "";
-  } else {
-    resolvedPrimaryLabel = "s";
-  }
+    unownedCount = selectedCount - ownedCount,
+    suffix = pluralSuffix(selectedCount),
+    selectedNoun = `${selectedCount} selected note${suffix}`,
+    canApply = !saving && staged != undefined,
+    options = [
+      { count: ownedCount, key: "owned", label: "Owned", value: true },
+      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
+    ],
+    resolvedAnnouncer = resolveAnnouncer(staged);
   return (
     <BulkPanel
       anchorRef={anchorRef}
@@ -85,7 +82,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
         }
       }}
       primaryDisabled={!canApply}
-      primaryLabel={`Apply to ${selectedCount} note${resolvedPrimaryLabel}`}
+      primaryLabel={`Apply to ${selectedCount} note${suffix}`}
       saving={saving}
       scope={`${selectedNoun} · set one state for all`}
       title="Ownership"
@@ -100,20 +97,9 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
         role="radiogroup"
       >
         {options.map((option, index) => {
-          const hintId = `${groupId}-${option.key}-hint`;
-
-          let resolvedRef, content;
-          if (index === 0) {
-            resolvedRef = firstOptionRef;
-          } else {
-            resolvedRef = undefined;
-          }
-
-          if (option.value) {
-            content = "owned";
-          } else {
-            content = "unowned";
-          }
+          const hintId = `${groupId}-${option.key}-hint`,
+            resolvedRef = optionRef(index, firstOptionRef),
+            content = ownershipWord(option.value);
           return (
             <label className="bulk-ownership-option" key={option.key}>
               <input

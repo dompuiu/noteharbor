@@ -45,6 +45,69 @@ const requireElement = function requireElement<T extends Element>(
   },
   firstNotePayload = function firstNotePayload(): Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1 });
+  },
+  renderNewNoteEditor = function renderNewNoteEditor(
+    onSaveSuccess?: (note: Note) => void,
+  ) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
+        <Routes>
+          <Route
+            path="/catalog/notes/new/edit"
+            element={
+              <NoteEditForm
+                noteId={undefined}
+                onSaveSuccess={onSaveSuccess}
+                selectedCollectionId={undefined}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  },
+  expectAddBlockedWithoutCollection =
+    function expectAddBlockedWithoutCollection(): void {
+      expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
+        "",
+      );
+      expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Add & close" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("combobox", { name: "Position in collection" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Select a collection to set the note’s position and save.",
+        ),
+      ).toBeInTheDocument();
+      expect(getNotes).not.toHaveBeenCalled();
+      expect(getTags).not.toHaveBeenCalled();
+    },
+  expectAddEnabledWithPosition = function expectAddEnabledWithPosition(): void {
+    expect(
+      screen.getByRole("combobox", { name: "Position in collection" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add & close" })).toBeEnabled();
+  },
+  chooseSecondCollectionAndPosition =
+    async function chooseSecondCollectionAndPosition(
+      user: ReturnType<typeof userEvent.setup>,
+    ): Promise<void> {
+      await chooseSelectOption(user, "Collection", "Second");
+      await screen.findByRole("combobox", { name: "Position in collection" });
+    },
+  stubCollectionlessNoteSave = function stubCollectionlessNoteSave(
+    savedNote: Note,
+  ): void {
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [{ ...firstNotePayload(), display_order: 1, id: 8 }],
+    });
+    vi.mocked(createNote).mockResolvedValue({ note: savedNote });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [savedNote] });
   };
 
 beforeEach(() => {
@@ -209,39 +272,11 @@ describe("Note editor create mode over the table", () => {
       notes: [{ ...firstNotePayload(), display_order: 1, id: 9 }],
     });
 
-    render(
-      <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/new/edit"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                selectedCollectionId={undefined}
-              />
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderNewNoteEditor();
 
     await screen.findByLabelText("Denomination");
 
-    expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
-      "",
-    );
-    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Add & close" })).toBeDisabled();
-    expect(
-      screen.queryByRole("combobox", { name: "Position in collection" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Select a collection to set the note’s position and save.",
-      ),
-    ).toBeInTheDocument();
-    expect(getNotes).not.toHaveBeenCalled();
-    expect(getTags).not.toHaveBeenCalled();
+    expectAddBlockedWithoutCollection();
 
     await chooseSelectOption(user, "Collection", "Second");
 
@@ -249,11 +284,7 @@ describe("Note editor create mode over the table", () => {
       expect(getNotes).toHaveBeenCalledWith(2);
     });
 
-    expect(
-      await screen.findByRole("combobox", { name: "Position in collection" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Add & close" })).toBeEnabled();
+    expectAddEnabledWithPosition();
   });
 
   test("submitting without a collection reports what is missing", async () => {
@@ -297,32 +328,12 @@ describe("Note editor create mode over the table", () => {
         display_order: 1,
         id: 9,
       };
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [{ ...firstNotePayload(), display_order: 1, id: 8 }],
-    });
-    vi.mocked(createNote).mockResolvedValue({ note: savedNote });
-    vi.mocked(reorderNotes).mockResolvedValue({ notes: [savedNote] });
+    stubCollectionlessNoteSave(savedNote);
 
-    render(
-      <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/new/edit"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                onSaveSuccess={onSaveSuccess}
-                selectedCollectionId={undefined}
-              />
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderNewNoteEditor(onSaveSuccess);
 
     await screen.findByLabelText("Denomination");
-    await chooseSelectOption(user, "Collection", "Second");
-    await screen.findByRole("combobox", { name: "Position in collection" });
+    await chooseSecondCollectionAndPosition(user);
     await user.click(
       screen.getByRole("checkbox", { name: "Show Second after saving" }),
     );

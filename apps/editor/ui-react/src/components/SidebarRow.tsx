@@ -35,31 +35,41 @@ let linkClass = function linkClass(
     cursorIndex: number | undefined,
     stopIndex: number,
   ): string {
-    let text, text2, text3, text4;
+    let text = "sidebar-link";
     if (active) {
-      text = " sidebar-link--active";
-    } else {
-      text = "";
+      text += " sidebar-link--active";
     }
-
     if (cursorIndex === stopIndex) {
-      text2 = " sidebar-link--cursor";
-    } else {
-      text2 = "";
+      text += " sidebar-link--cursor";
     }
-
     if (item.type === "action") {
-      text3 = " sidebar-link--action";
-    } else {
-      text3 = "";
+      text += " sidebar-link--action";
     }
-
     if (item.pending) {
-      text4 = " sidebar-link--pending";
-    } else {
-      text4 = "";
+      text += " sidebar-link--pending";
     }
-    return `sidebar-link${text}${text2}${text3}${text4}`;
+    return text;
+  },
+  ariaCurrentFor = function ariaCurrentFor(
+    active: boolean,
+  ): "page" | undefined {
+    if (active) {
+      return "page";
+    }
+    return undefined;
+  },
+  rowClassNameFor = function rowClassNameFor(
+    dropPlacement: ReturnType<typeof dropPlacementFor>,
+    isDragging: boolean,
+  ): string {
+    let suffix = "";
+    if (dropPlacement) {
+      suffix += ` sidebar-row--drop-${dropPlacement}`;
+    }
+    if (isDragging) {
+      suffix += " sidebar-row--dragging";
+    }
+    return `sidebar-row${suffix}`;
   },
   registerLink = function registerLink(
     controller: SidebarController,
@@ -120,27 +130,13 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
       rowId = item.showcaseId ?? item.collectionId ?? "",
       dropPlacement = dropPlacementFor(dropTarget, scope, rowId),
       isDragging = sameRow(draggedRow, scope, rowId),
-      { canMoveDown, canMoveUp } = moveBounds(item);
-    let rowClassName,
-      text,
-      text2,
-      handleDrop,
-      resolvedAriaCurrent: "page" | undefined;
+      { canMoveDown, canMoveUp } = moveBounds(item),
+      rowClassName = rowClassNameFor(dropPlacement, isDragging),
+      resolvedAriaCurrent = ariaCurrentFor(active);
 
-    if (dropPlacement) {
-      text = ` sidebar-row--drop-${dropPlacement}`;
-    } else {
-      text = "";
-    }
-
-    if (isDragging) {
-      text2 = " sidebar-row--dragging";
-    } else {
-      text2 = "";
-    }
-    rowClassName = `sidebar-row${text}${text2}`;
-
-    handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+    let handleDrop = function handleDrop(
+      event: ReactDragEvent<HTMLDivElement>,
+    ) {
       event.preventDefault();
 
       void dropRow(
@@ -149,12 +145,6 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         dropPlacement ?? dropPlacementAt(event, event.currentTarget),
       );
     };
-
-    if (active) {
-      resolvedAriaCurrent = "page";
-    } else {
-      resolvedAriaCurrent = undefined;
-    }
     return (
       <div
         className={rowClassName}
@@ -231,12 +221,7 @@ shift for reordering. */
     item,
     stopIndex,
   }: SidebarRowShapeProps) {
-    let resolvedAriaCurrent: "page" | undefined;
-    if (active) {
-      resolvedAriaCurrent = "page";
-    } else {
-      resolvedAriaCurrent = undefined;
-    }
+    const resolvedAriaCurrent = ariaCurrentFor(active);
     return (
       <Link
         aria-current={resolvedAriaCurrent}

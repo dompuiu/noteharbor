@@ -5,33 +5,36 @@ import { styles } from "./test/stylesSource";
 // Dock's contract is pinned over the stylesheet source: it floats, it never
 // Joins the flow, and only its chips take the pointer.
 
-const rule = function rule(selector: string): string {
-  const start = styles.indexOf(`${selector} {`);
+let scanBlock = function scanBlock(start: number): string {
+    let depth = 0;
 
-  if (start === -1) {
-    return "";
-  }
+    for (
+      let index = styles.indexOf("{", start);
+      index < styles.length;
+      index += 1
+    ) {
+      if (styles[index] === "{") {
+        depth += 1;
+      } else if (styles[index] === "}") {
+        depth -= 1;
 
-  let depth = 0;
-
-  for (
-    let index = styles.indexOf("{", start);
-    index < styles.length;
-    index += 1
-  ) {
-    if (styles[index] === "{") {
-      depth += 1;
-    } else if (styles[index] === "}") {
-      depth -= 1;
-
-      if (depth === 0) {
-        return styles.slice(start, index + 1);
+        if (depth === 0) {
+          return styles.slice(start, index + 1);
+        }
       }
     }
-  }
 
-  return "";
-};
+    return "";
+  },
+  rule = function rule(selector: string): string {
+    const start = styles.indexOf(`${selector} {`);
+
+    if (start === -1) {
+      return "";
+    }
+
+    return scanBlock(start);
+  };
 
 describe("showcase drag dock", () => {
   test("floats over the canvas instead of reserving a band in the flow", () => {

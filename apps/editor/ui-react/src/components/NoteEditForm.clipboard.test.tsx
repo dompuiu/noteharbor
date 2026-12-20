@@ -44,6 +44,19 @@ const NOTE = makeNote({
     );
 
     await screen.findByLabelText("Denomination");
+  },
+  expectPastedDraft = async function expectPastedDraft() {
+    await waitFor(() => {
+      expect(screen.getByLabelText("Denomination")).toHaveValue("20 lei");
+    });
+
+    expect(screen.getByLabelText("Catalog #")).toHaveValue("Fr. 2");
+    expect(screen.getByLabelText("Serial")).toHaveValue("SER-2");
+    expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
+    expect(screen.getByText("silver")).toBeInTheDocument();
+    expect(screen.getByText("proof")).toBeInTheDocument();
+    expect(screen.queryByText("rare")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   };
 
 beforeEach(() => {
@@ -131,17 +144,7 @@ describe("Note editor clipboard actions", () => {
       screen.getByRole("button", { name: "Paste note details" }),
     );
 
-    await waitFor(() => {
-      expect(screen.getByLabelText("Denomination")).toHaveValue("20 lei");
-    });
-
-    expect(screen.getByLabelText("Catalog #")).toHaveValue("Fr. 2");
-    expect(screen.getByLabelText("Serial")).toHaveValue("SER-2");
-    expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
-    expect(screen.getByText("silver")).toBeInTheDocument();
-    expect(screen.getByText("proof")).toBeInTheDocument();
-    expect(screen.queryByText("rare")).not.toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await expectPastedDraft();
   });
 
   test("reports clipboard text in the wrong format", async () => {

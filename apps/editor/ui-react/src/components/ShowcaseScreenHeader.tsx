@@ -24,6 +24,58 @@ interface ShowcaseScreenHeaderProps {
   onSubmitName: (event: FormEvent<HTMLFormElement>) => void;
 }
 
+interface TitleRowProps {
+  actionItems: ActionMenuItem[];
+  nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
+  showcase: Showcase | undefined;
+  showcaseName: string;
+  onStartRename: () => void;
+}
+
+let saveLabel = function saveLabel(savingName: boolean): string {
+    if (savingName) {
+      return "Saving…";
+    }
+
+    return "Save";
+  },
+  renderTitleRow = function renderTitleRow({
+    actionItems,
+    nameTitleButtonRef,
+    showcase,
+    showcaseName,
+    onStartRename,
+  }: TitleRowProps) {
+    let content;
+    if (showcase) {
+      content = (
+        <h1 aria-label={showcaseName}>
+          <button
+            aria-label={`Rename showcase: ${showcaseName}`}
+            className="collection-title-button"
+            onClick={onStartRename}
+            ref={nameTitleButtonRef}
+            title="Rename showcase"
+            type="button"
+          >
+            {showcaseName}
+          </button>
+        </h1>
+      );
+    } else {
+      content = <h1>{showcaseName}</h1>;
+    }
+
+    return (
+      <div className="collection-title-row">
+        {content}
+        {Boolean(showcase) && (
+          <ActionsMenu items={actionItems} label="Showcase actions" />
+        )}
+      </div>
+    );
+  };
+
 // The Showcase title. The title becomes a field while renaming, matching the
 // Collection table header: Rename in the actions menu opens it, Save/Cancel
 // Close it.
@@ -45,12 +97,6 @@ export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
 }: ShowcaseScreenHeaderProps) {
   let content;
   if (renamingName) {
-    let content2;
-    if (savingName) {
-      content2 = "Saving…";
-    } else {
-      content2 = "Save";
-    }
     content = (
       <form className="collection-rename-form" onSubmit={onSubmitName}>
         <input
@@ -68,7 +114,7 @@ export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
           title="Save (Enter)"
           type="submit"
         >
-          {content2}
+          {saveLabel(savingName)}
         </button>
         <button
           className="button"
@@ -82,34 +128,15 @@ export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
       </form>
     );
   } else {
-    let content3;
-    if (showcase) {
-      content3 = (
-        <h1 aria-label={showcaseName}>
-          <button
-            aria-label={`Rename showcase: ${showcaseName}`}
-            className="collection-title-button"
-            onClick={onStartRename}
-            ref={nameTitleButtonRef}
-            title="Rename showcase"
-            type="button"
-          >
-            {showcaseName}
-          </button>
-        </h1>
-      );
-    } else {
-      content3 = <h1>{showcaseName}</h1>;
-    }
-    content = (
-      <div className="collection-title-row">
-        {content3}
-        {Boolean(showcase) && (
-          <ActionsMenu items={actionItems} label="Showcase actions" />
-        )}
-      </div>
-    );
+    content = renderTitleRow({
+      actionItems,
+      nameTitleButtonRef,
+      onStartRename,
+      showcase,
+      showcaseName,
+    });
   }
+
   return (
     <div className="panel-heading">
       <div className="panel-heading-copy">

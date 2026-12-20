@@ -12,7 +12,194 @@ import type { Note } from "../types/domain";
 import { deleteNote } from "./api";
 import { noteThumbnailPath } from "./tableCells";
 
-let LISTED_DELETE_PREVIEW_COUNT = 3;
+let LISTED_DELETE_PREVIEW_COUNT = 3,
+  bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
+    selectedIds: number[],
+    orderedNotes: Note[],
+    selectedIdSet: Set<number>,
+  ): ConfirmOptions {
+    // Name the rows being destroyed, in the order they appear on screen.
+    // "Delete 3 selected notes?" asks the collector to trust a count; the
+    // First identities prove the selection is the one they meant.
+    const selectedNotesToDelete = orderedNotes.filter((note) =>
+        selectedIdSet.has(note.id),
+      ),
+      listedNotes = selectedNotesToDelete.slice(0, LISTED_DELETE_PREVIEW_COUNT),
+      remainingCount = selectedNotesToDelete.length - listedNotes.length;
+
+    let titleText, childrenValue;
+
+    if (selectedIds.length === 1) {
+      titleText = "";
+    } else {
+      titleText = "s";
+    }
+
+    if (listedNotes.length > 0) {
+      childrenValue = (
+        <div className="confirm-note-list">
+          <ul>
+            {listedNotes.map((note) => (
+              <li key={note.id}>
+                <span className="confirm-note-name">
+                  {noteDisplayName(note)}
+                </span>
+                <span className="confirm-note-sub">
+                  {noteIdentityDetails(note)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {remainingCount > 0 && (
+            <p className="confirm-note-more">and {remainingCount} more</p>
+          )}
+        </div>
+      );
+    } else {
+      childrenValue = undefined;
+    }
+
+    return {
+      body: "This cannot be undone.",
+      children: childrenValue,
+      confirmLabel: "Delete",
+      title: `Delete ${selectedIds.length} selected note${titleText}?`,
+    };
+  },
+  deleteNoteThumbnail = function deleteNoteThumbnail(
+    note: Note | undefined,
+  ): string | undefined {
+    if (note) {
+      return noteThumbnailPath(note);
+    }
+    return undefined;
+  },
+  deleteNoteDetails = function deleteNoteDetails(
+    note: Note | undefined,
+  ): string {
+    if (note) {
+      return noteIdentityDetails(note);
+    }
+    return "";
+  },
+  deleteNoteTitle = function deleteNoteTitle(
+    note: Note | undefined,
+    noteId: number,
+  ): string {
+    if (note) {
+      return noteDisplayName(note);
+    }
+    return `note ${noteId}`;
+  },
+  deleteNoteConfirmationChildren = function deleteNoteConfirmationChildren(
+    note: Note | undefined,
+    thumbnail: string | undefined,
+    details: string,
+  ): ReactNode {
+    if (!note) {
+      return undefined;
+    }
+
+    return (
+      <div className="confirm-note">
+        {thumbnail && (
+          <img
+            alt=""
+            className="confirm-note-thumb"
+            // The note's picture is a convenience in a confirmation; a
+            // Missing file should leave the identity text alone rather than
+            // A broken-image glyph.
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+            src={thumbnail}
+          />
+        )}
+        <span className="confirm-note-meta">
+          {details || "No grade, serial or date recorded."}
+        </span>
+      </div>
+    );
+  },
+  singleDeleteConfirmationOptions = function singleDeleteConfirmationOptions(
+    note: Note | undefined,
+    noteId: number,
+  ): ConfirmOptions {
+    const thumbnail = deleteNoteThumbnail(note),
+      details = deleteNoteDetails(note),
+      childrenValue = deleteNoteConfirmationChildren(note, thumbnail, details),
+      titleText = deleteNoteTitle(note, noteId);
+
+    return {
+      body: "This cannot be undone.",
+      // The title names the note; this shows it, so a collector confirms the
+      // Object rather than a word three other rows also answer to.
+      children: childrenValue,
+      confirmLabel: "Delete",
+      title: `Delete ${titleText}?`,
+    };
+  },
+  noteDeleteFocusRemoval = function noteDeleteFocusRemoval(
+    fromSlideshow: boolean,
+    orderedNotes: Note[],
+    noteId: number,
+  ): ReturnType<typeof deleteFocusAfterRemoval> | undefined {
+    if (fromSlideshow) {
+      return undefined;
+    }
+    return deleteFocusAfterRemoval(orderedNotes, [noteId]);
+  },
+  noteSlideshowLanding = function noteSlideshowLanding(
+    fromSlideshow: boolean,
+    slideshowNotes: Note[],
+    noteId: number,
+  ): number | undefined {
+    if (!fromSlideshow) {
+      return undefined;
+    }
+    return slideshowLandingNoteId(slideshowNotes, noteId);
+  },
+  applyLocalNoteRemoval = function applyLocalNoteRemoval(
+    noteId: number,
+    setNotes: Dispatch<SetStateAction<Note[]>>,
+    setSelectedIds: Dispatch<SetStateAction<number[]>>,
+  ): void {
+    setNotes((current) => dropNoteAndRenumber(current, noteId));
+    setSelectedIds((current) => current.filter((id) => id !== noteId));
+  },
+  recordSlideshowLanding = function recordSlideshowLanding(
+    pendingSlideshowLandingRef: UseTableNoteDeletionOptions["pendingSlideshowLandingRef"],
+    {
+      fromSlideshow,
+      noteId,
+      slideshowLanding,
+    }: {
+      fromSlideshow: boolean;
+      noteId: number;
+      slideshowLanding: number | undefined;
+    },
+  ): void {
+    if (!fromSlideshow) {
+      return;
+    }
+
+    // The route-sync effect is the single place that reacts to a route whose
+    // Note has left the list, so record the landing intent and let it move the
+    // Slideshow on rather than race it with a second route write here.
+    pendingSlideshowLandingRef.current = {
+      landingId: slideshowLanding ?? undefined,
+      removedId: noteId,
+    };
+  },
+  landNoteDeleteFocus = function landNoteDeleteFocus(
+    fromSlideshow: boolean,
+    removal: ReturnType<typeof deleteFocusAfterRemoval> | undefined,
+    landFocusAfterDelete: UseTableNoteDeletionOptions["landFocusAfterDelete"],
+  ): void {
+    if (!fromSlideshow && removal) {
+      landFocusAfterDelete(removal);
+    }
+  };
 
 // Row and bulk deletion, plus the copy that shares the row menu with them. The
 // Two paths land focus the same way and repaint from the server when the write
@@ -33,85 +220,28 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
   setSelectedIds,
   slideshowNotes,
 }: UseTableNoteDeletionOptions) {
-  const handleBulkDelete = async function handleBulkDelete(
+  const executeBulkDelete = async function executeBulkDelete(
+      selectedIdsToDelete: number[],
       reportWorkStarted?: () => void,
-    ) {
-      if (selectedIds.length === 0) {
-        return;
-      }
-
-      setActionError("");
-
+    ): Promise<void> {
       try {
-        // Name the rows being destroyed, in the order they appear on screen.
-        // "Delete 3 selected notes?" asks the collector to trust a count; the
-        // First identities prove the selection is the one they meant.
-        const selectedNotesToDelete = orderedNotes.filter((note) =>
-            selectedIdSet.has(note.id),
-          ),
-          listedNotes = selectedNotesToDelete.slice(
-            0,
-            LISTED_DELETE_PREVIEW_COUNT,
-          ),
-          remainingCount = selectedNotesToDelete.length - listedNotes.length;
-        let confirmed, titleText, childrenValue;
-
-        if (selectedIds.length === 1) {
-          titleText = "";
-        } else {
-          titleText = "s";
-        }
-
-        if (listedNotes.length > 0) {
-          childrenValue = (
-            <div className="confirm-note-list">
-              <ul>
-                {listedNotes.map((note) => (
-                  <li key={note.id}>
-                    <span className="confirm-note-name">
-                      {noteDisplayName(note)}
-                    </span>
-                    <span className="confirm-note-sub">
-                      {noteIdentityDetails(note)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {remainingCount > 0 && (
-                <p className="confirm-note-more">and {remainingCount} more</p>
-              )}
-            </div>
-          );
-        } else {
-          childrenValue = undefined;
-        }
-        confirmed = await requestConfirmation({
-          body: "This cannot be undone.",
-          children: childrenValue,
-          confirmLabel: "Delete",
-          title: `Delete ${selectedIds.length} selected note${titleText}?`,
-        });
-
-        if (!confirmed) {
-          return;
-        }
-
         // From here the rows are going away, so the bar may say it is working.
         reportWorkStarted?.();
 
         // Land the cursor where the selection started: the row that takes
         // The topmost deleted slot, or the new last row when the selection
         // Ran to the end.
-        {
-          const removal = deleteFocusAfterRemoval(orderedNotes, selectedIds);
+        const removal = deleteFocusAfterRemoval(
+          orderedNotes,
+          selectedIdsToDelete,
+        );
 
-          await Promise.all(
-            selectedIds.map((id) => deleteNote(id, collectionId)),
-          );
-          // Request the landing focus before the refetch sets the list, so the
-          // Request can never be flushed after the render it belongs to.
-          landFocusAfterDelete(removal);
-        }
+        await Promise.all(
+          selectedIdsToDelete.map((id) => deleteNote(id, collectionId)),
+        );
+        // Request the landing focus before the refetch sets the list, so the
+        // Request can never be flushed after the render it belongs to.
+        landFocusAfterDelete(removal);
         await loadNotes();
         setSelectedIds([]);
       } catch (actionError) {
@@ -121,120 +251,79 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
         setActionError((actionError as ApiError).message);
       }
     },
+    handleBulkDelete = async function handleBulkDelete(
+      reportWorkStarted?: () => void,
+    ) {
+      if (selectedIds.length === 0) {
+        return;
+      }
+
+      setActionError("");
+
+      const options = bulkDeleteConfirmationOptions(
+          selectedIds,
+          orderedNotes,
+          selectedIdSet,
+        ),
+        confirmed = await requestConfirmation(options);
+
+      if (!confirmed) {
+        return;
+      }
+
+      await executeBulkDelete(selectedIds, reportWorkStarted);
+    },
+    performNoteDelete = async function performNoteDelete(
+      noteId: number,
+      fromSlideshow: boolean,
+    ): Promise<boolean> {
+      // Work out where the screen lands before the note leaves the list: for the
+      // Table, the row that slips into the deleted note's slot (or the new last
+      // Row when the deleted note was last); for the slideshow, the note that
+      // Takes its place.
+      const removal = noteDeleteFocusRemoval(
+          fromSlideshow,
+          orderedNotes,
+          noteId,
+        ),
+        slideshowLanding = noteSlideshowLanding(
+          fromSlideshow,
+          slideshowNotes,
+          noteId,
+        );
+
+      try {
+        await deleteNote(noteId, collectionId);
+        recordSlideshowLanding(pendingSlideshowLandingRef, {
+          fromSlideshow,
+          noteId,
+          slideshowLanding,
+        });
+        applyLocalNoteRemoval(noteId, setNotes, setSelectedIds);
+        landNoteDeleteFocus(fromSlideshow, removal, landFocusAfterDelete);
+        return true;
+      } catch (deleteError) {
+        setActionError((deleteError as ApiError).message);
+        return false;
+      }
+    },
     handleDeleteNote = async function handleDeleteNote(
       noteId: number,
       { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
     ): Promise<boolean> {
       const note =
-        notes.find((entry) => entry.id === noteId) ??
-        slideshowNotes.find((entry) => entry.id === noteId) ??
-        undefined;
-      // The row model carries this for every note in the painted list, but a
-      // Delete opened from the slideshow can name a note a filter has hidden
-      // From the table, so the confirmation asks the shared derivation.
-      let thumbnail, details, confirmed, titleText, childrenValue;
-      if (note) {
-        thumbnail = noteThumbnailPath(note);
-      } else {
-        thumbnail = undefined;
-      }
-
-      if (note) {
-        details = noteIdentityDetails(note);
-      } else {
-        details = "";
-      }
-
-      if (note) {
-        titleText = noteDisplayName(note);
-      } else {
-        titleText = `note ${noteId}`;
-      }
-
-      if (note) {
-        childrenValue = (
-          <div className="confirm-note">
-            {thumbnail && (
-              <img
-                alt=""
-                className="confirm-note-thumb"
-                // The note's picture is a convenience in a confirmation; a
-                // Missing file should leave the identity text alone rather than
-                // A broken-image glyph.
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
-                src={thumbnail}
-              />
-            )}
-            <span className="confirm-note-meta">
-              {details || "No grade, serial or date recorded."}
-            </span>
-          </div>
-        );
-      } else {
-        childrenValue = undefined;
-      }
-      confirmed = await requestConfirmation({
-        body: "This cannot be undone.",
-        // The title names the note; this shows it, so a collector confirms the
-        // Object rather than a word three other rows also answer to.
-        children: childrenValue,
-        confirmLabel: "Delete",
-        title: `Delete ${titleText}?`,
-      });
+          notes.find((entry) => entry.id === noteId) ??
+          slideshowNotes.find((entry) => entry.id === noteId) ??
+          undefined,
+        options = singleDeleteConfirmationOptions(note, noteId),
+        confirmed = await requestConfirmation(options);
 
       if (!confirmed) {
         return false;
       }
 
       setActionError("");
-
-      // Work out where the screen lands before the note leaves the list: for the
-      // Table, the row that slips into the deleted note's slot (or the new last
-      // Row when the deleted note was last); for the slideshow, the note that
-      // Takes its place.
-      {
-        let removal, slideshowLanding;
-        if (fromSlideshow) {
-          removal = undefined;
-        } else {
-          removal = deleteFocusAfterRemoval(orderedNotes, [noteId]);
-        }
-
-        if (fromSlideshow) {
-          slideshowLanding = slideshowLandingNoteId(slideshowNotes, noteId);
-        } else {
-          slideshowLanding = undefined;
-        }
-
-        try {
-          await deleteNote(noteId, collectionId);
-
-          if (fromSlideshow) {
-            // The route-sync effect is the single place that reacts to a route
-            // Whose note has left the list, so record the landing intent and let
-            // It move the slideshow on rather than race it with a second route
-            // Write here.
-            pendingSlideshowLandingRef.current = {
-              landingId: slideshowLanding ?? undefined,
-              removedId: noteId,
-            };
-          }
-
-          setNotes((current) => dropNoteAndRenumber(current, noteId));
-          setSelectedIds((current) => current.filter((id) => id !== noteId));
-
-          if (!fromSlideshow && removal) {
-            landFocusAfterDelete(removal);
-          }
-
-          return true;
-        } catch (deleteError) {
-          setActionError((deleteError as ApiError).message);
-          return false;
-        }
-      }
+      return performNoteDelete(noteId, fromSlideshow);
     },
     handleCopyNoteDetails = async function handleCopyNoteDetails(note: Note) {
       try {

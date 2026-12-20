@@ -174,6 +174,214 @@ import { getNotes } from "../lib/api";
       return container.querySelector<HTMLElement>(
         "tbody tr.table-row-link--find-current",
       );
+    },
+    renderFindTable = async function renderFindTable(): Promise<HTMLElement> {
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2,300 Alpha");
+      return container;
+    },
+    openFindAndType = async function openFindAndType(
+      user: UserEvent,
+      value: string,
+    ): Promise<HTMLElement> {
+      const input = await openFind(user);
+      await user.type(input, value);
+      return input;
+    },
+    expectFindPosition = function expectFindPosition(
+      position: string,
+      rowText: string,
+      container: HTMLElement,
+    ) {
+      expect(within(findBar()).getByText(position)).toBeInTheDocument();
+      expect(currentFindRow(container)?.textContent).toContain(rowText);
+    },
+    expectNoMatchesInView = async function expectNoMatchesInView() {
+      await waitFor(() => {
+        expect(
+          within(findBar()).getByText("No matches in this view"),
+        ).toBeInTheDocument();
+      });
+    },
+    renderFindLayout = async function renderFindLayout() {
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2,300 Alpha");
+      let rail = container.querySelector(".table-rail"),
+        viewport = container.querySelector(".table-viewport");
+      if (!rail || !viewport) {
+        throw new Error("missing table rail or viewport");
+      }
+      return { container, rail, viewport };
+    },
+    expectFindOverlayPlacement = function expectFindOverlayPlacement(
+      viewport: Element,
+      rail: Element,
+    ) {
+      const bar = findBar();
+
+      expect(viewport.contains(bar)).toBe(true);
+      expect(rail.contains(bar)).toBe(false);
+    },
+    closeFindWithEscape = async function closeFindWithEscape(user: UserEvent) {
+      await user.keyboard("{Escape}");
+
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("search", { name: "Find in this view" }),
+        ).toBeNull(),
+      );
+    },
+    exerciseFloatingFindOverlay = async function exerciseFloatingFindOverlay(
+      user: UserEvent,
+    ) {
+      const { rail, viewport } = await renderFindLayout(),
+        filterField = () =>
+          screen.queryByRole("searchbox", { name: /^Filter / });
+
+      expect(filterField()).not.toBeNull();
+
+      await openFind(user);
+      expectFindOverlayPlacement(viewport, rail);
+
+      expect(filterField()).not.toBeNull();
+
+      await closeFindWithEscape(user);
+
+      expect(filterField()).not.toBeNull();
+    },
+    exerciseEnterStepping = async function exerciseEnterStepping(
+      user: UserEvent,
+      container: HTMLElement,
+    ) {
+      const input = await typeFind(user, "2300");
+
+      await expectFindCount("1 of 3");
+
+      await user.type(input, "{Enter}");
+
+      expectFindPosition("2 of 3", "Fr. 2,300 Gamma", container);
+
+      await user.type(input, "{Enter}");
+
+      expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
+
+      await user.type(input, "{Enter}");
+
+      expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
+
+      await user.type(input, "{Shift>}{Enter}{/Shift}");
+    },
+    exerciseF3Stepping = async function exerciseF3Stepping(
+      user: UserEvent,
+      container: HTMLElement,
+    ) {
+      const input = await openFindAndType(user, "2300");
+
+      await expectFindCount("1 of 3");
+
+      await user.keyboard("{F3}");
+
+      expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
+      expect(input).toHaveFocus();
+      expect(currentFindRow(container)?.textContent).toContain(
+        "Fr. 2,300 Gamma",
+      );
+    },
+    exerciseF3WrapAround = async function exerciseF3WrapAround(
+      user: UserEvent,
+      container: HTMLElement,
+    ) {
+      await user.keyboard("{Shift>}{F3}{/Shift}");
+
+      expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
+
+      // Both directions wrap.
+      await user.keyboard("{Shift>}{F3}{/Shift}");
+
+      expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
+
+      await user.keyboard("{F3}");
+
+      expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
+    },
+    exerciseFindEscape = async function exerciseFindEscape(user: UserEvent) {
+      const input = await typeFind(user, "2300");
+
+      await expectFindCount("1 of 3");
+
+      await user.type(input, "{Enter}");
+
+      expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
+
+      await user.type(input, "{Escape}");
+    },
+    filterToNoMatches = async function filterToNoMatches(user: UserEvent) {
+      renderTable();
+      await screen.findByText("Fr. 2,300 Alpha");
+      await commitChip(user, "Company", "PMG");
+      await waitFor(() => {
+        expect(screen.queryByText("Fr. 500 Beta")).not.toBeInTheDocument();
+      });
+      await openFindAndType(user, "Omega");
+      await expectNoMatchesInView();
+    },
+    exerciseFindKeepsFiltersAndSort =
+      async function exerciseFindKeepsFiltersAndSort(
+        user: UserEvent,
+        container: HTMLElement,
+      ) {
+        await commitChip(user, "Company", "PMG");
+        await user.click(screen.getByRole("button", { name: "Denomination" }));
+        const hashBefore = screen.getByTestId("hash").textContent,
+          sortedHeader = container.querySelector('th[aria-sort="ascending"]');
+        await user.click(
+          within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
+        );
+        await openFindAndType(user, "2300");
+        await expectFindCount("1 of 2");
+
+        expect(
+          screen.getByRole("button", { name: "Edit Company filter PMG" }),
+        ).toBeInTheDocument();
+        expect(container.querySelector('th[aria-sort="ascending"]')).toBe(
+          sortedHeader,
+        );
+        expect(
+          within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
+        ).toBeChecked();
+        expect(screen.getByTestId("hash").textContent).toBe(hashBefore);
+      },
+    exerciseFallbackClearsView = async function exerciseFallbackClearsView(
+      user: UserEvent,
+      container: HTMLElement,
+    ) {
+      // PCGS keeps Beta and Omega, so Gamma is hidden by the view.
+      await commitChip(user, "Company", "PCGS");
+      await openFindAndType(user, "Gamma");
+      await expectFindCount("No matches in this view");
+      await user.click(
+        screen.getByRole("button", { name: "Search all notes" }),
+      );
+      await expectFindCount("1 of 1");
+
+      expect(findInput()).toHaveValue("Gamma");
+      expect(currentFindRow(container)?.textContent).toContain(
+        "Fr. 2,300 Gamma",
+      );
+    },
+    exerciseMergedMarks = async function exerciseMergedMarks(
+      user: UserEvent,
+      container: HTMLElement,
+    ) {
+      await commitChip(user, "Company", "PMG");
+      await openFindAndType(user, "2300");
+      await expectFindCount("1 of 2");
+      const marks = [
+        ...(currentFindRow(container)?.querySelectorAll("mark") ?? []),
+      ].map((mark) => mark.textContent);
+
+      expect(marks).toContain("PMG");
+      expect(marks).toContain("2300");
     };
 
   const notes = [
@@ -233,625 +441,416 @@ import { getNotes } from "../lib/api";
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    {
-      const { container } = renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-
-      {
-        const rail = container.querySelector(".table-rail");
-        {
-          const viewport = container.querySelector(".table-viewport");
-
-          if (!rail || !viewport) {
-            throw new Error("missing table rail or viewport");
-          }
-
-          {
-            const filterField = () =>
-              screen.queryByRole("searchbox", { name: /^Filter / });
-
-            expect(filterField()).not.toBeNull();
-
-            await openFind(user);
-
-            // Find is a card over the rows, not a rail mode: the field keeps its slot
-            // And the bar rides the viewport's own corner.
-            {
-              const bar = findBar();
-
-              expect(viewport.contains(bar)).toBe(true);
-              expect(rail.contains(bar)).toBe(false);
-            }
-
-            expect(filterField()).not.toBeNull();
-
-            await user.keyboard("{Escape}");
-
-            await waitFor(() =>
-              expect(
-                screen.queryByRole("search", { name: "Find in this view" }),
-              ).toBeNull(),
-            );
-
-            expect(filterField()).not.toBeNull();
-          }
-        }
-      }
-    }
+    await exerciseFloatingFindOverlay(user);
   });
 
-  describe("NotesTable find", () => {
-    test("Ctrl/Cmd+F opens an empty find bar and focuses its input", async () => {
-      expect.hasAssertions();
+  {
+    let registerFindGroupA = function registerFindGroupA() {
+        test("Ctrl/Cmd+F opens an empty find bar and focuses its input", async () => {
+          expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
+          const user = userEvent.setup();
+          {
+            const { container } = renderTable();
 
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
 
-        expect(findInput()).toHaveValue("");
-        expect(within(findBar()).getByText("Type to find")).toBeInTheDocument();
-        // An empty query is idle: no marks and no cursor over the rows.
-        expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-        expect(currentFindRow(container)).toBeNull();
-      }
-    });
+            expect(findInput()).toHaveValue("");
+            expect(
+              within(findBar()).getByText("Type to find"),
+            ).toBeInTheDocument();
+            // An empty query is idle: no marks and no cursor over the rows.
+            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+            expect(currentFindRow(container)).toBeNull();
+          }
+        });
 
-    test("the rail's Find button opens the bar too", async () => {
-      expect.hasAssertions();
+        test("the rail's Find button opens the bar too", async () => {
+          expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+          const user = userEvent.setup();
+          renderTable();
 
-      await screen.findByText("Fr. 2,300 Alpha");
-      await user.click(
-        screen.getByRole("button", { name: "Find in this view" }),
-      );
+          await screen.findByText("Fr. 2,300 Alpha");
+          await user.click(
+            screen.getByRole("button", { name: "Find in this view" }),
+          );
 
-      await waitFor(() => expect(findInput()).toHaveFocus());
-    });
+          await waitFor(() => expect(findInput()).toHaveFocus());
+        });
 
-    test("counts notes, marks every match and tints the current one", async () => {
-      expect.hasAssertions();
+        test("counts notes, marks every match and tints the current one", async () => {
+          expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
-        await user.type(findInput(), "2300");
-
-        await expectFindCount("1 of 3");
-
-        expect(
-          container.querySelector(".table-footer-summary")?.textContent,
-        ).toContain("Find 1 of 3");
-        // Three matching rows, each marking the term in both the catalog number
-        // (literally) and the denomination (as its normalised `2,300` spelling).
-        expect(
-          container.querySelectorAll("tbody tr.table-row-link mark"),
-        ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Alpha",
-        );
-        expect(currentFindRow(container)).toHaveAttribute(
-          "aria-current",
-          "true",
-        );
-      }
-
-      // A mounted match is revealed in place, not by asking the virtualizer.
-      expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
-    });
-
-    test("Enter and Shift+Enter step and wrap the current match", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
-        {
-          const input = await typeFind(user, "2300");
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await openFind(user);
+          await user.type(findInput(), "2300");
 
           await expectFindCount("1 of 3");
 
-          await user.type(input, "{Enter}");
-
-          expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
-          expect(currentFindRow(container)?.textContent).toContain(
-            "Fr. 2,300 Gamma",
-          );
-
-          await user.type(input, "{Enter}");
-
-          expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
-          expect(currentFindRow(container)?.textContent).toContain(
-            "Fr. 2,300 Omega",
-          );
-
-          await user.type(input, "{Enter}");
-
-          expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
+          expect(
+            container.querySelector(".table-footer-summary")?.textContent,
+          ).toContain("Find 1 of 3");
+          // Three matching rows, each marking the term in both the catalog number
+          // (literally) and the denomination (as its normalised `2,300` spelling).
+          expect(
+            container.querySelectorAll("tbody tr.table-row-link mark"),
+          ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
           expect(currentFindRow(container)?.textContent).toContain(
             "Fr. 2,300 Alpha",
           );
+          expect(currentFindRow(container)).toHaveAttribute(
+            "aria-current",
+            "true",
+          );
+          // A mounted match is revealed in place, not by asking the virtualizer.
+          expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+        });
 
-          await user.type(input, "{Shift>}{Enter}{/Shift}");
-        }
+        test("Enter and Shift+Enter step and wrap the current match", async () => {
+          expect.hasAssertions();
 
-        expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Omega",
-        );
-      }
-    });
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await openFind(user);
+          await exerciseEnterStepping(user, container);
+          expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
+        });
 
-    test("F3 and Shift+F3 step matches while the input keeps focus", async () => {
-      expect.hasAssertions();
+        test("F3 and Shift+F3 step matches while the input keeps focus", async () => {
+          expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await exerciseF3Stepping(user, container);
+          await exerciseF3WrapAround(user, container);
+        });
 
-        await screen.findByText("Fr. 2,300 Alpha");
-        {
-          const input = await openFind(user);
-          await user.type(input, "2300");
+        test("one match keeps the arrows disabled", async () => {
+          expect.hasAssertions();
 
-          await expectFindCount("1 of 3");
+          const user = userEvent.setup();
+          renderTable();
 
-          await user.keyboard("{F3}");
+          await screen.findByText("Fr. 2,300 Alpha");
+          await openFind(user);
+          await user.type(findInput(), "Omega");
 
-          expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
-          expect(input).toHaveFocus();
-        }
+          await expectFindCount("1 of 1");
 
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Gamma",
-        );
+          expect(
+            screen.getByRole("button", { name: "Previous match" }),
+          ).toBeDisabled();
+          expect(
+            screen.getByRole("button", { name: "Next match" }),
+          ).toBeDisabled();
+        });
 
-        await user.keyboard("{Shift>}{F3}{/Shift}");
+        test("centers a match that is outside the virtualized window", async () => {
+          expect.hasAssertions();
 
-        expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Alpha",
-        );
+          virtualizerCalls.windowed = Array.from(
+            { length: 10 },
+            (_, index) => index,
+          );
+          vi.mocked(getNotes).mockResolvedValue({
+            notes: Array.from({ length: 120 }, (_, index) =>
+              note(index + 1, { serial: `SER-${index + 1}` }),
+            ),
+          });
+          const user = userEvent.setup();
+          renderTable();
 
-        // Both directions wrap.
-        await user.keyboard("{Shift>}{F3}{/Shift}");
+          await screen.findByText("NOTE-1");
+          await openFind(user);
+          await user.type(findInput(), "SER-100");
 
-        expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Omega",
-        );
+          await expectFindCount("1 of 1");
 
-        await user.keyboard("{F3}");
+          expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
+            OFFSCREEN_MATCH_INDEX,
+            {
+              align: "center",
+            },
+          );
+        });
 
-        expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Alpha",
-        );
-      }
-    });
+        test("offers to search all notes when filters hide every match", async () => {
+          expect.hasAssertions();
 
-    test("one match keeps the arrows disabled", async () => {
-      expect.hasAssertions();
+          const user = userEvent.setup();
+          await filterToNoMatches(user);
+          await user.click(
+            screen.getByRole("button", { name: "Search all notes" }),
+          );
 
-      const user = userEvent.setup();
-      renderTable();
+          // The fallback is the only thing find may change: the chip disappears so
+          // The kept query can land on the first match.
+          await waitFor(() => {
+            expect(
+              screen.queryByRole("button", { name: "Edit Company filter PMG" }),
+            ).not.toBeInTheDocument();
+          });
 
-      await screen.findByText("Fr. 2,300 Alpha");
-      await openFind(user);
-      await user.type(findInput(), "Omega");
+          expect(findInput()).toHaveValue("Omega");
 
-      await expectFindCount("1 of 1");
+          await expectFindCount("1 of 1");
+        });
 
-      expect(
-        screen.getByRole("button", { name: "Previous match" }),
-      ).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Next match" })).toBeDisabled();
-    });
+        test("says no notes match without filters and offers no fallback", async () => {
+          expect.hasAssertions();
 
-    test("centers a match that is outside the virtualized window", async () => {
-      expect.hasAssertions();
-
-      virtualizerCalls.windowed = Array.from(
-        { length: 10 },
-        (_, index) => index,
-      );
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: Array.from({ length: 120 }, (_, index) =>
-          note(index + 1, { serial: `SER-${index + 1}` }),
-        ),
-      });
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("NOTE-1");
-      await openFind(user);
-      await user.type(findInput(), "SER-100");
-
-      await expectFindCount("1 of 1");
-
-      expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
-        OFFSCREEN_MATCH_INDEX,
-        {
-          align: "center",
-        },
-      );
-    });
-
-    test("offers to search all notes when filters hide every match", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await commitChip(user, "Company", "PMG");
-      await waitFor(() => {
-        expect(screen.queryByText("Fr. 500 Beta")).not.toBeInTheDocument();
-      });
-
-      await openFind(user);
-      await user.type(findInput(), "Omega");
-
-      await waitFor(() => {
-        expect(
-          within(findBar()).getByText("No matches in this view"),
-        ).toBeInTheDocument();
-      });
-
-      await user.click(
-        screen.getByRole("button", { name: "Search all notes" }),
-      );
-
-      // The fallback is the only thing find may change: the chip disappears so
-      // The kept query can land on the first match.
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("button", { name: "Edit Company filter PMG" }),
-        ).not.toBeInTheDocument();
-      });
-
-      expect(findInput()).toHaveValue("Omega");
-
-      await expectFindCount("1 of 1");
-    });
-
-    test("says no notes match without filters and offers no fallback", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
-        await user.type(findInput(), "nothing-like-this");
-
-        await expectFindCount("No notes match");
-
-        expect(
-          container.querySelector(".table-footer-summary")?.textContent,
-        ).toContain("Find no matches");
-      }
-
-      expect(
-        screen.queryByRole("button", { name: "Search all notes" }),
-      ).not.toBeInTheDocument();
-    });
-
-    test("Esc clears the query and hands focus to the current match row", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
-        {
-          const input = await typeFind(user, "2300");
-
-          await expectFindCount("1 of 3");
-
-          await user.type(input, "{Enter}");
-
-          expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
-
-          await user.type(input, "{Escape}");
-        }
-
-        expect(
-          screen.queryByRole("search", { name: "Find in this view" }),
-        ).toBeNull();
-        expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-        expect(
-          container.querySelector("tr.table-row-link--find-current"),
-        ).toBeNull();
-        expect(rowFor(container, "Fr. 2,300 Gamma")).toHaveFocus();
-      }
-
-      // Reopening starts empty; the closed query is not remembered.
-      await openFind(user);
-
-      expect(findInput()).toHaveValue("");
-    });
-
-    test("leaves filters, sort, selection and the URL untouched", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await commitChip(user, "Company", "PMG");
-        await user.click(screen.getByRole("button", { name: "Denomination" }));
-        {
-          const hashBefore = screen.getByTestId("hash").textContent;
+          const user = userEvent.setup();
           {
-            const sortedHeader = container.querySelector(
-              'th[aria-sort="ascending"]',
-            );
-            await user.click(
-              within(rowFor(container, "Fr. 2,300 Alpha")).getByRole(
-                "checkbox",
-              ),
-            );
+            const { container } = renderTable();
 
+            await screen.findByText("Fr. 2,300 Alpha");
             await openFind(user);
-            await user.type(findInput(), "2300");
+            await user.type(findInput(), "nothing-like-this");
 
-            await expectFindCount("1 of 2");
+            await expectFindCount("No notes match");
 
             expect(
-              screen.getByRole("button", { name: "Edit Company filter PMG" }),
-            ).toBeInTheDocument();
-            expect(container.querySelector('th[aria-sort="ascending"]')).toBe(
-              sortedHeader,
-            );
+              container.querySelector(".table-footer-summary")?.textContent,
+            ).toContain("Find no matches");
           }
 
           expect(
-            within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
-          ).toBeChecked();
-          expect(screen.getByTestId("hash").textContent).toBe(hashBefore);
-        }
-      }
+            screen.queryByRole("button", { name: "Search all notes" }),
+          ).not.toBeInTheDocument();
+        });
+
+        test("Esc clears the query and hands focus to the current match row", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await openFind(user);
+          await exerciseFindEscape(user);
+
+          expect(
+            screen.queryByRole("search", { name: "Find in this view" }),
+          ).toBeNull();
+          expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+          expect(
+            container.querySelector("tr.table-row-link--find-current"),
+          ).toBeNull();
+          expect(rowFor(container, "Fr. 2,300 Gamma")).toHaveFocus();
+
+          // Reopening starts empty; the closed query is not remembered.
+          await openFind(user);
+
+          expect(findInput()).toHaveValue("");
+        });
+      },
+      registerFindGroupB = function registerFindGroupB() {
+        test("leaves filters, sort, selection and the URL untouched", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await exerciseFindKeepsFiltersAndSort(user, container);
+        });
+
+        test("searches only the visible columns", async () => {
+          expect.hasAssertions();
+
+          window.localStorage.setItem(
+            "noteharbor.notesTableState.1",
+            JSON.stringify({
+              sortDirection: "asc",
+              sortKey: "id",
+              visibleColumnKeys: [
+                "denomination",
+                "issue_date",
+                "grading_company",
+                "grade",
+                "tags",
+              ],
+            }),
+          );
+          const user = userEvent.setup();
+          renderTable();
+
+          await screen.findByText("Fr. 2,300 Alpha");
+          await openFind(user);
+          await user.type(findInput(), "HIDDEN-9");
+
+          await expectFindCount("No notes match");
+        });
+
+        test("narrows to the committed filter and finds again inside it", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          {
+            const { container } = renderTable();
+
+            await screen.findByText("Fr. 2,300 Alpha");
+
+            // SER-3 keeps only the third note; find opens on the narrowed view.
+            await commitChip(user, "Serial", "SER-3");
+            await openFind(user);
+            await user.type(findInput(), "2300");
+
+            await expectFindCount("1 of 1");
+
+            expect(currentFindRow(container)?.textContent).toContain(
+              "Fr. 2,300 Gamma",
+            );
+          }
+        });
+
+        test("ANDs whitespace-split terms like the All-fields filter", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          renderTable();
+
+          await screen.findByText("Fr. 2,300 Alpha");
+          await openFind(user);
+          await user.type(findInput(), "Fr. 2,300 Alpha");
+
+          await expectFindCount("1 of 1");
+        });
+
+        test("a whitespace-only query stays idle", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          {
+            const { container } = renderTable();
+
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
+            await user.type(findInput(), "   ");
+
+            expect(
+              within(findBar()).getByText("Type to find"),
+            ).toBeInTheDocument();
+            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+          }
+
+          expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+        });
+
+        test("the fallback clears the view and lands on the first match", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await exerciseFallbackClearsView(user, container);
+        });
+
+        test("does not offer Search all notes when no note matches at all", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          renderTable();
+
+          await screen.findByText("Fr. 2,300 Alpha");
+          await commitChip(user, "Company", "PMG");
+          await openFind(user);
+          await user.type(findInput(), "nothing-in-this-collection");
+
+          await expectFindCount("No matches in this view");
+
+          expect(
+            screen.queryByRole("button", { name: "Search all notes" }),
+          ).not.toBeInTheDocument();
+        });
+
+        test("merges find marks with the marks already painted by filters", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup(),
+            container = await renderFindTable();
+          await exerciseMergedMarks(user, container);
+        });
+
+        test("Meta+F opens find as well", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          renderTable();
+
+          await screen.findByText("Fr. 2,300 Alpha");
+          await user.keyboard("{Meta>}f{/Meta}");
+
+          await waitFor(() => expect(findInput()).toHaveFocus());
+        });
+
+        test("does not intercept Ctrl/Cmd+F in the slideshow or a row menu", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          {
+            const { container } = renderTable();
+
+            await screen.findByText("Fr. 2,300 Alpha");
+            await user.click(rowFor(container, "Fr. 2,300 Alpha"));
+          }
+          await waitFor(() => {
+            expect(screen.getByTestId("hash").textContent).toContain(
+              "slideshow/1",
+            );
+          });
+
+          await user.keyboard("{Control>}f{/Control}");
+
+          expect(
+            screen.queryByRole("search", { name: "Find in this view" }),
+          ).not.toBeInTheDocument();
+        });
+      },
+      registerFindGroupC = function registerFindGroupC() {
+        test("a row menu keeps Ctrl/Cmd+F to the browser", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          {
+            const { container } = renderTable();
+
+            await screen.findByText("Fr. 2,300 Alpha");
+            await user.click(
+              within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("button", {
+                name: "Actions for Fr. 2,300 Alpha",
+              }),
+            );
+          }
+
+          await user.keyboard("{Control>}f{/Control}");
+
+          expect(
+            screen.queryByRole("search", { name: "Find in this view" }),
+          ).not.toBeInTheDocument();
+        });
+
+        test("never writes find state to saved table state", async () => {
+          expect.hasAssertions();
+
+          const user = userEvent.setup();
+          renderTable();
+
+          await screen.findByText("Fr. 2,300 Alpha");
+          await openFind(user);
+          await user.type(findInput(), "2300");
+          await expectFindCount("1 of 3");
+
+          await user.type(findInput(), "{Escape}");
+
+          expect(
+            window.localStorage.getItem("noteharbor.notesTableState.1"),
+          ).toBeNull();
+        });
+      };
+
+    describe("NotesTable find", () => {
+      registerFindGroupA();
+      registerFindGroupB();
+      registerFindGroupC();
     });
-
-    test("searches only the visible columns", async () => {
-      expect.hasAssertions();
-
-      window.localStorage.setItem(
-        "noteharbor.notesTableState.1",
-        JSON.stringify({
-          sortDirection: "asc",
-          sortKey: "id",
-          visibleColumnKeys: [
-            "denomination",
-            "issue_date",
-            "grading_company",
-            "grade",
-            "tags",
-          ],
-        }),
-      );
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await openFind(user);
-      await user.type(findInput(), "HIDDEN-9");
-
-      await expectFindCount("No notes match");
-    });
-
-    test("narrows to the committed filter and finds again inside it", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-
-        // SER-3 keeps only the third note; find opens on the narrowed view.
-        await commitChip(user, "Serial", "SER-3");
-        await openFind(user);
-        await user.type(findInput(), "2300");
-
-        await expectFindCount("1 of 1");
-
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Gamma",
-        );
-      }
-    });
-
-    test("ANDs whitespace-split terms like the All-fields filter", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await openFind(user);
-      await user.type(findInput(), "Fr. 2,300 Alpha");
-
-      await expectFindCount("1 of 1");
-    });
-
-    test("a whitespace-only query stays idle", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await openFind(user);
-        await user.type(findInput(), "   ");
-
-        expect(within(findBar()).getByText("Type to find")).toBeInTheDocument();
-        expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-      }
-
-      expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
-    });
-
-    test("the fallback clears the view and lands on the first match", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        // PCGS keeps Beta and Omega, so Gamma is hidden by the view.
-        await commitChip(user, "Company", "PCGS");
-        await openFind(user);
-        await user.type(findInput(), "Gamma");
-
-        await expectFindCount("No matches in this view");
-
-        await user.click(
-          screen.getByRole("button", { name: "Search all notes" }),
-        );
-
-        // The view is cleared, the query stays, and find lands on the note it
-        // Was looking for.
-        await expectFindCount("1 of 1");
-
-        expect(findInput()).toHaveValue("Gamma");
-        expect(currentFindRow(container)?.textContent).toContain(
-          "Fr. 2,300 Gamma",
-        );
-      }
-    });
-
-    test("does not offer Search all notes when no note matches at all", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await commitChip(user, "Company", "PMG");
-      await openFind(user);
-      await user.type(findInput(), "nothing-in-this-collection");
-
-      await expectFindCount("No matches in this view");
-
-      expect(
-        screen.queryByRole("button", { name: "Search all notes" }),
-      ).not.toBeInTheDocument();
-    });
-
-    test("merges find marks with the marks already painted by filters", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await commitChip(user, "Company", "PMG");
-        await openFind(user);
-        await user.type(findInput(), "2300");
-
-        await expectFindCount("1 of 2");
-        {
-          const marks = [
-            ...(currentFindRow(container)?.querySelectorAll("mark") ?? []),
-          ].map((mark) => mark.textContent);
-
-          expect(marks).toContain("PMG");
-          expect(marks).toContain("2300");
-        }
-      }
-    });
-
-    test("Meta+F opens find as well", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await user.keyboard("{Meta>}f{/Meta}");
-
-      await waitFor(() => expect(findInput()).toHaveFocus());
-    });
-
-    test("does not intercept Ctrl/Cmd+F in the slideshow or a row menu", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await user.click(rowFor(container, "Fr. 2,300 Alpha"));
-      }
-      await waitFor(() => {
-        expect(screen.getByTestId("hash").textContent).toContain("slideshow/1");
-      });
-
-      await user.keyboard("{Control>}f{/Control}");
-
-      expect(
-        screen.queryByRole("search", { name: "Find in this view" }),
-      ).not.toBeInTheDocument();
-    });
-
-    test("a row menu keeps Ctrl/Cmd+F to the browser", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await user.click(
-          within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("button", {
-            name: "Actions for Fr. 2,300 Alpha",
-          }),
-        );
-      }
-
-      await user.keyboard("{Control>}f{/Control}");
-
-      expect(
-        screen.queryByRole("search", { name: "Find in this view" }),
-      ).not.toBeInTheDocument();
-    });
-
-    test("never writes find state to saved table state", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("Fr. 2,300 Alpha");
-      await openFind(user);
-      await user.type(findInput(), "2300");
-      await expectFindCount("1 of 3");
-
-      await user.type(findInput(), "{Escape}");
-
-      expect(
-        window.localStorage.getItem("noteharbor.notesTableState.1"),
-      ).toBeNull();
-    });
-  });
+  }
 }

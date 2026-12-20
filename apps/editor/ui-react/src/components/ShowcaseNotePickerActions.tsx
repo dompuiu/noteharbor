@@ -10,6 +10,34 @@ interface ShowcaseNotePickerActionsProps {
   onAdd: (closeAfter: boolean) => void;
 }
 
+let pickerCountText = function pickerCountText(
+    visibleCount: number,
+    availableCount: number,
+  ): string {
+    if (visibleCount === availableCount) {
+      return `${availableCount} notes`;
+    }
+    return `${visibleCount} of ${availableCount} notes`;
+  },
+  pickerAddLabel = function pickerAddLabel(
+    singleSelect: boolean,
+    selectedCount: number,
+  ): string {
+    if (singleSelect) {
+      return "Use selected note";
+    }
+    return `Add selected (${selectedCount})`;
+  },
+  pickerButtonClassName = function pickerButtonClassName(
+    singleSelect: boolean,
+    embedded: boolean,
+  ): string {
+    if (singleSelect || embedded) {
+      return " button-primary";
+    }
+    return "";
+  };
+
 // The picker footer: the count (with the selection carried across filters)
 // And the add buttons.
 export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
@@ -23,13 +51,11 @@ export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
   visibleCount,
   onAdd,
 }: ShowcaseNotePickerActionsProps) {
-  let count, content, resolvedClassName, content2;
-  if (visibleCount === availableCount) {
-    count = `${availableCount} notes`;
-  } else {
-    count = `${visibleCount} of ${availableCount} notes`;
-  }
+  const count = pickerCountText(visibleCount, availableCount),
+    resolvedClassName = pickerButtonClassName(singleSelect, embedded),
+    content2 = pickerAddLabel(singleSelect, selectedCount);
 
+  let content;
   if (ready) {
     content = (
       <p
@@ -44,17 +70,6 @@ export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
     content = <span />;
   }
 
-  if (singleSelect || embedded) {
-    resolvedClassName = " button-primary";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (singleSelect) {
-    content2 = "Use selected note";
-  } else {
-    content2 = `Add selected (${selectedCount})`;
-  }
   return (
     <div className="showcase-picker-actions">
       {content}

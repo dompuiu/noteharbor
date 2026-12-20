@@ -1,5 +1,6 @@
 import type { Collection, Showcase } from "../types/domain";
 import type { Dispatch, SetStateAction } from "react";
+import type { ExportArchiveResult } from "../types/api";
 import { errorMessage } from "./errors";
 import { exportArchive } from "./api";
 import { exportedPath } from "./archiveFiles";
@@ -26,6 +27,40 @@ interface UseArchiveExportOptions {
   setExportingArchive: (exporting: boolean) => void;
   setError: (message: string) => void;
   exportingArchive: boolean;
+}
+
+interface ExportBlockState {
+  blockedExportMessage: string;
+  isExportBlocked: boolean;
+}
+
+interface ExportSelectionContext {
+  collectionNameById: Map<number, string>;
+  requiredCollectionIdsByShowcaseId: Map<number, number[]>;
+  selectedExportCollectionIds: number[];
+  selectedExportShowcaseIds: number[];
+  showcases: Showcase[];
+}
+
+interface ShowcaseToggleOptions {
+  checked: boolean;
+  requiredCollectionIdsByShowcaseId: Map<number, number[]>;
+  setSelectedExportCollectionIds: Dispatch<SetStateAction<number[]>>;
+  setSelectedExportShowcaseIds: Dispatch<SetStateAction<number[]>>;
+  showcaseId: number;
+}
+
+interface ArchiveExportRun {
+  blockedExportMessage: string;
+  busyMessage: string;
+  isBusy: boolean;
+  isExportBlocked: boolean;
+  onClearResult: () => void;
+  onExported: (result: ArchiveResult) => void;
+  selectedExportCollectionIds: number[];
+  selectedExportShowcaseIds: number[];
+  setError: (message: string) => void;
+  setExportingArchive: (exporting: boolean) => void;
 }
 
 // Keep a selection in step with the records the screen currently has: drop
@@ -73,6 +108,180 @@ let retainIds = function retainIds(
     }
 
     return [selectedIds, setSelectedIds];
+  },
+  // The collections a selected showcase still misses.
+  missingCollections = function missingCollections(
+    context: ExportSelectionContext,
+    showcaseId: number,
+  ): number[] {
+    return (
+      context.requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []
+    ).filter((id) => !context.selectedExportCollectionIds.includes(id));
+  },
+  blockedExportState = function blockedExportState(
+    context: ExportSelectionContext,
+  ): ExportBlockState {
+    const blockedMessages = context.showcases.flatMap((showcase) => {
+      let showcaseId = Number(showcase.id),
+        missing,
+        missingNames;
+
+      if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
+        return [];
+      }
+
+      missing = missingCollections(context, showcaseId);
+
+      if (missing.length === 0) {
+        return [];
+      }
+
+      missingNames = missing
+        .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
+        .map((name) => `"${name}"`);
+
+      return [`Showcase "${showcase.name}" needs ${missingNames.join(", ")}`];
+    });
+
+    if (blockedMessages.length === 0) {
+      return { blockedExportMessage: "", isExportBlocked: false };
+    }
+
+    return {
+      blockedExportMessage: `${blockedMessages.join("; ")}. Select the missing collections or deselect the showcase.`,
+      isExportBlocked: true,
+    };
+  },
+  appendMissingIds = function appendMissingIds(
+    setSelected: Dispatch<SetStateAction<number[]>>,
+    ids: number[],
+  ): void {
+    setSelected((current) => {
+      const missing = ids.filter((id) => !current.includes(id));
+
+      if (missing.length > 0) {
+        return [...current, ...missing];
+      }
+
+      return current;
+    });
+  },
+  toggleSelectedId = function toggleSelectedId(
+    setSelected: Dispatch<SetStateAction<number[]>>,
+    id: number,
+    checked: boolean,
+  ): void {
+    if (checked) {
+      appendMissingIds(setSelected, [id]);
+      return;
+    }
+
+    setSelected((current) => current.filter((value) => value !== id));
+  },
+  addRequiredCollections = function addRequiredCollections(
+    options: ShowcaseToggleOptions,
+  ): void {
+    const required =
+      options.requiredCollectionIdsByShowcaseId.get(options.showcaseId) ?? [];
+
+    if (required.length === 0) {
+      return;
+    }
+
+    appendMissingIds(options.setSelectedExportCollectionIds, required);
+  },
+  applyShowcaseToggle = function applyShowcaseToggle(
+    options: ShowcaseToggleOptions,
+  ): void {
+    toggleSelectedId(
+      options.setSelectedExportShowcaseIds,
+      options.showcaseId,
+      options.checked,
+    );
+
+    // A showcase only works with its collections in the archive, so selecting
+    // It pulls those collections into the export.
+    if (options.checked) {
+      addRequiredCollections(options);
+    }
+  },
+  validateExportRun = function validateExportRun(
+    run: ArchiveExportRun,
+  ): string | undefined {
+    if (run.isBusy) {
+      return run.busyMessage;
+    }
+
+    if (run.isExportBlocked) {
+      return run.blockedExportMessage;
+    }
+
+    return undefined;
+  },
+  beginArchiveExport = function beginArchiveExport(
+    run: ArchiveExportRun,
+  ): void {
+    run.setExportingArchive(true);
+    run.setError("");
+    run.onClearResult();
+  },
+  exportSelectedArchive = async function exportSelectedArchive(
+    run: ArchiveExportRun,
+  ): Promise<ExportArchiveResult | undefined> {
+    try {
+      return await exportArchive(
+        run.selectedExportCollectionIds,
+        run.selectedExportShowcaseIds,
+      );
+    } catch (exportError: unknown) {
+      run.setError(errorMessage(exportError));
+      return undefined;
+    }
+  },
+  exportResultFromPayload = function exportResultFromPayload(
+    payload: ExportArchiveResult,
+    collectionCount: number,
+    showcaseCount: number,
+  ): ArchiveResult {
+    return {
+      exported: payload.filename,
+      omittedShowcases: payload.omittedShowcases,
+      path: exportedPath(payload),
+      selectedCount: collectionCount,
+      selectedShowcaseCount: showcaseCount,
+    };
+  },
+  finishArchiveExport = async function finishArchiveExport(
+    run: ArchiveExportRun,
+  ): Promise<void> {
+    const payload = await exportSelectedArchive(run);
+
+    // A null payload means the desktop shell's save dialog was dismissed:
+    // There is no file to report and nothing to explain.
+    if (payload) {
+      run.onExported(
+        exportResultFromPayload(
+          payload,
+          run.selectedExportCollectionIds.length,
+          run.selectedExportShowcaseIds.length,
+        ),
+      );
+    }
+
+    run.setExportingArchive(false);
+  },
+  runArchiveExport = async function runArchiveExport(
+    run: ArchiveExportRun,
+  ): Promise<void> {
+    const errorText = validateExportRun(run);
+
+    if (errorText) {
+      run.setError(errorText);
+      return;
+    }
+
+    beginArchiveExport(run);
+    await finishArchiveExport(run);
   };
 
 // The export half of the Import screen. It owns which collections and
@@ -107,137 +316,59 @@ export const useArchiveExport = function useArchiveExport({
     ),
     collectionNameById = new Map(
       collections.map((collection) => [Number(collection.id), collection.name]),
-    );
+    ),
+    selectionContext: ExportSelectionContext = {
+      collectionNameById,
+      requiredCollectionIdsByShowcaseId,
+      selectedExportCollectionIds,
+      selectedExportShowcaseIds,
+      showcases,
+    },
+    { blockedExportMessage, isExportBlocked } =
+      blockedExportState(selectionContext);
 
-  // The collections a selected showcase still misses, with their names.
-  let missingCollections = function missingCollections(
-    showcaseId: number,
-  ): number[] {
-    return (requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []).filter(
-      (id) => !selectedExportCollectionIds.includes(id),
-    );
-  };
-
-  {
-    const blockedShowcases = showcases.filter(
-        (showcase) =>
-          selectedExportShowcaseIds.includes(Number(showcase.id)) &&
-          missingCollections(Number(showcase.id)).length > 0,
-      ),
-      blockedMessages = blockedShowcases.map((showcase) => {
-        const missing = missingCollections(Number(showcase.id))
-          .map((id) => collectionNameById.get(id) ?? `#${id}`)
-          .map((name) => `"${name}"`);
-
-        return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
-      }),
-      isExportBlocked = blockedMessages.length > 0;
-    let blockedExportMessage,
-      handleCollectionToggle,
-      handleShowcaseToggle,
-      runExport;
-    if (isExportBlocked) {
-      blockedExportMessage = `${blockedMessages.join("; ")}. Select the missing collections or deselect the showcase.`;
-    } else {
-      blockedExportMessage = "";
-    }
-
-    handleCollectionToggle = function handleCollectionToggle(
+  let handleCollectionToggle = function handleCollectionToggle(
       collectionId: number,
       checked: boolean,
     ) {
-      setSelectedExportCollectionIds((current) => {
-        if (checked) {
-          if (current.includes(collectionId)) {
-            return current;
-          }
-          return [...current, collectionId];
-        }
-
-        return current.filter((id) => id !== collectionId);
-      });
-    };
+      toggleSelectedId(setSelectedExportCollectionIds, collectionId, checked);
+    },
     handleShowcaseToggle = function handleShowcaseToggle(
       showcaseId: number,
       checked: boolean,
     ) {
-      if (!checked) {
-        setSelectedExportShowcaseIds((current) =>
-          current.filter((id) => id !== showcaseId),
-        );
-        return;
-      }
-
-      setSelectedExportShowcaseIds((current) => {
-        if (current.includes(showcaseId)) {
-          return current;
-        }
-        return [...current, showcaseId];
+      applyShowcaseToggle({
+        checked,
+        requiredCollectionIdsByShowcaseId,
+        setSelectedExportCollectionIds,
+        setSelectedExportShowcaseIds,
+        showcaseId,
       });
-
-      // A showcase only works with its collections in the archive, so selecting
-      // It pulls those collections into the export.
-      const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
-
-      if (required.length > 0) {
-        setSelectedExportCollectionIds((current) => {
-          const missing = required.filter((id) => !current.includes(id));
-
-          if (missing.length > 0) {
-            return [...current, ...missing];
-          }
-          return current;
-        });
-      }
-    };
+    },
     runExport = async function runExport() {
-      if (isBusy) {
-        setError(busyMessage);
-        return;
-      }
-
-      if (isExportBlocked) {
-        setError(blockedExportMessage);
-        return;
-      }
-
-      setExportingArchive(true);
-      setError("");
-      onClearResult();
-
-      try {
-        const payload = await exportArchive(
-          selectedExportCollectionIds,
-          selectedExportShowcaseIds,
-        );
-
-        // A null payload means the desktop shell's save dialog was dismissed:
-        // There is no file to report and nothing to explain.
-        if (payload) {
-          onExported({
-            exported: payload.filename,
-            omittedShowcases: payload.omittedShowcases,
-            path: exportedPath(payload),
-            selectedCount: selectedExportCollectionIds.length,
-            selectedShowcaseCount: selectedExportShowcaseIds.length,
-          });
-        }
-      } catch (exportError: unknown) {
-        setError(errorMessage(exportError));
-      }
-      setExportingArchive(false);
+      await runArchiveExport({
+        blockedExportMessage,
+        busyMessage,
+        isBusy,
+        isExportBlocked,
+        onClearResult,
+        onExported,
+        selectedExportCollectionIds,
+        selectedExportShowcaseIds,
+        setError,
+        setExportingArchive,
+      });
     };
 
-    return {
-      blockedExportMessage,
-      exportingArchive,
-      handleCollectionToggle,
-      handleShowcaseToggle,
-      isExportBlocked,
-      runExport,
-      selectedExportCollectionIds,
-      selectedExportShowcaseIds,
-      summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
-    };
-  }
+  return {
+    blockedExportMessage,
+    exportingArchive,
+    handleCollectionToggle,
+    handleShowcaseToggle,
+    isExportBlocked,
+    runExport,
+    selectedExportCollectionIds,
+    selectedExportShowcaseIds,
+    summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
+  };
 };

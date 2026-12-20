@@ -20,6 +20,16 @@ let minTableWidth = 1200,
   // The controller both note tables share: the virtualized cursor, find, column
   // Geometry, the pan gesture and the row models. The screen supplies the rows,
   // The visible columns and the focus/search callbacks; the module owns the rest.
+  marksForConditions = function marksForConditions(
+    note: Note,
+    conditions: readonly FilterCondition[],
+    searchColumns: readonly TableColumn[],
+  ) {
+    if (conditions.length > 0) {
+      return marksForNote(note, conditions, searchColumns);
+    }
+    return undefined;
+  },
   createRowModelLookup = function createRowModelLookup({
     columnWidths,
     columns,
@@ -41,7 +51,30 @@ let minTableWidth = 1200,
     stickyLeftByColumn: Record<string, number>;
     stickyRightByColumn: Record<string, number>;
   }) {
-    const models = new Map<number, ReturnType<typeof buildNoteRowModel>>();
+    const models = new Map<number, ReturnType<typeof buildNoteRowModel>>(),
+      buildModel = function buildModel(noteId: number) {
+        const note = notesById.get(noteId);
+
+        if (!note) {
+          return;
+        }
+
+        {
+          const model = buildNoteRowModel({
+            columnWidths,
+            columns,
+            firstPinnedEndColumnKey,
+            lastStickyColumnKey,
+            marks: marksForConditions(note, conditions, searchColumns),
+            note,
+            stickyLeftByColumn,
+            stickyRightByColumn,
+          });
+
+          models.set(noteId, model);
+          return model;
+        }
+      };
 
     return {
       get(noteId: number) {
@@ -51,36 +84,7 @@ let minTableWidth = 1200,
           return cached;
         }
 
-        {
-          const note = notesById.get(noteId);
-
-          if (!note) {
-            return;
-          }
-
-          {
-            let model, marksValue;
-
-            if (conditions.length > 0) {
-              marksValue = marksForNote(note, conditions, searchColumns);
-            } else {
-              marksValue = undefined;
-            }
-            model = buildNoteRowModel({
-              columnWidths,
-              columns,
-              firstPinnedEndColumnKey,
-              lastStickyColumnKey,
-              marks: marksValue,
-              note,
-              stickyLeftByColumn,
-              stickyRightByColumn,
-            });
-
-            models.set(noteId, model);
-            return model;
-          }
-        }
+        return buildModel(noteId);
       },
     };
   };

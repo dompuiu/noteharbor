@@ -501,6 +501,39 @@ const findNodePath = function findNodePath(
   // Match. Entries and note leaves match by state; a Grouping survives only when
   // A match sits beneath it, and an empty Category drops out so no section
   // Renders bare. `all` hands the tree back untouched.
+  filterCatalogNodes = function filterCatalogNodes(
+    list: ShowcaseNode[] | undefined,
+    filter: string,
+  ): ShowcaseNode[] {
+    const result: ShowcaseNode[] = [];
+
+    for (const node of list ?? []) {
+      result.push(...filterCatalogNode(node, filter));
+    }
+
+    return result;
+  },
+  filterCatalogNode = function filterCatalogNode(
+    node: ShowcaseNode,
+    filter: string,
+  ): ShowcaseNode[] {
+    const state = nodeCatalogState(node);
+
+    if (state) {
+      if (state === filter) {
+        return [node];
+      }
+      return [];
+    }
+
+    {
+      const children = filterCatalogNodes(node.children, filter);
+      if (children.length > 0) {
+        return [{ ...node, children }];
+      }
+      return [];
+    }
+  },
   filterCatalogTree = function filterCatalogTree(
     nodes: ShowcaseNode[],
     filter: string | undefined,
@@ -509,33 +542,7 @@ const findNodePath = function findNodePath(
       return nodes;
     }
 
-    const keep = (list: ShowcaseNode[] | undefined): ShowcaseNode[] => {
-      const result: ShowcaseNode[] = [];
-
-      for (const node of list ?? []) {
-        const state = nodeCatalogState(node);
-
-        if (state) {
-          if (state === filter) {
-            result.push(node);
-          }
-
-          continue;
-        }
-
-        {
-          const children = keep(node.children);
-
-          if (children.length > 0) {
-            result.push({ ...node, children });
-          }
-        }
-      }
-
-      return result;
-    };
-
-    return keep(nodes);
+    return filterCatalogNodes(nodes, filter);
   },
   // The entry's shortest identity, for the empty well and a manager's heading:
   // The catalog value, else the denomination, else "Unidentified".
@@ -674,6 +681,12 @@ const findNodePath = function findNodePath(
   // The showcase list row's sidebar count. A catalog showcase prints owned over
   // Total entries; a presentation-only showcase keeps its note count. `undefined`
   // Lets the sidebar fall back to initials when the payload has no count yet.
+  finiteCount = function finiteCount(value: unknown): number {
+    if (Number.isFinite(value)) {
+      return Number(value);
+    }
+    return 0;
+  },
   showcaseCountLabel = function showcaseCountLabel(
     showcase:
       | Pick<
@@ -689,19 +702,8 @@ const findNodePath = function findNodePath(
 
     const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
     if (catalogEntryCount > 0) {
-      let owned, total;
-      if (Number.isFinite(showcase.owned_count)) {
-        owned = Number(showcase.owned_count);
-      } else {
-        owned = 0;
-      }
-
-      if (Number.isFinite(showcase.entry_count)) {
-        total = Number(showcase.entry_count);
-      } else {
-        total = 0;
-      }
-
+      const owned = finiteCount(showcase.owned_count),
+        total = finiteCount(showcase.entry_count);
       return `${owned} / ${total}`;
     }
 

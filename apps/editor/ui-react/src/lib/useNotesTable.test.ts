@@ -30,6 +30,18 @@ const ROW_HEIGHT = 45,
         searchColumns: dataColumns,
       }),
     );
+  },
+  expectCachedFirstRowModel = function expectCachedFirstRowModel(
+    result: ReturnType<typeof renderTable>["result"],
+  ): void {
+    const first = result.current.rowModelsByNoteId.get(1);
+
+    expect(first).toBeDefined();
+    expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
+
+    // A row that stays in the window gets its model back by identity, so its
+    // Memoized component does not re-render.
+    expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
   };
 
 vi.mock("./useVirtualizer", () => ({
@@ -74,16 +86,7 @@ describe("useNotesTable row models", () => {
     // Nothing has painted a row yet, so nothing has been built.
     expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
 
-    {
-      const first = result.current.rowModelsByNoteId.get(1);
-
-      expect(first).toBeDefined();
-      expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
-
-      // A row that stays in the window gets its model back by identity, so its
-      // Memoized component does not re-render.
-      expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
-    }
+    expectCachedFirstRowModel(result);
 
     expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 

@@ -3,9 +3,83 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { SelectField } from "./SelectField";
 
 const options = [
-  { label: "Start of collection", value: "start" },
-  { label: "End of collection", value: "end" },
-];
+    { label: "Start of collection", value: "start" },
+    { label: "End of collection", value: "end" },
+  ],
+  renderPositionField = function renderPositionField(): void {
+    render(
+      <SelectField
+        ariaLabel="Position"
+        onChange={() => {}}
+        options={options}
+        value="start"
+      />,
+    );
+  },
+  blurIntoEndOption = function blurIntoEndOption(input: HTMLElement): void {
+    const option = screen.getByRole("option", {
+      name: "End of collection",
+    });
+    fireEvent.blur(input, { relatedTarget: option });
+  },
+  expectPositionListboxOpen = function expectPositionListboxOpen(): void {
+    expect(
+      screen.getByRole("listbox", { name: "Position options" }),
+    ).toBeInTheDocument();
+  },
+  expectPositionListboxClosed = function expectPositionListboxClosed(): void {
+    expect(
+      screen.queryByRole("listbox", { name: "Position options" }),
+    ).toBeNull();
+  },
+  clickOutsideExpectClosed = function clickOutsideExpectClosed(): void {
+    fireEvent.mouseDown(document.body);
+    expectPositionListboxClosed();
+  },
+  clickAndBlurExpectClosed = function clickAndBlurExpectClosed(
+    input: HTMLElement,
+  ): void {
+    fireEvent.click(input);
+    fireEvent.blur(input);
+    expectPositionListboxClosed();
+  },
+  expectFreeTextTypedAndEscape = function expectFreeTextTypedAndEscape(
+    input: HTMLElement,
+    onChange: ReturnType<typeof vi.fn>,
+  ): void {
+    fireEvent.change(input, { target: { value: "End of" } });
+
+    expect(onChange).toHaveBeenCalledWith("End of");
+    expect(
+      screen.getByRole("listbox", { name: "Category options" }),
+    ).toBeInTheDocument();
+
+    const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(notCancelled).toBe(false);
+    expect(
+      screen.queryByRole("listbox", { name: "Category options" }),
+    ).toBeNull();
+  },
+  expectCategoryListboxClosed = function expectCategoryListboxClosed(): void {
+    expect(
+      screen.queryByRole("listbox", { name: "Category options" }),
+    ).toBeNull();
+  },
+  changeAndPressEnter = function changeAndPressEnter(
+    input: HTMLElement,
+    value: string,
+  ): void {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  },
+  expectEscapeClosesFreeTextList = function expectEscapeClosesFreeTextList(
+    input: HTMLElement,
+  ): void {
+    fireEvent.click(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expectCategoryListboxClosed();
+  };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -43,38 +117,15 @@ describe("SelectField behaviors", () => {
   test("outside press closes the list, and blur inside the list keeps it open", () => {
     expect.hasAssertions();
 
-    render(
-      <SelectField
-        ariaLabel="Position"
-        onChange={() => {}}
-        options={options}
-        value="start"
-      />,
-    );
+    renderPositionField();
     const input = screen.getByRole("combobox", { name: "Position" });
 
     fireEvent.click(input);
-    {
-      const option = screen.getByRole("option", { name: "End of collection" });
-      fireEvent.blur(input, { relatedTarget: option });
-    }
+    blurIntoEndOption(input);
+    expectPositionListboxOpen();
 
-    expect(
-      screen.getByRole("listbox", { name: "Position options" }),
-    ).toBeInTheDocument();
-
-    fireEvent.mouseDown(document.body);
-
-    expect(
-      screen.queryByRole("listbox", { name: "Position options" }),
-    ).toBeNull();
-
-    fireEvent.click(input);
-    fireEvent.blur(input);
-
-    expect(
-      screen.queryByRole("listbox", { name: "Position options" }),
-    ).toBeNull();
+    clickOutsideExpectClosed();
+    clickAndBlurExpectClosed(input);
   });
 
   test("free text accepts typed values and Escape closes without stopping propagation", () => {
@@ -93,29 +144,10 @@ describe("SelectField behaviors", () => {
     {
       const input = screen.getByRole("combobox", { name: "Category" });
 
-      fireEvent.change(input, { target: { value: "End of" } });
-
-      expect(onChange).toHaveBeenCalledWith("End of");
-      expect(
-        screen.getByRole("listbox", { name: "Category options" }),
-      ).toBeInTheDocument();
-
-      {
-        const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
-
-        expect(notCancelled).toBe(false);
-      }
-
-      expect(
-        screen.queryByRole("listbox", { name: "Category options" }),
-      ).toBeNull();
-
+      expectFreeTextTypedAndEscape(input, onChange);
       fireEvent.change(input, { target: { value: "no match" } });
+      expectCategoryListboxClosed();
     }
-
-    expect(
-      screen.queryByRole("listbox", { name: "Category options" }),
-    ).toBeNull();
   });
 
   test("Enter chooses the only matching free-text option and leaves plain Enter for forms", () => {
@@ -134,8 +166,7 @@ describe("SelectField behaviors", () => {
       input = screen.getByRole("combobox", { name: "Category" });
 
     fireEvent.click(input);
-    fireEvent.change(input, { target: { value: "Rom" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    changeAndPressEnter(input, "Rom");
 
     expect(onChange).toHaveBeenLastCalledWith("ro");
 
@@ -151,17 +182,11 @@ describe("SelectField behaviors", () => {
         value="x"
       />,
     );
-    fireEvent.change(input, { target: { value: "a" } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    changeAndPressEnter(input, "a");
 
     expect(onChange).toHaveBeenLastCalledWith("a");
 
-    fireEvent.click(input);
-    fireEvent.keyDown(input, { key: "Escape" });
-
-    expect(
-      screen.queryByRole("listbox", { name: "Category options" }),
-    ).toBeNull();
+    expectEscapeClosesFreeTextList(input);
   });
 
   test("Delete removes a highlighted free-text option", () => {

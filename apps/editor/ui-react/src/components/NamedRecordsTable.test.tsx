@@ -132,6 +132,69 @@ const INITIAL_CREATED_RECORD_ID = 100,
       setData: vi.fn(),
       setDragImage: vi.fn(),
     };
+  },
+  addNamedRecord = async function addNamedRecord(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Add collection" }));
+    {
+      const input = screen.getByRole("textbox", {
+        name: "New collection name",
+      });
+
+      expect(input).toHaveFocus();
+
+      await user.type(input, `${name}{Enter}`);
+    }
+  },
+  renameRowWithEnter = async function renameRowWithEnter(
+    user: ReturnType<typeof userEvent.setup>,
+    fromName: string,
+    toName: string,
+  ): Promise<void> {
+    const row = rowFor(fromName);
+    row.focus();
+    await user.keyboard("{Enter}");
+    {
+      const input = screen.getByRole("textbox", {
+        name: `Rename ${fromName}`,
+      });
+
+      expect(input).toHaveFocus();
+
+      await user.clear(input);
+      await user.type(input, `${toName}{Enter}`);
+    }
+  },
+  abandonRenameWithEscape = async function abandonRenameWithEscape(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Rename Beta" }));
+    {
+      const input = screen.getByRole("textbox", { name: "Rename Beta" });
+      await user.clear(input);
+      await user.type(input, "Discarded{Escape}");
+    }
+  },
+  confirmDeleteRow = async function confirmDeleteRow(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: `Delete ${name}` }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
+  },
+  pressRowWithMouse = function pressRowWithMouse(name: string): HTMLElement {
+    const row = rowFor(name);
+    act(() => {
+      fireEvent.mouseDown(row);
+      row.focus();
+      fireEvent.mouseUp(row);
+    });
+    return row;
   };
 
 beforeEach(() => {
@@ -242,18 +305,7 @@ describe("NamedRecordsTable create", () => {
     const user = userEvent.setup(),
       onCreate = vi.fn();
     render(<Harness onCreate={onCreate} />);
-
-    await user.click(screen.getByRole("button", { name: "Add collection" }));
-
-    {
-      const input = screen.getByRole("textbox", {
-        name: "New collection name",
-      });
-
-      expect(input).toHaveFocus();
-
-      await user.type(input, "Delta{Enter}");
-    }
+    await addNamedRecord(user, "Delta");
 
     expect(onCreate).toHaveBeenCalledWith("Delta");
 
@@ -297,21 +349,7 @@ describe("NamedRecordsTable rename", () => {
     const user = userEvent.setup(),
       onUpdate = vi.fn();
     render(<Harness onUpdate={onUpdate} />);
-
-    {
-      const row = rowFor("Beta");
-      row.focus();
-    }
-    await user.keyboard("{Enter}");
-
-    {
-      const input = screen.getByRole("textbox", { name: "Rename Beta" });
-
-      expect(input).toHaveFocus();
-
-      await user.clear(input);
-      await user.type(input, "Beta Prime{Enter}");
-    }
+    await renameRowWithEnter(user, "Beta", "Beta Prime");
 
     expect(onUpdate).toHaveBeenCalledWith(2, "Beta Prime");
 
@@ -329,13 +367,7 @@ describe("NamedRecordsTable rename", () => {
     const user = userEvent.setup(),
       onUpdate = vi.fn();
     render(<Harness onUpdate={onUpdate} />);
-
-    await user.click(screen.getByRole("button", { name: "Rename Beta" }));
-    {
-      const input = screen.getByRole("textbox", { name: "Rename Beta" });
-      await user.clear(input);
-      await user.type(input, "Discarded{Escape}");
-    }
+    await abandonRenameWithEscape(user);
 
     expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText("Beta")).toBeInTheDocument();
@@ -394,12 +426,7 @@ describe("NamedRecordsTable delete", () => {
 
     const user = userEvent.setup();
     renderTable();
-
-    await user.click(screen.getByRole("button", { name: "Delete Beta" }));
-    {
-      const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    }
+    await confirmDeleteRow(user, "Beta");
 
     {
       const replacement = await screen.findByText("Gamma");
@@ -576,12 +603,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     renderTable();
 
     {
-      const beta = rowFor("Beta");
-      act(() => {
-        fireEvent.mouseDown(beta);
-        beta.focus();
-        fireEvent.mouseUp(beta);
-      });
+      const beta = pressRowWithMouse("Beta");
 
       expect(beta).toHaveFocus();
       expect(beta).not.toHaveClass("named-record-row--focused");

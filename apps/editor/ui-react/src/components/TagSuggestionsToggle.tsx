@@ -11,6 +11,34 @@ interface TagSuggestionsToggleProps {
   strokeWidth?: number;
 }
 
+let resolveAriaControls = function resolveAriaControls(
+    expanded: boolean,
+    controlsId: string,
+  ): string | undefined {
+    if (expanded) {
+      return controlsId;
+    }
+    return undefined;
+  },
+  resolveToggleClassName = function resolveToggleClassName(
+    expanded: boolean,
+    className: string,
+  ): string {
+    let openClass, extraClass;
+    if (expanded) {
+      openClass = " is-open";
+    } else {
+      openClass = "";
+    }
+
+    if (className) {
+      extraClass = ` ${className}`;
+    } else {
+      extraClass = "";
+    }
+    return `tag-suggestions-toggle${openClass}${extraClass}`;
+  };
+
 export const TagSuggestionsToggle = function TagSuggestionsToggle({
   className = "",
   controlsId,
@@ -19,33 +47,15 @@ export const TagSuggestionsToggle = function TagSuggestionsToggle({
   onClick,
   strokeWidth = 2,
 }: TagSuggestionsToggleProps) {
-  let resolvedAriaControls, resolvedClassName, resolvedClassName2;
-  if (expanded) {
-    resolvedAriaControls = controlsId;
-  } else {
-    resolvedAriaControls = undefined;
-  }
-
-  if (expanded) {
-    resolvedClassName = " is-open";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (className) {
-    resolvedClassName2 = ` ${className}`;
-  } else {
-    resolvedClassName2 = "";
-  }
+  const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
+    resolvedClassName = resolveToggleClassName(expanded, className);
   return (
     <button
       aria-controls={resolvedAriaControls}
       aria-expanded={expanded}
       aria-haspopup="listbox"
       aria-label={label}
-      className={`tag-suggestions-toggle${resolvedClassName}${
-        resolvedClassName2
-      }`}
+      className={resolvedClassName}
       onClick={onClick}
       onMouseDown={(event) => event.preventDefault()}
       tabIndex={-1}

@@ -6,31 +6,42 @@ import type { StoredTableState, TableColumn } from "../types/domain";
 // Stay visible. The storage shape stays with each screen; this module only
 // Owns the rules.
 let getDesktopTableStateBridge = function getDesktopTableStateBridge():
-  | DesktopTableStateBridge
-  | undefined {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
+    | DesktopTableStateBridge
+    | undefined {
+    if (typeof window === "undefined") {
+      return undefined;
+    }
 
-  const bridge = window.noteHarborDesktop;
+    const bridge = window.noteHarborDesktop;
 
-  if (
-    !bridge ||
-    typeof bridge.getTableStates !== "function" ||
-    typeof bridge.setTableState !== "function" ||
-    typeof bridge.removeTableState !== "function" ||
-    typeof bridge.clearCollectionTableStates !== "function"
-  ) {
-    return undefined;
-  }
+    if (
+      !bridge ||
+      typeof bridge.getTableStates !== "function" ||
+      typeof bridge.setTableState !== "function" ||
+      typeof bridge.removeTableState !== "function" ||
+      typeof bridge.clearCollectionTableStates !== "function"
+    ) {
+      return undefined;
+    }
 
-  return {
-    clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
-    getTableStates: () => bridge.getTableStates!(),
-    removeTableState: (key) => bridge.removeTableState!(key),
-    setTableState: (key, state) => bridge.setTableState!(key, state),
+    return {
+      clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
+      getTableStates: () => bridge.getTableStates!(),
+      removeTableState: (key) => bridge.removeTableState!(key),
+      setTableState: (key, state) => bridge.setTableState!(key, state),
+    };
+  },
+  parseStoredTableState = function parseStoredTableState(
+    rawValue: string,
+  ): StoredTableState {
+    const parsedValue: unknown = JSON.parse(rawValue);
+
+    if (!parsedValue || typeof parsedValue !== "object") {
+      throw new Error("Saved table state is not an object");
+    }
+
+    return parsedValue as StoredTableState;
   };
-};
 
 export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     columns: readonly TableColumn[],
@@ -105,15 +116,7 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
         return undefined;
       }
 
-      {
-        const parsedValue: unknown = JSON.parse(rawValue);
-
-        if (!parsedValue || typeof parsedValue !== "object") {
-          throw new Error("Saved table state is not an object");
-        }
-
-        return parsedValue as StoredTableState;
-      }
+      return parseStoredTableState(rawValue);
     } catch {
       window.localStorage.removeItem(storageKey);
       return undefined;

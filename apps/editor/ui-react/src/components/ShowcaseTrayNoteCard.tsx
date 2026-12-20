@@ -23,6 +23,23 @@ export interface TrayNoteCardProps {
   selected?: boolean;
 }
 
+interface TrayBodyProps {
+  collections: Collection[];
+  note: Note;
+  ownership: string;
+  selection: string;
+  tags: string[];
+}
+
+interface TraySelectAreaProps {
+  body: TrayBodyProps;
+  current: boolean;
+  inShowcase: boolean;
+  label: string;
+  onSelect?: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
+  selected: boolean;
+}
+
 let text = function text(value: unknown) {
     return textValue(value ?? "").trim();
   },
@@ -47,6 +64,176 @@ let text = function text(value: unknown) {
         return tag.name;
       })
       .filter((tag): tag is string => Boolean(tag));
+  },
+  ownershipLabel = function ownershipLabel(note: Note): string {
+    if (note.owned) {
+      return "Owned";
+    }
+    return "Seen";
+  },
+  selectionStatus = function selectionStatus(
+    current: boolean,
+    inShowcase: boolean,
+    selected: boolean,
+  ): string {
+    if (current) {
+      return "Current note";
+    }
+    if (inShowcase) {
+      return "In this showcase";
+    }
+    if (selected) {
+      return "Selected";
+    }
+    return "Select";
+  },
+  cardClassName = function cardClassName(
+    current: boolean,
+    selected: boolean,
+    inShowcase: boolean,
+  ): string {
+    let className = "";
+    if (current) {
+      className += " showcase-tray-card--current";
+    }
+    if (selected) {
+      className += " is-selected";
+    }
+    if (inShowcase) {
+      className += " is-in-showcase";
+    }
+    return className;
+  },
+  photoButtonClassName = function photoButtonClassName(
+    current: boolean,
+  ): string {
+    if (current) {
+      return " showcase-tray-current-photo";
+    }
+    return "";
+  },
+  photoAriaLabel = function photoAriaLabel(
+    current: boolean,
+    label: string,
+  ): string {
+    if (current) {
+      return "View images of the current note";
+    }
+    return `View images of ${label}`;
+  },
+  photoTrayStop = function photoTrayStop(current: boolean): string | undefined {
+    if (current) {
+      return "";
+    }
+    return undefined;
+  },
+  selectButtonAriaLabel = function selectButtonAriaLabel(
+    inShowcase: boolean,
+    selected: boolean,
+    label: string,
+  ): string {
+    if (inShowcase) {
+      return `${label} is in this showcase`;
+    }
+    if (selected) {
+      return `${label} selected`;
+    }
+    return `Select ${label}`;
+  },
+  TrayNoteBody = function TrayNoteBody({
+    collections,
+    note,
+    ownership,
+    selection,
+    tags,
+  }: TrayBodyProps) {
+    return (
+      <>
+        <span className="showcase-tray-collection">
+          {collectionName(collections, note.collection_id)}
+        </span>
+        <span className="showcase-tray-serial">
+          {text(note.serial) || "No serial"}
+        </span>
+        <span className="showcase-tray-grade">{gradeLabel(note)}</span>
+        {tags.length > 0 && (
+          <span className="showcase-tray-tags">
+            {tags.map((tag) => (
+              <span className="showcase-tray-tag" key={tag}>
+                {tag}
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="showcase-tray-select-foot">
+          <span>{ownership}</span>
+          <span className="showcase-tray-check">{selection}</span>
+        </span>
+      </>
+    );
+  },
+  TrayPhotoContent = function TrayPhotoContent({
+    image,
+  }: {
+    image: NoteImage | undefined;
+  }) {
+    if (image) {
+      return <img alt="" draggable="false" src={image.path} />;
+    }
+    return <span className="showcase-tray-no-image">No image</span>;
+  },
+  TrayPhotoButton = function TrayPhotoButton({
+    current,
+    image,
+    label,
+    onOpenPhoto,
+  }: {
+    current: boolean;
+    image: NoteImage | undefined;
+    label: string;
+    onOpenPhoto?: TrayNoteCardProps["onOpenPhoto"];
+  }) {
+    return (
+      <button
+        aria-label={photoAriaLabel(current, label)}
+        className={`showcase-tray-photo${photoButtonClassName(current)}`}
+        data-showcase-tray-stop={photoTrayStop(current)}
+        disabled={!image}
+        onClick={(event) => onOpenPhoto?.(event.currentTarget, image)}
+        type="button"
+      >
+        <TrayPhotoContent image={image} />
+      </button>
+    );
+  },
+  TraySelectArea = function TraySelectArea({
+    body,
+    current,
+    inShowcase,
+    label,
+    onSelect,
+    selected,
+  }: TraySelectAreaProps) {
+    if (current) {
+      return (
+        <div className="showcase-tray-select showcase-tray-select--current">
+          <TrayNoteBody {...body} />
+        </div>
+      );
+    }
+    return (
+      <button
+        aria-label={selectButtonAriaLabel(inShowcase, selected, label)}
+        aria-pressed={selected}
+        className="showcase-tray-select"
+        data-showcase-tray-stop=""
+        disabled={inShowcase}
+        onClick={(event) => onSelect?.(body.note, event)}
+        type="button"
+      >
+        <TrayNoteBody {...body} />
+      </button>
+    );
   };
 
 export const noteLabel = function noteLabel(note: Note | undefined) {
@@ -74,145 +261,33 @@ export const noteLabel = function noteLabel(note: Note | undefined) {
   }: TrayNoteCardProps) {
     const image: NoteImage | undefined = firstAvailableNoteImage(note),
       label = noteLabel(note),
-      tags = tagNames(note);
-    let body,
-      content,
-      content2,
-      resolvedClassName,
-      resolvedClassName2,
-      resolvedClassName3,
-      resolvedAriaLabel,
-      resolvedClassName4,
-      resolvedDataShowcaseTrayStop,
-      content3,
-      content4;
+      tags = tagNames(note),
+      body: TrayBodyProps = {
+        collections,
+        note,
+        ownership: ownershipLabel(note),
+        selection: selectionStatus(current, inShowcase, selected),
+        tags,
+      };
 
-    if (note.owned) {
-      content = "Owned";
-    } else {
-      content = "Seen";
-    }
-
-    if (current) {
-      content2 = "Current note";
-    } else if (inShowcase) {
-      content2 = "In this showcase";
-    } else if (selected) {
-      content2 = "Selected";
-    } else {
-      content2 = "Select";
-    }
-    body = (
-      <>
-        <span className="showcase-tray-collection">
-          {collectionName(collections, note.collection_id)}
-        </span>
-        <span className="showcase-tray-serial">
-          {text(note.serial) || "No serial"}
-        </span>
-        <span className="showcase-tray-grade">{gradeLabel(note)}</span>
-        {tags.length > 0 && (
-          <span className="showcase-tray-tags">
-            {tags.map((tag) => (
-              <span className="showcase-tray-tag" key={tag}>
-                {tag}
-              </span>
-            ))}
-          </span>
-        )}
-        <span className="showcase-tray-select-foot">
-          <span>{content}</span>
-          <span className="showcase-tray-check">{content2}</span>
-        </span>
-      </>
-    );
-
-    if (current) {
-      resolvedClassName = " showcase-tray-card--current";
-    } else {
-      resolvedClassName = "";
-    }
-
-    if (selected) {
-      resolvedClassName2 = " is-selected";
-    } else {
-      resolvedClassName2 = "";
-    }
-
-    if (inShowcase) {
-      resolvedClassName3 = " is-in-showcase";
-    } else {
-      resolvedClassName3 = "";
-    }
-
-    if (current) {
-      resolvedAriaLabel = "View images of the current note";
-    } else {
-      resolvedAriaLabel = `View images of ${label}`;
-    }
-
-    if (current) {
-      resolvedClassName4 = " showcase-tray-current-photo";
-    } else {
-      resolvedClassName4 = "";
-    }
-
-    if (current) {
-      resolvedDataShowcaseTrayStop = "";
-    } else {
-      resolvedDataShowcaseTrayStop = undefined;
-    }
-
-    if (image) {
-      content3 = <img alt="" draggable="false" src={image.path} />;
-    } else {
-      content3 = <span className="showcase-tray-no-image">No image</span>;
-    }
-
-    if (current) {
-      content4 = (
-        <div className="showcase-tray-select showcase-tray-select--current">
-          {body}
-        </div>
-      );
-    } else {
-      let resolvedAriaLabel2;
-      if (inShowcase) {
-        resolvedAriaLabel2 = `${label} is in this showcase`;
-      } else if (selected) {
-        resolvedAriaLabel2 = `${label} selected`;
-      } else {
-        resolvedAriaLabel2 = `Select ${label}`;
-      }
-      content4 = (
-        <button
-          aria-label={resolvedAriaLabel2}
-          aria-pressed={selected}
-          className="showcase-tray-select"
-          data-showcase-tray-stop=""
-          disabled={inShowcase}
-          onClick={(event) => onSelect?.(note, event)}
-          type="button"
-        >
-          {body}
-        </button>
-      );
-    }
     return (
       <article
-        className={`showcase-tray-card${resolvedClassName}${resolvedClassName2}${resolvedClassName3}`}
+        className={`showcase-tray-card${cardClassName(current, selected, inShowcase)}`}
       >
-        <button
-          aria-label={resolvedAriaLabel}
-          className={`showcase-tray-photo${resolvedClassName4}`}
-          data-showcase-tray-stop={resolvedDataShowcaseTrayStop}
-          disabled={!image}
-          onClick={(event) => onOpenPhoto?.(event.currentTarget, image)}
-          type="button"
-        >
-          {content3}
-        </button>
-        {content4}
+        <TrayPhotoButton
+          current={current}
+          image={image}
+          label={label}
+          onOpenPhoto={onOpenPhoto}
+        />
+        <TraySelectArea
+          body={body}
+          current={current}
+          inShowcase={inShowcase}
+          label={label}
+          onSelect={onSelect}
+          selected={selected}
+        />
       </article>
     );
   };

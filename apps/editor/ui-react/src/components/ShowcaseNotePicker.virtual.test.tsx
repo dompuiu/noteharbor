@@ -112,6 +112,79 @@ import { showcasePickerFields } from "../lib/noteFields";
       }
 
       return element;
+    },
+    largeNotes = function largeNotes(): Note[] {
+      return Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
+        note(FIRST_LARGE_NOTE_ID + index),
+      );
+    },
+    noteWithFullImage = function noteWithFullImage(id: number): Note {
+      return note(id, {
+        images: [
+          makeImage({
+            localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
+            type: "front",
+            variant: "thumbnail",
+          }),
+          makeImage({
+            localPath: `/api/images/notes/${id}/front-full.jpg`,
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      });
+    },
+    renderAndOpenPicker = async function renderAndOpenPicker(
+      props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    ): Promise<HTMLElement> {
+      renderPicker(props);
+
+      return screen.findByRole("dialog", { name: "Add notes" });
+    },
+    virtualHeight = function virtualHeight(
+      dialog: HTMLElement,
+    ): string | undefined {
+      return dialog.querySelector<HTMLElement>(".showcase-picker-virtual")
+        ?.style.height;
+    },
+    selectFirstRowInPicker = async function selectFirstRowInPicker() {
+      renderPicker();
+
+      const user = userEvent.setup(),
+        dialog = await screen.findByRole("dialog", { name: "Add notes" }),
+        first = within(dialog)
+          .getAllByRole("checkbox")
+          .find((box) => box.closest(".showcase-note-row"));
+
+      await user.click(requireHtmlElement(first ?? undefined));
+
+      expect(
+        within(dialog).getByRole("button", { name: "Add selected (1)" }),
+      ).toBeInTheDocument();
+    },
+    hoverThumbPreview = async function hoverThumbPreview(dialog: HTMLElement) {
+      const thumb = requireHtmlElement(
+          dialog.querySelector(".showcase-note-row-thumb"),
+        ),
+        user = userEvent.setup();
+
+      expect(thumb).not.toBeNull();
+
+      await user.hover(thumb);
+
+      expect(
+        dialog.querySelector(".showcase-thumb-preview img"),
+      ).toHaveAttribute("src", "/api/images/notes/1/front-full.jpg?v=rev1");
+
+      await user.unhover(thumb);
+    },
+    hoverFirstThumb = async function hoverFirstThumb(
+      user: ReturnType<typeof userEvent.setup>,
+      dialog: HTMLElement,
+    ) {
+      const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
+
+      await user.hover(thumbs[0]);
     };
 
   const collections = [makeCollection({ id: 1, name: "Kingdom" })];
@@ -132,9 +205,7 @@ import { showcasePickerFields } from "../lib/noteFields";
         notes: [note(1), note(2, { images: [] })],
       });
 
-      renderPicker();
-
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      const dialog = await renderAndOpenPicker();
       {
         const images = dialog.querySelectorAll(
           ".showcase-note-row-thumb-frame img",
@@ -160,33 +231,17 @@ import { showcasePickerFields } from "../lib/noteFields";
     test("only mounts the virtual window for a large list", async () => {
       expect.hasAssertions();
 
-      const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
-        note(FIRST_LARGE_NOTE_ID + index),
-      );
-      vi.mocked(getAllNotes).mockResolvedValue({ notes });
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
 
-      renderPicker();
+      const dialog = await renderAndOpenPicker();
 
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-
-        expect(await within(dialog).findByText("50 notes")).toBeInTheDocument();
-        expect(
-          within(dialog)
-            .getAllByRole("checkbox")
-            .filter((box) => box.closest(".showcase-note-row")),
-        ).toHaveLength(VISIBLE_ROW_COUNT);
-
-        {
-          const virtual = dialog.querySelector<HTMLElement>(
-            ".showcase-picker-virtual",
-          );
-
-          expect(virtual?.style.height).toBe(
-            `${LARGE_LIST_SIZE * ROW_HEIGHT}px`,
-          );
-        }
-      }
+      expect(await within(dialog).findByText("50 notes")).toBeInTheDocument();
+      expect(
+        within(dialog)
+          .getAllByRole("checkbox")
+          .filter((box) => box.closest(".showcase-note-row")),
+      ).toHaveLength(VISIBLE_ROW_COUNT);
+      expect(virtualHeight(dialog)).toBe(`${LARGE_LIST_SIZE * ROW_HEIGHT}px`);
 
       virtualWindow.start = 10;
       virtualWindow.end = 20;
@@ -195,86 +250,29 @@ import { showcasePickerFields } from "../lib/noteFields";
     test("selection accumulates and Add selected stays enabled in the virtual window", async () => {
       expect.hasAssertions();
 
-      const notes = Array.from({ length: 12 }, (_, index) =>
-        note(SELECTION_TEST_NOTE_ID + index),
-      );
-      vi.mocked(getAllNotes).mockResolvedValue({ notes });
-      {
-        const user = userEvent.setup();
+      vi.mocked(getAllNotes).mockResolvedValue({
+        notes: Array.from({ length: 12 }, (_, index) =>
+          note(SELECTION_TEST_NOTE_ID + index),
+        ),
+      });
 
-        renderPicker();
-
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Add notes",
-          });
-          {
-            const first = within(dialog)
-              .getAllByRole("checkbox")
-              .find((box) => box.closest(".showcase-note-row"));
-            await user.click(requireHtmlElement(first ?? undefined));
-          }
-
-          expect(
-            within(dialog).getByRole("button", { name: "Add selected (1)" }),
-          ).toBeInTheDocument();
-        }
-      }
+      await selectFirstRowInPicker();
     });
 
     test("hovering a thumbnail shows the full-size preview and hides it after", async () => {
       expect.hasAssertions();
 
       vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [
-          note(1, {
-            images: [
-              makeImage({
-                localPath: "/api/images/notes/1/front-thumbnail.jpg",
-                type: "front",
-                variant: "thumbnail",
-              }),
-              makeImage({
-                localPath: "/api/images/notes/1/front-full.jpg",
-                type: "front",
-                variant: "full",
-              }),
-            ],
-          }),
-        ],
+        notes: [noteWithFullImage(1)],
       });
-      const user = userEvent.setup();
 
-      renderPicker();
+      const dialog = await renderAndOpenPicker();
 
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
 
-        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
+      await hoverThumbPreview(dialog);
 
-        {
-          const thumb = requireHtmlElement(
-            dialog.querySelector(".showcase-note-row-thumb"),
-          );
-
-          expect(thumb).not.toBeNull();
-
-          await user.hover(thumb);
-
-          {
-            const preview = dialog.querySelector(".showcase-thumb-preview img");
-
-            expect(preview).toHaveAttribute(
-              "src",
-              "/api/images/notes/1/front-full.jpg?v=rev1",
-            );
-          }
-
-          await user.unhover(thumb);
-        }
-
-        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
-      }
+      expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
     });
 
     test("keyboard focus does not open the thumbnail preview", async () => {
@@ -320,50 +318,27 @@ import { showcasePickerFields } from "../lib/noteFields";
     test("the row with the open preview lifts above sibling rows", async () => {
       expect.hasAssertions();
 
-      const withFull = (id: number) =>
-        note(id, {
-          images: [
-            makeImage({
-              localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
-              type: "front",
-              variant: "thumbnail",
-            }),
-            makeImage({
-              localPath: `/api/images/notes/${id}/front-full.jpg`,
-              type: "front",
-              variant: "full",
-            }),
-          ],
-        });
       vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [withFull(1), withFull(2), withFull(PREVIEW_ROW_COUNT)],
+        notes: [
+          noteWithFullImage(1),
+          noteWithFullImage(2),
+          noteWithFullImage(PREVIEW_ROW_COUNT),
+        ],
       });
-      {
-        const user = userEvent.setup();
 
-        renderPicker();
+      const user = userEvent.setup(),
+        dialog = await renderAndOpenPicker();
 
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Add notes",
-          });
-          {
-            const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
-            await user.hover(thumbs[0]);
-          }
+      await hoverFirstThumb(user, dialog);
 
-          {
-            const rows = dialog.querySelectorAll<HTMLElement>(
-              ".showcase-picker-virtual-row",
-            );
+      let rows = dialog.querySelectorAll<HTMLElement>(
+        ".showcase-picker-virtual-row",
+      );
 
-            expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
-            expect(rows[0].style.zIndex).toBe("10");
-            expect(rows[1].style.zIndex).toBe("");
-            expect(rows[2].style.zIndex).toBe("");
-          }
-        }
-      }
+      expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
+      expect(rows[0].style.zIndex).toBe("10");
+      expect(rows[1].style.zIndex).toBe("");
+      expect(rows[2].style.zIndex).toBe("");
     });
 
     test("a note without images has no hover preview", async () => {
@@ -392,23 +367,13 @@ import { showcasePickerFields } from "../lib/noteFields";
     test("End scrolls an unmounted row into the virtual window", async () => {
       expect.hasAssertions();
 
-      const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
-        note(FIRST_LARGE_NOTE_ID + index),
-      );
-      vi.mocked(getAllNotes).mockResolvedValue({ notes });
-      {
-        const user = userEvent.setup();
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
 
-        renderPicker();
+      const user = userEvent.setup(),
+        dialog = await renderAndOpenPicker();
 
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Add notes",
-          });
-          within(dialog).getByRole("searchbox").focus();
-        }
-        await user.keyboard("{ArrowDown}{End}");
-      }
+      within(dialog).getByRole("searchbox").focus();
+      await user.keyboard("{ArrowDown}{End}");
 
       expect(virtualWindow.scrollToIndex).toHaveBeenCalledWith(
         LARGE_LIST_SIZE - 1,
@@ -439,27 +404,20 @@ import { showcasePickerFields } from "../lib/noteFields";
       expect.hasAssertions();
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-      const onClose = vi.fn();
-      {
-        const user = userEvent.setup();
 
-        renderPicker({ onClose });
+      const onClose = vi.fn(),
+        user = userEvent.setup(),
+        dialog = await renderAndOpenPicker({ onClose });
 
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Add notes",
-          });
-          await user.click(
-            within(dialog).getByRole("checkbox", {
-              name: "Select all visible notes",
-            }),
-          );
+      await user.click(
+        within(dialog).getByRole("checkbox", {
+          name: "Select all visible notes",
+        }),
+      );
 
-          expect(onClose).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
 
-          await user.click(requireHtmlElement(dialog.parentElement));
-        }
-      }
+      await user.click(requireHtmlElement(dialog.parentElement));
 
       expect(onClose).toHaveBeenCalledTimes(1);
     });

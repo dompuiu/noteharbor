@@ -14,6 +14,49 @@ let panelGap = 6,
   defaultPanelBottom = 82,
   minPanelHeight = 180,
   viewportHeightShare = 0.7,
+  panelCentre = function panelCentre(barBox: DOMRect | undefined): number {
+    if (barBox) {
+      return barBox.left + barBox.width / 2;
+    }
+    return window.innerWidth / 2;
+  },
+  panelLeft = function panelLeft(centre: number, clampedWidth: number): number {
+    return Math.min(
+      Math.max(viewportMargin, centre - clampedWidth / 2),
+      Math.max(
+        viewportMargin,
+        window.innerWidth - clampedWidth - viewportMargin,
+      ),
+    );
+  },
+  panelBottom = function panelBottom(barBox: DOMRect | undefined): number {
+    if (barBox) {
+      return Math.max(
+        viewportMargin,
+        window.innerHeight - barBox.top + panelGap,
+      );
+    }
+    return defaultPanelBottom;
+  },
+  panelAvailable = function panelAvailable(
+    barBox: DOMRect | undefined,
+    bottom: number,
+  ): number {
+    if (barBox) {
+      return barBox.top - panelGap - viewportMargin;
+    }
+    return window.innerHeight - bottom - viewportMargin;
+  },
+  panelMaxHeight = function panelMaxHeight(available: number): number {
+    return Math.max(
+      minPanelHeight,
+      Math.min(
+        maxPanelHeight,
+        window.innerHeight * viewportHeightShare,
+        available,
+      ),
+    );
+  },
   // Anchors the panel's bottom edge just above the selection bar, centred over
   // It and clamped to the viewport. Using `bottom` rather than a measured `top`
   // Keeps the panel attached when its content grows or shrinks.
@@ -25,49 +68,39 @@ let panelGap = 6,
         width,
         window.innerWidth - viewportMargin * 2,
       ),
-      barBox = anchor?.getBoundingClientRect() ?? undefined;
-    let centre, left, bottom, available;
-    if (barBox) {
-      centre = barBox.left + barBox.width / 2;
-    } else {
-      centre = window.innerWidth / 2;
-    }
-
-    left = Math.min(
-      Math.max(viewportMargin, centre - clampedWidth / 2),
-      Math.max(
-        viewportMargin,
-        window.innerWidth - clampedWidth - viewportMargin,
-      ),
-    );
-    if (barBox) {
-      bottom = Math.max(
-        viewportMargin,
-        window.innerHeight - barBox.top + panelGap,
-      );
-    } else {
-      bottom = defaultPanelBottom;
-    }
-
-    if (barBox) {
-      available = barBox.top - panelGap - viewportMargin;
-    } else {
-      available = window.innerHeight - bottom - viewportMargin;
-    }
+      barBox = anchor?.getBoundingClientRect() ?? undefined,
+      bottom = panelBottom(barBox);
 
     return {
       bottom,
-      left,
-      maxHeight: Math.max(
-        minPanelHeight,
-        Math.min(
-          maxPanelHeight,
-          window.innerHeight * viewportHeightShare,
-          available,
-        ),
-      ),
+      left: panelLeft(panelCentre(barBox), clampedWidth),
+      maxHeight: panelMaxHeight(panelAvailable(barBox, bottom)),
       width: clampedWidth,
     };
+  },
+  trapPanelTab = function trapPanelTab(
+    event: React.KeyboardEvent<HTMLDivElement>,
+    panelRef: RefObject<HTMLDivElement | null>,
+  ): void {
+    const items = [
+        ...(panelRef.current?.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled])",
+        ) ?? []),
+      ],
+      first = items.at(0),
+      last = items.at(-1);
+
+    if (!first || !last) {
+      return;
+    }
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   };
 
 export const BulkPanel = function BulkPanel({
@@ -132,28 +165,8 @@ export const BulkPanel = function BulkPanel({
         return;
       }
 
-      if (event.key !== "Tab") {
-        return;
-      }
-
-      const items = [
-          ...(panelRef.current?.querySelectorAll<HTMLElement>(
-            "button:not([disabled]), input:not([disabled])",
-          ) ?? []),
-        ],
-        first = items.at(0),
-        last = items.at(-1);
-
-      if (!first || !last) {
-        return;
-      }
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
+      if (event.key === "Tab") {
+        trapPanelTab(event, panelRef);
       }
     },
     content;

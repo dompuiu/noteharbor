@@ -277,197 +277,368 @@ function writeBaseline(rows) {
 }
 
 /**
+ * @param {CoverageRow} row
+ * @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
+ */
+function rowStatus(row) {
+  const drop = row.baseline === null ? 0 : row.baseline - row.percent,
+    floorOk = row.percent >= row.floor,
+    ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
+  return { drop, floorOk, ratchetOk };
+}
+
+/**
+ * @param {CoverageRow} row
+ * @returns {string}
+ */
+function baselineLabel(row) {
+  if (row.baseline === null) {
+    return "no baseline";
+  }
+  const change = round1(row.percent - row.baseline),
+    sign = change > 0 ? "+" : "";
+  return `baseline ${row.baseline.toFixed(1)}%  (${sign}${change.toFixed(1)} vs baseline)`;
+}
+
+/**
+ * @param {CoverageRow} row
+ * @param {string} status
+ */
+function logRow(row, status) {
+  const counts =
+      row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
+    metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
+    requirement = `floor ${row.floor}%  ${baselineLabel(row)}`;
+  console.log(`${metrics}  ${requirement}  ${status}`);
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ * @returns {number}
+ */
+function failedRowCount(outcomes) {
+  return outcomes.filter(({ floorOk, ratchetOk }) => !floorOk || !ratchetOk)
+    .length;
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ * @returns {Array<CoverageRow & { drop: number }>}
+ */
+function ratchetFailuresFrom(outcomes) {
+  return outcomes
+    .filter(({ ratchetOk }) => !ratchetOk)
+    .map(({ drop, row }) => ({ ...row, drop }));
+}
+
+/**
+ * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+ */
+function logRows(outcomes) {
+  for (const { floorOk, ratchetOk, row } of outcomes) {
+    logRow(row, floorOk && ratchetOk ? "ok" : "FAIL");
+  }
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ * @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
+ */
+function reportRows(rows) {
+  const outcomes = rows.map((row) => ({ ...rowStatus(row), row }));
+  logRows(outcomes);
+  return {
+    failed: failedRowCount(outcomes),
+    ratchetFailures: ratchetFailuresFrom(outcomes),
+  };
+}
+
+/**
+ * @param {Array<CoverageRow & { drop: number }>} ratchetFailures
+ */
+function reportRatchetFailures(ratchetFailures) {
+  if (ratchetFailures.length === 0) {
+    return;
+  }
+  console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
+  for (const row of ratchetFailures) {
+    console.log(
+      `${row.name} ${row.percent.toFixed(1)}% is ` +
+        `${row.drop.toFixed(2)} points below ` +
+        `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
+    );
+  }
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
+function reportPerFileFailures(files) {
+  const fileFailures = perFileFailures(files);
+  if (fileFailures.length === 0) {
+    return 0;
+  }
+  console.log(
+    `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
+  );
+  for (const file of fileFailures) {
+    console.log(
+      `${file.filename} ${file.percent.toFixed(1)}%  ` +
+        `(${file.covered}/${file.count})`,
+    );
+  }
+  return fileFailures.length;
+}
+
+/**
+ * @param {Exemption[]} unmatchedExemptions
+ */
+function logUnmatchedExemptions(unmatchedExemptions) {
+  if (unmatchedExemptions.length === 0) {
+    return;
+  }
+  console.log("\nExemptions that matched no file:");
+  for (const { suffix } of unmatchedExemptions) {
+    console.log(`  ${suffix.replace(/^\//, "")}`);
+  }
+}
+
+function logExemptions() {
+  console.log("\nExempt:");
+  for (const { suffix, reason } of EXEMPTIONS) {
+    console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+  }
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
+function reportExemptions(files) {
+  const unmatchedExemptions = missingExemptions(files);
+  logUnmatchedExemptions(unmatchedExemptions);
+  logExemptions();
+  return unmatchedExemptions.length;
+}
+
+/**
  * @param {CoverageRow[]} rows
  * @param {CoverageFile[]} files
  * @returns {number}
  */
 function report(rows, files) {
-  let failed = 0;
-  /** @type {Array<CoverageRow & { drop: number }>} */
-  const ratchetFailures = [];
   console.log(`Rust line coverage (${PACKAGE})`);
-  for (const row of rows) {
-    const floorOk = row.percent >= row.floor,
-      drop = row.baseline === null ? 0 : row.baseline - row.percent,
-      ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
-    if (!floorOk || !ratchetOk) {
-      failed += 1;
-    }
-    if (!ratchetOk) {
-      ratchetFailures.push({ ...row, drop });
-    }
-    {
-      const counts =
-          row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
-        delta =
-          row.baseline === null ? null : round1(row.percent - row.baseline),
-        change = /** @type {number} */ (delta),
-        baseline =
-          row.baseline === null
-            ? "no baseline"
-            : `baseline ${row.baseline.toFixed(1)}%  ` +
-              `(${change > 0 ? "+" : ""}${change.toFixed(1)} vs baseline)`,
-        metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
-        requirement = `floor ${row.floor}%  ${baseline}`,
-        status = floorOk && ratchetOk ? "ok" : "FAIL";
-      console.log(`${metrics}  ${requirement}  ${status}`);
-    }
+  const { failed, ratchetFailures } = reportRows(rows);
+  reportRatchetFailures(ratchetFailures);
+  return failed + reportPerFileFailures(files) + reportExemptions(files);
+}
+
+/**
+ * @returns {string}
+ */
+function measureReport() {
+  // Members must rebuild here too: their instrumented binaries embed this
+  // Worktree's paths.
+  const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
+  if (cleaned !== 0) {
+    throw new Error("could not clean workspace members");
   }
+  cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
+  return cargo(["llvm-cov", "report", "--json", "--summary-only"]);
+}
 
-  if (ratchetFailures.length > 0) {
-    console.log(`\nRows more than ${RATCHET_TOLERANCE} points below baseline:`);
-    for (const row of ratchetFailures) {
-      console.log(
-        `${row.name} ${row.percent.toFixed(1)}% is ` +
-          `${row.drop.toFixed(2)} points below ` +
-          `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
-      );
-    }
+function removeStamp() {
+  rmSync(STAMP_PATH, { force: true });
+}
+
+/**
+ * @returns {string}
+ */
+function readCoverageReport() {
+  try {
+    return measureReport();
+  } catch (error) {
+    removeStamp();
+    throw error;
   }
+}
 
-  {
-    const fileFailures = perFileFailures(files);
-    if (fileFailures.length > 0) {
-      failed += fileFailures.length;
-      console.log(
-        `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
-      );
-      for (const file of fileFailures) {
-        console.log(
-          `${file.filename} ${file.percent.toFixed(1)}%  ` +
-            `(${file.covered}/${file.count})`,
-        );
-      }
-    }
+/**
+ * @param {string} reportJson
+ * @returns {CoverageFile[]}
+ */
+function coverageFiles(reportJson) {
+  /** @type {{ data: Array<{ files: CoverageFile[] }> }} */
+  const parsed = JSON.parse(reportJson);
+  return parsed.data[0].files.filter((file) =>
+    normalizePath(file.filename).includes("/server-rust/"),
+  );
+}
+
+/**
+ * @param {Record<string, number>} baseline
+ * @param {string} name
+ * @returns {number | null}
+ */
+function baselineValue(baseline, name) {
+  return typeof baseline[name] === "number" ? baseline[name] : null;
+}
+
+/**
+ * @param {{ name: string, count: number, covered: number, floor: number }} row
+ * @param {Record<string, number>} baseline
+ * @returns {CoverageRow}
+ */
+function coverageRow(row, baseline) {
+  return {
+    ...row,
+    baseline: baselineValue(baseline, row.name),
+    percent: linePercent(row),
+  };
+}
+
+/**
+ * @param {CoverageFile[]} files
+ * @param {Record<string, number>} baseline
+ * @returns {CoverageRow[]}
+ */
+function buildRows(files, baseline) {
+  const rows = [
+    { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
+    ...MODULES.map(({ name, path, floor }) => ({
+      name,
+      ...sumLines(files, path),
+      floor,
+    })),
+  ];
+  return rows.map((row) => coverageRow(row, baseline));
+}
+
+/**
+ * @param {string} reportJson
+ * @returns {{ files: CoverageFile[], rows: CoverageRow[] }}
+ */
+function loadCoverage(reportJson) {
+  const files = coverageFiles(reportJson),
+    rows = buildRows(files, readBaseline());
+  return { files, rows };
+}
+
+/**
+ * @param {CoverageRow} row
+ * @returns {string}
+ */
+function baselineChangeLabel(row) {
+  if (row.baseline === null) {
+    return `${row.name} ${round1(row.percent).toFixed(1)}%`;
   }
+  return (
+    `${row.name} ${row.baseline.toFixed(1)}% -> ` +
+    `${round1(row.percent).toFixed(1)}%`
+  );
+}
 
-  {
-    const unmatchedExemptions = missingExemptions(files);
-    if (unmatchedExemptions.length > 0) {
-      failed += unmatchedExemptions.length;
-      console.log("\nExemptions that matched no file:");
-      for (const { suffix } of unmatchedExemptions) {
-        console.log(`  ${suffix.replace(/^\//, "")}`);
-      }
-    }
-
-    console.log("\nExempt:");
-    for (const { suffix, reason } of EXEMPTIONS) {
-      console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
-    }
+/**
+ * @param {CoverageRow[]} rows
+ */
+function updateBaseline(rows) {
+  const raised = rows.filter(
+    (row) => row.baseline === null || round1(row.percent) > row.baseline,
+  );
+  if (raised.length === 0) {
+    return;
   }
+  writeBaseline(rows);
+  console.log(
+    `\nBaseline updated: ${raised.map(baselineChangeLabel).join(", ")}`,
+  );
+}
 
-  return failed;
+/**
+ * @param {CoverageRow[]} rows
+ * @returns {{ at: string, key: string, rows: Record<string, number> }}
+ */
+function createStamp(rows) {
+  return {
+    at: new Date().toISOString(),
+    key: treeKey(),
+    rows: Object.fromEntries(
+      rows.map((row) => [row.name, round1(row.percent)]),
+    ),
+  };
+}
+
+/**
+ * @param {CoverageRow[]} rows
+ */
+function writeStamp(rows) {
+  // A fresh checkout has no target/ because the gate writes outside it.
+  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
+  const stamp = createStamp(rows);
+  writeFileSync(STAMP_PATH, `${JSON.stringify(stamp, null, 2)}\n`);
+  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
+}
+
+/**
+ * @param {number} failed
+ */
+function reportCoverageFailure(failed) {
+  removeStamp();
+  console.error(`${failed} coverage check(s) failed.`);
+  process.exitCode = 1;
 }
 
 function run() {
   // Run the instrumented suite once, then read the report from the same data.
   // A thrown run leaves no stamp, so status cannot report an old green result.
-  let reportJson;
-  try {
-    // Members must rebuild here too: their instrumented binaries embed this
-    // Worktree's paths.
-    const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
-    if (cleaned !== 0) {
-      throw new Error("could not clean workspace members");
-    }
-    cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
-    reportJson = cargo(["llvm-cov", "report", "--json", "--summary-only"]);
-  } catch (error) {
-    rmSync(STAMP_PATH, { force: true });
-    throw error;
-  }
-
-  /** @type {{ data: Array<{ files: CoverageFile[] }> }} */
-  const parsed = JSON.parse(reportJson),
-    files = parsed.data[0].files.filter((file) =>
-      normalizePath(file.filename).includes("/server-rust/"),
-    ),
-    baseline = readBaseline(),
-    rows = [
-      { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-      ...MODULES.map(({ name, path, floor }) => ({
-        name,
-        ...sumLines(files, path),
-        floor,
-      })),
-    ].map((row) => ({
-      ...row,
-      baseline:
-        typeof baseline[row.name] === "number" ? baseline[row.name] : null,
-      percent: linePercent(row),
-    })),
+  const reportJson = readCoverageReport(),
+    { files, rows } = loadCoverage(reportJson),
     failed = report(rows, files);
   if (failed > 0) {
-    rmSync(STAMP_PATH, { force: true });
-    console.error(`${failed} coverage check(s) failed.`);
-    process.exitCode = 1;
+    reportCoverageFailure(failed);
     return;
   }
+  updateBaseline(rows);
+  writeStamp(rows);
+}
 
-  {
-    const raised = rows.filter(
-      (row) => row.baseline === null || round1(row.percent) > row.baseline,
-    );
-    if (raised.length > 0) {
-      writeBaseline(rows);
-      console.log(
-        `\nBaseline updated: ${raised
-          .map((row) =>
-            row.baseline === null
-              ? `${row.name} ${round1(row.percent).toFixed(1)}%`
-              : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
-                `${round1(row.percent).toFixed(1)}%`,
-          )
-          .join(", ")}`,
-      );
-    }
-  }
+/**
+ * @param {string} message
+ */
+function reportStatusError(message) {
+  console.error(message);
+  process.exitCode = 1;
+}
 
-  // A fresh checkout has no target/ because the gate writes outside it.
-  mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
-  writeFileSync(
-    STAMP_PATH,
-    `${JSON.stringify(
-      {
-        at: new Date().toISOString(),
-        key: treeKey(),
-        rows: Object.fromEntries(
-          rows.map((row) => [row.name, round1(row.percent)]),
-        ),
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  console.log(`Coverage stamp: ${relative(ROOT, fileURLToPath(STAMP_PATH))}`);
+/**
+ * @param {{ key: string, rows: Record<string, number>, at: string }} stamp
+ */
+function logStampStatus(stamp) {
+  const rows = Object.entries(stamp.rows)
+    .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
+    .join(", ");
+  console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
 }
 
 function status() {
   if (!existsSync(STAMP_PATH)) {
-    console.error(
+    reportStatusError(
       "coverage: no stamp for this worktree. Run pnpm test:editor:rust:cov.",
     );
-    process.exitCode = 1;
     return;
   }
   const stamp =
     /** @type {{ key: string, rows: Record<string, number>, at: string }} */
     (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
   if (stamp.key !== treeKey()) {
-    console.error(
+    reportStatusError(
       "coverage: stamp is stale. Rust files changed since the last green " +
         "run. Run pnpm test:editor:rust:cov.",
     );
-    process.exitCode = 1;
     return;
   }
-  {
-    const rows = Object.entries(stamp.rows)
-      .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
-      .join(", ");
-    console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
-  }
+  logStampStatus(stamp);
 }
 
 function clean() {

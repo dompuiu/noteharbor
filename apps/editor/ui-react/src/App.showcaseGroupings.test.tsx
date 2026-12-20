@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
 // The showcase grouping tests render the real shell (sidebar + routes) with the
@@ -236,6 +237,229 @@ const TOP_NOTE_NODE_ID = 11,
     };
   };
 
+let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+  },
+  openSubAndExpectDrilledLevel =
+    async function openSubAndExpectDrilledLevel(): Promise<HTMLElement> {
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Open grouping Sub" }),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Open grouping Deep" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Open grouping Sub" }),
+      ).not.toBeInTheDocument();
+
+      const breadcrumb = screen.getByRole("navigation", {
+        name: "Showcase breadcrumb",
+      });
+
+      expect(within(breadcrumb).getByText("My showcase")).toBeInTheDocument();
+      expect(within(breadcrumb).getByText("Summer")).toBeInTheDocument();
+      expect(within(breadcrumb).getByText("Sub")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Up" }),
+      ).not.toBeInTheDocument();
+
+      return breadcrumb;
+    },
+  renderAndDrillIntoSub =
+    async function renderAndDrillIntoSub(): Promise<HTMLElement> {
+      renderShowcaseAtOne();
+      return openSubAndExpectDrilledLevel();
+    },
+  openAddGroupingDialog = async function openAddGroupingDialog(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      screen.getByRole("button", { name: "Add a note or placeholder" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+
+    await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
+    return dialog;
+  },
+  fillAndAddGrouping = async function fillAndAddGrouping(
+    user: UserEvent,
+    dialog: HTMLElement,
+    name: string,
+  ): Promise<void> {
+    await user.type(within(dialog).getByLabelText("Grouping name"), name);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add grouping" }),
+    );
+  },
+  renameGroupingTo = async function renameGroupingTo(
+    user: UserEvent,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Rename grouping…" }),
+    );
+
+    const input = screen.getByLabelText("Name");
+
+    await user.clear(input);
+    await user.type(input, name);
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+  },
+  removeGroupingViaMenu = async function removeGroupingViaMenu(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Remove grouping…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+  },
+  mockDuplicateShowcaseTrees = function mockDuplicateShowcaseTrees(): void {
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+    });
+  },
+  openDuplicateDialog = async function openDuplicateDialog(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+    );
+    return screen.findByRole("dialog");
+  },
+  expectDuplicateDialogTargets = async function expectDuplicateDialogTargets(
+    dialog: HTMLElement,
+  ): Promise<void> {
+    expect(
+      within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: /Target/ })).toBeChecked();
+    // The first container in the loaded tree is preselected.
+    expect(
+      await within(dialog).findByRole("radio", { name: "Winter" }),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
+    ).toBeInTheDocument();
+  },
+  selectProofsAndConfirmDuplicate =
+    async function selectProofsAndConfirmDuplicate(
+      user: UserEvent,
+      dialog: HTMLElement,
+    ): Promise<void> {
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      );
+    },
+  expectDuplicateCompleted =
+    async function expectDuplicateCompleted(): Promise<void> {
+      await waitFor(() => {
+        expect(duplicateNode).toHaveBeenCalledWith(
+          SUB_GROUPING_NODE_ID,
+          2,
+          PROOFS_GROUPING_NODE_ID,
+        );
+      });
+
+      expect(
+        await screen.findByText("Duplicated Sub to Target"),
+      ).toBeInTheDocument();
+
+      await waitFor(() => expect(getShowcases).toHaveBeenCalledTimes(2));
+
+      // A grouping copy never touches the category pool.
+      expect(getCategories).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      // Closing returns focus to the menu trigger that opened the dialog.
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Actions for Sub" }),
+        ).toHaveFocus(),
+      );
+    },
+  mockEmptyTargetShowcaseTrees = function mockEmptyTargetShowcaseTrees(): void {
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+      return Promise.resolve({ nodes: [], showcase_id: 2 });
+    });
+  },
+  expectDuplicateHasNowhereToLand =
+    async function expectDuplicateHasNowhereToLand(
+      dialog: HTMLElement,
+    ): Promise<void> {
+      expect(
+        await within(dialog).findByText(
+          "This showcase has no category or grouping to hold the copy.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      ).toBeDisabled();
+    },
+  mockRetryingShowcaseTree = function mockRetryingShowcaseTree(): void {
+    let failed = false;
+
+    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+
+      if (!failed) {
+        failed = true;
+        return Promise.reject(new Error("Tree unavailable."));
+      }
+
+      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+    });
+  },
+  expectRetryLoadsDuplicateTree = async function expectRetryLoadsDuplicateTree(
+    user: UserEvent,
+    dialog: HTMLElement,
+  ): Promise<void> {
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Tree unavailable.",
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
+
+    expect(
+      await within(dialog).findByRole("radio", { name: "Winter" }),
+    ).toBeChecked();
+  },
+  expectRefusedDuplicateKeepsDialogOpen =
+    async function expectRefusedDuplicateKeepsDialogOpen(
+      user: UserEvent,
+      dialog: HTMLElement,
+    ): Promise<void> {
+      await within(dialog).findByRole("radio", { name: "Winter" });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      );
+
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "The destination parent is not in the target showcase.",
+      );
+    };
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(duplicateNode).mockReset();
@@ -316,29 +540,7 @@ describe("grouping drill navigation", () => {
   test("clicking a grouping drills in; the breadcrumb goes back", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    );
-
-    expect(
-      await screen.findByRole("button", { name: "Open grouping Deep" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Open grouping Sub" }),
-    ).not.toBeInTheDocument();
-
-    const breadcrumb = screen.getByRole("navigation", {
-      name: "Showcase breadcrumb",
-    });
-
-    expect(within(breadcrumb).getByText("My showcase")).toBeInTheDocument();
-    expect(within(breadcrumb).getByText("Summer")).toBeInTheDocument();
-    expect(within(breadcrumb).getByText("Sub")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Up" }),
-    ).not.toBeInTheDocument();
+    const breadcrumb = await renderAndDrillIntoSub();
 
     await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
@@ -583,26 +785,16 @@ describe("editing groupings on the canvas", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
+
     vi.mocked(createShowcaseNode).mockResolvedValue({
       node: groupingNode({ id: 40, name: "New group" }),
     });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(
-      screen.getByRole("button", { name: "Add a note or placeholder" }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
-      await user.type(
-        within(dialog).getByLabelText("Grouping name"),
-        "New group",
-      );
-      await user.click(
-        within(dialog).getByRole("button", { name: "Add grouping" }),
-      );
-    }
+    let dialog = await openAddGroupingDialog(user);
+
+    await fillAndAddGrouping(user, dialog, "New group");
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
@@ -619,22 +811,13 @@ describe("editing groupings on the canvas", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
+
     vi.mocked(updateNode).mockResolvedValue({
       node: groupingNode({ id: 20, name: "Renamed" }),
     });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
-
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Rename grouping…" }),
-    );
-    {
-      const input = screen.getByLabelText("Name");
-      await user.clear(input);
-      await user.type(input, "Renamed");
-    }
-    await user.click(screen.getByRole("button", { name: "Save name" }));
+    await renameGroupingTo(user, "Renamed");
 
     await waitFor(() => {
       expect(updateNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID, {
@@ -649,17 +832,10 @@ describe("editing groupings on the canvas", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Remove grouping…" }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
-    }
+    renderShowcaseAtOne();
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+    await removeGroupingViaMenu(user);
 
     await waitFor(() => {
       expect(deleteNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID);
@@ -766,184 +942,64 @@ describe("duplicating a grouping into another showcase", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
-      if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
-      }
-      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
-    });
+
+    mockDuplicateShowcaseTrees();
     vi.mocked(duplicateNode).mockResolvedValue({
       node: groupingNode({ id: 90, name: "Sub" }),
     });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
-    );
+    let dialog = await openDuplicateDialog(user);
 
-    {
-      const dialog = await screen.findByRole("dialog");
-
-      expect(
-        within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
-      ).toBeInTheDocument();
-      expect(
-        within(dialog).getByRole("radio", { name: /Target/ }),
-      ).toBeChecked();
-      // The first container in the loaded tree is preselected.
-      expect(
-        await within(dialog).findByRole("radio", { name: "Winter" }),
-      ).toBeChecked();
-      expect(
-        within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
-      ).toBeInTheDocument();
-
-      await user.click(
-        within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
-      );
-      await user.click(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
-      );
-    }
-
-    await waitFor(() => {
-      expect(duplicateNode).toHaveBeenCalledWith(
-        SUB_GROUPING_NODE_ID,
-        2,
-        PROOFS_GROUPING_NODE_ID,
-      );
-    });
-
-    expect(
-      await screen.findByText("Duplicated Sub to Target"),
-    ).toBeInTheDocument();
-
-    await waitFor(() => expect(getShowcases).toHaveBeenCalledTimes(2));
-
-    // A grouping copy never touches the category pool.
-    expect(getCategories).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    // Closing returns focus to the menu trigger that opened the dialog.
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Actions for Sub" }),
-      ).toHaveFocus(),
-    );
+    await expectDuplicateDialogTargets(dialog);
+    await selectProofsAndConfirmDuplicate(user, dialog);
+    await expectDuplicateCompleted();
   });
 
   test("explains a target with nowhere to put the copy", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
-      if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
-      }
-      return Promise.resolve({ nodes: [], showcase_id: 2 });
-    });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    mockEmptyTargetShowcaseTrees();
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
-    );
+    let dialog = await openDuplicateDialog(user);
 
-    {
-      const dialog = await screen.findByRole("dialog");
-
-      expect(
-        await within(dialog).findByText(
-          "This showcase has no category or grouping to hold the copy.",
-        ),
-      ).toBeInTheDocument();
-      expect(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
-      ).toBeDisabled();
-    }
+    await expectDuplicateHasNowhereToLand(dialog);
   });
 
   test("a failed tree load shows an error that can be retried", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    let failed = false;
-    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
-      if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
-      }
 
-      if (!failed) {
-        failed = true;
-        return Promise.reject(new Error("Tree unavailable."));
-      }
-
-      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
-    });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    mockRetryingShowcaseTree();
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
-    );
+    let dialog = await openDuplicateDialog(user);
 
-    {
-      const dialog = await screen.findByRole("dialog");
-
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        "Tree unavailable.",
-      );
-
-      await user.click(
-        within(dialog).getByRole("button", { name: "Try again" }),
-      );
-
-      expect(
-        await within(dialog).findByRole("radio", { name: "Winter" }),
-      ).toBeChecked();
-    }
+    await expectRetryLoadsDuplicateTree(user, dialog);
   });
 
   test("a refused duplicate keeps the dialog open and shows the message", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
-      if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
-      }
-      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
-    });
+
+    mockDuplicateShowcaseTrees();
     vi.mocked(duplicateNode).mockRejectedValue(
       new Error("The destination parent is not in the target showcase."),
     );
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    renderShowcaseAtOne();
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    await user.click(screen.getByRole("button", { name: "Actions for Sub" }));
-    await user.click(
-      screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
-    );
+    let dialog = await openDuplicateDialog(user);
 
-    {
-      const dialog = await screen.findByRole("dialog");
-      await within(dialog).findByRole("radio", { name: "Winter" });
-      await user.click(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
-      );
-
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        "The destination parent is not in the target showcase.",
-      );
-    }
+    await expectRefusedDuplicateKeepsDialogOpen(user, dialog);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

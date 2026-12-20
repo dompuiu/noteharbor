@@ -27,7 +27,91 @@ export interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
 
-let normalizePcgsGrade = function normalizePcgsGrade(
+interface ScrapeResolution {
+  autoFillUpdates: Record<string, string>;
+  conflicts: ScrapeConflict[];
+}
+
+interface ResolveScrapeFieldUpdateOptions {
+  currentForm: NoteFormState;
+  fieldName: string;
+  nextValue: string;
+  result: ScrapeResolution;
+}
+
+let formatPcgsGrade = function formatPcgsGrade(
+    grade: string,
+    hasPpq: boolean,
+  ): string {
+    if (hasPpq) {
+      return `${grade} PPQ`;
+    }
+    return grade;
+  },
+  addScrapedValue = function addScrapedValue(
+    updates: Record<string, unknown>,
+    fieldName: string,
+    value: unknown,
+  ): void {
+    if (value) {
+      updates[fieldName] = value;
+    }
+  },
+  extractScrapedPmgFields = function extractScrapedPmgFields(
+    company: ReturnType<typeof inferGradingCompany>,
+    scrapedData: Record<string, unknown>,
+  ): ReturnType<typeof extractPmgDescriptionFields> {
+    if (company === "PMG") {
+      return extractPmgDescriptionFields(
+        scrapedData.note_description ?? scrapedData.description,
+      );
+    }
+    return {};
+  },
+  resolveScrapeFieldUpdate = function resolveScrapeFieldUpdate({
+    currentForm,
+    fieldName,
+    nextValue,
+    result,
+  }: ResolveScrapeFieldUpdateOptions): void {
+    const currentValue = String(currentForm[fieldName] ?? "").trim();
+
+    if (!currentValue) {
+      result.autoFillUpdates[fieldName] = nextValue;
+      return;
+    }
+
+    if (currentValue === nextValue) {
+      return;
+    }
+
+    result.conflicts.push({
+      currentValue,
+      fieldName,
+      label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
+      scrapedValue: nextValue,
+    });
+  },
+  pickScrapedIssueDate = function pickScrapedIssueDate(
+    company: ReturnType<typeof inferGradingCompany>,
+    data: Record<string, unknown>,
+    fallback: unknown,
+  ): unknown {
+    if (data.issue_date != undefined) {
+      return data.issue_date;
+    }
+    if (data.year != undefined) {
+      return data.year;
+    }
+    if (data.date != undefined) {
+      return data.date;
+    }
+    if (company === "TQG" && data.years != undefined) {
+      return data.years;
+    }
+    return fallback;
+  },
+  normalizePcgsGrade = function normalizePcgsGrade(
     scrapedData: Record<string, unknown>,
   ): string | undefined {
     const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
@@ -35,37 +119,22 @@ let normalizePcgsGrade = function normalizePcgsGrade(
       hasPpq =
         textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
         explicitGrade.includes("PPQ") ||
-        scrapedData.opq === true;
+        scrapedData.opq === true,
+      numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
 
     if (displayGrade) {
-      let value;
-      if (hasPpq) {
-        value = "PPQ";
-      } else {
-        value = undefined;
-      }
-      return [displayGrade, value].filter(Boolean).join(" ");
+      return formatPcgsGrade(displayGrade, hasPpq);
     }
 
     if (!explicitGrade) {
       return undefined;
     }
 
-    {
-      const numericGrade =
-        /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
-      if (!numericGrade) {
-        return explicitGrade;
-      }
-
-      let value2;
-      if (hasPpq) {
-        value2 = "PPQ";
-      } else {
-        value2 = undefined;
-      }
-      return [numericGrade, value2].filter(Boolean).join(" ");
+    if (!numericGrade) {
+      return explicitGrade;
     }
+
+    return formatPcgsGrade(numericGrade, hasPpq);
   },
   extractWatermarkFromPmSignaturesVignettes =
     function extractWatermarkFromPmSignaturesVignettes(
@@ -177,19 +246,7 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     if (company === "PCGS" && data.date != undefined) {
       return data.date;
     }
-    if (data.issue_date != undefined) {
-      return data.issue_date;
-    }
-    if (data.year != undefined) {
-      return data.year;
-    }
-    if (data.date != undefined) {
-      return data.date;
-    }
-    if (company === "TQG" && data.years != undefined) {
-      return data.years;
-    }
-    return pmgDescriptionFields.issueDate;
+    return pickScrapedIssueDate(company, data, pmgDescriptionFields.issueDate);
   },
   pickWatermark = function pickWatermark(
     data: Record<string, unknown>,
@@ -232,85 +289,57 @@ export const inferGradingCompany = function inferGradingCompany(
     url: string,
   ): Record<string, unknown> {
     const updates: Record<string, unknown> = {},
-      company = inferGradingCompany(url);
-    let pmgDescriptionFields, grade;
-    if (company === "PMG") {
-      pmgDescriptionFields = extractPmgDescriptionFields(
-        scrapedData.note_description ?? scrapedData.description,
-      );
-    } else {
-      pmgDescriptionFields = {};
-    }
+      company = inferGradingCompany(url),
+      pmgDescriptionFields = extractScrapedPmgFields(company, scrapedData);
 
-    grade = pickGrade({ company, data: scrapedData });
-    if (grade) {
-      updates.grade = grade;
-    }
-
-    {
-      const serial = pickSerial({ company, data: scrapedData });
-      if (serial) {
-        updates.serial = serial;
-      }
-    }
-
-    {
-      const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
-      if (catalogNumber) {
-        updates.catalog_number = catalogNumber;
-      }
-    }
-
-    {
-      const denomination = pickDenomination({
+    addScrapedValue(
+      updates,
+      "grade",
+      pickGrade({ company, data: scrapedData }),
+    );
+    addScrapedValue(
+      updates,
+      "serial",
+      pickSerial({ company, data: scrapedData }),
+    );
+    addScrapedValue(
+      updates,
+      "catalog_number",
+      pickCatalogNumber({ company, data: scrapedData }),
+    );
+    addScrapedValue(
+      updates,
+      "denomination",
+      pickDenomination({
         company,
         data: scrapedData,
         pmgDescriptionFields,
-      });
-      if (denomination) {
-        updates.denomination = denomination;
-      }
-    }
-
-    {
-      const issueDate = pickIssueDate({
+      }),
+    );
+    addScrapedValue(
+      updates,
+      "issue_date",
+      pickIssueDate({
         company,
         data: scrapedData,
         pmgDescriptionFields,
-      });
-      if (issueDate) {
-        updates.issue_date = issueDate;
-      }
-    }
-
-    {
-      const watermark = pickWatermark(scrapedData);
-      if (watermark) {
-        updates.watermark = watermark;
-      }
-    }
-
-    {
-      const notes = pickNotes({ company, data: scrapedData });
-      if (notes) {
-        updates.notes = notes;
-      }
-    }
-
-    if (company) {
-      updates.grading_company = company;
-    }
+      }),
+    );
+    addScrapedValue(updates, "watermark", pickWatermark(scrapedData));
+    addScrapedValue(
+      updates,
+      "notes",
+      pickNotes({ company, data: scrapedData }),
+    );
+    addScrapedValue(updates, "grading_company", company);
 
     return updates;
   },
   resolveScrapeUpdates = function resolveScrapeUpdates(
     currentForm: NoteFormState,
     scrapedUpdates: Record<string, unknown>,
-  ): { autoFillUpdates: Record<string, string>; conflicts: ScrapeConflict[] } {
-    const result: {
-      autoFillUpdates: Record<string, string>;
-      conflicts: ScrapeConflict[];
-    } = { autoFillUpdates: {}, conflicts: [] };
+  ): ScrapeResolution {
+    const result: ScrapeResolution = { autoFillUpdates: {}, conflicts: [] };
 
     for (const [fieldName, scrapedValue] of Object.entries(scrapedUpdates)) {
       const nextValue = textValue(scrapedValue ?? "").trim();
@@ -319,25 +348,7 @@ export const inferGradingCompany = function inferGradingCompany(
         continue;
       }
 
-      {
-        const currentValue = String(currentForm[fieldName] ?? "").trim();
-
-        if (!currentValue) {
-          result.autoFillUpdates[fieldName] = nextValue;
-          continue;
-        }
-
-        if (currentValue === nextValue) {
-          continue;
-        }
-
-        result.conflicts.push({
-          currentValue,
-          fieldName,
-          label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-          scrapedValue: nextValue,
-        });
-      }
+      resolveScrapeFieldUpdate({ currentForm, fieldName, nextValue, result });
     }
 
     return result;

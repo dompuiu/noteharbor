@@ -142,6 +142,165 @@ import { defaultTableState } from "../lib/notesTableState";
       await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
       await user.click(screen.getByRole("button", { name: "Move to…" }));
       return screen.findByRole("dialog", { name: "Move note" });
+    },
+    selectNote = async function selectNote(
+      user: UserEvent,
+      denomination: string,
+    ) {
+      await screen.findByText(denomination);
+      await user.click(
+        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+      );
+    },
+    expectBulkBarWithMoveAction = async function expectBulkBarWithMoveAction(
+      user: UserEvent,
+    ) {
+      const { unmount } = renderTable();
+      await selectNote(user, "AAAA");
+      {
+        const bar = screen.getByRole("region", { name: "Selection actions" }),
+          labels = within(bar)
+            .getAllByRole("button")
+            .map(
+              (button) =>
+                button.getAttribute("aria-label") ?? button.textContent,
+            );
+
+        expect(labels).toEqual([
+          "Move 1 selected note up",
+          "Move 1 selected note down",
+          "Move to…",
+          "Tags…",
+          "Ownership…",
+          "Delete",
+          "Clear selection",
+        ]);
+      }
+      unmount();
+    },
+    expectSingleCollectionBulkBar =
+      function expectSingleCollectionBulkBar(): void {
+        const singleBar = screen.getByRole("region", {
+          name: "Selection actions",
+        });
+
+        expect(
+          within(singleBar).queryByRole("button", { name: "Move to…" }),
+        ).not.toBeInTheDocument();
+        expect(
+          within(singleBar).getByRole("button", { name: "Delete" }),
+        ).toBeInTheDocument();
+      },
+    expectRowMenuMovePlacement = function expectRowMenuMovePlacement(
+      menu: HTMLElement,
+    ): void {
+      const labels = within(menu)
+          .getAllByRole("menuitem")
+          .map((item) => item.textContent),
+        children = [...menu.children],
+        separatorIndex = children.findIndex(
+          (child) => child.className === "row-actions-menu-separator",
+        );
+
+      expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toEqual([
+        "Move to…",
+        "Move up",
+        "Move down",
+        "Delete",
+      ]);
+      expect(separatorIndex).toBeGreaterThan(0);
+      expect(children[separatorIndex - 1].textContent).toContain("Move down");
+      expect(
+        children[separatorIndex - MOVE_TO_SEPARATOR_DISTANCE].textContent,
+      ).toContain("Move to…");
+      expect(children[separatorIndex + 1].textContent).toContain("Delete");
+    },
+    expectSingleRowMenuNoMove = async function expectSingleRowMenuNoMove(
+      user: UserEvent,
+    ): Promise<void> {
+      const singleMenu = await openRowMenu(user, "AAAA");
+
+      expect(
+        within(singleMenu).queryByRole("menuitem", { name: "Move to…" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(singleMenu).getByRole("menuitem", { name: "Delete" }),
+      ).toBeInTheDocument();
+    },
+    selectNotesForMove = async function selectNotesForMove(
+      user: UserEvent,
+      denominations: string[],
+    ): Promise<void> {
+      await screen.findByText("AAAA");
+      for (const denomination of denominations) {
+        await user.click(
+          screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+        );
+      }
+      await user.click(screen.getByRole("button", { name: "Move to…" }));
+    },
+    expectBulkMoveDefaults = function expectBulkMoveDefaults(
+      dialog: HTMLElement,
+    ): void {
+      expect(
+        within(dialog).getByRole("combobox", { name: "Collection" }),
+      ).toHaveValue("Other");
+      expect(
+        within(dialog).getByRole("combobox", {
+          name: "Position in collection",
+        }),
+      ).toHaveValue("End of collection");
+    },
+    chooseBeforePosition = async function chooseBeforePosition(
+      user: UserEvent,
+    ): Promise<void> {
+      await chooseSelectOption(
+        user,
+        "Position in collection",
+        "Before a note...",
+      );
+    },
+    pickReferenceNote = async function pickReferenceNote(
+      user: UserEvent,
+      dialog: HTMLElement,
+      noteText: string,
+    ): Promise<void> {
+      const picker = await within(dialog).findByText(noteText);
+      await user.click(
+        requireElement(picker.closest("button"), "note picker button"),
+      );
+    },
+    expectMoveDisabledWithoutReference =
+      function expectMoveDisabledWithoutReference(dialog: HTMLElement): void {
+        expect(
+          within(dialog).getByRole("button", { name: "Move" }),
+        ).toBeDisabled();
+        expect(
+          within(dialog).getByText(
+            "Select a reference note from the list below.",
+          ),
+        ).toBeInTheDocument();
+      },
+    expectStayedOnTableWithSelectionCleared =
+      function expectStayedOnTableWithSelectionCleared(): void {
+        expect(moveNotes).not.toHaveBeenCalled();
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(currentRoute()).toBe("/catalog/collections/1/view");
+        expect(screen.getByText("AAAA")).toBeInTheDocument();
+        expect(
+          screen.queryByRole("region", { name: "Selection actions" }),
+        ).not.toBeInTheDocument();
+      },
+    moveWithoutRedirect = async function moveWithoutRedirect(
+      user: UserEvent,
+      dialog: HTMLElement,
+    ): Promise<void> {
+      await user.click(
+        within(dialog).getByRole("checkbox", {
+          name: "Show Other after moving",
+        }),
+      );
+      await user.click(within(dialog).getByRole("button", { name: "Move" }));
     };
 
   class FakeResizeObserver {
@@ -195,53 +354,11 @@ import { defaultTableState } from "../lib/notesTableState";
       expect.hasAssertions();
 
       const user = userEvent.setup();
-      {
-        const { unmount } = renderTable();
 
-        await screen.findByText("AAAA");
-        await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-
-        {
-          const bar = screen.getByRole("region", { name: "Selection actions" });
-          {
-            const labels = within(bar)
-              .getAllByRole("button")
-              .map(
-                (button) =>
-                  button.getAttribute("aria-label") ?? button.textContent,
-              );
-
-            expect(labels).toEqual([
-              "Move 1 selected note up",
-              "Move 1 selected note down",
-              "Move to…",
-              "Tags…",
-              "Ownership…",
-              "Delete",
-              "Clear selection",
-            ]);
-          }
-        }
-
-        unmount();
-      }
-
+      await expectBulkBarWithMoveAction(user);
       renderTable({ collectionList: [collections[0]] });
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-
-      {
-        const singleBar = screen.getByRole("region", {
-          name: "Selection actions",
-        });
-
-        expect(
-          within(singleBar).queryByRole("button", { name: "Move to…" }),
-        ).not.toBeInTheDocument();
-        expect(
-          within(singleBar).getByRole("button", { name: "Delete" }),
-        ).toBeInTheDocument();
-      }
+      await selectNote(user, "AAAA");
+      expectSingleCollectionBulkBar();
     });
 
     test("the row menu keeps Move to… above the rule that sets Delete apart", async () => {
@@ -253,56 +370,13 @@ import { defaultTableState } from "../lib/notesTableState";
 
         {
           const menu = await openRowMenu(user, "AAAA");
-          {
-            const menuItems = within(menu).getAllByRole("menuitem");
-            {
-              const labels = menuItems.map((item) => item.textContent);
-
-              expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toEqual([
-                "Move to…",
-                "Move up",
-                "Move down",
-                "Delete",
-              ]);
-            }
-          }
-
-          {
-            const children = [...menu.children];
-            {
-              const separatorIndex = children.findIndex(
-                (child) => child.className === "row-actions-menu-separator",
-              );
-
-              expect(separatorIndex).toBeGreaterThan(0);
-              expect(children[separatorIndex - 1].textContent).toContain(
-                "Move down",
-              );
-              expect(
-                children[separatorIndex - MOVE_TO_SEPARATOR_DISTANCE]
-                  .textContent,
-              ).toContain("Move to…");
-              expect(children[separatorIndex + 1].textContent).toContain(
-                "Delete",
-              );
-            }
-          }
+          expectRowMenuMovePlacement(menu);
         }
-
         unmount();
       }
 
       renderTable({ collectionList: [collections[0]] });
-      {
-        const singleMenu = await openRowMenu(user, "AAAA");
-
-        expect(
-          within(singleMenu).queryByRole("menuitem", { name: "Move to…" }),
-        ).not.toBeInTheDocument();
-        expect(
-          within(singleMenu).getByRole("menuitem", { name: "Delete" }),
-        ).toBeInTheDocument();
-      }
+      await expectSingleRowMenuNoMove(user);
     });
 
     test("a bulk move keeps the table's order and redirects by default", async () => {
@@ -311,27 +385,16 @@ import { defaultTableState } from "../lib/notesTableState";
       const user = userEvent.setup();
       renderTable();
 
-      await screen.findByText("AAAA");
       // Tick the later row first: the dialog must follow the table, not the
       // Order the checkboxes were clicked.
-      await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      await user.click(screen.getByRole("button", { name: "Move to…" }));
+      await selectNotesForMove(user, ["CCCC", "AAAA"]);
 
       {
         const dialog = await screen.findByRole("dialog", {
           name: "Move 2 notes",
         });
 
-        expect(
-          within(dialog).getByRole("combobox", { name: "Collection" }),
-        ).toHaveValue("Other");
-        expect(
-          within(dialog).getByRole("combobox", {
-            name: "Position in collection",
-          }),
-        ).toHaveValue("End of collection");
-
+        expectBulkMoveDefaults(dialog);
         await user.click(within(dialog).getByRole("button", { name: "Move" }));
       }
 
@@ -413,18 +476,8 @@ import { defaultTableState } from "../lib/notesTableState";
 
       {
         const dialog = await openBulkMove(user);
-        await chooseSelectOption(
-          user,
-          "Position in collection",
-          "Before a note...",
-        );
-
-        {
-          const picker = await within(dialog).findByText("TARGET-1");
-          await user.click(
-            requireElement(picker.closest("button"), "note picker button"),
-          );
-        }
+        await chooseBeforePosition(user);
+        await pickReferenceNote(user, dialog, "TARGET-1");
         await user.click(within(dialog).getByRole("button", { name: "Move" }));
       }
 
@@ -444,27 +497,9 @@ import { defaultTableState } from "../lib/notesTableState";
 
       {
         const dialog = await openBulkMove(user);
-        await chooseSelectOption(
-          user,
-          "Position in collection",
-          "Before a note...",
-        );
-
-        expect(
-          within(dialog).getByRole("button", { name: "Move" }),
-        ).toBeDisabled();
-        expect(
-          within(dialog).getByText(
-            "Select a reference note from the list below.",
-          ),
-        ).toBeInTheDocument();
-
-        {
-          const picker = await within(dialog).findByText("TARGET-1");
-          await user.click(
-            requireElement(picker.closest("button"), "note picker button"),
-          );
-        }
+        await chooseBeforePosition(user);
+        expectMoveDisabledWithoutReference(dialog);
+        await pickReferenceNote(user, dialog, "TARGET-1");
 
         expect(
           within(dialog).getByRole("button", { name: "Move" }),
@@ -488,13 +523,7 @@ import { defaultTableState } from "../lib/notesTableState";
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
 
-      expect(moveNotes).not.toHaveBeenCalled();
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
-      expect(currentRoute()).toBe("/catalog/collections/1/view");
-      expect(screen.getByText("AAAA")).toBeInTheDocument();
-      expect(
-        screen.queryByRole("region", { name: "Selection actions" }),
-      ).not.toBeInTheDocument();
+      expectStayedOnTableWithSelectionCleared();
     });
 
     test("turning the redirect off stays on this table with a toast", async () => {
@@ -505,12 +534,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
       {
         const dialog = await openBulkMove(user);
-        await user.click(
-          within(dialog).getByRole("checkbox", {
-            name: "Show Other after moving",
-          }),
-        );
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
+        await moveWithoutRedirect(user, dialog);
       }
 
       expect(await screen.findByRole("status")).toHaveTextContent(

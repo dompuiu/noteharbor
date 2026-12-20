@@ -26,33 +26,95 @@ import { useNotePlacement } from "./useNotePlacement";
   });
 
   const setup = function setup(overrides: Record<string, unknown> = {}) {
-    const setError = vi.fn();
-    {
-      const setSuggestions = vi.fn();
+      const setError = vi.fn();
       {
-        const options = {
-          collections: [
-            makeCollection({ id: 1, name: "One" }),
-            makeCollection({ id: 2, name: "Two" }),
-          ],
-          initialPositionMode: "before",
-          initialPositionReferenceId: 5,
-          isCreateMode: true,
-          noteId: undefined,
-          selectedCollectionId: 1 as number | undefined,
-          setError,
-          setSuggestions,
-          ...overrides,
-        };
+        const setSuggestions = vi.fn();
         {
-          const { result, unmount } = renderHook(() =>
-            useNotePlacement(options as never),
-          );
-          return { options, result, setError, setSuggestions, unmount };
+          const options = {
+            collections: [
+              makeCollection({ id: 1, name: "One" }),
+              makeCollection({ id: 2, name: "Two" }),
+            ],
+            initialPositionMode: "before",
+            initialPositionReferenceId: 5,
+            isCreateMode: true,
+            noteId: undefined,
+            selectedCollectionId: 1 as number | undefined,
+            setError,
+            setSuggestions,
+            ...overrides,
+          };
+          {
+            const { result, unmount } = renderHook(() =>
+              useNotePlacement(options as never),
+            );
+            return { options, result, setError, setSuggestions, unmount };
+          }
         }
       }
-    }
-  };
+    },
+    setupStaleNoteRequests = function setupStaleNoteRequests() {
+      const first = deferred<{ notes: ReturnType<typeof makeNote>[] }>(),
+        second = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
+      api.getNotes
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise);
+      {
+        const { result, setError } = setup();
+        act(() => result.current.handleDestinationCollectionChange(2));
+        act(() =>
+          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
+        );
+        return { first, result, second, setError };
+      }
+    },
+    STALE_NOTE_ID = 8,
+    resolveNotesLoad = async function resolveNotesLoad(
+      target: {
+        resolve: (value: { notes: ReturnType<typeof makeNote>[] }) => void;
+      },
+      noteId: number,
+    ) {
+      await act(async () => {
+        target.resolve({ notes: [makeNote({ id: noteId })] });
+        await Promise.resolve();
+      });
+    },
+    rejectNotesLoad = async function rejectNotesLoad(
+      target: { reject: (reason: Error) => void },
+      message: string,
+    ) {
+      await act(async () => {
+        target.reject(new Error(message));
+        await Promise.resolve();
+      });
+    },
+    setupStaleTagRequests = function setupStaleTagRequests() {
+      const firstTags = deferred<{ tags: { name: string }[] }>(),
+        secondTags = deferred<{ tags: { name: string }[] }>();
+      api.getTags
+        .mockReturnValueOnce(firstTags.promise)
+        .mockReturnValueOnce(secondTags.promise);
+      {
+        const { result, setSuggestions } = setup({
+          selectedCollectionId: undefined,
+        });
+        act(() => result.current.handleDestinationCollectionChange(2));
+        act(() =>
+          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
+        );
+        return { firstTags, result, secondTags, setSuggestions };
+      }
+    },
+    resolveTagsLoad = async function resolveTagsLoad(
+      target: { resolve: (value: { tags: { name: string }[] }) => void },
+      name: string,
+    ) {
+      await act(async () => {
+        target.resolve({ tags: [makeTag({ name })] });
+        await Promise.resolve();
+      });
+    };
 
   describe("useNotePlacement destination changes", () => {
     test("switching back to the source collection restores the initial position", () => {
@@ -71,127 +133,64 @@ import { useNotePlacement } from "./useNotePlacement";
     test("loads another collection's notes and ignores stale replies", async () => {
       expect.hasAssertions();
 
-      const first = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
-      {
-        const second = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
-        api.getNotes
-          .mockReturnValueOnce(first.promise)
-          .mockReturnValueOnce(second.promise);
-        {
-          const { result, setError } = setup();
+      const { first, result, second, setError } = setupStaleNoteRequests();
 
-          act(() => result.current.handleDestinationCollectionChange(2));
-          act(() =>
-            result.current.handleDestinationCollectionChange(
-              THIRD_COLLECTION_ID,
-            ),
-          );
+      expect(result.current.destinationNotesLoading).toBe(true);
 
-          expect(result.current.destinationNotesLoading).toBe(true);
+      await resolveNotesLoad(second, CURRENT_DESTINATION_NOTE_ID);
+      await waitFor(() =>
+        expect(result.current.destinationNotesLoading).toBe(false),
+      );
 
-          await act(async () => {
-            second.resolve({
-              notes: [makeNote({ id: CURRENT_DESTINATION_NOTE_ID })],
-            });
-            await Promise.resolve();
-          });
-          await waitFor(() =>
-            expect(result.current.destinationNotesLoading).toBe(false),
-          );
+      expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+        CURRENT_DESTINATION_NOTE_ID,
+      ]);
 
-          expect(result.current.otherNotes.map((note) => note.id)).toEqual([
-            CURRENT_DESTINATION_NOTE_ID,
-          ]);
+      await resolveNotesLoad(first, STALE_NOTE_ID);
 
-          await act(async () => {
-            first.resolve({ notes: [makeNote({ id: 8 })] });
-            await Promise.resolve();
-          });
-
-          expect(result.current.otherNotes.map((note) => note.id)).toEqual([
-            CURRENT_DESTINATION_NOTE_ID,
-          ]);
-          expect(setError).not.toHaveBeenCalled();
-        }
-      }
+      expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+        CURRENT_DESTINATION_NOTE_ID,
+      ]);
+      expect(setError).not.toHaveBeenCalled();
     });
 
     test("reports the current failure and ignores a stale rejection", async () => {
       expect.hasAssertions();
 
-      const stale = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
-      {
-        const current = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
-        api.getNotes
-          .mockReturnValueOnce(stale.promise)
-          .mockReturnValueOnce(current.promise);
-        {
-          const { result, setError } = setup();
+      const {
+        first: stale,
+        result,
+        second: current,
+        setError,
+      } = setupStaleNoteRequests();
 
-          act(() => result.current.handleDestinationCollectionChange(2));
-          act(() =>
-            result.current.handleDestinationCollectionChange(
-              THIRD_COLLECTION_ID,
-            ),
-          );
-          await act(async () => {
-            current.reject(new Error("load failed"));
-            await Promise.resolve();
-          });
-          await waitFor(() =>
-            expect(result.current.destinationNotesError).toBe(
-              "Could not load this collection’s notes.",
-            ),
-          );
+      await rejectNotesLoad(current, "load failed");
+      await waitFor(() =>
+        expect(result.current.destinationNotesError).toBe(
+          "Could not load this collection’s notes.",
+        ),
+      );
 
-          expect(setError).toHaveBeenCalledWith("load failed");
+      expect(setError).toHaveBeenCalledWith("load failed");
 
-          await act(async () => {
-            stale.reject(new Error("stale failure"));
-            await Promise.resolve();
-          });
+      await rejectNotesLoad(stale, "stale failure");
 
-          expect(setError).toHaveBeenCalledTimes(1);
-        }
-      }
+      expect(setError).toHaveBeenCalledTimes(1);
     });
 
     test("loads tag suggestions for a collection-less create form and ignores stale ones", async () => {
       expect.hasAssertions();
 
-      const firstTags = deferred<{ tags: { name: string }[] }>();
-      {
-        const secondTags = deferred<{ tags: { name: string }[] }>();
-        api.getTags
-          .mockReturnValueOnce(firstTags.promise)
-          .mockReturnValueOnce(secondTags.promise);
-        {
-          const { result, setSuggestions } = setup({
-            selectedCollectionId: undefined,
-          });
+      const { firstTags, secondTags, setSuggestions } = setupStaleTagRequests();
 
-          act(() => result.current.handleDestinationCollectionChange(2));
-          act(() =>
-            result.current.handleDestinationCollectionChange(
-              THIRD_COLLECTION_ID,
-            ),
-          );
-          await act(async () => {
-            secondTags.resolve({ tags: [makeTag({ name: "silver" })] });
-            await Promise.resolve();
-          });
-          await waitFor(() =>
-            expect(setSuggestions).toHaveBeenCalledWith(["silver"]),
-          );
+      await resolveTagsLoad(secondTags, "silver");
+      await waitFor(() =>
+        expect(setSuggestions).toHaveBeenCalledWith(["silver"]),
+      );
 
-          await act(async () => {
-            firstTags.resolve({ tags: [makeTag({ name: "stale" })] });
-            await Promise.resolve();
-          });
+      await resolveTagsLoad(firstTags, "stale");
 
-          expect(setSuggestions).toHaveBeenCalledTimes(1);
-        }
-      }
+      expect(setSuggestions).toHaveBeenCalledTimes(1);
     });
   });
 }

@@ -34,6 +34,12 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
     }
     return context.rowFor(context.focusedId);
   },
+  rowOwnsFocus = function rowOwnsFocus<T extends NamedRecord>(
+    context: NamedRecordsKeyContext<T>,
+  ): boolean {
+    const row = focusedRow(context);
+    return row != undefined && document.activeElement === row;
+  },
   // Row focus only moves for the plain keys: a held Shift rests the cursor
   // Where it is, matching the banknote table.
   handleVerticalKey = function handleVerticalKey<T extends NamedRecord>(
@@ -132,6 +138,17 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
   },
   // `e/d` only fire on the focused row itself; a control inside the row keeps its
   // Own keys.
+  applyRowAction = function applyRowAction<T extends NamedRecord>(
+    event: KeyboardEvent,
+    context: NamedRecordsKeyContext<T>,
+    record: T,
+  ): void {
+    if (event.key === "e") {
+      context.onEdit(record);
+    } else {
+      context.onDelete(record);
+    }
+  },
   handleRowActionKey = function handleRowActionKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
@@ -140,28 +157,19 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
       return false;
     }
 
-    const row = focusedRow(context);
-
-    if (!row || document.activeElement !== row) {
+    if (!rowOwnsFocus(context)) {
       return false;
     }
 
-    {
-      const record = context.records.find(
-        (entry) => entry.id === context.focusedId,
-      );
+    const record = context.records.find(
+      (entry) => entry.id === context.focusedId,
+    );
 
-      if (!record) {
-        return false;
-      }
-
-      if (event.key === "e") {
-        context.onEdit(record);
-      } else {
-        context.onDelete(record);
-      }
+    if (!record) {
+      return false;
     }
 
+    applyRowAction(event, context, record);
     return true;
   };
 

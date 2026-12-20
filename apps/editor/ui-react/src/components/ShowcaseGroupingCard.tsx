@@ -11,6 +11,19 @@ interface GroupingContents {
   groupings: number;
 }
 
+interface GroupingContentProps {
+  action: ReactNode;
+  cover: ReactNode;
+  nodeName: string | undefined;
+  springing: boolean;
+  summary: ReactNode;
+  total: number;
+}
+
+interface GroupingContentOptions extends GroupingContentProps {
+  rail: boolean;
+}
+
 interface ShowcaseGroupingCardProps {
   grip?: ReactNode;
   layout?: string;
@@ -48,6 +61,17 @@ const SpringMeter = function SpringMeter() {
       notes: children.filter((node) => node.node_type === "note").length,
     };
   },
+  groupingPartLabel = function groupingPartLabel(
+    count: number,
+    singular: string,
+    plural: string,
+  ): string {
+    if (count > 0) {
+      return countLabel(count, singular, plural);
+    }
+
+    return "";
+  },
   // The footer states what sits directly inside the Grouping. Notes, catalog
   // Placeholders and nested Groupings each get their own count; an empty
   // Grouping says so instead of printing three zeroes.
@@ -60,25 +84,13 @@ const SpringMeter = function SpringMeter() {
       return "No items yet";
     }
 
-    let value, value2, value3;
-    if (notes > 0) {
-      value = countLabel(notes, "note", "notes");
-    } else {
-      value = "";
-    }
+    const parts = [
+      groupingPartLabel(notes, "note", "notes"),
+      groupingPartLabel(entries, "placeholder", "placeholders"),
+      groupingPartLabel(groupings, "grouping", "groupings"),
+    ];
 
-    if (entries > 0) {
-      value2 = countLabel(entries, "placeholder", "placeholders");
-    } else {
-      value2 = "";
-    }
-
-    if (groupings > 0) {
-      value3 = countLabel(groupings, "grouping", "groupings");
-    } else {
-      value3 = "";
-    }
-    return [value, value2, value3].filter(Boolean).join(" · ");
+    return parts.filter(Boolean).join(" · ");
   },
   FolderIcon = function FolderIcon({ className }: { className: string }) {
     return (
@@ -99,6 +111,137 @@ const SpringMeter = function SpringMeter() {
         />
       </svg>
     );
+  },
+  GroupingCover = function GroupingCover({
+    coverPath,
+  }: {
+    coverPath: string | undefined;
+  }) {
+    if (coverPath) {
+      return <img alt="" className="showcase-grouping-photo" src={coverPath} />;
+    }
+
+    return (
+      <span aria-hidden="true" className="showcase-grouping-empty">
+        <FolderIcon className="showcase-grouping-empty-icon" />
+        <span>No cover</span>
+      </span>
+    );
+  },
+  railStatsNode = function railStatsNode(total: number): ReactNode {
+    if (total <= 0) {
+      return undefined;
+    }
+
+    let unit;
+
+    if (total === 1) {
+      unit = "item";
+    } else {
+      unit = "items";
+    }
+
+    return (
+      <span className="showcase-grouping-rail-stats">
+        <span className="showcase-grouping-rail-count">{total}</span>
+        <span className="showcase-grouping-rail-unit">{unit}</span>
+      </span>
+    );
+  },
+  GroupingRailContent = function GroupingRailContent({
+    action,
+    cover,
+    nodeName,
+    springing,
+    summary,
+    total,
+  }: GroupingContentProps) {
+    return (
+      <>
+        <span className="showcase-grouping-rail-main">
+          <span className="showcase-grouping-well">
+            {cover}
+            {Boolean(springing) && <SpringMeter />}
+          </span>
+          <span className="showcase-grouping-rail-body">
+            <span
+              aria-hidden="true"
+              className="showcase-grouping-rail-gutter"
+            />
+            <span className="showcase-grouping-kicker">
+              <FolderIcon className="showcase-grouping-kicker-icon" />
+              <span>Grouping</span>
+            </span>
+            <span className="showcase-grouping-name-text">{nodeName}</span>
+            {summary}
+            {railStatsNode(total)}
+          </span>
+        </span>
+        {action}
+      </>
+    );
+  },
+  GroupingLabelsContent = function GroupingLabelsContent({
+    action,
+    cover,
+    nodeName,
+    springing,
+    summary,
+  }: GroupingContentProps) {
+    return (
+      <>
+        <span className="showcase-grouping-head">
+          <FolderIcon className="showcase-grouping-head-icon" />
+          <span className="showcase-grouping-name-text">{nodeName}</span>
+        </span>
+        <span className="showcase-grouping-well">
+          {cover}
+          {Boolean(springing) && <SpringMeter />}
+        </span>
+        <span className="showcase-grouping-meta">{summary}</span>
+        {action}
+      </>
+    );
+  },
+  GroupingContent = function GroupingContent({
+    rail,
+    ...props
+  }: GroupingContentOptions) {
+    if (rail) {
+      return <GroupingRailContent {...props} />;
+    }
+
+    return <GroupingLabelsContent {...props} />;
+  },
+  groupingCardClassName = function groupingCardClassName(
+    rail: boolean,
+    hasGrip: boolean,
+    hasMenu: boolean,
+  ): string {
+    let className = "showcase-grouping";
+
+    if (rail) {
+      className += " showcase-grouping--rail";
+    }
+
+    if (hasGrip) {
+      className += " showcase-grouping--grip";
+    }
+
+    if (hasMenu) {
+      className += " showcase-grouping--menu";
+    }
+
+    return className;
+  },
+  groupingButtonClassName = function groupingButtonClassName(
+    rail: boolean,
+  ): string {
+    if (rail) {
+      return "showcase-card showcase-card--grouping showcase-card--grouping-rail";
+    }
+
+    return "showcase-card showcase-card--grouping";
   },
   // The Grouping card. The reveal chrome is folded into the card rather than
   // Sitting in a second bar above it: the grip lives in the header's left
@@ -124,131 +267,35 @@ const SpringMeter = function SpringMeter() {
       contents = groupingContents(counts),
       total = counts.notes + counts.entries,
       contentsId = useId(),
-      rail = layout === "rail";
-    let className,
-      summary,
-      action,
-      cover,
-      text,
-      text2,
-      text3,
-      resolvedClassName,
-      content;
-
-    if (rail) {
-      text = " showcase-grouping--rail";
-    } else {
-      text = "";
-    }
-
-    if (grip) {
-      text2 = " showcase-grouping--grip";
-    } else {
-      text2 = "";
-    }
-
-    if (menu) {
-      text3 = " showcase-grouping--menu";
-    } else {
-      text3 = "";
-    }
-    className = `showcase-grouping${text}${text2}${text3}`;
-    summary = (
-      <span className="showcase-grouping-summary" id={contentsId}>
-        {contents}
-      </span>
-    );
-    action = <span className="showcase-grouping-action">Open →</span>;
-    if (coverImage) {
-      cover = (
-        <img alt="" className="showcase-grouping-photo" src={coverImage.path} />
-      );
-    } else {
-      cover = (
-        <span aria-hidden="true" className="showcase-grouping-empty">
-          <FolderIcon className="showcase-grouping-empty-icon" />
-          <span>No cover</span>
+      rail = layout === "rail",
+      className = groupingCardClassName(rail, Boolean(grip), Boolean(menu)),
+      summary = (
+        <span className="showcase-grouping-summary" id={contentsId}>
+          {contents}
         </span>
-      );
-    }
+      ),
+      action = <span className="showcase-grouping-action">Open →</span>,
+      cover = <GroupingCover coverPath={coverImage?.path} />,
+      contentProps: GroupingContentProps = {
+        action,
+        cover,
+        nodeName: node.name,
+        springing,
+        summary,
+        total,
+      };
 
-    if (rail) {
-      resolvedClassName = " showcase-card--grouping-rail";
-    } else {
-      resolvedClassName = "";
-    }
-
-    if (rail) {
-      let content2;
-      if (total > 0) {
-        let content3;
-        if (total === 1) {
-          content3 = "item";
-        } else {
-          content3 = "items";
-        }
-        content2 = (
-          <span className="showcase-grouping-rail-stats">
-            <span className="showcase-grouping-rail-count">{total}</span>
-            <span className="showcase-grouping-rail-unit">{content3}</span>
-          </span>
-        );
-      } else {
-        content2 = undefined;
-      }
-      content = (
-        <>
-          <span className="showcase-grouping-rail-main">
-            <span className="showcase-grouping-well">
-              {cover}
-              {Boolean(springing) && <SpringMeter />}
-            </span>
-            <span className="showcase-grouping-rail-body">
-              <span
-                aria-hidden="true"
-                className="showcase-grouping-rail-gutter"
-              />
-              <span className="showcase-grouping-kicker">
-                <FolderIcon className="showcase-grouping-kicker-icon" />
-                <span>Grouping</span>
-              </span>
-              <span className="showcase-grouping-name-text">{node.name}</span>
-              {summary}
-              {content2}
-            </span>
-          </span>
-          {action}
-        </>
-      );
-    } else {
-      content = (
-        <>
-          <span className="showcase-grouping-head">
-            <FolderIcon className="showcase-grouping-head-icon" />
-            <span className="showcase-grouping-name-text">{node.name}</span>
-          </span>
-          <span className="showcase-grouping-well">
-            {cover}
-            {Boolean(springing) && <SpringMeter />}
-          </span>
-          <span className="showcase-grouping-meta">{summary}</span>
-          {action}
-        </>
-      );
-    }
     return (
       <div className={className}>
         <button
           aria-describedby={contentsId}
           aria-label={`Open grouping ${node.name}`}
-          className={`showcase-card showcase-card--grouping${
-            resolvedClassName
-          }`}
+          className={groupingButtonClassName(rail)}
           data-showcase-node-id={node.id}
           onClick={onOpen}
           type="button"
         >
-          {content}
+          <GroupingContent {...contentProps} rail={rail} />
         </button>
         {grip}
         {menu}

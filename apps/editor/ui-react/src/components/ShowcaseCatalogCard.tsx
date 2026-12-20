@@ -151,6 +151,157 @@ const noteLabel = function noteLabel(
 
     return { company: text(note?.grading_company), value: grade };
   },
+  pluralWord = function pluralWord(
+    value: number,
+    singular: string,
+    plural: string,
+  ): string {
+    if (value === 1) {
+      return singular;
+    }
+    return plural;
+  },
+  resolveFrontPath = function resolveFrontPath(
+    image: CatalogCardImage | undefined,
+  ): string | undefined {
+    if (image?.type === "front") {
+      return image.path;
+    }
+    return undefined;
+  },
+  visibleAlt = function visibleAlt(visible: boolean, alt: string): string {
+    if (visible) {
+      return alt;
+    }
+    return "";
+  },
+  visibleAriaHidden = function visibleAriaHidden(
+    visible: boolean,
+  ): "true" | undefined {
+    if (visible) {
+      return undefined;
+    }
+    return "true";
+  },
+  visibleFaceClass = function visibleFaceClass(visible: boolean): string {
+    if (visible) {
+      return " showcase-card-face--visible";
+    }
+    return "";
+  },
+  renderCardFace = function renderCardFace(
+    src: string,
+    alt: string,
+    visible: boolean,
+  ) {
+    return (
+      <img
+        alt={visibleAlt(visible, alt)}
+        aria-hidden={visibleAriaHidden(visible)}
+        className={`showcase-card-face${visibleFaceClass(visible)}`}
+        src={src}
+      />
+    );
+  },
+  renderOptionalCardFace = function renderOptionalCardFace(
+    src: string | undefined,
+    alt: string,
+    visible: boolean,
+  ) {
+    if (!src) {
+      return undefined;
+    }
+    return renderCardFace(src, alt, visible);
+  },
+  resolveBackFaceAlt = function resolveBackFaceAlt(
+    swapped: boolean,
+    label: string,
+  ): string {
+    if (swapped) {
+      return `${label} (back)`;
+    }
+    return label;
+  },
+  resolveStateLabelCopy = function resolveStateLabelCopy(owned: boolean): {
+    ariaLabel: string;
+    content: string;
+    focus: string;
+    title: string;
+  } {
+    if (owned) {
+      return {
+        ariaLabel: "not owned",
+        content: "Owned",
+        focus: "check",
+        title: "Owned — mark as not owned",
+      };
+    }
+    return {
+      ariaLabel: "owned",
+      content: "Seen",
+      focus: "ownership",
+      title: "Seen — mark as owned",
+    };
+  },
+  cardSource = function cardSource(entry: boolean, node: ShowcaseNode) {
+    if (entry) {
+      return node.entry;
+    }
+    return node.note;
+  },
+  resolveNotesDescriptionId = function resolveNotesDescriptionId(
+    notes: string,
+    placeholderNotes: string,
+    notesId: string,
+  ): string | undefined {
+    if (notes || placeholderNotes) {
+      return notesId;
+    }
+    return undefined;
+  },
+  resolveActivationLabel = function resolveActivationLabel(
+    entry: boolean,
+    label: string,
+  ): string {
+    if (entry) {
+      return `Slideshow from ${label}`;
+    }
+    return label;
+  },
+  isPlainTabForward = function isPlainTabForward(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+  ): boolean {
+    return (
+      event.key === "Tab" &&
+      !event.shiftKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey
+    );
+  },
+  focusCardMenu = function focusCardMenu(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+  ): boolean {
+    const menu = event.currentTarget.parentElement?.querySelector<HTMLElement>(
+      ".showcase-item-menu-trigger",
+    );
+    if (menu) {
+      event.preventDefault();
+      menu.focus();
+      return true;
+    }
+    return false;
+  },
+  isFlipChord = function isFlipChord(
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+  ): boolean {
+    return (
+      (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+      (event.shiftKey || event.ctrlKey) &&
+      !event.metaKey &&
+      !event.altKey
+    );
+  },
   CheckIcon = function CheckIcon() {
     return (
       <svg
@@ -202,42 +353,26 @@ const noteLabel = function noteLabel(
     node,
     onOpen,
   }: SiblingChipProps) {
-    const value = Number(count) || 0;
+    const value = Number(count) || 0,
+      noun = pluralWord(value, "note", "notes"),
+      siblingWord = pluralWord(value, "sibling", "siblings");
 
     if (value <= 0) {
       return undefined;
     }
 
-    let resolvedAriaLabel, resolvedTitle, content;
-    if (value === 1) {
-      resolvedAriaLabel = "note";
-    } else {
-      resolvedAriaLabel = "notes";
-    }
-
-    if (value === 1) {
-      resolvedTitle = "sibling";
-    } else {
-      resolvedTitle = "siblings";
-    }
-
-    if (value === 1) {
-      content = "sibling";
-    } else {
-      content = "siblings";
-    }
     return (
       <button
-        aria-label={`Show ${value} sibling ${resolvedAriaLabel} with the same catalog number, denomination, and date`}
+        aria-label={`Show ${value} sibling ${noun} with the same catalog number, denomination, and date`}
         className="showcase-card-siblings"
         data-showcase-focus="siblings"
         onClick={() => onOpen?.(node)}
-        title={`${value} ${resolvedTitle}`}
+        title={`${value} ${siblingWord}`}
         type="button"
       >
         <StackIcon />
         <span>
-          {value} {content}
+          {value} {siblingWord}
         </span>
       </button>
     );
@@ -254,39 +389,15 @@ const noteLabel = function noteLabel(
     onToggleOwned,
     state,
   }: StateLabelProps) {
-    const owned = state === "owned";
-
-    let resolvedAriaLabel, resolvedDataShowcaseFocus, resolvedTitle, content;
-    if (owned) {
-      resolvedAriaLabel = "not owned";
-    } else {
-      resolvedAriaLabel = "owned";
-    }
-
-    if (owned) {
-      resolvedDataShowcaseFocus = "check";
-    } else {
-      resolvedDataShowcaseFocus = "ownership";
-    }
-
-    if (owned) {
-      resolvedTitle = "Owned — mark as not owned";
-    } else {
-      resolvedTitle = "Seen — mark as owned";
-    }
-
-    if (owned) {
-      content = "Owned";
-    } else {
-      content = "Seen";
-    }
+    const owned = state === "owned",
+      { ariaLabel, content, focus, title } = resolveStateLabelCopy(owned);
     return (
       <button
-        aria-label={`${label} is ${state}. Mark as ${resolvedAriaLabel}`}
+        aria-label={`${label} is ${state}. Mark as ${ariaLabel}`}
         className={`showcase-card-state showcase-card-state--${state} showcase-card-state--footer`}
-        data-showcase-focus={resolvedDataShowcaseFocus}
+        data-showcase-focus={focus}
         onClick={() => onToggleOwned?.(note, !owned, node.id)}
-        title={resolvedTitle}
+        title={title}
         type="button"
       >
         {Boolean(owned) && <CheckIcon />}
@@ -316,97 +427,18 @@ const noteLabel = function noteLabel(
     showFlip,
     swapped,
   }: CardPhotoProps) {
-    let frontPath,
-      soleBack,
-      frontVisible,
-      backVisible,
-      backLabel,
-      content,
-      content2;
-    if (image?.type === "front") {
-      frontPath = image.path;
-    } else {
-      frontPath = undefined;
-    }
-
-    soleBack = image?.type === "back";
-    frontVisible = Boolean(frontPath) && !swapped;
-    backVisible = Boolean(backPath) && (swapped || soleBack);
-    backLabel = `${label} (back)`;
-
-    if (frontPath) {
-      let resolvedAlt,
-        resolvedAriaHidden: "true" | undefined,
-        resolvedClassName;
-      if (frontVisible) {
-        resolvedAlt = label;
-      } else {
-        resolvedAlt = "";
-      }
-
-      if (frontVisible) {
-        resolvedAriaHidden = undefined;
-      } else {
-        resolvedAriaHidden = "true";
-      }
-
-      if (frontVisible) {
-        resolvedClassName = " showcase-card-face--visible";
-      } else {
-        resolvedClassName = "";
-      }
-      content = (
-        <img
-          alt={resolvedAlt}
-          aria-hidden={resolvedAriaHidden}
-          className={`showcase-card-face${resolvedClassName}`}
-          src={frontPath}
-        />
-      );
-    } else {
-      content = undefined;
-    }
-
-    if (backPath) {
-      let resolvedAlt2,
-        resolvedAriaHidden2: "true" | undefined,
-        resolvedClassName2;
-      if (backVisible) {
-        if (swapped) {
-          resolvedAlt2 = backLabel;
-        } else {
-          resolvedAlt2 = label;
-        }
-      } else {
-        resolvedAlt2 = "";
-      }
-
-      if (backVisible) {
-        resolvedAriaHidden2 = undefined;
-      } else {
-        resolvedAriaHidden2 = "true";
-      }
-
-      if (backVisible) {
-        resolvedClassName2 = " showcase-card-face--visible";
-      } else {
-        resolvedClassName2 = "";
-      }
-      content2 = (
-        <img
-          alt={resolvedAlt2}
-          aria-hidden={resolvedAriaHidden2}
-          className={`showcase-card-face${resolvedClassName2}`}
-          src={backPath}
-        />
-      );
-    } else {
-      content2 = undefined;
-    }
+    const frontPath = resolveFrontPath(image),
+      soleBack = image?.type === "back",
+      frontVisible = Boolean(frontPath) && !swapped,
+      backVisible = Boolean(backPath) && (swapped || soleBack);
     return (
       <span className="showcase-card-image showcase-catalog-photo">
-        {content}
-        {content2}
+        {renderOptionalCardFace(frontPath, label, frontVisible)}
+        {renderOptionalCardFace(
+          backPath,
+          resolveBackFaceAlt(swapped, label),
+          backVisible,
+        )}
         {!image && <span className="showcase-card-no-image">No image</span>}
         {Boolean(showFlip) && (
           <ShowcaseFlipControl onToggle={onFlipToggle} swapped={swapped} />
@@ -458,17 +490,15 @@ const noteLabel = function noteLabel(
       </button>
     );
   },
-  ShowcaseCatalogCard = function ShowcaseCatalogCard({
+  useCatalogCardState = function useCatalogCardState({
     node,
-    grip,
-    layout = "labels",
-    menu,
-    onOpenFinder,
     onOpenNote,
-    onOpenSiblings,
     onPresent,
-    onToggleOwned,
-  }: ShowcaseCatalogCardProps) {
+  }: {
+    node: ShowcaseNode;
+    onOpenNote?: (node: ShowcaseNode, side: "front" | "back") => void;
+    onPresent?: (node: ShowcaseNode) => void;
+  }) {
     const [hovered, setHovered] = useState(false),
       [focused, setFocused] = useState(false),
       [flipped, setFlipped] = useState(false),
@@ -490,131 +520,170 @@ const noteLabel = function noteLabel(
       hasDistinctBack = image?.type === "front" && Boolean(backPath),
       swapped = hasDistinctBack && flipped,
       flipVisible = hasDistinctBack && (hovered || focused || flipped),
-      label = cardLabel(node);
-    let source,
+      label = cardLabel(node),
+      source = cardSource(entry, node),
+      code = noteLabel(source),
+      date = text(source?.issue_date),
+      denomination = text(source?.denomination),
+      metaLine = [denomination, date].filter(Boolean).join(" · "),
+      grade = gradeOf(note),
+      notes = text(note?.notes),
+      // A placeholder's own reminder is not the specimen's notes: it lives on the
+      // Entry and reads only while the slot is unseen. It shares the block above.
+      placeholderNotes = text(node.entry?.notes),
+      notesDescriptionId = resolveNotesDescriptionId(
+        notes,
+        placeholderNotes,
+        notesId,
+      );
+    let openBody = function openBody() {
+        if (entry) {
+          onPresent?.(node);
+          return;
+        }
+
+        let value: "back" | "front";
+        if (swapped) {
+          value = "back";
+        } else {
+          value = "front";
+        }
+        onOpenNote?.(node, value);
+      },
+      handleMouseEnter = function handleMouseEnter() {
+        setHovered(true);
+      },
+      handleMouseLeave = function handleMouseLeave() {
+        setHovered(false);
+        // Leaving the card returns to the front, however the back was reached.
+        setFlipped(false);
+
+        const pointerFocused = pointerFocusRef.current;
+        if (pointerFocused && pointerFocused === document.activeElement) {
+          pointerFocused.blur();
+        }
+        pointerFocusRef.current = undefined;
+      },
+      handleFocus = function handleFocus() {
+        setFocused(true);
+      },
+      handleBlur = function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
+        // Focus moving between the card, the dots and the ownership footer is
+        // Still "inside the card"; only leaving the cell returns to the front.
+        if (
+          event.relatedTarget instanceof Node &&
+          event.currentTarget.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+
+        pointerFocusRef.current = undefined;
+        setFocused(false);
+        setFlipped(false);
+      },
+      handleFlipToggle = function handleFlipToggle(viaPointer: boolean) {
+        if (!hasDistinctBack) {
+          return;
+        }
+
+        setFlipped((current) => !current);
+
+        if (!viaPointer) {
+          return;
+        }
+
+        const cardButton = cardButtonRef.current;
+        cardButton?.focus();
+        pointerFocusRef.current = cardButton ?? undefined;
+      },
+      handleKeyDown = function handleKeyDown(
+        event: ReactKeyboardEvent<HTMLButtonElement>,
+      ) {
+        if (event.defaultPrevented) {
+          return;
+        }
+
+        // A focused card hands Tab to its actions menu first; the menu then hands
+        // It to Show back, so the photo control never precedes Item actions.
+        if (isPlainTabForward(event) && focusCardMenu(event)) {
+          return;
+        }
+
+        if (!isFlipChord(event) || !hasDistinctBack) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        setFlipped((current) => !current);
+      };
+
+    return {
+      backPath,
+      cardButtonRef,
       code,
       date,
       denomination,
-      metaLine,
+      entry,
+      flipVisible,
       grade,
-      notes,
-      placeholderNotes,
-      notesDescriptionId,
-      handleMouseEnter,
-      handleMouseLeave,
-      handleFocus,
       handleBlur,
       handleFlipToggle,
-      handleKeyDown;
-    if (entry) {
-      source = node.entry;
-    } else {
-      source = note;
-    }
-
-    code = noteLabel(source);
-    date = text(source?.issue_date);
-    denomination = text(source?.denomination);
-    metaLine = [denomination, date].filter(Boolean).join(" · ");
-    grade = gradeOf(note);
-    notes = text(note?.notes);
-    // A placeholder's own reminder is not the specimen's notes: it lives on the
-    // Entry and reads only while the slot is unseen. It shares the block above.
-    placeholderNotes = text(node.entry?.notes);
-    if (notes || placeholderNotes) {
-      notesDescriptionId = notesId;
-    } else {
-      notesDescriptionId = undefined;
-    }
-
-    handleMouseEnter = function handleMouseEnter() {
-      setHovered(true);
+      handleFocus,
+      handleKeyDown,
+      handleMouseEnter,
+      handleMouseLeave,
+      hasDistinctBack,
+      image,
+      label,
+      metaLine,
+      note,
+      notes,
+      notesDescriptionId,
+      openBody,
+      placeholderNotes,
+      state,
+      swapped,
     };
-    handleMouseLeave = function handleMouseLeave() {
-      setHovered(false);
-      // Leaving the card returns to the front, however the back was reached.
-      setFlipped(false);
-
-      const pointerFocused = pointerFocusRef.current;
-      if (pointerFocused && pointerFocused === document.activeElement) {
-        pointerFocused.blur();
-      }
-      pointerFocusRef.current = undefined;
-    };
-    handleFocus = function handleFocus() {
-      setFocused(true);
-    };
-    handleBlur = function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
-      // Focus moving between the card, the dots and the ownership footer is
-      // Still "inside the card"; only leaving the cell returns to the front.
-      if (
-        event.relatedTarget instanceof Node &&
-        event.currentTarget.contains(event.relatedTarget)
-      ) {
-        return;
-      }
-
-      pointerFocusRef.current = undefined;
-      setFocused(false);
-      setFlipped(false);
-    };
-    handleFlipToggle = function handleFlipToggle(viaPointer: boolean) {
-      if (!hasDistinctBack) {
-        return;
-      }
-
-      setFlipped((current) => !current);
-
-      if (!viaPointer) {
-        return;
-      }
-
-      const cardButton = cardButtonRef.current;
-      cardButton?.focus();
-      pointerFocusRef.current = cardButton ?? undefined;
-    };
-    handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLButtonElement>,
-    ) {
-      if (event.defaultPrevented) {
-        return;
-      }
-
-      // A focused card hands Tab to its actions menu first; the menu then hands
-      // It to Show back, so the photo control never precedes Item actions.
-      if (
-        event.key === "Tab" &&
-        !event.shiftKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey
-      ) {
-        const menu =
-          event.currentTarget.parentElement?.querySelector<HTMLElement>(
-            ".showcase-item-menu-trigger",
-          );
-
-        if (menu) {
-          event.preventDefault();
-          menu.focus();
-          return;
-        }
-      }
-
-      const chord =
-        (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
-        (event.shiftKey || event.ctrlKey) &&
-        !event.metaKey &&
-        !event.altKey;
-
-      if (!chord || !hasDistinctBack) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      setFlipped((current) => !current);
-    };
+  },
+  ShowcaseCatalogCard = function ShowcaseCatalogCard({
+    node,
+    grip,
+    layout = "labels",
+    menu,
+    onOpenFinder,
+    onOpenNote,
+    onOpenSiblings,
+    onPresent,
+    onToggleOwned,
+  }: ShowcaseCatalogCardProps) {
+    const {
+      backPath,
+      cardButtonRef,
+      code,
+      date,
+      denomination,
+      entry,
+      flipVisible,
+      grade,
+      handleBlur,
+      handleFlipToggle,
+      handleFocus,
+      handleKeyDown,
+      handleMouseEnter,
+      handleMouseLeave,
+      hasDistinctBack,
+      image,
+      label,
+      metaLine,
+      note,
+      notes,
+      notesDescriptionId,
+      openBody,
+      placeholderNotes,
+      state,
+      swapped,
+    } = useCatalogCardState({ node, onOpenNote, onPresent });
 
     if (state === "unseen") {
       const openFinder = () => onOpenFinder?.(node);
@@ -706,101 +775,7 @@ const noteLabel = function noteLabel(
       );
     }
 
-    {
-      const openBody = () => {
-        if (entry) {
-          onPresent?.(node);
-          return;
-        }
-
-        let value: "back" | "front";
-        if (swapped) {
-          value = "back";
-        } else {
-          value = "front";
-        }
-        onOpenNote?.(node, value);
-      };
-      let activationLabel;
-      if (entry) {
-        activationLabel = `Slideshow from ${label}`;
-      } else {
-        activationLabel = label;
-      }
-
-      if (layout === "rail") {
-        return (
-          <div
-            className="showcase-cell showcase-catalog-cell"
-            data-showcase-node-id={node.id}
-            onBlur={handleBlur}
-            onFocus={handleFocus}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-          >
-            <CatalogCardFrame
-              buttonRef={cardButtonRef}
-              describedBy={notesDescriptionId}
-              label={activationLabel}
-              node={node}
-              onClick={openBody}
-              onKeyDown={handleKeyDown}
-              pressed={swapped}
-              state={state}
-              toggleable={hasDistinctBack}
-              variant="rail"
-            >
-              <span className="showcase-catalog-body">
-                <CardPhoto
-                  backPath={backPath}
-                  image={image}
-                  label={label}
-                  onFlipToggle={handleFlipToggle}
-                  showFlip={flipVisible}
-                  swapped={swapped}
-                />
-                <span className="showcase-catalog-rail">
-                  <span className="showcase-catalog-railtop">{grip}</span>
-                  <span className="showcase-catalog-kicker">Catalog</span>
-                  {Boolean(code) && (
-                    <span className="showcase-catalog-code">{code}</span>
-                  )}
-                  {Boolean(denomination) && (
-                    <span className="showcase-catalog-denom">
-                      {denomination}
-                    </span>
-                  )}
-                  {Boolean(date) && (
-                    <span className="showcase-catalog-date">{date}</span>
-                  )}
-                  <ShowcaseCardNotes
-                    id={notesDescriptionId}
-                    layout="rail"
-                    text={notes}
-                  />
-                  <CatalogGrade grade={grade} layout="rail" />
-                </span>
-              </span>
-            </CatalogCardFrame>
-            {menu}
-            <div className="showcase-card-footer">
-              <SiblingChip
-                count={node.sibling_count}
-                node={node}
-                onOpen={onOpenSiblings}
-              />
-              <StateLabel
-                label={label}
-                node={node}
-                note={note}
-                onToggleOwned={onToggleOwned}
-                state={state}
-              />
-            </div>
-          </div>
-        );
-      }
-
+    if (layout === "rail") {
       return (
         <div
           className="showcase-cell showcase-catalog-cell"
@@ -813,34 +788,44 @@ const noteLabel = function noteLabel(
           <CatalogCardFrame
             buttonRef={cardButtonRef}
             describedBy={notesDescriptionId}
-            label={activationLabel}
+            label={resolveActivationLabel(entry, label)}
             node={node}
             onClick={openBody}
             onKeyDown={handleKeyDown}
             pressed={swapped}
             state={state}
             toggleable={hasDistinctBack}
-            variant="labels"
+            variant="rail"
           >
-            <span className="showcase-catalog-topline">
-              {grip}
-              {Boolean(code) && (
-                <span className="showcase-catalog-code">{code}</span>
-              )}
+            <span className="showcase-catalog-body">
+              <CardPhoto
+                backPath={backPath}
+                image={image}
+                label={label}
+                onFlipToggle={handleFlipToggle}
+                showFlip={flipVisible}
+                swapped={swapped}
+              />
+              <span className="showcase-catalog-rail">
+                <span className="showcase-catalog-railtop">{grip}</span>
+                <span className="showcase-catalog-kicker">Catalog</span>
+                {Boolean(code) && (
+                  <span className="showcase-catalog-code">{code}</span>
+                )}
+                {Boolean(denomination) && (
+                  <span className="showcase-catalog-denom">{denomination}</span>
+                )}
+                {Boolean(date) && (
+                  <span className="showcase-catalog-date">{date}</span>
+                )}
+                <ShowcaseCardNotes
+                  id={notesDescriptionId}
+                  layout="rail"
+                  text={notes}
+                />
+                <CatalogGrade grade={grade} layout="rail" />
+              </span>
             </span>
-            <CardPhoto
-              backPath={backPath}
-              image={image}
-              label={label}
-              onFlipToggle={handleFlipToggle}
-              showFlip={flipVisible}
-              swapped={swapped}
-            />
-            <span className="showcase-catalog-meta">
-              <span className="showcase-catalog-line">{metaLine}</span>
-              <CatalogGrade grade={grade} layout="labels" />
-            </span>
-            <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
           </CatalogCardFrame>
           {menu}
           <div className="showcase-card-footer">
@@ -860,6 +845,65 @@ const noteLabel = function noteLabel(
         </div>
       );
     }
+
+    return (
+      <div
+        className="showcase-cell showcase-catalog-cell"
+        data-showcase-node-id={node.id}
+        onBlur={handleBlur}
+        onFocus={handleFocus}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <CatalogCardFrame
+          buttonRef={cardButtonRef}
+          describedBy={notesDescriptionId}
+          label={resolveActivationLabel(entry, label)}
+          node={node}
+          onClick={openBody}
+          onKeyDown={handleKeyDown}
+          pressed={swapped}
+          state={state}
+          toggleable={hasDistinctBack}
+          variant="labels"
+        >
+          <span className="showcase-catalog-topline">
+            {grip}
+            {Boolean(code) && (
+              <span className="showcase-catalog-code">{code}</span>
+            )}
+          </span>
+          <CardPhoto
+            backPath={backPath}
+            image={image}
+            label={label}
+            onFlipToggle={handleFlipToggle}
+            showFlip={flipVisible}
+            swapped={swapped}
+          />
+          <span className="showcase-catalog-meta">
+            <span className="showcase-catalog-line">{metaLine}</span>
+            <CatalogGrade grade={grade} layout="labels" />
+          </span>
+          <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
+        </CatalogCardFrame>
+        {menu}
+        <div className="showcase-card-footer">
+          <SiblingChip
+            count={node.sibling_count}
+            node={node}
+            onOpen={onOpenSiblings}
+          />
+          <StateLabel
+            label={label}
+            node={node}
+            note={note}
+            onToggleOwned={onToggleOwned}
+            state={state}
+          />
+        </div>
+      </div>
+    );
   };
 
 export { ShowcaseCatalogCard };

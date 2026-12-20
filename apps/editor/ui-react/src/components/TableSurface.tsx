@@ -73,6 +73,194 @@ interface TableSurfaceProps {
   virtualRows: { index: number }[];
 }
 
+interface TableHeaderContext {
+  allVisibleSelected: boolean;
+  handleSelectAllClick: (event: ReactMouseEvent<HTMLTableCellElement>) => void;
+  selectAllRef: Ref<HTMLInputElement> | undefined;
+  sortDirection: SortDirection;
+  sortKey: string | undefined;
+  toggleAllVisible: () => void;
+  toggleSort: (key: string) => void;
+}
+
+let tableViewportRole = function tableViewportRole(
+    ariaLabel: string | undefined,
+  ): "region" | undefined {
+    if (ariaLabel) {
+      return "region";
+    }
+    return undefined;
+  },
+  tableScrollContentClassName = function tableScrollContentClassName(
+    emptyView: boolean,
+    bulkBarOpen: boolean,
+  ): string {
+    let emptyClass, bulkClass;
+    if (emptyView) {
+      emptyClass = " is-empty-view";
+    } else {
+      emptyClass = "";
+    }
+
+    if (bulkBarOpen) {
+      bulkClass = " has-bulk-bar";
+    } else {
+      bulkClass = "";
+    }
+    return `table-scroll-content${emptyClass}${bulkClass}`;
+  },
+  createSelectAllClickHandler = function createSelectAllClickHandler(
+    toggleAllVisible: () => void,
+  ): (event: ReactMouseEvent<HTMLTableCellElement>) => void {
+    return function handleSelectAllClick(
+      event: ReactMouseEvent<HTMLTableCellElement>,
+    ) {
+      event.stopPropagation();
+
+      if (event.target === event.currentTarget) {
+        toggleAllVisible();
+      }
+    };
+  },
+  sortAriaValue = function sortAriaValue(
+    isSorted: boolean,
+    sortDirection: SortDirection,
+  ): "ascending" | "descending" | "none" {
+    if (!isSorted) {
+      return "none";
+    }
+
+    if (sortDirection === "asc") {
+      return "ascending";
+    }
+    return "descending";
+  },
+  sortButtonClassName = function sortButtonClassName(
+    isSorted: boolean,
+  ): string {
+    if (isSorted) {
+      return " sort-button--active";
+    }
+    return "";
+  },
+  plainHeaderAriaLabel = function plainHeaderAriaLabel(
+    column: TableColumn,
+  ): string | undefined {
+    if (column.kind === "actions") {
+      return column.label;
+    }
+    return undefined;
+  },
+  renderReorderHeaderCell = function renderReorderHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+  ): ReactNode {
+    return <th key={column.key} scope="col" {...tableCellAttributes(column)} />;
+  },
+  renderSelectionHeaderCell = function renderSelectionHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    return (
+      <th
+        key={column.key}
+        onClick={context.handleSelectAllClick}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        <input
+          aria-label="Select all visible rows"
+          checked={context.allVisibleSelected}
+          onChange={context.toggleAllVisible}
+          ref={context.selectAllRef}
+          type="checkbox"
+        />
+      </th>
+    );
+  },
+  renderPlainHeaderCell = function renderPlainHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+  ): ReactNode {
+    const isActions = column.kind === "actions",
+      ariaLabel = plainHeaderAriaLabel(column);
+
+    return (
+      <th
+        aria-label={ariaLabel}
+        key={column.key}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        {!isActions && column.label}
+      </th>
+    );
+  },
+  renderSortableHeaderCell = function renderSortableHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    const isSorted = context.sortKey === column.key,
+      resolvedAriaSort = sortAriaValue(isSorted, context.sortDirection),
+      resolvedClassName = sortButtonClassName(isSorted);
+
+    return (
+      <th
+        aria-sort={resolvedAriaSort}
+        key={column.key}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        <button
+          className={`sort-button${resolvedClassName}`}
+          onClick={() => context.toggleSort(column.key)}
+          type="button"
+        >
+          {column.label}
+          {/* Drawn on every sortable header: the stylesheet keeps
+            it hidden until hover and lets the sorted column
+            keep it visible. */}
+          <svg
+            aria-hidden="true"
+            className="sort-chevron"
+            focusable="false"
+            viewBox="0 0 24 24"
+          >
+            <path
+              d="m6 15 6-6 6 6"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.4"
+            />
+          </svg>
+        </button>
+      </th>
+    );
+  },
+  renderColumnHeaderCell = function renderColumnHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    if (column.kind === "reorder") {
+      return renderReorderHeaderCell(column, tableCellAttributes);
+    }
+
+    if (column.kind === "selection") {
+      return renderSelectionHeaderCell(column, tableCellAttributes, context);
+    }
+
+    if (!column.sortable) {
+      return renderPlainHeaderCell(column, tableCellAttributes);
+    }
+
+    return renderSortableHeaderCell(column, tableCellAttributes, context);
+  };
+
 // The table card's viewport: the optional find bar floating over the rows,
 // The single scroller that owns both axes, the sticky header, the virtualized
 // Body, and the custom vertical scrollbar. Every screen that paints the notes
@@ -124,40 +312,22 @@ export const TableSurface = function TableSurface({
   totalColumnCount,
   virtualRows,
 }: TableSurfaceProps) {
-  const scrollId = useId();
+  const scrollId = useId(),
+    // The selection header cell is the select-all hit target; a click on the box
+    // Itself lands on the input's own change.
+    handleSelectAllClick = createSelectAllClickHandler(toggleAllVisible),
+    resolvedRole = tableViewportRole(ariaLabel),
+    contentClassName = tableScrollContentClassName(emptyView, bulkBarOpen),
+    headerContext: TableHeaderContext = {
+      allVisibleSelected,
+      handleSelectAllClick,
+      selectAllRef,
+      sortDirection,
+      sortKey,
+      toggleAllVisible,
+      toggleSort,
+    };
 
-  // The selection header cell is the select-all hit target; a click on the box
-  // Itself lands on the input's own change.
-  let handleSelectAllClick = function handleSelectAllClick(
-      event: ReactMouseEvent<HTMLTableCellElement>,
-    ) {
-      event.stopPropagation();
-
-      if (event.target === event.currentTarget) {
-        toggleAllVisible();
-      }
-    },
-    resolvedRole,
-    resolvedClassName,
-    resolvedClassName2;
-
-  if (ariaLabel) {
-    resolvedRole = "region";
-  } else {
-    resolvedRole = undefined;
-  }
-
-  if (emptyView) {
-    resolvedClassName = " is-empty-view";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (bulkBarOpen) {
-    resolvedClassName2 = " has-bulk-bar";
-  } else {
-    resolvedClassName2 = "";
-  }
   return (
     <div className="table-viewport">
       {findBar}
@@ -170,11 +340,7 @@ export const TableSurface = function TableSurface({
         onScroll={onScroll}
         ref={scrollRef}
       >
-        <div
-          className={`table-scroll-content${resolvedClassName}${
-            resolvedClassName2
-          }`}
-        >
+        <div className={contentClassName}>
           <table aria-busy={ariaBusy || undefined}>
             <colgroup>
               {columns.map((column) => (
@@ -191,114 +357,13 @@ export const TableSurface = function TableSurface({
             </colgroup>
             <thead>
               <tr>
-                {columns.map((column) => {
-                  if (column.kind === "reorder") {
-                    return (
-                      <th
-                        key={column.key}
-                        scope="col"
-                        {...tableCellAttributes(column)}
-                      />
-                    );
-                  }
-
-                  if (column.kind === "selection") {
-                    return (
-                      <th
-                        key={column.key}
-                        onClick={handleSelectAllClick}
-                        scope="col"
-                        {...tableCellAttributes(column)}
-                      >
-                        <input
-                          aria-label="Select all visible rows"
-                          checked={allVisibleSelected}
-                          onChange={toggleAllVisible}
-                          ref={selectAllRef}
-                          type="checkbox"
-                        />
-                      </th>
-                    );
-                  }
-
-                  if (!column.sortable) {
-                    // The actions column carries no visible label: the
-                    // Three-dot button explains itself. Keep the name for
-                    // Assistive tech so the column is not anonymous.
-                    const isActions = column.kind === "actions";
-
-                    let resolvedAriaLabel;
-                    if (isActions) {
-                      resolvedAriaLabel = column.label;
-                    } else {
-                      resolvedAriaLabel = undefined;
-                    }
-                    return (
-                      <th
-                        aria-label={resolvedAriaLabel}
-                        key={column.key}
-                        scope="col"
-                        {...tableCellAttributes(column)}
-                      >
-                        {!isActions && column.label}
-                      </th>
-                    );
-                  }
-
-                  const isSorted = sortKey === column.key;
-
-                  let resolvedAriaSort: "ascending" | "descending" | "none",
-                    resolvedClassName;
-                  if (isSorted) {
-                    if (sortDirection === "asc") {
-                      resolvedAriaSort = "ascending";
-                    } else {
-                      resolvedAriaSort = "descending";
-                    }
-                  } else {
-                    resolvedAriaSort = "none";
-                  }
-
-                  if (isSorted) {
-                    resolvedClassName = " sort-button--active";
-                  } else {
-                    resolvedClassName = "";
-                  }
-                  return (
-                    <th
-                      aria-sort={resolvedAriaSort}
-                      key={column.key}
-                      scope="col"
-                      {...tableCellAttributes(column)}
-                    >
-                      <button
-                        className={`sort-button${resolvedClassName}`}
-                        onClick={() => toggleSort(column.key)}
-                        type="button"
-                      >
-                        {column.label}
-                        {/* Drawn on every sortable header: the stylesheet keeps
-                            it hidden until hover and lets the sorted column
-                            keep it visible. */}
-                        <svg
-                          aria-hidden="true"
-                          className="sort-chevron"
-                          focusable="false"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            d="m6 15 6-6 6 6"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2.4"
-                          />
-                        </svg>
-                      </button>
-                    </th>
-                  );
-                })}
+                {columns.map((column) =>
+                  renderColumnHeaderCell(
+                    column,
+                    tableCellAttributes,
+                    headerContext,
+                  ),
+                )}
                 {Boolean(showGutter) && (
                   <th
                     aria-hidden="true"

@@ -1,3 +1,4 @@
+import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { Showcase, ShowcaseNode } from "../types/domain";
 import {
   ShowcaseDuplicateChoices,
@@ -5,7 +6,6 @@ import {
 } from "./ShowcaseDuplicateChoices";
 import { useEffect, useId, useState } from "react";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
-import type { FormEvent } from "react";
 import { ShowcaseDialog } from "./ShowcaseDialog";
 import { chooseLazy } from "../lib/chooseLazy";
 import { containerNodes } from "../lib/showcaseTree";
@@ -34,6 +34,80 @@ const initialShowcaseId = function initialShowcaseId(
         (showcase) => !placesCategory(showcase, source.category_id),
       )?.id ?? undefined
     );
+  },
+  duplicateParentIdFor = function duplicateParentIdFor(
+    isGrouping: boolean,
+    parentId: number | undefined,
+  ): number | undefined {
+    if (isGrouping) {
+      return parentId;
+    }
+    return undefined;
+  },
+  duplicateSubmitTarget = function duplicateSubmitTarget(options: {
+    busy: boolean;
+    isGrouping: boolean;
+    parentId: number | undefined;
+    selectedId: number | undefined;
+  }): { parentId: number | undefined; selectedId: number } | undefined {
+    const { busy, isGrouping, parentId, selectedId } = options;
+    if (selectedId == undefined || busy) {
+      return undefined;
+    }
+    if (isGrouping && parentId == undefined) {
+      return undefined;
+    }
+    return {
+      parentId: duplicateParentIdFor(isGrouping, parentId),
+      selectedId,
+    };
+  },
+  duplicateErrorMessage = function duplicateErrorMessage(
+    submitError: unknown,
+    noun: string,
+  ): string {
+    if (submitError instanceof Error) {
+      return submitError.message || `Could not duplicate the ${noun}.`;
+    }
+    return `Could not duplicate the ${noun}.`;
+  },
+  performDuplicateRequest = async function performDuplicateRequest(options: {
+    noun: string;
+    onClose?: () => void;
+    onDuplicate: (
+      showcaseId: number,
+      parentId?: number,
+    ) => Promise<void> | void;
+    setBusy: (busy: boolean) => void;
+    setError: (message: string) => void;
+    target: { parentId: number | undefined; selectedId: number };
+  }): Promise<void> {
+    const { noun, onClose, onDuplicate, setBusy, setError, target } = options;
+    setBusy(true);
+    setError("");
+    try {
+      await onDuplicate(target.selectedId, target.parentId);
+      onClose?.();
+    } catch (submitError) {
+      setError(duplicateErrorMessage(submitError, noun));
+      setBusy(false);
+    }
+  },
+  usePreparedTreeQuery = function usePreparedTreeQuery(
+    treeQueryKey: string | undefined,
+    setTree: Dispatch<SetStateAction<DuplicateTreeState>>,
+    setParentId: Dispatch<SetStateAction<number | undefined>>,
+  ): void {
+    const [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
+      string | undefined
+    >(undefined);
+    if (preparedTreeQueryKey !== treeQueryKey) {
+      setPreparedTreeQueryKey(treeQueryKey);
+      if (treeQueryKey != undefined) {
+        setTree({ choices: [], error: "", status: "loading" });
+        setParentId(undefined);
+      }
+    }
   },
   // Copy the chosen Category or Grouping subtree into another Showcase. The copy
   // Is independent: notes are referenced, and the source stays untouched. A
@@ -68,17 +142,9 @@ const initialShowcaseId = function initialShowcaseId(
         isGrouping && selectedId != undefined,
         () => `${selectedId}:${retryCount}`,
         () => undefined,
-      ),
-      [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
-        string | undefined
-      >(undefined);
-    if (preparedTreeQueryKey !== treeQueryKey) {
-      setPreparedTreeQueryKey(treeQueryKey);
-      if (treeQueryKey != undefined) {
-        setTree({ choices: [], error: "", status: "loading" });
-        setParentId(undefined);
-      }
-    }
+      );
+
+    usePreparedTreeQuery(treeQueryKey, setTree, setParentId);
 
     useEffect(() => {
       if (treeQueryKey == undefined || selectedId == undefined) {
@@ -116,37 +182,23 @@ const initialShowcaseId = function initialShowcaseId(
 
     let submit = async function submit(event: FormEvent<HTMLFormElement>) {
       event.preventDefault();
-
-      if (selectedId == undefined || busy) {
+      const target = duplicateSubmitTarget({
+        busy,
+        isGrouping,
+        parentId,
+        selectedId,
+      });
+      if (!target) {
         return;
       }
-
-      if (isGrouping && parentId == undefined) {
-        return;
-      }
-
-      setBusy(true);
-      setError("");
-
-      try {
-        let value;
-        if (isGrouping) {
-          value = parentId;
-        } else {
-          value = undefined;
-        }
-        await onDuplicate(selectedId, value);
-        onClose?.();
-      } catch (submitError) {
-        let value2;
-        if (submitError instanceof Error) {
-          value2 = submitError.message;
-        } else {
-          value2 = "";
-        }
-        setError(value2 || `Could not duplicate the ${noun}.`);
-        setBusy(false);
-      }
+      await performDuplicateRequest({
+        noun,
+        onClose,
+        onDuplicate,
+        setBusy,
+        setError,
+        target,
+      });
     };
 
     {
@@ -156,20 +208,17 @@ const initialShowcaseId = function initialShowcaseId(
           (!isGrouping || (tree.status === "ready" && parentId != undefined)),
         selectedShowcaseName = showcases.find(
           (showcase) => showcase.id === selectedId,
-        )?.name;
-
-      let resolvedOnClose, content;
-      if (busy) {
-        resolvedOnClose = undefined;
-      } else {
-        resolvedOnClose = onClose;
-      }
-
-      if (busy) {
-        content = "Duplicating…";
-      } else {
-        content = "Duplicate";
-      }
+        )?.name,
+        resolvedOnClose = chooseLazy(
+          busy,
+          () => undefined,
+          () => onClose,
+        ),
+        content = chooseLazy(
+          busy,
+          () => "Duplicating…",
+          () => "Duplicate",
+        );
       return (
         <ShowcaseDialog
           onClose={resolvedOnClose}

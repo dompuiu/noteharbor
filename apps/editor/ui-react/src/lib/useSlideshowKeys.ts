@@ -7,7 +7,76 @@ import type { RefObject } from "react";
 import { isEditableElement } from "./editableElement";
 import { trapTabKey } from "./dialogFocus";
 
-let escapeRule = function escapeRule(
+let runOptionalNoteAction = function runOptionalNoteAction(
+    event: KeyboardEvent,
+    action: ((noteId: number) => void) | undefined,
+    noteId: number,
+  ): boolean {
+    if (!action) {
+      return false;
+    }
+
+    event.preventDefault();
+    action(noteId);
+    return true;
+  },
+  jumpTargetIndex = function jumpTargetIndex(
+    event: KeyboardEvent,
+    notesLength: number,
+  ): number {
+    if (event.key === "Home") {
+      return 0;
+    }
+    return notesLength - 1;
+  },
+  scrollTopForDirection = function scrollTopForDirection(
+    direction: "down" | "up",
+  ): number {
+    if (direction === "down") {
+      return KEY_SCROLL_STEP;
+    }
+    return -KEY_SCROLL_STEP;
+  },
+  findOpenablePreviewItem = function findOpenablePreviewItem(
+    options: SlideshowKeyOptions,
+  ): PreviewItem | undefined {
+    return options.previewItems.find(
+      (item) =>
+        (item.kind === "front" || item.kind === "back") &&
+        (!item.thumb || !options.failedPlateSources.has(item.thumb)),
+    );
+  },
+  preparePreviewOpen = function preparePreviewOpen(
+    event: KeyboardEvent,
+    options: SlideshowKeyOptions,
+  ): void {
+    options.cancelMove();
+    event.preventDefault();
+  },
+  runSlideshowKey = function runSlideshowKey(
+    event: KeyboardEvent,
+    options: SlideshowKeyOptions,
+  ): void {
+    const direction = directionOf(event);
+
+    // A modified arrow (or `h/j/k/l` alias) is inert and left for the
+    // Platform. Only the arrows are affected: a bare Shift must not swallow
+    // Shift+Enter/Space/Home/End, which keep their own meaning.
+    if (direction && (hasModifierPressed(event) || event.shiftKey)) {
+      return;
+    }
+
+    if (hasModifierPressed(event)) {
+      return;
+    }
+
+    for (const rule of slideshowRules) {
+      if (rule(event, direction, options)) {
+        return;
+      }
+    }
+  },
+  escapeRule = function escapeRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -29,16 +98,12 @@ let escapeRule = function escapeRule(
       return false;
     }
 
-    if (event.key === "a" && options.onAdd) {
-      event.preventDefault();
-      options.onAdd(options.note.id);
-      return true;
+    if (event.key === "a") {
+      return runOptionalNoteAction(event, options.onAdd, options.note.id);
     }
 
-    if (event.key === "e" && options.onEdit) {
-      event.preventDefault();
-      options.onEdit(options.note.id);
-      return true;
+    if (event.key === "e") {
+      return runOptionalNoteAction(event, options.onEdit, options.note.id);
     }
 
     return false;
@@ -69,12 +134,7 @@ let escapeRule = function escapeRule(
       return false;
     }
 
-    let targetIndex;
-    if (event.key === "Home") {
-      targetIndex = 0;
-    } else {
-      targetIndex = options.notesLength - 1;
-    }
+    const targetIndex = jumpTargetIndex(event, options.notesLength);
 
     if (targetIndex === options.currentIndex) {
       return true;
@@ -98,14 +158,8 @@ let escapeRule = function escapeRule(
 
     if (screen && screen.scrollHeight > screen.clientHeight + 1) {
       event.preventDefault();
-      let topValue;
-      if (direction === "down") {
-        topValue = KEY_SCROLL_STEP;
-      } else {
-        topValue = -KEY_SCROLL_STEP;
-      }
       screen.scrollBy({
-        top: topValue,
+        top: scrollTopForDirection(direction),
       });
     }
 
@@ -122,26 +176,17 @@ let escapeRule = function escapeRule(
 
     // A focused control owns Enter/Space: the browser activates it instead of
     // The slideshow opening the preview.
-    if (isNativeControl(event.target ?? undefined)) {
+    if (isNativeControl(event.target ?? undefined) || !options.note) {
       return true;
     }
 
-    if (!options.note) {
-      return true;
-    }
-
-    const openableItem = options.previewItems.find(
-      (item) =>
-        (item.kind === "front" || item.kind === "back") &&
-        (!item.thumb || !options.failedPlateSources.has(item.thumb)),
-    );
+    const openableItem = findOpenablePreviewItem(options);
 
     if (!openableItem) {
       return true;
     }
 
-    options.cancelMove();
-    event.preventDefault();
+    preparePreviewOpen(event, options);
     options.onOpenPreview?.(options.note.id, openableItem.kind);
     return true;
   },
@@ -186,26 +231,7 @@ export const useSlideshowKeys = function useSlideshowKeys(
         return;
       }
 
-      {
-        const direction = directionOf(event);
-
-        // A modified arrow (or `h/j/k/l` alias) is inert and left for the
-        // Platform. Only the arrows are affected: a bare Shift must not swallow
-        // Shift+Enter/Space/Home/End, which keep their own meaning.
-        if (direction && (hasModifierPressed(event) || event.shiftKey)) {
-          return;
-        }
-
-        if (hasModifierPressed(event)) {
-          return;
-        }
-
-        for (const rule of slideshowRules) {
-          if (rule(event, direction, current)) {
-            return;
-          }
-        }
-      }
+      runSlideshowKey(event, current);
     };
 
     window.addEventListener("keydown", onKeyDown);

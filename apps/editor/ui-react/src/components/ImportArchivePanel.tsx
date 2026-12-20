@@ -9,6 +9,32 @@ interface ImportArchivePanelProps {
   transfer: ArchiveImportController;
 }
 
+let resolveDropzoneClassName = function resolveDropzoneClassName(
+    archiveDropActive: boolean,
+    archiveSource: unknown,
+  ): string {
+    let className = "";
+    if (archiveDropActive) {
+      className += " image-dropzone--active";
+    }
+    if (archiveSource) {
+      className += " import-dropzone--filled";
+    }
+    return className;
+  },
+  resolveDropzoneHelp = function resolveDropzoneHelp(
+    archiveSource: unknown,
+    archiveSize: string,
+  ): string {
+    if (!archiveSource) {
+      return "or choose a file from your computer";
+    }
+    if (archiveSize) {
+      return `${archiveSize} · ready to import`;
+    }
+    return "ready to import";
+  };
+
 // The import card: the mode choice, the drop zone and the archive picker.
 // `busy` is the server's own operation state, which freezes every control;
 // The panel's own `submittingArchive` freezes the same controls during the
@@ -31,32 +57,13 @@ export const ImportArchivePanel = function ImportArchivePanel({
       submittingArchive,
     } = transfer,
     archiveSize = formatFileSize(archiveSource?.size),
-    frozen = busy || submittingArchive;
+    frozen = busy || submittingArchive,
+    dropzoneClassName = resolveDropzoneClassName(
+      archiveDropActive,
+      archiveSource,
+    ),
+    dropzoneHelp = resolveDropzoneHelp(archiveSource, archiveSize);
 
-  let resolvedClassName, resolvedClassName2, content;
-  if (archiveDropActive) {
-    resolvedClassName = " image-dropzone--active";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (archiveSource) {
-    resolvedClassName2 = " import-dropzone--filled";
-  } else {
-    resolvedClassName2 = "";
-  }
-
-  if (archiveSource) {
-    let text;
-    if (archiveSize) {
-      text = `${archiveSize} · `;
-    } else {
-      text = "";
-    }
-    content = `${text}ready to import`;
-  } else {
-    content = "or choose a file from your computer";
-  }
   return (
     <form className="import-card" onSubmit={submitImport}>
       <div className="import-card-head">
@@ -119,7 +126,7 @@ export const ImportArchivePanel = function ImportArchivePanel({
       <div className="field-block">
         <span>Archive file</span>
         <div
-          className={`image-dropzone import-dropzone${resolvedClassName}${resolvedClassName2}`}
+          className={`image-dropzone import-dropzone${dropzoneClassName}`}
           onClick={openFilePicker}
           onDragEnter={dropHandlers.onDragEnter}
           onDragLeave={dropHandlers.onDragLeave}
@@ -141,7 +148,7 @@ export const ImportArchivePanel = function ImportArchivePanel({
               <ArchiveGlyph />
             </span>
             <strong>{archiveSource?.name || "Drop a .zip archive here"}</strong>
-            <p className="import-dropzone-help">{content}</p>
+            <p className="import-dropzone-help">{dropzoneHelp}</p>
           </div>
         </div>
         <div className="import-actions">

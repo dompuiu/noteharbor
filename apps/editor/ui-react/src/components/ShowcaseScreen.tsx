@@ -1,5 +1,6 @@
 import type { ActionMenuItem, CardFilter } from "../lib/showcaseScreen";
 import { DEFAULT_DESTINATION, SHOWCASE_ROUTES } from "../lib/routes";
+import type { Showcase, ShowcaseNode } from "../types/domain";
 import { dragOutcomeLabel, errorText } from "../lib/showcaseScreen";
 import { isCatalogLayout, useCatalogLayout } from "../lib/catalogLayout";
 import { isPhotoSize, usePhotoSize } from "../lib/photoSize";
@@ -9,7 +10,6 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ShowcaseCanvas } from "./ShowcaseCanvas";
 import { ShowcaseDragDock } from "./ShowcaseDragDock";
 import { ShowcaseFilterRail } from "./ShowcaseFilterRail";
-import type { ShowcaseNode } from "../types/domain";
 import { ShowcaseScreenDialogs } from "./ShowcaseScreenDialogs";
 import { ShowcaseScreenHeader } from "./ShowcaseScreenHeader";
 import { ShowcaseScreenOverlays } from "./ShowcaseScreenOverlays";
@@ -34,6 +34,48 @@ import { useToastHost } from "./Toast";
 // Draft, Save, Cancel, or separate edit route. A Catalog shell is a planned
 // Card: it carries its catalog metadata and notes only and becomes a real note
 // In place when the collector picks one.
+let showcaseActionItemsFor = function showcaseActionItemsFor({
+    deleting,
+    onDelete,
+    onRename,
+    showcase,
+  }: {
+    deleting: boolean;
+    onDelete: () => void;
+    onRename: () => void;
+    showcase: Showcase | undefined;
+  }): ActionMenuItem[] {
+    if (!showcase) {
+      return [];
+    }
+
+    return [
+      {
+        icon: "edit",
+        key: "rename",
+        label: "Rename",
+        onSelect: onRename,
+      },
+      {
+        danger: true,
+        disabled: deleting,
+        icon: "delete",
+        key: "delete",
+        label: "Delete showcase…",
+        onSelect: onDelete,
+        separated: true,
+      },
+    ];
+  },
+  slideshowTitleFor = function slideshowTitleFor(
+    slideshowReady: boolean,
+  ): string {
+    if (slideshowReady) {
+      return "Show the notes you own as a slideshow";
+    }
+    return "Add an owned note to start a slideshow";
+  };
+
 const ShowcaseScreen = function ShowcaseScreen() {
   const { id } = useParams(),
     navigate = useNavigate(),
@@ -150,9 +192,11 @@ const ShowcaseScreen = function ShowcaseScreen() {
       }
 
       setDeleting(true);
-
+      await deleteAndNavigate(showcase.id);
+    },
+    deleteAndNavigate = async function deleteAndNavigate(showcaseId: number) {
       try {
-        const { nextShowcaseId } = await deleteShowcase(showcase.id);
+        const { nextShowcaseId } = await deleteShowcase(showcaseId);
 
         if (nextShowcaseId != undefined) {
           void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
@@ -235,63 +279,18 @@ const ShowcaseScreen = function ShowcaseScreen() {
         photoSize,
         reorderEnabled,
       };
-    let showcaseActionItems: ActionMenuItem[], content;
-    if (showcase) {
-      showcaseActionItems = [
-        {
-          icon: "edit",
-          key: "rename",
-          label: "Rename",
-          onSelect: name.startRename,
-        },
-        {
-          danger: true,
-          disabled: deleting,
-          icon: "delete",
-          key: "delete",
-          label: "Delete showcase…",
-          onSelect: () => {
-            void handleDelete();
-          },
-          separated: true,
-        },
-      ];
-    } else {
-      showcaseActionItems = [];
-    }
-
-    if (!loadError) {
-      let resolvedSlideshowTitle;
-      if (slideshowReady) {
-        resolvedSlideshowTitle = "Show the notes you own as a slideshow";
-      } else {
-        resolvedSlideshowTitle = "Add an owned note to start a slideshow";
-      }
-      content = (
-        <ShowcaseFilterRail
-          cardFilter={cardFilter}
-          catalogLayout={catalogLayout}
-          levelTotals={view.levelTotals}
-          meterAria={view.meterAria}
-          ownedPercent={view.ownedPercent}
-          photoSize={photoSize}
-          slideshowReady={slideshowReady}
-          slideshowTitle={resolvedSlideshowTitle}
-          onChangeCardFilter={setCardFilter}
-          onChangeCatalogLayout={handleCatalogLayoutChange}
-          onChangePhotoSize={handlePhotoSizeChange}
-          onFocusFirstCard={() => focusCardAt(0)}
-          onOpenPresentation={() => preview.openPresentation()}
-        />
-      );
-    } else {
-      content = undefined;
-    }
     return (
       <section className="screen-stack showcase-screen" ref={sectionRef}>
         <div className="screen-body" inert={editingNote != undefined}>
           <ShowcaseScreenHeader
-            actionItems={showcaseActionItems}
+            actionItems={showcaseActionItemsFor({
+              deleting,
+              onDelete: () => {
+                void handleDelete();
+              },
+              onRename: name.startRename,
+              showcase,
+            })}
             nameDraft={name.nameDraft}
             nameError={name.nameError}
             nameFieldRef={name.nameFieldRef}
@@ -319,7 +318,23 @@ const ShowcaseScreen = function ShowcaseScreen() {
             onRetry={() => tree.setLoadAttempt((attempt) => attempt + 1)}
           />
 
-          {content}
+          {!loadError && (
+            <ShowcaseFilterRail
+              cardFilter={cardFilter}
+              catalogLayout={catalogLayout}
+              levelTotals={view.levelTotals}
+              meterAria={view.meterAria}
+              ownedPercent={view.ownedPercent}
+              photoSize={photoSize}
+              slideshowReady={slideshowReady}
+              slideshowTitle={slideshowTitleFor(slideshowReady)}
+              onChangeCardFilter={setCardFilter}
+              onChangeCatalogLayout={handleCatalogLayoutChange}
+              onChangePhotoSize={handlePhotoSizeChange}
+              onFocusFirstCard={() => focusCardAt(0)}
+              onOpenPresentation={() => preview.openPresentation()}
+            />
+          )}
 
           {!loading && !loadError && (
             <ShowcaseCanvas

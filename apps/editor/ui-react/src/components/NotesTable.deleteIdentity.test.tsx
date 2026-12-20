@@ -85,6 +85,47 @@ const ROW_HEIGHT = 43,
     return screen.findByRole("dialog");
   };
 
+let selectAllRows = async function selectAllRows(
+    container: HTMLElement,
+    user: UserEvent,
+  ): Promise<void> {
+    const rowChecks = [
+      ...container.querySelectorAll('tbody input[type="checkbox"]'),
+    ];
+
+    for (const check of rowChecks) {
+      await user.click(check);
+    }
+  },
+  expectBulkDeleteNotStarted = function expectBulkDeleteNotStarted(
+    container: HTMLElement,
+  ): void {
+    const bulkDelete = container.querySelector(".table-bulk-bar-delete");
+
+    expect(bulkDelete).toBeEnabled();
+    expect(bulkDelete).toHaveTextContent("Delete");
+    expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
+  },
+  expectBulkDeleteListedNotes = function expectBulkDeleteListedNotes(
+    dialog: HTMLElement,
+  ): void {
+    expect(
+      within(dialog).getByText("Delete 3 selected notes?"),
+    ).toBeInTheDocument();
+
+    // The bar's pill reports progress only once the work starts, so an
+    // Unanswered confirmation must not read as if the delete already ran.
+    const listed = [...dialog.querySelectorAll("li")].map(
+      (item) => item.textContent,
+    );
+
+    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
+    expect(listed[0]).toContain("M1");
+    expect(listed[1]).toContain("M2");
+    expect(listed[2]).toContain("M3");
+    expect(dialog.textContent).not.toContain("more");
+  };
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
@@ -186,49 +227,14 @@ describe("a delete confirmation names the note", () => {
 
     const user = userEvent.setup(),
       { container } = renderTable();
+
     await screen.findByText("M1");
-
-    {
-      const rowChecks = [
-        ...container.querySelectorAll('tbody input[type="checkbox"]'),
-      ];
-      for (const check of rowChecks) {
-        await user.click(check);
-      }
-    }
-
+    await selectAllRows(container, user);
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    {
-      const dialog = await screen.findByRole("dialog");
+    let dialog = await screen.findByRole("dialog");
 
-      expect(
-        within(dialog).getByText("Delete 3 selected notes?"),
-      ).toBeInTheDocument();
-
-      // The bar's pill reports progress only once the work starts, so an
-      // Unanswered confirmation must not read as if the delete already ran.
-      {
-        const bulkDelete = container.querySelector(".table-bulk-bar-delete");
-
-        expect(bulkDelete).toBeEnabled();
-        expect(bulkDelete).toHaveTextContent("Delete");
-      }
-
-      expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
-
-      {
-        const listed = [...dialog.querySelectorAll("li")].map(
-          (item) => item.textContent,
-        );
-
-        expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
-        expect(listed[0]).toContain("M1");
-        expect(listed[1]).toContain("M2");
-        expect(listed[2]).toContain("M3");
-      }
-
-      expect(dialog.textContent).not.toContain("more");
-    }
+    expectBulkDeleteNotStarted(container);
+    expectBulkDeleteListedNotes(dialog);
   });
 });

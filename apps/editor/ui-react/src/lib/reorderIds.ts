@@ -4,6 +4,124 @@ interface Identified {
   id: number | string;
 }
 
+interface DropIndices {
+  startIndex: number;
+  targetIndex: number;
+}
+
+interface SteppedTargetOptions {
+  direction: number;
+  jump: boolean;
+}
+
+let resolveSteppedTarget = function resolveSteppedTarget(
+    length: number,
+    index: number,
+    step: SteppedTargetOptions,
+  ): number {
+    if (!step.jump) {
+      return index + step.direction;
+    }
+
+    if (step.direction < 0) {
+      return 0;
+    }
+
+    return length - 1;
+  },
+  dropOffset = function dropOffset(placement: DropPlacement): number {
+    if (placement === "after") {
+      return 1;
+    }
+
+    return 0;
+  },
+  findDropIndices = function findDropIndices<T extends Identified>(
+    records: T[],
+    draggedId: T["id"] | undefined,
+    targetId: T["id"],
+  ): DropIndices | undefined {
+    const startIndex = records.findIndex((record) => record.id === draggedId),
+      targetIndex = records.findIndex((record) => record.id === targetId);
+
+    if (startIndex === -1 || targetIndex === -1) {
+      return undefined;
+    }
+
+    return { startIndex, targetIndex };
+  },
+  isSameEdgeDrop = function isSameEdgeDrop(
+    placement: DropPlacement,
+    { startIndex, targetIndex }: DropIndices,
+  ): boolean {
+    if (placement === "before") {
+      return startIndex === targetIndex;
+    }
+
+    return startIndex === targetIndex + 1;
+  },
+  resolveInsertIndex = function resolveInsertIndex(
+    startIndex: number,
+    rawInsertIndex: number,
+  ): number {
+    if (startIndex < rawInsertIndex) {
+      return rawInsertIndex - 1;
+    }
+
+    return rawInsertIndex;
+  },
+  moveRecord = function moveRecord<T extends Identified>(
+    records: T[],
+    fromIndex: number,
+    toIndex: number,
+  ): T[] {
+    const next = [...records],
+      [moved] = next.splice(fromIndex, 1);
+
+    next.splice(toIndex, 0, moved);
+    return next;
+  },
+  buildDroppedArray = function buildDroppedArray<T extends Identified>(
+    records: T[],
+    indices: DropIndices | undefined,
+    placement: DropPlacement,
+  ): T[] | undefined {
+    if (!indices || isSameEdgeDrop(placement, indices)) {
+      return undefined;
+    }
+
+    const { startIndex, targetIndex } = indices,
+      rawInsertIndex = targetIndex + dropOffset(placement),
+      insertIndex = resolveInsertIndex(startIndex, rawInsertIndex),
+      next = moveRecord(records, startIndex, insertIndex);
+
+    // A drop further away can still resolve to the same order.
+    if (next.every((record, index) => record.id === records[index].id)) {
+      return undefined;
+    }
+
+    return next;
+  },
+  buildSteppedArray = function buildSteppedArray<T extends Identified>(
+    records: T[],
+    id: T["id"] | undefined,
+    step: SteppedTargetOptions,
+  ): T["id"][] | undefined {
+    const index = records.findIndex((record) => record.id === id),
+      targetIndex = resolveSteppedTarget(records.length, index, step);
+
+    if (
+      index === -1 ||
+      targetIndex === index ||
+      targetIndex < 0 ||
+      targetIndex >= records.length
+    ) {
+      return undefined;
+    }
+
+    return moveRecord(records, index, targetIndex).map((record) => record.id);
+  };
+
 // The order a list takes after one row is dropped above or below another.
 // Returns undefined when the drop changes nothing: an unknown row, a drop on the
 // Row's own edge, or an order that lands the same. The caller hands the ids to
@@ -18,52 +136,14 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
       return undefined;
     }
 
-    const startIndex = records.findIndex((record) => record.id === draggedId),
-      targetIndex = records.findIndex((record) => record.id === targetId);
+    const indices = findDropIndices(records, draggedId, targetId),
+      order = buildDroppedArray(records, indices, placement);
 
-    if (startIndex === -1 || targetIndex === -1) {
+    if (!order) {
       return undefined;
     }
 
-    {
-      let rawInsertIndex, value;
-
-      if (placement === "after") {
-        value = 1;
-      } else {
-        value = 0;
-      }
-      rawInsertIndex = targetIndex + value;
-
-      // Dropping on your own top or bottom edge is a no-op the pointer cannot see
-      // Any other way.
-      if (
-        (placement === "before" && startIndex === targetIndex) ||
-        (placement === "after" && startIndex === targetIndex + 1)
-      ) {
-        return undefined;
-      }
-
-      {
-        const next = [...records],
-          [moved] = next.splice(startIndex, 1);
-        let insertIndex;
-        if (startIndex < rawInsertIndex) {
-          insertIndex = rawInsertIndex - 1;
-        } else {
-          insertIndex = rawInsertIndex;
-        }
-
-        next.splice(insertIndex, 0, moved);
-
-        // A drop further away can still resolve to the same order.
-        if (next.every((record, index) => record.id === records[index].id)) {
-          return undefined;
-        }
-
-        return next.map((record) => record.id);
-      }
-    }
+    return order.map((record) => record.id);
   },
   // The order after a Move button or a Shift+arrow jump moves one row by
   // `direction` places, or straight to the matching edge with `jump`.
@@ -73,41 +153,7 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
     direction: number,
     { jump = false }: { jump?: boolean } = {},
   ): T["id"][] | undefined {
-    const index = records.findIndex((record) => record.id === id);
-
-    if (index === -1) {
-      return undefined;
-    }
-
-    {
-      let targetIndex;
-      if (jump) {
-        if (direction < 0) {
-          targetIndex = 0;
-        } else {
-          targetIndex = records.length - 1;
-        }
-      } else {
-        targetIndex = index + direction;
-      }
-
-      if (
-        targetIndex === index ||
-        targetIndex < 0 ||
-        targetIndex >= records.length
-      ) {
-        return undefined;
-      }
-
-      {
-        const next = [...records],
-          [moved] = next.splice(index, 1);
-
-        next.splice(targetIndex, 0, moved);
-
-        return next.map((record) => record.id);
-      }
-    }
+    return buildSteppedArray(records, id, { direction, jump });
   },
   // Which edge of a row the pointer sits on. The caller passes the dragging
   // Event and the element it hovers.

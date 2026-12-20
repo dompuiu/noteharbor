@@ -7,7 +7,14 @@ import {
 } from "./lastVisitedRoute";
 import { beforeEach, describe, expect, test } from "vitest";
 
-const OVERSIZED_ROUTE_LENGTH = 3000;
+const OVERSIZED_ROUTE_LENGTH = 3000,
+  expectNormalizedRoutes = function expectNormalizedRoutes(
+    cases: [string | undefined, string | undefined][],
+  ): void {
+    for (const [input, expected] of cases) {
+      expect(normalizeLastVisitedRoute(input)).toBe(expected);
+    }
+  };
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -16,74 +23,47 @@ beforeEach(() => {
 describe("normalizeLastVisitedRoute", () => {
   test("collapses to the first-level screen and drops query and hash", () => {
     expect.hasAssertions();
-    expect(normalizeLastVisitedRoute("/catalog/collections")).toBe(
-      "/catalog/collections",
-    );
-    expect(normalizeLastVisitedRoute("/catalog/import-export")).toBe(
-      "/catalog/import-export",
-    );
-    expect(normalizeLastVisitedRoute("/catalog/all-notes")).toBe(
-      "/catalog/all-notes",
-    );
-    expect(normalizeLastVisitedRoute("/catalog/banknotes")).toBe(
-      "/catalog/collections",
-    );
-    // A collection restores on its table, never the slideshow or editor hash.
-    expect(normalizeLastVisitedRoute("/catalog/collections/1/view")).toBe(
-      "/catalog/collections/1/view",
-    );
-    expect(normalizeLastVisitedRoute("/catalog/collections/1/edit")).toBe(
-      "/catalog/collections/1/view",
-    );
-    expect(normalizeLastVisitedRoute("/catalog/collections/1")).toBe(
-      "/catalog/collections/1/view",
-    );
-    expect(
-      normalizeLastVisitedRoute("/catalog/collections/1/view#slideshow/2"),
-    ).toBe("/catalog/collections/1/view");
-    expect(
-      normalizeLastVisitedRoute("/catalog/collections/1/view#edit/7"),
-    ).toBe("/catalog/collections/1/view");
-    // A showcase restores on its root view, never a `?node=` drill or edit.
-    expect(normalizeLastVisitedRoute("/portfolio/showcases/2/view")).toBe(
-      "/portfolio/showcases/2/view",
-    );
-    expect(normalizeLastVisitedRoute("/portfolio/showcases/2/edit")).toBe(
-      "/portfolio/showcases/2/view",
-    );
-    expect(normalizeLastVisitedRoute("/portfolio/showcases/2")).toBe(
-      "/portfolio/showcases/2/view",
-    );
-    expect(
-      normalizeLastVisitedRoute("/portfolio/showcases/2/view?node=3"),
-    ).toBe("/portfolio/showcases/2/view");
+
+    expectNormalizedRoutes([
+      ["/catalog/collections", "/catalog/collections"],
+      ["/catalog/import-export", "/catalog/import-export"],
+      ["/catalog/all-notes", "/catalog/all-notes"],
+      ["/catalog/banknotes", "/catalog/collections"],
+      // A collection restores on its table, never the slideshow or editor hash.
+      ["/catalog/collections/1/view", "/catalog/collections/1/view"],
+      ["/catalog/collections/1/edit", "/catalog/collections/1/view"],
+      ["/catalog/collections/1", "/catalog/collections/1/view"],
+      [
+        "/catalog/collections/1/view#slideshow/2",
+        "/catalog/collections/1/view",
+      ],
+      ["/catalog/collections/1/view#edit/7", "/catalog/collections/1/view"],
+      // A showcase restores on its root view, never a `?node=` drill or edit.
+      ["/portfolio/showcases/2/view", "/portfolio/showcases/2/view"],
+      ["/portfolio/showcases/2/edit", "/portfolio/showcases/2/view"],
+      ["/portfolio/showcases/2", "/portfolio/showcases/2/view"],
+      ["/portfolio/showcases/2/view?node=3", "/portfolio/showcases/2/view"],
+    ]);
   });
 
   test("rejects the root, unknown, note-editor, and draft addresses", () => {
     expect.hasAssertions();
-    expect(normalizeLastVisitedRoute(undefined)).toBeUndefined();
-    expect(normalizeLastVisitedRoute("")).toBeUndefined();
-    expect(normalizeLastVisitedRoute("/")).toBeUndefined();
-    expect(normalizeLastVisitedRoute("/settings/advanced")).toBeUndefined();
-    expect(normalizeLastVisitedRoute("/api/health")).toBeUndefined();
-    // The standalone note editor names no collection to restore.
-    expect(normalizeLastVisitedRoute("/catalog/notes/7/edit")).toBeUndefined();
-    expect(
-      normalizeLastVisitedRoute("/catalog/collections/abc/view"),
-    ).toBeUndefined();
-    expect(
-      normalizeLastVisitedRoute("/catalog/collections/1/view/extra"),
-    ).toBeUndefined();
-    expect(normalizeLastVisitedRoute("/portfolio/showcases")).toBeUndefined();
-    expect(
-      normalizeLastVisitedRoute("/portfolio/showcases/2/view/extra"),
-    ).toBeUndefined();
-    expect(
-      normalizeLastVisitedRoute("/catalog/collections/new/edit"),
-    ).toBeUndefined();
-    expect(
-      normalizeLastVisitedRoute("/portfolio/showcases/new/edit"),
-    ).toBeUndefined();
+
+    expectNormalizedRoutes([
+      [undefined, undefined],
+      ["", undefined],
+      ["/", undefined],
+      ["/settings/advanced", undefined],
+      ["/api/health", undefined],
+      // The standalone note editor names no collection to restore.
+      ["/catalog/notes/7/edit", undefined],
+      ["/catalog/collections/abc/view", undefined],
+      ["/catalog/collections/1/view/extra", undefined],
+      ["/portfolio/showcases", undefined],
+      ["/portfolio/showcases/2/view/extra", undefined],
+      ["/catalog/collections/new/edit", undefined],
+      ["/portfolio/showcases/new/edit", undefined],
+    ]);
   });
 
   test("rejects absolute urls and suspicious values", () => {

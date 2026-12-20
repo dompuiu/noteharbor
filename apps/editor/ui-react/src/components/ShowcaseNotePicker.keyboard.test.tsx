@@ -58,7 +58,58 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   FALLBACK_PAGE_SIZE = 5,
   THIRD_NOTE_ID = 3,
   notes = Array.from({ length: 12 }, (_, index) => note(index + 1)),
-  collections = [makeCollection({ id: 1, name: "Kingdom" })];
+  collections = [makeCollection({ id: 1, name: "Kingdom" })],
+  focusPickerFilter = function focusPickerFilter(dialog: HTMLElement) {
+    const filter = within(dialog).getByRole("searchbox");
+    filter.focus();
+    return filter;
+  },
+  findPickerBoxes = function findPickerBoxes(
+    region: HTMLElement,
+  ): HTMLElement[] {
+    return within(region)
+      .getAllByRole("checkbox")
+      .filter((box) => box.closest(".showcase-note-row"));
+  },
+  openEmbeddedPicker = async function openEmbeddedPicker() {
+    vi.mocked(getAllNotes).mockResolvedValue({
+      notes: [note(1), note(2), note(THIRD_NOTE_ID)],
+    });
+    const user = userEvent.setup();
+    let region: HTMLElement, boxes: HTMLElement[];
+    render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          embedded
+          node={makeShowcaseNode({
+            children: [
+              makeShowcaseNode({ id: 20, node_type: "note", note_id: 2 }),
+            ],
+            id: 10,
+            name: "Group",
+          })}
+          onAdd={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    region = await screen.findByRole("region", { name: "Add notes" });
+    boxes = findPickerBoxes(region);
+    return { boxes, region, user };
+  },
+  openReplaceDialog = async function openReplaceDialog(onClose: () => void) {
+    renderPicker({
+      node: makeShowcaseNode({
+        id: 10,
+        name: "Pick M5",
+        node_type: "catalog_entry",
+      }),
+      onClose,
+      singleSelect: true,
+    });
+    return screen.findByRole("dialog", { name: "Replace note" });
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,9 +129,8 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect.hasAssertions();
 
     const { boxes, dialog, user } = await openPicker(),
-      filter = within(dialog).getByRole("searchbox");
+      filter = focusPickerFilter(dialog);
 
-    filter.focus();
     await user.keyboard("{ArrowDown}");
 
     expect(boxes[0]).toHaveFocus();
@@ -174,46 +224,18 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   test("skips rows that are already attached when walking", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [note(1), note(2), note(THIRD_NOTE_ID)],
-    });
-    const user = userEvent.setup();
+    const { boxes, region, user } = await openEmbeddedPicker();
 
-    render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          embedded
-          node={makeShowcaseNode({
-            children: [
-              makeShowcaseNode({ id: 20, node_type: "note", note_id: 2 }),
-            ],
-            id: 10,
-            name: "Group",
-          })}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
+    focusPickerFilter(region);
+    await user.keyboard("{ArrowDown}");
 
-    {
-      const region = await screen.findByRole("region", { name: "Add notes" }),
-        boxes = within(region)
-          .getAllByRole("checkbox")
-          .filter((box) => box.closest(".showcase-note-row"));
+    expect(boxes[0]).toHaveFocus();
 
-      within(region).getByRole("searchbox").focus();
-      await user.keyboard("{ArrowDown}");
+    await user.keyboard("{ArrowDown}");
 
-      expect(boxes[0]).toHaveFocus();
-
-      await user.keyboard("{ArrowDown}");
-
-      // The middle note is disabled ("Added"), so the cursor lands on the third.
-      expect(boxes[1]).toBeDisabled();
-      expect(boxes[2]).toHaveFocus();
-    }
+    // The middle note is disabled ("Added"), so the cursor lands on the third.
+    expect(boxes[1]).toBeDisabled();
+    expect(boxes[2]).toHaveFocus();
   });
 });
 
@@ -262,44 +284,29 @@ describe("ShowcaseNotePicker shell", () => {
     expect.hasAssertions();
 
     const onClose = vi.fn(),
-      user = userEvent.setup();
+      user = userEvent.setup(),
+      dialog = await openReplaceDialog(onClose);
 
-    renderPicker({
-      node: makeShowcaseNode({
-        id: 10,
-        name: "Pick M5",
-        node_type: "catalog_entry",
+    expect(dialog).toHaveClass(
+      "showcase-manager",
+      "showcase-add-dialog",
+      "showcase-picker-dialog",
+    );
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Replace “Pick M5” with a note",
       }),
-      onClose,
-      singleSelect: true,
-    });
+    ).toBeInTheDocument();
+    expect(dialog.querySelector(".showcase-picker-body")).not.toBeNull();
+    expect(
+      within(dialog).queryByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
+    ).not.toBeInTheDocument();
 
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Replace note",
-      });
-
-      expect(dialog).toHaveClass(
-        "showcase-manager",
-        "showcase-add-dialog",
-        "showcase-picker-dialog",
-      );
-      expect(
-        within(dialog).getByRole("heading", {
-          name: "Replace “Pick M5” with a note",
-        }),
-      ).toBeInTheDocument();
-      expect(dialog.querySelector(".showcase-picker-body")).not.toBeNull();
-      expect(
-        within(dialog).queryByRole("checkbox", {
-          name: "Select all visible notes",
-        }),
-      ).not.toBeInTheDocument();
-
-      await user.click(
-        within(dialog).getByRole("button", { name: "Close note picker" }),
-      );
-    }
+    await user.click(
+      within(dialog).getByRole("button", { name: "Close note picker" }),
+    );
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

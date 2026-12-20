@@ -6,6 +6,7 @@ import { CATALOG_ROUTES } from "../lib/routes";
 import { ExportArchivePanel } from "./ExportArchivePanel";
 import { ImportArchivePanel } from "./ImportArchivePanel";
 import { ImportStatusLines } from "./ImportStatusLines";
+import type { ReactNode } from "react";
 import { assignLocation } from "../lib/navigation";
 import { chooseLazy } from "../lib/chooseLazy";
 import { formatOperationLabel } from "../lib/archiveFiles";
@@ -28,7 +29,77 @@ interface ImportScreenProps {
 // The transfer logic lives in useArchiveImport, useArchiveExport and
 // `useClearAppData`; this component owns the shared error line and the result
 // Card, and lays the two panels out around them.
-const ImportScreen = function ImportScreen({
+const summaryValue = function summaryValue(
+    loading: boolean,
+    count: number,
+  ): string | number {
+    if (loading) {
+      return "—";
+    }
+    return count;
+  },
+  clearDataLabel = function clearDataLabel(clearingData: boolean): string {
+    if (clearingData) {
+      return "Deleting data...";
+    }
+    return "Delete current data";
+  },
+  scrollFadeClassFor = function scrollFadeClassFor(
+    canScrollUp: boolean,
+    canScrollDown: boolean,
+  ): string {
+    if (canScrollUp) {
+      if (canScrollDown) {
+        return " import-panel-scroll--fade-both";
+      }
+      return " import-panel-scroll--fade-top";
+    }
+    if (canScrollDown) {
+      return " import-panel-scroll--fade-bottom";
+    }
+    return "";
+  },
+  overlayAriaLabel = function overlayAriaLabel(importing: boolean): string {
+    if (importing) {
+      return "Importing archive";
+    }
+    return "Preparing archive export";
+  },
+  overlayTitle = function overlayTitle(importing: boolean): string {
+    if (importing) {
+      return "Importing archive...";
+    }
+    return "Preparing export...";
+  },
+  importProgressContent = function importProgressContent(options: {
+    exporting: boolean;
+    uploadProgress: { percent: number | undefined; phase: string } | undefined;
+    uploading: boolean;
+  }): ReactNode {
+    const { exporting, uploadProgress, uploading } = options;
+    if (uploading) {
+      return (
+        <div className="import-progress-meter">
+          <progress
+            value={uploadProgress?.percent ?? 0}
+            max="100"
+            aria-label="Upload progress"
+          />
+          <span className="muted">{uploadProgress?.percent}% uploaded</span>
+        </div>
+      );
+    }
+    let content3;
+    if (exporting) {
+      content3 = "Packing the selected records...";
+    } else if (uploadProgress?.phase === "processing") {
+      content3 = "Upload complete. Processing on server...";
+    } else {
+      content3 = "Working...";
+    }
+    return <p className="muted import-progress-detail">{content3}</p>;
+  },
+  ImportScreen = function ImportScreen({
     collections,
     collectionsError,
     loadingCollections,
@@ -89,7 +160,11 @@ const ImportScreen = function ImportScreen({
       }),
       panelScrollRef = useRef<HTMLDivElement>(null),
       [canScrollUp, setCanScrollUp] = useState(false),
-      [canScrollDown, setCanScrollDown] = useState(false);
+      [canScrollDown, setCanScrollDown] = useState(false),
+      scrollFadeClass = scrollFadeClassFor(canScrollUp, canScrollDown),
+      content = summaryValue(loadingCollections, collections.length),
+      content2 = summaryValue(loadingShowcases, showcases.length),
+      content3 = clearDataLabel(clearingData);
 
     // The panel's content is taller than its viewport on small windows, so the
     // Scroll region grows a fade on the edge that has more content. A
@@ -132,137 +207,101 @@ const ImportScreen = function ImportScreen({
       showcases.length,
     ]);
 
-    {
-      let scrollFadeClass, content, content2, content3;
-      if (canScrollUp) {
-        if (canScrollDown) {
-          scrollFadeClass = " import-panel-scroll--fade-both";
-        } else {
-          scrollFadeClass = " import-panel-scroll--fade-top";
-        }
-      } else {
-        if (canScrollDown) {
-          scrollFadeClass = " import-panel-scroll--fade-bottom";
-        } else {
-          scrollFadeClass = "";
-        }
-      }
-
-      if (loadingCollections) {
-        content = "—";
-      } else {
-        content = collections.length;
-      }
-
-      if (loadingShowcases) {
-        content2 = "—";
-      } else {
-        content2 = showcases.length;
-      }
-
-      if (clearingData) {
-        content3 = "Deleting data...";
-      } else {
-        content3 = "Delete current data";
-      }
-      return (
-        <section className="screen-stack narrow-stack import-screen">
-          {confirmDialog}
-          <div className="panel import-panel">
-            <div
-              className={`import-panel-scroll${scrollFadeClass}`}
-              onScroll={updatePanelScrollFades}
-              ref={panelScrollRef}
-            >
-              <header className="import-head">
-                <div className="import-head-copy">
-                  <p className="eyebrow">Archive Import and Export</p>
-                  <h1>Move your archive in and out</h1>
-                  <p className="import-lede">
-                    One .zip carries your collections, your showcases, and only
-                    the pictures they reference. An import can replace data, so
-                    export a copy first if you need one.
-                  </p>
-                </div>
-                <dl className="import-facts" aria-label="Current catalog">
-                  <div className="import-fact">
-                    <dt>Collections</dt>
-                    <dd>{content}</dd>
-                  </div>
-                  <div className="import-fact">
-                    <dt>Showcases</dt>
-                    <dd>{content2}</dd>
-                  </div>
-                  <div className="import-fact">
-                    <dt>Archive</dt>
-                    <dd>.zip</dd>
-                  </div>
-                </dl>
-              </header>
-
-              <ImportStatusLines
-                busyMessage={busyMessage}
-                collectionsError={collectionsError}
-                error={error}
-                isBusy={isBusy}
-                isTransferring={isTransferring}
-                loadingCollections={loadingCollections}
-                loadingShowcases={loadingShowcases}
-                showcasesError={showcasesError}
-              />
-
-              <div className="import-grid">
-                <ImportArchivePanel busy={isBusy} transfer={importTransfer} />
-                <ExportArchivePanel
-                  busy={isBusy}
-                  collections={collections}
-                  showcases={showcases}
-                  transfer={exportTransfer}
-                />
+    return (
+      <section className="screen-stack narrow-stack import-screen">
+        {confirmDialog}
+        <div className="panel import-panel">
+          <div
+            className={`import-panel-scroll${scrollFadeClass}`}
+            onScroll={updatePanelScrollFades}
+            ref={panelScrollRef}
+          >
+            <header className="import-head">
+              <div className="import-head-copy">
+                <p className="eyebrow">Archive Import and Export</p>
+                <h1>Move your archive in and out</h1>
+                <p className="import-lede">
+                  One .zip carries your collections, your showcases, and only
+                  the pictures they reference. An import can replace data, so
+                  export a copy first if you need one.
+                </p>
               </div>
-
-              {archiveResult?.exported && (
-                <ArchiveResultCard
-                  result={archiveResult}
-                  collectionCount={collections.length}
-                />
-              )}
-
-              <section className="import-danger-card">
-                <div className="import-danger-copy">
-                  <p className="eyebrow">Danger zone</p>
-                  <h2>Start over with an empty catalog</h2>
-                  <p>
-                    Deletes every collection, showcase, and picture stored in
-                    this app. Export an archive first if you may want them back.
-                  </p>
+              <dl className="import-facts" aria-label="Current catalog">
+                <div className="import-fact">
+                  <dt>Collections</dt>
+                  <dd>{content}</dd>
                 </div>
-                <button
-                  className="button button-danger-soft"
-                  disabled={clearingData || isBusy}
-                  onClick={clearData}
-                  type="button"
-                >
-                  {content3}
-                </button>
-              </section>
-            </div>
-          </div>
-          {Boolean(isTransferring) && (
-            <TransferProgressOverlay
-              archiveName={importTransfer.archiveSource?.name ?? ""}
-              uploadProgress={importTransfer.archiveUploadProgress}
-              importing={submittingArchive}
-              exporting={exportingArchive}
-              collectionCount={
-                exportTransfer.selectedExportCollectionIds.length
-              }
-              showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
+                <div className="import-fact">
+                  <dt>Showcases</dt>
+                  <dd>{content2}</dd>
+                </div>
+                <div className="import-fact">
+                  <dt>Archive</dt>
+                  <dd>.zip</dd>
+                </div>
+              </dl>
+            </header>
+
+            <ImportStatusLines
+              busyMessage={busyMessage}
+              collectionsError={collectionsError}
+              error={error}
+              isBusy={isBusy}
+              isTransferring={isTransferring}
+              loadingCollections={loadingCollections}
+              loadingShowcases={loadingShowcases}
+              showcasesError={showcasesError}
             />
-          )}
-        </section>
-      );
-    }
+
+            <div className="import-grid">
+              <ImportArchivePanel busy={isBusy} transfer={importTransfer} />
+              <ExportArchivePanel
+                busy={isBusy}
+                collections={collections}
+                showcases={showcases}
+                transfer={exportTransfer}
+              />
+            </div>
+
+            {archiveResult?.exported && (
+              <ArchiveResultCard
+                result={archiveResult}
+                collectionCount={collections.length}
+              />
+            )}
+
+            <section className="import-danger-card">
+              <div className="import-danger-copy">
+                <p className="eyebrow">Danger zone</p>
+                <h2>Start over with an empty catalog</h2>
+                <p>
+                  Deletes every collection, showcase, and picture stored in this
+                  app. Export an archive first if you may want them back.
+                </p>
+              </div>
+              <button
+                className="button button-danger-soft"
+                disabled={clearingData || isBusy}
+                onClick={clearData}
+                type="button"
+              >
+                {content3}
+              </button>
+            </section>
+          </div>
+        </div>
+        {Boolean(isTransferring) && (
+          <TransferProgressOverlay
+            archiveName={importTransfer.archiveSource?.name ?? ""}
+            uploadProgress={importTransfer.archiveUploadProgress}
+            importing={submittingArchive}
+            exporting={exportingArchive}
+            collectionCount={exportTransfer.selectedExportCollectionIds.length}
+            showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
+          />
+        )}
+      </section>
+    );
   },
   ArchiveResultCard = function ArchiveResultCard({
     collectionCount,
@@ -305,45 +344,16 @@ const ImportScreen = function ImportScreen({
     uploadProgress,
   }: TransferProgressOverlayProps) {
     const uploading =
-      importing &&
-      uploadProgress?.phase === "uploading" &&
-      Number.isInteger(uploadProgress.percent);
-
-    let resolvedAriaLabel, content, content2;
-    if (importing) {
-      resolvedAriaLabel = "Importing archive";
-    } else {
-      resolvedAriaLabel = "Preparing archive export";
-    }
-
-    if (importing) {
-      content = "Importing archive...";
-    } else {
-      content = "Preparing export...";
-    }
-
-    if (uploading) {
-      content2 = (
-        <div className="import-progress-meter">
-          <progress
-            value={uploadProgress.percent ?? 0}
-            max="100"
-            aria-label="Upload progress"
-          />
-          <span className="muted">{uploadProgress.percent}% uploaded</span>
-        </div>
-      );
-    } else {
-      let content3;
-      if (exporting) {
-        content3 = "Packing the selected records...";
-      } else if (uploadProgress?.phase === "processing") {
-        content3 = "Upload complete. Processing on server...";
-      } else {
-        content3 = "Working...";
-      }
-      content2 = <p className="muted import-progress-detail">{content3}</p>;
-    }
+        importing &&
+        uploadProgress?.phase === "uploading" &&
+        Number.isInteger(uploadProgress.percent),
+      resolvedAriaLabel = overlayAriaLabel(importing),
+      content = overlayTitle(importing),
+      content2 = importProgressContent({
+        exporting,
+        uploadProgress,
+        uploading,
+      });
     return (
       <div
         className="import-progress-overlay"

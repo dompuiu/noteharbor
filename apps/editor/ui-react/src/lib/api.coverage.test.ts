@@ -119,6 +119,277 @@ class FakeXMLHttpRequest {
   }
 }
 
+let expectMultipartImageFields = function expectMultipartImageFields(
+    form: FormData,
+  ): void {
+    expect(form.getAll("tags")).toEqual(["silver", "rare"]);
+    expect(form.get("image_front_full")).toBeInstanceOf(File);
+    expect((form.get("image_front_full") as File).name).toBe("front.png");
+    expect((form.get("image_back_full") as File).name).toBe(
+      "image_back_full.png",
+    );
+    expect(form.has("image_front_thumbnail")).toBe(false);
+    expect(form.get("delete_image_front_full")).toBe("true");
+    expect(form.get("delete_image_back_full")).toBe("false");
+    expect(form.get("generate_image_front_thumbnail_from_full")).toBe("true");
+    expect(form.get("generate_image_back_thumbnail_from_full")).toBe("false");
+  },
+  expectMultipartTextFields = function expectMultipartTextFields(
+    form: FormData,
+  ): void {
+    expect(form.get("scraped_data")).toBe(JSON.stringify({ catalog: "Fr. 1" }));
+    expect(form.get("image_extra_url")).toBe(
+      "https://example.invalid/extra.jpg",
+    );
+  },
+  expectMultipartNotePayload = function expectMultipartNotePayload(
+    fetchMock: ReturnType<typeof stubJson>,
+  ): void {
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toBe("/api/collections/7/notes");
+    expect(options.method).toBe("POST");
+    expect(options.headers).toBeUndefined();
+
+    {
+      const form = options.body as FormData;
+
+      expectMultipartImageFields(form);
+      expectMultipartTextFields(form);
+    }
+  },
+  expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
+    fetchMock: ReturnType<typeof stubJson>,
+  ): void {
+    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+    expect(url).toBe("/api/notes/3");
+    expect(options.method).toBe("PUT");
+    expect(options.body).toBeInstanceOf(FormData);
+    expect((options.body as FormData).has("image_front_full")).toBe(false);
+  },
+  submitJsonNoteUpdate = async function submitJsonNoteUpdate(): Promise<void> {
+    const jsonFetch = stubJson({ note: { id: 1 } });
+    await updateNote(
+      NOTE_ID,
+      makeNoteInput({ denomination: "20 lei" }),
+      TARGET_COLLECTION_ID,
+    );
+    {
+      const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+
+      expect(jsonUrl).toBe("/api/collections/9/notes/3");
+      expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
+        denomination: "20 lei",
+      });
+    }
+  },
+  exerciseCollectionMutations =
+    async function exerciseCollectionMutations(): Promise<
+      ReturnType<typeof stubJson>
+    > {
+      const fetchMock = stubJson({
+        collection: { id: 1 },
+        collections: [],
+      });
+      await createCollection();
+      await createCollection("Vault");
+      await renameCollection(2, "Renamed");
+      await deleteCollection(THIRD_COLLECTION_ID);
+      await reorderCollections(REORDERED_COLLECTION_IDS);
+      return fetchMock;
+    },
+  exerciseNoteMutations = async function exerciseNoteMutations(): Promise<
+    ReturnType<typeof stubJson>
+  > {
+    const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
+    await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
+    await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
+    await moveNote(MOVED_NOTE_ID, COLLECTION_ID, TARGET_COLLECTION_ID, {
+      mode: "before",
+      referenceId: 6,
+    });
+    await updateNotesTags(COLLECTION_ID, [1, 2], ["a"], ["b"]);
+    await updateNotesOwned(COLLECTION_ID, [1, 2], true);
+    await clearAppData();
+    return fetchMock;
+  },
+  exerciseCategoryAndTreeCalls =
+    async function exerciseCategoryAndTreeCalls(): Promise<
+      ReturnType<typeof stubJson>
+    > {
+      const fetchMock = stubJson({ ok: true });
+      await getOperationStatus();
+      await getCategories();
+      await createCategory("Romania");
+      await deleteCategory(CATEGORY_ID);
+      await renameCategory(CATEGORY_ID, "Moldavia");
+      await getShowcaseTree(SHOWCASE_ID);
+      return fetchMock;
+    },
+  exerciseShowcaseNodeMutations =
+    async function exerciseShowcaseNodeMutations(): Promise<
+      ReturnType<typeof stubJson>
+    > {
+      const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
+      await createShowcaseNode(2, { node_type: "note" });
+      await updateNode(UPDATED_NODE_ID, { name: "Group" });
+      await updateCatalogEntry(CATALOG_ENTRY_NODE_ID, {
+        catalog_number: "Fr. 1",
+      });
+      await replaceCatalogEntryWithNote(
+        REPLACED_ENTRY_NODE_ID,
+        REPLACEMENT_NOTE_ID,
+      );
+      await deleteNode(DELETED_NODE_ID);
+      await reorderNodes(2, undefined, TOP_LEVEL_NODE_IDS);
+      await reorderNodes(2, NESTED_PARENT_NODE_ID, NESTED_NODE_IDS);
+      return fetchMock;
+    },
+  expectShowcaseNodeRoutes = function expectShowcaseNodeRoutes(
+    fetchMock: ReturnType<typeof stubJson>,
+  ): void {
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/showcases/2/nodes",
+      "/api/nodes/3",
+      "/api/nodes/4",
+      "/api/nodes/5",
+      "/api/nodes/6",
+      "/api/nodes/order",
+      "/api/nodes/order",
+    ]);
+    expect(fetchMock.mock.calls[2][1]).toMatchObject({
+      body: JSON.stringify({ entry: { catalog_number: "Fr. 1" } }),
+    });
+    expect(fetchMock.mock.calls[REPLACE_ENTRY_CALL_INDEX][1]).toMatchObject({
+      body: JSON.stringify({
+        node_type: "note",
+        note_id: REPLACEMENT_NOTE_ID,
+      }),
+    });
+    expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toEqual({
+      method: "DELETE",
+    });
+  },
+  expectShowcaseNodeBodies = function expectShowcaseNodeBodies(
+    fetchMock: ReturnType<typeof stubJson>,
+  ): void {
+    {
+      const options = fetchMock.mock.calls[
+          TOP_LEVEL_REORDER_CALL_INDEX
+        ][1] as RequestInit,
+        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+
+      expect(options.method).toBe("PUT");
+      expect(body).toMatchObject({
+        node_ids: TOP_LEVEL_NODE_IDS,
+        showcase_id: 2,
+      });
+      expect(body.parent_node_id).toBeNull();
+    }
+
+    expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
+      body: JSON.stringify({
+        node_ids: NESTED_NODE_IDS,
+        parent_node_id: NESTED_PARENT_NODE_ID,
+        showcase_id: 2,
+      }),
+    });
+  },
+  uploadArchiveWithProgress = function uploadArchiveWithProgress() {
+    FakeXMLHttpRequest.instances = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
+    const progressEvents: unknown[] = [],
+      onProgress = vi.fn((event: unknown) => {
+        progressEvents.push(event);
+      }),
+      promise = importArchive(new File(["zip"], "backup.zip"), onProgress);
+    return { progressEvents, promise };
+  },
+  expectArchiveRequestOpen = function expectArchiveRequestOpen(
+    xhr: FakeXMLHttpRequest,
+  ): void {
+    expect(xhr.open).toHaveBeenCalledWith(
+      "POST",
+      "/api/archive/import?mode=replace",
+    );
+    expect(xhr.send).toHaveBeenCalled();
+  },
+  reportArchiveUploadProgress = function reportArchiveUploadProgress(
+    xhr: FakeXMLHttpRequest,
+    progressEvents: unknown[],
+  ): void {
+    xhr.upload.onprogress?.({
+      lengthComputable: true,
+      loaded: 50,
+      total: 100,
+    } as ProgressEvent);
+    xhr.upload.onprogress?.({
+      lengthComputable: false,
+      loaded: 10,
+      total: 0,
+    } as ProgressEvent);
+    xhr.upload.onload?.();
+
+    expect(progressEvents).toEqual([
+      { loaded: 50, percent: 50, phase: "uploading", total: 100 },
+      {
+        loaded: 10,
+        percent: undefined,
+        phase: "uploading",
+        total: undefined,
+      },
+      {
+        loaded: undefined,
+        percent: 100,
+        phase: "processing",
+        total: undefined,
+      },
+    ]);
+  },
+  completeArchiveUpload = function completeArchiveUpload(
+    xhr: FakeXMLHttpRequest,
+    progressEvents: unknown[],
+  ): void {
+    expectArchiveRequestOpen(xhr);
+    reportArchiveUploadProgress(xhr, progressEvents);
+    xhr.status = 201;
+    xhr.responseText = JSON.stringify({ success: true });
+    xhr.onload?.();
+  },
+  beginArchiveImport = function beginArchiveImport(mode: string) {
+    FakeXMLHttpRequest.instances = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
+    const promise = importArchive(new Blob(["zip"]), undefined, mode),
+      xhr = FakeXMLHttpRequest.instances[0];
+    return { promise, xhr };
+  },
+  expectImportRejected = async function expectImportRejected(
+    promise: Promise<unknown>,
+    xhr: FakeXMLHttpRequest,
+    outcome: { reason: string; responseText: string; status: number },
+  ): Promise<void> {
+    xhr.status = outcome.status;
+    xhr.responseText = outcome.responseText;
+    xhr.onload?.();
+
+    await expect(promise).rejects.toMatchObject({ reason: outcome.reason });
+  },
+  stubFailedScrapeFetch = function stubFailedScrapeFetch(): void {
+    vi.unstubAllGlobals();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        json: async () => ({ error: "network down" }),
+        ok: false,
+        status: 500,
+      }),
+    );
+  };
+
 describe("note form payloads", () => {
   test("builds multipart form data for file and url payloads", async () => {
     expect.hasAssertions();
@@ -143,39 +414,7 @@ describe("note form payloads", () => {
 
     await createNote(payload as never, COLLECTION_ID);
 
-    {
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-
-      expect(url).toBe("/api/collections/7/notes");
-      expect(options.method).toBe("POST");
-      expect(options.headers).toBeUndefined();
-
-      {
-        const form = options.body as FormData;
-
-        expect(form.getAll("tags")).toEqual(["silver", "rare"]);
-        expect(form.get("image_front_full")).toBeInstanceOf(File);
-        expect((form.get("image_front_full") as File).name).toBe("front.png");
-        expect((form.get("image_back_full") as File).name).toBe(
-          "image_back_full.png",
-        );
-        expect(form.has("image_front_thumbnail")).toBe(false);
-        expect(form.get("delete_image_front_full")).toBe("true");
-        expect(form.get("delete_image_back_full")).toBe("false");
-        expect(form.get("generate_image_front_thumbnail_from_full")).toBe(
-          "true",
-        );
-        expect(form.get("generate_image_back_thumbnail_from_full")).toBe(
-          "false",
-        );
-        expect(form.get("scraped_data")).toBe(
-          JSON.stringify({ catalog: "Fr. 1" }),
-        );
-        expect(form.get("image_extra_url")).toBe(
-          "https://example.invalid/extra.jpg",
-        );
-      }
-    }
+    expectMultipartNotePayload(fetchMock);
   });
 
   test("ignores non-file image fields and uses JSON without file fields", async () => {
@@ -190,34 +429,8 @@ describe("note form payloads", () => {
 
     await updateNote(NOTE_ID, payload as never);
 
-    {
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-
-      expect(url).toBe("/api/notes/3");
-      expect(options.method).toBe("PUT");
-      expect(options.body).toBeInstanceOf(FormData);
-      expect((options.body as FormData).has("image_front_full")).toBe(false);
-    }
-
-    {
-      const jsonFetch = stubJson({ note: { id: 1 } });
-      await updateNote(
-        NOTE_ID,
-        makeNoteInput({ denomination: "20 lei" }),
-        TARGET_COLLECTION_ID,
-      );
-      {
-        const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
-          string,
-          RequestInit,
-        ];
-
-        expect(jsonUrl).toBe("/api/collections/9/notes/3");
-        expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
-          denomination: "20 lei",
-        });
-      }
-    }
+    expectIgnoredNonFileImageFields(fetchMock);
+    await submitJsonNoteUpdate();
   });
 });
 
@@ -225,13 +438,7 @@ describe("collection API calls", () => {
   test("create, rename, delete, and reorder collections", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ collection: { id: 1 }, collections: [] });
-
-    await createCollection();
-    await createCollection("Vault");
-    await renameCollection(2, "Renamed");
-    await deleteCollection(THIRD_COLLECTION_ID);
-    await reorderCollections(REORDERED_COLLECTION_IDS);
+    const fetchMock = await exerciseCollectionMutations();
 
     expect(fetchMock.mock.calls[0]).toEqual([
       "/api/collections",
@@ -292,17 +499,7 @@ describe("collection API calls", () => {
   test("notes mutations send the expected route and body", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
-
-    await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
-    await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
-    await moveNote(MOVED_NOTE_ID, COLLECTION_ID, TARGET_COLLECTION_ID, {
-      mode: "before",
-      referenceId: 6,
-    });
-    await updateNotesTags(COLLECTION_ID, [1, 2], ["a"], ["b"]);
-    await updateNotesOwned(COLLECTION_ID, [1, 2], true);
-    await clearAppData();
+    const fetchMock = await exerciseNoteMutations();
 
     expect(fetchMock.mock.calls[0]).toEqual([
       "/api/collections/7/notes/reorder",
@@ -375,14 +572,7 @@ describe("misc API calls", () => {
   test("operation status, categories, and showcase tree routes", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ ok: true });
-
-    await getOperationStatus();
-    await getCategories();
-    await createCategory("Romania");
-    await deleteCategory(CATEGORY_ID);
-    await renameCategory(CATEGORY_ID, "Moldavia");
-    await getShowcaseTree(SHOWCASE_ID);
+    const fetchMock = await exerciseCategoryAndTreeCalls();
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/operations/status",
@@ -404,64 +594,10 @@ describe("misc API calls", () => {
   test("showcase nodes create, update, replace, delete, and reorder", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
+    const fetchMock = await exerciseShowcaseNodeMutations();
 
-    await createShowcaseNode(2, { node_type: "note" });
-    await updateNode(UPDATED_NODE_ID, { name: "Group" });
-    await updateCatalogEntry(CATALOG_ENTRY_NODE_ID, {
-      catalog_number: "Fr. 1",
-    });
-    await replaceCatalogEntryWithNote(
-      REPLACED_ENTRY_NODE_ID,
-      REPLACEMENT_NOTE_ID,
-    );
-    await deleteNode(DELETED_NODE_ID);
-    await reorderNodes(2, undefined, TOP_LEVEL_NODE_IDS);
-    await reorderNodes(2, NESTED_PARENT_NODE_ID, NESTED_NODE_IDS);
-
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      "/api/showcases/2/nodes",
-      "/api/nodes/3",
-      "/api/nodes/4",
-      "/api/nodes/5",
-      "/api/nodes/6",
-      "/api/nodes/order",
-      "/api/nodes/order",
-    ]);
-    expect(fetchMock.mock.calls[2][1]).toMatchObject({
-      body: JSON.stringify({ entry: { catalog_number: "Fr. 1" } }),
-    });
-    expect(fetchMock.mock.calls[REPLACE_ENTRY_CALL_INDEX][1]).toMatchObject({
-      body: JSON.stringify({
-        node_type: "note",
-        note_id: REPLACEMENT_NOTE_ID,
-      }),
-    });
-    expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toEqual({
-      method: "DELETE",
-    });
-
-    {
-      const options = fetchMock.mock.calls[
-          TOP_LEVEL_REORDER_CALL_INDEX
-        ][1] as RequestInit,
-        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
-
-      expect(options.method).toBe("PUT");
-      expect(body).toMatchObject({
-        node_ids: TOP_LEVEL_NODE_IDS,
-        showcase_id: 2,
-      });
-      expect(body.parent_node_id).toBeNull();
-    }
-
-    expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
-      body: JSON.stringify({
-        node_ids: NESTED_NODE_IDS,
-        parent_node_id: NESTED_PARENT_NODE_ID,
-        showcase_id: 2,
-      }),
-    });
+    expectShowcaseNodeRoutes(fetchMock);
+    expectShowcaseNodeBodies(fetchMock);
   });
 });
 
@@ -479,56 +615,13 @@ describe("archive import", () => {
   test("uploads with progress, success, and error callbacks", async () => {
     expect.hasAssertions();
 
-    FakeXMLHttpRequest.instances = [];
-    vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
-    const progressEvents: unknown[] = [],
-      onProgress = vi.fn((event: unknown) => {
-        progressEvents.push(event);
-      }),
-      promise = importArchive(new File(["zip"], "backup.zip"), onProgress);
+    const { progressEvents, promise } = uploadArchiveWithProgress();
 
     expect(FakeXMLHttpRequest.instances).toHaveLength(1);
 
     {
       const xhr = FakeXMLHttpRequest.instances[0];
-
-      expect(xhr.open).toHaveBeenCalledWith(
-        "POST",
-        "/api/archive/import?mode=replace",
-      );
-      expect(xhr.send).toHaveBeenCalled();
-
-      xhr.upload.onprogress?.({
-        lengthComputable: true,
-        loaded: 50,
-        total: 100,
-      } as ProgressEvent);
-      xhr.upload.onprogress?.({
-        lengthComputable: false,
-        loaded: 10,
-        total: 0,
-      } as ProgressEvent);
-      xhr.upload.onload?.();
-
-      expect(progressEvents).toEqual([
-        { loaded: 50, percent: 50, phase: "uploading", total: 100 },
-        {
-          loaded: 10,
-          percent: undefined,
-          phase: "uploading",
-          total: undefined,
-        },
-        {
-          loaded: undefined,
-          percent: 100,
-          phase: "processing",
-          total: undefined,
-        },
-      ]);
-
-      xhr.status = 201;
-      xhr.responseText = JSON.stringify({ success: true });
-      xhr.onload?.();
+      completeArchiveUpload(xhr, progressEvents);
     }
 
     await expect(promise).resolves.toEqual({ success: true });
@@ -537,28 +630,24 @@ describe("archive import", () => {
   test("handles an error status and a transport error", async () => {
     expect.hasAssertions();
 
-    FakeXMLHttpRequest.instances = [];
-    vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
+    const first = beginArchiveImport("");
 
-    const first = importArchive(new Blob(["zip"]), undefined, ""),
-      xhr = FakeXMLHttpRequest.instances[0];
+    expect(first.xhr.open).toHaveBeenCalledWith("POST", "/api/archive/import");
 
-    expect(xhr.open).toHaveBeenCalledWith("POST", "/api/archive/import");
-
-    xhr.status = 503;
-    xhr.responseText = JSON.stringify({ error: "Database unavailable." });
-    xhr.onload?.();
-
-    await expect(first).rejects.toMatchObject({ reason: "database" });
+    await expectImportRejected(first.promise, first.xhr, {
+      reason: "database",
+      responseText: JSON.stringify({ error: "Database unavailable." }),
+      status: 503,
+    });
 
     {
-      const second = importArchive(new Blob(["zip"]), undefined, "merge"),
-        secondXhr = FakeXMLHttpRequest.instances[1];
-      secondXhr.status = 500;
-      secondXhr.responseText = "not json";
-      secondXhr.onload?.();
+      const second = beginArchiveImport("merge");
 
-      await expect(second).rejects.toMatchObject({ reason: "generic" });
+      await expectImportRejected(second.promise, second.xhr, {
+        reason: "generic",
+        responseText: "not json",
+        status: 500,
+      });
     }
   });
 
@@ -645,15 +734,7 @@ describe("scrapePreview", () => {
       });
     }
 
-    vi.unstubAllGlobals();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: async () => ({ error: "network down" }),
-        ok: false,
-        status: 500,
-      }),
-    );
+    stubFailedScrapeFetch();
 
     await expect(scrapePreview("https://example.invalid")).rejects.toThrow(
       "network down",

@@ -14,6 +14,23 @@ interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
   requestFocus: (request: FocusRequest) => void;
 }
 
+let focusRequestForCreated = function focusRequestForCreated(
+    created: { id: number } | undefined,
+  ): FocusRequest {
+    if (created) {
+      return { id: created.id };
+    }
+    return { add: true };
+  },
+  focusRequestForNeighbour = function focusRequestForNeighbour(
+    neighbour: { id: number } | undefined,
+  ): FocusRequest {
+    if (neighbour) {
+      return { id: neighbour.id };
+    }
+    return { anchor: true };
+  };
+
 // The in-place editing half of the records table: the add row, a row's name
 // Field, the default star and delete, plus the error line they share. Each
 // Change goes to the caller's callback; the hook only parks the cursor where
@@ -67,6 +84,18 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         requestFocus({ id: editingId });
       }
     },
+    saveEdit = async function saveEdit(record: T, name: string) {
+      setBusyId(record.id);
+      try {
+        await onUpdate(record.id, name);
+        setEditingId(undefined);
+        setDraftName("");
+        requestFocus({ id: record.id });
+      } catch (updateError: unknown) {
+        setError(errorMessage(updateError));
+      }
+      setBusyId(undefined);
+    },
     commitEdit = async function commitEdit(record: T) {
       const name = readDraftName();
 
@@ -79,17 +108,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      setBusyId(record.id);
-
-      try {
-        await onUpdate(record.id, name);
-        setEditingId(undefined);
-        setDraftName("");
-        requestFocus({ id: record.id });
-      } catch (updateError: unknown) {
-        setError(errorMessage(updateError));
-      }
-      setBusyId(undefined);
+      await saveEdit(record, name);
     },
     beginAdd = function beginAdd() {
       setIsAdding(true);
@@ -101,6 +120,18 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
       setDraftName("");
       requestFocus({ add: true });
     },
+    saveAddedRecord = async function saveAddedRecord(name: string) {
+      setSaving(true);
+      try {
+        const created = await onCreate(name);
+        setIsAdding(false);
+        setDraftName("");
+        requestFocus(focusRequestForCreated(created));
+      } catch (createError: unknown) {
+        setError(errorMessage(createError));
+      }
+      setSaving(false);
+    },
     commitAdd = async function commitAdd() {
       const name = readDraftName();
 
@@ -108,23 +139,26 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      setSaving(true);
-
+      await saveAddedRecord(name);
+    },
+    deleteRecord = async function deleteRecord(
+      record: T,
+      neighbour: T | undefined,
+    ) {
+      setBusyId(record.id);
+      setError("");
       try {
-        const created = await onCreate(name);
-        setIsAdding(false);
-        setDraftName("");
-        let value;
-        if (created?.id != undefined) {
-          value = { id: created.id };
-        } else {
-          value = { add: true };
-        }
-        requestFocus(value);
-      } catch (createError: unknown) {
-        setError(errorMessage(createError));
+        await onDelete(record.id);
+        requestFocus(focusRequestForNeighbour(neighbour));
+      } catch (deleteError: unknown) {
+        setError(errorMessage(deleteError));
       }
-      setSaving(false);
+      setBusyId(undefined);
+    },
+    deleteConfirmedRecord = async function deleteConfirmedRecord(record: T) {
+      const index = records.findIndex((entry) => entry.id === record.id),
+        neighbour = records.at(index + 1) ?? undefined;
+      await deleteRecord(record, neighbour);
     },
     requestDelete = async function requestDelete(record: T) {
       const confirmed = await confirm({
@@ -137,27 +171,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      {
-        const index = records.findIndex((entry) => entry.id === record.id),
-          neighbour = records.at(index + 1) ?? undefined;
-
-        setBusyId(record.id);
-        setError("");
-
-        try {
-          await onDelete(record.id);
-          let value;
-          if (neighbour) {
-            value = { id: neighbour.id };
-          } else {
-            value = { anchor: true };
-          }
-          requestFocus(value);
-        } catch (deleteError: unknown) {
-          setError(errorMessage(deleteError));
-        }
-      }
-      setBusyId(undefined);
+      await deleteConfirmedRecord(record);
     },
     setDefault = async function setDefault(record: T) {
       if (record.isDefault) {

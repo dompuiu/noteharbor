@@ -13,6 +13,30 @@ interface UseClearAppDataOptions {
   setError: (message: string) => void;
 }
 
+interface PerformClearOptions {
+  onClearResult: () => void;
+  setClearingData: (clearing: boolean) => void;
+  setError: (message: string) => void;
+}
+
+let performClear = async function performClear({
+  onClearResult,
+  setClearingData,
+  setError,
+}: PerformClearOptions) {
+  setClearingData(true);
+  setError("");
+  onClearResult();
+
+  try {
+    await clearAppData();
+    assignLocation(CATALOG_ROUTES.collections);
+  } catch (clearError: unknown) {
+    setError(errorMessage(clearError));
+  }
+  setClearingData(false);
+};
+
 // The danger zone: delete every collection, showcase and picture. It asks
 // First, then reloads the collections list; a failure reports on the same
 // Error line as the import and export panels.
@@ -41,17 +65,7 @@ export const useClearAppData = function useClearAppData({
       return;
     }
 
-    setClearingData(true);
-    setError("");
-    onClearResult();
-
-    try {
-      await clearAppData();
-      assignLocation(CATALOG_ROUTES.collections);
-    } catch (clearError: unknown) {
-      setError(errorMessage(clearError));
-    }
-    setClearingData(false);
+    await performClear({ onClearResult, setClearingData, setError });
   };
 
   return { clearData, clearingData };

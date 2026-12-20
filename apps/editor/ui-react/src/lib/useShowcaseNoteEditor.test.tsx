@@ -18,59 +18,144 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
 {
   const setup = function setup({
-    hash = "",
-    nodes = [
-      makeShowcaseNode({
-        id: 5,
-        node_type: "note",
-        note: makeNote({ collection_id: 1, id: 30 }),
-        note_id: 30,
-      }),
-    ],
-    overrides = {},
-  }: {
-    hash?: string;
-    nodes?: ShowcaseNode[];
-    overrides?: Record<string, unknown>;
-  } = {}) {
-    const section = document.createElement("section");
-    {
-      const toastShow = vi.fn();
+      hash = "",
+      nodes = [
+        makeShowcaseNode({
+          id: 5,
+          node_type: "note",
+          note: makeNote({ collection_id: 1, id: 30 }),
+          note_id: 30,
+        }),
+      ],
+      overrides = {},
+    }: {
+      hash?: string;
+      nodes?: ShowcaseNode[];
+      overrides?: Record<string, unknown>;
+    } = {}) {
+      const section = document.createElement("section");
       {
-        const options = {
-          confirm: vi.fn(async () => true),
-          confirmOpen: false,
-          loadError: "",
-          loading: false,
-          nodes,
-          onTreeLoaded: vi.fn(),
-          refreshShowcases: vi.fn(async () => {}),
-          reportActionError: vi.fn(),
-          sectionRef: { current: section },
-          showcaseId: 1,
-          toastHost: { current: { show: toastShow } },
-          ...overrides,
-        };
+        const toastShow = vi.fn();
         {
-          const wrapper = ({ children }: { children: ReactNode }) => (
-            <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
-              {children}
-            </MemoryRouter>
-          );
+          const options = {
+            confirm: vi.fn(async () => true),
+            confirmOpen: false,
+            loadError: "",
+            loading: false,
+            nodes,
+            onTreeLoaded: vi.fn(),
+            refreshShowcases: vi.fn(async () => {}),
+            reportActionError: vi.fn(),
+            sectionRef: { current: section },
+            showcaseId: 1,
+            toastHost: { current: { show: toastShow } },
+            ...overrides,
+          };
           {
-            const { result, unmount } = renderHook(
-              () => ({
-                editor: useShowcaseNoteEditor(options as never),
-                location: useLocation(),
-              }),
-              { wrapper },
+            const wrapper = ({ children }: { children: ReactNode }) => (
+              <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
+                {children}
+              </MemoryRouter>
             );
-            return { options, result, section, toastShow, unmount };
+            {
+              const { result, unmount } = renderHook(
+                () => ({
+                  editor: useShowcaseNoteEditor(options as never),
+                  location: useLocation(),
+                }),
+                { wrapper },
+              );
+              return { options, result, section, toastShow, unmount };
+            }
           }
         }
       }
-    }
-  };
+    },
+    expectDirtyGuardConfirms =
+      async function expectDirtyGuardConfirms(): Promise<void> {
+        const confirm = vi.fn(async () => true),
+          { result } = setup({ overrides: { confirm } }),
+          action = vi.fn();
+
+        act(() => result.current.editor.guardNoteEditorExit(action));
+
+        expect(action).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+          result.current.editor.handleNoteEditorDirtyChange(true);
+        });
+        action.mockClear();
+        await act(async () => {
+          result.current.editor.guardNoteEditorExit(action);
+          await Promise.resolve();
+        });
+
+        expect(confirm).toHaveBeenCalled();
+        expect(action).toHaveBeenCalledTimes(1);
+      },
+    expectOpenConfirmBlocks = function expectOpenConfirmBlocks(): void {
+      const blocked = setup({
+          overrides: { confirm: vi.fn(), confirmOpen: true },
+        }),
+        blockedAction = vi.fn();
+
+      act(() =>
+        blocked.result.current.editor.guardNoteEditorExit(blockedAction),
+      );
+
+      expect(blockedAction).not.toHaveBeenCalled();
+      expect(blocked.options.confirm).not.toHaveBeenCalled();
+    },
+    callHandleNoteSaved = async function callHandleNoteSaved(
+      result: ReturnType<typeof setup>["result"],
+      saved: Note,
+      destination: string,
+    ): Promise<void> {
+      await act(async () => {
+        await result.current.editor.handleNoteSaved(
+          saved,
+          undefined,
+          undefined,
+          destination,
+        );
+      });
+    },
+    expectCardFocusedAfterEditorClose =
+      function expectCardFocusedAfterEditorClose(): void {
+        const card = document.createElement("div"),
+          first = setup();
+        card.className = "showcase-card";
+        card.tabIndex = 0;
+        first.section.append(card);
+        document.body.append(first.section);
+        act(() =>
+          first.result.current.editor.openNoteEditor(
+            makeNote({ id: 30 }),
+            SHOWCASE_NODE_ID,
+          ),
+        );
+        act(() => first.result.current.editor.closeNoteEditor());
+
+        expect(card).toHaveFocus();
+
+        first.section.remove();
+      },
+    expectEscapeBlursField = function expectEscapeBlursField(
+      result: ReturnType<typeof setup>["result"],
+    ): void {
+      const overlay = document.createElement("div"),
+        input = document.createElement("input");
+      overlay.append(input);
+      document.body.append(overlay);
+      result.current.editor.noteEditorOverlayRef.current = overlay;
+      input.focus();
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
+
+      expect(input).not.toHaveFocus();
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -110,79 +195,24 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     test("asks before discarding dirty edits and respects confirmOpen", async () => {
       expect.hasAssertions();
 
-      const confirm = vi.fn(async () => true);
-      {
-        const { result } = setup({
-          overrides: { confirm },
-        });
-        {
-          const action = vi.fn();
-
-          act(() => result.current.editor.guardNoteEditorExit(action));
-
-          expect(action).toHaveBeenCalledTimes(1);
-
-          await act(async () => {
-            result.current.editor.handleNoteEditorDirtyChange(true);
-          });
-          action.mockClear();
-          await act(async () => {
-            result.current.editor.guardNoteEditorExit(action);
-            await Promise.resolve();
-          });
-
-          expect(confirm).toHaveBeenCalled();
-          expect(action).toHaveBeenCalledTimes(1);
-        }
-      }
-
-      {
-        const blocked = setup({
-          overrides: { confirm: vi.fn(), confirmOpen: true },
-        });
-        {
-          const blockedAction = vi.fn();
-          act(() =>
-            blocked.result.current.editor.guardNoteEditorExit(blockedAction),
-          );
-
-          expect(blockedAction).not.toHaveBeenCalled();
-        }
-
-        expect(blocked.options.confirm).not.toHaveBeenCalled();
-      }
+      await expectDirtyGuardConfirms();
+      expectOpenConfirmBlocks();
     });
 
     test("saves return and refreshes the tree, reporting failures", async () => {
       expect.hasAssertions();
 
-      const { result, options, toastShow } = setup();
-      {
-        const saved: Note = makeNote({ id: 30 });
+      const { result, options, toastShow } = setup(),
+        saved: Note = makeNote({ id: 30 });
 
-        await act(async () => {
-          await result.current.editor.handleNoteSaved(
-            saved,
-            undefined,
-            undefined,
-            "stay",
-          );
-        });
+      await callHandleNoteSaved(result, saved, "stay");
 
-        expect(toastShow).not.toHaveBeenCalled();
-        expect(options.onTreeLoaded).toHaveBeenCalledWith([]);
-        expect(options.refreshShowcases).toHaveBeenCalled();
+      expect(toastShow).not.toHaveBeenCalled();
+      expect(options.onTreeLoaded).toHaveBeenCalledWith([]);
+      expect(options.refreshShowcases).toHaveBeenCalled();
 
-        api.getShowcaseTree.mockRejectedValueOnce(new Error("refresh failed"));
-        await act(async () => {
-          await result.current.editor.handleNoteSaved(
-            saved,
-            undefined,
-            undefined,
-            "return",
-          );
-        });
-      }
+      api.getShowcaseTree.mockRejectedValueOnce(new Error("refresh failed"));
+      await callHandleNoteSaved(result, saved, "return");
 
       expect(toastShow).toHaveBeenCalledWith("Note saved", "success");
       expect(options.reportActionError).toHaveBeenCalledWith(
@@ -200,69 +230,33 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
           callback(0);
           return 1;
         });
-      {
-        const card = document.createElement("div");
-        card.className = "showcase-card";
-        card.tabIndex = 0;
-        {
-          const first = setup();
-          first.section.append(card);
-          document.body.append(first.section);
-          act(() =>
-            first.result.current.editor.openNoteEditor(
-              makeNote({ id: 30 }),
-              SHOWCASE_NODE_ID,
-            ),
-          );
-          act(() => first.result.current.editor.closeNoteEditor());
 
-          expect(card).toHaveFocus();
+      expectCardFocusedAfterEditorClose();
 
-          first.section.remove();
-        }
-      }
       frame.mockRestore();
     });
 
     test("handles Escape by blurring a field, then asking to close", async () => {
       expect.hasAssertions();
 
-      const confirm = vi.fn(async () => true);
-      {
-        const { result } = setup({
+      const confirm = vi.fn(async () => true),
+        { result } = setup({
           hash: "#edit/30",
           overrides: { confirm },
         });
-        {
-          const overlay = document.createElement("div");
-          {
-            const input = document.createElement("input");
-            overlay.append(input);
-            document.body.append(overlay);
-            result.current.editor.noteEditorOverlayRef.current = overlay;
-            input.focus();
 
-            act(() => {
-              window.dispatchEvent(
-                new KeyboardEvent("keydown", { key: "Escape" }),
-              );
-            });
+      expectEscapeBlursField(result);
 
-            expect(input).not.toHaveFocus();
-          }
-        }
+      act(() => {
+        result.current.editor.handleNoteEditorDirtyChange(true);
+      });
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        await Promise.resolve();
+      });
 
-        act(() => {
-          result.current.editor.handleNoteEditorDirtyChange(true);
-        });
-        await act(async () => {
-          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-          await Promise.resolve();
-        });
-
-        expect(confirm).toHaveBeenCalled();
-        expect(result.current.location.hash).toBe("");
-      }
+      expect(confirm).toHaveBeenCalled();
+      expect(result.current.location.hash).toBe("");
     });
 
     test("ignores Escape while confirm is open", () => {

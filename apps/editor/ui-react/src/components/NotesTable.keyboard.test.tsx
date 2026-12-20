@@ -125,6 +125,621 @@ import { getNotes, reorderNotes } from "../lib/api";
       }
 
       return found;
+    },
+    rowWithText = async function rowWithText(
+      text: string,
+    ): Promise<HTMLTableRowElement> {
+      return closestRow(await screen.findByText(text));
+    },
+    focusElementInAct = async function focusElementInAct(
+      element: HTMLElement,
+    ): Promise<void> {
+      await act(async () => {
+        element.focus();
+      });
+    },
+    checkboxFor = function checkboxFor(denomination: string): HTMLInputElement {
+      return screen.getByRole("checkbox", { name: `Select ${denomination}` });
+    },
+    rowCheckbox = function rowCheckbox(): HTMLInputElement {
+      return screen.getByRole("checkbox", { name: /select ZZTEST/i });
+    },
+    actionsButtonFor = function actionsButtonFor(
+      denomination: string,
+    ): HTMLElement {
+      return screen.getByRole("button", {
+        name: `Actions for ${denomination}`,
+      });
+    },
+    selectionBarRegion = function selectionBarRegion(): HTMLElement | null {
+      return screen.queryByRole("region", { name: "Selection actions" });
+    },
+    findSelectionBar = async function findSelectionBar(): Promise<HTMLElement> {
+      return screen.findByRole("region", { name: "Selection actions" });
+    },
+    barControl = function barControl(
+      bar: HTMLElement,
+      name: string,
+    ): HTMLElement {
+      return within(bar).getByRole("button", { name });
+    },
+    getSelectionBarControls =
+      async function getSelectionBarControls(): Promise<{
+        bar: HTMLElement;
+        clearButton: HTMLElement;
+        deleteButton: HTMLElement;
+        ownershipButton: HTMLElement;
+        tagsButton: HTMLElement;
+      }> {
+        const bar = await findSelectionBar();
+
+        return {
+          bar,
+          clearButton: barControl(bar, "Clear selection"),
+          deleteButton: barControl(bar, "Delete"),
+          ownershipButton: barControl(bar, "Ownership…"),
+          tagsButton: barControl(bar, "Tags…"),
+        };
+      },
+    clickRowCheckbox = async function clickRowCheckbox(
+      user: UserEvent,
+      denomination: string,
+    ): Promise<void> {
+      await user.click(
+        await screen.findByRole("checkbox", {
+          name: `Select ${denomination}`,
+        }),
+      );
+    },
+    clickRowCheckboxes = async function clickRowCheckboxes(
+      user: UserEvent,
+      denominations: string[],
+    ): Promise<void> {
+      for (const denomination of denominations) {
+        await user.click(
+          await screen.findByRole("checkbox", {
+            name: `Select ${denomination}`,
+          }),
+        );
+      }
+    },
+    clickCheckboxAndLoadBar = async function clickCheckboxAndLoadBar(
+      user: UserEvent,
+      denomination: string,
+    ) {
+      await clickRowCheckbox(user, denomination);
+      return getSelectionBarControls();
+    },
+    setupTable = function setupTable(notes?: Note[]): UserEvent {
+      if (notes) {
+        vi.mocked(getNotes).mockResolvedValue({ notes });
+      }
+      renderTable();
+      return userEvent.setup();
+    },
+    setupTableView = function setupTableView(notes?: Note[]) {
+      if (notes) {
+        vi.mocked(getNotes).mockResolvedValue({ notes });
+      }
+      const view = renderTable();
+      return { user: userEvent.setup(), view };
+    },
+    pressKeys = async function pressKeys(
+      user: UserEvent,
+      keys: string[],
+    ): Promise<void> {
+      for (const key of keys) {
+        await user.keyboard(key);
+      }
+    },
+    pressAndExpectHash = async function pressAndExpectHash(
+      user: UserEvent,
+      key: string,
+      hashText: string,
+    ): Promise<void> {
+      await user.keyboard(key);
+      await waitFor(() => {
+        expect(currentHash()).toContain(hashText);
+      });
+    },
+    clickRowAndExpectHash = async function clickRowAndExpectHash(
+      user: UserEvent,
+      text: string,
+      hashText: string,
+    ): Promise<void> {
+      await user.click(await rowWithText(text));
+      await waitFor(() => {
+        expect(currentHash()).toContain(hashText);
+      });
+    },
+    pressKeysAndExpectHash = async function pressKeysAndExpectHash(
+      user: UserEvent,
+      keys: string[],
+      hashText: string,
+    ): Promise<void> {
+      await pressKeys(user, keys);
+
+      expect(currentHash()).toContain(hashText);
+    },
+    pressKeysAndWaitForFocus = async function pressKeysAndWaitForFocus(
+      user: UserEvent,
+      keys: string[],
+      row: HTMLElement,
+    ): Promise<void> {
+      await pressKeys(user, keys);
+      await waitFor(() => {
+        expect(row).toHaveFocus();
+      });
+    },
+    expectFocusState = function expectFocusState(
+      focusedRow: HTMLElement,
+      unfocusedRow: HTMLElement,
+    ): void {
+      expect(unfocusedRow).not.toHaveFocus();
+      expect(focusedRow).toHaveFocus();
+    },
+    tabToControl = async function tabToControl(
+      user: UserEvent,
+      control: HTMLElement,
+    ): Promise<void> {
+      await user.tab();
+
+      expect(control).toHaveFocus();
+    },
+    tabThroughRemainingBarControls =
+      async function tabThroughRemainingBarControls(
+        user: UserEvent,
+        controls: Awaited<ReturnType<typeof getSelectionBarControls>>,
+      ): Promise<void> {
+        await tabToControl(user, controls.tagsButton);
+        await tabToControl(user, controls.ownershipButton);
+        await tabToControl(user, controls.deleteButton);
+        await tabToControl(user, controls.clearButton);
+      },
+    tabToSelectionBarButton = async function tabToSelectionBarButton(
+      user: UserEvent,
+      name: string,
+    ): Promise<void> {
+      const bar = await findSelectionBar();
+      await user.tab();
+
+      expect(within(bar).getByRole("button", { name })).toHaveFocus();
+    },
+    selectRowAndMoveCursorDown = async function selectRowAndMoveCursorDown(
+      user: UserEvent,
+      firstRow: HTMLTableRowElement,
+      secondRow: HTMLTableRowElement,
+    ): Promise<void> {
+      firstRow.focus();
+      await user.keyboard(" ");
+
+      expect(checkboxFor("AAAA")).toBeChecked();
+
+      await user.keyboard("{ArrowDown}");
+      await waitFor(() => {
+        expect(secondRow).toHaveFocus();
+      });
+    },
+    selectByMouseAndFocusBarButton =
+      async function selectByMouseAndFocusBarButton(
+        user: UserEvent,
+        denominations: string[],
+        buttonName: string,
+      ): Promise<void> {
+        await clickRowCheckboxes(user, denominations);
+        await tabToSelectionBarButton(user, buttonName);
+      },
+    pressMouseOnRow = async function pressMouseOnRow(
+      row: HTMLTableRowElement,
+    ): Promise<void> {
+      await act(async () => {
+        row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        row.focus();
+      });
+    },
+    closeSlideshow = async function closeSlideshow(
+      user: UserEvent,
+    ): Promise<void> {
+      const closeButton = await screen.findByRole("button", {
+        name: /close slideshow/i,
+      });
+      await user.click(closeButton);
+    },
+    scrollVirtualWindow = function scrollVirtualWindow(
+      rerender: ReturnType<typeof renderTable>["rerender"],
+      start: number,
+    ): void {
+      virtualWindow.start = start;
+      rerender(tableTree());
+    },
+    focusRowByText = async function focusRowByText(
+      text: string,
+    ): Promise<void> {
+      const row = await rowWithText(text);
+      await focusElementInAct(row);
+    },
+    returnRowAfterVirtualScroll = async function returnRowAfterVirtualScroll(
+      rerender: ReturnType<typeof renderTable>["rerender"],
+      start: number,
+      text: string,
+    ): Promise<HTMLTableRowElement> {
+      scrollVirtualWindow(rerender, start);
+      await waitFor(() => {
+        expect(screen.queryByText(text)).not.toBeInTheDocument();
+      });
+      scrollVirtualWindow(rerender, 0);
+      const restoredRow = await rowWithText(text);
+      await waitFor(() => {
+        expect(restoredRow).toHaveFocus();
+      });
+      return restoredRow;
+    },
+    appendSidebarWithButton = function appendSidebarWithButton(): {
+      button: HTMLElement;
+      sidebar: HTMLElement;
+    } {
+      const sidebar = document.createElement("nav");
+      sidebar.id = "app-sidebar";
+      sidebar.innerHTML = "<button type='button'>Banknotes</button>";
+      document.body.append(sidebar);
+      return {
+        button: requireElement(
+          sidebar.querySelector("button"),
+          "sidebar button",
+        ),
+        sidebar,
+      };
+    },
+    appendOutsideButton = function appendOutsideButton(): HTMLButtonElement {
+      const outside = document.createElement("button");
+      outside.textContent = "Outside";
+      document.body.append(outside);
+      return outside;
+    },
+    verifySidebarFocusKeepsHighlight =
+      async function verifySidebarFocusKeepsHighlight(
+        row: HTMLTableRowElement,
+      ): Promise<void> {
+        const { button, sidebar } = appendSidebarWithButton();
+        await focusElementInAct(button);
+
+        expect(row).toHaveClass("table-row-link--active");
+
+        let outside = appendOutsideButton();
+        await focusElementInAct(outside);
+        await waitFor(() => {
+          expect(row).not.toHaveClass("table-row-link--active");
+        });
+        sidebar.remove();
+        outside.remove();
+      },
+    mockReorderResponse = function mockReorderResponse(notes: Note[]): void {
+      vi.mocked(reorderNotes).mockImplementation((ids) =>
+        Promise.resolve({
+          notes: ids.map((id) => noteIn(notes, id)),
+        }),
+      );
+    },
+    expectShiftArrowDownKeepsRow = async function expectShiftArrowDownKeepsRow(
+      user: UserEvent,
+      row: HTMLElement,
+    ): Promise<void> {
+      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+
+      expect(row).toHaveFocus();
+      expect(reorderNotes).not.toHaveBeenCalled();
+    },
+    cycleSlideshowWithHl = async function cycleSlideshowWithHl(
+      user: UserEvent,
+    ): Promise<void> {
+      await pressAndExpectHash(user, "l", "slideshow/2");
+      await pressAndExpectHash(user, "h", "slideshow/1");
+    },
+    installScrollSpy = function installScrollSpy(slideScreen: HTMLElement) {
+      Object.defineProperty(slideScreen, "scrollHeight", {
+        configurable: true,
+        value: 1000,
+      });
+      Object.defineProperty(slideScreen, "clientHeight", {
+        configurable: true,
+        value: 600,
+      });
+      const scrollBy = vi.fn();
+      slideScreen.scrollBy = scrollBy;
+      return scrollBy;
+    },
+    verifySlideshowScrollKeys = async function verifySlideshowScrollKeys(
+      user: UserEvent,
+      scrollBy: ReturnType<typeof vi.fn>,
+    ): Promise<void> {
+      await user.keyboard("j");
+
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
+
+      await user.keyboard("k");
+
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
+
+      scrollBy.mockClear();
+      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+      await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+
+      expect(scrollBy).not.toHaveBeenCalled();
+    },
+    stubImageDecodeForTest = function stubImageDecodeForTest(): void {
+      const restoreDecode = stubImageDecode();
+      onTestFinished(restoreDecode);
+    },
+    loadZoomedImage = async function loadZoomedImage(
+      overlay: Element,
+    ): Promise<HTMLImageElement> {
+      const image = await waitFor(() => {
+        const full = overlay.querySelector<HTMLImageElement>(
+          ".image-popover-full",
+        );
+
+        expect(full).not.toBeNull();
+
+        return requireElement(full, "full image");
+      });
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: 1200,
+      });
+      Object.defineProperty(image, "naturalHeight", {
+        configurable: true,
+        value: 800,
+      });
+      fireEvent.load(image);
+      fireEvent.doubleClick(image);
+      return image;
+    },
+    openZoomedPreviewImage = async function openZoomedPreviewImage(
+      user: UserEvent,
+    ): Promise<HTMLImageElement> {
+      const imageNote = notePayload(1, "AAAA", [
+        makeImage({
+          localPath: "/api/notes/1/front",
+          type: "front",
+          variant: "full",
+        }),
+        makeImage({
+          localPath: "/api/notes/1/back",
+          type: "back",
+          variant: "full",
+        }),
+      ]);
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [imageNote, notePayload(2, "BBBB")],
+      });
+      renderTable();
+      await user.click(await rowWithText("AAAA"));
+      await waitFor(() => {
+        expect(currentHash()).toContain("slideshow/1");
+      });
+      await user.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(currentHash()).toContain("slideshow/1/preview/front");
+      });
+      let overlay = requireElement(
+        document.querySelector(".image-popover-overlay"),
+        "image popover overlay",
+      );
+      return loadZoomedImage(overlay);
+    },
+    panImageWithKeys = async function panImageWithKeys(
+      user: UserEvent,
+      image: HTMLImageElement,
+      steps: [string, string][],
+    ): Promise<void> {
+      for (const [key, transform] of steps) {
+        await user.keyboard(key);
+
+        expect(image.style.transform).toBe(transform);
+      }
+    },
+    shortcutRow = function shortcutRow(
+      dialog: HTMLElement,
+      matcher: RegExp | string,
+      label: string,
+    ): HTMLElement {
+      return requireElement(
+        within(dialog).getByText(matcher).closest("li"),
+        label,
+      );
+    },
+    keysOfShortcutRow = function keysOfShortcutRow(
+      dialog: HTMLElement,
+      description: string,
+    ): (string | null)[] {
+      const row = shortcutRow(
+        dialog,
+        description,
+        `shortcut row ${description}`,
+      );
+      return Array.from(row.querySelectorAll("kbd"), (key) => key.textContent);
+    },
+    expectShortcutRows = function expectShortcutRows(
+      dialog: HTMLElement,
+      rows: [string, (string | null)[]][],
+    ): void {
+      for (const [description, expected] of rows) {
+        expect(keysOfShortcutRow(dialog, description)).toEqual(expected);
+      }
+    },
+    focusControlAndPressEscape = async function focusControlAndPressEscape(
+      user: UserEvent,
+      control: HTMLElement,
+    ): Promise<void> {
+      control.focus();
+      await user.keyboard("{Escape}");
+    },
+    clickHeadingAndExpectBodyFocus =
+      async function clickHeadingAndExpectBodyFocus(
+        user: UserEvent,
+        name: string,
+      ): Promise<void> {
+        await user.click(screen.getByRole("heading", { name }));
+
+        expect(document.body).toHaveFocus();
+      },
+    expectSelectionClearedFromAnchor =
+      function expectSelectionClearedFromAnchor(container: HTMLElement): void {
+        expect(selectionBarRegion()).not.toBeInTheDocument();
+        expect(checkboxFor("AAAA")).not.toBeChecked();
+        expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+      },
+    verifyEscapeClearsSelectionKeepsCursor =
+      async function verifyEscapeClearsSelectionKeepsCursor(
+        user: UserEvent,
+        row: HTMLTableRowElement,
+        denomination: string,
+      ): Promise<void> {
+        row.focus();
+        await user.keyboard(" ");
+
+        expect(checkboxFor(denomination)).toBeChecked();
+        expect(selectionBarRegion()).toBeInTheDocument();
+        expect(row).toHaveClass("table-row-link--active");
+
+        await user.keyboard("{Escape}");
+
+        expect(checkboxFor(denomination)).not.toBeChecked();
+        expect(selectionBarRegion()).not.toBeInTheDocument();
+        expect(row).toHaveFocus();
+        expect(row).toHaveClass("table-row-link--active");
+      },
+    verifyMouseSelectionEscape = async function verifyMouseSelectionEscape({
+      container,
+      rowA,
+      rowB,
+      user,
+    }: {
+      container: HTMLElement;
+      rowA: HTMLTableRowElement;
+      rowB: HTMLTableRowElement;
+      user: UserEvent;
+    }): Promise<void> {
+      await user.click(checkboxFor("AAAA"));
+      await user.click(checkboxFor("BBBB"));
+
+      expect(selectionBarRegion()).toBeInTheDocument();
+      expect(rowA).not.toHaveClass("table-row-link--active");
+      expect(rowB).not.toHaveClass("table-row-link--active");
+
+      await user.keyboard("{Escape}");
+
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+      expect(rowA).not.toHaveClass("table-row-link--active");
+      expect(rowB).not.toHaveClass("table-row-link--active");
+    },
+    escapeClearsSelectAllHeader = async function escapeClearsSelectAllHeader(
+      user: UserEvent,
+      selectAll: HTMLElement,
+    ): Promise<void> {
+      await user.click(selectAll);
+
+      expect(selectAll).toBeChecked();
+      expect(selectionBarRegion()).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll).toHaveFocus();
+    },
+    openRowActionsMenu = async function openRowActionsMenu(
+      user: UserEvent,
+      actionsButton: HTMLElement,
+      menuName: string,
+    ): Promise<void> {
+      actionsButton.focus();
+      await user.keyboard("{Enter}");
+
+      expect(
+        await screen.findByRole("menu", { name: menuName }),
+      ).toBeInTheDocument();
+    },
+    escapeActionsMenuKeepsSelection =
+      async function escapeActionsMenuKeepsSelection(
+        user: UserEvent,
+        actionsButton: HTMLElement,
+        denomination: string,
+      ): Promise<void> {
+        await user.keyboard("{Escape}");
+
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+        expect(actionsButton).toHaveFocus();
+        expect(checkboxFor(denomination)).toBeChecked();
+        expect(selectionBarRegion()).toBeInTheDocument();
+      },
+    escapeSelectionReturnsToActions =
+      async function escapeSelectionReturnsToActions(
+        user: UserEvent,
+        actionsButton: HTMLElement,
+        denomination: string,
+      ): Promise<void> {
+        await user.keyboard("{Escape}");
+
+        expect(selectionBarRegion()).not.toBeInTheDocument();
+        expect(checkboxFor(denomination)).not.toBeChecked();
+        expect(actionsButton).toHaveFocus();
+      },
+    deleteDialogFromActions = async function deleteDialogFromActions(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.keyboard("{Enter}");
+      const deleteItem = await screen.findByRole("menuitem", {
+        name: "Delete",
+      });
+      deleteItem.focus();
+
+      expect(deleteItem).toHaveFocus();
+
+      await user.keyboard("{Enter}");
+      let dialog = await screen.findByRole("dialog");
+
+      expect(
+        within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
+      ).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    },
+    slideshowNotesWithImages = function slideshowNotesWithImages(
+      notes: Note[],
+    ): Note[] {
+      return notes.map((entry) => ({
+        ...entry,
+        images: [
+          makeImage({
+            localPath: `/notes/${entry.id}/front-thumb.jpg`,
+            type: "front",
+            variant: "thumbnail",
+          }),
+          makeImage({
+            localPath: `/notes/${entry.id}/back-thumb.jpg`,
+            type: "back",
+            variant: "thumbnail",
+          }),
+        ],
+      }));
+    },
+    openNestedImagePopover = async function openNestedImagePopover(
+      user: UserEvent,
+      room: HTMLElement,
+      thumbnail: HTMLElement,
+    ): Promise<void> {
+      await user.click(thumbnail);
+      const popover = await within(room).findByRole("dialog", {
+        name: "AAAA",
+      });
+
+      expect(popover).toHaveAttribute("aria-modal", "true");
+
+      await waitFor(() => {
+        expect(popover).toHaveFocus();
+      });
     };
 
   const threeNotes = [
@@ -177,174 +792,107 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("Space on the focused row toggles its selection instead of opening the note", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
-        {
-          const checkbox = screen.getByRole("checkbox", {
-            name: /select ZZTEST/i,
-          });
+      const user = setupTable(),
+        row = await findRow(),
+        checkbox = rowCheckbox();
 
-          row.focus();
+      row.focus();
 
-          expect(row).toHaveFocus();
+      expect(row).toHaveFocus();
 
-          await user.keyboard(" ");
+      await user.keyboard(" ");
 
-          expect(checkbox).toBeChecked();
-          expect(currentHash()).not.toContain("slideshow");
+      expect(checkbox).toBeChecked();
+      expect(currentHash()).not.toContain("slideshow");
 
-          await user.keyboard(" ");
+      await user.keyboard(" ");
 
-          expect(checkbox).not.toBeChecked();
-        }
-      }
-
+      expect(checkbox).not.toBeChecked();
       expect(currentHash()).not.toContain("slideshow");
     });
 
     test("Space on the denomination link toggles selection instead of scrolling", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
-        {
-          const checkbox = screen.getByRole("checkbox", {
-            name: /select ZZTEST/i,
-          });
-          {
-            const link = screen.getByRole("link", { name: "ZZTEST" });
+      const user = setupTable(),
+        row = await findRow(),
+        checkbox = rowCheckbox(),
+        link = screen.getByRole("link", { name: "ZZTEST" });
 
-            row.focus();
-            link.focus();
+      row.focus();
+      link.focus();
 
-            expect(link).toHaveFocus();
+      expect(link).toHaveFocus();
 
-            // Space's browser default scrolls the table when focus is on a link.
-            expect(fireEvent.keyDown(link, { key: " " })).toBe(false);
-          }
+      // Space's browser default scrolls the table when focus is on a link.
+      expect(fireEvent.keyDown(link, { key: " " })).toBe(false);
+      expect(checkbox).toBeChecked();
+      expect(currentHash()).not.toContain("slideshow");
 
-          expect(checkbox).toBeChecked();
-          expect(currentHash()).not.toContain("slideshow");
+      await user.keyboard(" ");
 
-          await user.keyboard(" ");
-
-          expect(checkbox).not.toBeChecked();
-        }
-      }
+      expect(checkbox).not.toBeChecked();
     });
 
     test("Space on the actions button toggles selection instead of opening its menu", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
-        {
-          const checkbox = screen.getByRole("checkbox", {
-            name: /select ZZTEST/i,
-          });
-          {
-            const actionsButton = screen.getByRole("button", {
-              name: "Actions for ZZTEST",
-            });
+      const user = setupTable(),
+        row = await findRow(),
+        checkbox = rowCheckbox(),
+        actionsButton = actionsButtonFor("ZZTEST");
 
-            row.focus();
-            actionsButton.focus();
+      row.focus();
+      actionsButton.focus();
 
-            expect(actionsButton).toHaveFocus();
-          }
+      expect(actionsButton).toHaveFocus();
 
-          await user.keyboard(" ");
+      await user.keyboard(" ");
 
-          expect(checkbox).toBeChecked();
-          expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(checkbox).toBeChecked();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-          await user.keyboard(" ");
+      await user.keyboard(" ");
 
-          expect(checkbox).not.toBeChecked();
-        }
-      }
+      expect(checkbox).not.toBeChecked();
     });
 
     test("ArrowDown from a focused row checkbox moves focus to the next row", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
-      });
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const checkbox = await screen.findByRole("checkbox", {
+      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
+        checkbox = await screen.findByRole("checkbox", {
           name: /select AAAA/i,
-        });
+        }),
+        secondRow = await rowWithText("BBBB");
 
-        checkbox.focus();
+      checkbox.focus();
 
-        expect(checkbox).toHaveFocus();
-      }
+      expect(checkbox).toHaveFocus();
 
       await user.keyboard("{ArrowDown}");
 
-      {
-        const secondRow = closestRow(await screen.findByText("BBBB"));
-        await waitFor(() => {
-          expect(secondRow).toHaveFocus();
-        });
-      }
+      await waitFor(() => {
+        expect(secondRow).toHaveFocus();
+      });
     });
 
     test("Enter on a nested action button runs its own action, not the row's", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
+      const user = setupTable(),
+        row = await findRow(),
+        actionsButton = actionsButtonFor("ZZTEST");
 
-        row.focus();
+      row.focus();
 
-        expect(row).toHaveFocus();
-      }
+      expect(row).toHaveFocus();
 
-      {
-        const actionsButton = screen.getByRole("button", {
-          name: "Actions for ZZTEST",
-        });
-        actionsButton.focus();
+      actionsButton.focus();
 
-        expect(actionsButton).toHaveFocus();
-      }
+      expect(actionsButton).toHaveFocus();
 
-      await user.keyboard("{Enter}");
-
-      {
-        const deleteItem = await screen.findByRole("menuitem", {
-          name: "Delete",
-        });
-        deleteItem.focus();
-
-        expect(deleteItem).toHaveFocus();
-      }
-
-      await user.keyboard("{Enter}");
-
-      {
-        const dialog = await screen.findByRole("dialog");
-
-        expect(
-          within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
-        ).toBeInTheDocument();
-
-        await user.click(
-          within(dialog).getByRole("button", { name: "Cancel" }),
-        );
-      }
+      await deleteDialogFromActions(user);
 
       expect(currentHash()).not.toContain("slideshow");
     });
@@ -352,163 +900,119 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("Space on the nested checkbox toggles selection instead of opening the note", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
+      const user = setupTable(),
+        row = await findRow(),
+        checkbox = rowCheckbox();
 
-        row.focus();
-      }
-      {
-        const checkbox = screen.getByRole("checkbox", {
-          name: /select ZZTEST/i,
-        });
-        checkbox.focus();
+      row.focus();
+      checkbox.focus();
 
-        await user.keyboard(" ");
+      await user.keyboard(" ");
 
-        expect(checkbox).toBeChecked();
-      }
-
+      expect(checkbox).toBeChecked();
       expect(currentHash()).not.toContain("slideshow");
     });
 
     test("Escape on the row checkbox drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = await findRow();
-          {
-            const checkbox = screen.getByRole("checkbox", {
-              name: /select ZZTEST/i,
-            });
+      const { user, view } = setupTableView(),
+        row = await findRow(),
+        checkbox = rowCheckbox();
 
-            checkbox.focus();
+      checkbox.focus();
 
-            expect(checkbox).toHaveFocus();
-          }
-          await waitFor(() => {
-            expect(row).toHaveClass("table-row-link--active");
-          });
+      expect(checkbox).toHaveFocus();
 
-          await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(row).toHaveClass("table-row-link--active");
+      });
 
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+      await user.keyboard("{Escape}");
 
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-        }
-      }
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
+
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
     });
 
     test("Escape on the denomination link drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = await findRow();
-          {
-            const link = screen.getByRole("link", { name: "ZZTEST" });
+      const { user, view } = setupTableView(),
+        row = await findRow(),
+        link = screen.getByRole("link", { name: "ZZTEST" });
 
-            link.focus();
+      link.focus();
 
-            expect(link).toHaveFocus();
-          }
-          await waitFor(() => {
-            expect(row).toHaveClass("table-row-link--active");
-          });
+      expect(link).toHaveFocus();
 
-          await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(row).toHaveClass("table-row-link--active");
+      });
 
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+      await user.keyboard("{Escape}");
 
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-        }
-      }
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
+
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
     });
 
     test("Escape on the actions button drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = await findRow();
-          {
-            const actionsButton = screen.getByRole("button", {
-              name: "Actions for ZZTEST",
-            });
+      const { user, view } = setupTableView(),
+        row = await findRow(),
+        actionsButton = actionsButtonFor("ZZTEST");
 
-            actionsButton.focus();
+      actionsButton.focus();
 
-            expect(actionsButton).toHaveFocus();
-          }
-          await waitFor(() => {
-            expect(row).toHaveClass("table-row-link--active");
-          });
+      expect(actionsButton).toHaveFocus();
 
-          await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(row).toHaveClass("table-row-link--active");
+      });
 
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+      await user.keyboard("{Escape}");
 
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-        }
-      }
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
+
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
 
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
+  });
 
+  describe("NotesTable keyboard actions menu escape", () => {
     test("Escape closes an open actions menu before dropping the row cursor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = await findRow();
-          {
-            const actionsButton = screen.getByRole("button", {
-              name: "Actions for ZZTEST",
-            });
+      const { user, view } = setupTableView(),
+        row = await findRow(),
+        actionsButton = actionsButtonFor("ZZTEST");
 
-            actionsButton.focus();
-            await user.keyboard("{Enter}");
+      await openRowActionsMenu(user, actionsButton, "Actions for ZZTEST");
+      await user.keyboard("{Escape}");
 
-            expect(
-              await screen.findByRole("menu", { name: "Actions for ZZTEST" }),
-            ).toBeInTheDocument();
+      expect(actionsButton).toHaveFocus();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-            await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(row).toHaveClass("table-row-link--active");
+      });
 
-            expect(actionsButton).toHaveFocus();
-          }
+      await user.keyboard("{Escape}");
 
-          expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
 
-          await waitFor(() => {
-            expect(row).toHaveClass("table-row-link--active");
-          });
-
-          await user.keyboard("{Escape}");
-
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-        }
-      }
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
     });
   });
 
@@ -656,292 +1160,151 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("moving focus to another row moves the active highlight", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { firstRow } = await openSlideshowOnFirstRow(user);
+      const user = userEvent.setup(),
+        { firstRow } = await openSlideshowOnFirstRow(user);
 
-        {
-          const closeButton = await screen.findByRole("button", {
-            name: /close slideshow/i,
-          });
-          await user.click(closeButton);
-        }
+      await closeSlideshow(user);
 
-        await waitFor(() => {
-          expect(firstRow).toHaveClass("table-row-link--active");
-        });
+      await waitFor(() => {
+        expect(firstRow).toHaveClass("table-row-link--active");
+      });
 
-        {
-          const second = await screen.findByText("BBBB");
-          {
-            const secondRow = closestRow(second);
-            await act(async () => {
-              secondRow.focus();
-            });
-          }
-        }
+      await focusRowByText("BBBB");
 
-        await waitFor(() => {
-          expect(firstRow).not.toHaveClass("table-row-link--active");
-        });
-      }
+      await waitFor(() => {
+        expect(firstRow).not.toHaveClass("table-row-link--active");
+      });
     });
 
     test("focus entering the sidebar keeps the active highlight", async () => {
       expect.hasAssertions();
 
       renderTable();
+
       const row = closestRow(await screen.findByText("ZZTEST"));
-      await act(async () => {
-        row.focus();
-      });
+
+      await focusElementInAct(row);
+
       await waitFor(() => {
         expect(row).toHaveClass("table-row-link--active");
       });
 
-      {
-        const sidebar = document.createElement("nav");
-        sidebar.id = "app-sidebar";
-        sidebar.innerHTML = "<button type='button'>Banknotes</button>";
-        document.body.append(sidebar);
-        {
-          const railButton = requireElement(
-            sidebar.querySelector("button"),
-            "sidebar button",
-          );
-
-          await act(async () => {
-            railButton.focus();
-          });
-        }
-
-        expect(row).toHaveClass("table-row-link--active");
-
-        {
-          const outside = document.createElement("button");
-          outside.textContent = "Outside";
-          document.body.append(outside);
-
-          await act(async () => {
-            outside.focus();
-          });
-
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-          sidebar.remove();
-          outside.remove();
-        }
-      }
+      await verifySidebarFocusKeepsHighlight(row);
     });
 
     test("moving to another note then closing highlights that note's row", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
-      await openSlideshowOnFirstRow(user);
 
-      // Move through the slideshow to the second note, then close.
+      await openSlideshowOnFirstRow(user);
       await user.keyboard("{ArrowRight}");
 
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/2");
       });
 
-      {
-        const closeButton = await screen.findByRole("button", {
-          name: /close slideshow/i,
-        });
-        await user.click(closeButton);
-      }
+      await closeSlideshow(user);
 
       await waitFor(() => {
         expect(currentHash()).not.toContain("slideshow");
       });
 
-      {
-        const second = await screen.findByText("BBBB");
-        {
-          const secondRow = closestRow(second);
-          await waitFor(() => {
-            expect(secondRow).toHaveFocus();
-          });
+      let secondRow = await rowWithText("BBBB");
 
-          expect(secondRow).toHaveClass("table-row-link--active");
-        }
-      }
+      await waitFor(() => {
+        expect(secondRow).toHaveFocus();
+      });
+
+      expect(secondRow).toHaveClass("table-row-link--active");
     });
 
     test("scrolling the returned row out of view keeps the active highlight", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { firstRow, rerender } = await openSlideshowOnFirstRow(user);
+      const user = userEvent.setup(),
+        { firstRow, rerender } = await openSlideshowOnFirstRow(user);
 
-        {
-          const closeButton = await screen.findByRole("button", {
-            name: /close slideshow/i,
-          });
-          await user.click(closeButton);
-        }
+      await closeSlideshow(user);
 
-        await waitFor(() => {
-          expect(firstRow).toHaveClass("table-row-link--active");
-        });
+      await waitFor(() => {
+        expect(firstRow).toHaveClass("table-row-link--active");
+      });
 
-        // Scroll the returned row out of the virtualized window: it unmounts.
-        virtualWindow.start = 1;
-        rerender(tableTree());
+      let restoredRow = await returnRowAfterVirtualScroll(rerender, 1, "AAAA");
 
-        await waitFor(() => {
-          expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-        });
-
-        // Scroll back: the row remounts with its cursor highlight and focus.
-        virtualWindow.start = 0;
-        rerender(tableTree());
-      }
-
-      {
-        const first = await screen.findByText("AAAA");
-        {
-          const restoredRow = closestRow(first);
-          await waitFor(() => {
-            expect(restoredRow).toHaveFocus();
-          });
-
-          expect(restoredRow).toHaveClass("table-row-link--active");
-        }
-      }
+      expect(restoredRow).toHaveClass("table-row-link--active");
     });
 
     test("focusing a filter clears the active row highlight", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
+      setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]);
+
+      let firstRow = await rowWithText("AAAA"),
+        filter = await screen.findByRole("searchbox", {
+          name: "Filter Catalog",
+        });
+
+      await focusElementInAct(firstRow);
+
+      await waitFor(() => {
+        expect(firstRow).toHaveClass("table-row-link--active");
       });
-      renderTable();
 
-      const first = await screen.findByText("AAAA");
-      {
-        const firstRow = closestRow(first);
-        await act(async () => {
-          firstRow.focus();
-        });
+      await focusElementInAct(filter);
 
-        await waitFor(() => {
-          expect(firstRow).toHaveClass("table-row-link--active");
-        });
-
-        {
-          const filter = await screen.findByRole("searchbox", {
-            name: "Filter Catalog",
-          });
-          await act(async () => {
-            filter.focus();
-          });
-        }
-
-        await waitFor(() => {
-          expect(firstRow).not.toHaveClass("table-row-link--active");
-        });
-      }
+      await waitFor(() => {
+        expect(firstRow).not.toHaveClass("table-row-link--active");
+      });
     });
 
     test("mouse press does not paint the cursor; keyboard still claims it", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
-      });
-      renderTable();
+      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]);
 
-      {
-        const first = await screen.findByText("AAAA");
-        {
-          const firstRow = closestRow(first);
-          await act(async () => {
-            firstRow.dispatchEvent(
-              new MouseEvent("mousedown", { bubbles: true }),
-            );
-            firstRow.focus();
-          });
+      let firstRow = await rowWithText("AAAA"),
+        secondRow = await rowWithText("BBBB");
 
-          expect(firstRow).toHaveFocus();
-          expect(firstRow).not.toHaveClass("table-row-link--active");
-        }
-      }
+      await pressMouseOnRow(firstRow);
+
+      expect(firstRow).toHaveFocus();
+      expect(firstRow).not.toHaveClass("table-row-link--active");
 
       await user.keyboard("{ArrowDown}");
 
-      {
-        const second = await screen.findByText("BBBB");
-        {
-          const secondRow = closestRow(second);
-          await waitFor(() => {
-            expect(secondRow).toHaveFocus();
-          });
+      await waitFor(() => {
+        expect(secondRow).toHaveFocus();
+      });
 
-          expect(secondRow).toHaveClass("table-row-link--active");
-        }
-      }
+      expect(secondRow).toHaveClass("table-row-link--active");
     });
 
     test("ArrowDown cursor survives scrolling out of view and back", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
+      const { user, view } = setupTableView([
+          notePayload(1, "AAAA"),
+          notePayload(2, "BBBB"),
+        ]),
+        firstRow = await rowWithText("AAAA"),
+        secondRow = await rowWithText("BBBB");
+
+      await focusElementInAct(firstRow);
+      await user.keyboard("{ArrowDown}");
+
+      await waitFor(() => {
+        expect(secondRow).toHaveFocus();
       });
-      {
-        const { rerender } = renderTable();
 
-        {
-          const first = await screen.findByText("AAAA");
-          {
-            const firstRow = closestRow(first);
-            await act(async () => {
-              firstRow.focus();
-            });
-          }
-        }
-        await user.keyboard("{ArrowDown}");
+      let restoredRow = await returnRowAfterVirtualScroll(
+        view.rerender,
+        2,
+        "BBBB",
+      );
 
-        {
-          const second = await screen.findByText("BBBB");
-          await waitFor(() => {
-            expect(closestRow(second)).toHaveFocus();
-          });
-        }
-
-        // Scroll the cursor row out of the virtualized window: it unmounts.
-        virtualWindow.start = 2;
-        rerender(tableTree());
-
-        await waitFor(() => {
-          expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-        });
-
-        // Scroll back: the row remounts with its cursor highlight and focus.
-        virtualWindow.start = 0;
-        rerender(tableTree());
-      }
-
-      {
-        const restored = await screen.findByText("BBBB");
-        {
-          const restoredRow = closestRow(restored);
-          await waitFor(() => {
-            expect(restoredRow).toHaveFocus();
-          });
-
-          expect(restoredRow).toHaveClass("table-row-link--active");
-        }
-      }
+      expect(restoredRow).toHaveClass("table-row-link--active");
     });
   });
 
@@ -967,6 +1330,33 @@ import { getNotes, reorderNotes } from "../lib/api";
           "slideshow screen",
         );
         return within(slideshow).getByRole("heading", { level: 1 });
+      },
+      startSlideshowOnFirstNote =
+        async function startSlideshowOnFirstNote(): Promise<UserEvent> {
+          const user = userEvent.setup();
+          await openSlideshowOnFirstNote(user);
+          return user;
+        },
+      openImagePreview = async function openImagePreview(
+        user: UserEvent,
+      ): Promise<void> {
+        await user.keyboard("{Enter}");
+        await waitFor(() => {
+          expect(currentHash()).toContain("slideshow/1/preview/front");
+        });
+      },
+      expectPreviewPage = function expectPreviewPage(
+        heading: string,
+        position: string,
+      ): void {
+        expect(
+          screen.getByRole("heading", { level: 2, name: heading }),
+        ).toBeInTheDocument();
+        expect(
+          screen
+            .getByRole("spinbutton", { name: "Image position" })
+            .closest(".note-counter-value"),
+        ).toHaveTextContent(position);
       };
 
     test("End moves the slideshow to the last note and Home back to the first", async () => {
@@ -995,28 +1385,16 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("End and Home move the image preview to the last and first page", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      await openSlideshowOnFirstNote(user);
+      const user = await startSlideshowOnFirstNote();
 
-      await user.keyboard("{Enter}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/front");
-      });
-
+      await openImagePreview(user);
       await user.keyboard("{End}");
 
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/3/preview/back");
       });
 
-      expect(
-        screen.getByRole("heading", { level: 2, name: "CCCC" }),
-      ).toBeInTheDocument();
-      expect(
-        screen
-          .getByRole("spinbutton", { name: "Image position" })
-          .closest(".note-counter-value"),
-      ).toHaveTextContent("6 / 6");
+      expectPreviewPage("CCCC", "6 / 6");
 
       await user.keyboard("{Home}");
 
@@ -1024,34 +1402,25 @@ import { getNotes, reorderNotes } from "../lib/api";
         expect(currentHash()).toContain("slideshow/1/preview/front");
       });
 
-      expect(
-        screen.getByRole("heading", { level: 2, name: "AAAA" }),
-      ).toBeInTheDocument();
-      expect(
-        screen
-          .getByRole("spinbutton", { name: "Image position" })
-          .closest(".note-counter-value"),
-      ).toHaveTextContent("1 / 6");
+      expectPreviewPage("AAAA", "1 / 6");
     });
 
     test("Ctrl+arrows page in fit view while modified Home stays put", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      await openSlideshowOnFirstNote(user);
+      const user = await startSlideshowOnFirstNote();
 
-      await user.keyboard("{Enter}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/front");
-      });
+      await openImagePreview(user);
 
       // Ctrl+Right pages the image preview in fit view, like Shift already did.
       await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/1/preview/back");
       });
 
       await user.keyboard("{End}");
+
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/3/preview/back");
       });
@@ -1068,16 +1437,10 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("Home and End change nothing in a Collection with a single note", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA")],
-      });
-      renderTable();
+      const user = setupTable([notePayload(1, "AAAA")]);
 
-      {
-        const first = await screen.findByText("AAAA");
-        await user.click(closestRow(first));
-      }
+      await user.click(await rowWithText("AAAA"));
+
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/1");
       });
@@ -1124,669 +1487,305 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("table row focus moves on plain j/k while a held Shift leaves it alone", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
-      });
-      renderTable();
+      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
+        firstRow = await rowWithText("AAAA"),
+        secondRow = await rowWithText("BBBB");
 
-      {
-        const firstRow = closestRow(await screen.findByText("AAAA"));
-        {
-          const secondRow = closestRow(await screen.findByText("BBBB"));
+      await focusElementInAct(firstRow);
+      await pressKeysAndWaitForFocus(user, ["j"], secondRow);
+      await pressKeys(user, ["{Shift>}{ArrowUp}{/Shift}", "{Shift>}k{/Shift}"]);
 
-          await act(async () => {
-            firstRow.focus();
-          });
+      expectFocusState(secondRow, firstRow);
 
-          await user.keyboard("j");
-          await waitFor(() => {
-            expect(secondRow).toHaveFocus();
-          });
+      await pressKeys(user, [
+        "{Shift>}{ArrowDown}{/Shift}",
+        "{Shift>}j{/Shift}",
+      ]);
 
-          await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
-          await user.keyboard("{Shift>}k{/Shift}");
+      expect(secondRow).toHaveFocus();
 
-          expect(firstRow).not.toHaveFocus();
-          expect(secondRow).toHaveFocus();
-
-          await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-          await user.keyboard("{Shift>}j{/Shift}");
-
-          expect(secondRow).toHaveFocus();
-        }
-
-        await user.keyboard("k");
-        await waitFor(() => {
-          expect(firstRow).toHaveFocus();
-        });
-      }
+      await pressKeysAndWaitForFocus(user, ["k"], firstRow);
     });
 
     test("Alt+Down reorders the focused row while Shift+Down leaves it alone", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const notes = [
-          notePayload(1, "AAAA"),
-          notePayload(2, "BBBB"),
-          notePayload(THIRD_NOTE_ID, "CCCC"),
-        ];
-        vi.mocked(getNotes).mockResolvedValue({ notes });
-        vi.mocked(reorderNotes).mockImplementation((ids) =>
-          Promise.resolve({
-            notes: ids.map((id) => noteIn(notes, id)),
-          }),
-        );
-      }
-      renderTable();
+      let notes = [
+        notePayload(1, "AAAA"),
+        notePayload(2, "BBBB"),
+        notePayload(THIRD_NOTE_ID, "CCCC"),
+      ];
 
-      {
-        const firstRow = closestRow(await screen.findByText("AAAA"));
-        await act(async () => {
-          firstRow.focus();
-        });
+      mockReorderResponse(notes);
 
-        // Shift stays reserved for range selection: it must not move the row.
-        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+      const user = setupTable(notes),
+        firstRow = await rowWithText("AAAA");
 
+      await focusElementInAct(firstRow);
+      await expectShiftArrowDownKeepsRow(user, firstRow);
+      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+
+      await waitFor(() => {
+        expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
+      });
+      await waitFor(() => {
         expect(firstRow).toHaveFocus();
-        expect(reorderNotes).not.toHaveBeenCalled();
+      });
 
-        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-
-        await waitFor(() => {
-          expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
-        });
-        await waitFor(() => {
-          expect(firstRow).toHaveFocus();
-        });
-
-        expect(firstRow).toHaveClass("table-row-link--active");
-      }
+      expect(firstRow).toHaveClass("table-row-link--active");
     });
 
     test("Shift+Down in a filter field does not pull focus into the table", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
-      });
-      renderTable();
-
-      {
-        const firstRow = closestRow(await screen.findByText("AAAA"));
-        {
-          const filter = await screen.findByRole("searchbox", {
-            name: "Filter Catalog",
-          });
-
-          await act(async () => {
-            filter.focus();
-          });
-
-          await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-
-          expect(filter).toHaveFocus();
-        }
-
-        expect(firstRow).not.toHaveFocus();
-
-        // Plain Down still jumps from the filter to the first row.
-        await user.keyboard("{ArrowDown}");
-        await waitFor(() => {
-          expect(firstRow).toHaveFocus();
+      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
+        firstRow = await rowWithText("AAAA"),
+        filter = await screen.findByRole("searchbox", {
+          name: "Filter Catalog",
         });
-      }
+
+      await focusElementInAct(filter);
+      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+
+      expect(filter).toHaveFocus();
+      expect(firstRow).not.toHaveFocus();
+
+      // Plain Down still jumps from the filter to the first row.
+      await user.keyboard("{ArrowDown}");
+
+      await waitFor(() => {
+        expect(firstRow).toHaveFocus();
+      });
     });
 
     test("h/l change notes and j/k scroll the Note slideshow", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      {
-        const { container } = renderTable();
+      const { user, view } = setupTableView(threeNotes);
 
-        await user.click(closestRow(await screen.findByText("AAAA")));
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1");
-        });
+      await user.click(await rowWithText("AAAA"));
 
-        await user.keyboard("l");
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/2");
-        });
+      await waitFor(() => {
+        expect(currentHash()).toContain("slideshow/1");
+      });
 
-        await user.keyboard("h");
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1");
-        });
+      await cycleSlideshowWithHl(user);
 
-        {
-          const slideScreen = requireElement(
-            container.querySelector(".slideshow-screen"),
-            "slideshow screen",
-          );
-          Object.defineProperty(slideScreen, "scrollHeight", {
-            configurable: true,
-            value: 1000,
-          });
-          Object.defineProperty(slideScreen, "clientHeight", {
-            configurable: true,
-            value: 600,
-          });
-          {
-            const scrollBy = vi.fn();
-            slideScreen.scrollBy = scrollBy;
+      let slideScreen = requireElement(
+          view.container.querySelector<HTMLElement>(".slideshow-screen"),
+          "slideshow screen",
+        ),
+        scrollBy;
 
-            await user.keyboard("j");
-
-            expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
-
-            await user.keyboard("k");
-
-            expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
-
-            scrollBy.mockClear();
-            await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-            await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
-
-            expect(scrollBy).not.toHaveBeenCalled();
-          }
-        }
-      }
+      scrollBy = installScrollSpy(slideScreen);
+      await verifySlideshowScrollKeys(user, scrollBy);
     });
 
     test("Shift keeps its own keys in the Note slideshow", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
-      await user.click(closestRow(await screen.findByText("AAAA")));
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
+      await clickRowAndExpectHash(user, "AAAA", "slideshow/1");
 
       // Only modified arrows are inert; Shift+End/Home still navigate.
-      await user.keyboard("{Shift>}{End}{/Shift}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/3");
-      });
-
-      await user.keyboard("{Shift>}{Home}{/Shift}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
+      await pressAndExpectHash(user, "{Shift>}{End}{/Shift}", "slideshow/3");
+      await pressAndExpectHash(user, "{Shift>}{Home}{/Shift}", "slideshow/1");
 
       // Shift+Enter still opens the preview.
-      await user.keyboard("{Shift>}{Enter}{/Shift}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/front");
-      });
+      await pressAndExpectHash(
+        user,
+        "{Shift>}{Enter}{/Shift}",
+        "slideshow/1/preview/front",
+      );
     });
 
     test("Shift/Ctrl/Cmd + Left/Right and h/l page images in fit view", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
-      await user.click(closestRow(await screen.findByText("AAAA")));
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
-
-      await user.keyboard("{Enter}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/front");
-      });
-
-      await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/back");
-      });
-
-      await user.keyboard("{Control>}{ArrowRight}{/Control}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/2/preview/front");
-      });
-
-      await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/back");
-      });
-
-      await user.keyboard("l");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/2/preview/front");
-      });
-
-      await user.keyboard("h");
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1/preview/back");
-      });
+      await clickRowAndExpectHash(user, "AAAA", "slideshow/1");
+      await pressAndExpectHash(user, "{Enter}", "slideshow/1/preview/front");
+      await pressAndExpectHash(
+        user,
+        "{Shift>}{ArrowRight}{/Shift}",
+        "slideshow/1/preview/back",
+      );
+      await pressAndExpectHash(
+        user,
+        "{Control>}{ArrowRight}{/Control}",
+        "slideshow/2/preview/front",
+      );
+      await pressAndExpectHash(
+        user,
+        "{Meta>}{ArrowLeft}{/Meta}",
+        "slideshow/1/preview/back",
+      );
+      await pressAndExpectHash(user, "l", "slideshow/2/preview/front");
+      await pressAndExpectHash(user, "h", "slideshow/1/preview/back");
 
       // Modified vertical arrows do nothing in fit view.
-      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-      await user.keyboard("{Control>}{ArrowUp}{/Control}");
-
-      expect(currentHash()).toContain("slideshow/1/preview/back");
+      await pressKeysAndExpectHash(
+        user,
+        ["{Shift>}{ArrowDown}{/Shift}", "{Control>}{ArrowUp}{/Control}"],
+        "slideshow/1/preview/back",
+      );
     });
 
     test("modified arrows pan the zoomed image while Alt stays inert", async () => {
       expect.hasAssertions();
 
-      // `jsdom` never loads images; let the popover's off-screen decode settle.
-      const restoreDecode = stubImageDecode();
-      onTestFinished(restoreDecode);
-      {
-        const user = userEvent.setup();
-        {
-          const imageNote = notePayload(1, "AAAA", [
-            makeImage({
-              localPath: "/api/notes/1/front",
-              type: "front",
-              variant: "full",
-            }),
-            makeImage({
-              localPath: "/api/notes/1/back",
-              type: "back",
-              variant: "full",
-            }),
-          ]);
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [imageNote, notePayload(2, "BBBB")],
-          });
-        }
-        renderTable();
+      stubImageDecodeForTest();
 
-        await user.click(closestRow(await screen.findByText("AAAA")));
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1");
-        });
+      const user = userEvent.setup(),
+        image = await openZoomedPreviewImage(user);
 
-        await user.keyboard("{Enter}");
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1/preview/front");
-        });
+      expect(image.style.transform).toBe("translate(0px, 0px)");
 
-        {
-          const overlay = requireElement(
-            document.querySelector(".image-popover-overlay"),
-            "image popover overlay",
-          );
-          {
-            const image = await waitFor(() => {
-              const full = overlay.querySelector<HTMLImageElement>(
-                ".image-popover-full",
-              );
+      await panImageWithKeys(user, image, [
+        ["{Shift>}{ArrowRight}{/Shift}", "translate(-12.5px, 0px)"],
+        ["{Control>}{ArrowRight}{/Control}", "translate(-25px, 0px)"],
+        ["{Meta>}{ArrowLeft}{/Meta}", "translate(-12.5px, 0px)"],
+        // The `h/j/k/l` aliases match the arrows, including Shift-held spelling.
+        ["{Shift>}l{/Shift}", "translate(-25px, 0px)"],
+      ]);
 
-              expect(full).not.toBeNull();
+      await user.keyboard("{Control>}{ArrowDown}{/Control}");
 
-              return requireElement(full, "full image");
-            });
-            Object.defineProperty(image, "naturalWidth", {
-              configurable: true,
-              value: 1200,
-            });
-            Object.defineProperty(image, "naturalHeight", {
-              configurable: true,
-              value: 800,
-            });
-            fireEvent.load(image);
-            fireEvent.doubleClick(image);
+      expect(image.style.transform).toMatch(
+        /^translate\(-25px, -11\.66\d*px\)$/,
+      );
 
-            expect(image.style.transform).toBe("translate(0px, 0px)");
-
-            await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
-
-            expect(image.style.transform).toBe("translate(-12.5px, 0px)");
-
-            await user.keyboard("{Control>}{ArrowRight}{/Control}");
-
-            expect(image.style.transform).toBe("translate(-25px, 0px)");
-
-            await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
-
-            expect(image.style.transform).toBe("translate(-12.5px, 0px)");
-
-            // `h/j/k/l` alias the arrows, including the Shift-held spelling.
-            await user.keyboard("{Shift>}l{/Shift}");
-
-            expect(image.style.transform).toBe("translate(-25px, 0px)");
-
-            await user.keyboard("{Control>}{ArrowDown}{/Control}");
-
-            expect(image.style.transform).toMatch(
-              /^translate\(-25px, -11\.66\d*px\)$/,
-            );
-
-            await user.keyboard("{Shift>}k{/Shift}");
-
-            expect(image.style.transform).toBe("translate(-25px, 0px)");
-
-            // Alt+arrow is inert even while the image is pannable.
-            await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-
-            expect(image.style.transform).toBe("translate(-25px, 0px)");
-          }
-        }
-      }
+      await panImageWithKeys(user, image, [
+        ["{Shift>}k{/Shift}", "translate(-25px, 0px)"],
+        // Alt+arrow is inert even while the image is pannable.
+        ["{Alt>}{ArrowRight}{/Alt}", "translate(-25px, 0px)"],
+      ]);
     });
 
     test("the shortcut help lists the new modifiers and aliases", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
       await user.keyboard("?");
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Keyboard shortcuts",
-        });
 
-        let keysOf = function keysOf(description: string) {
-          const row = requireElement(
-            within(dialog).getByText(description).closest("li"),
-            `shortcut row ${description}`,
-          );
-          return Array.from(
-            row.querySelectorAll("kbd"),
-            (key) => key.textContent,
-          );
-        };
+      let dialog = await screen.findByRole("dialog", {
+        name: "Keyboard shortcuts",
+      });
 
-        // The column-pan row gains the h/l aliases.
-        expect(
-          keysOf("Pan the columns to reveal ones hidden by a narrow window"),
-        ).toEqual(["←", "→", "h", "l"]);
+      // The column-pan row gains the h/l aliases.
+      expect(
+        keysOfShortcutRow(
+          dialog,
+          "Pan the columns to reveal ones hidden by a narrow window",
+        ),
+      ).toEqual(["←", "→", "h", "l"]);
 
-        // The column-jump row gains the Shift variant.
-        expect(keysOf("Jump to the first / last column")).toEqual([
-          "Ctrl/Cmd/Shift",
-          "←",
-          "→",
-        ]);
-
-        // The note editor's previous/next rows use Alt+arrows.
-        expect(keysOf("Go to the previous note")).toEqual(["Alt", "←"]);
-        expect(keysOf("Go to the next note")).toEqual(["Alt", "→"]);
-
+      expectShortcutRows(dialog, [
+        ["Jump to the first / last column", ["Ctrl/Cmd/Shift", "←", "→"]],
+        ["Go to the previous note", ["Alt", "←"]],
+        ["Go to the next note", ["Alt", "→"]],
         // The note editor advertises the save shortcuts.
-        expect(keysOf("Save the note and keep editing")).toEqual([
-          "Ctrl/Cmd",
-          "S",
-        ]);
-        expect(keysOf("Save the note and close the editor")).toEqual([
-          "Ctrl/Cmd",
-          "Shift",
-          "S",
-        ]);
-        expect(keysOf("Delete the note being edited")).toEqual([
-          "Ctrl/Cmd",
-          "D",
-        ]);
-        expect(keysOf("Add a note before the one being edited")).toEqual([
-          "Ctrl/Cmd",
-          "A",
-        ]);
-
-        // The image preview advertises its zoom, pan, wheel and double-click
-        // Controls.
-        expect(keysOf("Zoom in / out")).toEqual(["+", "−"]);
-        expect(keysOf("Pan the zoomed image")).toEqual([
-          "Ctrl/Cmd/Shift",
-          "←",
-          "↑",
-          "→",
-          "↓",
-        ]);
-        expect(keysOf("Zoom in / out at the pointer")).toEqual(["Wheel"]);
-        expect(keysOf("Zoom in, or fit the image again")).toEqual([
-          "Double-click",
-        ]);
-      }
+        ["Save the note and keep editing", ["Ctrl/Cmd", "S"]],
+        ["Save the note and close the editor", ["Ctrl/Cmd", "Shift", "S"]],
+        ["Delete the note being edited", ["Ctrl/Cmd", "D"]],
+        ["Add a note before the one being edited", ["Ctrl/Cmd", "A"]],
+        // The image preview advertises its zoom, pan, wheel and double-click controls.
+        ["Zoom in / out", ["+", "−"]],
+        ["Pan the zoomed image", ["Ctrl/Cmd/Shift", "←", "↑", "→", "↓"]],
+        ["Zoom in / out at the pointer", ["Wheel"]],
+        ["Zoom in, or fit the image again", ["Double-click"]],
+      ]);
     });
 
     test("the shortcut help notes Shift+Up/Down is inert without advertising it", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
       await user.keyboard("?");
-      {
-        const dialog = await screen.findByRole("dialog", {
+
+      let dialog = await screen.findByRole("dialog", {
           name: "Keyboard shortcuts",
-        });
+        }),
+        rowFocusRow = shortcutRow(
+          dialog,
+          /^Move focus between rows \(↑ from the first row/,
+          "row focus shortcut",
+        );
 
-        {
-          const rowFocusRow = requireElement(
-            within(dialog)
-              .getByText(/^Move focus between rows \(↑ from the first row/)
-              .closest("li"),
-            "row focus shortcut",
-          );
-
-          // The row advertises only the plain keys, and says Shift does nothing.
-          expect(
-            Array.from(
-              rowFocusRow.querySelectorAll("kbd"),
-              (key) => key.textContent,
-            ),
-          ).toEqual(["↑", "↓"]);
-          expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");
-        }
-      }
+      // The row advertises only the plain keys, and says Shift does nothing.
+      expect(
+        Array.from(
+          rowFocusRow.querySelectorAll("kbd"),
+          (key) => key.textContent,
+        ),
+      ).toEqual(["↑", "↓"]);
+      expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");
     });
   });
 
   describe("Selection actions tab cycle", () => {
-    const actionsButton = function actionsButton(denomination: string) {
-        return screen.getByRole("button", {
-          name: `Actions for ${denomination}`,
-        });
-      },
-      checkbox = function checkbox(denomination: string) {
-        return screen.getByRole("checkbox", {
-          name: `Select ${denomination}`,
-        });
-      };
-
     test("Tab after a checkbox selection lands on the bar's first action", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
-      await user.click(
-        await screen.findByRole("checkbox", { name: "Select AAAA" }),
-      );
+      await clickRowCheckbox(user, "AAAA");
 
-      {
-        const bar = await screen.findByRole("region", {
-          name: "Selection actions",
-        });
-        {
-          const moveDown = within(bar).getByRole("button", {
-            name: "Move 1 selected note down",
-          });
+      let bar = await findSelectionBar(),
+        moveDown = barControl(bar, "Move 1 selected note down");
 
-          await user.tab();
-
-          expect(moveDown).toHaveFocus();
-        }
-      }
+      await tabToControl(user, moveDown);
     });
 
     test("Tab walks Move down, Tags, Ownership, Delete, Clear, then the last selected row's checkbox", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes),
+        controls = await clickCheckboxAndLoadBar(user, "AAAA");
 
-      await user.click(
-        await screen.findByRole("checkbox", { name: "Select AAAA" }),
-      );
+      let moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-      {
-        const bar = await screen.findByRole("region", {
-          name: "Selection actions",
-        });
-        {
-          const moveDown = within(bar).getByRole("button", {
-            name: "Move 1 selected note down",
-          });
-          {
-            const tagsButton = within(bar).getByRole("button", {
-              name: "Tags…",
-            });
-            {
-              const ownershipButton = within(bar).getByRole("button", {
-                name: "Ownership…",
-              });
-              {
-                const deleteButton = within(bar).getByRole("button", {
-                  name: "Delete",
-                });
-                {
-                  const clearButton = within(bar).getByRole("button", {
-                    name: "Clear selection",
-                  });
-
-                  await user.tab();
-
-                  expect(moveDown).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(tagsButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(ownershipButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(deleteButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(clearButton).toHaveFocus();
-                }
-              }
-            }
-          }
-        }
-      }
+      await tabToControl(user, moveDown);
+      await tabToControl(user, controls.tagsButton);
+      await tabToControl(user, controls.ownershipButton);
+      await tabToControl(user, controls.deleteButton);
+      await tabToControl(user, controls.clearButton);
 
       // A mouse selection leaves no live row cursor, so the exit targets the
       // Row selected most recently.
       await user.tab();
 
-      expect(checkbox("AAAA")).toHaveFocus();
+      expect(checkboxFor("AAAA")).toHaveFocus();
     });
 
     test("moving the row cursor while a selection exists re-arms the bar", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes),
+        firstRow = await rowWithText("AAAA"),
+        secondRow = await rowWithText("BBBB");
 
-      {
-        const firstRow = closestRow(await screen.findByText("AAAA"));
-        firstRow.focus();
-      }
+      await selectRowAndMoveCursorDown(user, firstRow, secondRow);
 
-      await user.keyboard(" ");
+      let controls = await getSelectionBarControls(),
+        moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-      expect(checkbox("AAAA")).toBeChecked();
+      await tabToControl(user, moveDown);
 
-      await user.keyboard("{ArrowDown}");
+      expect(secondRow).toHaveClass("table-row-link--active");
 
-      {
-        const secondRow = closestRow(await screen.findByText("BBBB"));
-        await waitFor(() => {
-          expect(secondRow).toHaveFocus();
-        });
-
-        {
-          const bar = await screen.findByRole("region", {
-            name: "Selection actions",
-          });
-          {
-            const moveDown = within(bar).getByRole("button", {
-              name: "Move 1 selected note down",
-            });
-
-            await user.tab();
-
-            expect(moveDown).toHaveFocus();
-          }
-
-          expect(secondRow).toHaveClass("table-row-link--active");
-
-          // After the bar, focus returns to the row the cursor now sits on.
-          {
-            const tagsButton = within(bar).getByRole("button", {
-              name: "Tags…",
-            });
-            {
-              const ownershipButton = within(bar).getByRole("button", {
-                name: "Ownership…",
-              });
-              {
-                const deleteButton = within(bar).getByRole("button", {
-                  name: "Delete",
-                });
-                {
-                  const clearButton = within(bar).getByRole("button", {
-                    name: "Clear selection",
-                  });
-                  await user.tab();
-
-                  expect(tagsButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(ownershipButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(deleteButton).toHaveFocus();
-
-                  await user.tab();
-
-                  expect(clearButton).toHaveFocus();
-                }
-              }
-            }
-          }
-        }
-      }
-      await user.tab();
-
-      expect(checkbox("BBBB")).toHaveFocus();
+      await tabThroughRemainingBarControls(user, controls);
+      await tabToControl(user, checkboxFor("BBBB"));
     });
 
     test("select-all also puts the bar first in the tab cycle", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
       await user.click(
         await screen.findByRole("checkbox", {
@@ -1794,130 +1793,60 @@ import { getNotes, reorderNotes } from "../lib/api";
         }),
       );
 
-      {
-        const bar = await screen.findByRole("region", {
-          name: "Selection actions",
-        });
-        {
-          const tagsButton = within(bar).getByRole("button", { name: "Tags…" });
-          {
-            const ownershipButton = within(bar).getByRole("button", {
-              name: "Ownership…",
-            });
-            {
-              const deleteButton = within(bar).getByRole("button", {
-                name: "Delete",
-              });
-              {
-                const clearButton = within(bar).getByRole("button", {
-                  name: "Clear selection",
-                });
+      let controls = await getSelectionBarControls();
 
-                await user.tab();
-
-                expect(tagsButton).toHaveFocus();
-
-                await user.tab();
-
-                expect(ownershipButton).toHaveFocus();
-
-                await user.tab();
-
-                expect(deleteButton).toHaveFocus();
-
-                await user.tab();
-
-                expect(clearButton).toHaveFocus();
-              }
-            }
-          }
-        }
-      }
+      await tabToControl(user, controls.tagsButton);
+      await tabToControl(user, controls.ownershipButton);
+      await tabToControl(user, controls.deleteButton);
+      await tabToControl(user, controls.clearButton);
 
       // With no cursor, the exit is the row selected most recently, which for
       // Select-all is the last row in the current view.
       await user.tab();
 
-      expect(checkbox("CCCC")).toHaveFocus();
+      expect(checkboxFor("CCCC")).toHaveFocus();
     });
 
     test("Shift+Tab from the first bar action goes to the cursor row's actions button", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes),
+        firstRow = await rowWithText("AAAA");
 
-      {
-        const firstRow = closestRow(await screen.findByText("AAAA"));
-        firstRow.focus();
-      }
+      firstRow.focus();
       await user.keyboard(" ");
 
-      {
-        const bar = await screen.findByRole("region", {
-          name: "Selection actions",
-        });
-        {
-          const moveDown = within(bar).getByRole("button", {
-            name: "Move 1 selected note down",
-          });
+      let controls = await getSelectionBarControls(),
+        moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-          await user.tab();
-
-          expect(moveDown).toHaveFocus();
-        }
-      }
-
+      await tabToControl(user, moveDown);
       await user.tab({ shift: true });
 
-      expect(actionsButton("AAAA")).toHaveFocus();
+      expect(actionsButtonFor("AAAA")).toHaveFocus();
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
     test("focus moving outside the table disarms the jump to the bar", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+      const user = setupTable(threeNotes);
 
-      await user.click(
-        await screen.findByRole("checkbox", { name: "Select AAAA" }),
-      );
+      await clickRowCheckbox(user, "AAAA");
 
-      {
-        const bar = await screen.findByRole("region", {
-          name: "Selection actions",
-        });
-        {
-          const deleteButton = within(bar).getByRole("button", {
-            name: "Delete",
-          });
+      let controls = await getSelectionBarControls(),
+        search = screen.getByRole("searchbox");
 
-          {
-            const search = screen.getByRole("searchbox");
-            await user.click(search);
+      await user.click(search);
 
-            expect(search).toHaveFocus();
-          }
+      expect(search).toHaveFocus();
 
-          await user.tab();
+      await user.tab();
 
-          expect(deleteButton).not.toHaveFocus();
-        }
-      }
+      expect(controls.deleteButton).not.toHaveFocus();
     });
   });
 
   describe("Escape clears the selection before the row cursor", () => {
-    const checkbox = function checkbox(denomination: string) {
-        return screen.getByRole("checkbox", { name: `Select ${denomination}` });
-      },
-      selectionBar = function selectionBar() {
-        return screen.queryByRole("region", { name: "Selection actions" });
-      };
-
     beforeEach(() => {
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     });
@@ -1925,417 +1854,252 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("Escape on a selected row clears the selection and keeps the cursor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = closestRow(await screen.findByText("AAAA"));
+      const { user, view } = setupTableView(),
+        row = await rowWithText("AAAA");
 
-          row.focus();
-          await user.keyboard(" ");
+      await verifyEscapeClearsSelectionKeepsCursor(user, row, "AAAA");
+      await user.keyboard("{Escape}");
 
-          expect(checkbox("AAAA")).toBeChecked();
-          expect(selectionBar()).toBeInTheDocument();
-          expect(row).toHaveClass("table-row-link--active");
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
 
-          await user.keyboard("{Escape}");
-
-          expect(checkbox("AAAA")).not.toBeChecked();
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(row).toHaveFocus();
-          expect(row).toHaveClass("table-row-link--active");
-
-          // The cursor is still a level below the selection: a second Escape
-          // Sends it to the anchor, exactly as it did before.
-          await user.keyboard("{Escape}");
-
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-          await waitFor(() => {
-            expect(row).not.toHaveClass("table-row-link--active");
-          });
-        }
-      }
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
     });
 
     test("a mouse-only selection drops focus on Escape and the next Down repaints the last row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const rowA = closestRow(await screen.findByText("AAAA"));
-          {
-            const rowB = closestRow(await screen.findByText("BBBB"));
+      const { user, view } = setupTableView(),
+        rowA = await rowWithText("AAAA"),
+        rowB = await rowWithText("BBBB");
 
-            // Pointer selection focuses the checkbox but paints no row cursor.
-            await user.click(checkbox("AAAA"));
-            await user.click(checkbox("BBBB"));
+      await verifyMouseSelectionEscape({
+        container: view.container,
+        rowA,
+        rowB,
+        user,
+      });
 
-            expect(selectionBar()).toBeInTheDocument();
-            expect(rowA).not.toHaveClass("table-row-link--active");
-            expect(rowB).not.toHaveClass("table-row-link--active");
+      await user.keyboard("{ArrowDown}");
 
-            await user.keyboard("{Escape}");
-
-            expect(selectionBar()).not.toBeInTheDocument();
-            expect(
-              container.querySelector(".table-focus-anchor"),
-            ).toHaveFocus();
-            expect(rowA).not.toHaveClass("table-row-link--active");
-            expect(rowB).not.toHaveClass("table-row-link--active");
-
-            await user.keyboard("{ArrowDown}");
-
-            expect(rowB).toHaveFocus();
-            expect(rowB).toHaveClass("table-row-link--active");
-          }
-
-          expect(rowA).not.toHaveClass("table-row-link--active");
-        }
-      }
+      expect(rowB).toHaveFocus();
+      expect(rowB).toHaveClass("table-row-link--active");
+      expect(rowA).not.toHaveClass("table-row-link--active");
     });
 
     test("Escape in the bar after a mouse-only selection resumes on the last row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        await screen.findByText("AAAA");
-        {
-          const rowB = closestRow(await screen.findByText("BBBB"));
+      const { user, view } = setupTableView(),
+        rowB = await rowWithText("BBBB");
 
-          await user.click(checkbox("AAAA"));
-          await user.click(checkbox("BBBB"));
+      await selectByMouseAndFocusBarButton(
+        user,
+        ["AAAA", "BBBB"],
+        "Move 2 selected notes down",
+      );
 
-          {
-            const bar = await screen.findByRole("region", {
-              name: "Selection actions",
-            });
-            await user.tab();
+      await user.keyboard("{Escape}");
 
-            expect(
-              within(bar).getByRole("button", {
-                name: "Move 2 selected notes down",
-              }),
-            ).toHaveFocus();
-          }
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
+      expect(rowB).not.toHaveClass("table-row-link--active");
 
-          await user.keyboard("{Escape}");
+      await user.keyboard("{ArrowDown}");
 
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
-          expect(rowB).not.toHaveClass("table-row-link--active");
-
-          await user.keyboard("{ArrowDown}");
-
-          expect(rowB).toHaveFocus();
-          expect(rowB).toHaveClass("table-row-link--active");
-        }
-      }
+      expect(rowB).toHaveFocus();
+      expect(rowB).toHaveClass("table-row-link--active");
     });
 
     test("Escape on the table anchor clears the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        await screen.findByText("AAAA");
+      const { user, view } = setupTableView(threeNotes);
 
-        await user.click(checkbox("AAAA"));
+      await clickRowCheckbox(user, "AAAA");
 
-        expect(selectionBar()).toBeInTheDocument();
+      expect(selectionBarRegion()).toBeInTheDocument();
 
-        {
-          const anchor = requireElement(
-            container.querySelector<HTMLElement>(".table-focus-anchor"),
-            "table focus anchor",
-          );
-          act(() => {
-            anchor.focus();
-          });
+      let anchor = requireElement(
+        view.container.querySelector<HTMLElement>(".table-focus-anchor"),
+        "table focus anchor",
+      );
 
-          await user.keyboard("{Escape}");
+      act(() => {
+        anchor.focus();
+      });
 
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(checkbox("AAAA")).not.toBeChecked();
-          expect(anchor).toHaveFocus();
-        }
-      }
+      await user.keyboard("{Escape}");
+
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(checkboxFor("AAAA")).not.toBeChecked();
+      expect(anchor).toHaveFocus();
     });
 
     test("Escape after clicking above the table clears the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        {
-          const row = closestRow(await screen.findByText("AAAA"));
-          await screen.findByText("BBBB");
+      const { user, view } = setupTableView(),
+        row = await rowWithText("AAAA");
 
-          await user.click(checkbox("AAAA"));
+      await clickRowCheckbox(user, "AAAA");
 
-          expect(selectionBar()).toBeInTheDocument();
+      expect(selectionBarRegion()).toBeInTheDocument();
 
-          // Clicking the page chrome above the table leaves focus on <body>, not
-          // In the table. Escape must still clear the selection from there.
-          await user.click(screen.getByRole("heading", { name: "Test" }));
+      await clickHeadingAndExpectBodyFocus(user, "Test");
+      await user.keyboard("{Escape}");
 
-          expect(document.body).toHaveFocus();
+      expectSelectionClearedFromAnchor(view.container);
 
-          await user.keyboard("{Escape}");
+      await user.keyboard("{ArrowDown}");
 
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(checkbox("AAAA")).not.toBeChecked();
-          expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-          // The pointer's last row is remembered, so the keyboard resumes there.
-          await user.keyboard("{ArrowDown}");
-
-          expect(row).toHaveFocus();
-          expect(row).toHaveClass("table-row-link--active");
-        }
-      }
+      expect(row).toHaveFocus();
+      expect(row).toHaveClass("table-row-link--active");
     });
 
     test("Escape from a control above the table clears the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-        await screen.findByText("AAAA");
+      const { user, view } = setupTableView();
 
-        await user.click(checkbox("AAAA"));
+      await clickRowCheckbox(user, "AAAA");
 
-        expect(selectionBar()).toBeInTheDocument();
+      expect(selectionBarRegion()).toBeInTheDocument();
 
-        {
-          const columnsButton = await screen.findByRole("button", {
-            name: /Columns/,
-          });
-          columnsButton.focus();
+      let columnsButton = await screen.findByRole("button", {
+        name: /Columns/,
+      });
 
-          await user.keyboard("{Escape}");
+      await focusControlAndPressEscape(user, columnsButton);
 
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(checkbox("AAAA")).not.toBeChecked();
-          expect(columnsButton).toHaveFocus();
-        }
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(checkboxFor("AAAA")).not.toBeChecked();
+      expect(columnsButton).toHaveFocus();
+      expect(
+        view.container.querySelector(".table-focus-anchor"),
+      ).not.toHaveFocus();
+    });
+  });
 
-        expect(
-          container.querySelector(".table-focus-anchor"),
-        ).not.toHaveFocus();
-      }
+  describe("Escape clears the selection from fields and bars", () => {
+    beforeEach(() => {
+      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     });
 
     test("Escape in the search field keeps the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      const user = setupTable(threeNotes);
 
-      await user.click(checkbox("AAAA"));
+      await clickRowCheckbox(user, "AAAA");
 
-      {
-        const search = screen.getByRole("searchbox", {
-          name: "Filter Catalog",
-        });
-        await user.type(search, "AAA");
-        await user.keyboard("{Escape}");
+      let search = screen.getByRole("searchbox", { name: "Filter Catalog" });
 
-        expect(search).not.toHaveFocus();
-      }
+      await user.type(search, "AAA");
+      await user.keyboard("{Escape}");
 
-      expect(selectionBar()).toBeInTheDocument();
-      expect(checkbox("AAAA")).toBeChecked();
+      expect(search).not.toHaveFocus();
+      expect(selectionBarRegion()).toBeInTheDocument();
+      expect(checkboxFor("AAAA")).toBeChecked();
     });
 
     test("Tab after clearing the selection enters the row's checkbox", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const row = closestRow(await screen.findByText("AAAA"));
+      const user = setupTable(threeNotes),
+        row = await rowWithText("AAAA");
 
-        row.focus();
-        await user.keyboard(" ");
+      row.focus();
+      await user.keyboard(" ");
 
-        expect(checkbox("AAAA")).toBeChecked();
+      expect(checkboxFor("AAAA")).toBeChecked();
 
-        await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-        expect(selectionBar()).not.toBeInTheDocument();
-        expect(row).toHaveFocus();
-      }
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(row).toHaveFocus();
 
       await user.tab();
 
-      expect(checkbox("AAAA")).toHaveFocus();
+      expect(checkboxFor("AAAA")).toHaveFocus();
     });
 
     test("Escape in the bar clears the selection and returns to the cursor row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const row = closestRow(await screen.findByText("AAAA"));
+      const user = setupTable(threeNotes),
+        row = await rowWithText("AAAA");
 
-        row.focus();
-        await user.keyboard(" ");
+      row.focus();
+      await user.keyboard(" ");
+      await tabToSelectionBarButton(user, "Move 1 selected note down");
+      await user.keyboard("{Escape}");
 
-        {
-          const bar = await screen.findByRole("region", {
-            name: "Selection actions",
-          });
-          {
-            const moveDown = within(bar).getByRole("button", {
-              name: "Move 1 selected note down",
-            });
-
-            await user.tab();
-
-            expect(moveDown).toHaveFocus();
-          }
-        }
-
-        await user.keyboard("{Escape}");
-
-        expect(selectionBar()).not.toBeInTheDocument();
-        expect(row).toHaveFocus();
-        expect(row).toHaveClass("table-row-link--active");
-      }
-
-      expect(checkbox("AAAA")).not.toBeChecked();
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(row).toHaveFocus();
+      expect(row).toHaveClass("table-row-link--active");
+      expect(checkboxFor("AAAA")).not.toBeChecked();
     });
 
     test("Escape in the bar without a cursor returns to the table anchor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
+      const { user, view } = setupTableView();
 
-        await user.click(
-          await screen.findByRole("checkbox", {
-            name: "Select all visible rows",
-          }),
-        );
+      await user.click(
+        await screen.findByRole("checkbox", {
+          name: "Select all visible rows",
+        }),
+      );
 
-        {
-          const bar = await screen.findByRole("region", {
-            name: "Selection actions",
-          });
-          await user.tab();
+      let controls = await getSelectionBarControls();
 
-          expect(
-            within(bar).getByRole("button", {
-              name: "Tags…",
-            }),
-          ).toHaveFocus();
+      await tabToControl(user, controls.tagsButton);
+      await tabToControl(user, controls.ownershipButton);
+      await tabToControl(user, controls.deleteButton);
+      await user.keyboard("{Escape}");
 
-          await user.tab();
-
-          expect(
-            within(bar).getByRole("button", {
-              name: "Ownership…",
-            }),
-          ).toHaveFocus();
-
-          await user.tab();
-
-          expect(
-            within(bar).getByRole("button", {
-              name: "Delete",
-            }),
-          ).toHaveFocus();
-        }
-
-        await user.keyboard("{Escape}");
-
-        expect(selectionBar()).not.toBeInTheDocument();
-        expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
-      }
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
     });
 
     test("Escape on select-all clears the selection before leaving the header", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const selectAll = await screen.findByRole("checkbox", {
+      const user = setupTable(threeNotes);
+
+      let selectAll = await screen.findByRole("checkbox", {
           name: "Select all visible rows",
-        });
-        {
-          const firstRow = closestRow(await screen.findByText("AAAA"));
+        }),
+        firstRow = await rowWithText("AAAA");
 
-          await user.click(selectAll);
+      await escapeClearsSelectAllHeader(user, selectAll);
 
-          expect(selectAll).toBeChecked();
-          expect(selectionBar()).toBeInTheDocument();
+      // With the selection gone the header's own Escape takes over again.
+      await user.keyboard("{Escape}");
 
-          await user.keyboard("{Escape}");
-
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(selectAll).not.toBeChecked();
-          expect(selectAll).toHaveFocus();
-
-          // With the selection gone the header's own Escape takes over again.
-          await user.keyboard("{Escape}");
-
-          await waitFor(() => {
-            expect(firstRow).toHaveFocus();
-          });
-        }
-      }
+      await waitFor(() => {
+        expect(firstRow).toHaveFocus();
+      });
     });
 
     test("the actions menu closes before the selection clears", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const row = closestRow(await screen.findByText("AAAA"));
+      const user = setupTable(threeNotes),
+        row = await rowWithText("AAAA");
 
-        row.focus();
-        await user.keyboard(" ");
+      row.focus();
+      await user.keyboard(" ");
 
-        {
-          const actionsButton = screen.getByRole("button", {
-            name: "Actions for AAAA",
-          });
-          actionsButton.focus();
-          await user.keyboard("{Enter}");
+      let actionsButton = actionsButtonFor("AAAA");
 
-          expect(
-            await screen.findByRole("menu", { name: "Actions for AAAA" }),
-          ).toBeInTheDocument();
+      await openRowActionsMenu(user, actionsButton, "Actions for AAAA");
+      await escapeActionsMenuKeepsSelection(user, actionsButton, "AAAA");
+      await escapeSelectionReturnsToActions(user, actionsButton, "AAAA");
 
-          await user.keyboard("{Escape}");
-
-          expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-          expect(actionsButton).toHaveFocus();
-          expect(checkbox("AAAA")).toBeChecked();
-          expect(selectionBar()).toBeInTheDocument();
-
-          await user.keyboard("{Escape}");
-
-          expect(selectionBar()).not.toBeInTheDocument();
-          expect(checkbox("AAAA")).not.toBeChecked();
-          expect(actionsButton).toHaveFocus();
-        }
-
-        expect(row).toHaveClass("table-row-link--active");
-      }
+      expect(row).toHaveClass("table-row-link--active");
     });
   });
 
@@ -2376,23 +2140,19 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("Tab stays inside the room and wraps at both ends", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const dialog = await openSlideshow(user);
+      const user = userEvent.setup(),
+        dialog = await openSlideshow(user);
 
-        await user.tab({ shift: true });
+      await user.tab({ shift: true });
 
-        {
-          const next = screen.getByRole("button", { name: /^Next note/ });
+      let next = screen.getByRole("button", { name: /^Next note/ });
 
-          expect(next).toHaveFocus();
+      expect(next).toHaveFocus();
 
-          await user.tab();
+      await user.tab();
 
-          expect(dialog.contains(document.activeElement)).toBe(true);
-          expect(document.activeElement).not.toBe(next);
-        }
-      }
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).not.toBe(next);
     });
 
     test("Space on a focused control activates it instead of scrolling on", async () => {
@@ -2451,57 +2211,24 @@ import { getNotes, reorderNotes } from "../lib/api";
       expect.hasAssertions();
 
       const user = userEvent.setup();
-      {
-        const notesWithImages: Note[] = threeNotes.map((entry) => ({
-          ...entry,
-          images: [
-            makeImage({
-              localPath: `/notes/${entry.id}/front-thumb.jpg`,
-              type: "front",
-              variant: "thumbnail",
-            }),
-            makeImage({
-              localPath: `/notes/${entry.id}/back-thumb.jpg`,
-              type: "back",
-              variant: "thumbnail",
-            }),
-          ],
-        }));
-        await openSlideshow(user, notesWithImages);
-      }
-      {
-        const room = screen.getByRole("dialog", { name: "AAAA" });
 
-        {
-          const thumbnail = screen.getByRole("button", {
-            name: "Enlarge front image",
-          });
-          await user.click(thumbnail);
+      let room = await openSlideshow(
+          user,
+          slideshowNotesWithImages(threeNotes),
+        ),
+        thumbnail = screen.getByRole("button", {
+          name: "Enlarge front image",
+        });
 
-          // The room and its nested lightbox share the note's name; scope the
-          // Popover to the room's own subtree.
-          {
-            const popover = await within(room).findByRole("dialog", {
-              name: "AAAA",
-            });
+      await openNestedImagePopover(user, room, thumbnail);
+      await user.keyboard("{Escape}");
 
-            expect(popover).toHaveAttribute("aria-modal", "true");
-
-            await waitFor(() => {
-              expect(popover).toHaveFocus();
-            });
-          }
-
-          await user.keyboard("{Escape}");
-
-          await waitFor(() => {
-            expect(currentHash()).not.toContain("preview");
-          });
-          await waitFor(() => {
-            expect(thumbnail).toHaveFocus();
-          });
-        }
-      }
+      await waitFor(() => {
+        expect(currentHash()).not.toContain("preview");
+      });
+      await waitFor(() => {
+        expect(thumbnail).toHaveFocus();
+      });
     });
 
     test("announces the note number and denomination on each index change", async () => {

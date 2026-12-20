@@ -85,6 +85,101 @@ interface KeyContext {
   tableKeysActive: boolean;
 }
 
+interface ColumnDirection {
+  pointsToEnd: boolean;
+  pointsToStart: boolean;
+}
+
+interface EscapeResumeNavigationOptions {
+  escapeResumeNoteIdRef: RefObject<number | undefined>;
+  event: KeyboardEvent;
+  focusRowByNoteId: UseTableShortcutsOptions["focusRowByNoteId"];
+  tableFocusAnchorRef: RefObject<HTMLElement | null>;
+}
+
+interface RowStepKeyOptions {
+  armSelectionTabForRowMove: (noteId: number | undefined) => void;
+  event: KeyboardEvent;
+  moveRowFocus: UseTableShortcutsOptions["moveRowFocus"];
+}
+
+interface RowPageKeyOptions {
+  armSelectionTabForRowMove: (noteId: number | undefined) => void;
+  event: KeyboardEvent;
+  pageTable: UseTableShortcutsOptions["pageTable"];
+}
+
+interface FocusEdgeRowOptions {
+  armSelectionTabForRowMove: (noteId: number | undefined) => void;
+  focusRowByNoteId: UseTableShortcutsOptions["focusRowByNoteId"];
+  key: string;
+  orderedNotes: Note[];
+}
+
+interface RowEdgeKeyOptions {
+  armSelectionTabForRowMove: (noteId: number | undefined) => void;
+  event: KeyboardEvent;
+  focusRowByNoteId: UseTableShortcutsOptions["focusRowByNoteId"];
+  orderedNotes: Note[];
+}
+
+interface SelectionEscapeTargetOptions {
+  selectAllRef: RefObject<HTMLInputElement | null>;
+  tableFocusAnchorRef: RefObject<HTMLElement | null>;
+  tableScreenRef: RefObject<HTMLElement | null>;
+  tableShellRef: RefObject<HTMLDivElement | null>;
+  target: Element;
+}
+
+interface SelectionEscapeTarget {
+  inBulkBar: boolean;
+  inRow: boolean;
+  isSelectAll: boolean;
+  onAnchor: boolean;
+  onScreenChrome: boolean;
+}
+
+interface ApplySelectionEscapeOptions {
+  activeNoteId: number | undefined;
+  clearSelection: () => void;
+  escapeResumeNoteIdRef: RefObject<number | undefined>;
+  event: KeyboardEvent;
+  focusBulkBarExitTarget: (mouseOnlyResumeId: number | undefined) => void;
+  focusTableAnchor: () => void;
+  pageBackgroundFocused: boolean;
+  selectedIdsRef: RefObject<number[]>;
+  target: SelectionEscapeTarget;
+}
+
+interface ReorderShortcutOptions {
+  context: KeyContext;
+  event: KeyboardEvent;
+}
+
+interface ApplyFocusedRowShortcutOptions {
+  event: KeyboardEvent;
+  focusedNote: Note;
+  handleCopyNoteDetails: UseTableShortcutsOptions["handleCopyNoteDetails"];
+  handleDeleteNote: UseTableShortcutsOptions["handleDeleteNote"];
+  openEditor: UseTableShortcutsOptions["openEditor"];
+  openSlideshow: UseTableShortcutsOptions["openSlideshow"];
+  rowCheckboxFocused: boolean;
+}
+
+interface DispatchGlobalTableKeyOptions {
+  buildKeyContext: (event: KeyboardEvent) => KeyContext;
+  columnDirection: (event: KeyboardEvent) => ColumnDirection;
+  event: KeyboardEvent;
+  handleFocusEscapes: (context: KeyContext) => boolean;
+  handleOwnedKeys: (context: KeyContext, direction: ColumnDirection) => boolean;
+  handlePageKeys: (context: KeyContext) => boolean;
+  handleRowKeys: (event: KeyboardEvent, context: KeyContext) => void;
+  handleTableNavigation: (
+    context: KeyContext,
+    direction: ColumnDirection,
+  ) => boolean;
+}
+
 let isPageBackgroundTarget = function isPageBackgroundTarget(
     target: EventTarget | undefined,
   ): boolean {
@@ -104,6 +199,356 @@ let isPageBackgroundTarget = function isPageBackgroundTarget(
         Boolean(target.closest(MODAL_SURFACE_SELECTOR))) ||
       Boolean(document.querySelector("[role='menu'], [role='listbox']"))
     );
+  },
+  isScreenChromeTarget = function isScreenChromeTarget(
+    target: EventTarget | undefined,
+    tableScreenRef: RefObject<HTMLElement | null>,
+    tableShellRef: RefObject<HTMLDivElement | null>,
+  ): boolean {
+    // Escape above the table must still reach the table's state. The page
+    // Background counts, and so does the screen's own chrome (title row,
+    // Toolbar, footer) outside the table card. Controls inside the card
+    // Keep their own keys, and modal surfaces own every key. The rail is
+    // Chrome too: it holds the view controls, not row content, so Escape
+    // There keeps reaching the table even though it lives on the card.
+    if (isPageBackgroundTarget(target)) {
+      return true;
+    }
+
+    return (
+      target instanceof Element &&
+      Boolean(tableScreenRef.current?.contains(target)) &&
+      (!tableShellRef.current?.contains(target) ||
+        Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
+      !target.closest(MODAL_SURFACE_SELECTOR)
+    );
+  },
+  rowStepDelta = function rowStepDelta(key: string): number | undefined {
+    if (key === "ArrowDown" || key === "j") {
+      return 1;
+    }
+    if (key === "ArrowUp" || key === "k") {
+      return -1;
+    }
+    return undefined;
+  },
+  pageDeltaFor = function pageDeltaFor(key: string): number | undefined {
+    if (key === "PageDown") {
+      return 1;
+    }
+    if (key === "PageUp") {
+      return -1;
+    }
+    return undefined;
+  },
+  isEdgeNavigationKey = function isEdgeNavigationKey(key: string): boolean {
+    return key === "Home" || key === "End";
+  },
+  handleEscapeResumeKey = function handleEscapeResumeKey({
+    escapeResumeNoteIdRef,
+    event,
+    focusRowByNoteId,
+    tableFocusAnchorRef,
+  }: EscapeResumeNavigationOptions): boolean {
+    // After Escape dropped a mouse-only selection to the anchor, the
+    // First arrow press paints the row the pointer last touched rather
+    // Than walking from the top of the table.
+    if (
+      escapeResumeNoteIdRef.current == undefined ||
+      document.activeElement !== tableFocusAnchorRef.current ||
+      event.shiftKey ||
+      rowStepDelta(event.key) == undefined
+    ) {
+      return false;
+    }
+
+    const resumeNoteId = escapeResumeNoteIdRef.current;
+    escapeResumeNoteIdRef.current = undefined;
+    event.preventDefault();
+    focusRowByNoteId(resumeNoteId);
+    return true;
+  },
+  handleRowStepKey = function handleRowStepKey({
+    armSelectionTabForRowMove,
+    event,
+    moveRowFocus,
+  }: RowStepKeyOptions): boolean {
+    if (event.shiftKey) {
+      return false;
+    }
+
+    const direction = rowStepDelta(event.key);
+
+    if (direction == undefined) {
+      return false;
+    }
+
+    event.preventDefault();
+    moveRowFocus(direction, armSelectionTabForRowMove);
+    return true;
+  },
+  handleRowPageKey = function handleRowPageKey({
+    armSelectionTabForRowMove,
+    event,
+    pageTable,
+  }: RowPageKeyOptions): boolean {
+    const direction = pageDeltaFor(event.key);
+
+    if (direction == undefined) {
+      return false;
+    }
+
+    event.preventDefault();
+    pageTable(direction, armSelectionTabForRowMove);
+    return true;
+  },
+  edgeNoteFor = function edgeNoteFor(
+    orderedNotes: Note[],
+    key: string,
+  ): Note | undefined {
+    if (key === "Home") {
+      return orderedNotes.at(0);
+    }
+    return orderedNotes.at(-1);
+  },
+  focusEdgeRow = function focusEdgeRow({
+    armSelectionTabForRowMove,
+    focusRowByNoteId,
+    key,
+    orderedNotes,
+  }: FocusEdgeRowOptions): void {
+    const note = edgeNoteFor(orderedNotes, key);
+
+    if (note) {
+      focusRowByNoteId(note.id, {
+        after: () => armSelectionTabForRowMove(note.id),
+      });
+    }
+  },
+  handleRowEdgeKey = function handleRowEdgeKey({
+    armSelectionTabForRowMove,
+    event,
+    focusRowByNoteId,
+    orderedNotes,
+  }: RowEdgeKeyOptions): boolean {
+    if (!isEdgeNavigationKey(event.key)) {
+      return false;
+    }
+
+    event.preventDefault();
+    focusEdgeRow({
+      armSelectionTabForRowMove,
+      focusRowByNoteId,
+      key: event.key,
+      orderedNotes,
+    });
+    return true;
+  },
+  classifySelectionEscapeTarget = function classifySelectionEscapeTarget({
+    selectAllRef,
+    tableFocusAnchorRef,
+    tableScreenRef,
+    tableShellRef,
+    target,
+  }: SelectionEscapeTargetOptions): SelectionEscapeTarget {
+    return {
+      inBulkBar: Boolean(target.closest(".table-bulk-bar")),
+      inRow: Boolean(target.closest("tr.table-row-link")),
+      isSelectAll: target === selectAllRef.current,
+      onAnchor: target === tableFocusAnchorRef.current,
+      onScreenChrome: isScreenChromeTarget(
+        target,
+        tableScreenRef,
+        tableShellRef,
+      ),
+    };
+  },
+  isSelectionEscapeSurface = function isSelectionEscapeSurface(
+    target: SelectionEscapeTarget,
+  ): boolean {
+    return (
+      target.inBulkBar ||
+      target.inRow ||
+      target.isSelectAll ||
+      target.onAnchor ||
+      target.onScreenChrome
+    );
+  },
+  mouseOnlyResumeNoteId = function mouseOnlyResumeNoteId(
+    activeNoteId: number | undefined,
+    selectedIdsRef: RefObject<number[]>,
+  ): number | undefined {
+    if (activeNoteId != undefined) {
+      return undefined;
+    }
+    return selectedIdsRef.current.at(-1) ?? undefined;
+  },
+  applySelectionEscape = function applySelectionEscape({
+    activeNoteId,
+    clearSelection,
+    escapeResumeNoteIdRef,
+    event,
+    focusBulkBarExitTarget,
+    focusTableAnchor,
+    pageBackgroundFocused,
+    selectedIdsRef,
+    target,
+  }: ApplySelectionEscapeOptions): void {
+    const mouseOnlyResumeId = mouseOnlyResumeNoteId(
+      activeNoteId,
+      selectedIdsRef,
+    );
+
+    event.preventDefault();
+    clearSelection();
+
+    if (target.inBulkBar) {
+      focusBulkBarExitTarget(mouseOnlyResumeId);
+      return;
+    }
+
+    // A mouse-made selection has no painted row cursor, but the last
+    // Clicked checkbox still holds focus. Remember that row so the next
+    // Arrow press can paint it once the user is back on the keyboard.
+    if (mouseOnlyResumeId != undefined && !target.isSelectAll) {
+      escapeResumeNoteIdRef.current = mouseOnlyResumeId;
+    }
+
+    if (
+      pageBackgroundFocused ||
+      (target.inRow && mouseOnlyResumeId != undefined)
+    ) {
+      focusTableAnchor();
+    }
+  },
+  reorderDirectionFor = function reorderDirectionFor(
+    event: KeyboardEvent,
+  ): number | undefined {
+    if (event.key === "ArrowUp") {
+      return -1;
+    }
+    if (event.key === "ArrowDown") {
+      return 1;
+    }
+    return undefined;
+  },
+  isReorderShortcutEligible = function isReorderShortcutEligible(
+    context: KeyContext,
+    event: KeyboardEvent,
+  ): boolean {
+    return (
+      context.tableKeysActive &&
+      event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !context.editable &&
+      event.target instanceof Element &&
+      Boolean(event.target.closest("tr.table-row-link")) &&
+      !overlayOwnsReorderKeys(event.target)
+    );
+  },
+  reorderShortcutDirection = function reorderShortcutDirection({
+    context,
+    event,
+  }: ReorderShortcutOptions): number | undefined {
+    const direction = reorderDirectionFor(event);
+
+    if (direction == undefined) {
+      return undefined;
+    }
+
+    if (!isReorderShortcutEligible(context, event)) {
+      return undefined;
+    }
+
+    return direction;
+  },
+  consumeFocusedRowShortcut = function consumeFocusedRowShortcut(
+    event: KeyboardEvent,
+    action: () => void,
+  ): boolean {
+    event.preventDefault();
+    action();
+    return true;
+  },
+  applyFocusedRowShortcut = function applyFocusedRowShortcut({
+    event,
+    focusedNote,
+    handleCopyNoteDetails,
+    handleDeleteNote,
+    openEditor,
+    openSlideshow,
+    rowCheckboxFocused,
+  }: ApplyFocusedRowShortcutOptions): boolean {
+    // Enter on a row checkbox opens the note, matching Enter on the row
+    // Itself. The checkbox's own Space keeps toggling the selection.
+    if (rowCheckboxFocused && event.key === "Enter") {
+      return consumeFocusedRowShortcut(event, () =>
+        openSlideshow(focusedNote.id),
+      );
+    }
+
+    if (event.key === "e") {
+      return consumeFocusedRowShortcut(event, () => openEditor(focusedNote.id));
+    }
+
+    if (event.key === "d") {
+      return consumeFocusedRowShortcut(event, () => {
+        void handleDeleteNote(focusedNote.id);
+      });
+    }
+
+    if (event.key === "c") {
+      return consumeFocusedRowShortcut(event, () =>
+        handleCopyNoteDetails(focusedNote),
+      );
+    }
+
+    return false;
+  },
+  handleShortcutHelpKey = function handleShortcutHelpKey(
+    context: KeyContext,
+    setShowShortcutsHelp: (open: boolean) => void,
+  ): boolean {
+    if (context.editable || context.event.key !== "?") {
+      return false;
+    }
+
+    context.event.preventDefault();
+    setShowShortcutsHelp(true);
+    return true;
+  },
+  dispatchGlobalTableKey = function dispatchGlobalTableKey({
+    buildKeyContext,
+    columnDirection,
+    event,
+    handleFocusEscapes,
+    handleOwnedKeys,
+    handlePageKeys,
+    handleRowKeys,
+    handleTableNavigation,
+  }: DispatchGlobalTableKeyOptions): void {
+    const context = buildKeyContext(event),
+      direction = columnDirection(event);
+
+    if (handleOwnedKeys(context, direction)) {
+      return;
+    }
+
+    if (handlePageKeys(context)) {
+      return;
+    }
+
+    if (handleFocusEscapes(context)) {
+      return;
+    }
+
+    if (handleTableNavigation(context, direction)) {
+      return;
+    }
+
+    handleRowKeys(event, context);
   };
 
 export const useTableShortcuts = function useTableShortcuts(
@@ -181,93 +626,48 @@ export const useTableShortcuts = function useTableShortcuts(
 
           selectionTabArmedRef.current = true;
         },
-        isScreenChromeTarget = function isScreenChromeTarget(
-          target: EventTarget | undefined,
-        ): boolean {
-          // Escape above the table must still reach the table's state. The page
-          // Background counts, and so does the screen's own chrome (title row,
-          // Toolbar, footer) outside the table card. Controls inside the card
-          // Keep their own keys, and modal surfaces own every key. The rail is
-          // Chrome too: it holds the view controls, not row content, so Escape
-          // There keeps reaching the table even though it lives on the card.
-          if (isPageBackgroundTarget(target)) {
-            return true;
-          }
-
-          return (
-            target instanceof Element &&
-            Boolean(tableScreenRef.current?.contains(target)) &&
-            (!tableShellRef.current?.contains(target) ||
-              Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
-            !target.closest(MODAL_SURFACE_SELECTOR)
-          );
-        },
         handleRowNavigation = function handleRowNavigation(
           event: KeyboardEvent,
         ): boolean {
-          // After Escape dropped a mouse-only selection to the anchor, the
-          // First arrow press paints the row the pointer last touched rather
-          // Than walking from the top of the table.
           if (
-            escapeResumeNoteIdRef.current != undefined &&
-            document.activeElement === tableFocusAnchorRef.current &&
-            !event.shiftKey &&
-            (event.key === "ArrowDown" ||
-              event.key === "ArrowUp" ||
-              event.key === "j" ||
-              event.key === "k")
+            handleEscapeResumeKey({
+              escapeResumeNoteIdRef,
+              event,
+              focusRowByNoteId,
+              tableFocusAnchorRef,
+            })
           ) {
-            const resumeNoteId = escapeResumeNoteIdRef.current;
-            escapeResumeNoteIdRef.current = undefined;
-            event.preventDefault();
-            focusRowByNoteId(resumeNoteId);
             return true;
           }
 
           if (
-            !event.shiftKey &&
-            (event.key === "ArrowDown" || event.key === "j")
+            handleRowStepKey({
+              armSelectionTabForRowMove,
+              event,
+              moveRowFocus,
+            })
           ) {
-            event.preventDefault();
-            moveRowFocus(1, armSelectionTabForRowMove);
             return true;
           }
 
           if (
-            !event.shiftKey &&
-            (event.key === "ArrowUp" || event.key === "k")
+            handleRowPageKey({
+              armSelectionTabForRowMove,
+              event,
+              pageTable,
+            })
           ) {
-            event.preventDefault();
-            moveRowFocus(-1, armSelectionTabForRowMove);
             return true;
           }
 
-          if (event.key === "PageDown" || event.key === "PageUp") {
-            event.preventDefault();
-            let value;
-            if (event.key === "PageDown") {
-              value = 1;
-            } else {
-              value = -1;
-            }
-            pageTable(value, armSelectionTabForRowMove);
-            return true;
-          }
-
-          if (event.key === "Home" || event.key === "End") {
-            event.preventDefault();
-            let note;
-            if (event.key === "Home") {
-              note = orderedNotes.at(0);
-            } else {
-              note = orderedNotes.at(-1);
-            }
-
-            if (note) {
-              focusRowByNoteId(note.id, {
-                after: () => armSelectionTabForRowMove(note.id),
-              });
-            }
+          if (
+            handleRowEdgeKey({
+              armSelectionTabForRowMove,
+              event,
+              focusRowByNoteId,
+              orderedNotes,
+            })
+          ) {
             return true;
           }
 
@@ -343,104 +743,48 @@ export const useTableShortcuts = function useTableShortcuts(
             return false;
           }
 
-          const pageBackgroundFocused = isPageBackgroundTarget(event.target),
+          const selectionTarget = event.target,
+            pageBackgroundFocused = isPageBackgroundTarget(selectionTarget),
             // A text field inside a row still owns its own Escape.
             isCheckbox =
-              event.target instanceof HTMLInputElement &&
-              event.target.type === "checkbox";
+              selectionTarget instanceof HTMLInputElement &&
+              selectionTarget.type === "checkbox",
+            targets = classifySelectionEscapeTarget({
+              selectAllRef,
+              tableFocusAnchorRef,
+              tableScreenRef,
+              tableShellRef,
+              target: selectionTarget,
+            });
 
-          if (!isCheckbox && isEditableElement(event.target)) {
+          if (!isCheckbox && isEditableElement(selectionTarget)) {
             return false;
           }
 
-          {
-            const inBulkBar = Boolean(event.target.closest(".table-bulk-bar")),
-              inRow = Boolean(event.target.closest("tr.table-row-link")),
-              isSelectAll = event.target === selectAllRef.current,
-              onAnchor = event.target === tableFocusAnchorRef.current,
-              onScreenChrome = isScreenChromeTarget(event.target);
-
-            if (
-              !inBulkBar &&
-              !inRow &&
-              !isSelectAll &&
-              !onAnchor &&
-              !onScreenChrome
-            ) {
-              return false;
-            }
-
-            // A mouse-made selection has no painted row cursor, but the last
-            // Clicked checkbox still holds focus. Remember that row so the next
-            // Arrow press can paint it once the user is back on the keyboard.
-            {
-              let mouseOnlyResumeId;
-              if (activeNoteId == undefined) {
-                mouseOnlyResumeId = selectedIdsRef.current.at(-1) ?? undefined;
-              } else {
-                mouseOnlyResumeId = undefined;
-              }
-
-              event.preventDefault();
-              clearSelection();
-
-              if (inBulkBar) {
-                focusBulkBarExitTarget(mouseOnlyResumeId);
-                return true;
-              }
-
-              if (mouseOnlyResumeId != undefined && !isSelectAll) {
-                escapeResumeNoteIdRef.current = mouseOnlyResumeId;
-              }
-
-              if (pageBackgroundFocused) {
-                // A click above the table dropped focus to <body>. Land on the
-                // Anchor so the next Escape can clear filters and the remembered
-                // Mouse row is still there for the arrow keys.
-                focusTableAnchor();
-              } else if (inRow && mouseOnlyResumeId != undefined) {
-                // No painted cursor to keep, so drop the focus ring too: a
-                // Keyboard Escape would otherwise make the mouse-focused
-                // Checkbox focus-visible and repaint the row.
-                focusTableAnchor();
-              }
-            }
+          if (!isSelectionEscapeSurface(targets)) {
+            return false;
           }
 
+          applySelectionEscape({
+            activeNoteId,
+            clearSelection,
+            escapeResumeNoteIdRef,
+            event,
+            focusBulkBarExitTarget,
+            focusTableAnchor,
+            pageBackgroundFocused,
+            selectedIdsRef,
+            target: targets,
+          });
           return true;
         },
-        handleReorderShortcut = function handleReorderShortcut({
-          event,
-          editable,
-          tableKeysActive,
-        }: KeyContext): boolean {
-          // Alt+Up/Down reorders the focused row (or its contiguous selected
-          // Run). It sits above the column jump because both are modified arrows
-          // That must be read before the modifier guard below swallows them. A
-          // Menu, popover or modal surface owns the keys while it is open.
-          let reorderDirection;
-          if (event.key === "ArrowUp") {
-            reorderDirection = -1;
-          } else {
-            if (event.key === "ArrowDown") {
-              reorderDirection = 1;
-            } else {
-              reorderDirection = undefined;
-            }
-          }
+        handleReorderShortcut = function handleReorderShortcut(
+          context: KeyContext,
+        ): boolean {
+          const { event } = context,
+            reorderDirection = reorderShortcutDirection({ context, event });
 
-          if (
-            !tableKeysActive ||
-            reorderDirection == undefined ||
-            !event.altKey ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            editable ||
-            !(event.target instanceof Element) ||
-            !event.target.closest("tr.table-row-link") ||
-            overlayOwnsReorderKeys(event.target)
-          ) {
+          if (reorderDirection == undefined) {
             return false;
           }
 
@@ -448,7 +792,10 @@ export const useTableShortcuts = function useTableShortcuts(
 
           if (!reorderRail) {
             announceReorderBlock(reorderHint);
-          } else if (canReorder || reorderSaveInFlightRef.current) {
+            return true;
+          }
+
+          if (canReorder || reorderSaveInFlightRef.current) {
             // A keyboard burst may queue behind its own save; a drag save keeps
             // The table closed to reordering until it lands.
             handleKeyboardReorder(reorderDirection);
@@ -601,7 +948,14 @@ export const useTableShortcuts = function useTableShortcuts(
 
           if (
             event.key !== "Escape" ||
-            !(onAnchor || isScreenChromeTarget(event.target ?? undefined))
+            !(
+              onAnchor ||
+              isScreenChromeTarget(
+                event.target ?? undefined,
+                tableScreenRef,
+                tableShellRef,
+              )
+            )
           ) {
             return false;
           }
@@ -726,30 +1080,15 @@ export const useTableShortcuts = function useTableShortcuts(
             return;
           }
 
-          // Enter on a row checkbox opens the note, matching Enter on the row
-          // Itself. The checkbox's own Space keeps toggling the selection.
-          if (rowCheckboxFocused && event.key === "Enter") {
-            event.preventDefault();
-            openSlideshow(focusedNote.id);
-            return;
-          }
-
-          if (event.key === "e") {
-            event.preventDefault();
-            openEditor(focusedNote.id);
-            return;
-          }
-
-          if (event.key === "d") {
-            event.preventDefault();
-            void handleDeleteNote(focusedNote.id);
-            return;
-          }
-
-          if (event.key === "c") {
-            event.preventDefault();
-            handleCopyNoteDetails(focusedNote);
-          }
+          applyFocusedRowShortcut({
+            event,
+            focusedNote,
+            handleCopyNoteDetails,
+            handleDeleteNote,
+            openEditor,
+            openSlideshow,
+            rowCheckboxFocused,
+          });
         },
         // Only an arrow press may consume the post-Escape resume intent; anything
         // Else means the user moved on.
@@ -820,11 +1159,7 @@ export const useTableShortcuts = function useTableShortcuts(
         },
         // The two single-key page actions: the help sheet and the filter bar.
         handlePageKeys = function handlePageKeys(context: KeyContext): boolean {
-          const { editable, event } = context;
-
-          if (event.key === "?" && !editable) {
-            event.preventDefault();
-            setShowShortcutsHelp(true);
+          if (handleShortcutHelpKey(context, setShowShortcutsHelp)) {
             return true;
           }
 
@@ -833,8 +1168,8 @@ export const useTableShortcuts = function useTableShortcuts(
             return true;
           }
 
-          if (event.key === "/" && !editable) {
-            event.preventDefault();
+          if (context.event.key === "/" && !context.editable) {
+            context.event.preventDefault();
             focusFilterBar();
             return true;
           }
@@ -929,27 +1264,16 @@ export const useTableShortcuts = function useTableShortcuts(
           }
 
           resetEscapeResume(event);
-
-          const context = buildKeyContext(event),
-            direction = columnDirection(event);
-
-          if (handleOwnedKeys(context, direction)) {
-            return;
-          }
-
-          if (handlePageKeys(context)) {
-            return;
-          }
-
-          if (handleFocusEscapes(context)) {
-            return;
-          }
-
-          if (handleTableNavigation(context, direction)) {
-            return;
-          }
-
-          handleRowKeys(event, context);
+          dispatchGlobalTableKey({
+            buildKeyContext,
+            columnDirection,
+            event,
+            handleFocusEscapes,
+            handleOwnedKeys,
+            handlePageKeys,
+            handleRowKeys,
+            handleTableNavigation,
+          });
         };
 
       handleGlobalKeyDown(event);

@@ -83,6 +83,13 @@ const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     return screen
       .getAllByTestId("showcase-grid")[0]
       .style.getPropertyValue("--showcase-card-min");
+  },
+  reloadShowcase = function reloadShowcase(
+    view: ReturnType<typeof renderAt>,
+    path: string,
+  ): void {
+    view.unmount();
+    renderAt(path);
   };
 
 beforeEach(() => {
@@ -148,8 +155,7 @@ describe("the showcase photo size control", () => {
     expect(window.localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
 
     // Simulate a reload: remount against the same browser storage.
-    view.unmount();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    reloadShowcase(view, SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("group", { name: "Photo size" });
 

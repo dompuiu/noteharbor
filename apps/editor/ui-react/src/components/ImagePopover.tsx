@@ -30,6 +30,64 @@ interface ImagePopoverProps {
   thumb: string | undefined;
 }
 
+let popoverAvailability = function popoverAvailability(image: {
+    hasSource: boolean;
+    imageFailed: boolean;
+  }): string | undefined {
+    if (image.imageFailed) {
+      return "image unavailable";
+    }
+
+    if (image.hasSource) {
+      return undefined;
+    }
+    return "no image";
+  },
+  popoverPositionAnnouncement = function popoverPositionAnnouncement(
+    counterPosition: number,
+    counterTotal: number,
+  ): string | undefined {
+    if (counterPosition && counterTotal) {
+      return `image ${counterPosition} of ${counterTotal}`;
+    }
+    return undefined;
+  },
+  popoverSideLabel = function popoverSideLabel(
+    side: string | undefined,
+  ): string | undefined {
+    return (
+      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? undefined
+    );
+  },
+  popoverAnnouncement = function popoverAnnouncement({
+    availability,
+    collection,
+    noteLabel,
+    positionText,
+    sideLabel,
+  }: {
+    availability: string | undefined;
+    collection: string;
+    noteLabel: string;
+    positionText: string | undefined;
+    sideLabel: string | undefined;
+  }): string {
+    return [noteLabel, collection, sideLabel, positionText, availability]
+      .filter(Boolean)
+      .join(", ");
+  },
+  clickPopoverScrim = function clickPopoverScrim(
+    panZoom: { resetZoom: () => void; zoomed: boolean },
+    onClose: () => void,
+  ): void {
+    if (panZoom.zoomed) {
+      panZoom.resetZoom();
+      return;
+    }
+
+    onClose();
+  };
+
 const ImagePopover = function ImagePopover({
   alt,
   availableSides = [],
@@ -66,6 +124,17 @@ const ImagePopover = function ImagePopover({
       overlayRef,
       src,
       thumb,
+    }),
+    collection = String(collectionName).trim(),
+    sideLabel = popoverSideLabel(side),
+    positionText = popoverPositionAnnouncement(counterPosition, counterTotal),
+    availability = popoverAvailability(image),
+    announcement = popoverAnnouncement({
+      availability,
+      collection,
+      noteLabel,
+      positionText,
+      sideLabel,
     });
 
   useImagePopoverKeys({
@@ -110,97 +179,52 @@ const ImagePopover = function ImagePopover({
     }
   }, [image.hasImage]);
 
-  {
-    const sideLabel =
-      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? undefined;
-    let positionAnnouncement, availability: string | undefined;
-    if (counterPosition && counterTotal) {
-      positionAnnouncement = `image ${counterPosition} of ${counterTotal}`;
-    } else {
-      positionAnnouncement = undefined;
-    }
-
-    // A page with nothing to paint says so: the empty state is static content,
-    // And the position alone would read as if a scan were there.
-    availability = "no image";
-
-    if (image.imageFailed) {
-      availability = "image unavailable";
-    } else if (image.hasSource) {
-      availability = undefined;
-    }
-
-    {
-      const collection = String(collectionName).trim(),
-        announcement = [
-          noteLabel,
-          collection,
-          sideLabel,
-          positionAnnouncement,
-          availability,
-        ]
-          .filter(Boolean)
-          .join(", ");
-
-      // The scrim steps back to Fit first, exactly like the first Escape, and only
-      // Closes the preview when there is no zoom left to unwind.
-      let clickScrim = function clickScrim() {
-        if (panZoom.zoomed) {
-          panZoom.resetZoom();
-          return;
-        }
-
-        onClose();
-      };
-
-      return (
-        <ModalBackdrop
-          ariaDescribedBy={`${escapeHintId} ${statusId}`}
-          ariaLabelledBy={titleId}
-          backdropClassName="image-popover-overlay"
-          onBackdropClick={clickScrim}
-          panelClassName="image-popover-content"
-          panelRef={overlayRef}
-        >
-          {/* The first Escape only steps back to Fit. The Close title says so once
-          the button takes focus; the dialog carries the rule from the moment it
-          opens, so a screen reader hears it before the zoom is touched. */}
-          <span className="image-popover-announcer" id={escapeHintId}>
-            Escape returns a zoomed image to Fit, then closes the preview.
-          </span>
-          <ImagePopoverChrome
-            announcement={announcement}
-            availableSides={availableSides}
-            collection={collection}
-            counterPosition={counterPosition}
-            counterTotal={counterTotal}
-            hasSource={image.hasSource}
-            noteLabel={noteLabel}
-            onClose={onClose}
-            onJump={onJump}
-            onSelectSide={onSelectSide}
-            panZoom={panZoom}
-            side={side}
-            statusId={statusId}
-            titleId={titleId}
-          />
-          <ImagePopoverSurface
-            alt={alt}
-            canGoNext={canGoNext}
-            canGoPrevious={canGoPrevious}
-            image={image}
-            onEdit={onEdit}
-            onNext={onNext}
-            onPrevious={onPrevious}
-            panZoom={panZoom}
-            placeholderText={placeholderText}
-            src={src}
-            thumb={thumb}
-          />
-        </ModalBackdrop>
-      );
-    }
-  }
+  return (
+    <ModalBackdrop
+      ariaDescribedBy={`${escapeHintId} ${statusId}`}
+      ariaLabelledBy={titleId}
+      backdropClassName="image-popover-overlay"
+      onBackdropClick={() => clickPopoverScrim(panZoom, onClose)}
+      panelClassName="image-popover-content"
+      panelRef={overlayRef}
+    >
+      {/* The first Escape only steps back to Fit. The Close title says so once
+      the button takes focus; the dialog carries the rule from the moment it
+      opens, so a screen reader hears it before the zoom is touched. */}
+      <span className="image-popover-announcer" id={escapeHintId}>
+        Escape returns a zoomed image to Fit, then closes the preview.
+      </span>
+      <ImagePopoverChrome
+        announcement={announcement}
+        availableSides={availableSides}
+        collection={collection}
+        counterPosition={counterPosition}
+        counterTotal={counterTotal}
+        hasSource={image.hasSource}
+        noteLabel={noteLabel}
+        onClose={onClose}
+        onJump={onJump}
+        onSelectSide={onSelectSide}
+        panZoom={panZoom}
+        side={side}
+        statusId={statusId}
+        titleId={titleId}
+      />
+      <ImagePopoverSurface
+        alt={alt}
+        canGoNext={canGoNext}
+        canGoPrevious={canGoPrevious}
+        image={image}
+        onEdit={onEdit}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        panZoom={panZoom}
+        placeholderText={placeholderText}
+        src={src}
+        thumb={thumb}
+      />
+    </ModalBackdrop>
+  );
 };
 
 export { ImagePopover };

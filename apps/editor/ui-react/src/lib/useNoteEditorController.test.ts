@@ -50,6 +50,46 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     return { note, options, result, unmount };
   };
 
+type EditorTestSetup = ReturnType<typeof setup>;
+
+let saveEditedNote = function saveEditedNote({
+    collection,
+    note,
+    reordered,
+    result,
+  }: {
+    collection: ReturnType<typeof makeCollection> | undefined;
+    note: Note;
+    reordered: Note[] | undefined;
+    result: EditorTestSetup["result"];
+  }) {
+    act(() => {
+      result.current.handleSaveEditedNote(note, reordered, collection);
+    });
+  },
+  expectFilterSelectionApplied = function expectFilterSelectionApplied(
+    options: EditorTestSetup["options"],
+  ) {
+    const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
+      ids: number[],
+    ) => number[];
+
+    expect(filterSelection([1, 2])).toEqual([2]);
+  },
+  expectAppendedNotes = function expectAppendedNotes(
+    options: EditorTestSetup["options"],
+    reordered: Note,
+  ) {
+    const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
+      notes: Note[],
+    ) => Note[];
+
+    expect(appendNotes([makeNote({ id: 9 })])).toEqual([
+      makeNote({ id: 9 }),
+      reordered,
+    ]);
+  };
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -184,42 +224,32 @@ describe("useNoteEditorController effects and saves", () => {
       updated = makeNote({ collection_id: 2, id: 1 }),
       reordered = makeNote({ collection_id: 1, id: 2 });
 
-    act(() => {
-      result.current.handleSaveEditedNote(
-        updated,
-        undefined,
-        makeCollection({ id: 2, name: "Other" }),
-      );
+    saveEditedNote({
+      collection: makeCollection({ id: 2, name: "Other" }),
+      note: updated,
+      reordered: undefined,
+      result,
     });
-    {
-      const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
-        ids: number[],
-      ) => number[];
-
-      expect(filterSelection([1, 2])).toEqual([2]);
-    }
+    expectFilterSelectionApplied(options);
 
     expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
 
-    act(() => {
-      result.current.handleSaveEditedNote(reordered, [reordered], undefined);
+    saveEditedNote({
+      collection: undefined,
+      note: reordered,
+      reordered: [reordered],
+      result,
     });
 
     expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
 
-    act(() => {
-      result.current.handleSaveEditedNote(reordered, undefined, undefined);
+    saveEditedNote({
+      collection: undefined,
+      note: reordered,
+      reordered: undefined,
+      result,
     });
-    {
-      const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
-        notes: Note[],
-      ) => Note[];
-
-      expect(appendNotes([makeNote({ id: 9 })])).toEqual([
-        makeNote({ id: 9 }),
-        reordered,
-      ]);
-    }
+    expectAppendedNotes(options, reordered);
   });
 
   test("editor shortcut actions need an editing note", async () => {

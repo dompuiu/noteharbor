@@ -10,6 +10,9 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   MAX_SCROLL_TOP = 600,
   DRAG_POINTER_ID = 4,
   DEFAULT_ROW_HEIGHT = 30,
+  SHORT_CLIENT_HEIGHT = 60,
+  SHORT_SCROLL_HEIGHT = 600,
+  TRACK_SCROLL_HEIGHT = 400,
   makeScroller = function makeScroller({
     clientHeight = DEFAULT_CLIENT_HEIGHT,
     headerHeight = DEFAULT_HEADER_HEIGHT,
@@ -19,34 +22,23 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     headerHeight?: number;
     scrollHeight?: number;
   } = {}) {
-    const header = document.createElement("thead");
-    Object.defineProperty(header, "offsetHeight", {
-      configurable: true,
-      value: headerHeight,
-    });
-    {
-      const scroller = document.createElement("div");
-      Object.defineProperty(scroller, "clientHeight", {
-        configurable: true,
-        value: clientHeight,
-      });
-      Object.defineProperty(scroller, "scrollHeight", {
-        configurable: true,
-        value: scrollHeight,
-      });
-      scroller.scrollTop = 0;
-      {
-        const querySelector = vi.fn((selector: string) => {
-          if (selector === "thead") {
-            return header;
-          }
-          return undefined;
-        });
-        scroller.querySelector =
-          querySelector as unknown as typeof scroller.querySelector;
+    let header = document.createElement("thead"),
+      scroller = document.createElement("div"),
+      querySelector;
+
+    defineScrollerProperty(header, "offsetHeight", headerHeight);
+    defineScrollerProperty(scroller, "clientHeight", clientHeight);
+    defineScrollerProperty(scroller, "scrollHeight", scrollHeight);
+    scroller.scrollTop = 0;
+    querySelector = vi.fn((selector: string) => {
+      if (selector === "thead") {
+        return header;
       }
-      return { header, scroller };
-    }
+      return undefined;
+    });
+    scroller.querySelector =
+      querySelector as unknown as typeof scroller.querySelector;
+    return { header, scroller };
   },
   renderScrollbar = function renderScrollbar(
     scroller: HTMLDivElement | undefined,
@@ -65,6 +57,131 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       },
       view = render(<TableScrollbar {...props} />);
     return { ...view, onVisibleChange, props, scrollRef };
+  };
+
+let defineScrollerProperty = function defineScrollerProperty(
+    element: HTMLElement,
+    name: string,
+    value: number,
+  ): void {
+    Object.defineProperty(element, name, {
+      configurable: true,
+      value,
+    });
+  },
+  setScrollerMetrics = function setScrollerMetrics(
+    scroller: HTMLDivElement,
+    clientHeight: number,
+    scrollHeight: number,
+  ): void {
+    defineScrollerProperty(scroller, "clientHeight", clientHeight);
+    defineScrollerProperty(scroller, "scrollHeight", scrollHeight);
+  },
+  expectShortTrackHidden = function expectShortTrackHidden(): () => void {
+    const short = makeScroller({
+        clientHeight: SHORT_CLIENT_HEIGHT,
+        scrollHeight: SHORT_SCROLL_HEIGHT,
+      }),
+      first = renderScrollbar(short.scroller);
+
+    expect(screen.queryByRole("scrollbar")).toBeNull();
+
+    return first.unmount;
+  },
+  expectReloadedShortOverflowHidden =
+    function expectReloadedShortOverflowHidden(): void {
+      const { scroller } = makeScroller(),
+        second = renderScrollbar(scroller);
+
+      expect(screen.getByRole("scrollbar")).toBeInTheDocument();
+
+      setScrollerMetrics(scroller, SHORT_CLIENT_HEIGHT, SHORT_SCROLL_HEIGHT);
+      second.rerender(<TableScrollbar {...second.props} loading />);
+
+      expect(screen.queryByRole("scrollbar")).toBeNull();
+      expect(second.onVisibleChange).toHaveBeenLastCalledWith(false);
+    },
+  stubPointerCapture = function stubPointerCapture(
+    thumb: Element,
+  ): ReturnType<typeof vi.fn> {
+    const setPointerCapture = vi.fn();
+
+    Object.defineProperty(thumb, "setPointerCapture", {
+      configurable: true,
+      value: setPointerCapture,
+    });
+    return setPointerCapture;
+  },
+  dragThumb = function dragThumb(
+    thumb: Element,
+    setPointerCapture: ReturnType<typeof vi.fn>,
+    scroller: HTMLDivElement,
+  ): void {
+    fireEvent.pointerMove(thumb, { clientY: 10 });
+    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: DRAG_POINTER_ID });
+
+    expect(setPointerCapture).toHaveBeenCalledWith(DRAG_POINTER_ID);
+
+    fireEvent.pointerMove(thumb, { clientY: 100 });
+
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+  },
+  continueDragAndEnd = function continueDragAndEnd(
+    thumb: Element,
+    scroller: HTMLDivElement,
+  ): void {
+    const afterDrag = scroller.scrollTop;
+
+    fireEvent.pointerMove(thumb, { clientY: 200 });
+
+    expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
+
+    fireEvent.pointerUp(thumb);
+    fireEvent.pointerMove(thumb, { clientY: 300 });
+
+    expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
+    expect(scroller.scrollTop).toBeLessThan(MAX_SCROLL_TOP);
+  },
+  cancelSecondPointerDrag = function cancelSecondPointerDrag(
+    thumb: Element,
+  ): void {
+    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
+    fireEvent.pointerCancel(thumb);
+    fireEvent.pointerMove(thumb, { clientY: 300 });
+  },
+  pressVerticalArrowKeys = function pressVerticalArrowKeys(
+    thumb: Element,
+    scroller: HTMLDivElement,
+  ): void {
+    fireEvent.keyDown(thumb, { key: "ArrowDown" });
+
+    expect(scroller.scrollTop).toBe(DEFAULT_ROW_HEIGHT);
+
+    fireEvent.keyDown(thumb, { key: "ArrowUp" });
+
+    expect(scroller.scrollTop).toBe(0);
+  },
+  pressPageAndEdgeKeys = function pressPageAndEdgeKeys(thumb: Element): void {
+    fireEvent.keyDown(thumb, { key: "PageDown" });
+    fireEvent.keyDown(thumb, { key: "PageUp" });
+    fireEvent.keyDown(thumb, { key: "Home" });
+    fireEvent.keyDown(thumb, { key: "End" });
+  },
+  positionScrollbarTrack = function positionScrollbarTrack(
+    track: HTMLElement,
+  ): void {
+    track.getBoundingClientRect = () =>
+      ({
+        bottom: 400,
+        height: 300,
+        left: 0,
+        right: 10,
+        toJSON: () => ({}),
+        top: 100,
+        width: 10,
+        x: 0,
+        y: 100,
+      }) as DOMRect;
   };
 
 beforeEach(() => {
@@ -112,33 +229,10 @@ describe("TableScrollbar visibility", () => {
 
     expect(noScroller.container.firstChild).toBeNull();
 
-    {
-      const short = makeScroller({ clientHeight: 60, scrollHeight: 600 }),
-        first = renderScrollbar(short.scroller);
+    let unmountShort = expectShortTrackHidden();
 
-      expect(screen.queryByRole("scrollbar")).toBeNull();
-
-      {
-        const { scroller } = makeScroller(),
-          second = renderScrollbar(scroller);
-
-        expect(screen.getByRole("scrollbar")).toBeInTheDocument();
-
-        Object.defineProperty(scroller, "clientHeight", {
-          configurable: true,
-          value: 60,
-        });
-        Object.defineProperty(scroller, "scrollHeight", {
-          configurable: true,
-          value: 600,
-        });
-        second.rerender(<TableScrollbar {...second.props} loading />);
-
-        expect(screen.queryByRole("scrollbar")).toBeNull();
-        expect(second.onVisibleChange).toHaveBeenLastCalledWith(false);
-      }
-      first.unmount();
-    }
+    expectReloadedShortOverflowHidden();
+    unmountShort();
   });
 
   test("updates on scroll, resize, and observer events", () => {
@@ -167,42 +261,15 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     expect.hasAssertions();
 
     const { scroller } = makeScroller();
+
     renderScrollbar(scroller);
-    {
-      const thumb = screen.getByRole("scrollbar"),
-        setPointerCapture = vi.fn();
-      Object.defineProperty(thumb, "setPointerCapture", {
-        configurable: true,
-        value: setPointerCapture,
-      });
 
-      fireEvent.pointerMove(thumb, { clientY: 10 });
-      fireEvent.pointerDown(thumb, { clientY: 50, pointerId: DRAG_POINTER_ID });
+    let thumb = screen.getByRole("scrollbar"),
+      setPointerCapture = stubPointerCapture(thumb);
 
-      expect(setPointerCapture).toHaveBeenCalledWith(DRAG_POINTER_ID);
-
-      fireEvent.pointerMove(thumb, { clientY: 100 });
-
-      expect(scroller.scrollTop).toBeGreaterThan(0);
-
-      {
-        const afterDrag = scroller.scrollTop;
-        fireEvent.pointerMove(thumb, { clientY: 200 });
-
-        expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
-
-        fireEvent.pointerUp(thumb);
-        fireEvent.pointerMove(thumb, { clientY: 300 });
-
-        expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
-      }
-
-      expect(scroller.scrollTop).toBeLessThan(MAX_SCROLL_TOP);
-
-      fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
-      fireEvent.pointerCancel(thumb);
-      fireEvent.pointerMove(thumb, { clientY: 300 });
-    }
+    dragThumb(thumb, setPointerCapture, scroller);
+    continueDragAndEnd(thumb, scroller);
+    cancelSecondPointerDrag(thumb);
   });
 
   test("ignores a thumb press or move without a scroller", () => {
@@ -229,23 +296,13 @@ describe("TableScrollbar pointer and keyboard controls", () => {
       onFirstRow = vi.fn(),
       onLastRow = vi.fn(),
       onPage = vi.fn();
+
     renderScrollbar(scroller, { onFirstRow, onLastRow, onPage });
-    {
-      const thumb = screen.getByRole("scrollbar");
 
-      fireEvent.keyDown(thumb, { key: "ArrowDown" });
+    let thumb = screen.getByRole("scrollbar");
 
-      expect(scroller.scrollTop).toBe(DEFAULT_ROW_HEIGHT);
-
-      fireEvent.keyDown(thumb, { key: "ArrowUp" });
-
-      expect(scroller.scrollTop).toBe(0);
-
-      fireEvent.keyDown(thumb, { key: "PageDown" });
-      fireEvent.keyDown(thumb, { key: "PageUp" });
-      fireEvent.keyDown(thumb, { key: "Home" });
-      fireEvent.keyDown(thumb, { key: "End" });
-    }
+    pressVerticalArrowKeys(thumb, scroller);
+    pressPageAndEdgeKeys(thumb);
 
     expect(onPage.mock.calls).toEqual([[1], [-1]]);
     expect(onFirstRow).toHaveBeenCalledTimes(1);
@@ -256,32 +313,18 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     expect.hasAssertions();
 
     const { scroller } = makeScroller();
+
     renderScrollbar(scroller);
-    {
-      const track = document.querySelector<HTMLElement>(".table-vtrack")!;
-      track.getBoundingClientRect = () =>
-        ({
-          bottom: 400,
-          height: 300,
-          left: 0,
-          right: 10,
-          toJSON: () => ({}),
-          top: 100,
-          width: 10,
-          x: 0,
-          y: 100,
-        }) as DOMRect;
 
-      fireEvent.pointerDown(track, { clientY: 250 });
+    let track = document.querySelector<HTMLElement>(".table-vtrack")!;
 
-      expect(scroller.scrollTop).toBeGreaterThan(0);
+    positionScrollbarTrack(track);
+    fireEvent.pointerDown(track, { clientY: 250 });
 
-      Object.defineProperty(scroller, "scrollHeight", {
-        configurable: true,
-        value: 400,
-      });
-      fireEvent.scroll(scroller);
-      fireEvent.pointerDown(track, { clientY: 200 });
-    }
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+
+    defineScrollerProperty(scroller, "scrollHeight", TRACK_SCROLL_HEIGHT);
+    fireEvent.scroll(scroller);
+    fireEvent.pointerDown(track, { clientY: 200 });
   });
 });

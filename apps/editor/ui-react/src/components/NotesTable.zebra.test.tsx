@@ -56,6 +56,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         "tbody tr.table-row-link",
       ),
     ];
+  },
+  zebraFlags = function zebraFlags(rows: HTMLTableRowElement[]): boolean[] {
+    return rows.map((row) => row.classList.contains("table-row-link--zebra"));
   };
 
 import { getNotes } from "../lib/api";
@@ -123,20 +126,16 @@ describe("NotesTable zebra striping", () => {
       expect(first.textContent).toContain("CCCC");
     });
 
-    {
-      const rows = rowsInOrder(container);
+    let rows = rowsInOrder(container);
 
-      expect(rows.map((row) => row.textContent)).toEqual([
-        expect.stringContaining("CCCC"),
-        expect.stringContaining("BBBB"),
-        expect.stringContaining("AAAA"),
-      ]);
-      // The CCCC row is now first (even position): no zebra despite having
-      // Been odd before the sort.
-      expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
-      expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
-      expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
-    }
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining("CCCC"),
+      expect.stringContaining("BBBB"),
+      expect.stringContaining("AAAA"),
+    ]);
+    // The CCCC row is now first (even position): no zebra despite having
+    // Been odd before the sort.
+    expect(zebraFlags(rows)).toEqual([false, true, false]);
   });
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {

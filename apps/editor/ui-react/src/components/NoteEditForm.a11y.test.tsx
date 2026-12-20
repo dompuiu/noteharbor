@@ -34,6 +34,16 @@ const notePayload = function notePayload(): Note {
     );
 
     await screen.findByLabelText("Denomination");
+  },
+  mockPendingSave = function mockPendingSave() {
+    let resolveSave: ((value: { note: Note }) => void) | undefined;
+    vi.mocked(updateNote).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    return () => resolveSave?.({ note: notePayload() });
   };
 
 beforeEach(() => {
@@ -66,14 +76,8 @@ describe("Note editor save announcements", () => {
   test("the form is busy while a save is in flight", async () => {
     expect.hasAssertions();
 
-    let resolveSave: ((value: { note: Note }) => void) | undefined;
-    vi.mocked(updateNote).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveSave = resolve;
-        }),
-    );
-    const user = userEvent.setup();
+    const resolveSave = mockPendingSave(),
+      user = userEvent.setup();
     await renderLoadedForm();
     {
       const form = document.querySelector("#edit-note-form");
@@ -83,7 +87,7 @@ describe("Note editor save announcements", () => {
       await waitFor(() => expect(form).toHaveAttribute("aria-busy", "true"));
 
       await act(async () => {
-        resolveSave?.({ note: notePayload() });
+        resolveSave();
       });
 
       await waitFor(() => expect(form).not.toHaveAttribute("aria-busy"));

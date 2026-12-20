@@ -46,54 +46,117 @@ const TAR_BLOCK_SIZE = 512,
   SHA256_HEX_LENGTH = 64;
 
 /**
+ * @param {Buffer} header
+ * @param {{ length: number, offset: number }} field
+ * @param {string} value
+ * @returns {void}
+ */
+function writeTarField(header, { offset, length }, value) {
+  header.write(value, offset, length, "utf8");
+}
+
+/**
+ * @param {Buffer} header
+ * @param {Buffer} contents
+ * @returns {void}
+ */
+function writeTarHeaderFields(header, contents) {
+  writeTarField(
+    header,
+    { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_PERMISSION_OFFSET },
+    "0000755\0",
+  );
+  writeTarField(
+    header,
+    { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_UID_OFFSET },
+    "0000000\0",
+  );
+  writeTarField(
+    header,
+    { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_GID_OFFSET },
+    "0000000\0",
+  );
+  writeTarField(
+    header,
+    { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_SIZE_OFFSET },
+    `${contents.length.toString(TAR_OCTAL_RADIX).padStart(TAR_SIZE_DIGITS, "0")}\0`,
+  );
+  writeTarField(
+    header,
+    { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_MTIME_OFFSET },
+    "00000000000\0",
+  );
+  header.fill(TAR_HEADER_SPACE, TAR_CHECKSUM_OFFSET, TAR_TYPE_OFFSET);
+  writeTarField(header, { length: 1, offset: TAR_TYPE_OFFSET }, "0");
+}
+
+/**
+ * @param {Buffer} header
+ * @returns {void}
+ */
+function writeTarMeta(header) {
+  writeTarField(
+    header,
+    { length: TAR_MAGIC_LENGTH, offset: TAR_MAGIC_OFFSET },
+    "ustar\0",
+  );
+  writeTarField(
+    header,
+    { length: TAR_VERSION_LENGTH, offset: TAR_VERSION_OFFSET },
+    "00",
+  );
+}
+
+/**
+ * @param {Buffer} header
+ * @returns {number}
+ */
+function tarChecksum(header) {
+  let sum = 0;
+  for (const byte of header) {
+    sum += byte;
+  }
+  return sum;
+}
+
+/**
+ * @param {Buffer} header
+ * @param {number} sum
+ * @returns {void}
+ */
+function writeTarChecksum(header, sum) {
+  writeTarField(
+    header,
+    { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_CHECKSUM_OFFSET },
+    `${sum.toString(TAR_OCTAL_RADIX).padStart(TAR_CHECKSUM_DIGITS, "0")}\0 `,
+  );
+}
+
+/**
+ * @param {Buffer} contents
+ * @returns {Buffer}
+ */
+function paddedBody(contents) {
+  const body = Buffer.alloc(
+    Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+  );
+  contents.copy(body);
+  return body;
+}
+
+/**
  * @param {string} name
  * @param {Buffer} contents
  * @returns {Buffer}
  */
 function tarEntry(name, contents) {
-  const header = Buffer.alloc(TAR_BLOCK_SIZE);
-  header.write(name, 0, TAR_NAME_LENGTH, "utf8");
-  header.write(
-    "0000755\0",
-    TAR_PERMISSION_OFFSET,
-    TAR_OCTAL_FIELD_LENGTH,
-    "utf8",
-  );
-  header.write("0000000\0", TAR_UID_OFFSET, TAR_OCTAL_FIELD_LENGTH, "utf8");
-  header.write("0000000\0", TAR_GID_OFFSET, TAR_OCTAL_FIELD_LENGTH, "utf8");
-  header.write(
-    `${contents.length.toString(TAR_OCTAL_RADIX).padStart(TAR_SIZE_DIGITS, "0")}\0`,
-    TAR_SIZE_OFFSET,
-    TAR_NUMERIC_FIELD_LENGTH,
-    "utf8",
-  );
-  header.write(
-    "00000000000\0",
-    TAR_MTIME_OFFSET,
-    TAR_NUMERIC_FIELD_LENGTH,
-    "utf8",
-  );
-  header.fill(TAR_HEADER_SPACE, TAR_CHECKSUM_OFFSET, TAR_TYPE_OFFSET);
-  header.write("0", TAR_TYPE_OFFSET, 1, "utf8");
-  header.write("ustar\0", TAR_MAGIC_OFFSET, TAR_MAGIC_LENGTH, "utf8");
-  header.write("00", TAR_VERSION_OFFSET, TAR_VERSION_LENGTH, "utf8");
-  let sum = 0;
-  for (const byte of header) {
-    sum += byte;
-  }
-  header.write(
-    `${sum.toString(TAR_OCTAL_RADIX).padStart(TAR_CHECKSUM_DIGITS, "0")}\0 `,
-    TAR_CHECKSUM_OFFSET,
-    TAR_OCTAL_FIELD_LENGTH,
-    "utf8",
-  );
-  {
-    const body = Buffer.alloc(
-      Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
-    );
-    contents.copy(body);
-    return Buffer.concat([header, body]);
-  }
+  const header = Buffer.alloc(TAR_BLOCK_SIZE),
+    body = paddedBody(contents);
+  writeTarField(header, { length: TAR_NAME_LENGTH, offset: 0 }, name);
+  writeTarHeaderFields(header, contents);
+  writeTarMeta(header);
+  writeTarChecksum(header, tarChecksum(header));
+  return Buffer.concat([header, body]);
 }
 
 /**
@@ -112,6 +175,26 @@ function tarGz(entries) {
  */
 function sha256(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
+}
+
+/**
+ * @param {{
+ *   binary: string,
+ *   logs: string[],
+ *   release: { asset: string, binary: string, sha256: string, url: string },
+ *   requested: string | null,
+ *   result: string | null,
+ * }} context
+ * @returns {void}
+ */
+function assertDownloadedBinary({ binary, logs, release, requested, result }) {
+  assert.equal(result, binary);
+  assert.equal(requested, release.url);
+  assert.equal(readFileSync(binary, "utf8"), "#!/bin/sh\n");
+  assert.match(logs[0], /downloading sccache 0\.21\.0/);
+  if (process.platform !== "win32") {
+    assert.notEqual(statSync(binary).mode & EXECUTABLE_MASK, 0);
+  }
 }
 
 void test("sccacheRelease maps supported platforms and rejects the rest", () => {
@@ -185,13 +268,7 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
       release,
     });
 
-    assert.equal(result, binary);
-    assert.equal(requested, release.url);
-    assert.equal(readFileSync(binary, "utf8"), "#!/bin/sh\n");
-    assert.match(logs[0], /downloading sccache 0\.21\.0/);
-    if (process.platform !== "win32") {
-      assert.notEqual(statSync(binary).mode & EXECUTABLE_MASK, 0);
-    }
+    assertDownloadedBinary({ binary, logs, release, requested, result });
   } finally {
     rmSync(dir, { force: true, recursive: true });
   }

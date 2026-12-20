@@ -8,8 +8,34 @@ import type { NoteFormState, TextFieldName } from "../../lib/noteForm";
 import { FieldLabel } from "./FieldLabel";
 
 let IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
-  (name) => name !== "url" && name !== "notes",
-).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]);
+    (name) => name !== "url" && name !== "notes",
+  ).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]),
+  scrapeResultClassName = function scrapeResultClassName(
+    scrapeSummaryText: string,
+  ): string {
+    if (scrapeSummaryText) {
+      return "";
+    }
+    return " scrape-result--idle";
+  },
+  scrapeAriaLabel = function scrapeAriaLabel(scraping: boolean): string {
+    if (scraping) {
+      return "Scraping grading page…";
+    }
+    return "Scrape grading page";
+  },
+  scrapeButtonIcon = function scrapeButtonIcon(scraping: boolean) {
+    if (scraping) {
+      return <span aria-hidden="true" className="scrape-spinner" />;
+    }
+    return <span aria-hidden="true">✦</span>;
+  },
+  scrapeButtonLabel = function scrapeButtonLabel(scraping: boolean): string {
+    if (scraping) {
+      return "Scraping…";
+    }
+    return "Scrape page";
+  };
 
 export const NoteIdentityFields = function NoteIdentityFields({
     firstFieldRef,
@@ -73,30 +99,10 @@ export const NoteIdentityFields = function NoteIdentityFields({
     scraping,
     url,
   }: NoteUrlFieldProps) {
-    let resolvedClassName, resolvedAriaLabel, content, content2;
-    if (scrapeSummaryText) {
-      resolvedClassName = "";
-    } else {
-      resolvedClassName = " scrape-result--idle";
-    }
+    const resultClassName = scrapeResultClassName(scrapeSummaryText),
+      ariaLabel = scrapeAriaLabel(scraping),
+      buttonLabel = scrapeButtonLabel(scraping);
 
-    if (scraping) {
-      resolvedAriaLabel = "Scraping grading page…";
-    } else {
-      resolvedAriaLabel = "Scrape grading page";
-    }
-
-    if (scraping) {
-      content = <span aria-hidden="true" className="scrape-spinner" />;
-    } else {
-      content = <span aria-hidden="true">✦</span>;
-    }
-
-    if (scraping) {
-      content2 = "Scraping…";
-    } else {
-      content2 = "Scrape page";
-    }
     return (
       <div className="field-block">
         <FieldLabel htmlFor={fieldInputId("url")} label="URL">
@@ -104,7 +110,7 @@ export const NoteIdentityFields = function NoteIdentityFields({
             adds no height and never stretches the field paired with URL.
             Mounted even while empty so the live region exists before a
             scrape puts its report into it. */}
-          <div className={`scrape-result${resolvedClassName}`}>
+          <div className={`scrape-result${resultClassName}`}>
             <p
               aria-atomic="true"
               aria-live="polite"
@@ -136,15 +142,15 @@ export const NoteIdentityFields = function NoteIdentityFields({
           />
           <button
             aria-busy={scraping || undefined}
-            aria-label={resolvedAriaLabel}
+            aria-label={ariaLabel}
             className="button url-scrape-button"
             disabled={!canScrape}
             onClick={onScrape}
             title="Scrape the grading page at this URL with Auto Populate — opens Chrome and the tab if needed"
             type="button"
           >
-            {content}
-            <span>{content2}</span>
+            {scrapeButtonIcon(scraping)}
+            <span>{buttonLabel}</span>
           </button>
         </div>
       </div>

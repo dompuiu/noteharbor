@@ -53,10 +53,55 @@ const addThousandsSeparators = function addThousandsSeparators(
   // (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
   // Value is a year, not a missing date: it sorts as the first day of that
   // Year instead of being pushed to the end of the list.
+  extractDateParts = function extractDateParts(
+    raw: string,
+  ): { day: string; month: string; year: string } | undefined {
+    const monthFirst = MONTH_FIRST_DATE.exec(raw),
+      iso = ISO_DATE.exec(raw);
+
+    if (monthFirst) {
+      const [, month, day, year] = monthFirst;
+      return { day, month, year };
+    }
+
+    if (!iso) {
+      return undefined;
+    }
+
+    {
+      const [, year, month, day] = iso;
+      return { day, month, year };
+    }
+  },
+  formatParsedDate = function formatParsedDate(parts: {
+    day: string;
+    month: string;
+    year: string;
+  }): number | undefined {
+    const yearNumber = Number(parts.year),
+      monthNumber = Number(parts.month),
+      dayNumber = Number(parts.day);
+
+    if (
+      monthNumber < 1 ||
+      monthNumber > DATE_MAX_MONTH ||
+      dayNumber < 1 ||
+      dayNumber > DATE_MAX_DAY
+    ) {
+      return undefined;
+    }
+
+    return (
+      yearNumber * DATE_YEAR_WEIGHT +
+      monthNumber * DATE_MONTH_WEIGHT +
+      dayNumber
+    );
+  },
   parseNoteDate = function parseNoteDate(
     value: string | undefined,
   ): number | undefined {
-    const raw = String(value ?? "").trim();
+    const raw = String(value ?? "").trim(),
+      parts = extractDateParts(raw);
 
     if (!raw) {
       return undefined;
@@ -66,52 +111,34 @@ const addThousandsSeparators = function addThousandsSeparators(
       return Number(raw) * DATE_YEAR_WEIGHT + YEAR_ONLY_DATE_SUFFIX;
     }
 
-    let match = MONTH_FIRST_DATE.exec(raw),
-      year,
-      month,
-      day;
-
-    if (match) {
-      [, month, day, year] = match;
-    } else {
-      match = ISO_DATE.exec(raw);
-
-      if (!match) {
-        return undefined;
-      }
-
-      [, year, month, day] = match;
+    if (!parts) {
+      return undefined;
     }
 
-    {
-      const yearNumber = Number(year),
-        monthNumber = Number(month),
-        dayNumber = Number(day);
-
-      if (
-        monthNumber < 1 ||
-        monthNumber > DATE_MAX_MONTH ||
-        dayNumber < 1 ||
-        dayNumber > DATE_MAX_DAY
-      ) {
-        return undefined;
-      }
-
-      return (
-        yearNumber * DATE_YEAR_WEIGHT +
-        monthNumber * DATE_MONTH_WEIGHT +
-        dayNumber
-      );
-    }
+    return formatParsedDate(parts);
   },
   // Returns the denomination in the smallest unit the catalogue uses, so
   // `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
   // Above `100 Lei` (10000). The unit is part of the value, not a label.
+  denominationUnitMultiplier = function denominationUnitMultiplier(
+    unit: string,
+  ): number {
+    const trimmedUnit = unit.trim().toLowerCase();
+
+    if (trimmedUnit.startsWith("ban")) {
+      return 1;
+    }
+
+    if (trimmedUnit.startsWith("leu") || trimmedUnit.startsWith("lei")) {
+      return BANI_PER_LEU;
+    }
+
+    return 1;
+  },
   parseDenominationValue = function parseDenominationValue(
     value: string | undefined,
   ): number | undefined {
-    const raw = String(value ?? "").trim(),
-      match = DENOMINATION_PATTERN.exec(raw);
+    const match = DENOMINATION_PATTERN.exec(String(value ?? "").trim());
 
     if (!match) {
       return undefined;
@@ -124,21 +151,7 @@ const addThousandsSeparators = function addThousandsSeparators(
         return undefined;
       }
 
-      {
-        const unit = match[2].trim().toLowerCase();
-        let perLeu;
-        if (unit.startsWith("ban")) {
-          perLeu = 1;
-        } else {
-          if (unit.startsWith("leu") || unit.startsWith("lei")) {
-            perLeu = BANI_PER_LEU;
-          } else {
-            perLeu = 1;
-          }
-        }
-
-        return amount * perLeu;
-      }
+      return amount * denominationUnitMultiplier(match[2]);
     }
   },
   // Returns the grade's numeric part. The suffix (EPQ, PL, a star) is a

@@ -11,13 +11,7 @@ const tableTagClass = "tag table-tag",
   tagChipFallbackCharWidth = 8,
   measurementCacheLimit = 500,
   chipWidthCache = new Map<string, number>(),
-  getTagTextMeasureContext = function getTagTextMeasureContext():
-    | CanvasRenderingContext2D
-    | undefined {
-    if (tagTextMeasureContext || typeof document === "undefined") {
-      return tagTextMeasureContext;
-    }
-
+  createMeasureProbe = function createMeasureProbe(): HTMLButtonElement {
     const probe = document.createElement("button");
     probe.className = tableTagClass;
     probe.style.position = "absolute";
@@ -25,20 +19,62 @@ const tableTagClass = "tag table-tag",
     probe.style.pointerEvents = "none";
     probe.textContent = "x";
     document.body.append(probe);
+    return probe;
+  },
+  createTagTextMeasureContext = function createTagTextMeasureContext():
+    | CanvasRenderingContext2D
+    | undefined {
+    const probe = createMeasureProbe();
     {
-      const computed = window.getComputedStyle(probe),
-        canvas = document.createElement("canvas"),
-        context = canvas.getContext("2d");
-
-      if (context) {
-        context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-      }
-
+      const context = createMeasureContextForProbe(probe);
       probe.remove();
-
-      tagTextMeasureContext = context ?? undefined;
+      return context;
     }
+  },
+  createMeasureContextForProbe = function createMeasureContextForProbe(
+    probe: HTMLButtonElement,
+  ): CanvasRenderingContext2D | undefined {
+    const computed = window.getComputedStyle(probe),
+      canvas = document.createElement("canvas"),
+      context = canvas.getContext("2d");
+
+    if (context) {
+      context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+    }
+
+    return context ?? undefined;
+  },
+  getTagTextMeasureContext = function getTagTextMeasureContext():
+    | CanvasRenderingContext2D
+    | undefined {
+    if (tagTextMeasureContext || typeof document === "undefined") {
+      return tagTextMeasureContext;
+    }
+
+    tagTextMeasureContext = createTagTextMeasureContext();
     return tagTextMeasureContext;
+  },
+  computeTagChipWidth = function computeTagChipWidth(
+    text: string,
+    horizontalPadding: number,
+  ): number {
+    const context = getTagTextMeasureContext();
+    if (context) {
+      return (
+        Math.ceil(context.measureText(text).width) +
+        horizontalPadding +
+        tagChipMeasureSafetyMargin
+      );
+    }
+
+    return text.length * tagChipFallbackCharWidth + horizontalPadding;
+  },
+  storeChipWidth = function storeChipWidth(cacheKey: string, width: number) {
+    if (chipWidthCache.size >= measurementCacheLimit) {
+      chipWidthCache.clear();
+    }
+
+    chipWidthCache.set(cacheKey, width);
   },
   // Text measurement is the expensive part of a chip plan, and the same tag
   // Names repeat across rows. Cache the widths in a bounded map so a screen of
@@ -55,24 +91,58 @@ const tableTagClass = "tag table-tag",
     }
 
     {
-      const context = getTagTextMeasureContext();
-      let width;
-      if (context) {
-        width =
-          Math.ceil(context.measureText(text).width) +
-          horizontalPadding +
-          tagChipMeasureSafetyMargin;
-      } else {
-        width = text.length * tagChipFallbackCharWidth + horizontalPadding;
-      }
-
-      if (chipWidthCache.size >= measurementCacheLimit) {
-        chipWidthCache.clear();
-      }
-
-      chipWidthCache.set(cacheKey, width);
+      const width = computeTagChipWidth(text, horizontalPadding);
+      storeChipWidth(cacheKey, width);
       return width;
     }
+  },
+  totalChipRowWidth = function totalChipRowWidth(chipWidths: number[]): number {
+    let fullWidth = 0;
+    for (const [index, width] of chipWidths.entries()) {
+      fullWidth += width;
+      if (index > 0) {
+        fullWidth += tagListGap;
+      }
+    }
+    return fullWidth;
+  },
+  rowWidthForVisibleCount = function rowWidthForVisibleCount(
+    chipWidths: number[],
+    visibleCount: number,
+  ): number {
+    const hiddenCount = chipWidths.length - visibleCount;
+    let width = measureTagChipWidth(
+      `+${hiddenCount}`,
+      tagMoreChipHorizontalPadding,
+    );
+
+    for (let i = 0; i < visibleCount; i += 1) {
+      width += chipWidths[i] + tagListGap;
+    }
+
+    return width;
+  },
+  findVisibleTagCount = function findVisibleTagCount(
+    chipWidths: number[],
+    availableWidth: number,
+  ): number {
+    for (
+      let visibleCount = chipWidths.length - 1;
+      visibleCount >= 0;
+      visibleCount -= 1
+    ) {
+      // At visibleCount 0 we always accept, so the "+N" counter is never
+      // Itself pushed out of view with no indicator left behind.
+      if (
+        rowWidthForVisibleCount(chipWidths, visibleCount) <= availableWidth ||
+        visibleCount === 0
+      ) {
+        return visibleCount;
+      }
+    }
+
+    // Unreachable: the loop always returns at visibleCount 0.
+    return 0;
   },
   computeVisibleTagPlan = function computeVisibleTagPlan(
     tags: Tag[],
@@ -87,45 +157,17 @@ const tableTagClass = "tag table-tag",
     }
 
     const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name));
-    let fullWidth = 0;
-    for (const [index, width] of chipWidths.entries()) {
-      fullWidth += width;
-      if (index > 0) {
-        fullWidth += tagListGap;
-      }
-    }
-
-    if (fullWidth <= availableWidth) {
+    if (totalChipRowWidth(chipWidths) <= availableWidth) {
       return { hiddenTags: [], visibleTags: tags };
     }
 
-    for (
-      let visibleCount = tags.length - 1;
-      visibleCount >= 0;
-      visibleCount -= 1
-    ) {
-      const hiddenCount = tags.length - visibleCount;
-      let width = measureTagChipWidth(
-        `+${hiddenCount}`,
-        tagMoreChipHorizontalPadding,
-      );
-
-      for (let i = 0; i < visibleCount; i += 1) {
-        width += chipWidths[i] + tagListGap;
-      }
-
-      // At visibleCount 0 we always accept, so the "+N" counter is never
-      // Itself pushed out of view with no indicator left behind.
-      if (width <= availableWidth || visibleCount === 0) {
-        return {
-          hiddenTags: tags.slice(visibleCount),
-          visibleTags: tags.slice(0, visibleCount),
-        };
-      }
+    {
+      const visibleCount = findVisibleTagCount(chipWidths, availableWidth);
+      return {
+        hiddenTags: tags.slice(visibleCount),
+        visibleTags: tags.slice(0, visibleCount),
+      };
     }
-
-    // Unreachable: the loop always returns at visibleCount 0.
-    return { hiddenTags: tags, visibleTags: [] };
   };
 export { tableTagClass };
 

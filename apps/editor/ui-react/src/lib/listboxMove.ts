@@ -19,6 +19,52 @@ interface ResolveListboxMoveOptions {
   shiftSteps?: boolean;
 }
 
+let edgeMove = function edgeMove(key: string): ListboxMove | undefined {
+    if (key === "Home") {
+      return { edge: "start", type: "edge" };
+    }
+
+    if (key === "End") {
+      return { edge: "end", type: "edge" };
+    }
+
+    return undefined;
+  },
+  pageMove = function pageMove(
+    key: string,
+    pageEnabled: boolean,
+  ): ListboxMove | undefined {
+    if (!pageEnabled) {
+      return undefined;
+    }
+
+    if (key === "PageDown") {
+      return { delta: 1, type: "page" };
+    }
+
+    if (key === "PageUp") {
+      return { delta: -1, type: "page" };
+    }
+
+    return undefined;
+  },
+  stepMove = function stepMove(
+    event: { key: string; shiftKey: boolean },
+    horizontal: boolean,
+  ): ListboxMove | undefined {
+    const direction = directionOf(event);
+
+    if (direction === "down" || (horizontal && direction === "right")) {
+      return { delta: 1, type: "step" };
+    }
+
+    if (direction === "up" || (horizontal && direction === "left")) {
+      return { delta: -1, type: "step" };
+    }
+
+    return undefined;
+  };
+
 export const resolveListboxMove = function resolveListboxMove(
   event: { key: string; shiftKey: boolean },
   {
@@ -27,20 +73,15 @@ export const resolveListboxMove = function resolveListboxMove(
     shiftSteps = true,
   }: ResolveListboxMoveOptions = {},
 ): ListboxMove | undefined {
-  if (event.key === "Home") {
-    return { edge: "start", type: "edge" };
+  const edge = edgeMove(event.key),
+    pagedMove = pageMove(event.key, page);
+
+  if (edge) {
+    return edge;
   }
 
-  if (event.key === "End") {
-    return { edge: "end", type: "edge" };
-  }
-
-  if (page && event.key === "PageDown") {
-    return { delta: 1, type: "page" };
-  }
-
-  if (page && event.key === "PageUp") {
-    return { delta: -1, type: "page" };
+  if (pagedMove) {
+    return pagedMove;
   }
 
   if (event.shiftKey && !shiftSteps) {
@@ -54,15 +95,5 @@ export const resolveListboxMove = function resolveListboxMove(
     return undefined;
   }
 
-  const direction = directionOf(event);
-
-  if (direction === "down" || (horizontal && direction === "right")) {
-    return { delta: 1, type: "step" };
-  }
-
-  if (direction === "up" || (horizontal && direction === "left")) {
-    return { delta: -1, type: "step" };
-  }
-
-  return undefined;
+  return stepMove(event, horizontal);
 };

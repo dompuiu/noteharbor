@@ -1,6 +1,153 @@
 import type { ImagePanZoom } from "../lib/useImagePanZoom";
 import { NoteCounter } from "./NoteCounter";
 
+interface SidePickerProps {
+  availableSides: string[];
+  onSelectSide?: (kind: string) => void;
+  side: string | undefined;
+}
+
+let renderSidePicker = function renderSidePicker({
+    availableSides,
+    onSelectSide,
+    side,
+  }: SidePickerProps) {
+    const sideAvailable = function sideAvailable(kind: string): boolean {
+        return availableSides.includes(kind);
+      },
+      // A side with no image keeps its toggle visible but inert: `aria-disabled`
+      // Rather than `disabled` so the pressed state stays readable to assistive
+      // Tech. The caller owns how the switch moves through its sequence.
+      selectSide = function selectSide(kind: string): void {
+        if (kind === side || !sideAvailable(kind) || !onSelectSide) {
+          return;
+        }
+
+        onSelectSide(kind);
+      };
+
+    return (
+      <div aria-label="Image side" className="image-popover-sides" role="group">
+        {POPOVER_SIDES.map((option) => {
+          const available = sideAvailable(option.kind);
+
+          let resolvedAriaDisabled, resolvedTitle;
+          if (available) {
+            resolvedAriaDisabled = undefined;
+          } else {
+            resolvedAriaDisabled = true;
+          }
+
+          if (available) {
+            resolvedTitle = `Show the ${option.label.toLowerCase()} image`;
+          } else {
+            resolvedTitle = `No ${option.label.toLowerCase()} image for this note`;
+          }
+          return (
+            <button
+              aria-disabled={resolvedAriaDisabled}
+              aria-pressed={side === option.kind}
+              className="image-popover-side-button"
+              key={option.kind}
+              onClick={() => selectSide(option.kind)}
+              title={resolvedTitle}
+              type="button"
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  },
+  renderZoomControls = function renderZoomControls(panZoom: ImagePanZoom) {
+    const { actualSize, canZoomIn, canZoomOut, zoomed, zoomPercent } = panZoom;
+    let resolvedAriaDisabled, content;
+
+    if (actualSize.inert) {
+      resolvedAriaDisabled = true;
+    } else {
+      resolvedAriaDisabled = undefined;
+    }
+
+    if (zoomPercent) {
+      content = `${zoomPercent}%`;
+    } else {
+      content = "—";
+    }
+    return (
+      <div aria-label="Image zoom" className="image-popover-zoom" role="group">
+        <div className="image-popover-zoom-segments">
+          <button
+            aria-pressed={!zoomed}
+            className="image-popover-zoom-button"
+            onClick={panZoom.resetZoom}
+            title="Fit the image to the plate"
+            type="button"
+          >
+            Fit
+          </button>
+          <button
+            aria-disabled={resolvedAriaDisabled}
+            aria-pressed={actualSize.pressed}
+            className="image-popover-zoom-button"
+            onClick={() => {
+              if (actualSize.inert) {
+                return;
+              }
+
+              panZoom.zoomTo(1);
+            }}
+            title={actualSize.title}
+            type="button"
+          >
+            1:1
+          </button>
+        </div>
+        <div className="image-popover-zoom-stepper">
+          <button
+            aria-label="Zoom out"
+            className="image-popover-zoom-button image-popover-zoom-step"
+            disabled={!canZoomOut}
+            onClick={panZoom.zoomOut}
+            title="Zoom out (-)"
+            type="button"
+          >
+            &minus;
+          </button>
+          {/* With no measurable scale the readout prints the table's
+                    muted em dash: the pressed segment already says Fit, so
+                    the readout must not echo the same word beside it. */}
+          <output
+            aria-label="Zoom level"
+            aria-live="polite"
+            className="image-popover-zoom-level"
+            title="Current zoom level"
+          >
+            {content}
+          </output>
+          <button
+            aria-label="Zoom in"
+            className="image-popover-zoom-button image-popover-zoom-step"
+            disabled={!canZoomIn}
+            onClick={panZoom.zoomIn}
+            title="Zoom in (+)"
+            type="button"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    );
+  },
+  dataShortcutLabel = function dataShortcutLabel(zoomed: boolean): string {
+    if (zoomed) {
+      return "Esc ×2";
+    }
+
+    return "Esc";
+  };
+
 export const POPOVER_SIDES = [
     { kind: "front", label: "Front" },
     { kind: "back", label: "Back" },
@@ -21,157 +168,20 @@ export const POPOVER_SIDES = [
     statusId,
     titleId,
   }: ImagePopoverChromeProps) {
-    const { actualSize, canZoomIn, canZoomOut, zoomPercent, zoomed } = panZoom;
-
-    let sideAvailable = function sideAvailable(kind: string): boolean {
-        return availableSides.includes(kind);
-      },
-      // A side with no image keeps its toggle visible but inert: `aria-disabled`
-      // Rather than `disabled` so the pressed state stays readable to assistive
-      // Tech. The caller owns how the switch moves through its sequence.
-      selectSide = function selectSide(kind: string): void {
-        if (kind === side || !sideAvailable(kind) || !onSelectSide) {
-          return;
-        }
-
-        onSelectSide(kind);
-      },
-      content,
-      content2,
-      resolvedDataShortcut;
+    let content, content2;
 
     if (side) {
-      content = (
-        <div
-          aria-label="Image side"
-          className="image-popover-sides"
-          role="group"
-        >
-          {POPOVER_SIDES.map((option) => {
-            const available = sideAvailable(option.kind);
-
-            let resolvedAriaDisabled, resolvedTitle;
-            if (available) {
-              resolvedAriaDisabled = undefined;
-            } else {
-              resolvedAriaDisabled = true;
-            }
-
-            if (available) {
-              resolvedTitle = `Show the ${option.label.toLowerCase()} image`;
-            } else {
-              resolvedTitle = `No ${option.label.toLowerCase()} image for this note`;
-            }
-            return (
-              <button
-                aria-disabled={resolvedAriaDisabled}
-                aria-pressed={side === option.kind}
-                className="image-popover-side-button"
-                key={option.kind}
-                onClick={() => selectSide(option.kind)}
-                title={resolvedTitle}
-                type="button"
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      );
+      content = renderSidePicker({ availableSides, onSelectSide, side });
     } else {
       content = undefined;
     }
 
     if (hasSource) {
-      let resolvedAriaDisabled2, content3;
-      if (actualSize.inert) {
-        resolvedAriaDisabled2 = true;
-      } else {
-        resolvedAriaDisabled2 = undefined;
-      }
-
-      if (zoomPercent) {
-        content3 = `${zoomPercent}%`;
-      } else {
-        content3 = "—";
-      }
-      content2 = (
-        <div
-          aria-label="Image zoom"
-          className="image-popover-zoom"
-          role="group"
-        >
-          <div className="image-popover-zoom-segments">
-            <button
-              aria-pressed={!zoomed}
-              className="image-popover-zoom-button"
-              onClick={panZoom.resetZoom}
-              title="Fit the image to the plate"
-              type="button"
-            >
-              Fit
-            </button>
-            <button
-              aria-disabled={resolvedAriaDisabled2}
-              aria-pressed={actualSize.pressed}
-              className="image-popover-zoom-button"
-              onClick={() => {
-                if (actualSize.inert) {
-                  return;
-                }
-
-                panZoom.zoomTo(1);
-              }}
-              title={actualSize.title}
-              type="button"
-            >
-              1:1
-            </button>
-          </div>
-          <div className="image-popover-zoom-stepper">
-            <button
-              aria-label="Zoom out"
-              className="image-popover-zoom-button image-popover-zoom-step"
-              disabled={!canZoomOut}
-              onClick={panZoom.zoomOut}
-              title="Zoom out (-)"
-              type="button"
-            >
-              &minus;
-            </button>
-            {/* With no measurable scale the readout prints the table's
-                    muted em dash: the pressed segment already says Fit, so
-                    the readout must not echo the same word beside it. */}
-            <output
-              aria-label="Zoom level"
-              aria-live="polite"
-              className="image-popover-zoom-level"
-              title="Current zoom level"
-            >
-              {content3}
-            </output>
-            <button
-              aria-label="Zoom in"
-              className="image-popover-zoom-button image-popover-zoom-step"
-              disabled={!canZoomIn}
-              onClick={panZoom.zoomIn}
-              title="Zoom in (+)"
-              type="button"
-            >
-              +
-            </button>
-          </div>
-        </div>
-      );
+      content2 = renderZoomControls(panZoom);
     } else {
       content2 = undefined;
     }
 
-    if (zoomed) {
-      resolvedDataShortcut = "Esc ×2";
-    } else {
-      resolvedDataShortcut = "Esc";
-    }
     return (
       <>
         <span className="image-popover-announcer" id={statusId} role="status">
@@ -208,7 +218,7 @@ export const POPOVER_SIDES = [
             <button
               aria-label="Close preview"
               className="button image-popover-close"
-              data-shortcut={resolvedDataShortcut}
+              data-shortcut={dataShortcutLabel(panZoom.zoomed)}
               onClick={onClose}
               title="Close preview (Esc twice when zoomed)"
               type="button"

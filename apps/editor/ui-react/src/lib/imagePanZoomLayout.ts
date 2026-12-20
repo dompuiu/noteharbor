@@ -217,6 +217,30 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   // Fit, is that fit already actual size, has the reader zoomed off it, and what
   // Should the segment say. One state keeps its pressed mark, its inert case and
   // Its title in step.
+  actualSizeTitleAtFit = function actualSizeTitleAtFit(
+    inert: boolean,
+    pressed: boolean,
+  ): string {
+    if (inert || pressed) {
+      return "The image already shows one image pixel per screen pixel";
+    }
+    return "Show the image at one image pixel per screen pixel";
+  },
+  getActualSizeStateAtFit = function getActualSizeStateAtFit(
+    pressed: boolean,
+    fitScale: number,
+    zoomed: boolean,
+  ): ActualSizeState {
+    // A fit that is already 1:1 leaves the stop nothing to do until the reader
+    // Zooms past it; then it returns to actual size instead of sitting dead.
+    const inert = fitScale >= 1 - ZOOM_EPSILON && !zoomed;
+
+    return {
+      inert,
+      pressed,
+      title: actualSizeTitleAtFit(inert, pressed),
+    };
+  },
   getActualSizeState = function getActualSizeState({
     fitScale,
     fullLoaded,
@@ -248,24 +272,7 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
       };
     }
 
-    {
-      const atFit = fitScale >= 1 - ZOOM_EPSILON,
-        // A fit that is already 1:1 leaves the stop nothing to do until the reader
-        // Zooms past it; then it returns to actual size instead of sitting dead.
-        inert = atFit && !zoomed;
-
-      let titleValue;
-      if (inert || pressed) {
-        titleValue = "The image already shows one image pixel per screen pixel";
-      } else {
-        titleValue = "Show the image at one image pixel per screen pixel";
-      }
-      return {
-        inert,
-        pressed,
-        title: titleValue,
-      };
-    }
+    return getActualSizeStateAtFit(pressed, fitScale, zoomed);
   };
 export { POPOVER_ZOOM_LEVELS, ZOOM_EPSILON };
 

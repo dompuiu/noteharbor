@@ -300,6 +300,462 @@ beforeEach(() => {
   });
 });
 
+let openWithNote = async function openWithNote() {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    return screen.findByRole("button", { name: "1917 · 1 leu" });
+  },
+  expectCardFront = function expectCardFront(card: HTMLElement) {
+    expect(card).toHaveAttribute("aria-pressed", "false");
+    expect(within(card).getByRole("img")).toHaveAttribute(
+      "src",
+      "/api/images/notes/100/front.jpg?v=rev-100",
+    );
+  },
+  expectCardBack = function expectCardBack(card: HTMLElement) {
+    expect(card).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByRole("img")).toHaveAttribute(
+      "src",
+      "/api/images/notes/100/back.jpg?v=rev-100",
+    );
+  },
+  hoverAndAssertFlipControl = async function hoverAndAssertFlipControl(
+    card: HTMLElement,
+  ) {
+    await userEvent.hover(card);
+
+    const flip = card.querySelector(".showcase-card-flip");
+
+    expect(flip).not.toBeNull();
+
+    await userEvent.click(required(flip));
+  },
+  flipCardWithPointer = async function flipCardWithPointer(card: HTMLElement) {
+    await userEvent.hover(card);
+    await userEvent.click(
+      required(card.querySelector<HTMLElement>(".showcase-card-flip")),
+    );
+  },
+  focusAndExpectFrontOnly = function focusAndExpectFrontOnly(
+    card: HTMLElement,
+  ) {
+    act(() => card.focus());
+
+    expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
+
+    expectCardFront(card);
+  },
+  expectBlurReturnsFront = function expectBlurReturnsFront(card: HTMLElement) {
+    fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+    act(() => card.blur());
+    expectCardFront(card);
+  },
+  openPreviewAtBack = async function openPreviewAtBack(card: HTMLElement) {
+    fireEvent.click(card);
+    await screen.findByRole("heading", { name: "1 leu, 1917" });
+    fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+  },
+  openSubPreview = async function openSubPreview() {
+    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
+
+    const subNote = await screen.findByRole("button", {
+      name: "1930 · 10 lei",
+    });
+    fireEvent.click(subNote);
+    await screen.findByRole("heading", { name: "10 lei, 1930" });
+  },
+  registerNoteCardFlipTests = function registerNoteCardFlipTests() {
+    test("hovering reveals the flip control but keeps the front", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      expect(card.querySelector(".showcase-card-flip")).toBeNull();
+
+      await userEvent.hover(card);
+
+      expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
+      expect(within(card).getByRole("img")).toHaveAttribute(
+        "src",
+        "/api/images/notes/100/front.jpg?v=rev-100",
+      );
+
+      await userEvent.unhover(card);
+
+      expect(within(card).getByRole("img")).toHaveAttribute(
+        "src",
+        "/api/images/notes/100/front.jpg?v=rev-100",
+      );
+    });
+
+    test("clicking the flip control shows the back until focus leaves", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      await hoverAndAssertFlipControl(card);
+
+      expectCardBack(card);
+
+      // Moving the pointer out returns to the front as well.
+      await userEvent.unhover(card);
+
+      expectCardFront(card);
+
+      await flipCardWithPointer(card);
+
+      expect(card).toHaveAttribute("aria-pressed", "true");
+
+      act(() => card.blur());
+
+      expectCardFront(card);
+    });
+
+    test("focusing never flips; Shift/Ctrl + arrows flip and blur returns", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      focusAndExpectFrontOnly(card);
+
+      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
+      expectCardBack(card);
+
+      // The chord flips instead of moving card focus to a neighbour.
+      expect(card).toHaveFocus();
+
+      fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
+
+      expect(card).toHaveAttribute("aria-pressed", "false");
+
+      expectBlurReturnsFront(card);
+    });
+  },
+  registerNoteCardPreviewTests = function registerNoteCardPreviewTests() {
+    test("a tap opens the showcase-wide image preview at the front", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      fireEvent.click(card);
+
+      await waitFor(() => {
+        expect(currentSearch()).toContain("preview=400%3Afront");
+      });
+
+      // The popover names the note; the side lives in the Front | Back toggle.
+      expect(
+        screen.getByRole("heading", { name: "1 leu, 1917" }),
+      ).toBeInTheDocument();
+      // The showcase is not a collection, so the popover names the note's own.
+      expect(
+        screen
+          .getByRole("dialog", { name: "1 leu, 1917" })
+          .querySelector(".image-popover-collection-name"),
+      ).toHaveTextContent("Default");
+      expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    test("a reload with ?preview= opens the popover", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
+
+      expect(
+        await screen.findByRole("heading", { name: "1 leu, 1917" }),
+      ).toBeInTheDocument();
+      expect(currentSearch()).toBe("?preview=400%3Afront");
+    });
+
+    test("the side toggle switches faces inside the note", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+      fireEvent.click(card);
+
+      await screen.findByRole("heading", { name: "1 leu, 1917" });
+
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+      await waitFor(() => {
+        expect(currentSearch()).toBe("?preview=400%3Aback");
+      });
+
+      expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+
+    test("a note without a back offers no back side", async () => {
+      expect.hasAssertions();
+
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [
+          categoryNode({
+            children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
+            id: 12,
+            name: "Solo",
+            position: 1,
+          }),
+        ],
+        showcase_id: 1,
+      });
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "1920 · 5 lei" }),
+      );
+      await screen.findByRole("heading", { name: "5 lei, 1920" });
+
+      const back = screen.getByRole("button", { name: "Back" });
+
+      expect(back).toHaveAttribute("aria-disabled", "true");
+      expect(back).toHaveAttribute("aria-pressed", "false");
+
+      fireEvent.click(back);
+
+      // The side is inert, so the address stays on the front.
+      await waitFor(() => {
+        expect(currentSearch()).toBe("?preview=420%3Afront");
+      });
+    });
+
+    test("the preview pages over the whole showcase and closes back to the level", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      // Front then back of the first note, then the nested sub note: the
+      // Slideshow is showcase-wide in display order, not per level.
+      await openPreviewAtBack(card);
+
+      // Both faces live at the root, so the drill stays empty.
+      expect(currentSearch()).toBe("?preview=400%3Aback");
+
+      // The sub note lives inside grouping 20: paging to it drills the
+      // Address to its containing level instead of leaving a stale level.
+      fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
+      await screen.findByRole("heading", { name: "10 lei, 1930" });
+      await waitFor(() => {
+        expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Close preview" }),
+      );
+      await waitFor(() => {
+        expect(currentSearch()).toBe("?node=20");
+      });
+
+      expect(
+        screen.getByRole("button", { name: "1930 · 10 lei" }),
+      ).toBeInTheDocument();
+    });
+
+    test("paging from a drilled level back to a root note drops the drill", async () => {
+      expect.hasAssertions();
+
+      await openSubPreview();
+
+      expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
+
+      // The previous image is the root note's back: the drill follows it to
+      // The expanded root instead of naming a level it is not on.
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show previous image" }),
+      );
+      await screen.findByRole("heading", { name: "1 leu, 1917" });
+      await waitFor(() => {
+        expect(currentSearch()).toBe("?preview=400%3Aback");
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Close preview" }),
+      );
+      await waitFor(() => {
+        expect(currentSearch()).toBe("");
+      });
+    });
+
+    test("a grouping card still drills instead of opening the preview", async () => {
+      expect.hasAssertions();
+
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await openSub();
+
+      expect(currentSearch()).toBe("?node=20");
+      expect(
+        screen.queryByRole("button", { name: "Close preview" }),
+      ).not.toBeInTheDocument();
+    });
+  },
+  registerNoteCardEditorTests = function registerNoteCardEditorTests() {
+    test("a card is focusable and reports its label and pressed state", async () => {
+      expect.hasAssertions();
+
+      const card = await openWithNote();
+
+      expect(card.tagName).toBe("BUTTON");
+      expect(card).toHaveAttribute("aria-label", "1917 · 1 leu");
+      expect(card).toHaveAttribute("aria-pressed", "false");
+    });
+
+    test("the item menu edits the note", async () => {
+      expect.hasAssertions();
+
+      await openWithNote();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Actions for 1 leu 1917" }),
+      );
+      const menu = screen.getByRole("menu", {
+        name: "Actions for 1 leu 1917",
+      });
+      await userEvent.click(
+        within(menu).getByRole("menuitem", { name: "Edit note…" }),
+      );
+
+      expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
+      expect(screen.getByText("Note editor screen")).toHaveAttribute(
+        "data-note-id",
+        "100",
+      );
+      expect(screen.getByText("Note editor screen")).toHaveAttribute(
+        "data-collection-id",
+        "1",
+      );
+      expect(currentHash()).toBe("#edit/100");
+    });
+
+    test("a reload lands back in the note editor, and closing clears it", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
+
+      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
+        "data-note-id",
+        "100",
+      );
+      expect(currentHash()).toBe("#edit/100");
+
+      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(currentHash()).toBe(""));
+
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "1917 · 1 leu" }),
+        ).toHaveFocus(),
+      );
+    });
+
+    test("saving and returning clears the #edit hash", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
+      await screen.findByText("Note editor screen");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Save and return" }),
+      );
+
+      await waitFor(() => expect(currentHash()).toBe(""));
+
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    });
+
+    test("saving the note refreshes the showcase row behind the rail count", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
+      await screen.findByText("Note editor screen");
+
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      await userEvent.click(
+        screen.getByRole("button", { name: "Save and return" }),
+      );
+
+      await waitFor(() =>
+        expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(
+          loadsBefore,
+        ),
+      );
+    });
+
+    test("a stale ?node= keeps the reloaded #edit editor open", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=999#edit/100`);
+
+      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
+        "data-note-id",
+        "100",
+      );
+
+      await waitFor(() => expect(currentSearch()).toBe(""));
+
+      expect(currentHash()).toBe("#edit/100");
+    });
+
+    test("a reload keeps the node drill beside the #edit hash", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20#edit/300`);
+
+      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
+        "data-note-id",
+        "300",
+      );
+      expect(currentSearch()).toBe("?node=20");
+      expect(currentHash()).toBe("#edit/300");
+
+      await userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      await waitFor(() => expect(currentHash()).toBe(""));
+
+      expect(currentSearch()).toBe("?node=20");
+    });
+
+    test("a #edit hash for a note outside the showcase falls back to the canvas", async () => {
+      expect.hasAssertions();
+
+      renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/999`);
+
+      await screen.findByRole("heading", { name: "Summer" });
+      await waitFor(() => expect(currentHash()).toBe(""));
+
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    });
+
+    test("edit mode always shows the front, whatever the pointer does", async () => {
+      expect.hasAssertions();
+
+      renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+
+      const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
+      await userEvent.hover(card);
+      act(() => card.focus());
+
+      expect(within(card).getByRole("img")).toHaveAttribute(
+        "src",
+        "/api/images/notes/100/front.jpg?v=rev-100",
+      );
+    });
+  };
+
 describe("browsing a showcase read-only", () => {
   test("lands on expanded Categories with their contents inline", async () => {
     expect.hasAssertions();
@@ -568,445 +1024,7 @@ describe("entering a node", () => {
 });
 
 describe("the note card in view mode", () => {
-  const openWithNote = async function openWithNote() {
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    return screen.findByRole("button", { name: "1917 · 1 leu" });
-  };
-
-  test("hovering reveals the flip control but keeps the front", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-
-    expect(card.querySelector(".showcase-card-flip")).toBeNull();
-
-    await userEvent.hover(card);
-
-    expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-
-    await userEvent.unhover(card);
-
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-  });
-
-  test("clicking the flip control shows the back until focus leaves", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-
-    await userEvent.hover(card);
-    {
-      const flip = card.querySelector(".showcase-card-flip");
-
-      expect(flip).not.toBeNull();
-
-      await userEvent.click(required(flip));
-    }
-
-    expect(card).toHaveAttribute("aria-pressed", "true");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/back.jpg?v=rev-100",
-    );
-
-    // Moving the pointer out returns to the front as well.
-    await userEvent.unhover(card);
-
-    expect(card).toHaveAttribute("aria-pressed", "false");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-
-    await userEvent.hover(card);
-    await userEvent.click(
-      required(card.querySelector<HTMLElement>(".showcase-card-flip")),
-    );
-
-    expect(card).toHaveAttribute("aria-pressed", "true");
-
-    act(() => card.blur());
-
-    expect(card).toHaveAttribute("aria-pressed", "false");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-  });
-
-  test("focusing never flips; Shift/Ctrl + arrows flip and blur returns", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-
-    act(() => card.focus());
-
-    // Focus reveals the control but the front stays showing.
-    expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
-    expect(card).toHaveAttribute("aria-pressed", "false");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-
-    fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-
-    expect(card).toHaveAttribute("aria-pressed", "true");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/back.jpg?v=rev-100",
-    );
-    // The chord flips instead of moving card focus to a neighbour.
-    expect(card).toHaveFocus();
-
-    fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
-
-    expect(card).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-    act(() => card.blur());
-
-    expect(card).toHaveAttribute("aria-pressed", "false");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-  });
-
-  test("a tap opens the showcase-wide image preview at the front", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-
-    fireEvent.click(card);
-
-    await waitFor(() => {
-      expect(currentSearch()).toContain("preview=400%3Afront");
-    });
-
-    // The popover names the note; the side lives in the Front | Back toggle.
-    expect(
-      screen.getByRole("heading", { name: "1 leu, 1917" }),
-    ).toBeInTheDocument();
-    // The showcase is not a collection, so the popover names the note's own.
-    expect(
-      screen
-        .getByRole("dialog", { name: "1 leu, 1917" })
-        .querySelector(".image-popover-collection-name"),
-    ).toHaveTextContent("Default");
-    expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-
-  test("a reload with ?preview= opens the popover", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
-
-    expect(
-      await screen.findByRole("heading", { name: "1 leu, 1917" }),
-    ).toBeInTheDocument();
-    expect(currentSearch()).toBe("?preview=400%3Afront");
-  });
-
-  test("the side toggle switches faces inside the note", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-    fireEvent.click(card);
-
-    await screen.findByRole("heading", { name: "1 leu, 1917" });
-
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-
-    await waitFor(() => {
-      expect(currentSearch()).toBe("?preview=400%3Aback");
-    });
-
-    expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-
-  test("a note without a back offers no back side", async () => {
-    expect.hasAssertions();
-
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        categoryNode({
-          children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
-          id: 12,
-          name: "Solo",
-          position: 1,
-        }),
-      ],
-      showcase_id: 1,
-    });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "1920 · 5 lei" }),
-    );
-    await screen.findByRole("heading", { name: "5 lei, 1920" });
-
-    const back = screen.getByRole("button", { name: "Back" });
-
-    expect(back).toHaveAttribute("aria-disabled", "true");
-    expect(back).toHaveAttribute("aria-pressed", "false");
-
-    fireEvent.click(back);
-
-    // The side is inert, so the address stays on the front.
-    await waitFor(() => {
-      expect(currentSearch()).toBe("?preview=420%3Afront");
-    });
-  });
-
-  test("the preview pages over the whole showcase and closes back to the level", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-    fireEvent.click(card);
-
-    await screen.findByRole("heading", { name: "1 leu, 1917" });
-
-    // Front then back of the first note, then the nested sub note: the
-    // Slideshow is showcase-wide in display order, not per level.
-    fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-    });
-
-    // Both faces live at the root, so the drill stays empty.
-    expect(currentSearch()).toBe("?preview=400%3Aback");
-
-    // The sub note lives inside grouping 20: paging to it drills the
-    // Address to its containing level instead of leaving a stale level.
-    fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
-    await screen.findByRole("heading", { name: "10 lei, 1930" });
-    await waitFor(() => {
-      expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Close preview" }),
-    );
-    await waitFor(() => {
-      expect(currentSearch()).toBe("?node=20");
-    });
-
-    expect(
-      screen.getByRole("button", { name: "1930 · 10 lei" }),
-    ).toBeInTheDocument();
-  });
-
-  test("paging from a drilled level back to a root note drops the drill", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
-    const subNote = await screen.findByRole("button", {
-      name: "1930 · 10 lei",
-    });
-    fireEvent.click(subNote);
-    await screen.findByRole("heading", { name: "10 lei, 1930" });
-
-    expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
-
-    // The previous image is the root note's back: the drill follows it to
-    // The expanded root instead of naming a level it is not on.
-    fireEvent.click(
-      screen.getByRole("button", { name: "Show previous image" }),
-    );
-    await screen.findByRole("heading", { name: "1 leu, 1917" });
-    await waitFor(() => {
-      expect(currentSearch()).toBe("?preview=400%3Aback");
-    });
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Close preview" }),
-    );
-    await waitFor(() => {
-      expect(currentSearch()).toBe("");
-    });
-  });
-
-  test("a grouping card still drills instead of opening the preview", async () => {
-    expect.hasAssertions();
-
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await openSub();
-
-    expect(currentSearch()).toBe("?node=20");
-    expect(
-      screen.queryByRole("button", { name: "Close preview" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("a card is focusable and reports its label and pressed state", async () => {
-    expect.hasAssertions();
-
-    const card = await openWithNote();
-
-    expect(card.tagName).toBe("BUTTON");
-    expect(card).toHaveAttribute("aria-label", "1917 · 1 leu");
-    expect(card).toHaveAttribute("aria-pressed", "false");
-  });
-
-  test("the item menu edits the note", async () => {
-    expect.hasAssertions();
-
-    await openWithNote();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Actions for 1 leu 1917" }),
-    );
-    const menu = screen.getByRole("menu", {
-      name: "Actions for 1 leu 1917",
-    });
-    await userEvent.click(
-      within(menu).getByRole("menuitem", { name: "Edit note…" }),
-    );
-
-    expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
-    expect(screen.getByText("Note editor screen")).toHaveAttribute(
-      "data-note-id",
-      "100",
-    );
-    expect(screen.getByText("Note editor screen")).toHaveAttribute(
-      "data-collection-id",
-      "1",
-    );
-    expect(currentHash()).toBe("#edit/100");
-  });
-
-  test("a reload lands back in the note editor, and closing clears it", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
-
-    expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-      "data-note-id",
-      "100",
-    );
-    expect(currentHash()).toBe("#edit/100");
-
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-
-    await waitFor(() => expect(currentHash()).toBe(""));
-
-    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "1917 · 1 leu" }),
-      ).toHaveFocus(),
-    );
-  });
-
-  test("saving and returning clears the #edit hash", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
-    await screen.findByText("Note editor screen");
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save and return" }),
-    );
-
-    await waitFor(() => expect(currentHash()).toBe(""));
-
-    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-  });
-
-  test("saving the note refreshes the showcase row behind the rail count", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
-    await screen.findByText("Note editor screen");
-
-    const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
-    await userEvent.click(
-      screen.getByRole("button", { name: "Save and return" }),
-    );
-
-    await waitFor(() =>
-      expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(
-        loadsBefore,
-      ),
-    );
-  });
-
-  test("a stale ?node= keeps the reloaded #edit editor open", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=999#edit/100`);
-
-    expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-      "data-note-id",
-      "100",
-    );
-
-    await waitFor(() => expect(currentSearch()).toBe(""));
-
-    expect(currentHash()).toBe("#edit/100");
-  });
-
-  test("a reload keeps the node drill beside the #edit hash", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20#edit/300`);
-
-    expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-      "data-note-id",
-      "300",
-    );
-    expect(currentSearch()).toBe("?node=20");
-    expect(currentHash()).toBe("#edit/300");
-
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-
-    await waitFor(() => expect(currentHash()).toBe(""));
-
-    expect(currentSearch()).toBe("?node=20");
-  });
-
-  test("a #edit hash for a note outside the showcase falls back to the canvas", async () => {
-    expect.hasAssertions();
-
-    renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/999`);
-
-    await screen.findByRole("heading", { name: "Summer" });
-    await waitFor(() => expect(currentHash()).toBe(""));
-
-    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-  });
-
-  test("edit mode always shows the front, whatever the pointer does", async () => {
-    expect.hasAssertions();
-
-    renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
-
-    const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
-    await userEvent.hover(card);
-    act(() => card.focus());
-
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
-  });
+  registerNoteCardFlipTests();
+  registerNoteCardPreviewTests();
+  registerNoteCardEditorTests();
 });

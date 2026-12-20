@@ -196,29 +196,17 @@ export const useTableReorder = function useTableReorder({
           ownerCollectionId,
         );
 
-        // A newer keyboard move queued while this save was in flight owns the
-        // List now; its save will adopt the server's echo instead.
-        if (
-          notesCollectionIdRef.current === ownerCollectionId &&
-          !pendingReorderRef.current
-        ) {
-          notesRef.current = payload.notes;
-          setNotes(payload.notes);
-          recordCommittedReorder(
-            payload.notes,
-            previousNotes,
-            positionNoteId,
-            offerUndo,
-          );
-        }
+        applyPersistedNotes({
+          notes: payload.notes,
+          offerUndo,
+          ownerCollectionId,
+          positionNoteId,
+          previousNotes,
+        });
 
         outcome = { notes: payload.notes, ok: true };
       } catch (reorderError) {
-        if (notesCollectionIdRef.current === ownerCollectionId) {
-          notesRef.current = previousNotes;
-          setNotes(previousNotes);
-          setActionError((reorderError as ApiError).message);
-        }
+        rollbackPersistedNotes(ownerCollectionId, previousNotes, reorderError);
 
         outcome = { notes: previousNotes, ok: false };
       }
@@ -253,46 +241,7 @@ export const useTableReorder = function useTableReorder({
 
       pendingReorderRef.current = undefined;
       reorderSaveInFlightRef.current = true;
-
-      {
-        const rollbackNotes =
-            reorderRollbackRef.current?.notes ?? pending.notes,
-          result = await persistReorder(
-            pending.notes,
-            rollbackNotes,
-            pending.collectionId,
-            { positionNoteId: pending.positionNoteId },
-          );
-
-        reorderSaveInFlightRef.current = false;
-
-        let queued = readPendingReorder();
-
-        if (!result.ok) {
-          // Drop what queued behind a failed save: that order was built on the
-          // One just rolled back. A different collection's burst can survive — it
-          // Did not share this rollback baseline.
-          if (!queued || queued.collectionId === pending.collectionId) {
-            queued = undefined;
-            pendingReorderRef.current = undefined;
-            reorderRollbackRef.current = undefined;
-          }
-        } else if (!queued) {
-          reorderRollbackRef.current = undefined;
-        } else if (queued.collectionId === pending.collectionId) {
-          // Move the baseline to what the server just acknowledged, so a later
-          // Failure in the same burst cannot discard this save. A queued burst in
-          // Another collection keeps its own baseline.
-          reorderRollbackRef.current = {
-            collectionId: pending.collectionId,
-            notes: result.notes,
-          };
-        }
-
-        if (queued) {
-          scheduleReorderSave();
-        }
-      }
+      await finishPendingSave(pending);
     },
     // A drag is one step with its own drop feedback, so it saves at once rather
     // Than waiting for a burst to settle.
@@ -396,66 +345,24 @@ export const useTableReorder = function useTableReorder({
       }
 
       const currentNotes = notesRef.current,
-        selectedIds = selectedIdsRef.current;
-      let run: NoteRun | undefined, focusNoteId: number | undefined;
+        selectedIds = selectedIdsRef.current,
+        target = resolveKeyboardRun(currentNotes, selectedIds);
 
-      if (selectedIds.length > 0) {
-        // A selection is the command's scope, exactly like the bar.
-        run = selectedRunFor(currentNotes, new Set(selectedIds));
-
-        if (!run) {
-          announceReorderBlock("Select a continuous range to reorder");
-          return;
-        }
-
-        const cursorId = focusedRowIdRef.current,
-          cursorIndex = currentNotes.findIndex((note) => note.id === cursorId),
-          cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
-
-        if (cursorInRun) {
-          focusNoteId = cursorId;
-        } else {
-          focusNoteId = currentNotes[run.start].id;
-        }
-      } else {
-        // No selection: the focused row is the unit.
-        const cursorId = focusedRowIdRef.current,
-          index = currentNotes.findIndex((note) => note.id === cursorId);
-
-        if (index === -1) {
-          return;
-        }
-
-        run = rowRunAt(currentNotes, index);
-        focusNoteId = cursorId;
+      if (!target) {
+        return;
       }
 
-      {
-        const nextNotes = moveNotesRun(currentNotes, run, direction);
-
-        if (!nextNotes) {
-          // The run is already against the edge: a no-op, not a request.
-          return;
-        }
-
-        if (!reorderRollbackRef.current) {
-          reorderRollbackRef.current = {
-            collectionId,
-            notes: currentNotes,
-          };
-        }
-
-        {
-          const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
-
-          pendingReorderRef.current = {
-            collectionId,
-            notes: reorderedNotes,
-            positionNoteId: currentNotes[run.start].id,
-          };
-        }
+      if (
+        queueKeyboardReorder({
+          currentNotes,
+          direction,
+          focusNoteId: target.focusNoteId,
+          ownerCollectionId: collectionId,
+          run: target.run,
+        })
+      ) {
+        scheduleReorderSave();
       }
-      scheduleReorderSave();
     },
     // The rows hand the drag back here once the drop lands; they own the
     // Placeholder and the preview, so all that is left is the reorder itself.
@@ -468,8 +375,241 @@ export const useTableReorder = function useTableReorder({
         return;
       }
 
-      const currentNotes = notesRef.current,
-        startIndex = currentNotes.findIndex(
+      const nextNotes = reorderForManualDrop({
+        currentNotes: notesRef.current,
+        draggedNoteId,
+        placement,
+        targetNoteId,
+      });
+
+      if (!nextNotes) {
+        return;
+      }
+
+      await commitOrder(nextNotes, draggedNoteId);
+    },
+    applyPersistedNotes = function applyPersistedNotes({
+      notes,
+      offerUndo,
+      ownerCollectionId,
+      positionNoteId,
+      previousNotes,
+    }: {
+      notes: Note[];
+      offerUndo: boolean;
+      ownerCollectionId: number;
+      positionNoteId: number | undefined;
+      previousNotes: Note[];
+    }): void {
+      // A newer keyboard move queued while this save was in flight owns the
+      // List now; its save will adopt the server's echo instead.
+      if (
+        notesCollectionIdRef.current === ownerCollectionId &&
+        !pendingReorderRef.current
+      ) {
+        notesRef.current = notes;
+        setNotes(notes);
+        recordCommittedReorder(notes, previousNotes, positionNoteId, offerUndo);
+      }
+    },
+    rollbackPersistedNotes = function rollbackPersistedNotes(
+      ownerCollectionId: number,
+      previousNotes: Note[],
+      reorderError: unknown,
+    ): void {
+      if (notesCollectionIdRef.current === ownerCollectionId) {
+        notesRef.current = previousNotes;
+        setNotes(previousNotes);
+        setActionError((reorderError as ApiError).message);
+      }
+    },
+    finishPendingSave = async function finishPendingSave(
+      pending: PendingReorder,
+    ): Promise<void> {
+      const rollbackNotes = reorderRollbackRef.current?.notes ?? pending.notes,
+        result = await persistReorder(
+          pending.notes,
+          rollbackNotes,
+          pending.collectionId,
+          { positionNoteId: pending.positionNoteId },
+        );
+
+      reorderSaveInFlightRef.current = false;
+      reconcilePendingAfterSave(result, pending);
+    },
+    reconcilePendingAfterSave = function reconcilePendingAfterSave(
+      result: { notes: Note[]; ok: boolean },
+      pending: PendingReorder,
+    ): void {
+      let queued = readPendingReorder();
+
+      if (!result.ok) {
+        queued = clearQueuedAfterFailure(queued, pending);
+      } else {
+        updateRollbackAfterSave({ notes: result.notes, pending, queued });
+      }
+
+      if (queued) {
+        scheduleReorderSave();
+      }
+    },
+    clearQueuedAfterFailure = function clearQueuedAfterFailure(
+      queued: PendingReorder | undefined,
+      pending: PendingReorder,
+    ): PendingReorder | undefined {
+      // Drop what queued behind a failed save: that order was built on the
+      // One just rolled back. A different collection's burst can survive — it
+      // Did not share this rollback baseline.
+      if (!queued || queued.collectionId === pending.collectionId) {
+        pendingReorderRef.current = undefined;
+        reorderRollbackRef.current = undefined;
+        return undefined;
+      }
+      return queued;
+    },
+    updateRollbackAfterSave = function updateRollbackAfterSave({
+      notes,
+      pending,
+      queued,
+    }: {
+      notes: Note[];
+      pending: PendingReorder;
+      queued: PendingReorder | undefined;
+    }): void {
+      if (!queued) {
+        reorderRollbackRef.current = undefined;
+        return;
+      }
+      if (queued.collectionId === pending.collectionId) {
+        // Move the baseline to what the server just acknowledged, so a later
+        // Failure in the same burst cannot discard this save. A queued burst in
+        // Another collection keeps its own baseline.
+        reorderRollbackRef.current = {
+          collectionId: pending.collectionId,
+          notes,
+        };
+      }
+    },
+    resolveSelectedKeyboardRun = function resolveSelectedKeyboardRun(
+      currentNotes: Note[],
+      selectedIds: number[],
+    ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
+      const run = selectedRunFor(currentNotes, new Set(selectedIds));
+
+      if (!run) {
+        announceReorderBlock("Select a continuous range to reorder");
+        return undefined;
+      }
+
+      return {
+        focusNoteId: selectionFocusNoteId(currentNotes, run),
+        run,
+      };
+    },
+    selectionFocusNoteId = function selectionFocusNoteId(
+      currentNotes: Note[],
+      run: NoteRun,
+    ): number | undefined {
+      const cursorId = focusedRowIdRef.current,
+        cursorIndex = currentNotes.findIndex((note) => note.id === cursorId),
+        cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
+      if (cursorInRun) {
+        return cursorId;
+      }
+      return currentNotes[run.start].id;
+    },
+    resolveUnselectedKeyboardRun = function resolveUnselectedKeyboardRun(
+      currentNotes: Note[],
+    ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
+      // No selection: the focused row is the unit.
+      const cursorId = focusedRowIdRef.current,
+        index = currentNotes.findIndex((note) => note.id === cursorId);
+
+      if (index === -1) {
+        return undefined;
+      }
+
+      return { focusNoteId: cursorId, run: rowRunAt(currentNotes, index) };
+    },
+    resolveKeyboardRun = function resolveKeyboardRun(
+      currentNotes: Note[],
+      selectedIds: number[],
+    ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
+      if (selectedIds.length > 0) {
+        // A selection is the command's scope, exactly like the bar.
+        return resolveSelectedKeyboardRun(currentNotes, selectedIds);
+      }
+      return resolveUnselectedKeyboardRun(currentNotes);
+    },
+    queueKeyboardReorder = function queueKeyboardReorder({
+      currentNotes,
+      direction,
+      focusNoteId,
+      ownerCollectionId,
+      run,
+    }: {
+      currentNotes: Note[];
+      direction: number;
+      focusNoteId: number | undefined;
+      ownerCollectionId: number;
+      run: NoteRun;
+    }): boolean {
+      const nextNotes = moveNotesRun(currentNotes, run, direction);
+
+      if (!nextNotes) {
+        // The run is already against the edge: a no-op, not a request.
+        return false;
+      }
+
+      if (!reorderRollbackRef.current) {
+        reorderRollbackRef.current = {
+          collectionId: ownerCollectionId,
+          notes: currentNotes,
+        };
+      }
+
+      {
+        const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
+        pendingReorderRef.current = {
+          collectionId: ownerCollectionId,
+          notes: reorderedNotes,
+          positionNoteId: currentNotes[run.start].id,
+        };
+      }
+      return true;
+    },
+    placementOffset = function placementOffset(
+      placement: "before" | "after",
+    ): number {
+      if (placement === "after") {
+        return 1;
+      }
+      return 0;
+    },
+    manualDropInsertIndex = function manualDropInsertIndex(
+      startIndex: number,
+      targetIndex: number,
+      placement: "before" | "after",
+    ): number {
+      const rawInsertIndex = targetIndex + placementOffset(placement);
+
+      if (startIndex < rawInsertIndex) {
+        return rawInsertIndex - 1;
+      }
+      return rawInsertIndex;
+    },
+    reorderForManualDrop = function reorderForManualDrop({
+      currentNotes,
+      draggedNoteId,
+      placement,
+      targetNoteId,
+    }: {
+      currentNotes: Note[];
+      draggedNoteId: number;
+      placement: "before" | "after";
+      targetNoteId: number | undefined;
+    }): Note[] | undefined {
+      const startIndex = currentNotes.findIndex(
           (note) => note.id === draggedNoteId,
         ),
         targetIndex = currentNotes.findIndex(
@@ -477,48 +617,36 @@ export const useTableReorder = function useTableReorder({
         );
 
       if (startIndex === -1 || targetIndex === -1) {
-        return;
+        return undefined;
       }
 
-      {
-        let rawInsertIndex, value;
-
-        if (placement === "after") {
-          value = 1;
-        } else {
-          value = 0;
-        }
-        rawInsertIndex = targetIndex + value;
-
-        if (
-          (placement === "before" && startIndex === targetIndex) ||
-          (placement === "after" && startIndex === targetIndex + 1)
-        ) {
-          return;
-        }
-
-        {
-          const nextNotes = [...currentNotes],
-            movedNote = nextNotes.splice(startIndex, 1).at(0);
-
-          if (!movedNote) {
-            return;
-          }
-
-          {
-            let insertIndex;
-            if (startIndex < rawInsertIndex) {
-              insertIndex = rawInsertIndex - 1;
-            } else {
-              insertIndex = rawInsertIndex;
-            }
-
-            nextNotes.splice(insertIndex, 0, movedNote);
-          }
-
-          await commitOrder(nextNotes, draggedNoteId);
-        }
+      if (
+        (placement === "before" && startIndex === targetIndex) ||
+        (placement === "after" && startIndex === targetIndex + 1)
+      ) {
+        return undefined;
       }
+
+      return moveNoteInList(
+        currentNotes,
+        startIndex,
+        manualDropInsertIndex(startIndex, targetIndex, placement),
+      );
+    },
+    moveNoteInList = function moveNoteInList(
+      currentNotes: Note[],
+      startIndex: number,
+      insertIndex: number,
+    ): Note[] | undefined {
+      const nextNotes = [...currentNotes],
+        movedNote = nextNotes.splice(startIndex, 1).at(0);
+
+      if (!movedNote) {
+        return undefined;
+      }
+
+      nextNotes.splice(insertIndex, 0, movedNote);
+      return nextNotes;
     };
 
   return {

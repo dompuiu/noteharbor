@@ -3,6 +3,7 @@ import type {
   DragEvent as ReactDragEvent,
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
 } from "react";
 
 interface NamedRecordRowProps<T extends NamedRecord> {
@@ -34,126 +35,79 @@ interface NamedRecordRowProps<T extends NamedRecord> {
   registerRow: (element: HTMLTableRowElement | null) => void;
 }
 
-/* One saved record: its drag grip when the caller allows reordering, the name
-   (or the field that edits it), the caller's extra columns, the default star,
-   and the rename/delete pair. The table owns the state and passes it down. */
-export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
-  canReorder,
-  draftName,
-  extraColumns,
-  isBusy,
-  isDragging,
-  isEditing,
-  isFocused,
-  onBeginEdit,
-  onCancelEdit,
-  onCommitEdit,
-  onDelete,
-  onDraftNameChange,
-  onDragEnd,
-  onDragLeave,
-  onDragOver,
-  onDragStart,
-  onDrop,
-  onEditKeyDown,
-  onFocus,
-  onMouseDown,
-  onMouseUp,
-  onRowBlur,
-  onRowKeyDown,
-  onSetDefault,
-  record,
-  registerRow,
-}: NamedRecordRowProps<T>) {
-  let resolvedClassName,
-    resolvedClassName2,
-    resolvedClassName3,
-    content,
-    resolvedAriaLabel,
-    resolvedClassName4,
-    content2,
-    content3;
-  if (isFocused) {
-    resolvedClassName = " named-record-row--focused";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (isEditing) {
-    resolvedClassName2 = " named-record-row--editing";
-  } else {
-    resolvedClassName2 = "";
-  }
-
-  if (isDragging) {
-    resolvedClassName3 = " named-record-row--dragging";
-  } else {
-    resolvedClassName3 = "";
-  }
-
-  if (isEditing) {
-    content = (
-      <input
-        aria-label={`Rename ${record.name}`}
-        className="named-records-name-input"
-        disabled={isBusy}
-        onKeyDown={onEditKeyDown}
-        onChange={(event) => onDraftNameChange(event.target.value)}
-        value={draftName}
-      />
-    );
-  } else {
-    content = record.name;
-  }
-
-  if (record.isDefault) {
-    resolvedAriaLabel = `${record.name} is the default`;
-  } else {
-    resolvedAriaLabel = `Mark ${record.name} as default`;
-  }
-
-  if (record.isDefault) {
-    resolvedClassName4 = " named-record-star--on";
-  } else {
-    resolvedClassName4 = "";
-  }
-
-  if (record.isDefault) {
-    content2 = "★";
-  } else {
-    content2 = "☆";
-  }
-
-  if (isEditing) {
-    content3 = (
+let modifierClass = function modifierClass(
+    active: boolean,
+    modifier: string,
+  ): string {
+    if (active) {
+      return ` ${modifier}`;
+    }
+    return "";
+  },
+  recordNameContent = function recordNameContent<T extends NamedRecord>(
+    props: NamedRecordRowProps<T>,
+  ): ReactNode {
+    if (props.isEditing) {
+      return (
+        <input
+          aria-label={`Rename ${props.record.name}`}
+          className="named-records-name-input"
+          disabled={props.isBusy}
+          onKeyDown={props.onEditKeyDown}
+          onChange={(event) => props.onDraftNameChange(event.target.value)}
+          value={props.draftName}
+        />
+      );
+    }
+    return props.record.name;
+  },
+  recordStarLabel = function recordStarLabel(record: NamedRecord): string {
+    if (record.isDefault) {
+      return `${record.name} is the default`;
+    }
+    return `Mark ${record.name} as default`;
+  },
+  recordStarContent = function recordStarContent(
+    record: NamedRecord,
+  ): ReactNode {
+    if (record.isDefault) {
+      return "★";
+    }
+    return "☆";
+  },
+  recordActionContent = function recordActionContent<T extends NamedRecord>(
+    props: NamedRecordRowProps<T>,
+  ): ReactNode {
+    if (props.isEditing) {
+      return (
+        <div className="inline-actions">
+          <button
+            className="button button-primary"
+            disabled={props.isBusy}
+            onClick={props.onCommitEdit}
+            type="button"
+          >
+            Save
+          </button>
+          <button
+            className="button"
+            disabled={props.isBusy}
+            onClick={props.onCancelEdit}
+            type="button"
+          >
+            Cancel
+          </button>
+        </div>
+      );
+    }
+    return (
       <div className="inline-actions">
         <button
-          className="button button-primary"
-          disabled={isBusy}
-          onClick={onCommitEdit}
-          type="button"
-        >
-          Save
-        </button>
-        <button
-          className="button"
-          disabled={isBusy}
-          onClick={onCancelEdit}
-          type="button"
-        >
-          Cancel
-        </button>
-      </div>
-    );
-  } else {
-    content3 = (
-      <div className="inline-actions">
-        <button
-          aria-label={`Rename ${record.name}`}
+          aria-label={`Rename ${props.record.name}`}
           className="icon-link"
           data-shortcut="e"
-          disabled={isBusy}
-          onClick={onBeginEdit}
+          disabled={props.isBusy}
+          onClick={props.onBeginEdit}
           type="button"
         >
           <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
@@ -172,11 +126,11 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
           </svg>
         </button>
         <button
-          aria-label={`Delete ${record.name}`}
+          aria-label={`Delete ${props.record.name}`}
           className="icon-link"
           data-shortcut="d"
-          disabled={isBusy}
-          onClick={onDelete}
+          disabled={props.isBusy}
+          onClick={props.onDelete}
           type="button"
         >
           <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
@@ -202,10 +156,46 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
         </button>
       </div>
     );
-  }
+  };
+
+/* One saved record: its drag grip when the caller allows reordering, the name
+   (or the field that edits it), the caller's extra columns, the default star,
+   and the rename/delete pair. The table owns the state and passes it down. */
+export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
+  props: NamedRecordRowProps<T>,
+) {
+  const {
+      canReorder,
+      extraColumns,
+      isBusy,
+      isDragging,
+      isEditing,
+      isFocused,
+      onDragEnd,
+      onDragLeave,
+      onDragOver,
+      onDragStart,
+      onDrop,
+      onFocus,
+      onMouseDown,
+      onMouseUp,
+      onRowBlur,
+      onRowKeyDown,
+      onSetDefault,
+      record,
+      registerRow,
+    } = props,
+    focusedClass = modifierClass(isFocused, "named-record-row--focused"),
+    editingClass = modifierClass(isEditing, "named-record-row--editing"),
+    draggingClass = modifierClass(isDragging, "named-record-row--dragging"),
+    starClass = modifierClass(record.isDefault, "named-record-star--on"),
+    content = recordNameContent(props),
+    starLabel = recordStarLabel(record),
+    starContent = recordStarContent(record),
+    actionContent = recordActionContent(props);
   return (
     <tr
-      className={`named-record-row${resolvedClassName}${resolvedClassName2}${resolvedClassName3}`}
+      className={`named-record-row${focusedClass}${editingClass}${draggingClass}`}
       onBlur={onRowBlur}
       onDragLeave={onDragLeave}
       onDragOver={onDragOver}
@@ -248,17 +238,17 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
       ))}
       <td className="named-records-default-cell">
         <button
-          aria-label={resolvedAriaLabel}
+          aria-label={starLabel}
           aria-pressed={record.isDefault}
-          className={`named-record-star${resolvedClassName4}`}
+          className={`named-record-star${starClass}`}
           disabled={record.isDefault || isBusy}
           onClick={onSetDefault}
           type="button"
         >
-          {content2}
+          {starContent}
         </button>
       </td>
-      <td className="named-records-actions-cell">{content3}</td>
+      <td className="named-records-actions-cell">{actionContent}</td>
     </tr>
   );
 };

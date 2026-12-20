@@ -196,6 +196,25 @@ const CATEGORY_NODE_ID = 10,
   },
   openSummer = async function openSummer() {
     await screen.findByRole("button", { name: "Open grouping Sub" });
+  },
+  expectTabbingAvoidsDragHandle = async function expectTabbingAvoidsDragHandle(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    const start = screen.getByRole("button", { name: "Actions for Sub" }),
+      canvas = document.querySelector(".showcase-screen");
+    act(() => start.focus());
+
+    for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
+      await user.tab();
+
+      if (!canvas?.contains(document.activeElement)) {
+        break;
+      }
+
+      expect(document.activeElement?.className ?? "").not.toContain(
+        "showcase-reorder-handle",
+      );
+    }
   };
 
 beforeEach(() => {
@@ -245,27 +264,7 @@ describe("showcase child reordering", () => {
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
-
-    {
-      const start = screen.getByRole("button", { name: "Actions for Sub" });
-      act(() => start.focus());
-    }
-
-    {
-      const canvas = document.querySelector(".showcase-screen");
-
-      for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
-        await user.tab();
-
-        if (!canvas?.contains(document.activeElement)) {
-          break;
-        }
-
-        expect(document.activeElement?.className ?? "").not.toContain(
-          "showcase-reorder-handle",
-        );
-      }
-    }
+    await expectTabbingAvoidsDragHandle(user);
   });
 
   test("dragging a grouping past its notes persists the order immediately", async () => {

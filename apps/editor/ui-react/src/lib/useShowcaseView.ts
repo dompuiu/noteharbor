@@ -29,6 +29,82 @@ interface UseShowcaseViewOptions {
   setAnnouncement: (message: string) => void;
 }
 
+let resolveNavigateTargetId = function resolveNavigateTargetId(
+    nodes: ShowcaseNode[],
+    urlDrillIds: number[],
+    targetIndex: number,
+  ): number | undefined {
+    let rawTargetId;
+    if (targetIndex < 0) {
+      rawTargetId = undefined;
+    } else {
+      rawTargetId = urlDrillIds[targetIndex] ?? undefined;
+    }
+
+    if (rawTargetId == undefined) {
+      return undefined;
+    }
+
+    const target = findNodeById(nodes, rawTargetId);
+    if (target?.node_type === "category") {
+      return undefined;
+    }
+    return rawTargetId;
+  },
+  searchQuerySuffix = function searchQuerySuffix(text: string): string {
+    if (text) {
+      return `?${text}`;
+    }
+    return "";
+  },
+  searchWithoutNode = function searchWithoutNode(search: string): string {
+    const params = new URLSearchParams(search);
+    params.delete("node");
+    return searchQuerySuffix(params.toString());
+  },
+  showcaseDisplayName = function showcaseDisplayName(
+    displayNode: ShowcaseNode | undefined,
+    showcaseName: string,
+  ): string | undefined {
+    if (displayNode) {
+      return displayNode.name;
+    }
+    return showcaseName;
+  },
+  showcaseCountNoun = function showcaseCountNoun(count: number): string {
+    if (count === 1) {
+      return "card";
+    }
+    return "cards";
+  },
+  showcaseFilterSuffix = function showcaseFilterSuffix(
+    cardFilter: CardFilter,
+    activeFilter: CardFilterOption,
+  ): string {
+    if (cardFilter !== "all") {
+      return `, ${activeFilter.label.toLowerCase()} filter`;
+    }
+    return "";
+  },
+  showcaseAnnouncement = function showcaseAnnouncement({
+    activeFilter,
+    announcedCount,
+    cardFilter,
+    displayNode,
+    showcaseName,
+  }: {
+    activeFilter: CardFilterOption;
+    announcedCount: number;
+    cardFilter: CardFilter;
+    displayNode: ShowcaseNode | undefined;
+    showcaseName: string;
+  }): string {
+    const name = showcaseDisplayName(displayNode, showcaseName),
+      noun = showcaseCountNoun(announcedCount),
+      filterSuffix = showcaseFilterSuffix(cardFilter, activeFilter);
+    return `${name}, ${announcedCount} ${noun}${filterSuffix}`;
+  };
+
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
@@ -105,25 +181,7 @@ export const useShowcaseView = function useShowcaseView({
     },
     navigateTo = function navigateTo(targetIndex: number) {
       restoreFocusNodeIdRef.current = displayNode?.id ?? undefined;
-      let rawTargetId, target, targetId;
-      if (targetIndex < 0) {
-        rawTargetId = undefined;
-      } else {
-        rawTargetId = urlDrillIds[targetIndex] ?? undefined;
-      }
-
-      if (rawTargetId == undefined) {
-        target = undefined;
-      } else {
-        target = findNodeById(nodes, rawTargetId);
-      }
-
-      if (target?.node_type === "category") {
-        targetId = undefined;
-      } else {
-        targetId = rawTargetId;
-      }
-
+      const targetId = resolveNavigateTargetId(nodes, urlDrillIds, targetIndex);
       void navigate({ search: showcaseNodeSearch(targetId) });
     },
     ownedPercentValue;
@@ -144,25 +202,15 @@ export const useShowcaseView = function useShowcaseView({
     }
 
     if (findNodeIdPath(nodes, Number(entryNode)).length === 0) {
-      const params = new URLSearchParams(location.search);
-      params.delete("node");
-      {
-        const text = params.toString();
-        let searchValue;
-        if (text) {
-          searchValue = `?${text}`;
-        } else {
-          searchValue = "";
-        }
-        void navigate(
-          {
-            hash: location.hash,
-            pathname: location.pathname,
-            search: searchValue,
-          },
-          { replace: true },
-        );
-      }
+      const searchValue = searchWithoutNode(location.search);
+      void navigate(
+        {
+          hash: location.hash,
+          pathname: location.pathname,
+          search: searchValue,
+        },
+        { replace: true },
+      );
     }
   }, [
     entryNode,
@@ -179,28 +227,17 @@ export const useShowcaseView = function useShowcaseView({
       return;
     }
 
-    let name, noun, filterSuffix;
-    if (displayNode) {
-      name = displayNode.name;
-    } else {
-      name = showcaseName;
-    }
-
-    if (announcedCount === 1) {
-      noun = "card";
-    } else {
-      noun = "cards";
-    }
-
     // A filter change re-announces on purpose: the count is the answer to the
     // Filter, so the live region names the filter it counted.
-    if (cardFilter !== "all") {
-      filterSuffix = `, ${activeFilter.label.toLowerCase()} filter`;
-    } else {
-      filterSuffix = "";
-    }
-
-    setAnnouncement(`${name}, ${announcedCount} ${noun}${filterSuffix}`);
+    setAnnouncement(
+      showcaseAnnouncement({
+        activeFilter,
+        announcedCount,
+        cardFilter,
+        displayNode,
+        showcaseName,
+      }),
+    );
   }, [
     activeFilter,
     announcedCount,

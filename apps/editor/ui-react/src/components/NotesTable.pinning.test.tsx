@@ -77,6 +77,72 @@ const ROW_HEIGHT = 43,
     ].map((col) => col.style.width);
   };
 
+let expectPinnedOffsets = function expectPinnedOffsets({
+    catalog,
+    order,
+    reorder,
+    selection,
+    thumbnail,
+  }: {
+    catalog: HTMLElement;
+    order: HTMLElement;
+    reorder: HTMLElement;
+    selection: HTMLElement;
+    thumbnail: HTMLElement;
+  }) {
+    // The stylesheet turns this offset into `left` (plus the pan offset).
+    // The drag cell is the row's outer left edge, so it pins at 0 and holds
+    // The selection border while the table is panned.
+    expect(reorder.style.getPropertyValue("--table-sticky-left")).toBe("0px");
+    expect(selection.style.getPropertyValue("--table-sticky-left")).toBe(
+      "24px",
+    );
+    expect(order.style.getPropertyValue("--table-sticky-left")).toBe("68px");
+    expect(thumbnail.style.getPropertyValue("--table-sticky-left")).toBe(
+      "116px",
+    );
+    expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe("184px");
+
+    // Only the right-most pinned cell carries the pan-shadow marker.
+    expect(catalog.classList.contains("table-sticky-end")).toBe(true);
+    expect(order.classList.contains("table-sticky-end")).toBe(false);
+    expect(thumbnail.classList.contains("table-sticky-end")).toBe(false);
+  },
+  exerciseScrollShadow = function exerciseScrollShadow(container: HTMLElement) {
+    const scroller = armHorizontalOverflow(container);
+
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+
+    scroller.scrollLeft = 120;
+    fireEvent.scroll(scroller);
+
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
+    // Pinned alignment is native sticky now, so no per-frame scroll offset is
+    // Written back to the scroller.
+    expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe("");
+
+    scroller.scrollLeft = 0;
+    fireEvent.scroll(scroller);
+
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+  },
+  exerciseKeyboardPan = async function exerciseKeyboardPan(
+    container: HTMLElement,
+    user: ReturnType<typeof userEvent.setup>,
+  ) {
+    const scroller = armHorizontalOverflow(container);
+
+    await user.keyboard("l");
+
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
+
+    await user.keyboard("h");
+
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+  };
+
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
@@ -221,23 +287,7 @@ describe("NotesTable pinned identity columns", () => {
       thumbnail = requireElement(screen.getByAltText("$1 front").closest("td")),
       catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
 
-    // The stylesheet turns this offset into `left` (plus the pan offset).
-    // The drag cell is the row's outer left edge, so it pins at 0 and holds
-    // The selection border while the table is panned.
-    expect(reorder.style.getPropertyValue("--table-sticky-left")).toBe("0px");
-    expect(selection.style.getPropertyValue("--table-sticky-left")).toBe(
-      "24px",
-    );
-    expect(order.style.getPropertyValue("--table-sticky-left")).toBe("68px");
-    expect(thumbnail.style.getPropertyValue("--table-sticky-left")).toBe(
-      "116px",
-    );
-    expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe("184px");
-
-    // Only the right-most pinned cell carries the pan-shadow marker.
-    expect(catalog.classList.contains("table-sticky-end")).toBe(true);
-    expect(order.classList.contains("table-sticky-end")).toBe(false);
-    expect(thumbnail.classList.contains("table-sticky-end")).toBe(false);
+    expectPinnedOffsets({ catalog, order, reorder, selection, thumbnail });
   });
 
   test("pins the matching header cells at the same offsets", async () => {
@@ -278,26 +328,7 @@ describe("NotesTable pinned identity columns", () => {
 
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
-    {
-      const scroller = armHorizontalOverflow(container);
-
-      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
-
-      scroller.scrollLeft = 120;
-      fireEvent.scroll(scroller);
-
-      expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
-      // Pinned alignment is native sticky now, so no per-frame scroll offset is
-      // Written back to the scroller.
-      expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe(
-        "",
-      );
-
-      scroller.scrollLeft = 0;
-      fireEvent.scroll(scroller);
-
-      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
-    }
+    exerciseScrollShadow(container);
   });
 
   test("keeps the shadow state in sync when the keyboard pans", async () => {
@@ -306,19 +337,7 @@ describe("NotesTable pinned identity columns", () => {
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("Fr. 2300");
-    {
-      const scroller = armHorizontalOverflow(container);
-
-      await user.keyboard("l");
-
-      expect(scroller.scrollLeft).toBe(PAN_STEP);
-      expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
-
-      await user.keyboard("h");
-
-      expect(scroller.scrollLeft).toBe(0);
-      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
-    }
+    await exerciseKeyboardPan(container, user);
   });
 
   test("a pinned cell stays a pan surface", async () => {

@@ -17,7 +17,34 @@ interface ConfirmDialogProps {
   title: string;
 }
 
-const ConfirmDialog = function ConfirmDialog({
+const handleConfirmEscapeKey = function handleConfirmEscapeKey(
+    event: KeyboardEvent,
+    onCancel: () => void,
+  ): boolean {
+    if (event.key !== "Escape") {
+      return false;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    onCancel();
+    return true;
+  },
+  trapConfirmDialogFocus = function trapConfirmDialogFocus(
+    event: KeyboardEvent,
+    first: HTMLButtonElement,
+    last: HTMLButtonElement,
+  ): void {
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+      return;
+    }
+    if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  },
+  ConfirmDialog = function ConfirmDialog({
     body,
     cancelLabel = "Cancel",
     children,
@@ -35,14 +62,7 @@ const ConfirmDialog = function ConfirmDialog({
 
     useEffect(() => {
       const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          onCancel();
-          return;
-        }
-
-        if (event.key !== "Tab") {
+        if (handleConfirmEscapeKey(event, onCancel) || event.key !== "Tab") {
           return;
         }
 
@@ -53,13 +73,7 @@ const ConfirmDialog = function ConfirmDialog({
           return;
         }
 
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+        trapConfirmDialogFocus(event, first, last);
       };
 
       document.addEventListener("keydown", handleKeyDown);

@@ -168,323 +168,338 @@ const RouteChanger = function RouteChanger() {
     right: 160,
     top: 0,
     width: 160,
-  });
-
-describe("AnchoredPopover", () => {
-  test("wires the trigger's aria to the panel while it is open", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    render(<Harness />);
-
+  }),
+  expectTriggerClosed = function expectTriggerClosed(): void {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
     expect(trigger()).not.toHaveAttribute("aria-controls");
-
-    await user.click(trigger());
-
+  },
+  expectTriggerOpen = function expectTriggerOpen(): void {
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
     expect(trigger()).toHaveAttribute("aria-controls", requirePanel().id);
     expect(trigger()).toHaveAccessibleName("Opened");
+  },
+  registerPopoverTriggerAndFocusTests =
+    function registerPopoverTriggerAndFocusTests() {
+      test("wires the trigger's aria to the panel while it is open", async () => {
+        expect.hasAssertions();
 
-    await user.click(trigger());
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(trigger()).not.toHaveAttribute("aria-controls");
-    expect(panel()).toBeNull();
-  });
+        expectTriggerClosed();
 
-  test("names the trigger's popup after the panel's role", async () => {
-    expect.hasAssertions();
+        await user.click(trigger());
 
-    const user = userEvent.setup();
-    render(<Harness role="menu" />);
+        expectTriggerOpen();
 
-    expect(trigger()).toHaveAttribute("aria-haspopup", "menu");
+        await user.click(trigger());
 
-    await user.click(trigger());
+        expect(trigger()).toHaveAttribute("aria-expanded", "false");
+        expect(trigger()).not.toHaveAttribute("aria-controls");
+        expect(panel()).toBeNull();
+      });
 
-    expect(screen.getByRole("menu", { name: "Test panel" })).toHaveClass(
-      "test-panel",
-    );
-  });
+      test("names the trigger's popup after the panel's role", async () => {
+        expect.hasAssertions();
 
-  test("portals the panel out of the trigger's ancestors", async () => {
-    expect.hasAssertions();
+        const user = userEvent.setup();
+        render(<Harness role="menu" />);
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        expect(trigger()).toHaveAttribute("aria-haspopup", "menu");
 
-    await user.click(trigger());
+        await user.click(trigger());
 
-    expect(requirePanel().parentElement).toBe(document.body);
-  });
+        expect(screen.getByRole("menu", { name: "Test panel" })).toHaveClass(
+          "test-panel",
+        );
+      });
 
-  test("focuses the panel itself when the caller names no target", async () => {
-    expect.hasAssertions();
+      test("portals the panel out of the trigger's ancestors", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
+        await user.click(trigger());
 
-    expect(panel()).toHaveFocus();
-  });
+        expect(requirePanel().parentElement).toBe(document.body);
+      });
 
-  test("focuses the caller's target inside the panel", async () => {
-    expect.hasAssertions();
+      test("focuses the panel itself when the caller names no target", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(
-      <Harness
-        initialFocus={(openPanel) =>
-          openPanel.querySelector("input") ?? undefined
-        }
-      />,
-    );
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
+        await user.click(trigger());
 
-    expect(within(requirePanel()).getByRole("checkbox")).toHaveFocus();
-  });
+        expect(panel()).toHaveFocus();
+      });
 
-  test("falls back to the panel when the target is missing", async () => {
-    expect.hasAssertions();
+      test("focuses the caller's target inside the panel", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness initialFocus={() => undefined} />);
+        const user = userEvent.setup();
+        render(
+          <Harness
+            initialFocus={(openPanel) =>
+              openPanel.querySelector("input") ?? undefined
+            }
+          />,
+        );
 
-    await user.click(trigger());
+        await user.click(trigger());
 
-    expect(panel()).toHaveFocus();
-  });
+        expect(within(requirePanel()).getByRole("checkbox")).toHaveFocus();
+      });
 
-  test("closes on Escape and returns focus to the trigger", async () => {
-    expect.hasAssertions();
+      test("falls back to the panel when the target is missing", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        render(<Harness initialFocus={() => undefined} />);
 
-    await user.click(trigger());
-    await user.keyboard("{Escape}");
+        await user.click(trigger());
 
-    expect(panel()).toBeNull();
-    expect(trigger()).toHaveFocus();
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-  });
+        expect(panel()).toHaveFocus();
+      });
 
-  test("closes on Escape from the trigger while the panel is open", async () => {
-    expect.hasAssertions();
+      test("closes on Escape and returns focus to the trigger", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onOuterKeyDown = vi.fn();
-    render(<Harness onOuterKeyDown={onOuterKeyDown} />);
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
-    trigger().focus();
-    onOuterKeyDown.mockClear();
-    await user.keyboard("{Escape}");
+        await user.click(trigger());
+        await user.keyboard("{Escape}");
 
-    expect(panel()).toBeNull();
-    expect(trigger()).toHaveFocus();
-    expect(onOuterKeyDown).not.toHaveBeenCalled();
-  });
+        expect(panel()).toBeNull();
+        expect(trigger()).toHaveFocus();
+        expect(trigger()).toHaveAttribute("aria-expanded", "false");
+      });
+    },
+  registerPopoverEscapeAndDismissalTests =
+    function registerPopoverEscapeAndDismissalTests() {
+      test("closes on Escape from the trigger while the panel is open", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          onOuterKeyDown = vi.fn();
+        render(<Harness onOuterKeyDown={onOuterKeyDown} />);
+
+        await user.click(trigger());
+        trigger().focus();
+        onOuterKeyDown.mockClear();
+        await user.keyboard("{Escape}");
+
+        expect(panel()).toBeNull();
+        expect(trigger()).toHaveFocus();
+        expect(onOuterKeyDown).not.toHaveBeenCalled();
+      });
+
+      test("leaves Escape alone while closed", async () => {
+        expect.hasAssertions();
+
+        const onOuterKeyDown = vi.fn();
+        render(<Harness onOuterKeyDown={onOuterKeyDown} />);
+
+        fireEvent.keyDown(trigger(), { key: "Escape" });
+
+        expect(onOuterKeyDown).toHaveBeenCalledTimes(1);
+        expect(panel()).toBeNull();
+      });
+
+      test("hands non-Escape keys to the caller's panel handler", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          onKeyDown = vi.fn();
+        render(<Harness onKeyDown={onKeyDown} />);
+
+        await user.click(trigger());
+        onKeyDown.mockClear();
+        await user.keyboard("{ArrowDown}");
+
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onKeyDown.mock.calls[0][0]).toMatchObject({ key: "ArrowDown" });
+        expect(onKeyDown.mock.calls[0][1]).toBe(panel());
+      });
+
+      test("keeps Escape out of the caller's panel handler", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          onKeyDown = vi.fn();
+        render(<Harness onKeyDown={onKeyDown} />);
+
+        await user.click(trigger());
+        onKeyDown.mockClear();
+        await user.keyboard("{Escape}");
 
-  test("leaves Escape alone while closed", async () => {
-    expect.hasAssertions();
+        expect(onKeyDown).not.toHaveBeenCalled();
+        expect(panel()).toBeNull();
+      });
 
-    const onOuterKeyDown = vi.fn();
-    render(<Harness onOuterKeyDown={onOuterKeyDown} />);
+      test("gives function children a close that leaves focus alone", async () => {
+        expect.hasAssertions();
 
-    fireEvent.keyDown(trigger(), { key: "Escape" });
+        const user = userEvent.setup();
+        render(
+          <Harness>
+            {({ close }) => (
+              <button onClick={() => close()} type="button">
+                Dismiss
+              </button>
+            )}
+          </Harness>,
+        );
 
-    expect(onOuterKeyDown).toHaveBeenCalledTimes(1);
-    expect(panel()).toBeNull();
-  });
+        await user.click(trigger());
+        await user.click(
+          within(requirePanel()).getByRole("button", { name: "Dismiss" }),
+        );
 
-  test("hands non-Escape keys to the caller's panel handler", async () => {
-    expect.hasAssertions();
+        expect(panel()).toBeNull();
+        // Dismissing from inside the panel does not yank focus back to the
+        // Trigger; the caller decides where focus goes next.
+        expect(trigger()).not.toHaveFocus();
+      });
 
-    const user = userEvent.setup(),
-      onKeyDown = vi.fn();
-    render(<Harness onKeyDown={onKeyDown} />);
+      test("closes on a press outside the trigger and panel", async () => {
+        expect.hasAssertions();
 
-    await user.click(trigger());
-    onKeyDown.mockClear();
-    await user.keyboard("{ArrowDown}");
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    expect(onKeyDown).toHaveBeenCalledTimes(1);
-    expect(onKeyDown.mock.calls[0][0]).toMatchObject({ key: "ArrowDown" });
-    expect(onKeyDown.mock.calls[0][1]).toBe(panel());
-  });
+        await user.click(trigger());
+        await user.click(screen.getByRole("button", { name: "Outside" }));
 
-  test("keeps Escape out of the caller's panel handler", async () => {
-    expect.hasAssertions();
+        expect(panel()).toBeNull();
+      });
 
-    const user = userEvent.setup(),
-      onKeyDown = vi.fn();
-    render(<Harness onKeyDown={onKeyDown} />);
+      test("stays open when focus moves back to the trigger", async () => {
+        expect.hasAssertions();
 
-    await user.click(trigger());
-    onKeyDown.mockClear();
-    await user.keyboard("{Escape}");
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    expect(onKeyDown).not.toHaveBeenCalled();
-    expect(panel()).toBeNull();
-  });
+        await user.click(trigger());
+        fireEvent.focusOut(requirePanel(), { relatedTarget: trigger() });
 
-  test("gives function children a close that leaves focus alone", async () => {
-    expect.hasAssertions();
+        expect(panel()).toBeInTheDocument();
+      });
+    },
+  registerPopoverDismissalAndLayoutTests =
+    function registerPopoverDismissalAndLayoutTests() {
+      test("closes when focus leaves the trigger and panel", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(
-      <Harness>
-        {({ close }) => (
-          <button onClick={() => close()} type="button">
-            Dismiss
-          </button>
-        )}
-      </Harness>,
-    );
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
-    await user.click(
-      within(requirePanel()).getByRole("button", { name: "Dismiss" }),
-    );
+        await user.click(trigger());
+        fireEvent.focusOut(requirePanel(), {
+          relatedTarget: screen.getByRole("button", { name: "Outside" }),
+        });
 
-    expect(panel()).toBeNull();
-    // Dismissing from inside the panel does not yank focus back to the
-    // Trigger; the caller decides where focus goes next.
-    expect(trigger()).not.toHaveFocus();
-  });
+        expect(panel()).toBeNull();
+      });
 
-  test("closes on a press outside the trigger and panel", async () => {
-    expect.hasAssertions();
+      test("closes on a window scroll or resize", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
-    await user.click(screen.getByRole("button", { name: "Outside" }));
+        await user.click(trigger());
+        window.dispatchEvent(new Event("scroll"));
+        await waitFor(() => expect(panel()).toBeNull());
 
-    expect(panel()).toBeNull();
-  });
+        await user.click(trigger());
+        window.dispatchEvent(new Event("resize"));
+        await waitFor(() => expect(panel()).toBeNull());
+      });
 
-  test("stays open when focus moves back to the trigger", async () => {
-    expect.hasAssertions();
+      test("aligns the panel's left edge with the trigger's by default", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        mockRects(anchorBox, panelBox);
+        render(<Harness />);
 
-    await user.click(trigger());
-    fireEvent.focusOut(requirePanel(), { relatedTarget: trigger() });
+        await user.click(trigger());
 
-    expect(panel()).toBeInTheDocument();
-  });
+        expect(panel()).toHaveStyle({ left: "220px" });
+      });
 
-  test("closes when focus leaves the trigger and panel", async () => {
-    expect.hasAssertions();
+      test("aligns the panel's right edge with the trigger's", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        mockRects(anchorBox, panelBox);
+        render(<Harness align="end" />);
 
-    await user.click(trigger());
-    fireEvent.focusOut(requirePanel(), {
-      relatedTarget: screen.getByRole("button", { name: "Outside" }),
-    });
+        await user.click(trigger());
 
-    expect(panel()).toBeNull();
-  });
+        // The trigger's right edge is 320; the 160-wide panel starts at 160.
+        expect(panel()).toHaveStyle({ left: "160px", top: "66px" });
+      });
 
-  test("closes on a window scroll or resize", async () => {
-    expect.hasAssertions();
+      test("closes when focus leaves the trigger with the panel open", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        const user = userEvent.setup();
+        render(<Harness />);
 
-    await user.click(trigger());
-    window.dispatchEvent(new Event("scroll"));
-    await waitFor(() => expect(panel()).toBeNull());
+        await user.click(trigger());
+        fireEvent.focusOut(trigger(), {
+          relatedTarget: screen.getByRole("button", { name: "Outside" }),
+        });
 
-    await user.click(trigger());
-    window.dispatchEvent(new Event("resize"));
-    await waitFor(() => expect(panel()).toBeNull());
-  });
+        expect(panel()).toBeNull();
+      });
 
-  test("aligns the panel's left edge with the trigger's by default", async () => {
-    expect.hasAssertions();
+      test("opens from the ref and reveals the trigger first", async () => {
+        expect.hasAssertions();
 
-    const user = userEvent.setup();
-    mockRects(anchorBox, panelBox);
-    render(<Harness />);
+        const user = userEvent.setup(),
+          popoverRef = createRef<{ open: () => void }>(),
+          reveal = vi.fn();
+        render(<Harness popoverRef={popoverRef} revealOnOpen />);
 
-    await user.click(trigger());
+        trigger().scrollIntoView = reveal;
 
-    expect(panel()).toHaveStyle({ left: "220px" });
-  });
+        act(() => popoverRef.current?.open());
 
-  test("aligns the panel's right edge with the trigger's", async () => {
-    expect.hasAssertions();
+        expect(panel()).toBeInTheDocument();
+        expect(trigger()).toHaveAttribute("aria-expanded", "true");
+        expect(reveal).toHaveBeenCalledTimes(1);
 
-    const user = userEvent.setup();
-    mockRects(anchorBox, panelBox);
-    render(<Harness align="end" />);
+        // A second click still closes what the ref opened.
+        await user.click(trigger());
 
-    await user.click(trigger());
+        expect(panel()).toBeNull();
+      });
 
-    // The trigger's right edge is 320; the 160-wide panel starts at 160.
-    expect(panel()).toHaveStyle({ left: "160px", top: "66px" });
-  });
+      test("closes when navigation leaves the screen", async () => {
+        expect.hasAssertions();
 
-  test("closes when focus leaves the trigger with the panel open", async () => {
-    expect.hasAssertions();
+        const user = userEvent.setup();
+        render(<Harness closeOnRouteChange routeChanger />);
 
-    const user = userEvent.setup();
-    render(<Harness />);
+        await user.click(trigger());
 
-    await user.click(trigger());
-    fireEvent.focusOut(trigger(), {
-      relatedTarget: screen.getByRole("button", { name: "Outside" }),
-    });
+        expect(panel()).toBeInTheDocument();
 
-    expect(panel()).toBeNull();
-  });
+        fireEvent.click(screen.getByRole("button", { name: "Change route" }));
 
-  test("opens from the ref and reveals the trigger first", async () => {
-    expect.hasAssertions();
+        await waitFor(() => expect(panel()).toBeNull());
+      });
+    };
 
-    const user = userEvent.setup(),
-      popoverRef = createRef<{ open: () => void }>();
-    render(<Harness popoverRef={popoverRef} revealOnOpen />);
-    {
-      const reveal = vi.fn();
-      trigger().scrollIntoView = reveal;
-
-      act(() => popoverRef.current?.open());
-
-      expect(panel()).toBeInTheDocument();
-      expect(trigger()).toHaveAttribute("aria-expanded", "true");
-      expect(reveal).toHaveBeenCalledTimes(1);
-    }
-
-    // A second click still closes what the ref opened.
-    await user.click(trigger());
-
-    expect(panel()).toBeNull();
-  });
-
-  test("closes when navigation leaves the screen", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    render(<Harness closeOnRouteChange routeChanger />);
-
-    await user.click(trigger());
-
-    expect(panel()).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Change route" }));
-
-    await waitFor(() => expect(panel()).toBeNull());
-  });
+describe("AnchoredPopover", () => {
+  registerPopoverTriggerAndFocusTests();
+  registerPopoverEscapeAndDismissalTests();
+  registerPopoverDismissalAndLayoutTests();
 });

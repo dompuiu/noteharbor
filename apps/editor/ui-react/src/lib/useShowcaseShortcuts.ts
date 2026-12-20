@@ -28,50 +28,40 @@ interface UseShowcaseShortcutsOptions {
 // The canvas's key map as one table: the order of the checks is the shortcut
 // Precedence, so the walk, the page jumps, the add key and Escape cannot
 // Disagree with the help sheet.
-let cardShortcut = function cardShortcut(
+let cardShortcutByKey = new Map<string, CardShortcut>([
+    ["ArrowDown", "next"],
+    ["ArrowLeft", "previous"],
+    ["ArrowRight", "next"],
+    ["ArrowUp", "previous"],
+    ["End", "last"],
+    ["Escape", "escape"],
+    ["Home", "first"],
+    ["PageDown", "page-forward"],
+    ["PageUp", "page-back"],
+    ["a", "add"],
+    ["h", "previous"],
+    ["j", "next"],
+    ["k", "previous"],
+    ["l", "next"],
+  ]),
+  cardShortcut = function cardShortcut(
     event: KeyboardEvent,
   ): CardShortcut | undefined {
-    if (event.key === "ArrowDown" || event.key === "j") {
-      return "next";
+    return cardShortcutByKey.get(event.key);
+  },
+  pagePitch = function pagePitch(tops: number[], rects: DOMRect[]): number {
+    if (tops.length > 1) {
+      return tops[1] - tops[0];
     }
+    return rects[0].height;
+  },
+  pageRowsPerPage = function pageRowsPerPage(pitch: number): number {
+    const viewport = window.innerHeight || 0;
 
-    if (event.key === "ArrowUp" || event.key === "k") {
-      return "previous";
+    if (pitch > 0 && viewport > 0) {
+      return Math.max(1, Math.floor(viewport / pitch));
     }
-
-    if (event.key === "ArrowRight" || event.key === "l") {
-      return "next";
-    }
-
-    if (event.key === "ArrowLeft" || event.key === "h") {
-      return "previous";
-    }
-
-    if (event.key === "Home") {
-      return "first";
-    }
-
-    if (event.key === "End") {
-      return "last";
-    }
-
-    if (event.key === "PageDown") {
-      return "page-forward";
-    }
-
-    if (event.key === "PageUp") {
-      return "page-back";
-    }
-
-    if (event.key === "a") {
-      return "add";
-    }
-
-    if (event.key === "Escape") {
-      return "escape";
-    }
-
-    return undefined;
+    return 1;
   },
   pageStep = function pageStep(cards: HTMLElement[]) {
     if (cards.length < 2) {
@@ -84,22 +74,92 @@ let cardShortcut = function cardShortcut(
         rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1,
       tops = [...new Set(rects.map((rect) => Math.round(rect.top)))].sort(
         (left, right) => left - right,
-      );
-    let pitch, viewport, rowsPerPage;
-    if (tops.length > 1) {
-      pitch = tops[1] - tops[0];
-    } else {
-      pitch = rects[0].height;
+      ),
+      pitch = pagePitch(tops, rects);
+
+    return Math.max(1, pageRowsPerPage(pitch) * columns);
+  },
+  cardIndex = function cardIndex(
+    cards: HTMLElement[],
+    current: HTMLElement | undefined,
+  ): number {
+    if (current) {
+      return cards.indexOf(current);
+    }
+    return -1;
+  },
+  cardFocusBaseIndex = function cardFocusBaseIndex(
+    currentIndex: number,
+    offset: number,
+  ): number {
+    if (currentIndex >= 0) {
+      return currentIndex;
     }
 
-    viewport = window.innerHeight || 0;
-    if (pitch > 0 && viewport > 0) {
-      rowsPerPage = Math.max(1, Math.floor(viewport / pitch));
-    } else {
-      rowsPerPage = 1;
+    if (offset > 0) {
+      return -1;
+    }
+    return 0;
+  },
+  cardNodeId = function cardNodeId(
+    card: HTMLElement | undefined,
+  ): number | undefined {
+    const rawNodeId = card?.dataset.showcaseNodeId;
+
+    if (rawNodeId == undefined) {
+      return undefined;
+    }
+    return Number(rawNodeId);
+  },
+  cardNode = function cardNode(
+    card: HTMLElement | undefined,
+    nodes: ShowcaseNode[],
+  ): ShowcaseNode | undefined {
+    const nodeId = cardNodeId(card);
+
+    if (nodeId == undefined || !Number.isInteger(nodeId)) {
+      return undefined;
+    }
+    return findNodeById(nodes, nodeId);
+  },
+  parentNodeFor = function parentNodeFor(
+    node: ShowcaseNode | undefined,
+    nodes: ShowcaseNode[],
+  ): ShowcaseNode | undefined {
+    if (!node) {
+      return undefined;
     }
 
-    return Math.max(1, rowsPerPage * columns);
+    const parentId = findParentId(nodes, node.id);
+
+    if (parentId == undefined) {
+      return undefined;
+    }
+    return findNodeById(nodes, parentId);
+  },
+  isShowcaseShortcutEvent = function isShowcaseShortcutEvent(
+    event: KeyboardEvent,
+    enabled: boolean,
+  ): boolean {
+    if (!enabled) {
+      return false;
+    }
+
+    if (isEditableElement(event.target)) {
+      return false;
+    }
+
+    if (
+      event.target instanceof Element &&
+      event.target.closest("#app-sidebar")
+    ) {
+      return false;
+    }
+
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return false;
+    }
+    return true;
   };
 
 // ── Keyboard navigation ─────────────────────────────────────────────────
@@ -160,29 +220,12 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
         return;
       }
 
-      {
-        const current = focusedCard();
-        let currentIndex, baseIndex, nextIndex;
-        if (current) {
-          currentIndex = cards.indexOf(current);
-        } else {
-          currentIndex = -1;
-        }
-
-        if (currentIndex >= 0) {
-          baseIndex = currentIndex;
-        } else {
-          if (offset > 0) {
-            baseIndex = -1;
-          } else {
-            baseIndex = 0;
-          }
-        }
-
+      let current = focusedCard(),
+        currentIndex = cardIndex(cards, current),
+        baseIndex = cardFocusBaseIndex(currentIndex, offset),
         nextIndex = Math.min(Math.max(baseIndex + offset, 0), cards.length - 1);
 
-        cards[nextIndex]?.focus();
-      }
+      cards[nextIndex]?.focus();
     },
     pageCardFocus = function pageCardFocus(direction: number) {
       const cards = cardElements();
@@ -191,46 +234,16 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
         return;
       }
 
-      {
-        const current = focusedCard();
-        let currentIndex, baseIndex;
-        if (current) {
-          currentIndex = cards.indexOf(current);
-        } else {
-          currentIndex = -1;
-        }
-
+      let current = focusedCard(),
+        currentIndex = cardIndex(cards, current),
         baseIndex = Math.max(currentIndex, 0);
 
-        focusCardAt(baseIndex + direction * pageStep(cards));
-      }
+      focusCardAt(baseIndex + direction * pageStep(cards));
     },
     addAfterFocusedCard = function addAfterFocusedCard(): boolean {
-      const card = focusedCard();
-      let nodeId, node, parentId, parent;
-      if (card?.dataset.showcaseNodeId != undefined) {
-        nodeId = Number(card.dataset.showcaseNodeId);
-      } else {
-        nodeId = undefined;
-      }
-
-      if (Number.isInteger(nodeId)) {
-        node = findNodeById(nodesRef.current, nodeId);
-      } else {
-        node = undefined;
-      }
-
-      if (node) {
-        parentId = findParentId(nodesRef.current, node.id);
-      } else {
-        parentId = undefined;
-      }
-
-      if (parentId == undefined) {
-        parent = undefined;
-      } else {
-        parent = findNodeById(nodesRef.current, parentId);
-      }
+      const card = focusedCard(),
+        node = cardNode(card, nodesRef.current),
+        parent = parentNodeFor(node, nodesRef.current);
 
       if (node && parent) {
         onAddAfter(parent, node);
@@ -261,68 +274,44 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
       shortcut: CardShortcut,
       event: KeyboardEvent,
     ) {
-      switch (shortcut) {
-        case "next": {
-          event.preventDefault();
-          moveCardFocus(1);
-          return;
-        }
-        case "previous": {
-          event.preventDefault();
-          moveCardFocus(-1);
-          return;
-        }
-        case "first": {
-          event.preventDefault();
-          focusCardAt(0);
-          return;
-        }
-        case "last": {
-          event.preventDefault();
-          focusCardAt(cardElements().length - 1);
-          return;
-        }
-        case "page-forward": {
-          event.preventDefault();
-          pageCardFocus(1);
-          return;
-        }
-        case "page-back": {
-          event.preventDefault();
-          pageCardFocus(-1);
-          return;
-        }
-        case "add": {
+      const actions: Record<CardShortcut, (event: KeyboardEvent) => void> = {
+        add: (event) => {
           if (addAfterFocusedCard()) {
             event.preventDefault();
           }
-          return;
-        }
-        case "escape": {
-          runEscape(event);
-          return;
-        }
-        default:
-      }
+        },
+        escape: (event) => runEscape(event),
+        first: (event) => {
+          event.preventDefault();
+          focusCardAt(0);
+        },
+        last: (event) => {
+          event.preventDefault();
+          focusCardAt(cardElements().length - 1);
+        },
+        next: (event) => {
+          event.preventDefault();
+          moveCardFocus(1);
+        },
+        "page-back": (event) => {
+          event.preventDefault();
+          pageCardFocus(-1);
+        },
+        "page-forward": (event) => {
+          event.preventDefault();
+          pageCardFocus(1);
+        },
+        previous: (event) => {
+          event.preventDefault();
+          moveCardFocus(-1);
+        },
+      };
+
+      actions[shortcut](event);
     };
 
   const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!enabled) {
-      return;
-    }
-
-    if (isEditableElement(event.target)) {
-      return;
-    }
-
-    if (
-      event.target instanceof Element &&
-      event.target.closest("#app-sidebar")
-    ) {
-      return;
-    }
-
-    if (event.metaKey || event.ctrlKey || event.altKey) {
+    if (!isShowcaseShortcutEvent(event, enabled)) {
       return;
     }
 

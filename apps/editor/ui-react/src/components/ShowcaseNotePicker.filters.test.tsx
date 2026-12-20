@@ -113,6 +113,28 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     makeCollection({ id: 2, name: "Inflation" }),
   ];
 
+let openPicker = async function openPicker(): Promise<HTMLElement> {
+    renderPicker();
+    return screen.findByRole("dialog", { name: "Add notes" });
+  },
+  expectFieldMenuRaised = async function expectFieldMenuRaised(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(filterFieldButton());
+
+    const menu = await screen.findByRole("menu", { name: "Filter field" });
+
+    expect(menu).toHaveClass("showcase-picker-popover");
+  },
+  expectTagSuggestionsRaised =
+    async function expectTagSuggestionsRaised(): Promise<void> {
+      const suggestions = await screen.findByRole("listbox", {
+        name: "Tag suggestions",
+      });
+
+      expect(suggestions).toHaveClass("showcase-picker-popover");
+    };
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -128,60 +150,41 @@ describe("ShowcaseNotePicker filter bar", () => {
 
     const user = userEvent.setup();
 
-    renderPicker();
-    await screen.findByRole("dialog", { name: "Add notes" });
-
-    await user.click(filterFieldButton());
-    {
-      const menu = await screen.findByRole("menu", { name: "Filter field" });
-
-      expect(menu).toHaveClass("showcase-picker-popover");
-    }
-
+    await openPicker();
+    await expectFieldMenuRaised(user);
     await user.keyboard("{Escape}");
     await chooseFilterField(user, "Tags");
     await user.type(filterInput("Tags"), "R");
-
-    {
-      const suggestions = await screen.findByRole("listbox", {
-        name: "Tag suggestions",
-      });
-
-      expect(suggestions).toHaveClass("showcase-picker-popover");
-    }
+    await expectTagSuggestionsRaised();
   });
 
   test("commits chips with Replace and clears another field's chips", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    const user = userEvent.setup(),
+      dialog = await openPicker();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    await commitChip(user, "Catalog", "22");
 
-      await commitChip(user, "Catalog", "22");
+    expect(rowLabels(dialog)).toEqual([
+      "1 leu · 1917 22 Kingdom",
+      "2 lei · 1950 22a Kingdom",
+    ]);
 
-      expect(rowLabels(dialog)).toEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
+    // Replace is the default: the new field's chip clears the catalog chip
+    // Instead of joining it.
+    await commitChip(user, "Denomination", "1 leu");
 
-      // Replace is the default: the new field's chip clears the catalog chip
-      // Instead of joining it.
-      await commitChip(user, "Denomination", "1 leu");
-
-      expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
-        "Catalog22",
-      );
-      expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
-        "Denomination1 leu",
-      );
-      expect(rowLabels(dialog)).toEqual([
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-      ]);
-    }
+    expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
+      "Catalog22",
+    );
+    expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
+      "Denomination1 leu",
+    );
+    expect(rowLabels(dialog)).toEqual([
+      "1 leu · 1917 22 Kingdom",
+      "1 leu · 1920 220 Inflation",
+    ]);
   });
 
   test("Add mode widens the same field's OR run", async () => {
@@ -296,43 +299,39 @@ describe("ShowcaseNotePicker filter bar", () => {
   test("sorts by collection order and a third click restores the default order", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    const user = userEvent.setup(),
+      dialog = await openPicker();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    await chooseSortHeader(user, "Collection");
 
-      await chooseSortHeader(user, "Collection");
+    expect(rowLabels(dialog)).toEqual([
+      "1 leu · 1917 22 Kingdom",
+      "2 lei · 1950 22a Kingdom",
+      "1 leu · 1920 220 Inflation",
+      "5 lei · 1943 M1 Inflation",
+    ]);
 
-      expect(rowLabels(dialog)).toEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-      ]);
+    await user.click(
+      screen.getByRole("button", { name: "Sort by Collection, ascending" }),
+    );
 
-      await user.click(
-        screen.getByRole("button", { name: "Sort by Collection, ascending" }),
-      );
+    expect(rowLabels(dialog)).toEqual([
+      "1 leu · 1920 220 Inflation",
+      "5 lei · 1943 M1 Inflation",
+      "1 leu · 1917 22 Kingdom",
+      "2 lei · 1950 22a Kingdom",
+    ]);
 
-      expect(rowLabels(dialog)).toEqual([
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
+    await user.click(
+      screen.getByRole("button", { name: "Sort by Collection, descending" }),
+    );
 
-      await user.click(
-        screen.getByRole("button", { name: "Sort by Collection, descending" }),
-      );
-
-      expect(rowLabels(dialog)).toEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-      ]);
-    }
+    expect(rowLabels(dialog)).toEqual([
+      "1 leu · 1917 22 Kingdom",
+      "2 lei · 1950 22a Kingdom",
+      "1 leu · 1920 220 Inflation",
+      "5 lei · 1943 M1 Inflation",
+    ]);
 
     expect(
       screen.getByRole("button", { name: "Sort by Collection" }),

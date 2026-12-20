@@ -17,120 +17,119 @@ interface ShowcaseNameDialogProps {
   title: string;
 }
 
-// The one name form used to create a category or grouping and to rename either
-// In place. Both actions write immediately, so there is no draft Save; the
-// `suggestions` pool turns the field into a pool picker for a new category.
-const ShowcaseNameDialog = function ShowcaseNameDialog({
-  initialValue = "",
-  label = "Name",
-  onDeleteSuggestion,
-  onSubmit,
-  onClose,
-  submitLabel = "Save",
-  subtitle = "",
-  suggestions = [],
-  suggestionsLabel,
-  title,
-}: ShowcaseNameDialogProps) {
-  const [value, setValue] = useState(initialValue),
-    [busy, setBusy] = useState(false),
-    [deletingId, setDeletingId] = useState<number | undefined>(undefined),
-    [error, setError] = useState(""),
-    trimmed = value.trim();
+const errorMessageOf = function errorMessageOf(
+    error: unknown,
+    fallback: string,
+  ): string {
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    return fallback;
+  },
+  // The one name form used to create a category or grouping and to rename either
+  // In place. Both actions write immediately, so there is no draft Save; the
+  // `suggestions` pool turns the field into a pool picker for a new category.
+  ShowcaseNameDialog = function ShowcaseNameDialog({
+    initialValue = "",
+    label = "Name",
+    onDeleteSuggestion,
+    onSubmit,
+    onClose,
+    submitLabel = "Save",
+    subtitle = "",
+    suggestions = [],
+    suggestionsLabel,
+    title,
+  }: ShowcaseNameDialogProps) {
+    const [value, setValue] = useState(initialValue),
+      [busy, setBusy] = useState(false),
+      [deletingId, setDeletingId] = useState<number | undefined>(undefined),
+      [error, setError] = useState(""),
+      trimmed = value.trim();
 
-  let submit = async function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
+    let submit = async function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
 
-      if (!trimmed || busy) {
-        return;
-      }
-
-      setBusy(true);
-      setError("");
-
-      try {
-        await onSubmit(trimmed);
-        onClose?.();
-      } catch (submitError) {
-        let value;
-        if (submitError instanceof Error) {
-          value = submitError.message;
-        } else {
-          value = "";
+        if (!trimmed || busy) {
+          return;
         }
-        setError(value || "Could not save the name.");
-        setBusy(false);
-      }
-    },
-    removeSuggestion = async function removeSuggestion(suggestion: Category) {
-      if (!onDeleteSuggestion || deletingId != undefined) {
-        return;
-      }
 
-      setDeletingId(suggestion.id);
-      setError("");
+        setBusy(true);
+        setError("");
 
-      try {
-        await onDeleteSuggestion(suggestion);
-      } catch (deleteError) {
-        let value;
-        if (deleteError instanceof Error) {
-          value = deleteError.message;
-        } else {
-          value = "";
+        try {
+          await onSubmit(trimmed);
+          onClose?.();
+        } catch (submitError) {
+          setError(errorMessageOf(submitError, "Could not save the name."));
+          setBusy(false);
         }
-        setError(value || "Could not delete the category.");
-      }
-      setDeletingId(undefined);
-    },
-    resolvedOnDelete,
-    content;
+      },
+      removeSuggestion = async function removeSuggestion(suggestion: Category) {
+        if (!onDeleteSuggestion || deletingId != undefined) {
+          return;
+        }
 
-  if (onDeleteSuggestion) {
-    resolvedOnDelete = removeSuggestion;
-  } else {
-    resolvedOnDelete = undefined;
-  }
+        setDeletingId(suggestion.id);
+        setError("");
 
-  if (busy) {
-    content = "Saving…";
-  } else {
-    content = submitLabel;
-  }
-  return (
-    <ShowcaseDialog onClose={onClose} subtitle={subtitle} title={title}>
-      <form className="showcase-name-dialog" onSubmit={submit}>
-        <ShowcaseNameField
-          deletingSuggestionId={deletingId}
-          label={label}
-          onChange={setValue}
-          onDelete={resolvedOnDelete}
-          suggestions={suggestions}
-          suggestionsLabel={suggestionsLabel}
-          value={value}
-        />
+        try {
+          await onDeleteSuggestion(suggestion);
+        } catch (deleteError) {
+          setError(
+            errorMessageOf(deleteError, "Could not delete the category."),
+          );
+        }
+        setDeletingId(undefined);
+      },
+      resolvedOnDelete,
+      content;
 
-        {Boolean(error) && (
-          <p className="showcase-error" role="alert">
-            {error}
-          </p>
-        )}
+    if (onDeleteSuggestion) {
+      resolvedOnDelete = removeSuggestion;
+    } else {
+      resolvedOnDelete = undefined;
+    }
 
-        <div className="showcase-shell-form-actions">
-          <button className="button" onClick={onClose} type="button">
-            Cancel
-          </button>
-          <button
-            className="button button-primary"
-            disabled={!trimmed || busy}
-            type="submit"
-          >
-            {content}
-          </button>
-        </div>
-      </form>
-    </ShowcaseDialog>
-  );
-};
+    if (busy) {
+      content = "Saving…";
+    } else {
+      content = submitLabel;
+    }
+    return (
+      <ShowcaseDialog onClose={onClose} subtitle={subtitle} title={title}>
+        <form className="showcase-name-dialog" onSubmit={submit}>
+          <ShowcaseNameField
+            deletingSuggestionId={deletingId}
+            label={label}
+            onChange={setValue}
+            onDelete={resolvedOnDelete}
+            suggestions={suggestions}
+            suggestionsLabel={suggestionsLabel}
+            value={value}
+          />
+
+          {Boolean(error) && (
+            <p className="showcase-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="showcase-shell-form-actions">
+            <button className="button" onClick={onClose} type="button">
+              Cancel
+            </button>
+            <button
+              className="button button-primary"
+              disabled={!trimmed || busy}
+              type="submit"
+            >
+              {content}
+            </button>
+          </div>
+        </form>
+      </ShowcaseDialog>
+    );
+  };
 
 export { ShowcaseNameDialog };

@@ -42,6 +42,22 @@ const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
         <NoteEditForm overlay selectedCollectionId={1} {...props} />
       </MemoryRouter>,
     );
+  },
+  toggleOwnership = async function toggleOwnership(
+    user: ReturnType<typeof userEvent.setup>,
+    assertChecked: boolean,
+  ) {
+    const toggle = await screen.findByRole("checkbox", {
+      name: "I own this note",
+    });
+
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+
+    if (assertChecked) {
+      expect(toggle).toBeChecked();
+    }
   };
 
 beforeEach(() => {
@@ -66,18 +82,7 @@ describe("Note editor ownership toggle", () => {
       user = userEvent.setup();
     renderForm({ noteId: undefined, onSaveSuccess });
 
-    {
-      const toggle = await screen.findByRole("checkbox", {
-        name: "I own this note",
-      });
-
-      expect(toggle).not.toBeChecked();
-
-      await user.click(toggle);
-
-      expect(toggle).toBeChecked();
-    }
-
+    await toggleOwnership(user, true);
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
@@ -116,15 +121,7 @@ describe("Note editor ownership toggle", () => {
       user = userEvent.setup();
     renderForm({ noteId: 1, onSaveSuccess });
 
-    {
-      const toggle = await screen.findByRole("checkbox", {
-        name: "I own this note",
-      });
-
-      expect(toggle).not.toBeChecked();
-
-      await user.click(toggle);
-    }
+    await toggleOwnership(user, false);
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));

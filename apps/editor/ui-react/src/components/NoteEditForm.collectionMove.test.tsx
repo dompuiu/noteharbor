@@ -86,6 +86,37 @@ import {
     chooseOther = async function chooseOther(user: UserEvent) {
       await screen.findByLabelText("Denomination");
       await chooseSelectOption(user, "Collection", "Other");
+    },
+    typeNewNote = async function typeNewNote(user: UserEvent) {
+      await screen.findByLabelText("Denomination");
+      await user.type(screen.getByLabelText("Denomination"), "NEW");
+    },
+    saveToOtherWithoutRedirect = async function saveToOtherWithoutRedirect(
+      user: UserEvent,
+    ) {
+      const checkbox = screen.getByRole("checkbox", {
+        name: "Show Other after saving",
+      });
+      await user.click(checkbox);
+      await user.click(
+        await screen.findByRole("button", { name: "Save & close" }),
+      );
+    },
+    createNoteInOther = async function createNoteInOther(user: UserEvent) {
+      await typeNewNote(user);
+      await chooseSelectOption(user, "Collection", "Other");
+      await user.click(
+        await screen.findByRole("button", { name: "Add & close" }),
+      );
+      await waitFor(() => {
+        expect(createNote).toHaveBeenCalledTimes(1);
+      });
+    },
+    createNoteInCurrent = async function createNoteInCurrent(user: UserEvent) {
+      await typeNewNote(user);
+      await user.click(
+        await screen.findByRole("button", { name: "Add & close" }),
+      );
     };
 
   beforeEach(() => {
@@ -145,32 +176,23 @@ import {
     test("turning the checkbox off keeps the save on this screen", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const onSaveSuccess = vi.fn();
-        renderEditor({ onSaveSuccess });
+      const user = userEvent.setup(),
+        onSaveSuccess = vi.fn();
+      renderEditor({ onSaveSuccess });
+      await chooseOther(user);
+      await saveToOtherWithoutRedirect(user);
 
-        await chooseOther(user);
-        await user.click(
-          screen.getByRole("checkbox", { name: "Show Other after saving" }),
-        );
-        await user.click(
-          await screen.findByRole("button", { name: "Save & close" }),
-        );
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
 
-        await waitFor(() => {
-          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        expect(onSaveSuccess.mock.calls[0][2]).toMatchObject({
-          id: 2,
-          name: "Other",
-        });
-        expect(onSaveSuccess.mock.calls[0][SAVE_SUCCESS_INTENT_INDEX]).toBe(
-          "Moved to Other.",
-        );
-      }
-
+      expect(onSaveSuccess.mock.calls[0][2]).toMatchObject({
+        id: 2,
+        name: "Other",
+      });
+      expect(onSaveSuccess.mock.calls[0][SAVE_SUCCESS_INTENT_INDEX]).toBe(
+        "Moved to Other.",
+      );
       expect(route()).toContain("/catalog/collections/1/view");
     });
 
@@ -179,17 +201,7 @@ import {
 
       const user = userEvent.setup();
       renderEditor({ noteId: undefined });
-
-      await screen.findByLabelText("Denomination");
-      await user.type(screen.getByLabelText("Denomination"), "NEW");
-      await chooseSelectOption(user, "Collection", "Other");
-      await user.click(
-        await screen.findByRole("button", { name: "Add & close" }),
-      );
-
-      await waitFor(() => {
-        expect(createNote).toHaveBeenCalledTimes(1);
-      });
+      await createNoteInOther(user);
 
       expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
       expect(moveNote).not.toHaveBeenCalled();
@@ -229,27 +241,19 @@ import {
     test("creating in the current collection stays silent", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const onSaveSuccess = vi.fn();
-        renderEditor({ noteId: undefined, onSaveSuccess });
+      const user = userEvent.setup(),
+        onSaveSuccess = vi.fn();
+      renderEditor({ noteId: undefined, onSaveSuccess });
+      await createNoteInCurrent(user);
 
-        await screen.findByLabelText("Denomination");
-        await user.type(screen.getByLabelText("Denomination"), "NEW");
-        await user.click(
-          await screen.findByRole("button", { name: "Add & close" }),
-        );
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
 
-        await waitFor(() => {
-          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-        expect(onSaveSuccess.mock.calls[0]).toHaveLength(
-          SAVE_SUCCESS_ARGUMENT_COUNT,
-        );
-      }
-
+      expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
+      expect(onSaveSuccess.mock.calls[0]).toHaveLength(
+        SAVE_SUCCESS_ARGUMENT_COUNT,
+      );
       expect(route()).toContain("/catalog/collections/1/view");
     });
   });

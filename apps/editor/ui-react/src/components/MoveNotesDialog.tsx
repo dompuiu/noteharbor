@@ -21,6 +21,15 @@ interface MoveNotesDialogProps {
   onStayed?: (message: string | undefined, movedIds: number[]) => void;
 }
 
+interface UseMoveNotesTargetOptions {
+  destinationCollectionId: number | undefined;
+  noteIds: number[];
+  requestKey: string;
+  sameCollection: boolean;
+  setError: (message: string) => void;
+  setPositionReferenceId: (id: number | undefined) => void;
+}
+
 const errorMessage = function errorMessage(error: unknown): string {
     if (error instanceof Error) {
       return error.message;
@@ -41,52 +50,39 @@ const errorMessage = function errorMessage(error: unknown): string {
       undefined
     );
   },
-  MoveNotesDialog = function MoveNotesDialog({
-    collections,
-    currentCollectionId,
+  resolveEmptyPositionMessage = function resolveEmptyPositionMessage(
+    noteCount: number,
+  ): string {
+    if (noteCount === 1) {
+      return "This note will be the only one in the destination collection.";
+    }
+    return "These notes will be the only ones in the destination collection.";
+  },
+  resolveSubmitLabel = function resolveSubmitLabel(saving: boolean): string {
+    if (saving) {
+      return "Moving...";
+    }
+    return "Move";
+  },
+  resolveMovedMessage = function resolveMovedMessage(
+    noteCount: number,
+    collectionName: string,
+  ): string {
+    if (noteCount === 1) {
+      return `Moved to ${collectionName}.`;
+    }
+    return `Moved ${noteCount} notes to ${collectionName}.`;
+  },
+  useMoveNotesTarget = function useMoveNotesTarget({
+    destinationCollectionId,
     noteIds,
-    onClose,
-    onMoved,
-    onStayed,
-  }: MoveNotesDialogProps) {
-    const navigate = useNavigate(),
-      titleId = useId(),
-      cancelRef = useRef<HTMLButtonElement>(null),
-      dialogRef = useRef<HTMLDivElement>(null),
-      targetRequestRef = useRef(0),
-      initialTarget = firstOtherCollection(collections, currentCollectionId),
-      [destinationCollectionId, setDestinationCollectionId] = useState<
-        number | undefined
-      >(initialTarget?.id ?? undefined),
-      [positionMode, setPositionMode] = useState<PositionMode>("end"),
-      [positionReferenceId, setPositionReferenceId] = useState<
-        number | undefined
-      >(undefined),
-      [showCollectionAfter, setShowCollectionAfter] = useState(true),
+    requestKey,
+    sameCollection,
+    setError,
+    setPositionReferenceId,
+  }: UseMoveNotesTargetOptions) {
+    const targetRequestRef = useRef(0),
       [targetNotes, setTargetNotes] = useState<Note[]>([]),
-      [saving, setSaving] = useState(false),
-      [error, setError] = useState(""),
-      targetCollection =
-        collections.find(
-          (collection) => collection.id === destinationCollectionId,
-        ) ?? undefined,
-      sameCollection = destinationCollectionId === currentCollectionId,
-      positionInvalid =
-        needsPositionReference(positionMode) &&
-        positionReferenceId == undefined,
-      title = chooseLazy(
-        noteIds.length === 1,
-        () => "Move note",
-        () => `Move ${noteIds.length} notes`,
-      ),
-      // The position picker names notes in the destination, so a collection change
-      // Loads that collection's list. The source collection needs none: choosing
-      // It is the no-op the dialog closes on.
-      requestKey = `${destinationCollectionId ?? "none"}:${chooseLazy(
-        sameCollection,
-        () => "same",
-        () => "other",
-      )}:${noteIds.join(",")}`,
       [preparedRequestKey, setPreparedRequestKey] = useState<
         string | undefined
       >(undefined);
@@ -132,7 +128,62 @@ const errorMessage = function errorMessage(error: unknown): string {
       return () => {
         targetRequestRef.current += 1;
       };
-    }, [destinationCollectionId, noteIds, sameCollection]);
+    }, [destinationCollectionId, noteIds, sameCollection, setError]);
+
+    return { targetNotes };
+  },
+  MoveNotesDialog = function MoveNotesDialog({
+    collections,
+    currentCollectionId,
+    noteIds,
+    onClose,
+    onMoved,
+    onStayed,
+  }: MoveNotesDialogProps) {
+    const navigate = useNavigate(),
+      titleId = useId(),
+      cancelRef = useRef<HTMLButtonElement>(null),
+      dialogRef = useRef<HTMLDivElement>(null),
+      initialTarget = firstOtherCollection(collections, currentCollectionId),
+      [destinationCollectionId, setDestinationCollectionId] = useState<
+        number | undefined
+      >(initialTarget?.id ?? undefined),
+      [positionMode, setPositionMode] = useState<PositionMode>("end"),
+      [positionReferenceId, setPositionReferenceId] = useState<
+        number | undefined
+      >(undefined),
+      [showCollectionAfter, setShowCollectionAfter] = useState(true),
+      [saving, setSaving] = useState(false),
+      [error, setError] = useState(""),
+      targetCollection =
+        collections.find(
+          (collection) => collection.id === destinationCollectionId,
+        ) ?? undefined,
+      sameCollection = destinationCollectionId === currentCollectionId,
+      positionInvalid =
+        needsPositionReference(positionMode) &&
+        positionReferenceId == undefined,
+      title = chooseLazy(
+        noteIds.length === 1,
+        () => "Move note",
+        () => `Move ${noteIds.length} notes`,
+      ),
+      // The position picker names notes in the destination, so a collection
+      // Change loads that collection's list. The source collection needs none:
+      // Choosing it is the no-op the dialog closes on.
+      requestKey = `${destinationCollectionId ?? "none"}:${chooseLazy(
+        sameCollection,
+        () => "same",
+        () => "other",
+      )}:${noteIds.join(",")}`,
+      { targetNotes } = useMoveNotesTarget({
+        destinationCollectionId,
+        noteIds,
+        requestKey,
+        sameCollection,
+        setError,
+        setPositionReferenceId,
+      });
 
     useEffect(() => {
       cancelRef.current?.focus();
@@ -152,6 +203,40 @@ const errorMessage = function errorMessage(error: unknown): string {
         setDestinationCollectionId(collectionId);
         setPositionMode("end");
       },
+      finishMove = function finishMove(collectionId: number) {
+        const collectionName = targetCollection?.name ?? "the collection",
+          message = resolveMovedMessage(noteIds.length, collectionName);
+
+        // The badge counts a move on both sides: this table drops the rows (its
+        // Own list reports that), while the destination's badge only learns about
+        // Them here when the table stays put instead of following the move.
+        onMoved?.(collectionId, noteIds.length);
+
+        onClose();
+
+        if (showCollectionAfter) {
+          // The destination table shows the moved note and the toast; it opens
+          // Fresh because the collection switch owns the filter and view reset.
+          void navigate(CATALOG_ROUTES.collection(collectionId), {
+            state: { highlightNoteIds: noteIds, toast: message },
+          });
+        } else {
+          onStayed?.(message, noteIds);
+        }
+      },
+      executeMove = async function executeMove(collectionId: number) {
+        try {
+          await moveNotes(noteIds, currentCollectionId, collectionId, {
+            mode: positionMode,
+            referenceId: positionReferenceId,
+          });
+
+          finishMove(collectionId);
+        } catch (moveError: unknown) {
+          setError(errorMessage(moveError));
+        }
+        setSaving(false);
+      },
       handleMove = async function handleMove() {
         if (saving) {
           return;
@@ -168,63 +253,9 @@ const errorMessage = function errorMessage(error: unknown): string {
         }
 
         setSaving(true);
+        await executeMove(destinationCollectionId);
+      };
 
-        try {
-          await moveNotes(
-            noteIds,
-            currentCollectionId,
-            destinationCollectionId,
-            {
-              mode: positionMode,
-              referenceId: positionReferenceId,
-            },
-          );
-
-          const collectionName = targetCollection?.name ?? "the collection";
-          let message;
-          if (noteIds.length === 1) {
-            message = `Moved to ${collectionName}.`;
-          } else {
-            message = `Moved ${noteIds.length} notes to ${collectionName}.`;
-          }
-
-          // The badge counts a move on both sides: this table drops the rows (its
-          // Own list reports that), while the destination's badge only learns about
-          // Them here when the table stays put instead of following the move.
-          onMoved?.(destinationCollectionId, noteIds.length);
-
-          onClose();
-
-          if (showCollectionAfter) {
-            // The destination table shows the moved note and the toast; it opens
-            // Fresh because the collection switch owns the filter and view reset.
-            void navigate(CATALOG_ROUTES.collection(destinationCollectionId), {
-              state: { highlightNoteIds: noteIds, toast: message },
-            });
-          } else {
-            onStayed?.(message, noteIds);
-          }
-        } catch (moveError: unknown) {
-          setError(errorMessage(moveError));
-        }
-        setSaving(false);
-      },
-      resolvedEmptyPositionMessage,
-      content;
-
-    if (noteIds.length === 1) {
-      resolvedEmptyPositionMessage =
-        "This note will be the only one in the destination collection.";
-    } else {
-      resolvedEmptyPositionMessage =
-        "These notes will be the only ones in the destination collection.";
-    }
-
-    if (saving) {
-      content = "Moving...";
-    } else {
-      content = "Move";
-    }
     return (
       <div className="confirm-dialog-overlay" role="presentation">
         <div
@@ -247,7 +278,7 @@ const errorMessage = function errorMessage(error: unknown): string {
             <CollectionPositionFields
               collections={collections}
               currentCollectionId={currentCollectionId}
-              emptyPositionMessage={resolvedEmptyPositionMessage}
+              emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}
               onCollectionChange={handleCollectionChange}
               onPositionModeChange={(mode) => {
                 setPositionMode(mode);
@@ -278,7 +309,7 @@ const errorMessage = function errorMessage(error: unknown): string {
                 disabled={saving || positionInvalid}
                 type="submit"
               >
-                {content}
+                {resolveSubmitLabel(saving)}
               </button>
             </div>
           </form>

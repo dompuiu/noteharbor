@@ -141,6 +141,490 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     top?: number;
   }) {
     imageWrap().getBoundingClientRect = () => box({ height, left, top, width });
+  },
+  measureStandardPlate = function measureStandardPlate(
+    image: HTMLImageElement,
+  ) {
+    measureImageBox(image, {
+      fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
+    });
+    measurePopoverWrap({ height: 600, width: 800 });
+  },
+  expectWarmingThumbOnly = function expectWarmingThumbOnly() {
+    expect(thumbImage()).toHaveAttribute("src", THUMB_1);
+    expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
+    expect(fullImage()).toBeNull();
+    expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
+  },
+  exerciseHeldFullPlate = async function exerciseHeldFullPlate(
+    rerender: ReturnType<typeof render>["rerender"],
+    element: HTMLImageElement,
+  ) {
+    rerender(popover({ alt: "5 lei front", src: FRONT_2, thumb: THUMB_2 }));
+
+    expect(fullImage()).toBe(element);
+    expect(element).toHaveAttribute("src", FRONT_1);
+    expect(thumbImage()).toHaveAttribute("src", THUMB_2);
+    expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
+
+    await finishDecode(FRONT_2);
+
+    expect(fullImage()).toBe(element);
+    expect(element).toHaveAttribute("src", FRONT_2);
+  },
+  exerciseArrowRelease = async function exerciseArrowRelease(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    rerender(popover({ src: FRONT_2 }));
+    rerender(popover({ src: FRONT_3 }));
+    fireEvent.keyUp(window, { key: "ArrowRight" });
+    await finishDecode(FRONT_2);
+
+    expect(fullImage()).toHaveAttribute("src", FRONT_1);
+
+    await finishDecode(FRONT_3);
+
+    expect(fullImage()).toHaveAttribute("src", FRONT_3);
+  },
+  exerciseHeldKeyRepeat = async function exerciseHeldKeyRepeat(
+    rerender: ReturnType<typeof render>["rerender"],
+    onNext: () => void,
+  ) {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    rerender(popover({ onNext, src: FRONT_2 }));
+    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    await finishDecode(FRONT_2);
+    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+
+    expect(onNext).toHaveBeenCalledTimes(2);
+  },
+  exerciseLateImageError = function exerciseLateImageError(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const element = fullImage();
+
+    expect(element).toHaveAttribute("src", FRONT_1);
+
+    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
+    fireEvent.error(element);
+  },
+  expectFitControls = function expectFitControls() {
+    const fit = screen.getByRole("button", { name: "Fit" });
+
+    // The active option is a choice, not a disabled state.
+    expect(fit).toBeEnabled();
+    expect(fit).toHaveAttribute("aria-pressed", "true");
+
+    {
+      const actualSize = screen.getByRole("button", { name: "1:1" });
+
+      expect(actualSize).toBeEnabled();
+      expect(actualSize).toHaveAttribute(
+        "title",
+        "Show the image at one image pixel per screen pixel",
+      );
+    }
+  },
+  exerciseFaceSwitchKeepsZoom = async function exerciseFaceSwitchKeepsZoom(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(fullImage().style.width).toBe("625px");
+
+    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
+    await finishDecode(BACK_1);
+
+    expect(fullImage()).toHaveAttribute("src", BACK_1);
+    expect(fullImage().style.width).toBe("625px");
+  },
+  exerciseZoomInKeepsFitWell = function exerciseZoomInKeepsFitWell() {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+    // Once the well is pinned, the room it gives the plate is the fit box.
+    measurePopoverWrap({ height: 250, width: 800 });
+
+    // The ladder crops inside the well the reader already sees: the well keeps
+    // The fit height instead of stretching to the room.
+    expect(imageWrap().style.height).toBe("250px");
+    expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
+    expect(image.style.position).toBe("absolute");
+    expect(image.style.maxWidth).toBe("none");
+    expect(image.style.maxHeight).toBe("none");
+
+    return image;
+  },
+  exerciseActualSizeStaysInWell = function exerciseActualSizeStaysInWell() {
+    const image = fullImage();
+    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+    measurePopoverWrap({ height: 250, width: 800 });
+
+    // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
+    // Its own pixels inside the same well.
+    expect(imageWrap().style.height).toBe("250px");
+    expect(image.style.width).toBe("2000px");
+    expect(image.style.height).toBe("1000px");
+    expect(zoomLevel()).toHaveTextContent("100%");
+  },
+  expectFitClearsWell = function expectFitClearsWell(image: HTMLImageElement) {
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+
+    expect(imageWrap().style.height).toBe("");
+    expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--zoomed");
+    expect(image.style.position).toBe("");
+  },
+  setupZoomedMeasurement = function setupZoomedMeasurement(
+    image: HTMLImageElement,
+  ) {
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+    measurePopoverWrap({ height: 250, width: 800 });
+
+    let classDuringRead, styleDuringRead;
+    image.getBoundingClientRect = () => {
+      classDuringRead = imageWrap().className;
+      styleDuringRead = image.getAttribute("style");
+      return box({ height: 250, width: 500 });
+    };
+    fireEvent.load(image);
+
+    expect(classDuringRead).toContain("image-popover-image-wrap--zoomed");
+    expect(styleDuringRead).toBeNull();
+    expect(image.getAttribute("style")).toContain("width: 625px");
+  },
+  exerciseFaceRemeasure = async function exerciseFaceRemeasure(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("625px");
+
+    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
+    await finishDecode(BACK_1);
+    measureImageBox(image, {
+      fitHeight: 250,
+      fitWidth: 250,
+      naturalHeight: 1000,
+      naturalWidth: 1000,
+    });
+    return image;
+  },
+  exerciseBackFaceClamp = async function exerciseBackFaceClamp(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("625px");
+
+    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
+    await finishDecode(BACK_1);
+    measureImageBox(image, {
+      fitHeight: 800,
+      fitWidth: 800,
+      naturalHeight: 1000,
+      naturalWidth: 1000,
+    });
+    return image;
+  },
+  exerciseLadderAfterClamp = function exerciseLadderAfterClamp(
+    image: HTMLImageElement,
+  ) {
+    expect(image.style.width).toBe("800px");
+    expect(image.style.height).toBe("800px");
+    expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
+    expect(zoomLevel()).toHaveTextContent("80%");
+    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    // The ladder now steps from the back's own fit.
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("1000px");
+    expect(zoomLevel()).toHaveTextContent("100%");
+  },
+  exerciseZoomOutBeforeDecode = async function exerciseZoomOutBeforeDecode(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("625px");
+
+    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
+
+    expect(zoomButton("Zoom out")).toBeEnabled();
+
+    fireEvent.click(zoomButton("Zoom out"));
+
+    expect(image.style.width).toBe("");
+  },
+  exerciseZoomInAndFit = function exerciseZoomInAndFit() {
+    const image = fullImage();
+    measureStandardPlate(image);
+
+    // The first press is 1.25x the fitted plate (625px), not the 2000px
+    // 1:1 stop.
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("625px");
+    expect(image.style.height).toBe("312.5px");
+    expect(zoomLevel()).toHaveTextContent("31%");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+
+    expect(image.style.width).toBe("");
+    expect(zoomLevel()).toHaveTextContent("25%");
+
+    return image;
+  },
+  exerciseActualSizeStop = function exerciseActualSizeStop(
+    image: HTMLImageElement,
+  ) {
+    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+
+    expect(image.style.width).toBe("2000px");
+    expect(image.style.height).toBe("1000px");
+    expect(zoomLevel()).toHaveTextContent("100%");
+    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    // The pressed segment says 1:1, so the readout stays a percent.
+    expect(zoomLevel()).not.toHaveTextContent("1:1");
+  },
+  exerciseDoubleClickZoom = function exerciseDoubleClickZoom() {
+    const image = fullImage();
+
+    measureImageBox(image, {
+      fitHeight: 350,
+      fitWidth: 700,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
+    });
+    measurePopoverWrap({ height: 600, width: 800 });
+
+    // Click the centre of the fitted image. The first zoom is 1.25x fit, so
+    // The image is 875px wide and its centre must sit at the plate centre.
+    fireEvent.doubleClick(image, { clientX: 400, clientY: 300 });
+
+    expect(image.style.width).toBe("875px");
+    expect(image.style.transform).toMatch(
+      /^translate\(-37\.5\d*px, 81\.25px\)$/,
+    );
+  },
+  setupAlreadyFittedPlate = function setupAlreadyFittedPlate() {
+    const image = fullImage();
+
+    measureImageBox(image, {
+      fitHeight: 200,
+      fitWidth: 400,
+      naturalHeight: 200,
+      naturalWidth: 400,
+    });
+    measurePopoverWrap({ height: 600, width: 800 });
+    return image;
+  },
+  exerciseActualSizeRefusesWhenFitted =
+    function exerciseActualSizeRefusesWhenFitted(image: HTMLImageElement) {
+      const actualSize = screen.getByRole("button", { name: "1:1" });
+
+      // Fit is already one image pixel per screen pixel, so the stop is inert:
+      // It stays a choice (`aria-disabled`, not disabled) and says why.
+      expect(actualSize).toHaveAttribute("aria-pressed", "false");
+      expect(actualSize).toHaveAttribute("aria-disabled", "true");
+      expect(actualSize).toHaveAttribute(
+        "title",
+        "The image already shows one image pixel per screen pixel",
+      );
+
+      fireEvent.click(actualSize);
+
+      expect(image.style.width).toBe("");
+    },
+  exerciseZoomPastActualSize = function exerciseZoomPastActualSize(
+    image: HTMLImageElement,
+  ) {
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("500px");
+    expect(image.style.height).toBe("250px");
+    expect(image.style.transform).toBe("translate(150px, 175px)");
+    expect(zoomLevel()).toHaveTextContent("125%");
+
+    // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
+    // Size, and its title stops claiming the image already sits there.
+    expect(screen.getByRole("button", { name: "1:1" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
+    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
+      "title",
+      "Show the image at one image pixel per screen pixel",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+  },
+  exerciseWheelZoom = function exerciseWheelZoom() {
+    const image = fullImage();
+    measureStandardPlate(image);
+
+    // The Close hint must not promise a single Escape while zoomed.
+    expect(
+      screen.getByRole("button", { name: "Close preview" }),
+    ).toHaveAttribute("data-shortcut", "Esc");
+
+    // A plain wheel over the plate zooms; no modifier is asked for.
+    fireEvent.wheel(image, {
+      clientX: 400,
+      clientY: 300,
+      deltaY: -100,
+    });
+
+    expect(image.style.width).toBe("625px");
+    expect(zoomLevel()).toHaveTextContent("31%");
+    expect(
+      screen.getByRole("button", { name: "Close preview" }),
+    ).toHaveAttribute("data-shortcut", "Esc ×2");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(image.style.width).toBe("");
+  },
+  setupTallPlate = function setupTallPlate() {
+    const image = fullImage();
+
+    measureImageBox(image, {
+      fitHeight: 500,
+      fitWidth: 1000,
+      naturalHeight: 2500,
+      naturalWidth: 5000,
+    });
+    measurePopoverWrap({ height: 600, width: 1000 });
+    return image;
+  },
+  exerciseScrimUnwindsZoom = function exerciseScrimUnwindsZoom(
+    onClose: () => void,
+  ) {
+    const image = fullImage();
+    measureStandardPlate(image);
+    fireEvent.click(zoomButton("Zoom in"));
+
+    expect(image.style.width).toBe("625px");
+
+    // The first scrim click is the first Escape: it unwinds the zoom only.
+    fireEvent.click(overlay());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(image.style.width).toBe("");
+  },
+  exerciseDialogAnnouncements = async function exerciseDialogAnnouncements(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
+      announcer = dialog.querySelector(
+        '.image-popover-announcer[role="status"]',
+      );
+
+    expect(
+      within(dialog).getByRole("heading", {
+        level: 2,
+        name: "1 leu - 100",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "1 leu - 100, Front" }),
+    ).toBeInTheDocument();
+    // The note label is the topbar's first line, with no eyebrow above it.
+    expect(dialog.querySelector(".image-popover-topbar .eyebrow")).toBeNull();
+
+    expect(announcer).toHaveAttribute("role", "status");
+    expect(announcer).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
+
+    rerender(popover({ side: "back", src: BACK_1, thumb: BACK_THUMB_1 }));
+    await finishDecode(BACK_1);
+
+    expect(announcer).toHaveTextContent("1 leu - 100, Back, image 1 of 3");
+  },
+  exerciseSideToggle = function exerciseSideToggle(onSelectSide: () => void) {
+    const front = screen.getByRole("button", { name: "Front" }),
+      back = screen.getByRole("button", { name: "Back" });
+
+    expect(front).toHaveAttribute("aria-pressed", "true");
+    expect(back).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(back);
+
+    expect(onSelectSide).toHaveBeenCalledWith("back");
+
+    // The open side is not a switch away from itself.
+    fireEvent.click(front);
+  },
+  exerciseMissingSideState = function exerciseMissingSideState() {
+    const back = screen.getByRole("button", { name: "Back" });
+
+    // `aria-disabled`, not disabled: the pressed state stays readable.
+    expect(back).toHaveAttribute("aria-pressed", "true");
+    expect(back).toHaveAttribute("aria-disabled", "true");
+    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
+    expect(screen.queryByRole("group", { name: "Image zoom" })).toBeNull();
+
+    fireEvent.click(back);
+  },
+  expectMissingPlateControls = function expectMissingPlateControls() {
+    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
+    expect(screen.getByText("front-full.jpg")).toBeInTheDocument();
+    // The note still claims the scan, so the zoom instrument stays on screen,
+    // But there are no pixels to step through: the segments stay choices, the
+    // 1:1 stop names the missing file, and the readout shows no scale.
+    expect(
+      screen.getByRole("group", { name: "Image zoom" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  },
+  expectMissingPlateStatus = function expectMissingPlateStatus() {
+    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
+      "title",
+      "Image unavailable",
+    );
+    expect(zoomLevel()).toHaveTextContent("—");
+    expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Edit note" }),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('.image-popover-announcer[role="status"]'),
+    ).toHaveTextContent("image unavailable");
   };
 
 // Off-screen decodes stay pending until the test settles them by source.
@@ -163,11 +647,7 @@ describe("ImagePopover image loading", () => {
     expect.hasAssertions();
 
     render(popover());
-
-    expect(thumbImage()).toHaveAttribute("src", THUMB_1);
-    expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
-    expect(fullImage()).toBeNull();
-    expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
+    expectWarmingThumbOnly();
 
     await finishDecode(FRONT_1);
 
@@ -193,17 +673,7 @@ describe("ImagePopover image loading", () => {
     {
       const element = fullImage();
 
-      rerender(popover({ alt: "5 lei front", src: FRONT_2, thumb: THUMB_2 }));
-
-      expect(fullImage()).toBe(element);
-      expect(element).toHaveAttribute("src", FRONT_1);
-      expect(thumbImage()).toHaveAttribute("src", THUMB_2);
-      expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
-
-      await finishDecode(FRONT_2);
-
-      expect(fullImage()).toBe(element);
-      expect(element).toHaveAttribute("src", FRONT_2);
+      await exerciseHeldFullPlate(rerender, element);
     }
 
     expect(thumbImage()).toBeNull();
@@ -247,18 +717,7 @@ describe("ImagePopover image loading", () => {
 
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
-
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    rerender(popover({ src: FRONT_2 }));
-    rerender(popover({ src: FRONT_3 }));
-    fireEvent.keyUp(window, { key: "ArrowRight" });
-    await finishDecode(FRONT_2);
-
-    expect(fullImage()).toHaveAttribute("src", FRONT_1);
-
-    await finishDecode(FRONT_3);
-
-    expect(fullImage()).toHaveAttribute("src", FRONT_3);
+    await exerciseArrowRelease(rerender);
   });
 
   test("holds key repeats until the current image is decoded", async () => {
@@ -267,21 +726,7 @@ describe("ImagePopover image loading", () => {
     const onNext = vi.fn(),
       { rerender } = render(popover({ onNext }));
     await finishDecode(FRONT_1);
-
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-
-    expect(onNext).toHaveBeenCalledTimes(1);
-
-    rerender(popover({ onNext, src: FRONT_2 }));
-
-    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
-
-    expect(onNext).toHaveBeenCalledTimes(1);
-
-    await finishDecode(FRONT_2);
-    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
-
-    expect(onNext).toHaveBeenCalledTimes(2);
+    await exerciseHeldKeyRepeat(rerender, onNext);
   });
 
   test("shows a cached full image straight away", () => {
@@ -309,17 +754,7 @@ describe("ImagePopover image loading", () => {
 
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
-
-    {
-      const element = fullImage();
-
-      expect(element).toHaveAttribute("src", FRONT_1);
-
-      // Page to the back while its scan is still decoding: the front stays on
-      // Screen, so its element can report a late error for the old URL.
-      rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
-      fireEvent.error(element);
-    }
+    exerciseLateImageError(rerender);
 
     expect(document.querySelector(".image-popover-empty-state")).toBeNull();
     expect(
@@ -358,864 +793,454 @@ describe("ImagePopover image loading", () => {
   });
 });
 
-describe("ImagePopover zoom", () => {
-  test("keeps Fit enabled and pressed while the image sits at fit", async () => {
-    expect.hasAssertions();
+{
+  let registerZoomGroupA = function registerZoomGroupA() {
+      test("keeps Fit enabled and pressed while the image sits at fit", async () => {
+        expect.hasAssertions();
 
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    measureImageBox(fullImage(), {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    const fit = screen.getByRole("button", { name: "Fit" });
-
-    // The active option is a choice, not a disabled state.
-    expect(fit).toBeEnabled();
-    expect(fit).toHaveAttribute("aria-pressed", "true");
-
-    {
-      const actualSize = screen.getByRole("button", { name: "1:1" });
-
-      expect(actualSize).toBeEnabled();
-      expect(actualSize).toHaveAttribute(
-        "title",
-        "Show the image at one image pixel per screen pixel",
-      );
-    }
-  });
-
-  test("keeps the zoom across a note's faces and resets on another note", async () => {
-    expect.hasAssertions();
-
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-
-    measureImageBox(fullImage(), {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    fireEvent.click(zoomButton("Zoom in"));
-
-    expect(fullImage().style.width).toBe("625px");
-
-    // The back face of the same note keeps the chosen scale.
-    rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
-    await finishDecode(BACK_1);
-
-    expect(fullImage()).toHaveAttribute("src", BACK_1);
-    expect(fullImage().style.width).toBe("625px");
-
-    // Another note starts again at Fit.
-    rerender(
-      popover({
-        noteKey: 2,
-        src: FRONT_3,
-        thumb: THUMB_3,
-      }),
-    );
-    await finishDecode(FRONT_3);
-
-    expect(fullImage()).toHaveAttribute("src", FRONT_3);
-    expect(fullImage().style.width).toBe("");
-    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  });
-
-  test("keeps the room and the plate at the fit size while zoomed", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-    measureImageBox(image, {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    expect(imageWrap().style.height).toBe("");
-
-    fireEvent.click(zoomButton("Zoom in"));
-    // Once the well is pinned, the room it gives the plate is the fit box.
-    measurePopoverWrap({ height: 250, width: 800 });
-
-    // The ladder crops inside the well the reader already sees: the well keeps
-    // The fit height instead of stretching to the room.
-    expect(imageWrap().style.height).toBe("250px");
-    expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
-    expect(image.style.position).toBe("absolute");
-    expect(image.style.maxWidth).toBe("none");
-    expect(image.style.maxHeight).toBe("none");
-
-    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
-    measurePopoverWrap({ height: 250, width: 800 });
-
-    // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
-    // Its own pixels inside the same well.
-    expect(imageWrap().style.height).toBe("250px");
-    expect(image.style.width).toBe("2000px");
-    expect(image.style.height).toBe("1000px");
-    expect(zoomLevel()).toHaveTextContent("100%");
-
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
-
-    expect(imageWrap().style.height).toBe("");
-    expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--zoomed");
-    expect(image.style.position).toBe("");
-  });
-
-  test("measures a zoomed fit without repainting the well", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-    measureImageBox(image, {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    fireEvent.click(zoomButton("Zoom in"));
-    measurePopoverWrap({ height: 250, width: 800 });
-
-    // A later load (the face switch, or a resize) measures the fit while the
-    // Plate is lifted. The read drops the inline plate for a moment; the well's
-    // Class stays React's to change.
-    let classDuringRead = undefined,
-      styleDuringRead = undefined;
-    image.getBoundingClientRect = () => {
-      classDuringRead = imageWrap().className;
-      styleDuringRead = image.getAttribute("style");
-      return box({ height: 250, width: 500 });
-    };
-
-    fireEvent.load(image);
-
-    expect(classDuringRead).toContain("image-popover-image-wrap--zoomed");
-    expect(styleDuringRead).toBeNull();
-    expect(image.getAttribute("style")).toContain("width: 625px");
-
-    // The failure behind the reported collapse: a measurement landing after the
-    // Reader has left the zoom used to lift the well again and squeeze the
-    // Panel. It must leave the well exactly as React rendered it.
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
-    fireEvent.load(image);
-
-    expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--zoomed");
-    expect(imageWrap().style.height).toBe("");
-  });
-
-  test("re-measures the next face's fit before stepping the ladder", async () => {
-    expect.hasAssertions();
-
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-
-    {
-      const image = fullImage();
-
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 500,
-        naturalHeight: 1000,
-        naturalWidth: 2000,
-      });
-      measurePopoverWrap({ height: 600, width: 800 });
-
-      fireEvent.click(zoomButton("Zoom in"));
-
-      expect(image.style.width).toBe("625px");
-
-      // The back face is square and fits at 250px, so the ladder must step from
-      // That fit (1.5x = 375px), not from the front's stale 500px fit.
-      rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
-      await finishDecode(BACK_1);
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 250,
-        naturalHeight: 1000,
-        naturalWidth: 1000,
+        render(popover());
+        await finishDecode(FRONT_1);
+        measureStandardPlate(fullImage());
+        expectFitControls();
       });
 
-      expect(image.style.width).toBe("312.5px");
-      expect(image.style.height).toBe("312.5px");
-      expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
+      test("keeps the zoom across a note's faces and resets on another note", async () => {
+        expect.hasAssertions();
 
-      fireEvent.click(zoomButton("Zoom in"));
+        const { rerender } = render(popover());
+        await finishDecode(FRONT_1);
+        await exerciseFaceSwitchKeepsZoom(rerender);
 
-      expect(image.style.width).toBe("375px");
-    }
-  });
+        // Another note starts again at Fit.
+        rerender(
+          popover({
+            noteKey: 2,
+            src: FRONT_3,
+            thumb: THUMB_3,
+          }),
+        );
+        await finishDecode(FRONT_3);
 
-  test("clamps the retained zoom up to a larger face's fit instead of resetting", async () => {
-    expect.hasAssertions();
-
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-
-    {
-      const image = fullImage();
-
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 500,
-        naturalHeight: 1000,
-        naturalWidth: 2000,
-      });
-      measurePopoverWrap({ height: 600, width: 800 });
-
-      fireEvent.click(zoomButton("Zoom in"));
-
-      expect(image.style.width).toBe("625px");
-
-      // This back already fits at 80% of its natural pixels, so the front's 31%
-      // Zoom would paint it below its own fit. Clamping up to the back's fit
-      // Keeps the zoom across the face switch instead of dropping to Fit.
-      rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
-      await finishDecode(BACK_1);
-      measureImageBox(image, {
-        fitHeight: 800,
-        fitWidth: 800,
-        naturalHeight: 1000,
-        naturalWidth: 1000,
+        expect(fullImage()).toHaveAttribute("src", FRONT_3);
+        expect(fullImage().style.width).toBe("");
+        expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
       });
 
-      expect(image.style.width).toBe("800px");
-      expect(image.style.height).toBe("800px");
-      expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
-      expect(zoomLevel()).toHaveTextContent("80%");
-      expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
-        "aria-pressed",
-        "false",
-      );
+      test("keeps the room and the plate at the fit size while zoomed", async () => {
+        expect.hasAssertions();
 
-      // The ladder now steps from the back's own fit.
-      fireEvent.click(zoomButton("Zoom in"));
+        render(popover());
+        await finishDecode(FRONT_1);
 
-      expect(image.style.width).toBe("1000px");
-    }
+        expect(imageWrap().style.height).toBe("");
 
-    expect(zoomLevel()).toHaveTextContent("100%");
-  });
+        const image = exerciseZoomInKeepsFitWell();
 
-  test("steps a retained zoom back while the next scan is still loading", async () => {
-    expect.hasAssertions();
-
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-
-    {
-      const image = fullImage();
-
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 500,
-        naturalHeight: 1000,
-        naturalWidth: 2000,
-      });
-      measurePopoverWrap({ height: 600, width: 800 });
-
-      fireEvent.click(zoomButton("Zoom in"));
-
-      expect(image.style.width).toBe("625px");
-
-      // The next scan is not decoded yet, so the front stays on screen. Stepping
-      // Back needs only the retained zoom, not the incoming page's pixels.
-      rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
-
-      expect(zoomButton("Zoom out")).toBeEnabled();
-
-      fireEvent.click(zoomButton("Zoom out"));
-
-      expect(image.style.width).toBe("");
-    }
-
-    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
-    await finishDecode(BACK_1);
-
-    expect(fullImage()).toHaveAttribute("src", BACK_1);
-    expect(fullImage().style.width).toBe("");
-  });
-
-  test("a same-note Home jump keeps the zoom", async () => {
-    expect.hasAssertions();
-
-    render(popover({ onPreviewStart: () => true }));
-
-    await finishDecode(FRONT_1);
-
-    measureImageBox(fullImage(), {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    fireEvent.click(zoomButton("Zoom in"));
-
-    expect(fullImage().style.width).toBe("625px");
-
-    fireEvent.keyDown(window, { key: "Home" });
-
-    expect(fullImage().style.width).toBe("625px");
-  });
-
-  test("steps from the fitted size and marks the 1:1 stop", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-
-    measureImageBox(image, {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    // The first press is 1.25x the fitted plate (625px), not the 2000px
-    // 1:1 stop.
-    fireEvent.click(zoomButton("Zoom in"));
-
-    expect(image.style.width).toBe("625px");
-    expect(image.style.height).toBe("312.5px");
-    expect(zoomLevel()).toHaveTextContent("31%");
-
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
-
-    expect(image.style.width).toBe("");
-    expect(zoomLevel()).toHaveTextContent("25%");
-
-    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
-
-    expect(image.style.width).toBe("2000px");
-    expect(image.style.height).toBe("1000px");
-    expect(zoomLevel()).toHaveTextContent("100%");
-    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-
-    // The pressed segment says 1:1, so the readout stays a percent.
-    expect(zoomLevel()).not.toHaveTextContent("1:1");
-  });
-
-  test("centres the double-clicked point on the first zoom", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-
-    measureImageBox(image, {
-      fitHeight: 350,
-      fitWidth: 700,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    // Click the centre of the fitted image. The first zoom is 1.25x fit, so
-    // The image is 875px wide and its centre must sit at the plate centre.
-    fireEvent.doubleClick(image, { clientX: 400, clientY: 300 });
-
-    expect(image.style.width).toBe("875px");
-    expect(image.style.transform).toMatch(
-      /^translate\(-37\.5\d*px, 81\.25px\)$/,
-    );
-  });
-
-  test("does not shrink a scan that already fits the plate", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-
-    measureImageBox(image, {
-      fitHeight: 200,
-      fitWidth: 400,
-      naturalHeight: 200,
-      naturalWidth: 400,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    {
-      const actualSize = screen.getByRole("button", { name: "1:1" });
-
-      // Fit is already one image pixel per screen pixel, so the stop is inert:
-      // It stays a choice (`aria-disabled`, not disabled) and says why.
-      expect(actualSize).toHaveAttribute("aria-pressed", "false");
-      expect(actualSize).toHaveAttribute("aria-disabled", "true");
-      expect(actualSize).toHaveAttribute(
-        "title",
-        "The image already shows one image pixel per screen pixel",
-      );
-
-      fireEvent.click(actualSize);
-
-      expect(image.style.width).toBe("");
-
-      fireEvent.click(zoomButton("Zoom in"));
-
-      expect(image.style.width).toBe("500px");
-      expect(image.style.height).toBe("250px");
-      expect(image.style.transform).toBe("translate(150px, 175px)");
-      expect(zoomLevel()).toHaveTextContent("125%");
-
-      // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
-      // Size, and its title stops claiming the image already sits there.
-      expect(actualSize).not.toHaveAttribute("aria-disabled");
-      expect(actualSize).toHaveAttribute(
-        "title",
-        "Show the image at one image pixel per screen pixel",
-      );
-
-      fireEvent.click(actualSize);
-    }
-
-    expect(image.style.width).toBe("");
-    expect(zoomLevel()).toHaveTextContent("100%");
-  });
-
-  test("wheel zooms in, and Escape unwinds the zoom before closing", async () => {
-    expect.hasAssertions();
-
-    const onClose = vi.fn();
-
-    render(popover({ onClose }));
-    await finishDecode(FRONT_1);
-
-    {
-      const image = fullImage();
-
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 500,
-        naturalHeight: 1000,
-        naturalWidth: 2000,
-      });
-      measurePopoverWrap({ height: 600, width: 800 });
-
-      // The Close hint must not promise a single Escape while zoomed.
-      expect(
-        screen.getByRole("button", { name: "Close preview" }),
-      ).toHaveAttribute("data-shortcut", "Esc");
-
-      // A plain wheel over the plate zooms; no modifier is asked for.
-      fireEvent.wheel(image, {
-        clientX: 400,
-        clientY: 300,
-        deltaY: -100,
+        exerciseActualSizeStaysInWell();
+        expectFitClearsWell(image);
       });
 
-      expect(image.style.width).toBe("625px");
-      expect(zoomLevel()).toHaveTextContent("31%");
-      expect(
-        screen.getByRole("button", { name: "Close preview" }),
-      ).toHaveAttribute("data-shortcut", "Esc ×2");
+      test("measures a zoomed fit without repainting the well", async () => {
+        expect.hasAssertions();
 
-      fireEvent.keyDown(window, { key: "Escape" });
+        render(popover());
+        await finishDecode(FRONT_1);
+        const image = fullImage();
 
-      expect(image.style.width).toBe("");
-    }
+        setupZoomedMeasurement(image);
+        fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+        fireEvent.load(image);
 
-    expect(zoomLevel()).toHaveTextContent("25%");
-    expect(onClose).not.toHaveBeenCalled();
-
-    fireEvent.keyDown(window, { key: "Escape" });
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  test("a wheel zoom cancels the wheel event so the overlay stays put", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const image = fullImage();
-
-    measureImageBox(image, {
-      fitHeight: 250,
-      fitWidth: 500,
-      naturalHeight: 1000,
-      naturalWidth: 2000,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-
-    // `dispatchEvent` returns false only when a listener prevented the default;
-    // React's delegated wheel listener is passive, so it cannot.
-    {
-      const notCanceled = fireEvent.wheel(image, {
-        clientX: 400,
-        clientY: 300,
-        deltaY: -100,
+        expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--zoomed");
+        expect(imageWrap().style.height).toBe("");
       });
 
-      expect(notCanceled).toBe(false);
-    }
-  });
+      test("re-measures the next face's fit before stepping the ladder", async () => {
+        expect.hasAssertions();
 
-  test("keeps 1:1 as the top stop when the ladder ends below it", async () => {
-    expect.hasAssertions();
+        const { rerender } = render(popover());
+        await finishDecode(FRONT_1);
+        {
+          const image = await exerciseFaceRemeasure(rerender);
 
-    render(popover());
-    await finishDecode(FRONT_1);
+          expect(image.style.width).toBe("312.5px");
+          expect(image.style.height).toBe("312.5px");
+          expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
 
-    const image = fullImage();
+          fireEvent.click(zoomButton("Zoom in"));
 
-    measureImageBox(image, {
-      fitHeight: 500,
-      fitWidth: 1000,
-      naturalHeight: 2500,
-      naturalWidth: 5000,
-    });
-    measurePopoverWrap({ height: 600, width: 1000 });
-
-    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
-
-    expect(image.style.width).toBe("5000px");
-    expect(zoomButton("Zoom in")).toBeDisabled();
-
-    // At the 1:1 stop (100%) the ladder's top rung (4x fit, 80%) is below the
-    // Current scale; a further zoom-in must hold still rather than step
-    // Backwards.
-    fireEvent.keyDown(window, { key: "+" });
-
-    expect(image.style.width).toBe("5000px");
-    expect(zoomLevel()).toHaveTextContent("100%");
-  });
-
-  test("the scrim steps back to Fit before it closes", async () => {
-    expect.hasAssertions();
-
-    const onClose = vi.fn();
-
-    render(popover({ onClose }));
-    await finishDecode(FRONT_1);
-
-    {
-      const image = fullImage();
-
-      measureImageBox(image, {
-        fitHeight: 250,
-        fitWidth: 500,
-        naturalHeight: 1000,
-        naturalWidth: 2000,
+          expect(image.style.width).toBe("375px");
+        }
       });
-      measurePopoverWrap({ height: 600, width: 800 });
 
-      fireEvent.click(zoomButton("Zoom in"));
+      test("clamps the retained zoom up to a larger face's fit instead of resetting", async () => {
+        expect.hasAssertions();
 
-      expect(image.style.width).toBe("625px");
+        const { rerender } = render(popover());
+        await finishDecode(FRONT_1);
+        {
+          const image = await exerciseBackFaceClamp(rerender);
 
-      // The first scrim click is the first Escape: it unwinds the zoom only.
-      fireEvent.click(overlay());
+          exerciseLadderAfterClamp(image);
+        }
+      });
 
-      expect(onClose).not.toHaveBeenCalled();
-      expect(image.style.width).toBe("");
-    }
+      test("steps a retained zoom back while the next scan is still loading", async () => {
+        expect.hasAssertions();
 
-    fireEvent.click(overlay());
+        const { rerender } = render(popover());
+        await finishDecode(FRONT_1);
+        await exerciseZoomOutBeforeDecode(rerender);
 
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("ImagePopover side and naming", () => {
-  test("names the dialog with the note and announces side and position", async () => {
-    expect.hasAssertions();
-
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-
-    {
-      const dialog = screen.getByRole("dialog", { name: "1 leu - 100" });
-
-      expect(
-        within(dialog).getByRole("heading", {
-          level: 2,
-          name: "1 leu - 100",
-        }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("img", { name: "1 leu - 100, Front" }),
-      ).toBeInTheDocument();
-
-      // The note label is the topbar's first line, with no eyebrow above it.
-      expect(dialog.querySelector(".image-popover-topbar .eyebrow")).toBeNull();
-
-      {
-        const announcer = dialog.querySelector(
-          '.image-popover-announcer[role="status"]',
+        expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute(
+          "aria-pressed",
+          "true",
         );
 
-        expect(announcer).toHaveAttribute("role", "status");
-        expect(announcer).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
-
-        rerender(popover({ side: "back", src: BACK_1, thumb: BACK_THUMB_1 }));
         await finishDecode(BACK_1);
 
-        expect(announcer).toHaveTextContent("1 leu - 100, Back, image 1 of 3");
-      }
-    }
+        expect(fullImage()).toHaveAttribute("src", BACK_1);
+        expect(fullImage().style.width).toBe("");
+      });
+
+      test("a same-note Home jump keeps the zoom", async () => {
+        expect.hasAssertions();
+
+        render(popover({ onPreviewStart: () => true }));
+
+        await finishDecode(FRONT_1);
+
+        measureImageBox(fullImage(), {
+          fitHeight: 250,
+          fitWidth: 500,
+          naturalHeight: 1000,
+          naturalWidth: 2000,
+        });
+        measurePopoverWrap({ height: 600, width: 800 });
+
+        fireEvent.click(zoomButton("Zoom in"));
+
+        expect(fullImage().style.width).toBe("625px");
+
+        fireEvent.keyDown(window, { key: "Home" });
+
+        expect(fullImage().style.width).toBe("625px");
+      });
+
+      test("steps from the fitted size and marks the 1:1 stop", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+        const image = exerciseZoomInAndFit();
+
+        exerciseActualSizeStop(image);
+      });
+
+      test("centres the double-clicked point on the first zoom", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+        exerciseDoubleClickZoom();
+      });
+    },
+    registerZoomGroupB = function registerZoomGroupB() {
+      test("does not shrink a scan that already fits the plate", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+        const image = setupAlreadyFittedPlate();
+
+        exerciseActualSizeRefusesWhenFitted(image);
+        exerciseZoomPastActualSize(image);
+
+        expect(image.style.width).toBe("");
+        expect(zoomLevel()).toHaveTextContent("100%");
+      });
+
+      test("wheel zooms in, and Escape unwinds the zoom before closing", async () => {
+        expect.hasAssertions();
+
+        const onClose = vi.fn();
+
+        render(popover({ onClose }));
+        await finishDecode(FRONT_1);
+        exerciseWheelZoom();
+
+        expect(zoomLevel()).toHaveTextContent("25%");
+        expect(onClose).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(window, { key: "Escape" });
+
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
+
+      test("a wheel zoom cancels the wheel event so the overlay stays put", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+
+        const image = fullImage();
+
+        measureImageBox(image, {
+          fitHeight: 250,
+          fitWidth: 500,
+          naturalHeight: 1000,
+          naturalWidth: 2000,
+        });
+        measurePopoverWrap({ height: 600, width: 800 });
+
+        // `dispatchEvent` returns false only when a listener prevented the default;
+        // React's delegated wheel listener is passive, so it cannot.
+        {
+          const notCanceled = fireEvent.wheel(image, {
+            clientX: 400,
+            clientY: 300,
+            deltaY: -100,
+          });
+
+          expect(notCanceled).toBe(false);
+        }
+      });
+
+      test("keeps 1:1 as the top stop when the ladder ends below it", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+        const image = setupTallPlate();
+
+        fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+
+        expect(image.style.width).toBe("5000px");
+        expect(zoomButton("Zoom in")).toBeDisabled();
+
+        // At the 1:1 stop (100%) the ladder's top rung (4x fit, 80%) is below the
+        // Current scale; a further zoom-in must hold still rather than step
+        // Backwards.
+        fireEvent.keyDown(window, { key: "+" });
+
+        expect(image.style.width).toBe("5000px");
+        expect(zoomLevel()).toHaveTextContent("100%");
+      });
+
+      test("the scrim steps back to Fit before it closes", async () => {
+        expect.hasAssertions();
+
+        const onClose = vi.fn();
+
+        render(popover({ onClose }));
+        await finishDecode(FRONT_1);
+        exerciseScrimUnwindsZoom(onClose);
+
+        fireEvent.click(overlay());
+
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
+    };
+
+  describe("ImagePopover zoom", () => {
+    registerZoomGroupA();
+    registerZoomGroupB();
   });
+}
 
-  test("the collection sits beneath the title and joins the announcement", () => {
-    expect.hasAssertions();
+{
+  let registerSideGroupA = function registerSideGroupA() {
+      test("names the dialog with the note and announces side and position", async () => {
+        expect.hasAssertions();
 
-    render(popover({ collectionName: "Vault" }));
+        const { rerender } = render(popover());
+        await finishDecode(FRONT_1);
+        await exerciseDialogAnnouncements(rerender);
+      });
 
-    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
-      collection = dialog.querySelector(".image-popover-collection-name");
+      test("the collection sits beneath the title and joins the announcement", () => {
+        expect.hasAssertions();
 
-    expect(collection).toHaveTextContent("Vault");
-    expect(
-      dialog.querySelector('.image-popover-announcer[role="status"]'),
-    ).toHaveTextContent("1 leu - 100, Vault, Front, image 1 of 3");
+        render(popover({ collectionName: "Vault" }));
+
+        const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
+          collection = dialog.querySelector(".image-popover-collection-name");
+
+        expect(collection).toHaveTextContent("Vault");
+        expect(
+          dialog.querySelector('.image-popover-announcer[role="status"]'),
+        ).toHaveTextContent("1 leu - 100, Vault, Front, image 1 of 3");
+      });
+
+      test("no collection line is painted when the source has none", () => {
+        expect.hasAssertions();
+
+        render(popover({ collectionName: "  " }));
+
+        expect(
+          document.querySelector(".image-popover-collection-name"),
+        ).toBeNull();
+        expect(
+          document.querySelector('.image-popover-announcer[role="status"]'),
+        ).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
+      });
+
+      test("describes the dialog with the two-stage Escape rule", async () => {
+        expect.hasAssertions();
+
+        render(popover());
+        await finishDecode(FRONT_1);
+
+        const dialog = screen.getByRole("dialog", { name: "1 leu - 100" });
+
+        // The rule is read once, on open, before the live status is touched.
+        expect(dialog).toHaveAccessibleDescription(
+          "Escape returns a zoomed image to Fit, then closes the preview. " +
+            "1 leu - 100, Front, image 1 of 3",
+        );
+      });
+
+      test("the Front | Back toggle marks the open side and asks for the other", () => {
+        expect.hasAssertions();
+
+        const onSelectSide = vi.fn();
+
+        render(popover({ onSelectSide }));
+        exerciseSideToggle(onSelectSide);
+
+        expect(onSelectSide).toHaveBeenCalledTimes(1);
+      });
+
+      test("a missing side shows the empty state without a zoom cluster", () => {
+        expect.hasAssertions();
+
+        const onEdit = vi.fn(),
+          onSelectSide = vi.fn();
+
+        render(
+          popover({
+            availableSides: ["front"],
+            onEdit,
+            onSelectSide,
+            side: "back",
+            src: undefined,
+            thumb: undefined,
+          }),
+        );
+
+        exerciseMissingSideState();
+
+        expect(onSelectSide).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+
+        expect(onEdit).toHaveBeenCalledTimes(1);
+      });
+
+      test("a present side stays reachable from a missing one", () => {
+        expect.hasAssertions();
+
+        const onSelectSide = vi.fn();
+
+        render(
+          popover({
+            availableSides: ["front"],
+            onSelectSide,
+            side: "back",
+            src: undefined,
+            thumb: undefined,
+          }),
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Front" }));
+
+        expect(onSelectSide).toHaveBeenCalledWith("front");
+        // Without an editor callback (the Showcase) there is nothing to offer.
+        expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
+      });
+
+      test("the announcement says when a page has no image", () => {
+        expect.hasAssertions();
+
+        render(
+          popover({
+            availableSides: ["front"],
+            side: "back",
+            src: undefined,
+            thumb: undefined,
+          }),
+        );
+
+        expect(
+          document.querySelector('.image-popover-announcer[role="status"]'),
+        ).toHaveTextContent("1 leu - 100, Back, image 1 of 3, no image");
+      });
+
+      test("a scan whose file is gone shows the missing state with its file name", async () => {
+        expect.hasAssertions();
+
+        render(popover({ onEdit: () => {} }));
+        await finishDecode(FRONT_1);
+
+        fireEvent.error(fullImage());
+
+        expectMissingPlateControls();
+        expectMissingPlateStatus();
+      });
+
+      test("a broken warming thumbnail also shows the missing state", () => {
+        expect.hasAssertions();
+
+        render(popover());
+
+        fireEvent.error(thumbImage());
+
+        expect(fullImage()).toBeNull();
+        // The quiet line names the file that failed, not the full scan behind it.
+        expect(screen.getByText("front-thumbnail.jpg")).toBeInTheDocument();
+      });
+    },
+    registerSideGroupB = function registerSideGroupB() {
+      test("the image counter is a spinbutton so the position reads as one", () => {
+        expect.hasAssertions();
+
+        render(popover());
+
+        const counter = screen.getByRole("spinbutton", {
+          name: "Image position",
+        });
+
+        expect(counter).toHaveAttribute("aria-valuenow", "1");
+        expect(counter).toHaveAttribute("aria-valuemin", "1");
+        expect(counter).toHaveAttribute("aria-valuemax", "3");
+        expect(counter).toHaveAttribute("aria-valuetext", "1 of 3");
+      });
+
+      test("the image counter names the image domain in the pill", () => {
+        expect.hasAssertions();
+
+        render(popover());
+
+        const counter = required(
+          screen
+            .getByRole("spinbutton", { name: "Image position" })
+            .closest<HTMLElement>(".note-counter-value"),
+        );
+
+        // The gap after the noun is CSS margin, so the label and the numbers are
+        // Separate text runs.
+        expect(counter.querySelector(".note-counter-label")).toHaveTextContent(
+          "Image",
+        );
+        expect(counter).toHaveTextContent("1 / 3");
+      });
+    };
+
+  describe("ImagePopover side and naming", () => {
+    registerSideGroupA();
+    registerSideGroupB();
   });
-
-  test("no collection line is painted when the source has none", () => {
-    expect.hasAssertions();
-
-    render(popover({ collectionName: "  " }));
-
-    expect(document.querySelector(".image-popover-collection-name")).toBeNull();
-    expect(
-      document.querySelector('.image-popover-announcer[role="status"]'),
-    ).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
-  });
-
-  test("describes the dialog with the two-stage Escape rule", async () => {
-    expect.hasAssertions();
-
-    render(popover());
-    await finishDecode(FRONT_1);
-
-    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" });
-
-    // The rule is read once, on open, before the live status is touched.
-    expect(dialog).toHaveAccessibleDescription(
-      "Escape returns a zoomed image to Fit, then closes the preview. " +
-        "1 leu - 100, Front, image 1 of 3",
-    );
-  });
-
-  test("the Front | Back toggle marks the open side and asks for the other", () => {
-    expect.hasAssertions();
-
-    const onSelectSide = vi.fn();
-
-    render(popover({ onSelectSide }));
-
-    {
-      const front = screen.getByRole("button", { name: "Front" }),
-        back = screen.getByRole("button", { name: "Back" });
-
-      expect(front).toHaveAttribute("aria-pressed", "true");
-      expect(back).toHaveAttribute("aria-pressed", "false");
-
-      fireEvent.click(back);
-
-      expect(onSelectSide).toHaveBeenCalledWith("back");
-
-      // The open side is not a switch away from itself.
-      fireEvent.click(front);
-    }
-
-    expect(onSelectSide).toHaveBeenCalledTimes(1);
-  });
-
-  test("a missing side shows the empty state without a zoom cluster", () => {
-    expect.hasAssertions();
-
-    const onEdit = vi.fn(),
-      onSelectSide = vi.fn();
-
-    render(
-      popover({
-        availableSides: ["front"],
-        onEdit,
-        onSelectSide,
-        side: "back",
-        src: undefined,
-        thumb: undefined,
-      }),
-    );
-
-    {
-      const back = screen.getByRole("button", { name: "Back" });
-
-      // `aria-disabled`, not disabled: the pressed state stays readable.
-      expect(back).toHaveAttribute("aria-pressed", "true");
-      expect(back).toHaveAttribute("aria-disabled", "true");
-      expect(
-        document.querySelector(".image-popover-empty-state"),
-      ).not.toBeNull();
-      expect(screen.queryByRole("group", { name: "Image zoom" })).toBeNull();
-
-      fireEvent.click(back);
-    }
-
-    expect(onSelectSide).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
-
-    expect(onEdit).toHaveBeenCalledTimes(1);
-  });
-
-  test("a present side stays reachable from a missing one", () => {
-    expect.hasAssertions();
-
-    const onSelectSide = vi.fn();
-
-    render(
-      popover({
-        availableSides: ["front"],
-        onSelectSide,
-        side: "back",
-        src: undefined,
-        thumb: undefined,
-      }),
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Front" }));
-
-    expect(onSelectSide).toHaveBeenCalledWith("front");
-    // Without an editor callback (the Showcase) there is nothing to offer.
-    expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
-  });
-
-  test("the announcement says when a page has no image", () => {
-    expect.hasAssertions();
-
-    render(
-      popover({
-        availableSides: ["front"],
-        side: "back",
-        src: undefined,
-        thumb: undefined,
-      }),
-    );
-
-    expect(
-      document.querySelector('.image-popover-announcer[role="status"]'),
-    ).toHaveTextContent("1 leu - 100, Back, image 1 of 3, no image");
-  });
-
-  test("a scan whose file is gone shows the missing state with its file name", async () => {
-    expect.hasAssertions();
-
-    render(popover({ onEdit: () => {} }));
-    await finishDecode(FRONT_1);
-
-    fireEvent.error(fullImage());
-
-    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
-    expect(screen.getByText("front-full.jpg")).toBeInTheDocument();
-    // The note still claims the scan, so the zoom instrument stays on screen,
-    // But there are no pixels to step through: the segments stay choices, the
-    // 1:1 stop names the missing file, and the readout shows no scale.
-    expect(
-      screen.getByRole("group", { name: "Image zoom" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Zoom in" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
-      "title",
-      "Image unavailable",
-    );
-    expect(zoomLevel()).toHaveTextContent("—");
-    expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(
-      screen.getByRole("button", { name: "Edit note" }),
-    ).toBeInTheDocument();
-    expect(
-      document.querySelector('.image-popover-announcer[role="status"]'),
-    ).toHaveTextContent("image unavailable");
-  });
-
-  test("a broken warming thumbnail also shows the missing state", () => {
-    expect.hasAssertions();
-
-    render(popover());
-
-    fireEvent.error(thumbImage());
-
-    expect(fullImage()).toBeNull();
-    // The quiet line names the file that failed, not the full scan behind it.
-    expect(screen.getByText("front-thumbnail.jpg")).toBeInTheDocument();
-  });
-
-  test("the image counter is a spinbutton so the position reads as one", () => {
-    expect.hasAssertions();
-
-    render(popover());
-
-    const counter = screen.getByRole("spinbutton", { name: "Image position" });
-
-    expect(counter).toHaveAttribute("aria-valuenow", "1");
-    expect(counter).toHaveAttribute("aria-valuemin", "1");
-    expect(counter).toHaveAttribute("aria-valuemax", "3");
-    expect(counter).toHaveAttribute("aria-valuetext", "1 of 3");
-  });
-
-  test("the image counter names the image domain in the pill", () => {
-    expect.hasAssertions();
-
-    render(popover());
-
-    const counter = required(
-      screen
-        .getByRole("spinbutton", { name: "Image position" })
-        .closest<HTMLElement>(".note-counter-value"),
-    );
-
-    // The gap after the noun is CSS margin, so the label and the numbers are
-    // Separate text runs.
-    expect(counter.querySelector(".note-counter-label")).toHaveTextContent(
-      "Image",
-    );
-    expect(counter).toHaveTextContent("1 / 3");
-  });
-});
+}

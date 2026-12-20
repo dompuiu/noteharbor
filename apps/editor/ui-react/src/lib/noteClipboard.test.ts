@@ -18,6 +18,34 @@ const TAGS_CELL_INDEX = 8,
       configurable: true,
       value,
     });
+  },
+  setupFallbackClipboard = function setupFallbackClipboard() {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: execCommand,
+    });
+    setClipboard(undefined);
+    {
+      const appendChild = vi.spyOn(document.body, "appendChild"),
+        removeChild = vi.spyOn(document.body, "removeChild");
+      return { appendChild, execCommand, removeChild };
+    }
+  },
+  assertFallbackCopy = function assertFallbackCopy({
+    appendChild,
+    execCommand,
+    removeChild,
+  }: ReturnType<typeof setupFallbackClipboard>) {
+    expect(appendChild).toHaveBeenCalled();
+
+    const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
+
+    expect(textArea.value).toBe("fallback text");
+    expect(textArea.getAttribute("readonly")).toBe("");
+    expect(textArea.style.left).toBe("-9999px");
+    expect(execCommand).toHaveBeenCalledWith("copy");
+    expect(removeChild).toHaveBeenCalledWith(textArea);
   };
 
 afterEach(() => {
@@ -166,30 +194,11 @@ describe("clipboard helpers", () => {
   test("copyTextToClipboard falls back to a hidden textarea and execCommand", async () => {
     expect.hasAssertions();
 
-    const execCommand = vi.fn(() => true);
-    Object.defineProperty(document, "execCommand", {
-      configurable: true,
-      value: execCommand,
-    });
-    setClipboard(undefined);
-    {
-      const appendChild = vi.spyOn(document.body, "appendChild"),
-        removeChild = vi.spyOn(document.body, "removeChild");
+    const copySetup = setupFallbackClipboard();
 
-      await copyTextToClipboard("fallback text");
+    await copyTextToClipboard("fallback text");
 
-      expect(appendChild).toHaveBeenCalled();
-
-      {
-        const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
-
-        expect(textArea.value).toBe("fallback text");
-        expect(textArea.getAttribute("readonly")).toBe("");
-        expect(textArea.style.left).toBe("-9999px");
-        expect(execCommand).toHaveBeenCalledWith("copy");
-        expect(removeChild).toHaveBeenCalledWith(textArea);
-      }
-    }
+    assertFallbackCopy(copySetup);
   });
 
   test("readTextFromClipboard reads when supported and throws otherwise", async () => {

@@ -29,7 +29,74 @@ interface ShowcaseMoveDialogProps {
   source: ShowcaseNode;
 }
 
-const destinationRows = function destinationRows(
+const destinationRowKind = function destinationRowKind(
+    node: ShowcaseNode,
+  ): string {
+    if (node.node_type === "category") {
+      return "Category";
+    }
+    return "Grouping";
+  },
+  destinationRowWhy = function destinationRowWhy(
+    isSelf: boolean,
+    isInside: boolean,
+  ): string {
+    if (isSelf) {
+      return "cannot move into itself";
+    }
+    if (isInside) {
+      return "inside this item";
+    }
+    return "";
+  },
+  destinationRow = function destinationRow({
+    depth,
+    node,
+    nodes,
+    source,
+  }: {
+    depth: number;
+    node: ShowcaseNode;
+    nodes: ShowcaseNode[];
+    source: ShowcaseNode;
+  }): MoveDestinationRow {
+    const isSelf = node.id === source.id,
+      nodePath = findNodeIdPath(nodes, node.id),
+      isInside = nodePath.includes(source.id) && node.id !== source.id,
+      wrongLevel = source.node_type === "category",
+      disabled = isSelf || isInside || wrongLevel;
+
+    return {
+      depth,
+      disabled,
+      id: node.id,
+      kind: destinationRowKind(node),
+      name: node.name,
+      why: destinationRowWhy(isSelf, isInside),
+    };
+  },
+  rootDestinationRow = function rootDestinationRow(
+    row: MoveDestinationRow,
+    source: ShowcaseNode,
+  ): MoveDestinationRow {
+    if (row.id != undefined) {
+      return row;
+    }
+
+    let whyValue;
+    if (source.node_type === "category") {
+      whyValue = "";
+    } else {
+      whyValue = "needs a category or grouping";
+    }
+
+    return {
+      ...row,
+      disabled: source.node_type !== "category",
+      why: whyValue,
+    };
+  },
+  destinationRows = function destinationRows(
     nodes: ShowcaseNode[],
     source: ShowcaseNode,
   ): MoveDestinationRow[] {
@@ -47,62 +114,89 @@ const destinationRows = function destinationRows(
             continue;
           }
 
-          const isSelf = node.id === source.id,
-            nodePath = findNodeIdPath(nodes, node.id),
-            isInside = nodePath.includes(source.id) && node.id !== source.id,
-            wrongLevel = source.node_type === "category",
-            disabled = isSelf || isInside || wrongLevel;
-
-          let kindValue, whyValue;
-          if (node.node_type === "category") {
-            kindValue = "Category";
-          } else {
-            kindValue = "Grouping";
-          }
-
-          if (isSelf) {
-            whyValue = "cannot move into itself";
-          } else if (isInside) {
-            whyValue = "inside this item";
-          } else {
-            whyValue = "";
-          }
-          rows.push({
-            depth,
-            disabled,
-            id: node.id,
-            kind: kindValue,
-            name: node.name,
-            why: whyValue,
-          });
+          rows.push(destinationRow({ depth, node, nodes, source }));
           walk(node.children, depth + 1);
         }
       };
 
     walk(nodes, 0);
 
-    return rows.map((row) => {
-      if (row.id == undefined) {
-        let disabledValue, whyValue;
-        if (source.node_type === "category") {
-          disabledValue = false;
-        } else {
-          disabledValue = true;
-        }
-
-        if (source.node_type === "category") {
-          whyValue = "";
-        } else {
-          whyValue = "needs a category or grouping";
-        }
-        return {
-          ...row,
-          disabled: disabledValue,
-          why: whyValue,
-        };
-      }
-      return row;
-    });
+    return rows.map((row) => rootDestinationRow(row, source));
+  },
+  moveDialogNote = function moveDialogNote(source: ShowcaseNode): string {
+    if (source.node_type === "category") {
+      return "A category placement stays at the top level.";
+    }
+    return "The card appends to the end of the chosen level.";
+  },
+  moveDialogClose = function moveDialogClose(
+    saving: boolean,
+    onClose: () => void,
+  ): () => void {
+    if (saving) {
+      return () => {};
+    }
+    return onClose;
+  },
+  moveDialogSubmitLabel = function moveDialogSubmitLabel(
+    saving: boolean,
+  ): string {
+    if (saving) {
+      return "Moving…";
+    }
+    return "Move";
+  },
+  moveDestinationId = function moveDestinationId(
+    data: FormData,
+  ): number | undefined {
+    const raw = data.get("showcase-move-destination");
+    if (raw === "" || raw == undefined) {
+      return undefined;
+    }
+    return Number(raw);
+  },
+  moveInsertPosition = function moveInsertPosition(
+    nodes: ShowcaseNode[],
+    parentId: number | undefined,
+    sourceId: number,
+  ): number {
+    let parent;
+    if (parentId == undefined) {
+      parent = undefined;
+    } else {
+      parent = findNodeById(nodes, parentId);
+    }
+    return (parent?.children ?? []).filter((child) => child.id !== sourceId)
+      .length;
+  },
+  resolveMoveTarget = function resolveMoveTarget(
+    nodes: ShowcaseNode[],
+    source: ShowcaseNode,
+    data: FormData,
+  ): { parentId: number | undefined; position: number } {
+    const parentId = moveDestinationId(data);
+    return {
+      parentId,
+      position: moveInsertPosition(nodes, parentId, source.id),
+    };
+  },
+  reportMoveResult = function reportMoveResult(
+    moved: boolean,
+    onClose: () => void,
+    onFailure: () => void,
+  ): void {
+    if (moved) {
+      onClose();
+      return;
+    }
+    onFailure();
+  },
+  failMove = function failMove(
+    setSaving: (saving: boolean) => void,
+    setError: (error: string) => void,
+  ): void {
+    setSaving(false);
+    setError("Could not move the item. The card stayed where it was.");
   },
   // The keyboard and single-pointer path for nesting. It lists every container
   // In the tree, disables the destinations the server would refuse, and appends
@@ -120,15 +214,11 @@ const destinationRows = function destinationRows(
       currentParent = findParentId(nodes, source.id),
       selected =
         rows.find((row) => row.id === currentParent && !row.disabled) ??
-        rows.find((row) => !row.disabled);
-    let note, handleSubmit, resolvedOnClose, content;
-    if (source.node_type === "category") {
-      note = "A category placement stays at the top level.";
-    } else {
-      note = "The card appends to the end of the chosen level.";
-    }
-
-    handleSubmit = async function handleSubmit(
+        rows.find((row) => !row.disabled),
+      note = moveDialogNote(source),
+      resolvedOnClose = moveDialogClose(saving, onClose),
+      content = moveDialogSubmitLabel(saving);
+    let handleSubmit = async function handleSubmit(
       event: FormEvent<HTMLFormElement>,
     ) {
       event.preventDefault();
@@ -138,51 +228,14 @@ const destinationRows = function destinationRows(
       }
 
       const data = new FormData(event.currentTarget),
-        raw = data.get("showcase-move-destination");
-      let parentId, parent, position;
-      if (raw === "" || raw == undefined) {
-        parentId = undefined;
-      } else {
-        parentId = Number(raw);
-      }
-
-      if (parentId == undefined) {
-        parent = undefined;
-      } else {
-        parent = findNodeById(nodes, parentId);
-      }
-
-      position = (parent?.children ?? []).filter(
-        (child) => child.id !== source.id,
-      ).length;
+        { parentId, position } = resolveMoveTarget(nodes, source, data);
 
       setSaving(true);
       setError("");
 
-      {
-        const moved = await onMove(source.id, parentId, position);
-
-        if (moved) {
-          onClose();
-          return;
-        }
-      }
-
-      setSaving(false);
-      setError("Could not move the item. The card stayed where it was.");
+      let moved = await onMove(source.id, parentId, position);
+      reportMoveResult(moved, onClose, () => failMove(setSaving, setError));
     };
-
-    if (saving) {
-      resolvedOnClose = () => {};
-    } else {
-      resolvedOnClose = onClose;
-    }
-
-    if (saving) {
-      content = "Moving…";
-    } else {
-      content = "Move";
-    }
     return (
       <ShowcaseDialog
         onClose={resolvedOnClose}

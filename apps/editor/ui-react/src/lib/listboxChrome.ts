@@ -1,0 +1,28 @@
+// Shared combobox chrome for the Select, Tags field, and the table filter tag
+// List.
+export const ariaControlsFor = function ariaControlsFor(
+    isOpen: boolean,
+    listboxId: string,
+  ): string | undefined {
+    if (isOpen) {
+      return listboxId;
+    }
+    return undefined;
+  },
+  highlightedClassName = function highlightedClassName(
+    isHighlighted: boolean,
+  ): string {
+    if (isHighlighted) {
+      return " is-highlighted";
+    }
+    return "";
+  },
+  optionRefFor = function optionRefFor(
+    isHighlighted: boolean,
+    scrollOptionIntoView: (element: HTMLElement | null | undefined) => void,
+  ): ((element: HTMLElement | null | undefined) => void) | undefined {
+    if (isHighlighted) {
+      return scrollOptionIntoView;
+    }
+    return undefined;
+  };

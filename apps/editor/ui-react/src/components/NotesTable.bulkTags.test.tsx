@@ -82,6 +82,597 @@ const ROW_HEIGHT = 43,
     }
 
     return row;
+  },
+  addTagThroughInput = async function addTagThroughInput(
+    user: UserEvent,
+    input: HTMLElement,
+    name: string,
+  ): Promise<void> {
+    await user.type(input, name);
+    await user.keyboard("{Enter}");
+  },
+  selectNotesAndExpectTagsBar = async function selectNotesAndExpectTagsBar(
+    user: UserEvent,
+  ): Promise<void> {
+    await selectRows(user, ["AAAA"]);
+    const bar = screen.getByRole("region", { name: "Selection actions" }),
+      labels = within(bar)
+        .getAllByRole("button")
+        .map(
+          (button) => button.getAttribute("aria-label") ?? button.textContent,
+        ),
+      tagsButton = within(bar).getByRole("button", { name: "Tags…" });
+
+    expect(labels).toEqual([
+      "Move 1 selected note up",
+      "Move 1 selected note down",
+      "Move to…",
+      "Tags…",
+      "Ownership…",
+      "Delete",
+      "Clear selection",
+    ]);
+    expect(tagsButton).toHaveAttribute("aria-haspopup", "dialog");
+    expect(tagsButton).toHaveAttribute("aria-expanded", "false");
+  },
+  expectCoverageCountsForAllNotesSelection =
+    function expectCoverageCountsForAllNotesSelection(
+      panel: HTMLElement,
+    ): void {
+      expect(
+        within(panel).getByText(
+          "3 selected notes · staged changes apply together",
+        ),
+      ).toBeInTheDocument();
+
+      const hoard = tagRow(panel, "Hoard");
+
+      expect(hoard).toHaveTextContent("Hoard");
+      expect(hoard).toHaveTextContent("3/3");
+      expect(within(hoard).getByText("3/3")).toHaveClass("is-all");
+      expect(tagRow(panel, "Silver")).toHaveTextContent("1/3");
+      expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
+    },
+  expectTagSuggestionsOpenWithCoverage =
+    async function expectTagSuggestionsOpenWithCoverage(
+      user: UserEvent,
+      panel: HTMLElement,
+    ): Promise<void> {
+      {
+        const input = within(panel).getByRole("combobox", {
+          name: "Add a tag",
+        });
+
+        expect(input).toHaveFocus();
+      }
+
+      expect(
+        screen.queryByRole("listbox", { name: "Tag suggestions" }),
+      ).not.toBeInTheDocument();
+
+      await user.click(
+        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+      );
+      const silverOption = await screen.findByRole("option", {
+        name: /Silver/,
+      });
+
+      expect(silverOption).toHaveTextContent("1/3");
+      expect(
+        await screen.findByRole("option", { name: /Gold/ }),
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+      ).toHaveAttribute("aria-expanded", "true");
+    },
+  stageHoardAndSwitchToRemoval = async function stageHoardAndSwitchToRemoval(
+    user: UserEvent,
+    panel: HTMLElement,
+    input: HTMLElement,
+  ): Promise<void> {
+    await addTagThroughInput(user, input, "Hoard");
+
+    expect(
+      within(panel).getByText("Hoard", {
+        selector: ".table-filter-chip-value",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole("button", { name: "Apply to 1 note" }),
+    ).toBeEnabled();
+
+    await user.click(
+      within(panel).getByRole("button", {
+        name: "Remove Hoard from the selected notes",
+      }),
+    );
+
+    expect(
+      within(panel).getByRole("button", { name: "Undo removal of Hoard" }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).queryByText("Hoard", {
+        selector: ".table-filter-chip-value",
+      }),
+    ).not.toBeInTheDocument();
+
+    await addTagThroughInput(user, input, "Hoard");
+
+    expect(
+      within(panel).queryByRole("button", {
+        name: "Undo removal of Hoard",
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.type(input, "Brand New");
+  },
+  stageRemovalAndGold = async function stageRemovalAndGold(
+    user: UserEvent,
+    panel: HTMLElement,
+  ): Promise<void> {
+    await user.click(
+      within(panel).getByRole("button", {
+        name: "Remove Silver from the selected notes",
+      }),
+    );
+    const input = within(panel).getByRole("combobox", {
+      name: "Add a tag",
+    });
+    await user.type(input, "Gold");
+    await user.keyboard("{Enter}");
+  },
+  expectBulkTagsApplied = async function expectBulkTagsApplied(
+    container: HTMLElement,
+  ): Promise<void> {
+    expect(
+      await screen.findByText("Tags updated on 2 notes"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Tags" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select AAAA" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select CCCC" })).toBeChecked();
+
+    await waitFor(() => {
+      const row = [
+        ...container.querySelectorAll("tbody tr.table-row-link"),
+      ].find((entry) => entry.textContent.includes("AAAA"));
+
+      expect(row).toBeDefined();
+
+      if (!row) {
+        throw new Error("missing AAAA row");
+      }
+
+      expect(row.textContent).toContain("Gold");
+      expect(row.textContent).not.toContain("Silver");
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
+    });
+  },
+  stageFailedApply = async function stageFailedApply(
+    user: UserEvent,
+    panel: HTMLElement,
+  ): Promise<void> {
+    await user.click(
+      within(panel).getByRole("button", {
+        name: "Remove Silver from the selected notes",
+      }),
+    );
+    const input = within(panel).getByRole("combobox", {
+      name: "Add a tag",
+    });
+    await user.type(input, "Gold");
+    await user.keyboard("{Enter}");
+    await user.click(
+      within(panel).getByRole("button", { name: "Apply to 1 note" }),
+    );
+  },
+  expectFailedApplyKeepsStagedState =
+    function expectFailedApplyKeepsStagedState(panel: HTMLElement): void {
+      expect(
+        within(panel).getByText("Tags could not be saved."),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+      expect(
+        within(panel).getByText("Gold", {
+          selector: ".table-filter-chip-value",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole("button", { name: "Undo removal of Silver" }),
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole("button", { name: "Apply to 1 note" }),
+      ).toBeEnabled();
+    },
+  openClearAllTagConfirmation = async function openClearAllTagConfirmation(
+    user: UserEvent,
+    panel: HTMLElement,
+  ): Promise<HTMLElement> {
+    await user.click(
+      within(panel).getByRole("button", { name: "Clear all tags…" }),
+    );
+    return screen.findByRole("dialog", {
+      name: "Remove all tags from 2 notes?",
+    });
+  },
+  cancelClearAllAndReopen = async function cancelClearAllAndReopen(
+    user: UserEvent,
+    panel: HTMLElement,
+  ): Promise<void> {
+    const confirm = await openClearAllTagConfirmation(user, panel);
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+
+    expect(updateNotesTags).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+
+    await user.click(
+      within(panel).getByRole("button", { name: "Clear all tags…" }),
+    );
+  },
+  expectClearAllPayloadAndToast =
+    async function expectClearAllPayloadAndToast(): Promise<void> {
+      const [, ids, add, remove] = vi.mocked(updateNotesTags).mock.calls[0];
+
+      expect(ids).toEqual([1, 2]);
+      expect(add).toEqual([]);
+      expect(remove).toEqual(["Hoard", "Silver"]);
+      expect(
+        await screen.findByText("Tags updated on 2 notes"),
+      ).toBeInTheDocument();
+    },
+  expectSuggestionListDismissedFirst =
+    async function expectSuggestionListDismissedFirst(
+      user: UserEvent,
+      panel: HTMLElement,
+    ): Promise<void> {
+      await user.click(
+        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+      );
+
+      expect(
+        await screen.findByRole("listbox", { name: "Tag suggestions" }),
+      ).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+      // The first Escape belongs to the open list: the panel and its focus stay.
+
+      expect(
+        screen.queryByRole("listbox", { name: "Tag suggestions" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+      expect(
+        within(panel).getByRole("combobox", { name: "Add a tag" }),
+      ).toHaveFocus();
+    },
+  expectKeyboardStagesAndUnstagesTag =
+    async function expectKeyboardStagesAndUnstagesTag(
+      user: UserEvent,
+      panel: HTMLElement,
+      input: HTMLElement,
+    ): Promise<void> {
+      expect(input).toHaveFocus();
+      // Type, move through the suggestions, stage with Enter, un-stage with
+      // Backspace on the empty input.
+
+      await user.type(input, "Go");
+      await user.keyboard("{ArrowDown}{Enter}");
+
+      expect(
+        within(panel).getByText("Gold", {
+          selector: ".table-filter-chip-value",
+        }),
+      ).toBeInTheDocument();
+
+      await user.type(input, "{Backspace}");
+
+      expect(
+        within(panel).queryByText("Gold", {
+          selector: ".table-filter-chip-value",
+        }),
+      ).not.toBeInTheDocument();
+      // Stage again so Apply is focusable, then prove focus wraps.
+
+      await user.type(input, "Gold");
+      await user.keyboard("{Enter}");
+    },
+  expectFocusTrapsInsidePanel = function expectFocusTrapsInsidePanel(
+    panel: HTMLElement,
+  ): void {
+    const apply = within(panel).getByRole("button", {
+      name: "Apply to 1 note",
+    });
+    apply.focus();
+    fireEvent.keyDown(apply, { key: "Tab" });
+    {
+      const close = within(panel).getByRole("button", { name: "Close" });
+
+      expect(close).toHaveFocus();
+
+      fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    }
+
+    expect(apply).toHaveFocus();
+  },
+  escapeAndExpectTagsPanelClosed =
+    async function escapeAndExpectTagsPanelClosed(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.keyboard("{Escape}");
+
+      expect(
+        screen.queryByRole("dialog", { name: "Tags" }),
+      ).not.toBeInTheDocument();
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
+      });
+    },
+  openPanelAndStageGold = async function openPanelAndStageGold(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    const panel = await openTagsPanel(user);
+    await user.type(
+      within(panel).getByRole("combobox", { name: "Add a tag" }),
+      "Gold",
+    );
+    await user.keyboard("{Enter}");
+
+    expect(
+      within(panel).getByText("Gold", { selector: ".table-filter-chip-value" }),
+    ).toBeInTheDocument();
+
+    return panel;
+  },
+  expectFallbackTagsWithoutVocabulary =
+    async function expectFallbackTagsWithoutVocabulary(
+      panel: HTMLElement,
+    ): Promise<void> {
+      expect(
+        await within(panel).findByText(/Suggestions unavailable/),
+      ).toBeInTheDocument();
+      expect(tagRow(panel, "Hoard")).toHaveTextContent("1/1");
+      expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
+    },
+  registerBulkTagsGroup1 = function registerBulkTagsGroup1(): void {
+    test("Tags… appears only with a selection, between Move to… and Delete", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        { unmount } = renderTable();
+
+      await screen.findByText("AAAA");
+
+      expect(
+        screen.queryByRole("button", { name: "Tags…" }),
+      ).not.toBeInTheDocument();
+
+      await selectNotesAndExpectTagsBar(user);
+      unmount();
+    });
+
+    test("the panel centres over the selection bar, not its Tags button", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const bar = screen.getByRole("region", { name: "Selection actions" });
+        vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({
+          bottom: 540,
+          height: 40,
+          left: 100,
+          right: 700,
+          toJSON: () => ({}),
+          top: 500,
+          width: 600,
+          x: 100,
+          y: 500,
+        });
+      }
+
+      {
+        const panel = await openTagsPanel(user);
+
+        // A 600px bar at x=100 has its centre at 400; the 440px panel starts at
+        // 180. Centring on the 1000px-wide Tags button would put it at 280.
+        expect(panel).toHaveStyle({ left: "180px" });
+      }
+    });
+
+    test("shows coverage counts and the all-notes pill", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        expectCoverageCountsForAllNotesSelection(panel);
+        await expectTagSuggestionsOpenWithCoverage(user, panel);
+      }
+    });
+
+    test("stages adds and removes, keeps them mutually exclusive, and disables Apply until one exists", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const panel = await openTagsPanel(user),
+          apply = within(panel).getByRole("button", {
+            name: "Apply to 1 note",
+          }),
+          input = within(panel).getByRole("combobox", {
+            name: "Add a tag",
+          });
+
+        expect(apply).toBeDisabled();
+
+        await stageHoardAndSwitchToRemoval(user, panel, input);
+        await user.click(
+          await screen.findByRole("option", { name: /\+ Create “Brand New”/ }),
+        );
+
+        expect(
+          within(panel).getByText("Brand New", {
+            selector: ".table-filter-chip-value",
+          }),
+        ).toBeInTheDocument();
+      }
+    });
+
+    test("Apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        { container } = renderTable();
+      await selectRows(user, ["AAAA", "CCCC"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        await stageRemovalAndGold(user, panel);
+        await user.click(
+          within(panel).getByRole("button", { name: "Apply to 2 notes" }),
+        );
+      }
+
+      await waitFor(() => {
+        expect(updateNotesTags).toHaveBeenCalledTimes(1);
+      });
+
+      expect(updateNotesTags).toHaveBeenCalledWith(
+        1,
+        [1, THIRD_NOTE_ID],
+        ["Gold"],
+        ["Silver"],
+      );
+
+      await expectBulkTagsApplied(container);
+    });
+
+    test("a failed Apply keeps the panel and its staged lists with an inline error", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      vi.mocked(updateNotesTags).mockRejectedValueOnce(
+        new Error("Tags could not be saved."),
+      );
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        await stageFailedApply(user, panel);
+        expectFailedApplyKeepsStagedState(panel);
+      }
+    });
+  },
+  registerBulkTagsGroup2 = function registerBulkTagsGroup2(): void {
+    test("Clear all tags… asks first and then removes every tag on the selection", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA", "BBBB"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        await cancelClearAllAndReopen(user, panel);
+      }
+
+      await user.click(
+        await screen.findByRole("button", { name: "Remove all tags" }),
+      );
+      await waitFor(() => {
+        expect(updateNotesTags).toHaveBeenCalledTimes(1);
+      });
+      await expectClearAllPayloadAndToast();
+    });
+
+    test("Escape dismisses the suggestion list before the panel", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        await expectSuggestionListDismissedFirst(user, panel);
+      }
+
+      await escapeAndExpectTagsPanelClosed(user);
+    });
+
+    test("Escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const panel = await openTagsPanel(user),
+          input = within(panel).getByRole("combobox", { name: "Add a tag" });
+
+        await expectKeyboardStagesAndUnstagesTag(user, panel, input);
+        expectFocusTrapsInsidePanel(panel);
+      }
+
+      await escapeAndExpectTagsPanelClosed(user);
+    });
+
+    test("a selection change closes the panel and discards its staged set", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      let panel = await openPanelAndStageGold(user);
+
+      await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
+
+      expect(
+        screen.queryByRole("dialog", { name: "Tags" }),
+      ).not.toBeInTheDocument();
+
+      panel = await openTagsPanel(user);
+
+      expect(
+        within(panel).getByRole("button", { name: "Apply to 2 notes" }),
+      ).toBeDisabled();
+    });
+
+    test("a failed vocabulary load still shows the selection's own tags", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
+      renderTable();
+      await selectRows(user, ["AAAA"]);
+
+      {
+        const panel = await openTagsPanel(user);
+
+        await expectFallbackTagsWithoutVocabulary(panel);
+      }
+
+      expect(tagNames(notesDb[0])).toEqual(["Hoard", "Silver"]);
+    });
   };
 
 vi.mock("../lib/api", () => ({
@@ -188,527 +779,6 @@ beforeEach(() => {
 });
 
 describe("bulk Tag editing from the selection bar", () => {
-  test("Tags… appears only with a selection, between Move to… and Delete", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      { unmount } = renderTable();
-
-    await screen.findByText("AAAA");
-
-    expect(
-      screen.queryByRole("button", { name: "Tags…" }),
-    ).not.toBeInTheDocument();
-
-    await selectRows(user, ["AAAA"]);
-    {
-      const bar = screen.getByRole("region", { name: "Selection actions" }),
-        labels = within(bar)
-          .getAllByRole("button")
-          .map(
-            (button) => button.getAttribute("aria-label") ?? button.textContent,
-          );
-
-      expect(labels).toEqual([
-        "Move 1 selected note up",
-        "Move 1 selected note down",
-        "Move to…",
-        "Tags…",
-        "Ownership…",
-        "Delete",
-        "Clear selection",
-      ]);
-
-      {
-        const tagsButton = within(bar).getByRole("button", { name: "Tags…" });
-
-        expect(tagsButton).toHaveAttribute("aria-haspopup", "dialog");
-        expect(tagsButton).toHaveAttribute("aria-expanded", "false");
-      }
-    }
-
-    unmount();
-  });
-
-  test("the panel centres over the selection bar, not its Tags button", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const bar = screen.getByRole("region", { name: "Selection actions" });
-      vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({
-        bottom: 540,
-        height: 40,
-        left: 100,
-        right: 700,
-        toJSON: () => ({}),
-        top: 500,
-        width: 600,
-        x: 100,
-        y: 500,
-      });
-    }
-
-    {
-      const panel = await openTagsPanel(user);
-
-      // A 600px bar at x=100 has its centre at 400; the 440px panel starts at
-      // 180. Centring on the 1000px-wide Tags button would put it at 280.
-      expect(panel).toHaveStyle({ left: "180px" });
-    }
-  });
-
-  test("shows coverage counts and the all-notes pill", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
-
-    {
-      const panel = await openTagsPanel(user);
-
-      expect(
-        within(panel).getByText(
-          "3 selected notes · staged changes apply together",
-        ),
-      ).toBeInTheDocument();
-
-      {
-        const hoard = tagRow(panel, "Hoard");
-
-        expect(hoard).toHaveTextContent("Hoard");
-        expect(hoard).toHaveTextContent("3/3");
-        expect(within(hoard).getByText("3/3")).toHaveClass("is-all");
-      }
-
-      expect(tagRow(panel, "Silver")).toHaveTextContent("1/3");
-      expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
-
-      // Focusing the add field no longer dumps the vocabulary open: the list
-      // Waits for the chevron (or typing) and then shows coverage for a Tag
-      // Only some selected notes carry.
-      {
-        const input = within(panel).getByRole("combobox", {
-          name: "Add a tag",
-        });
-
-        expect(input).toHaveFocus();
-      }
-
-      expect(
-        screen.queryByRole("listbox", { name: "Tag suggestions" }),
-      ).not.toBeInTheDocument();
-
-      await user.click(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
-      );
-
-      {
-        const silverOption = await screen.findByRole("option", {
-          name: /Silver/,
-        });
-
-        expect(silverOption).toHaveTextContent("1/3");
-      }
-
-      expect(
-        await screen.findByRole("option", { name: /Gold/ }),
-      ).toBeInTheDocument();
-      expect(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
-      ).toHaveAttribute("aria-expanded", "true");
-    }
-  });
-
-  test("stages adds and removes, keeps them mutually exclusive, and disables Apply until one exists", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const panel = await openTagsPanel(user),
-        apply = within(panel).getByRole("button", {
-          name: "Apply to 1 note",
-        });
-
-      expect(apply).toBeDisabled();
-
-      {
-        const input = within(panel).getByRole("combobox", {
-          name: "Add a tag",
-        });
-        await user.type(input, "Hoard");
-        await user.keyboard("{Enter}");
-
-        expect(
-          within(panel).getByText("Hoard", {
-            selector: ".table-filter-chip-value",
-          }),
-        ).toBeInTheDocument();
-        expect(apply).toBeEnabled();
-
-        // Staging a removal of the same Tag clears the staged addition.
-        await user.click(
-          within(panel).getByRole("button", {
-            name: "Remove Hoard from the selected notes",
-          }),
-        );
-
-        expect(
-          within(panel).getByRole("button", { name: "Undo removal of Hoard" }),
-        ).toBeInTheDocument();
-        expect(
-          within(panel).queryByText("Hoard", {
-            selector: ".table-filter-chip-value",
-          }),
-        ).not.toBeInTheDocument();
-
-        // Adding it back clears the staged removal instead.
-        await user.type(input, "Hoard");
-        await user.keyboard("{Enter}");
-
-        expect(
-          within(panel).queryByRole("button", {
-            name: "Undo removal of Hoard",
-          }),
-        ).not.toBeInTheDocument();
-
-        // An unknown name offers the create arm, which stages it the same way.
-        await user.type(input, "Brand New");
-      }
-      await user.click(
-        await screen.findByRole("option", { name: /\+ Create “Brand New”/ }),
-      );
-
-      expect(
-        within(panel).getByText("Brand New", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).toBeInTheDocument();
-    }
-  });
-
-  test("Apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      { container } = renderTable();
-    await selectRows(user, ["AAAA", "CCCC"]);
-
-    {
-      const panel = await openTagsPanel(user);
-      await user.click(
-        within(panel).getByRole("button", {
-          name: "Remove Silver from the selected notes",
-        }),
-      );
-      {
-        const input = within(panel).getByRole("combobox", {
-          name: "Add a tag",
-        });
-        await user.type(input, "Gold");
-      }
-      await user.keyboard("{Enter}");
-      await user.click(
-        within(panel).getByRole("button", { name: "Apply to 2 notes" }),
-      );
-    }
-
-    await waitFor(() => {
-      expect(updateNotesTags).toHaveBeenCalledTimes(1);
-    });
-
-    expect(updateNotesTags).toHaveBeenCalledWith(
-      1,
-      [1, THIRD_NOTE_ID],
-      ["Gold"],
-      ["Silver"],
-    );
-
-    expect(
-      await screen.findByText("Tags updated on 2 notes"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("dialog", { name: "Tags" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select AAAA" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Select CCCC" })).toBeChecked();
-
-    await waitFor(() => {
-      const row = [
-        ...container.querySelectorAll("tbody tr.table-row-link"),
-      ].find((entry) => entry.textContent.includes("AAAA"));
-
-      expect(row).toBeDefined();
-
-      if (!row) {
-        throw new Error("missing AAAA row");
-      }
-
-      expect(row.textContent).toContain("Gold");
-      expect(row.textContent).not.toContain("Silver");
-    });
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
-    });
-  });
-
-  test("a failed Apply keeps the panel and its staged lists with an inline error", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(updateNotesTags).mockRejectedValueOnce(
-      new Error("Tags could not be saved."),
-    );
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const panel = await openTagsPanel(user);
-      await user.click(
-        within(panel).getByRole("button", {
-          name: "Remove Silver from the selected notes",
-        }),
-      );
-      {
-        const input = within(panel).getByRole("combobox", {
-          name: "Add a tag",
-        });
-        await user.type(input, "Gold");
-      }
-      await user.keyboard("{Enter}");
-
-      await user.click(
-        within(panel).getByRole("button", { name: "Apply to 1 note" }),
-      );
-
-      expect(
-        await within(panel).findByText("Tags could not be saved."),
-      ).toBeInTheDocument();
-      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
-      expect(
-        within(panel).getByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).toBeInTheDocument();
-      expect(
-        within(panel).getByRole("button", { name: "Undo removal of Silver" }),
-      ).toBeInTheDocument();
-      expect(
-        within(panel).getByRole("button", { name: "Apply to 1 note" }),
-      ).toBeEnabled();
-    }
-  });
-
-  test("Clear all tags… asks first and then removes every tag on the selection", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA", "BBBB"]);
-
-    {
-      const panel = await openTagsPanel(user);
-      await user.click(
-        within(panel).getByRole("button", { name: "Clear all tags…" }),
-      );
-
-      {
-        const confirm = await screen.findByRole("dialog", {
-          name: "Remove all tags from 2 notes?",
-        });
-        await user.click(
-          within(confirm).getByRole("button", { name: "Cancel" }),
-        );
-      }
-
-      expect(updateNotesTags).not.toHaveBeenCalled();
-      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
-
-      await user.click(
-        within(panel).getByRole("button", { name: "Clear all tags…" }),
-      );
-    }
-    await user.click(
-      await screen.findByRole("button", { name: "Remove all tags" }),
-    );
-
-    await waitFor(() => {
-      expect(updateNotesTags).toHaveBeenCalledTimes(1);
-    });
-    {
-      const [, ids, add, remove] = vi.mocked(updateNotesTags).mock.calls[0];
-
-      expect(ids).toEqual([1, 2]);
-      expect(add).toEqual([]);
-      expect(remove).toEqual(["Hoard", "Silver"]);
-    }
-
-    expect(
-      await screen.findByText("Tags updated on 2 notes"),
-    ).toBeInTheDocument();
-  });
-
-  test("Escape dismisses the suggestion list before the panel", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const panel = await openTagsPanel(user);
-      await user.click(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
-      );
-
-      expect(
-        await screen.findByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeInTheDocument();
-
-      await user.keyboard("{Escape}");
-
-      // The first Escape belongs to the open list: the panel and its focus stay.
-      expect(
-        screen.queryByRole("listbox", { name: "Tag suggestions" }),
-      ).not.toBeInTheDocument();
-      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
-      expect(
-        within(panel).getByRole("combobox", { name: "Add a tag" }),
-      ).toHaveFocus();
-    }
-
-    await user.keyboard("{Escape}");
-
-    expect(
-      screen.queryByRole("dialog", { name: "Tags" }),
-    ).not.toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
-    });
-  });
-
-  test("Escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const panel = await openTagsPanel(user),
-        input = within(panel).getByRole("combobox", { name: "Add a tag" });
-
-      expect(input).toHaveFocus();
-
-      // Type, move through the suggestions, stage with Enter, un-stage with
-      // Backspace on the empty input.
-      await user.type(input, "Go");
-      await user.keyboard("{ArrowDown}{Enter}");
-
-      expect(
-        within(panel).getByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).toBeInTheDocument();
-
-      await user.type(input, "{Backspace}");
-
-      expect(
-        within(panel).queryByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).not.toBeInTheDocument();
-
-      // Stage again so Apply is focusable, then prove focus wraps.
-      await user.type(input, "Gold");
-      await user.keyboard("{Enter}");
-      {
-        const apply = within(panel).getByRole("button", {
-          name: "Apply to 1 note",
-        });
-        apply.focus();
-        fireEvent.keyDown(apply, { key: "Tab" });
-        {
-          const close = within(panel).getByRole("button", { name: "Close" });
-
-          expect(close).toHaveFocus();
-
-          fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-        }
-
-        expect(apply).toHaveFocus();
-      }
-    }
-
-    await user.keyboard("{Escape}");
-
-    expect(
-      screen.queryByRole("dialog", { name: "Tags" }),
-    ).not.toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
-    });
-  });
-
-  test("a selection change closes the panel and discards its staged set", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    let panel = await openTagsPanel(user);
-    await user.type(
-      within(panel).getByRole("combobox", { name: "Add a tag" }),
-      "Gold",
-    );
-    await user.keyboard("{Enter}");
-
-    expect(
-      within(panel).getByText("Gold", { selector: ".table-filter-chip-value" }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
-
-    expect(
-      screen.queryByRole("dialog", { name: "Tags" }),
-    ).not.toBeInTheDocument();
-
-    panel = await openTagsPanel(user);
-
-    expect(
-      within(panel).getByRole("button", { name: "Apply to 2 notes" }),
-    ).toBeDisabled();
-  });
-
-  test("a failed vocabulary load still shows the selection's own tags", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
-    renderTable();
-    await selectRows(user, ["AAAA"]);
-
-    {
-      const panel = await openTagsPanel(user);
-
-      expect(
-        await within(panel).findByText(/Suggestions unavailable/),
-      ).toBeInTheDocument();
-      expect(tagRow(panel, "Hoard")).toHaveTextContent("1/1");
-      expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
-    }
-
-    expect(tagNames(notesDb[0])).toEqual(["Hoard", "Silver"]);
-  });
+  registerBulkTagsGroup1();
+  registerBulkTagsGroup2();
 });

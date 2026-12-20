@@ -8,16 +8,10 @@ import { styles } from "./test/stylesSource";
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so the rail's container query contents can be asserted without
 // Trusting where the file happens to end them.
-const atRule = function atRule(
+const closingBraceIndex = function closingBraceIndex(
     source: string,
-    header: string,
-  ): string | undefined {
-    const start = source.indexOf(header);
-
-    if (start === -1) {
-      return undefined;
-    }
-
+    start: number,
+  ): number | undefined {
     let depth = 0;
 
     for (
@@ -31,12 +25,27 @@ const atRule = function atRule(
         depth -= 1;
 
         if (depth === 0) {
-          return source.slice(start, index + 1);
+          return index;
         }
       }
     }
 
     return undefined;
+  },
+  atRule = function atRule(source: string, header: string): string | undefined {
+    const start = source.indexOf(header);
+
+    if (start === -1) {
+      return undefined;
+    }
+
+    {
+      const end = closingBraceIndex(source, start);
+      if (end == undefined) {
+        return undefined;
+      }
+      return source.slice(start, end + 1);
+    }
   },
   requireMatch = function requireMatch(
     source: string,
@@ -49,6 +58,16 @@ const atRule = function atRule(
     }
 
     return match;
+  },
+  expectMatchesAll = function expectMatchesAll(
+    value: string | undefined,
+    patterns: RegExp[],
+  ): void {
+    expect(value).not.toBeNull();
+
+    for (const pattern of patterns) {
+      expect(value).toMatch(pattern);
+    }
   };
 
 describe("showcase photo size styles", () => {
@@ -102,16 +121,11 @@ describe("showcase photo size styles", () => {
       "@container showcase-shell (min-width: 1320px)",
     );
 
-    expect(wide).not.toBeNull();
-    expect(wide).toMatch(
+    expectMatchesAll(wide, [
       /\[data-photo-size="small"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
-    );
-    expect(wide).toMatch(
       /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
-    );
-    expect(wide).toMatch(
       /\[data-photo-size="large"\]\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
-    );
+    ]);
 
     {
       const widest = atRule(
@@ -119,16 +133,11 @@ describe("showcase photo size styles", () => {
         "@container showcase-shell (min-width: 1720px)",
       );
 
-      expect(widest).not.toBeNull();
-      expect(widest).toMatch(
+      expectMatchesAll(widest, [
         /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
-      );
-      expect(widest).toMatch(
         /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
-      );
-      expect(widest).toMatch(
         /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
-      );
+      ]);
     }
   });
 

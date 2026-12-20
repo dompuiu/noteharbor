@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
+import type { RefObject } from "react";
 import { noteThumbnailPath } from "../lib/tableCells";
 
 interface PositionPickerProps {
@@ -7,6 +8,75 @@ interface PositionPickerProps {
   onSelect: (id: number) => void;
   selectedId: number | undefined;
 }
+
+interface PositionPickerItemProps {
+  note: Note;
+  onSelect: (id: number) => void;
+  selectedButtonRef: RefObject<HTMLButtonElement | null>;
+  selectedId: number | undefined;
+}
+
+let resolveItemClassName = function resolveItemClassName(
+    isSelected: boolean,
+  ): string {
+    if (isSelected) {
+      return " is-selected";
+    }
+    return "";
+  },
+  resolveSelectedRef = function resolveSelectedRef(
+    isSelected: boolean,
+    selectedButtonRef: RefObject<HTMLButtonElement | null>,
+  ): RefObject<HTMLButtonElement | null> | undefined {
+    if (isSelected) {
+      return selectedButtonRef;
+    }
+    return undefined;
+  },
+  PositionThumb = function PositionThumb({
+    thumb,
+  }: {
+    thumb: string | undefined;
+  }) {
+    if (thumb) {
+      return <img alt="" src={thumb} />;
+    }
+    return <span aria-hidden="true">—</span>;
+  },
+  PositionPickerItem = function PositionPickerItem({
+    note,
+    onSelect,
+    selectedButtonRef,
+    selectedId,
+  }: PositionPickerItemProps) {
+    const isSelected = note.id === selectedId,
+      thumb = noteThumbnailPath(note);
+
+    return (
+      <button
+        className={`position-picker-item${resolveItemClassName(isSelected)}`}
+        onClick={() => onSelect(note.id)}
+        ref={resolveSelectedRef(isSelected, selectedButtonRef)}
+        type="button"
+      >
+        <div className="position-picker-thumb">
+          <PositionThumb thumb={thumb} />
+        </div>
+        <div className="position-picker-label">
+          <span className="position-picker-title">
+            {note.denomination || (
+              <span className="muted">No denomination</span>
+            )}
+          </span>
+          <span className="position-picker-subtitle">
+            {[note.catalog_number, note.grade].filter(Boolean).join(" · ") || (
+              <span className="muted">—</span>
+            )}
+          </span>
+        </div>
+      </button>
+    );
+  };
 
 const PositionPicker = function PositionPicker({
   notes,
@@ -61,51 +131,15 @@ const PositionPicker = function PositionPicker({
   if (filteredNotes.length === 0) {
     content = <p className="muted position-picker-empty">No notes match.</p>;
   } else {
-    content = filteredNotes.map((note) => {
-      const thumb: string | undefined = noteThumbnailPath(note),
-        isSelected = note.id === selectedId;
-      let resolvedClassName, resolvedRef, content;
-      if (isSelected) {
-        resolvedClassName = " is-selected";
-      } else {
-        resolvedClassName = "";
-      }
-
-      if (isSelected) {
-        resolvedRef = selectedButtonRef;
-      } else {
-        resolvedRef = undefined;
-      }
-
-      if (thumb) {
-        content = <img alt="" src={thumb} />;
-      } else {
-        content = <span aria-hidden="true">—</span>;
-      }
-      return (
-        <button
-          className={`position-picker-item${resolvedClassName}`}
-          key={note.id}
-          onClick={() => onSelect(note.id)}
-          ref={resolvedRef}
-          type="button"
-        >
-          <div className="position-picker-thumb">{content}</div>
-          <div className="position-picker-label">
-            <span className="position-picker-title">
-              {note.denomination || (
-                <span className="muted">No denomination</span>
-              )}
-            </span>
-            <span className="position-picker-subtitle">
-              {[note.catalog_number, note.grade]
-                .filter(Boolean)
-                .join(" · ") || <span className="muted">—</span>}
-            </span>
-          </div>
-        </button>
-      );
-    });
+    content = filteredNotes.map((note) => (
+      <PositionPickerItem
+        key={note.id}
+        note={note}
+        onSelect={onSelect}
+        selectedButtonRef={selectedButtonRef}
+        selectedId={selectedId}
+      />
+    ));
   }
   return (
     <div className="position-picker">

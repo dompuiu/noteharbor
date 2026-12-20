@@ -43,6 +43,63 @@ let tableStateStorageKeyPrefix = "noteharbor.notesTableState",
     }
 
     return keys;
+  },
+  hydrateStoredTableState = function hydrateStoredTableState(
+    rawCollectionId: string,
+    storedTableState: unknown,
+  ): void {
+    const collectionId = Number.parseInt(rawCollectionId, 10),
+      tableState: unknown = storedTableState,
+      storageKey = tableStateStorageKey(collectionId);
+
+    if (
+      String(collectionId) !== rawCollectionId ||
+      !isPersistableCollectionId(collectionId) ||
+      !tableState ||
+      typeof tableState !== "object" ||
+      Array.isArray(tableState)
+    ) {
+      return;
+    }
+
+    if (window.localStorage.getItem(storageKey) != undefined) {
+      return;
+    }
+
+    window.localStorage.setItem(storageKey, JSON.stringify(tableState));
+  },
+  parseStoredSortKey = function parseStoredSortKey(value: unknown): string {
+    if (typeof value === "string" && validSortKeys.has(value)) {
+      return value;
+    }
+    return defaultSortKey;
+  },
+  parseStoredSortDirection = function parseStoredSortDirection(
+    value: unknown,
+  ): SortDirection {
+    if (value === "desc") {
+      return "desc";
+    }
+    return "asc";
+  },
+  readTableState = function readTableState(
+    collectionId: number,
+  ): VisibleTableState | undefined {
+    const parsedValue = readStoredTableState(
+      tableStateStorageKey(collectionId),
+    );
+
+    if (!parsedValue) {
+      return undefined;
+    }
+
+    return {
+      sortDirection: parseStoredSortDirection(parsedValue.sortDirection),
+      sortKey: parseStoredSortKey(parsedValue.sortKey),
+      visibleColumnKeys: normalizeVisibleColumnKeys(
+        parsedValue.visibleColumnKeys,
+      ),
+    };
   };
 
 export const tableStateStorageKey = function tableStateStorageKey(
@@ -68,28 +125,7 @@ export const tableStateStorageKey = function tableStateStorageKey(
       for (const [rawCollectionId, storedTableState] of Object.entries(
         storedStates,
       )) {
-        const collectionId = Number.parseInt(rawCollectionId, 10),
-          tableState: unknown = storedTableState;
-
-        if (
-          String(collectionId) !== rawCollectionId ||
-          !isPersistableCollectionId(collectionId) ||
-          !tableState ||
-          typeof tableState !== "object" ||
-          Array.isArray(tableState)
-        ) {
-          continue;
-        }
-
-        {
-          const storageKey = tableStateStorageKey(collectionId);
-
-          if (window.localStorage.getItem(storageKey) != undefined) {
-            continue;
-          }
-
-          window.localStorage.setItem(storageKey, JSON.stringify(tableState));
-        }
+        hydrateStoredTableState(rawCollectionId, storedTableState);
       }
     },
   defaultVisibleColumnKeys = function defaultVisibleColumnKeys(): string[] {
@@ -119,35 +155,13 @@ export const tableStateStorageKey = function tableStateStorageKey(
       return defaultTableState();
     }
 
-    const storageKey = tableStateStorageKey(collectionId),
-      parsedValue = readStoredTableState(storageKey);
+    const storedState = readTableState(collectionId);
 
-    if (!parsedValue) {
+    if (!storedState) {
       return defaultTableState();
     }
 
-    let sortKeyValue, sortDirectionValue: SortDirection;
-    if (
-      typeof parsedValue.sortKey === "string" &&
-      validSortKeys.has(parsedValue.sortKey)
-    ) {
-      sortKeyValue = parsedValue.sortKey;
-    } else {
-      sortKeyValue = defaultSortKey;
-    }
-
-    if (parsedValue.sortDirection === "desc") {
-      sortDirectionValue = "desc";
-    } else {
-      sortDirectionValue = "asc";
-    }
-    return {
-      sortDirection: sortDirectionValue,
-      sortKey: sortKeyValue,
-      visibleColumnKeys: normalizeVisibleColumnKeys(
-        parsedValue.visibleColumnKeys,
-      ),
-    };
+    return storedState;
   },
   saveTableState = function saveTableState(
     collectionId: number,

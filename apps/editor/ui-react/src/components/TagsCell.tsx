@@ -1,7 +1,13 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Tag } from "../types/domain";
 import { createPortal } from "react-dom";
 import { tableTagClass } from "../lib/tagChipPlan";
+
+interface PopoverPosition {
+  left: number;
+  top: number;
+}
 
 // The popover's size and its hover delays. They size the box the position
 // Maths works against and pace opening so a pointer passing over the chip
@@ -28,6 +34,153 @@ let tagsPopoverWidth = 280,
       );
     }
     return Math.max(tagsPopoverEdge, bounds.top - height - tagsPopoverGap);
+  },
+  measuredPopoverHeight = function measuredPopoverHeight({
+    popoverHeightRef,
+    popoverPosition,
+    popoverRef,
+  }: {
+    popoverHeightRef: { current: number | undefined };
+    popoverPosition: PopoverPosition | undefined;
+    popoverRef: { current: HTMLDivElement | null };
+  }): number | undefined {
+    if (!popoverPosition || !popoverRef.current) {
+      return undefined;
+    }
+    const measuredHeight = popoverRef.current.getBoundingClientRect().height;
+    if (popoverHeightRef.current === measuredHeight) {
+      return undefined;
+    }
+    return measuredHeight;
+  },
+  applyPopoverTop = function applyPopoverTop({
+    measuredHeight,
+    setPopoverPosition,
+    trigger,
+  }: {
+    measuredHeight: number;
+    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
+    trigger: HTMLButtonElement;
+  }) {
+    const bounds = trigger.getBoundingClientRect(),
+      top = computePopoverTop(bounds, measuredHeight);
+    setPopoverPosition((current) => {
+      if (current) {
+        return { ...current, top };
+      }
+      return current;
+    });
+  },
+  applyPopoverAtTrigger = function applyPopoverAtTrigger({
+    measuredHeight,
+    setPopoverPosition,
+    triggerRef,
+  }: {
+    measuredHeight: number;
+    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
+    triggerRef: { current: HTMLButtonElement | null };
+  }) {
+    const trigger = triggerRef.current;
+    if (!trigger) {
+      return;
+    }
+    applyPopoverTop({ measuredHeight, setPopoverPosition, trigger });
+  },
+  repositionPopover = function repositionPopover({
+    isOpen,
+    popoverHeightRef,
+    popoverPosition,
+    popoverRef,
+    setPopoverPosition,
+    triggerRef,
+  }: {
+    isOpen: boolean;
+    popoverHeightRef: { current: number | undefined };
+    popoverPosition: PopoverPosition | undefined;
+    popoverRef: { current: HTMLDivElement | null };
+    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
+    triggerRef: { current: HTMLButtonElement | null };
+  }) {
+    if (!isOpen) {
+      return;
+    }
+    const measuredHeight = measuredPopoverHeight({
+      popoverHeightRef,
+      popoverPosition,
+      popoverRef,
+    });
+    if (measuredHeight == undefined) {
+      return;
+    }
+    popoverHeightRef.current = measuredHeight;
+    applyPopoverAtTrigger({ measuredHeight, setPopoverPosition, triggerRef });
+  },
+  handlePopoverTabKey = function handlePopoverTabKey({
+    event,
+    popoverRef,
+    setIsOpen,
+    triggerRef,
+  }: {
+    event: React.KeyboardEvent<HTMLDivElement>;
+    popoverRef: { current: HTMLDivElement | null };
+    setIsOpen: Dispatch<SetStateAction<boolean>>;
+    triggerRef: { current: HTMLButtonElement | null };
+  }) {
+    const buttons = [
+        ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>("button") ??
+          []),
+      ],
+      atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
+      atFirst = event.shiftKey && document.activeElement === buttons[0];
+    if (atLast || atFirst) {
+      event.preventDefault();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    }
+  },
+  hiddenTagButtons = function hiddenTagButtons(
+    hiddenTags: Tag[],
+    onApplyFilter: (tagName: string, options: { replace: boolean }) => void,
+    setIsOpen: (value: boolean) => void,
+  ) {
+    return hiddenTags.map((tag) => (
+      <button
+        className={tableTagClass}
+        key={tag.id || tag.name}
+        onClick={(event) => {
+          event.stopPropagation();
+          onApplyFilter(tag.name, {
+            replace: event.shiftKey,
+          });
+          setIsOpen(false);
+        }}
+        title={tag.name}
+        type="button"
+      >
+        {tag.name}
+      </button>
+    ));
+  },
+  handlePopoverKeyDownEvent = function handlePopoverKeyDownEvent({
+    event,
+    popoverRef,
+    setIsOpen,
+    triggerRef,
+  }: {
+    event: React.KeyboardEvent<HTMLDivElement>;
+    popoverRef: { current: HTMLDivElement | null };
+    setIsOpen: Dispatch<SetStateAction<boolean>>;
+    triggerRef: { current: HTMLButtonElement | null };
+  }) {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (event.key === "Tab") {
+      handlePopoverTabKey({ event, popoverRef, setIsOpen, triggerRef });
+    }
   };
 
 export const TagsCell = function TagsCell({
@@ -102,37 +255,14 @@ export const TagsCell = function TagsCell({
   // Rendered yet. Once it has, re-derive `top` from its actual height so a
   // Short tag list doesn't get positioned as if it were the max height.
   useLayoutEffect(() => {
-    if (!isOpen || !popoverPosition || !popoverRef.current) {
-      return;
-    }
-
-    const measuredHeight = popoverRef.current.getBoundingClientRect().height;
-
-    if (popoverHeightRef.current === measuredHeight) {
-      return;
-    }
-
-    popoverHeightRef.current = measuredHeight;
-
-    {
-      const trigger = triggerRef.current;
-
-      if (!trigger) {
-        return;
-      }
-
-      {
-        const bounds = trigger.getBoundingClientRect(),
-          top = computePopoverTop(bounds, measuredHeight);
-
-        setPopoverPosition((current) => {
-          if (current) {
-            return { ...current, top };
-          }
-          return current;
-        });
-      }
-    }
+    repositionPopover({
+      isOpen,
+      popoverHeightRef,
+      popoverPosition,
+      popoverRef,
+      setPopoverPosition,
+      triggerRef,
+    });
   }, [isOpen, popoverPosition]);
 
   useEffect(
@@ -217,28 +347,7 @@ export const TagsCell = function TagsCell({
     handlePopoverKeyDown = function handlePopoverKeyDown(
       event: React.KeyboardEvent<HTMLDivElement>,
     ) {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        setIsOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-
-      if (event.key === "Tab") {
-        const buttons = [
-            ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>(
-              "button",
-            ) ?? []),
-          ],
-          atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
-          atFirst = event.shiftKey && document.activeElement === buttons[0];
-
-        if (atLast || atFirst) {
-          event.preventDefault();
-          setIsOpen(false);
-          triggerRef.current?.focus();
-        }
-      }
+      handlePopoverKeyDownEvent({ event, popoverRef, setIsOpen, triggerRef });
     };
 
   {
@@ -246,67 +355,6 @@ export const TagsCell = function TagsCell({
       hiddenTags: [],
       visibleTags: tags,
     };
-
-    let content;
-    if (hiddenTags.length > 0) {
-      content = (
-        <span className="tag-more-wrap">
-          <button
-            aria-label={`${hiddenTags.length} more tags`}
-            className={`${tableTagClass} table-tag--more`}
-            onBlur={handleMouseLeave}
-            onClick={handleTriggerClick}
-            onFocus={handleTriggerFocus}
-            onKeyDown={handleTriggerKeyDown}
-            onMouseDown={handleTriggerMouseDown}
-            onMouseEnter={handleTriggerMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            ref={triggerRef}
-            type="button"
-          >
-            +{hiddenTags.length}
-          </button>
-          {isOpen &&
-            popoverPosition &&
-            createPortal(
-              <div
-                className="tag-popover"
-                onBlur={handleMouseLeave}
-                onFocus={handlePopoverFocus}
-                onKeyDown={handlePopoverKeyDown}
-                onMouseEnter={handleMouseEnterAgain}
-                onMouseLeave={handleMouseLeave}
-                ref={popoverRef}
-                style={{
-                  left: popoverPosition.left,
-                  top: popoverPosition.top,
-                }}
-              >
-                {hiddenTags.map((tag) => (
-                  <button
-                    className={tableTagClass}
-                    key={tag.id || tag.name}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onApplyFilter(tag.name, {
-                        replace: event.shiftKey,
-                      });
-                      setIsOpen(false);
-                    }}
-                    title={tag.name}
-                    type="button"
-                  >
-                    {tag.name}
-                  </button>
-                ))}
-              </div>,
-              document.body,
-            )}
-        </span>
-      );
-    } else {
-      content = undefined;
-    }
     return (
       <div className="tag-list tag-list-clip" ref={containerRef}>
         {tags.length === 0 && <span className="muted">-</span>}
@@ -324,7 +372,45 @@ export const TagsCell = function TagsCell({
             {tag.name}
           </button>
         ))}
-        {content}
+        {hiddenTags.length > 0 && (
+          <span className="tag-more-wrap">
+            <button
+              aria-label={`${hiddenTags.length} more tags`}
+              className={`${tableTagClass} table-tag--more`}
+              onBlur={handleMouseLeave}
+              onClick={handleTriggerClick}
+              onFocus={handleTriggerFocus}
+              onKeyDown={handleTriggerKeyDown}
+              onMouseDown={handleTriggerMouseDown}
+              onMouseEnter={handleTriggerMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              ref={triggerRef}
+              type="button"
+            >
+              +{hiddenTags.length}
+            </button>
+            {isOpen &&
+              popoverPosition &&
+              createPortal(
+                <div
+                  className="tag-popover"
+                  onBlur={handleMouseLeave}
+                  onFocus={handlePopoverFocus}
+                  onKeyDown={handlePopoverKeyDown}
+                  onMouseEnter={handleMouseEnterAgain}
+                  onMouseLeave={handleMouseLeave}
+                  ref={popoverRef}
+                  style={{
+                    left: popoverPosition.left,
+                    top: popoverPosition.top,
+                  }}
+                >
+                  {hiddenTagButtons(hiddenTags, onApplyFilter, setIsOpen)}
+                </div>,
+                document.body,
+              )}
+          </span>
+        )}
       </div>
     );
   }

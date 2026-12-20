@@ -72,6 +72,20 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       screen.getByRole("button", { name: `Actions for ${denomination}` }),
     );
   },
+  deleteFromEditor = async function deleteFromEditor(user: UserEvent) {
+    renderTable();
+    await screen.findByText("BBBB");
+
+    await openRowMenu(user, "BBBB");
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await screen.findByLabelText("Denomination");
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+  },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
     label: string,
@@ -153,18 +167,7 @@ describe("deleting a note renumbers the ID column", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("BBBB");
-
-    await openRowMenu(user, "BBBB");
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    await screen.findByLabelText("Denomination");
-    await user.click(screen.getByRole("button", { name: "Delete note" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Delete",
-      }),
-    );
+    await deleteFromEditor(user);
 
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();

@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import { NotesTable } from "./NotesTable";
+import type { UserEvent } from "@testing-library/user-event";
 import { chooseFilterField } from "../test/filterBar";
 import userEvent from "@testing-library/user-event";
 
@@ -98,7 +99,297 @@ import { getNotes } from "../lib/api";
     },
     columnCheckbox = function columnCheckbox(name: string) {
       return screen.getByRole("checkbox", { name });
-    };
+    },
+    requireTableRow = function requireTableRow(
+      container: HTMLElement,
+      selector: string,
+      label: string,
+    ): Element {
+      const row = container.querySelector(selector);
+
+      expect(row).not.toBeNull();
+
+      if (!row) {
+        throw new Error(`missing table ${label} row`);
+      }
+
+      return row;
+    },
+    assertRowCellClasses = function assertRowCellClasses(
+      container: HTMLElement,
+      keys: string[],
+    ): void {
+      const classOf = (cell: Element) =>
+        keys.find((key) => cell.classList.contains(`table-col-${key}`));
+
+      expect(
+        [...requireTableRow(container, "thead tr", "header").children]
+          .slice(0, keys.length)
+          .map(classOf),
+      ).toEqual(keys);
+      expect(
+        [...requireTableRow(container, "tbody tr", "body").children]
+          .slice(0, keys.length)
+          .map(classOf),
+      ).toEqual(keys);
+    },
+    assertColumnsControlIdle = function assertColumnsControlIdle(
+      button: HTMLElement,
+    ): void {
+      expect(button).toHaveAttribute("aria-haspopup", "dialog");
+      expect(button).toHaveAttribute("aria-expanded", "false");
+    },
+    assertColumnsPickerContents = async function assertColumnsPickerContents(
+      button: HTMLElement,
+      user: UserEvent,
+      dialog: HTMLElement,
+    ): Promise<void> {
+      expect(button).toHaveAttribute("aria-expanded", "true");
+
+      for (const name of [
+        "#",
+        "Denomination",
+        "Date",
+        "Company",
+        "Grade",
+        "Serial",
+        "Tags",
+      ]) {
+        expect(within(dialog).getByRole("checkbox", { name })).toBeChecked();
+      }
+
+      // Permanent columns are not choices at all.
+      for (const name of [
+        "Catalog #",
+        "Front",
+        "ACTIONS",
+        "Select all visible rows",
+      ]) {
+        expect(
+          within(dialog).queryByRole("checkbox", { name }),
+        ).not.toBeInTheDocument();
+      }
+
+      await user.click(button);
+
+      expect(
+        screen.queryByRole("dialog", { name: "Visible columns" }),
+      ).not.toBeInTheDocument();
+      expect(button).toHaveAttribute("aria-expanded", "false");
+    },
+    assertSerialColumnHidden = function assertSerialColumnHidden(): void {
+      expect(columnCheckbox("Serial")).not.toBeChecked();
+      expect(
+        screen.queryByRole("columnheader", { name: "Serial" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
+      expect(screen.queryByText("SER-2")).not.toBeInTheDocument();
+      expect(screen.getByText("AAAA")).toBeInTheDocument();
+    },
+    assertSerialColumnShown =
+      async function assertSerialColumnShown(): Promise<void> {
+        expect(columnCheckbox("Serial")).toBeChecked();
+        expect(
+          await screen.findByRole("columnheader", { name: "Serial" }),
+        ).toBeInTheDocument();
+        expect(screen.getByText("SER-1")).toBeInTheDocument();
+      },
+    hideColumns = async function hideColumns(
+      user: UserEvent,
+      names: string[],
+    ): Promise<void> {
+      for (const name of names) {
+        await user.click(columnCheckbox(name));
+      }
+    },
+    verifyColumnLockSequence = async function verifyColumnLockSequence(
+      user: UserEvent,
+    ): Promise<void> {
+      await hideColumns(user, [
+        "Denomination",
+        "Date",
+        "Company",
+        "Grade",
+        "Serial",
+      ]);
+
+      expect(columnCheckbox("Tags")).toBeDisabled();
+
+      await user.click(columnCheckbox("Tags"));
+
+      expect(columnCheckbox("Tags")).toBeChecked();
+      expect(
+        await screen.findByRole("columnheader", { name: "Tags" }),
+      ).toBeInTheDocument();
+
+      await user.click(columnCheckbox("Denomination"));
+
+      expect(columnCheckbox("Tags")).not.toBeDisabled();
+    },
+    assertPermanentColumnsRendered =
+      function assertPermanentColumnsRendered(): void {
+        expect(
+          screen.getByRole("columnheader", { name: "Catalog #" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("columnheader", { name: "Front" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("columnheader", { name: "ACTIONS" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("checkbox", { name: "Select all visible rows" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Actions for AAAA" }),
+        ).toBeInTheDocument();
+        expect(screen.getByText("Fr. 2300")).toBeInTheDocument();
+      },
+    filterTableBy = async function filterTableBy(
+      user: UserEvent,
+      fieldName: string,
+      query: string,
+    ): Promise<void> {
+      await chooseFilterField(user, fieldName);
+      await user.type(
+        screen.getByRole("searchbox", { name: `Filter ${fieldName}` }),
+        `${query}{Enter}`,
+      );
+    },
+    hideColumnsFromPicker = async function hideColumnsFromPicker(
+      user: UserEvent,
+      names: string[],
+    ): Promise<void> {
+      await user.click(await columnsButton());
+      const dialog = await screen.findByRole("dialog", {
+        name: "Visible columns",
+      });
+
+      for (const name of names) {
+        await user.click(within(dialog).getByRole("checkbox", { name }));
+      }
+    },
+    openPickerFromButton = async function openPickerFromButton(
+      user: UserEvent,
+    ) {
+      const button = await columnsButton();
+      let dialog;
+
+      await user.click(button);
+
+      dialog = await screen.findByRole("dialog", { name: "Visible columns" });
+
+      return { button, dialog };
+    },
+    assertCollectionColumnState = function assertCollectionColumnState(
+      collectionId: number,
+      expected: { excluded?: string[]; included?: string[] },
+    ): void {
+      const savedState = readSavedTableState(collectionId);
+
+      for (const key of expected.excluded ?? []) {
+        expect(savedState.visibleColumnKeys).not.toContain(key);
+      }
+      for (const key of expected.included ?? []) {
+        expect(savedState.visibleColumnKeys).toContain(key);
+      }
+    },
+    waitForCollectionColumnState = async function waitForCollectionColumnState(
+      collectionId: number,
+      expected: { excluded?: string[]; included?: string[] },
+    ): Promise<void> {
+      await waitFor(() => {
+        assertCollectionColumnState(collectionId, expected);
+      });
+    },
+    hideSerialInPickerAndWait = async function hideSerialInPickerAndWait(
+      collectionId: number,
+    ): Promise<void> {
+      const { user } = await openPicker();
+
+      await user.click(columnCheckbox("Serial"));
+      await waitForCollectionColumnState(collectionId, {
+        excluded: ["serial"],
+      });
+    },
+    assertSavedColumnPayloadShape =
+      function assertSavedColumnPayloadShape(): void {
+        const savedState = readSavedTableState(1);
+
+        expect(Object.keys(savedState).sort()).toEqual([
+          "sortDirection",
+          "sortKey",
+          "visibleColumnKeys",
+        ]);
+      },
+    hideSerialInFirstCollection = async function hideSerialInFirstCollection() {
+      let { rerender } = renderTable(1),
+        picker: Awaited<ReturnType<typeof openPicker>>,
+        user: UserEvent;
+
+      await screen.findByText("AAAA");
+
+      picker = await openPicker();
+
+      user = picker.user;
+
+      await user.click(columnCheckbox("Serial"));
+
+      return { rerender, user };
+    },
+    findColumnHeader = function findColumnHeader(name: string | RegExp) {
+      return screen.findByRole("columnheader", { name });
+    },
+    assertSortHeader = async function assertSortHeader(
+      name: string | RegExp,
+      value: string,
+    ): Promise<void> {
+      expect(await findColumnHeader(name)).toHaveAttribute("aria-sort", value);
+    },
+    waitForSavedSort = async function waitForSavedSort(
+      collectionId: number,
+    ): Promise<void> {
+      await waitFor(() => {
+        const savedState = readSavedTableState(collectionId);
+
+        expect(savedState.sortKey).toBe("denomination");
+        expect(savedState.sortDirection).toBe("desc");
+      });
+    },
+    toggleDenominationSort = async function toggleDenominationSort(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.click(screen.getByRole("button", { name: "Denomination" }));
+      await user.click(screen.getByRole("button", { name: "Denomination" }));
+    },
+    verifySortPerCollection = async function verifySortPerCollection(
+      rerender: ReturnType<typeof renderTable>["rerender"],
+      user: UserEvent,
+    ): Promise<void> {
+      await toggleDenominationSort(user);
+      await assertSortHeader("Denomination", "descending");
+      await waitForSavedSort(1);
+      rerender(tableScreen(2));
+      await assertSortHeader(/^#/, "ascending");
+      await assertSortHeader("Denomination", "none");
+      rerender(tableScreen(1));
+      await assertSortHeader("Denomination", "descending");
+    },
+    hideSerialAndClosePicker = async function hideSerialAndClosePicker(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.click(columnCheckbox("Serial"));
+      await user.keyboard("{Escape}");
+    },
+    assertResetKeepsColumnChoice =
+      function assertResetKeepsColumnChoice(): void {
+        expect(
+          screen.queryByRole("columnheader", { name: "Serial" }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("columnheader", { name: /^#/ }),
+        ).toHaveAttribute("aria-sort", "ascending");
+      };
 
   const collectionNotes = [
     note(1, {
@@ -150,103 +441,37 @@ import { getNotes } from "../lib/api";
       const { container } = renderTable();
       await screen.findByText("AAAA");
 
-      {
-        const keys = [
-          "reorder",
-          "selection",
-          "id",
-          "thumbnail",
-          "catalog_number",
-          "denomination",
-          "issue_date",
-          "grading_company",
-          "grade",
-          "serial",
-          "tags",
-          "actions",
-        ];
-        {
-          const classOf = (cell: Element) =>
-            keys.find((key) => cell.classList.contains(`table-col-${key}`));
-
-          {
-            const headerRow = container.querySelector("thead tr");
-
-            expect(headerRow).not.toBeNull();
-
-            if (!headerRow) {
-              throw new Error("missing table header row");
-            }
-
-            expect(
-              [...headerRow.children].slice(0, keys.length).map(classOf),
-            ).toEqual(keys);
-          }
-
-          {
-            const bodyRow = container.querySelector("tbody tr");
-
-            expect(bodyRow).not.toBeNull();
-
-            if (!bodyRow) {
-              throw new Error("missing table body row");
-            }
-
-            expect(
-              [...bodyRow.children].slice(0, keys.length).map(classOf),
-            ).toEqual(keys);
-          }
-        }
-      }
+      assertRowCellClasses(container, [
+        "reorder",
+        "selection",
+        "id",
+        "thumbnail",
+        "catalog_number",
+        "denomination",
+        "issue_date",
+        "grading_company",
+        "grade",
+        "serial",
+        "tags",
+        "actions",
+      ]);
     });
 
     test("the Columns control opens the hideable columns as checkboxes", async () => {
       expect.hasAssertions();
 
+      let button: HTMLElement;
+
       renderTable();
 
       await screen.findByText("AAAA");
-      const button = await columnsButton();
+      button = await columnsButton();
 
-      expect(button).toHaveAttribute("aria-haspopup", "dialog");
-      expect(button).toHaveAttribute("aria-expanded", "false");
+      assertColumnsControlIdle(button);
 
-      {
-        const { user, dialog } = await openPicker();
+      const { user, dialog } = await openPicker();
 
-        expect(button).toHaveAttribute("aria-expanded", "true");
-
-        for (const name of [
-          "#",
-          "Denomination",
-          "Date",
-          "Company",
-          "Grade",
-          "Serial",
-          "Tags",
-        ]) {
-          expect(within(dialog).getByRole("checkbox", { name })).toBeChecked();
-        }
-
-        // Permanent columns are not choices at all.
-        for (const name of [
-          "Catalog #",
-          "Front",
-          "ACTIONS",
-          "Select all visible rows",
-        ]) {
-          expect(
-            within(dialog).queryByRole("checkbox", { name }),
-          ).not.toBeInTheDocument();
-        }
-
-        await user.click(button);
-      }
-
-      expect(
-        screen.queryByRole("dialog", { name: "Visible columns" }),
-      ).not.toBeInTheDocument();
-      expect(button).toHaveAttribute("aria-expanded", "false");
+      await assertColumnsPickerContents(button, user, dialog);
     });
 
     test("unchecking a column hides its header and every cell", async () => {
@@ -259,21 +484,11 @@ import { getNotes } from "../lib/api";
 
       await user.click(columnCheckbox("Serial"));
 
-      expect(columnCheckbox("Serial")).not.toBeChecked();
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
-      expect(screen.queryByText("SER-2")).not.toBeInTheDocument();
-      expect(screen.getByText("AAAA")).toBeInTheDocument();
+      assertSerialColumnHidden();
 
       await user.click(columnCheckbox("Serial"));
 
-      expect(columnCheckbox("Serial")).toBeChecked();
-      expect(
-        await screen.findByRole("columnheader", { name: "Serial" }),
-      ).toBeInTheDocument();
-      expect(screen.getByText("SER-1")).toBeInTheDocument();
+      await assertSerialColumnShown();
     });
 
     test("the last visible data column cannot be hidden", async () => {
@@ -284,28 +499,7 @@ import { getNotes } from "../lib/api";
       await screen.findByText("AAAA");
       const { user } = await openPicker();
 
-      for (const name of [
-        "Denomination",
-        "Date",
-        "Company",
-        "Grade",
-        "Serial",
-      ]) {
-        await user.click(columnCheckbox(name));
-      }
-
-      expect(columnCheckbox("Tags")).toBeDisabled();
-
-      await user.click(columnCheckbox("Tags"));
-
-      expect(columnCheckbox("Tags")).toBeChecked();
-      expect(
-        screen.getByRole("columnheader", { name: "Tags" }),
-      ).toBeInTheDocument();
-
-      await user.click(columnCheckbox("Denomination"));
-
-      expect(columnCheckbox("Tags")).not.toBeDisabled();
+      await verifyColumnLockSequence(user);
     });
 
     test("permanent columns stay rendered when every hideable column is hidden", async () => {
@@ -316,33 +510,16 @@ import { getNotes } from "../lib/api";
       await screen.findByText("AAAA");
       const { user } = await openPicker();
 
-      for (const name of [
+      await hideColumns(user, [
         "#",
         "Denomination",
         "Date",
         "Company",
         "Grade",
         "Serial",
-      ]) {
-        await user.click(columnCheckbox(name));
-      }
+      ]);
 
-      expect(
-        screen.getByRole("columnheader", { name: "Catalog #" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("columnheader", { name: "Front" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("columnheader", { name: "ACTIONS" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("checkbox", { name: "Select all visible rows" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Actions for AAAA" }),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Fr. 2300")).toBeInTheDocument();
+      assertPermanentColumnsRendered();
     });
 
     test("hiding a filtered column clears its filter and chip", async () => {
@@ -352,11 +529,8 @@ import { getNotes } from "../lib/api";
 
       await screen.findByText("AAAA");
       const user = userEvent.setup();
-      await chooseFilterField(user, "Company");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Company" }),
-        "PMG{Enter}",
-      );
+
+      await filterTableBy(user, "Company", "PMG");
 
       await waitFor(() => {
         expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -366,15 +540,7 @@ import { getNotes } from "../lib/api";
         screen.getByRole("button", { name: "Edit Company filter PMG" }),
       ).toBeInTheDocument();
 
-      await user.click(await columnsButton());
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Visible columns",
-        });
-        await user.click(
-          within(dialog).getByRole("checkbox", { name: "Company" }),
-        );
-      }
+      await hideColumnsFromPicker(user, ["Company"]);
 
       expect(
         screen.queryByRole("button", { name: /^Edit Company filter/ }),
@@ -389,27 +555,17 @@ import { getNotes } from "../lib/api";
       renderTable();
 
       await screen.findByText("AAAA");
-      const user = userEvent.setup();
+      let user = userEvent.setup();
       await user.click(screen.getByRole("button", { name: "Company" }));
 
       expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
 
-      await user.click(await columnsButton());
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Visible columns",
-        });
-        await user.click(
-          within(dialog).getByRole("checkbox", { name: "Company" }),
-        );
-      }
+      await hideColumnsFromPicker(user, ["Company"]);
 
-      {
-        const idHeader = screen.getByRole("columnheader", { name: /^#/ });
+      const idHeader = screen.getByRole("columnheader", { name: /^#/ });
 
-        expect(idHeader).toHaveAttribute("aria-sort", "ascending");
-        expect(idHeader.querySelector(".sort-chevron")).not.toBeNull();
-      }
+      expect(idHeader).toHaveAttribute("aria-sort", "ascending");
+      expect(idHeader.querySelector(".sort-chevron")).not.toBeNull();
     });
 
     test("hiding the # column moves the sort to a rendered sortable column", async () => {
@@ -418,15 +574,9 @@ import { getNotes } from "../lib/api";
       renderTable();
 
       await screen.findByText("AAAA");
-      const user = userEvent.setup();
+      let user = userEvent.setup();
 
-      await user.click(await columnsButton());
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Visible columns",
-        });
-        await user.click(within(dialog).getByRole("checkbox", { name: "#" }));
-      }
+      await hideColumnsFromPicker(user, ["#"]);
 
       expect(
         screen.queryByRole("columnheader", { name: /^#/ }),
@@ -434,230 +584,155 @@ import { getNotes } from "../lib/api";
 
       // The old sort key is no longer rendered, so the table falls back to the
       // First visible sortable column instead of sorting by a hidden one.
-      {
-        const catalogHeader = screen.getByRole("columnheader", {
-          name: "Catalog #",
+      const catalogHeader = screen.getByRole("columnheader", {
+        name: "Catalog #",
+      });
+
+      expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
+      expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
+    });
+
+    const registerRemainingColumnTests =
+      function registerRemainingColumnTests() {
+        test("the choice is saved per collection and survives a reload", async () => {
+          expect.hasAssertions();
+
+          const { unmount } = renderTable(1);
+
+          await screen.findByText("AAAA");
+
+          await hideSerialInPickerAndWait(1);
+
+          assertSavedColumnPayloadShape();
+
+          unmount();
+          renderTable(1);
+
+          await screen.findByText("AAAA");
+
+          expect(
+            screen.queryByRole("columnheader", { name: "Serial" }),
+          ).not.toBeInTheDocument();
+          expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
         });
 
-        expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
-        expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
-      }
-    });
+        test("each collection keeps its own column choice", async () => {
+          expect.hasAssertions();
 
-    test("the choice is saved per collection and survives a reload", async () => {
-      expect.hasAssertions();
-
-      const { unmount } = renderTable(1);
-
-      await screen.findByText("AAAA");
-      {
-        const { user } = await openPicker();
-        await user.click(columnCheckbox("Serial"));
-      }
-
-      await waitFor(() => {
-        const savedState = readSavedTableState(1);
-
-        expect(savedState.visibleColumnKeys).not.toContain("serial");
-      });
-
-      // Sort and columns share one per-collection payload; nothing else joins it.
-      {
-        const savedState = readSavedTableState(1);
-
-        expect(Object.keys(savedState).sort()).toEqual([
-          "sortDirection",
-          "sortKey",
-          "visibleColumnKeys",
-        ]);
-      }
-
-      unmount();
-      renderTable(1);
-
-      await screen.findByText("AAAA");
-
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
-    });
-
-    test("each collection keeps its own column choice", async () => {
-      expect.hasAssertions();
-
-      const { rerender } = renderTable(1);
-
-      await screen.findByText("AAAA");
-      {
-        const { user } = await openPicker();
-        await user.click(columnCheckbox("Serial"));
-
-        rerender(tableScreen(2));
-
-        expect(
-          await screen.findByRole("columnheader", { name: "Serial" }),
-        ).toBeInTheDocument();
-
-        await user.click(await columnsButton());
-        await screen.findByRole("dialog", { name: "Visible columns" });
-        await user.click(columnCheckbox("Date"));
-      }
-      await waitFor(() => {
-        const savedState = readSavedTableState(2);
-
-        expect(savedState.visibleColumnKeys).not.toContain("issue_date");
-        expect(savedState.visibleColumnKeys).toContain("serial");
-      });
-
-      expect(readSavedTableState(1).visibleColumnKeys).not.toContain("serial");
-
-      rerender(tableScreen(1));
-
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("columnheader", { name: "Serial" }),
-        ).not.toBeInTheDocument();
-      });
-
-      expect(
-        screen.getByRole("columnheader", { name: "Date" }),
-      ).toBeInTheDocument();
-    });
-
-    test("sort is saved per collection", async () => {
-      expect.hasAssertions();
-
-      const { rerender } = renderTable(1);
-
-      await screen.findByText("AAAA");
-      {
-        const user = userEvent.setup();
-        {
-          const header = (name: string | RegExp) =>
-            screen.findByRole("columnheader", { name });
-
-          await user.click(
-            screen.getByRole("button", { name: "Denomination" }),
-          );
-          await user.click(
-            screen.getByRole("button", { name: "Denomination" }),
-          );
-
-          expect(await header("Denomination")).toHaveAttribute(
-            "aria-sort",
-            "descending",
-          );
-
-          await waitFor(() => {
-            const savedState = readSavedTableState(1);
-
-            expect(savedState.sortKey).toBe("denomination");
-            expect(savedState.sortDirection).toBe("desc");
-          });
+          const { rerender, user } = await hideSerialInFirstCollection();
 
           rerender(tableScreen(2));
 
-          expect(await header(/^#/)).toHaveAttribute("aria-sort", "ascending");
-          expect(await header("Denomination")).toHaveAttribute(
-            "aria-sort",
-            "none",
+          expect(
+            await screen.findByRole("columnheader", { name: "Serial" }),
+          ).toBeInTheDocument();
+
+          await hideColumnsFromPicker(user, ["Date"]);
+          await waitForCollectionColumnState(2, {
+            excluded: ["issue_date"],
+            included: ["serial"],
+          });
+
+          expect(readSavedTableState(1).visibleColumnKeys).not.toContain(
+            "serial",
           );
 
           rerender(tableScreen(1));
 
-          expect(await header("Denomination")).toHaveAttribute(
-            "aria-sort",
-            "descending",
-          );
-        }
-      }
-    });
-
-    test("clicking outside or scrolling closes the picker", async () => {
-      expect.hasAssertions();
-
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const { user } = await openPicker();
-
-      expect(
-        screen.getByRole("dialog", { name: "Visible columns" }),
-      ).toBeInTheDocument();
-
-      await user.click(document.body);
-
-      expect(
-        screen.queryByRole("dialog", { name: "Visible columns" }),
-      ).not.toBeInTheDocument();
-
-      await openPicker();
-      window.dispatchEvent(new Event("scroll"));
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("dialog", { name: "Visible columns" }),
-        ).not.toBeInTheDocument();
-      });
-    });
-
-    test("Escape closes the picker and returns focus to Columns", async () => {
-      expect.hasAssertions();
-
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
-      {
-        const button = await columnsButton();
-        await user.click(button);
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Visible columns",
+          await waitFor(() => {
+            expect(
+              screen.queryByRole("columnheader", { name: "Serial" }),
+            ).not.toBeInTheDocument();
           });
 
-          expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
-        }
-        await user.keyboard("{Escape}");
-
-        expect(
-          screen.queryByRole("dialog", { name: "Visible columns" }),
-        ).not.toBeInTheDocument();
-        expect(button).toHaveFocus();
-        expect(button).toHaveAttribute("aria-expanded", "false");
-      }
-    });
-
-    test("Reset view leaves the column choice alone", async () => {
-      expect.hasAssertions();
-
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const { user } = await openPicker();
-      await user.click(columnCheckbox("Serial"));
-      await user.keyboard("{Escape}");
-
-      // Columns are structure, so hiding one is not a view reset on its own.
-      expect(
-        screen.queryByRole("button", { name: "Reset view" }),
-      ).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      {
-        const reset = await screen.findByRole("button", {
-          name: "Reset view",
+          expect(
+            screen.getByRole("columnheader", { name: "Date" }),
+          ).toBeInTheDocument();
         });
-        await user.click(reset);
-      }
 
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
-      expect(screen.getByRole("columnheader", { name: /^#/ })).toHaveAttribute(
-        "aria-sort",
-        "ascending",
-      );
-    });
+        test("sort is saved per collection", async () => {
+          expect.hasAssertions();
+
+          const { rerender } = renderTable(1);
+
+          await screen.findByText("AAAA");
+          let user = userEvent.setup();
+
+          await verifySortPerCollection(rerender, user);
+        });
+
+        test("clicking outside or scrolling closes the picker", async () => {
+          expect.hasAssertions();
+
+          renderTable();
+
+          await screen.findByText("AAAA");
+          const { user } = await openPicker();
+
+          expect(
+            screen.getByRole("dialog", { name: "Visible columns" }),
+          ).toBeInTheDocument();
+
+          await user.click(document.body);
+
+          expect(
+            screen.queryByRole("dialog", { name: "Visible columns" }),
+          ).not.toBeInTheDocument();
+
+          await openPicker();
+          window.dispatchEvent(new Event("scroll"));
+          await waitFor(() => {
+            expect(
+              screen.queryByRole("dialog", { name: "Visible columns" }),
+            ).not.toBeInTheDocument();
+          });
+        });
+
+        test("Escape closes the picker and returns focus to Columns", async () => {
+          expect.hasAssertions();
+
+          renderTable();
+
+          await screen.findByText("AAAA");
+          let user = userEvent.setup();
+
+          const { button, dialog } = await openPickerFromButton(user);
+
+          expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
+
+          await user.keyboard("{Escape}");
+
+          expect(
+            screen.queryByRole("dialog", { name: "Visible columns" }),
+          ).not.toBeInTheDocument();
+          expect(button).toHaveFocus();
+          expect(button).toHaveAttribute("aria-expanded", "false");
+        });
+
+        test("Reset view leaves the column choice alone", async () => {
+          expect.hasAssertions();
+
+          renderTable();
+
+          await screen.findByText("AAAA");
+          const { user } = await openPicker();
+
+          await hideSerialAndClosePicker(user);
+
+          // Columns are structure, so hiding one is not a view reset on its own.
+          expect(
+            screen.queryByRole("button", { name: "Reset view" }),
+          ).not.toBeInTheDocument();
+
+          await user.click(screen.getByRole("button", { name: "Company" }));
+          await user.click(
+            await screen.findByRole("button", { name: "Reset view" }),
+          );
+
+          assertResetKeepsColumnChoice();
+        });
+      };
+
+    registerRemainingColumnTests();
   });
 }

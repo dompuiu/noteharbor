@@ -18,177 +18,179 @@ interface TableFindBarProps {
   query: string;
 }
 
-export const TableFindBar = function TableFindBar({
-  canSearchAll,
-  currentIndex,
-  filtersActive,
-  inputRef,
-  matchCount,
-  onClose,
-  onQueryChange,
-  onSearchAll,
-  onStep,
-  pending,
-  query,
-}: TableFindBarProps) {
-  const countId = useId(),
-    trimmedQuery = query.trim(),
-    singleMatch = pending || matchCount < 2;
+const stepDirection = function stepDirection(shiftKey: boolean) {
+    if (shiftKey) {
+      return -1;
+    }
+    return 1;
+  },
+  TableFindBar = function TableFindBar({
+    canSearchAll,
+    currentIndex,
+    filtersActive,
+    inputRef,
+    matchCount,
+    onClose,
+    onQueryChange,
+    onSearchAll,
+    onStep,
+    pending,
+    query,
+  }: TableFindBarProps) {
+    const countId = useId(),
+      trimmedQuery = query.trim(),
+      singleMatch = pending || matchCount < 2;
 
-  let countText = "Type to find",
-    handleKeyDown = function handleKeyDown(
-      event: React.KeyboardEvent<HTMLInputElement>,
-    ) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        let value;
-        if (event.shiftKey) {
-          value = -1;
-        } else {
-          value = 1;
+    let countText = "Type to find",
+      handleKeyDown = function handleKeyDown(
+        event: React.KeyboardEvent<HTMLInputElement>,
+      ) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          onStep(stepDirection(event.shiftKey));
+          return;
         }
-        onStep(value);
-        return;
-      }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        // The table's own Escape order starts with closing find, so stop the
-        // Press here rather than letting the window handler run it twice.
-        event.stopPropagation();
-        onClose();
-      }
-    };
+        if (event.key === "Escape") {
+          event.preventDefault();
+          // The table's own Escape order starts with closing find, so stop the
+          // Press here rather than letting the window handler run it twice.
+          event.stopPropagation();
+          onClose();
+        }
+      };
 
-  if (trimmedQuery) {
-    if (pending) {
-      countText = "Searching…";
-    } else if (matchCount > 0) {
-      countText = `${currentIndex + 1} of ${matchCount}`;
-    } else {
-      if (filtersActive) {
-        countText = "No matches in this view";
+    if (trimmedQuery) {
+      if (pending) {
+        countText = "Searching…";
+      } else if (matchCount > 0) {
+        countText = `${currentIndex + 1} of ${matchCount}`;
       } else {
-        countText = "No notes match";
+        if (filtersActive) {
+          countText = "No matches in this view";
+        } else {
+          countText = "No notes match";
+        }
       }
     }
-  }
 
-  return (
-    <div
-      aria-label="Find in this view"
-      className="table-find-bar"
-      role="search"
-    >
-      <svg
-        aria-hidden="true"
-        className="table-find-icon"
-        fill="none"
-        focusable="false"
-        height="15"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="1.9"
-        viewBox="0 0 24 24"
-        width="15"
+    return (
+      <div
+        aria-label="Find in this view"
+        className="table-find-bar"
+        role="search"
       >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
-      <input
-        aria-describedby={countId}
-        aria-label="Find notes in this view"
-        autoComplete="off"
-        className="table-find-input"
-        onChange={(event) => onQueryChange(event.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="Find in this view…"
-        ref={inputRef}
-        type="search"
-        value={query}
-      />
-      <span className="table-find-count" id={countId}>
-        {countText}
-      </span>
-      {Boolean(trimmedQuery && !pending && !matchCount && canSearchAll) && (
-        <button
-          className="table-find-all"
-          onClick={onSearchAll}
-          title="Clear the filters and search every note"
-          type="button"
+        <svg
+          aria-hidden="true"
+          className="table-find-icon"
+          fill="none"
+          focusable="false"
+          height="15"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.9"
+          viewBox="0 0 24 24"
+          width="15"
         >
-          Search all notes
-        </button>
-      )}
-      <span className="table-find-actions">
-        <button
-          aria-label="Previous match"
-          className="table-find-button"
-          disabled={singleMatch}
-          onClick={() => onStep(-1)}
-          title="Previous match (Shift+Enter)"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="14"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            width="14"
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          aria-describedby={countId}
+          aria-label="Find notes in this view"
+          autoComplete="off"
+          className="table-find-input"
+          onChange={(event) => onQueryChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Find in this view…"
+          ref={inputRef}
+          type="search"
+          value={query}
+        />
+        <span className="table-find-count" id={countId}>
+          {countText}
+        </span>
+        {Boolean(trimmedQuery && !pending && !matchCount && canSearchAll) && (
+          <button
+            className="table-find-all"
+            onClick={onSearchAll}
+            title="Clear the filters and search every note"
+            type="button"
           >
-            <path d="m18 15-6-6-6 6" />
-          </svg>
-        </button>
-        <button
-          aria-label="Next match"
-          className="table-find-button"
-          disabled={singleMatch}
-          onClick={() => onStep(1)}
-          title="Next match (Enter)"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="14"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            width="14"
+            Search all notes
+          </button>
+        )}
+        <span className="table-find-actions">
+          <button
+            aria-label="Previous match"
+            className="table-find-button"
+            disabled={singleMatch}
+            onClick={() => onStep(-1)}
+            title="Previous match (Shift+Enter)"
+            type="button"
           >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        <button
-          aria-label="Close find"
-          className="table-find-button"
-          onClick={onClose}
-          title="Close find (Esc)"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="14"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            width="14"
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="14"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              width="14"
+            >
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </button>
+          <button
+            aria-label="Next match"
+            className="table-find-button"
+            disabled={singleMatch}
+            onClick={() => onStep(1)}
+            title="Next match (Enter)"
+            type="button"
           >
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
-        </button>
-      </span>
-    </div>
-  );
-};
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="14"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              width="14"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <button
+            aria-label="Close find"
+            className="table-find-button"
+            onClick={onClose}
+            title="Close find (Esc)"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="14"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              width="14"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </span>
+      </div>
+    );
+  };
+
+export { TableFindBar };

@@ -33,6 +33,23 @@ const tagsField = tagsColumnKey as FilterField,
     expect(fn).toBeTypeOf("function");
 
     return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
+  },
+  chooseTagSuggestion = function chooseTagSuggestion() {
+    const { onConditionsChange } = renderBar({
+        defaultField: tagsField,
+      }),
+      input = screen.getByLabelText("Filter Tags");
+
+    fireEvent.change(input, { target: { value: "si" } });
+
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    return onConditionsChange;
   };
 
 type FilterBarProps = ComponentProps<typeof TableFilterBar>;
@@ -53,19 +70,7 @@ describe("TableFilterBar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", () => {
     expect.hasAssertions();
 
-    const { onConditionsChange } = renderBar({
-        defaultField: tagsField,
-      }),
-      input = screen.getByLabelText("Filter Tags");
-
-    fireEvent.change(input, { target: { value: "si" } });
-
-    expect(
-      screen.getByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeInTheDocument();
-
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Enter" });
+    const onConditionsChange = chooseTagSuggestion();
 
     expect(onConditionsChange).toHaveBeenCalled();
 

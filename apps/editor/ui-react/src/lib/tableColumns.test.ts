@@ -47,6 +47,59 @@ const ACTIONS_COLUMN_WIDTH = 54,
     }
 
     return found;
+  },
+  expectFilterMatchModes = function expectFilterMatchModes() {
+    expect(column("catalog_number")).toMatchObject({
+      isTags: false,
+      matchMode: "catalogPrefix",
+      multiple: true,
+      normalize: undefined,
+    });
+    expect(column("denomination")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: true,
+      normalize: normalizeDenominationFilterValue,
+    });
+    expect(column("issue_date").multiple).toBe(true);
+    expect(column("grade").multiple).toBe(true);
+    expect(column("grading_company")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: false,
+      normalize: undefined,
+    });
+    expect(column("serial")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: false,
+      normalize: undefined,
+    });
+    expect(column("tags").isTags).toBe(true);
+  },
+  expectWeightedColumnWidths = function expectWeightedColumnWidths(
+    widths: ReturnType<typeof tableColumnWidths>,
+    available: number,
+    weightTotal: number,
+  ) {
+    expect(widths).toMatchObject({
+      actions: 54,
+      id: 48,
+      reorder: 24,
+      selection: 44,
+      thumbnail: 68,
+    });
+    expect(widths.catalog_number).toBeCloseTo(
+      (available * CATALOG_WEIGHT) / weightTotal,
+    );
+    expect(widths.denomination).toBeCloseTo(
+      (available * DENOMINATION_WEIGHT) / weightTotal,
+    );
+    expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
+    // The row's primary label earns the largest share, so the wide value sits
+    // Where the eye lands first instead of in the narrowest data column.
+    expect(widths.denomination).toBeGreaterThan(widths.tags);
+    expect(widths.denomination).toBeGreaterThan(widths.serial);
   };
 
 describe("table column model", () => {
@@ -102,33 +155,7 @@ describe("table column model", () => {
       "tags",
     ]);
 
-    expect(column("catalog_number")).toMatchObject({
-      isTags: false,
-      matchMode: "catalogPrefix",
-      multiple: true,
-      normalize: undefined,
-    });
-    expect(column("denomination")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: true,
-      normalize: normalizeDenominationFilterValue,
-    });
-    expect(column("issue_date").multiple).toBe(true);
-    expect(column("grade").multiple).toBe(true);
-    expect(column("grading_company")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: false,
-      normalize: undefined,
-    });
-    expect(column("serial")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: false,
-      normalize: undefined,
-    });
-    expect(column("tags").isTags).toBe(true);
+    expectFilterMatchModes();
 
     for (const key of ["reorder", "selection", "id", "thumbnail", "actions"]) {
       expect(column(key)).toMatchObject({
@@ -265,24 +292,7 @@ describe("tableColumnWidths", () => {
         SERIAL_WEIGHT +
         TAGS_WEIGHT;
 
-    expect(widths).toMatchObject({
-      actions: 54,
-      id: 48,
-      reorder: 24,
-      selection: 44,
-      thumbnail: 68,
-    });
-    expect(widths.catalog_number).toBeCloseTo(
-      (available * CATALOG_WEIGHT) / weightTotal,
-    );
-    expect(widths.denomination).toBeCloseTo(
-      (available * DENOMINATION_WEIGHT) / weightTotal,
-    );
-    expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
-    // The row's primary label earns the largest share, so the wide value sits
-    // Where the eye lands first instead of in the narrowest data column.
-    expect(widths.denomination).toBeGreaterThan(widths.tags);
-    expect(widths.denomination).toBeGreaterThan(widths.serial);
+    expectWeightedColumnWidths(widths, available, weightTotal);
 
     {
       const total = tableColumns.reduce(

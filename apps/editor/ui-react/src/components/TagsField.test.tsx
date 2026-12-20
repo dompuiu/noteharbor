@@ -12,6 +12,14 @@ const renderField = function renderField(
   );
 };
 
+let setupTagsField = function setupTagsField(
+  props: Partial<ComponentProps<typeof TagsField>> = {},
+) {
+  const user = userEvent.setup();
+  renderField(props);
+  return user;
+};
+
 describe("HighlightMatch", () => {
   // Suggestion rows are flex containers with a gap, so returning the match as
   // Loose text nodes would space the unhighlighted halves away from the
@@ -126,32 +134,24 @@ describe("TagsField suggestions toggle", () => {
   test("the chevron opens and closes the suggestion list in place", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderField({ vocabulary: ["alpha", "gamma"] });
-
-    {
-      const toggle = screen.getByRole("button", {
+    const user = setupTagsField({ vocabulary: ["alpha", "gamma"] }),
+      toggle = screen.getByRole("button", {
         name: "Show tag suggestions",
       });
 
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      expect(
-        screen.queryByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeNull();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
 
-      await user.click(toggle);
-    }
+    await user.click(toggle);
 
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Show tag suggestions" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
 
-    await user.click(
-      screen.getByRole("button", { name: "Show tag suggestions" }),
-    );
+    await user.click(toggle);
 
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),

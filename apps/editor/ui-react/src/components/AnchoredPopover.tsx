@@ -4,6 +4,7 @@ import type {
   MouseEvent as ReactMouseEvent,
   ReactNode,
   Ref,
+  RefObject,
 } from "react";
 import {
   forwardRef,
@@ -88,6 +89,294 @@ interface AnchoredPopoverHandle {
   open: () => void;
 }
 
+type PanelKeyDownHandler = AnchoredPopoverProps["onKeyDown"];
+type ClosePanelHandler = (options?: AnchoredPopoverCloseOptions) => void;
+type TriggerKeyDownHandler = (
+  event: ReactKeyboardEvent<HTMLButtonElement>,
+) => void;
+type TriggerBlurHandler = (event: ReactFocusEvent<HTMLButtonElement>) => void;
+type PanelKeyDownEventListener = (
+  event: ReactKeyboardEvent<HTMLDivElement>,
+) => void;
+type PanelBlurHandler = (event: ReactFocusEvent<HTMLDivElement>) => void;
+
+interface AnchoredPopoverHandlers {
+  closePanel: ClosePanelHandler;
+  handlePanelBlur: PanelBlurHandler;
+  handlePanelKeyDown: PanelKeyDownEventListener;
+  handleTriggerBlur: TriggerBlurHandler;
+  handleTriggerKeyDown: TriggerKeyDownHandler;
+  toggle: () => void;
+}
+
+interface AnchoredPopoverHandlerArgs {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  menuRef: RefObject<HTMLDivElement | null>;
+  open: boolean;
+  openPopover: () => void;
+  panelKeyDownRef: RefObject<PanelKeyDownHandler>;
+  setOpen: (open: boolean) => void;
+  triggerId: string;
+}
+
+interface RenderAnchoredPanelArgs {
+  children: AnchoredPopoverProps["children"];
+  className: string;
+  closePanel: ClosePanelHandler;
+  menuRef: RefObject<HTMLDivElement | null>;
+  onBlur: PanelBlurHandler;
+  onKeyDown: PanelKeyDownEventListener;
+  open: boolean;
+  panelId: string;
+  panelLabel: string;
+  position: { left: number; top: number } | undefined;
+  role: "dialog" | "menu";
+}
+
+let focusOpenedPanel = function focusOpenedPanel(
+    initialFocus: AnchoredPopoverProps["initialFocus"],
+    panel: HTMLDivElement,
+  ): void {
+    const focusTarget = initialFocus?.(panel) ?? panel;
+
+    if (
+      focusTarget instanceof HTMLElement ||
+      focusTarget instanceof SVGElement
+    ) {
+      focusTarget.focus();
+    }
+  },
+  useAnchoredPopoverFocus = function useAnchoredPopoverFocus({
+    initialFocus,
+    menuRef,
+    onKeyDown,
+    open,
+  }: {
+    initialFocus: AnchoredPopoverProps["initialFocus"];
+    menuRef: RefObject<HTMLDivElement | null>;
+    onKeyDown: PanelKeyDownHandler;
+    open: boolean;
+  }): { panelKeyDownRef: RefObject<PanelKeyDownHandler> } {
+    const initialFocusRef = useRef(initialFocus),
+      panelKeyDownRef = useRef(onKeyDown);
+
+    useEffect(() => {
+      initialFocusRef.current = initialFocus;
+      panelKeyDownRef.current = onKeyDown;
+    });
+
+    useEffect(() => {
+      if (!open) {
+        return;
+      }
+
+      const panel = menuRef.current;
+
+      if (!panel) {
+        return;
+      }
+
+      // Focusing the panel keeps Escape and Tab working before the caller's
+      // First control exists or takes focus.
+      focusOpenedPanel(initialFocusRef.current, panel);
+    }, [menuRef, open]);
+
+    return { panelKeyDownRef };
+  },
+  createClosePanel = function createClosePanel(
+    setOpen: (open: boolean) => void,
+    triggerId: string,
+  ): ClosePanelHandler {
+    return function closePanel({
+      returnFocus = false,
+    }: AnchoredPopoverCloseOptions = {}) {
+      setOpen(false);
+
+      if (returnFocus) {
+        document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
+      }
+    };
+  },
+  createToggle = function createToggle(
+    open: boolean,
+    openPopover: () => void,
+    setOpen: (open: boolean) => void,
+  ): () => void {
+    return function toggle() {
+      if (open) {
+        setOpen(false);
+        return;
+      }
+
+      openPopover();
+    };
+  },
+  createTriggerKeyDownHandler = function createTriggerKeyDownHandler(
+    open: boolean,
+    closePanel: ClosePanelHandler,
+  ): TriggerKeyDownHandler {
+    return function handleTriggerKeyDown(
+      event: ReactKeyboardEvent<HTMLButtonElement>,
+    ) {
+      // The trigger owns Escape only while the panel is open, where closing it
+      // Is the first step. Closed, leaving the event alone lets the table's
+      // Chrome rule clear a selection or a filter, as it does for the rest of
+      // The rail.
+      if (!open || event.key !== "Escape") {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      closePanel({ returnFocus: true });
+    };
+  },
+  createTriggerBlurHandler = function createTriggerBlurHandler(
+    open: boolean,
+    menuRef: RefObject<HTMLDivElement | null>,
+    setOpen: (open: boolean) => void,
+  ): TriggerBlurHandler {
+    return function handleTriggerBlur(
+      event: ReactFocusEvent<HTMLButtonElement>,
+    ) {
+      // The panel stays open when focus returns to its trigger for a second
+      // Look, so the trigger is the one that has to close it when focus moves
+      // On again; otherwise the panel would linger over the table through the
+      // Rest of the Tab stops.
+      if (
+        !open ||
+        (event.relatedTarget instanceof Node &&
+          menuRef.current?.contains(event.relatedTarget))
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
+  },
+  createPanelKeyDownHandler = function createPanelKeyDownHandler(
+    closePanel: ClosePanelHandler,
+    menuRef: RefObject<HTMLDivElement | null>,
+    panelKeyDownRef: RefObject<PanelKeyDownHandler>,
+  ): PanelKeyDownEventListener {
+    return function handlePanelKeyDown(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closePanel({ returnFocus: true });
+        return;
+      }
+
+      // The caller navigates inside the panel it was handed; the shell keeps
+      // The ref so the trigger's aria can point at the same element.
+      panelKeyDownRef.current?.(event, menuRef.current ?? undefined);
+    };
+  },
+  createPanelBlurHandler = function createPanelBlurHandler(
+    menuRef: RefObject<HTMLDivElement | null>,
+    buttonRef: RefObject<HTMLButtonElement | null>,
+    setOpen: (open: boolean) => void,
+  ): PanelBlurHandler {
+    return function handlePanelBlur(event: ReactFocusEvent<HTMLDivElement>) {
+      // Tabbing out of the panel closes it; focus moving between its controls,
+      // Or back to the trigger for a second look, stays inside.
+      if (
+        event.relatedTarget instanceof Node &&
+        (menuRef.current?.contains(event.relatedTarget) ||
+          buttonRef.current?.contains(event.relatedTarget))
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
+  },
+  createAnchoredPopoverHandlers = function createAnchoredPopoverHandlers({
+    buttonRef,
+    menuRef,
+    open,
+    openPopover,
+    panelKeyDownRef,
+    setOpen,
+    triggerId,
+  }: AnchoredPopoverHandlerArgs): AnchoredPopoverHandlers {
+    const closePanel = createClosePanel(setOpen, triggerId),
+      toggle = createToggle(open, openPopover, setOpen),
+      handleTriggerKeyDown = createTriggerKeyDownHandler(open, closePanel),
+      handleTriggerBlur = createTriggerBlurHandler(open, menuRef, setOpen),
+      handlePanelKeyDown = createPanelKeyDownHandler(
+        closePanel,
+        menuRef,
+        panelKeyDownRef,
+      ),
+      handlePanelBlur = createPanelBlurHandler(menuRef, buttonRef, setOpen);
+
+    return {
+      closePanel,
+      handlePanelBlur,
+      handlePanelKeyDown,
+      handleTriggerBlur,
+      handleTriggerKeyDown,
+      toggle,
+    };
+  },
+  renderAnchoredPanel = function renderAnchoredPanel({
+    children,
+    className,
+    closePanel,
+    menuRef,
+    onBlur,
+    onKeyDown,
+    open,
+    panelId,
+    panelLabel,
+    position,
+    role,
+  }: RenderAnchoredPanelArgs): ReactNode {
+    if (!open) {
+      return undefined;
+    }
+
+    let content;
+
+    if (typeof children === "function") {
+      content = children({ close: (options) => closePanel(options) });
+    } else {
+      content = children;
+    }
+
+    return createPortal(
+      <div
+        aria-label={panelLabel}
+        className={className}
+        id={panelId}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+        ref={menuRef}
+        role={role}
+        style={{
+          left: position?.left ?? 0,
+          top: position?.top ?? 0,
+        }}
+        tabIndex={-1}
+      >
+        {content}
+      </div>,
+      document.body,
+    );
+  },
+  triggerControlsId = function triggerControlsId(
+    open: boolean,
+    panelId: string,
+  ): string | undefined {
+    if (open) {
+      return panelId;
+    }
+    return undefined;
+  };
+
 export const AnchoredPopover = forwardRef<
   AnchoredPopoverHandle,
   AnchoredPopoverProps
@@ -113,169 +402,49 @@ export const AnchoredPopover = forwardRef<
     // The callbacks are read when the panel opens, not when it renders, so a
     // Caller can pass a fresh arrow function without re-running the focus move
     // On every render.
-    initialFocusRef = useRef(initialFocus),
-    panelKeyDownRef = useRef(onKeyDown);
+    { panelKeyDownRef } = useAnchoredPopoverFocus({
+      initialFocus,
+      menuRef,
+      onKeyDown,
+      open,
+    }),
+    handlers = createAnchoredPopoverHandlers({
+      buttonRef,
+      menuRef,
+      open,
+      openPopover,
+      panelKeyDownRef,
+      setOpen,
+      triggerId,
+    }),
+    content = renderAnchoredPanel({
+      children,
+      className,
+      closePanel: handlers.closePanel,
+      menuRef,
+      onBlur: handlers.handlePanelBlur,
+      onKeyDown: handlers.handlePanelKeyDown,
+      open,
+      panelId,
+      panelLabel,
+      position,
+      role,
+    });
 
   useImperativeHandle(ref, () => ({ open: openPopover }), [openPopover]);
 
-  useEffect(() => {
-    initialFocusRef.current = initialFocus;
-    panelKeyDownRef.current = onKeyDown;
-  });
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const panel = menuRef.current;
-
-    if (!panel) {
-      return;
-    }
-
-    // Focusing the panel keeps Escape and Tab working before the caller's
-    // First control exists or takes focus.
-    {
-      const focusTarget = initialFocusRef.current?.(panel) ?? panel;
-
-      if (
-        focusTarget instanceof HTMLElement ||
-        focusTarget instanceof SVGElement
-      ) {
-        focusTarget.focus();
-      }
-    }
-  }, [menuRef, open]);
-
-  let closePanel = function closePanel({
-      returnFocus = false,
-    }: AnchoredPopoverCloseOptions = {}) {
-      setOpen(false);
-
-      if (returnFocus) {
-        document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
-      }
-    },
-    toggle = function toggle() {
-      if (open) {
-        setOpen(false);
-        return;
-      }
-
-      openPopover();
-    },
-    handleTriggerKeyDown = function handleTriggerKeyDown(
-      event: ReactKeyboardEvent<HTMLButtonElement>,
-    ) {
-      // The trigger owns Escape only while the panel is open, where closing it
-      // Is the first step. Closed, leaving the event alone lets the table's
-      // Chrome rule clear a selection or a filter, as it does for the rest of
-      // The rail.
-      if (!open || event.key !== "Escape") {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      closePanel({ returnFocus: true });
-    },
-    handleTriggerBlur = function handleTriggerBlur(
-      event: ReactFocusEvent<HTMLButtonElement>,
-    ) {
-      // The panel stays open when focus returns to its trigger for a second
-      // Look, so the trigger is the one that has to close it when focus moves
-      // On again; otherwise the panel would linger over the table through the
-      // Rest of the Tab stops.
-      if (
-        !open ||
-        (event.relatedTarget instanceof Node &&
-          menuRef.current?.contains(event.relatedTarget))
-      ) {
-        return;
-      }
-
-      setOpen(false);
-    },
-    handlePanelKeyDown = function handlePanelKeyDown(
-      event: ReactKeyboardEvent<HTMLDivElement>,
-    ) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        closePanel({ returnFocus: true });
-        return;
-      }
-
-      // The caller navigates inside the panel it was handed; the shell keeps
-      // The ref so the trigger's aria can point at the same element.
-      panelKeyDownRef.current?.(event, menuRef.current ?? undefined);
-    },
-    handlePanelBlur = function handlePanelBlur(
-      event: ReactFocusEvent<HTMLDivElement>,
-    ) {
-      // Tabbing out of the panel closes it; focus moving between its controls,
-      // Or back to the trigger for a second look, stays inside.
-      if (
-        event.relatedTarget instanceof Node &&
-        (menuRef.current?.contains(event.relatedTarget) ||
-          buttonRef.current?.contains(event.relatedTarget))
-      ) {
-        return;
-      }
-
-      setOpen(false);
-    },
-    ariaControlsValue,
-    content;
-
-  if (open) {
-    ariaControlsValue = panelId;
-  } else {
-    ariaControlsValue = undefined;
-  }
-
-  if (open) {
-    let content2;
-    if (typeof children === "function") {
-      content2 = children({ close: (options) => closePanel(options) });
-    } else {
-      content2 = children;
-    }
-    content = createPortal(
-      <div
-        aria-label={panelLabel}
-        className={className}
-        id={panelId}
-        onBlur={handlePanelBlur}
-        onKeyDown={handlePanelKeyDown}
-        ref={menuRef}
-        role={role}
-        style={{
-          left: position?.left ?? 0,
-          top: position?.top ?? 0,
-        }}
-        tabIndex={-1}
-      >
-        {content2}
-      </div>,
-      document.body,
-    );
-  } else {
-    content = undefined;
-  }
   return (
     <>
       {renderTrigger({
         open,
         triggerProps: {
-          "aria-controls": ariaControlsValue,
+          "aria-controls": triggerControlsId(open, panelId),
           "aria-expanded": open,
           "aria-haspopup": role,
           id: triggerId,
-          onBlur: handleTriggerBlur,
-          onClick: toggle,
-          onKeyDown: handleTriggerKeyDown,
+          onBlur: handlers.handleTriggerBlur,
+          onClick: handlers.toggle,
+          onKeyDown: handlers.handleTriggerKeyDown,
           ref: buttonRef,
         },
       })}

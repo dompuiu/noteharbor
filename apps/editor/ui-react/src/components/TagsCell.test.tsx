@@ -25,6 +25,15 @@ const HOVER_OPEN_DELAY_MS = 300,
     act(() => {
       vi.advanceTimersByTime(ms);
     });
+  },
+  moreTagsButton = function moreTagsButton(): HTMLElement {
+    return screen.getByRole("button", { name: "2 more tags" });
+  },
+  enterMoreTags = function enterMoreTags(): HTMLElement {
+    renderTagsCell();
+    const more = moreTagsButton();
+    fireEvent.mouseEnter(more);
+    return more;
   };
 
 beforeEach(() => {
@@ -39,11 +48,7 @@ describe("the +N tags chip", () => {
   test("hovering it opens the popover and leaving closes it", () => {
     expect.hasAssertions();
 
-    renderTagsCell();
-
-    const more = screen.getByRole("button", { name: "2 more tags" });
-
-    fireEvent.mouseEnter(more);
+    const more = enterMoreTags();
 
     // The chip waits out the pointer before it commits to opening.
     expect(popover()).toBeNull();

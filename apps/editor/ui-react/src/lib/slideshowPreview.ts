@@ -20,6 +20,28 @@ export interface PreviewSequenceItem extends PreviewItem {
 // The multi-MB original the popover opens. The width also makes the preview a
 // Distinct cache entry from the full scan.
 let SLIDE_PREVIEW_WIDTH = 1600,
+  imageQuerySeparator = function imageQuerySeparator(path: string): string {
+    if (path.includes("?")) {
+      return "&";
+    }
+    return "?";
+  },
+  imageVersionParams = function imageVersionParams(
+    version: string | undefined,
+    width: number | undefined,
+  ): string[] {
+    const params: string[] = [];
+
+    if (version) {
+      params.push(`v=${encodeURIComponent(version)}`);
+    }
+
+    if (width) {
+      params.push(`w=${width}`);
+    }
+
+    return params;
+  },
   versionedImagePath = function versionedImagePath(
     path: string | undefined,
     version: string | undefined,
@@ -29,22 +51,8 @@ let SLIDE_PREVIEW_WIDTH = 1600,
       return undefined;
     }
 
-    let separator, params;
-    if (path.includes("?")) {
-      separator = "&";
-    } else {
-      separator = "?";
-    }
-
-    params = [];
-
-    if (version) {
-      params.push(`v=${encodeURIComponent(version)}`);
-    }
-
-    if (width) {
-      params.push(`w=${width}`);
-    }
+    const separator = imageQuerySeparator(path),
+      params = imageVersionParams(version, width);
 
     if (params.length > 0) {
       return `${path}${separator}${params.join("&")}`;
@@ -63,6 +71,18 @@ let SLIDE_PREVIEW_WIDTH = 1600,
       )?.localPath ?? undefined;
 
     return versionedImagePath(imagePath, note.updated_at, width);
+  },
+  mappedCollectionName = function mappedCollectionName(
+    note: Note | undefined,
+    collectionNames: Record<number, string> | undefined,
+  ): string {
+    const collectionId = note?.collection_id;
+
+    if (collectionId == undefined) {
+      return "";
+    }
+
+    return String(collectionNames?.[collectionId] ?? "").trim();
   };
 
 // The final segment of an image URL, for naming a file to the reader. Plates
@@ -153,18 +173,10 @@ export const fileNameFromPath = function fileNameFromPath(
       return ownName;
     }
 
-    {
-      const collectionId = note?.collection_id;
-      let mappedName;
-      if (collectionId == undefined) {
-        mappedName = "";
-      } else {
-        mappedName = String(collectionNames?.[collectionId] ?? "").trim();
-      }
+    let mappedName = mappedCollectionName(note, collectionNames);
 
-      if (mappedName) {
-        return mappedName;
-      }
+    if (mappedName) {
+      return mappedName;
     }
 
     return String(collectionName).trim();

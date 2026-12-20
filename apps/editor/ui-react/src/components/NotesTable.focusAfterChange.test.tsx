@@ -100,6 +100,149 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       screen.getByRole("button", { name: `Actions for ${noteLabel}` }),
     );
     await user.click(screen.getByRole("menuitem", { name: action }));
+  },
+  resetNotesTableMocks = function resetNotesTableMocks(): void {
+    // The collection the table reads from. The CRUD mocks below mutate it so a
+    // Post-save refetch (the create flow reorders the note into place) sees the
+    // Same collection the table is about to show.
+    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+
+    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      let notesValue: Note[];
+      if (collectionId === 2) {
+        notesValue = [];
+      } else {
+        notesValue = notesDb.map((entry) => ({ ...entry }));
+      }
+      return {
+        // The destination collection (2) is empty, so the move form does not
+        // Demand a reference note to position against.
+        notes: notesValue,
+      };
+    });
+    vi.mocked(getNote).mockImplementation(async (id) => ({
+      note: { ...noteById(id) },
+    }));
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(deleteNote).mockImplementation(async (id) => {
+      const deleted = noteById(id);
+      notesDb = notesDb.filter((entry) => entry.id !== id);
+      return { note: deleted };
+    });
+    vi.mocked(createNote).mockImplementation(async (payload) => {
+      const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
+      notesDb = [...notesDb, created];
+      return { note: created };
+    });
+    vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      const updated: Note = {
+        ...noteById(id),
+        ...payload,
+        tags: payload.tags.map((name) => makeTag({ name })),
+      };
+      notesDb = notesDb.map((entry) => {
+        if (entry.id === id) {
+          return updated;
+        }
+        return entry;
+      });
+      return { note: updated };
+    });
+    vi.mocked(reorderNotes).mockImplementation(async (order) => {
+      notesDb = order.map((id) => noteById(id));
+      return { notes: notesDb.map((entry) => ({ ...entry })) };
+    });
+    vi.mocked(moveNote).mockImplementation(async (id) => ({
+      note: { ...noteById(id) },
+    }));
+  },
+  openTable = async function openTable(): Promise<UserEvent> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
+    return user;
+  },
+  openTableWithContainer = async function openTableWithContainer(): Promise<{
+    container: HTMLElement;
+    user: UserEvent;
+  }> {
+    const user = userEvent.setup(),
+      { container } = renderTable();
+    await screen.findByText("AAAA");
+    return { container, user };
+  },
+  waitForTextRemoved = async function waitForTextRemoved(
+    text: string,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    });
+  },
+  deleteRowAndWaitGone = async function deleteRowAndWaitGone(
+    user: UserEvent,
+    noteLabel: string,
+  ): Promise<void> {
+    await chooseRowAction(user, noteLabel, "Delete");
+    await confirmDelete(user);
+    await waitForTextRemoved(noteLabel);
+  },
+  expectFocusedRow = async function expectFocusedRow(
+    denomination: string,
+  ): Promise<void> {
+    const row = await rowFor(denomination);
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
+  },
+  expectFocusedActiveRow = async function expectFocusedActiveRow(
+    denomination: string,
+  ): Promise<void> {
+    const row = await rowFor(denomination);
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
+
+    expect(row).toHaveClass("table-row-link--active");
+  },
+  selectTwoRowsForBulkDelete = async function selectTwoRowsForBulkDelete(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
+    const bar = screen.getByRole("region", { name: "Selection actions" });
+    await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    await confirmDelete(user);
+  },
+  saveNewNote = async function saveNewNote(user: UserEvent): Promise<void> {
+    await user.click(railAddButton());
+    await waitFor(() => {
+      expect(editorSubmitButton()).not.toBeNull();
+    });
+    await user.click(screen.getByRole("button", { name: "Add & close" }));
+  },
+  focusTableRow = async function focusTableRow(
+    denomination: string,
+  ): Promise<HTMLTableRowElement> {
+    const row = await rowFor(denomination);
+    await act(async () => {
+      row.focus();
+    });
+    return row;
+  },
+  moveNoteToArchiveAndSave = async function moveNoteToArchiveAndSave(
+    user: UserEvent,
+  ): Promise<void> {
+    // Move the edited note away while other rows remain: the target is gone
+    // But the view is not empty, so the cursor must not jump to another row.
+    await chooseSelectOption(user, "Collection", "Archive");
+    // Redirecting to the destination is the default now; staying is the
+    // Deliberate opt-out these tests are about.
+    await user.click(
+      screen.getByRole("checkbox", { name: "Show Archive after saving" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Save & close" }),
+    );
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
@@ -143,8 +286,7 @@ class FakeResizeObserver {
 
 beforeEach(() => {
   window.localStorage.clear();
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-
+  resetNotesTableMocks();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     bottom: 600,
@@ -157,80 +299,16 @@ beforeEach(() => {
     x: 0,
     y: 0,
   });
-
-  vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-    let notesValue: Note[];
-    if (collectionId === 2) {
-      notesValue = [];
-    } else {
-      notesValue = notesDb.map((entry) => ({ ...entry }));
-    }
-    return {
-      // The destination collection (2) is empty, so the move form does not
-      // Demand a reference note to position against.
-      notes: notesValue,
-    };
-  });
-  vi.mocked(getNote).mockImplementation(async (id) => ({
-    note: { ...noteById(id) },
-  }));
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(deleteNote).mockImplementation(async (id) => {
-    const deleted = noteById(id);
-    notesDb = notesDb.filter((entry) => entry.id !== id);
-    return { note: deleted };
-  });
-  vi.mocked(createNote).mockImplementation(async (payload) => {
-    const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
-    notesDb = [...notesDb, created];
-    return { note: created };
-  });
-  vi.mocked(updateNote).mockImplementation(async (id, payload) => {
-    const updated: Note = {
-      ...noteById(id),
-      ...payload,
-      tags: payload.tags.map((name) => makeTag({ name })),
-    };
-    notesDb = notesDb.map((entry) => {
-      if (entry.id === id) {
-        return updated;
-      }
-      return entry;
-    });
-    return { note: updated };
-  });
-  vi.mocked(reorderNotes).mockImplementation(async (order) => {
-    notesDb = order.map((id) => noteById(id));
-    return { notes: notesDb.map((entry) => ({ ...entry })) };
-  });
-  vi.mocked(moveNote).mockImplementation(async (id) => ({
-    note: { ...noteById(id) },
-  }));
 });
 
 describe("Delete keeps the cursor on the table", () => {
   test("deleting a row moves focus to the row that replaces it", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+    const user = await openTable();
 
-    await chooseRowAction(user, "BBBB", "Delete");
-    await confirmDelete(user);
-
-    await waitFor(() => {
-      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-    });
-
-    {
-      const replacement = await rowFor("CCCC");
-      await waitFor(() => {
-        expect(replacement).toHaveFocus();
-      });
-
-      expect(replacement).toHaveClass("table-row-link--active");
-    }
+    await deleteRowAndWaitGone(user, "BBBB");
+    await expectFocusedActiveRow("CCCC");
   });
 
   test("deleting the last row moves focus to the new last row", async () => {
@@ -258,31 +336,12 @@ describe("Delete keeps the cursor on the table", () => {
   test("bulk delete moves focus to the row in the first deleted slot", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+    const user = await openTable();
 
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
-    {
-      const bar = screen.getByRole("region", { name: "Selection actions" });
-      await user.click(within(bar).getByRole("button", { name: "Delete" }));
-    }
-    await confirmDelete(user);
-
-    await waitFor(() => {
-      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-    });
-    await waitFor(() => {
-      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-    });
-
-    {
-      const replacement = await rowFor("CCCC");
-      await waitFor(() => {
-        expect(replacement).toHaveFocus();
-      });
-    }
+    await selectTwoRowsForBulkDelete(user);
+    await waitForTextRemoved("AAAA");
+    await waitForTextRemoved("BBBB");
+    await expectFocusedRow("CCCC");
   });
 
   test("deleting the only row keeps focus on the table anchor", async () => {
@@ -312,49 +371,28 @@ describe("The note editor hands the cursor back", () => {
   test("saving a new note focuses its row", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+    const user = await openTable();
 
-    await user.click(railAddButton());
-    await waitFor(() => {
-      expect(editorSubmitButton()).not.toBeNull();
-    });
-    await user.click(screen.getByRole("button", { name: "Add & close" }));
-
-    {
-      const newRow = await rowFor("NEW");
-      await waitFor(() => {
-        expect(newRow).toHaveFocus();
-      });
-
-      expect(newRow).toHaveClass("table-row-link--active");
-    }
+    await saveNewNote(user);
+    await expectFocusedActiveRow("NEW");
   });
 
   test("closing the add form returns focus to the remembered row", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
+    const user = await openTable(),
+      row = await focusTableRow("BBBB");
 
-    {
-      const row = await rowFor("BBBB");
-      await act(async () => {
-        row.focus();
-      });
+    expect(row).toHaveFocus();
 
+    await user.click(railAddButton());
+    await user.click(await screen.findByRole("button", { name: "Close" }));
+
+    await waitFor(() => {
       expect(row).toHaveFocus();
+    });
 
-      await user.click(railAddButton());
-      await user.click(await screen.findByRole("button", { name: "Close" }));
-
-      await waitFor(() => {
-        expect(row).toHaveFocus();
-      });
-
-      expect(row).toHaveClass("table-row-link--active");
-    }
+    expect(row).toHaveClass("table-row-link--active");
   });
 
   test("closing the add form with no remembered row focuses the first row", async () => {
@@ -401,27 +439,11 @@ describe("The note editor hands the cursor back", () => {
     expect.hasAssertions();
 
     notesDb = [note(1, "AAAA"), note(2, "BBBB")];
-    const user = userEvent.setup();
-    renderTable();
+    const user = await openTable();
 
-    await screen.findByText("AAAA");
     await chooseRowAction(user, "AAAA", "Edit");
-
-    // Move the edited note away while other rows remain: the target is gone
-    // But the view is not empty, so the cursor must not jump to another row.
-    await chooseSelectOption(user, "Collection", "Archive");
-    // Redirecting to the destination is the default now; staying is the
-    // Deliberate opt-out these tests are about.
-    await user.click(
-      screen.getByRole("checkbox", { name: "Show Archive after saving" }),
-    );
-    await user.click(
-      await screen.findByRole("button", { name: "Save & close" }),
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-    });
+    await moveNoteToArchiveAndSave(user);
+    await waitForTextRemoved("AAAA");
 
     {
       const remaining = await rowFor("BBBB");
@@ -435,27 +457,11 @@ describe("The note editor hands the cursor back", () => {
     expect.hasAssertions();
 
     notesDb = [note(1, "AAAA")];
-    const user = userEvent.setup(),
-      { container } = renderTable();
+    const { container, user } = await openTableWithContainer();
 
-    await screen.findByText("AAAA");
     await chooseRowAction(user, "AAAA", "Edit");
-
-    // Move the only note to the other collection: the save takes the last
-    // Visible row with it, leaving nothing to focus.
-    await chooseSelectOption(user, "Collection", "Archive");
-    // Redirecting to the destination is the default now; staying is the
-    // Deliberate opt-out these tests are about.
-    await user.click(
-      screen.getByRole("checkbox", { name: "Show Archive after saving" }),
-    );
-    await user.click(
-      await screen.findByRole("button", { name: "Save & close" }),
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-    });
+    await moveNoteToArchiveAndSave(user);
+    await waitForTextRemoved("AAAA");
 
     {
       const anchor = container.querySelector(".table-focus-anchor");
@@ -468,39 +474,22 @@ describe("The note editor hands the cursor back", () => {
   test("closing the edit form focuses the note being edited", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
+    const user = await openTable();
 
-    {
-      const row = await rowFor("BBBB");
-      await act(async () => {
-        row.focus();
-      });
-    }
+    await focusTableRow("BBBB");
     await user.keyboard("e");
 
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    {
-      const restored = await rowFor("BBBB");
-      await waitFor(() => {
-        expect(restored).toHaveFocus();
-      });
-    }
+    await expectFocusedRow("BBBB");
   });
 
   test("closing after stepping to the next note focuses that note", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
+    const user = await openTable();
 
-    {
-      const row = await rowFor("AAAA");
-      await act(async () => {
-        row.focus();
-      });
-    }
+    await focusTableRow("AAAA");
     await user.keyboard("e");
 
     await user.click(
@@ -508,38 +497,22 @@ describe("The note editor hands the cursor back", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    {
-      const restored = await rowFor("BBBB");
-      await waitFor(() => {
-        expect(restored).toHaveFocus();
-      });
-    }
+    await expectFocusedRow("BBBB");
   });
 
   test("saving an edit focuses the edited note", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
+    const user = await openTable();
 
-    {
-      const row = await rowFor("BBBB");
-      await act(async () => {
-        row.focus();
-      });
-    }
+    await focusTableRow("BBBB");
     await user.keyboard("e");
 
     await user.click(
       await screen.findByRole("button", { name: "Save & close" }),
     );
 
-    {
-      const restored = await rowFor("BBBB");
-      await waitFor(() => {
-        expect(restored).toHaveFocus();
-      });
-    }
+    await expectFocusedRow("BBBB");
   });
 });
 

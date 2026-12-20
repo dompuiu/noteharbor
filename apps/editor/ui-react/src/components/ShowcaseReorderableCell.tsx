@@ -30,6 +30,14 @@ interface ReorderableCellRender {
   menu: ReactNode;
 }
 
+interface ReorderCellHandlers {
+  onDragEnd: (() => void) | undefined;
+  onDragLeave: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
+  onDragOver: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
+  onDragStart: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
+  onDrop: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
+}
+
 interface ShowcaseReorderableCellProps {
   nodeId: number;
   label: string | undefined;
@@ -57,109 +65,82 @@ interface ShowcaseReorderableCellProps {
 // (a button cannot contain another button), but the render function also
 // Receives it, so the card can place it between the card and its ownership
 // Footer: Tab walks the card body, then the dots, then the ownership label.
-const ShowcaseReorderableCell = function ShowcaseReorderableCell({
-  nodeId,
-  label,
-  title,
-  reorder,
-  menu,
-  children,
-  embedded = false,
-  container = false,
-  drawer,
-  targetChildren = [],
-  springing = false,
-}: ShowcaseReorderableCellProps) {
-  const enabled = reorder != undefined,
-    {
-      draggedId,
-      dropTarget,
-      drawerId,
-      clear,
-      handleDragStart,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-    } = reorder ?? {};
-  let placement,
-    className,
-    grip,
-    text,
-    text2,
-    text3,
-    text4,
-    text5,
-    text6,
-    resolvedOnDragEnd: (() => void) | undefined,
-    resolvedOnDragLeave:
-      | ((event: ReactDragEvent<HTMLDivElement>) => void)
-      | undefined,
-    resolvedOnDragOver:
-      | ((event: ReactDragEvent<HTMLDivElement>) => void)
-      | undefined,
-    resolvedOnDragStart:
-      | ((event: ReactDragEvent<HTMLDivElement>) => void)
-      | undefined,
-    resolvedOnDrop:
-      | ((event: ReactDragEvent<HTMLDivElement>) => void)
-      | undefined,
-    content;
-  if (enabled && dropTarget?.nodeId === nodeId) {
-    placement = dropTarget.placement;
-  } else {
-    placement = undefined;
-  }
-
-  if (enabled) {
-    text = " showcase-reorder-cell--draggable";
-  } else {
-    text = "";
-  }
-
-  if (enabled && draggedId === nodeId) {
-    text2 = " showcase-reorder-cell--dragging";
-  } else {
-    text2 = "";
-  }
-
-  if (placement) {
-    text3 = ` showcase-reorder-cell--drop-${placement}`;
-  } else {
-    text3 = "";
-  }
-
-  if (enabled && drawerId === nodeId) {
-    text4 = " showcase-reorder-cell--nest-open";
-  } else {
-    text4 = "";
-  }
-
-  if (springing) {
-    text5 = " showcase-reorder-cell--springing";
-  } else {
-    text5 = "";
-  }
-
-  if (embedded) {
-    text6 = " showcase-reorder-cell--embedded";
-  } else {
-    text6 = "";
-  }
-  className = `showcase-reorder-cell${text}${text2}${text3}${text4}${text5}${
-    text6
-  }`;
-  if (enabled) {
-    let resolvedTitle;
-    if (container) {
-      resolvedTitle = " or nest";
-    } else {
-      resolvedTitle = "";
+const reorderDropPlacement = function reorderDropPlacement(
+    enabled: boolean,
+    dropTarget: ReorderDropTarget | undefined,
+    nodeId: number,
+  ): ReorderDropTarget["placement"] | undefined {
+    if (enabled && dropTarget?.nodeId === nodeId) {
+      return dropTarget.placement;
     }
-    grip = (
+    return undefined;
+  },
+  reorderClassFlag = function reorderClassFlag(
+    active: boolean,
+    name: string,
+  ): string {
+    if (active) {
+      return ` ${name}`;
+    }
+    return "";
+  },
+  reorderCellClassName = function reorderCellClassName({
+    draggedId,
+    drawerId,
+    embedded,
+    enabled,
+    nodeId,
+    placement,
+    springing,
+  }: {
+    draggedId: number | undefined;
+    drawerId: number | undefined;
+    embedded: boolean;
+    enabled: boolean;
+    nodeId: number;
+    placement: ReorderDropTarget["placement"] | undefined;
+    springing: boolean;
+  }): string {
+    return [
+      "showcase-reorder-cell",
+      reorderClassFlag(enabled, "showcase-reorder-cell--draggable"),
+      reorderClassFlag(
+        enabled && draggedId === nodeId,
+        "showcase-reorder-cell--dragging",
+      ),
+      reorderClassFlag(
+        Boolean(placement),
+        `showcase-reorder-cell--drop-${placement}`,
+      ),
+      reorderClassFlag(
+        enabled && drawerId === nodeId,
+        "showcase-reorder-cell--nest-open",
+      ),
+      reorderClassFlag(springing, "showcase-reorder-cell--springing"),
+      reorderClassFlag(embedded, "showcase-reorder-cell--embedded"),
+    ].join("");
+  },
+  gripTitle = function gripTitle(
+    container: boolean,
+    label: string | undefined,
+  ): string {
+    if (container) {
+      return `Drag ${label} to reorder or nest`;
+    }
+    return `Drag ${label} to reorder`;
+  },
+  ReorderCellGrip = function ReorderCellGrip({
+    container,
+    label,
+  }: {
+    container: boolean;
+    label: string | undefined;
+  }): ReactNode {
+    return (
       <span
         aria-hidden="true"
         className="showcase-reorder-handle"
-        title={`Drag ${label} to reorder${resolvedTitle}`}
+        title={gripTitle(container, label)}
       >
         <svg
           aria-hidden="true"
@@ -180,50 +161,76 @@ const ShowcaseReorderableCell = function ShowcaseReorderableCell({
         </svg>
       </span>
     );
-  } else {
-    grip = undefined;
-  }
-
-  if (enabled) {
-    resolvedOnDragEnd = clear;
-  } else {
-    resolvedOnDragEnd = undefined;
-  }
-
-  if (enabled) {
-    resolvedOnDragLeave = (event) => handleDragLeave?.(event, nodeId);
-  } else {
-    resolvedOnDragLeave = undefined;
-  }
-
-  if (enabled) {
-    resolvedOnDragOver = (event) =>
-      handleDragOver?.(event, nodeId, { container });
-  } else {
-    resolvedOnDragOver = undefined;
-  }
-
-  if (enabled) {
-    resolvedOnDragStart = (event) => handleDragStart?.(event, nodeId);
-  } else {
-    resolvedOnDragStart = undefined;
-  }
-
-  if (enabled) {
-    resolvedOnDrop = (event) =>
-      handleDrop?.(event, nodeId, { children: targetChildren });
-  } else {
-    resolvedOnDrop = undefined;
-  }
-
-  if (embedded) {
-    if (typeof children === "function") {
-      content = children({ grip, menu });
-    } else {
-      content = children;
+  },
+  reorderCellGrip = function reorderCellGrip(
+    enabled: boolean,
+    container: boolean,
+    label: string | undefined,
+  ): ReactNode {
+    if (!enabled) {
+      return undefined;
     }
-  } else {
-    content = (
+    return <ReorderCellGrip container={container} label={label} />;
+  },
+  reorderCellHandlers = function reorderCellHandlers({
+    clear,
+    container,
+    enabled,
+    handleDragLeave,
+    handleDragOver,
+    handleDragStart,
+    handleDrop,
+    nodeId,
+    targetChildren,
+  }: {
+    clear: (() => void) | undefined;
+    container: boolean;
+    enabled: boolean;
+    handleDragLeave: ShowcaseReorderHandle["handleDragLeave"] | undefined;
+    handleDragOver: ShowcaseReorderHandle["handleDragOver"] | undefined;
+    handleDragStart: ShowcaseReorderHandle["handleDragStart"] | undefined;
+    handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
+    nodeId: number;
+    targetChildren: ShowcaseNode[];
+  }): ReorderCellHandlers {
+    if (!enabled) {
+      return {
+        onDragEnd: undefined,
+        onDragLeave: undefined,
+        onDragOver: undefined,
+        onDragStart: undefined,
+        onDrop: undefined,
+      };
+    }
+    return {
+      onDragEnd: clear,
+      onDragLeave: (event) => handleDragLeave?.(event, nodeId),
+      onDragOver: (event) => handleDragOver?.(event, nodeId, { container }),
+      onDragStart: (event) => handleDragStart?.(event, nodeId),
+      onDrop: (event) =>
+        handleDrop?.(event, nodeId, { children: targetChildren }),
+    };
+  },
+  reorderCellContent = function reorderCellContent({
+    children,
+    embedded,
+    grip,
+    menu,
+    title,
+  }: {
+    children: ReactNode | ((render: ReorderableCellRender) => ReactNode);
+    embedded: boolean;
+    grip: ReactNode;
+    menu: ReactNode | undefined;
+    title: string | undefined;
+  }): ReactNode {
+    if (embedded) {
+      if (typeof children === "function") {
+        return children({ grip, menu });
+      }
+      return children;
+    }
+    return (
       <>
         <div className="showcase-reorder-bar">
           {grip}
@@ -241,26 +248,79 @@ const ShowcaseReorderableCell = function ShowcaseReorderableCell({
         {children}
       </>
     );
-  }
-  return (
-    <div
-      className={className}
-      draggable={enabled}
-      onDragEnd={resolvedOnDragEnd}
-      onDragLeave={resolvedOnDragLeave}
-      onDragOver={resolvedOnDragOver}
-      onDragStart={resolvedOnDragStart}
-      onDrop={resolvedOnDrop}
-    >
-      {Boolean(springing) && (
-        <span aria-hidden="true" className="showcase-spring-hold">
-          Hold to open · release to append
-        </span>
-      )}
-      {content}
-      {drawer}
-    </div>
-  );
-};
+  },
+  ShowcaseReorderableCell = function ShowcaseReorderableCell({
+    nodeId,
+    label,
+    title,
+    reorder,
+    menu,
+    children,
+    embedded = false,
+    container = false,
+    drawer,
+    targetChildren = [],
+    springing = false,
+  }: ShowcaseReorderableCellProps) {
+    const enabled = reorder != undefined,
+      {
+        draggedId,
+        dropTarget,
+        drawerId,
+        clear,
+        handleDragStart,
+        handleDragLeave,
+        handleDragOver,
+        handleDrop,
+      } = reorder ?? {},
+      placement = reorderDropPlacement(enabled, dropTarget, nodeId),
+      className = reorderCellClassName({
+        draggedId,
+        drawerId,
+        embedded,
+        enabled,
+        nodeId,
+        placement,
+        springing,
+      }),
+      grip = reorderCellGrip(enabled, container, label),
+      handlers = reorderCellHandlers({
+        clear,
+        container,
+        enabled,
+        handleDragLeave,
+        handleDragOver,
+        handleDragStart,
+        handleDrop,
+        nodeId,
+        targetChildren,
+      }),
+      content = reorderCellContent({
+        children,
+        embedded,
+        grip,
+        menu,
+        title,
+      });
+    return (
+      <div
+        className={className}
+        draggable={enabled}
+        onDragEnd={handlers.onDragEnd}
+        onDragLeave={handlers.onDragLeave}
+        onDragOver={handlers.onDragOver}
+        onDragStart={handlers.onDragStart}
+        onDrop={handlers.onDrop}
+      >
+        {Boolean(springing) && (
+          <span aria-hidden="true" className="showcase-spring-hold">
+            Hold to open · release to append
+          </span>
+        )}
+        {content}
+        {drawer}
+      </div>
+    );
+  };
 
 export { ShowcaseReorderableCell };

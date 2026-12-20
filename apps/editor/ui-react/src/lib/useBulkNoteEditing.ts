@@ -30,57 +30,116 @@ interface UseBulkNoteEditingOptions {
   showToast: (message: ReactNode) => void;
 }
 
-// The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
-// Panels. Each one stages a change against the selection and makes one write.
-export const useBulkNoteEditing = function useBulkNoteEditing({
-  canMoveNotes,
-  clearSelection,
-  collectionId,
-  loadNotes,
-  onNotesRemoved,
-  orderedNotes,
-  requestConfirmation,
-  selectedIds,
-  selectedIdsRef,
-  selectedNotes,
-  setActionError,
-  setNotes,
-  showToast,
-}: UseBulkNoteEditingOptions) {
-  // The one Move dialog, opened by the bulk bar or a row menu. It holds the
-  // Notes as an ordered list, because a bulk move keeps the order the
-  // Collector sees in the table.
-  const [moveRequest, setMoveRequest] = useState<
-      { noteIds: number[] } | undefined
-    >(undefined),
-    // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
-    // The write; the panel only stages an add/remove set against the selection.
-    [tagsOpen, setTagsOpen] = useState(false),
-    [tagVocabulary, setTagVocabulary] = useState<string[]>([]),
-    [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
-    [tagVocabularyError, setTagVocabularyError] = useState(""),
-    [tagsSaving, setTagsSaving] = useState(false),
-    [tagsError, setTagsError] = useState(""),
-    bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null),
-    // The bulk Ownership panel follows the same shape: one panel, one staged
-    // Choice, one write. It replaces the old Mark owned / Mark unowned pair.
-    [ownershipOpen, setOwnershipOpen] = useState(false),
-    [ownershipSaving, setOwnershipSaving] = useState(false),
-    [ownershipError, setOwnershipError] = useState(""),
-    bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null),
-    // A staged change belongs to the selection it was built against: any row
-    // Checkbox or Select all change closes the open panel and discards it.
-    [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
-  if (previousSelectedIds !== selectedIds) {
-    setPreviousSelectedIds(selectedIds);
+interface UseBulkNoteEditingStateOptions {
+  collectionId: number | undefined;
+  selectedIds: number[];
+}
+
+interface BulkPanelSetters {
+  setOwnershipError: Dispatch<SetStateAction<string>>;
+  setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+  setTagsError: Dispatch<SetStateAction<string>>;
+  setTagsOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+interface TagFetchKeySetters {
+  setPreviousTagFetchKey: Dispatch<SetStateAction<string | undefined>>;
+  setTagVocabularyError: Dispatch<SetStateAction<string>>;
+  setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
+}
+
+interface WriteRepaintOptions {
+  onRepaintError: (message: string) => void;
+  onWriteError: (message: string) => void;
+  repaint: () => Promise<Note[]>;
+  write: () => Promise<unknown>;
+}
+
+interface TagsEditContext {
+  bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
+  collectionId: number | undefined;
+  loadNotes: () => Promise<Note[]>;
+  selectedNotes: Note[];
+  setActionError: (message: string) => void;
+  setTagsError: Dispatch<SetStateAction<string>>;
+  setTagsOpen: Dispatch<SetStateAction<boolean>>;
+  setTagsSaving: Dispatch<SetStateAction<boolean>>;
+  showToast: (message: ReactNode) => void;
+  tagsSaving: boolean;
+}
+
+interface OwnershipEditContext {
+  bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
+  collectionId: number | undefined;
+  loadNotes: () => Promise<Note[]>;
+  ownershipSaving: boolean;
+  selectedNotes: Note[];
+  setActionError: (message: string) => void;
+  setOwnershipError: Dispatch<SetStateAction<string>>;
+  setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+  setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
+  showToast: (message: ReactNode) => void;
+}
+
+interface OwnershipStart {
+  collectionId: number;
+  noteIds: number[];
+}
+
+let resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
+    setOwnershipError,
+    setOwnershipOpen,
+    setTagsError,
+    setTagsOpen,
+  }: BulkPanelSetters): void {
     setTagsOpen(false);
     setTagsError("");
     setOwnershipOpen(false);
     setOwnershipError("");
-  }
-
-  {
-    const tagFetchKey = chooseLazy(
+  },
+  syncTagFetchKey = function syncTagFetchKey(
+    {
+      setPreviousTagFetchKey,
+      setTagVocabularyError,
+      setTagVocabularyLoading,
+    }: TagFetchKeySetters,
+    tagFetchKey: string | undefined,
+  ): void {
+    setPreviousTagFetchKey(tagFetchKey);
+    if (tagFetchKey != undefined) {
+      setTagVocabularyLoading(true);
+      setTagVocabularyError("");
+    }
+  },
+  useBulkNoteEditingState = function useBulkNoteEditingState({
+    collectionId,
+    selectedIds,
+  }: UseBulkNoteEditingStateOptions) {
+    // The one Move dialog, opened by the bulk bar or a row menu. It holds the
+    // Notes as an ordered list, because a bulk move keeps the order the
+    // Collector sees in the table.
+    const [moveRequest, setMoveRequest] = useState<
+        { noteIds: number[] } | undefined
+      >(undefined),
+      // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
+      // The write; the panel only stages an add/remove set against the selection.
+      [tagsOpen, setTagsOpen] = useState(false),
+      [tagVocabulary, setTagVocabulary] = useState<string[]>([]),
+      [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
+      [tagVocabularyError, setTagVocabularyError] = useState(""),
+      [tagsSaving, setTagsSaving] = useState(false),
+      [tagsError, setTagsError] = useState(""),
+      bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null),
+      // The bulk Ownership panel follows the same shape: one panel, one staged
+      // Choice, one write. It replaces the old Mark owned / Mark unowned pair.
+      [ownershipOpen, setOwnershipOpen] = useState(false),
+      [ownershipSaving, setOwnershipSaving] = useState(false),
+      [ownershipError, setOwnershipError] = useState(""),
+      bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null),
+      // A staged change belongs to the selection it was built against: any row
+      // Checkbox or Select all change closes the open panel and discards it.
+      [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds),
+      tagFetchKey = chooseLazy(
         tagsOpen && collectionId != undefined && Number.isInteger(collectionId),
         () => `${collectionId}`,
         () => undefined,
@@ -88,12 +147,26 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       [previousTagFetchKey, setPreviousTagFetchKey] = useState<
         string | undefined
       >(undefined);
+
+    if (previousSelectedIds !== selectedIds) {
+      setPreviousSelectedIds(selectedIds);
+      resetPanelsForSelectionChange({
+        setOwnershipError,
+        setOwnershipOpen,
+        setTagsError,
+        setTagsOpen,
+      });
+    }
+
     if (previousTagFetchKey !== tagFetchKey) {
-      setPreviousTagFetchKey(tagFetchKey);
-      if (tagFetchKey != undefined) {
-        setTagVocabularyLoading(true);
-        setTagVocabularyError("");
-      }
+      syncTagFetchKey(
+        {
+          setPreviousTagFetchKey,
+          setTagVocabularyError,
+          setTagVocabularyLoading,
+        },
+        tagFetchKey,
+      );
     }
 
     useEffect(() => {
@@ -129,7 +202,213 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
         active = false;
       };
     }, [collectionId, tagFetchKey]);
-  }
+
+    return {
+      bulkOwnershipButtonRef,
+      bulkTagsButtonRef,
+      moveRequest,
+      ownershipError,
+      ownershipOpen,
+      ownershipSaving,
+      setMoveRequest,
+      setOwnershipError,
+      setOwnershipOpen,
+      setOwnershipSaving,
+      setTagVocabulary,
+      setTagVocabularyError,
+      setTagVocabularyLoading,
+      setTagsError,
+      setTagsOpen,
+      setTagsSaving,
+      tagVocabulary,
+      tagVocabularyError,
+      tagVocabularyLoading,
+      tagsError,
+      tagsOpen,
+      tagsSaving,
+    };
+  },
+  noteSuffix = function noteSuffix(count: number): string {
+    if (count === 1) {
+      return "";
+    }
+
+    return "s";
+  },
+  ownershipLabel = function ownershipLabel(owned: boolean): string {
+    if (owned) {
+      return "owned";
+    }
+
+    return "unowned";
+  },
+  writeAndRepaint = async function writeAndRepaint({
+    onRepaintError,
+    onWriteError,
+    repaint,
+    write,
+  }: WriteRepaintOptions): Promise<boolean> {
+    try {
+      await write();
+    } catch (actionError) {
+      // Keep the panel and its staged change so the collector can retry
+      // Without rebuilding it.
+      onWriteError((actionError as ApiError).message);
+      return false;
+    }
+
+    try {
+      // Repaint from the server rather than patching the rows locally: the
+      // Request may have created Tags this table has never seen.
+      await repaint();
+    } catch (error) {
+      // The write landed; a failed repaint must not read as a failed write.
+      onRepaintError((error as ApiError).message);
+    }
+
+    return true;
+  },
+  finishTagsUpdate = function finishTagsUpdate(
+    noteIds: number[],
+    context: TagsEditContext,
+  ): void {
+    context.setTagsOpen(false);
+    context.setTagsSaving(false);
+    context.showToast(
+      `Tags updated on ${noteIds.length} note${noteSuffix(noteIds.length)}`,
+    );
+    requestAnimationFrame(() => context.bulkTagsButtonRef.current?.focus());
+  },
+  finishOwnershipUpdate = function finishOwnershipUpdate(
+    noteIds: number[],
+    owned: boolean,
+    context: OwnershipEditContext,
+  ): void {
+    context.setOwnershipOpen(false);
+    context.setOwnershipSaving(false);
+    context.showToast(
+      `Marked ${noteIds.length} note${noteSuffix(noteIds.length)} as ${ownershipLabel(owned)}`,
+    );
+    requestAnimationFrame(() =>
+      context.bulkOwnershipButtonRef.current?.focus(),
+    );
+  },
+  applyNoteTagsChange = async function applyNoteTagsChange(
+    { add, remove }: { add: string[]; remove: string[] },
+    context: TagsEditContext,
+  ): Promise<void> {
+    const { collectionId } = context,
+      noteIds = context.selectedNotes.map((note) => note.id);
+
+    if (
+      collectionId == undefined ||
+      context.tagsSaving ||
+      (add.length === 0 && remove.length === 0)
+    ) {
+      return;
+    }
+
+    context.setTagsError("");
+    context.setTagsSaving(true);
+    let updated = await writeAndRepaint({
+      onRepaintError: context.setActionError,
+      onWriteError: context.setTagsError,
+      repaint: context.loadNotes,
+      write: () => updateNotesTags(collectionId, noteIds, add, remove),
+    });
+
+    if (!updated) {
+      context.setTagsSaving(false);
+      return;
+    }
+
+    finishTagsUpdate(noteIds, context);
+  },
+  startOwnershipChange = function startOwnershipChange(
+    context: OwnershipEditContext,
+  ): OwnershipStart | undefined {
+    const { collectionId } = context,
+      noteIds = context.selectedNotes.map((note) => note.id);
+
+    if (
+      collectionId == undefined ||
+      context.ownershipSaving ||
+      noteIds.length === 0
+    ) {
+      return undefined;
+    }
+
+    context.setActionError("");
+    context.setOwnershipError("");
+    context.setOwnershipSaving(true);
+    return { collectionId, noteIds };
+  },
+  applyNoteOwnershipChange = async function applyNoteOwnershipChange(
+    owned: boolean,
+    context: OwnershipEditContext,
+  ): Promise<void> {
+    const start = startOwnershipChange(context);
+
+    if (!start) {
+      return;
+    }
+
+    let updated = await writeAndRepaint({
+      onRepaintError: context.setActionError,
+      onWriteError: context.setOwnershipError,
+      repaint: context.loadNotes,
+      write: () => updateNotesOwned(start.collectionId, start.noteIds, owned),
+    });
+
+    if (!updated) {
+      context.setOwnershipSaving(false);
+      return;
+    }
+
+    finishOwnershipUpdate(start.noteIds, owned, context);
+  };
+
+// The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
+// Panels. Each one stages a change against the selection and makes one write.
+export const useBulkNoteEditing = function useBulkNoteEditing({
+  canMoveNotes,
+  clearSelection,
+  collectionId,
+  loadNotes,
+  onNotesRemoved,
+  orderedNotes,
+  requestConfirmation,
+  selectedIds,
+  selectedIdsRef,
+  selectedNotes,
+  setActionError,
+  setNotes,
+  showToast,
+}: UseBulkNoteEditingOptions) {
+  const {
+    bulkOwnershipButtonRef,
+    bulkTagsButtonRef,
+    moveRequest,
+    ownershipError,
+    ownershipOpen,
+    ownershipSaving,
+    setMoveRequest,
+    setOwnershipError,
+    setOwnershipOpen,
+    setOwnershipSaving,
+    setTagVocabulary,
+    setTagVocabularyError,
+    setTagVocabularyLoading,
+    setTagsError,
+    setTagsOpen,
+    setTagsSaving,
+    tagVocabulary,
+    tagVocabularyError,
+    tagVocabularyLoading,
+    tagsError,
+    tagsOpen,
+    tagsSaving,
+  } = useBulkNoteEditingState({ collectionId, selectedIds });
 
   let openMoveDialog = function openMoveDialog(noteIds: number[]) {
       if (!canMoveNotes || noteIds.length === 0) {
@@ -195,104 +474,36 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
 
       openOwnershipPanel();
     },
-    applyTags = async function applyTags({
-      add,
-      remove,
-    }: {
+    applyTags = async function applyTags(change: {
       add: string[];
       remove: string[];
     }) {
-      if (
-        collectionId == undefined ||
-        tagsSaving ||
-        (add.length === 0 && remove.length === 0)
-      ) {
-        return;
-      }
-
-      const noteIds = selectedNotes.map((note) => note.id);
-      setTagsError("");
-      setTagsSaving(true);
-
-      try {
-        await updateNotesTags(collectionId, noteIds, add, remove);
-      } catch (actionError) {
-        // Keep the panel and its staged lists so the collector can retry without
-        // Rebuilding the change.
-        setTagsError((actionError as ApiError).message);
-        setTagsSaving(false);
-        return;
-      }
-
-      try {
-        // Repaint from the server rather than patching the rows locally: the
-        // Request may have created Tags this table has never seen.
-        await loadNotes();
-      } catch (error) {
-        // The write landed; a failed repaint must not read as a failed write.
-        setActionError((error as ApiError).message);
-      }
-
-      setTagsOpen(false);
-      setTagsSaving(false);
-      let text;
-      if (noteIds.length === 1) {
-        text = "";
-      } else {
-        text = "s";
-      }
-      showToast(`Tags updated on ${noteIds.length} note${text}`);
-      requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
+      await applyNoteTagsChange(change, {
+        bulkTagsButtonRef,
+        collectionId,
+        loadNotes,
+        selectedNotes,
+        setActionError,
+        setTagsError,
+        setTagsOpen,
+        setTagsSaving,
+        showToast,
+        tagsSaving,
+      });
     },
     applyOwnership = async function applyOwnership(owned: boolean) {
-      if (ownershipSaving || collectionId == undefined) {
-        return;
-      }
-
-      const noteIds = selectedNotes.map((note) => note.id);
-
-      if (noteIds.length === 0) {
-        return;
-      }
-
-      setActionError("");
-      setOwnershipError("");
-      setOwnershipSaving(true);
-
-      try {
-        await updateNotesOwned(collectionId, noteIds, owned);
-      } catch (actionError) {
-        // Keep the panel and its staged choice so the collector can retry.
-        setOwnershipError((actionError as ApiError).message);
-        setOwnershipSaving(false);
-        return;
-      }
-
-      try {
-        // Repaint from the server so the rows carry the flag the write landed,
-        // Not just the one the panel asked for.
-        await loadNotes();
-      } catch (error) {
-        // The write landed; a failed repaint must not read as a failed write.
-        setActionError((error as ApiError).message);
-      }
-
-      setOwnershipOpen(false);
-      setOwnershipSaving(false);
-      let text, text2;
-      if (noteIds.length === 1) {
-        text = "";
-      } else {
-        text = "s";
-      }
-
-      if (owned) {
-        text2 = "owned";
-      } else {
-        text2 = "unowned";
-      }
-      showToast(`Marked ${noteIds.length} note${text} as ${text2}`);
-      requestAnimationFrame(() => bulkOwnershipButtonRef.current?.focus());
+      await applyNoteOwnershipChange(owned, {
+        bulkOwnershipButtonRef,
+        collectionId,
+        loadNotes,
+        ownershipSaving,
+        selectedNotes,
+        setActionError,
+        setOwnershipError,
+        setOwnershipOpen,
+        setOwnershipSaving,
+        showToast,
+      });
     },
     handleClearAllTags = async function handleClearAllTags(tagNames: string[]) {
       if (tagsSaving || tagNames.length === 0) {
@@ -302,19 +513,12 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       // The dialog is modal but the selection that opened it is not frozen:
       // Abort if it changed underneath, rather than wiping Tags from rows the
       // Collector no longer has selected.
-      const expectedIds = selectedNotes.map((note) => note.id).join(",");
-      let confirmed, titleText;
-
-      if (selectedNotes.length === 1) {
-        titleText = "";
-      } else {
-        titleText = "s";
-      }
-      confirmed = await requestConfirmation({
-        body: "Every selected note loses every tag.",
-        confirmLabel: "Remove all tags",
-        title: `Remove all tags from ${selectedNotes.length} note${titleText}?`,
-      });
+      const expectedIds = selectedNotes.map((note) => note.id).join(","),
+        confirmed = await requestConfirmation({
+          body: "Every selected note loses every tag.",
+          confirmLabel: "Remove all tags",
+          title: `Remove all tags from ${selectedNotes.length} note${noteSuffix(selectedNotes.length)}?`,
+        });
 
       if (confirmed && selectedIdsRef.current.join(",") === expectedIds) {
         await applyTags({ add: [], remove: tagNames });

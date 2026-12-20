@@ -113,6 +113,12 @@ const EDITED_NOTE_ID = 7,
   },
   currentPath = function currentPath() {
     return screen.getByTestId("pathname").textContent;
+  },
+  connectionError = function connectionError(
+    reason: string,
+  ): Error & { reason: string } {
+    const error = new Error("Request failed.");
+    return Object.assign(error, { reason });
   };
 
 beforeEach(() => {
@@ -315,237 +321,244 @@ describe("Empty library", () => {
   });
 });
 
-describe("Connection state", () => {
-  const connectionError = function connectionError(
-    reason: string,
-  ): Error & { reason: string } {
-    const error = new Error("Request failed.");
-    return Object.assign(error, { reason });
-  };
+let registerConnectionFailureTests = function registerConnectionFailureTests() {
+    test("a missing editor server reports the server problem", async () => {
+      expect.hasAssertions();
 
-  test("a missing editor server reports the server problem", async () => {
-    expect.hasAssertions();
+      vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
+      renderAt(CATALOG_ROUTES.collection(1));
 
-    vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    expect(
-      await screen.findByText("Can't reach the editor server."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Collection view screen"),
-    ).not.toBeInTheDocument();
-  });
-
-  test("a database that does not answer reports the database problem", async () => {
-    expect.hasAssertions();
-
-    vi.mocked(getCollections).mockRejectedValue(connectionError("database"));
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    expect(
-      await screen.findByText("Can't reach the database."),
-    ).toBeInTheDocument();
-  });
-
-  test("an unexpected load failure reports a generic problem", async () => {
-    expect.hasAssertions();
-
-    vi.mocked(getCollections).mockRejectedValue(connectionError("generic"));
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    expect(
-      await screen.findByText("Can't check the connection."),
-    ).toBeInTheDocument();
-  });
-
-  test("renders the page without waiting for a separate health probe", async () => {
-    expect.hasAssertions();
-
-    // The load never settles: the page must still paint (and no probe run),
-    // Which is the regression that gating the shell on /api/health introduced.
-    vi.mocked(getCollections).mockReturnValue(
-      new Promise<CollectionsPayload>(() => {}),
-    );
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-    expect(getHealth).not.toHaveBeenCalled();
-  });
-
-  test("retrying after the server returns loads the page", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getCollections).mockRejectedValueOnce(connectionError("server"));
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
-
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-  });
-
-  test("a retry that still cannot reach the database keeps that problem", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
-    vi.mocked(getHealth).mockResolvedValue({
-      connected: false,
-      reason: "database",
-    });
-    renderAt(CATALOG_ROUTES.collection(1));
-
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
-
-    expect(
-      await screen.findByText("Can't reach the database."),
-    ).toBeInTheDocument();
-  });
-
-  test("paints the page under StrictMode without a health probe", async () => {
-    expect.hasAssertions();
-
-    vi.mocked(getCollections).mockReturnValue(
-      new Promise<CollectionsPayload>(() => {}),
-    );
-    renderAtInStrictMode(CATALOG_ROUTES.collection(1));
-
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-    expect(getHealth).not.toHaveBeenCalled();
-  });
-
-  test("a failure reported by a screen after boot replaces the page with the card", async () => {
-    expect.hasAssertions();
-
-    renderAt(CATALOG_ROUTES.collection(1));
-    await screen.findByText("Collection view screen");
-
-    act(() => {
-      reportConnectionFailure("server");
+      expect(
+        await screen.findByText("Can't reach the editor server."),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Collection view screen"),
+      ).not.toBeInTheDocument();
     });
 
-    expect(
-      await screen.findByText("Can't reach the editor server."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Collection view screen"),
-    ).not.toBeInTheDocument();
-  });
+    test("a database that does not answer reports the database problem", async () => {
+      expect.hasAssertions();
 
-  test("a route change probes health and surfaces a dead server", async () => {
-    expect.hasAssertions();
+      vi.mocked(getCollections).mockRejectedValue(connectionError("database"));
+      renderAt(CATALOG_ROUTES.collection(1));
 
-    const user = userEvent.setup();
-    renderAt(CATALOG_ROUTES.importExport);
-    await screen.findByText("Import and export screen");
-
-    vi.mocked(getHealth).mockResolvedValue({
-      connected: false,
-      reason: "server",
-    });
-    await user.click(screen.getByRole("link", { name: "Default" }));
-
-    expect(
-      await screen.findByText("Can't reach the editor server."),
-    ).toBeInTheDocument();
-  });
-
-  test("regaining focus probes health and surfaces a dead database", async () => {
-    expect.hasAssertions();
-
-    renderAt(CATALOG_ROUTES.collection(1));
-    await screen.findByText("Collection view screen");
-
-    vi.mocked(getHealth).mockResolvedValue({
-      connected: false,
-      reason: "database",
-    });
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
+      expect(
+        await screen.findByText("Can't reach the database."),
+      ).toBeInTheDocument();
     });
 
-    expect(
-      await screen.findByText("Can't reach the database."),
-    ).toBeInTheDocument();
-  });
+    test("an unexpected load failure reports a generic problem", async () => {
+      expect.hasAssertions();
 
-  test("a focus probe that finds the server back reloads the page", async () => {
-    expect.hasAssertions();
+      vi.mocked(getCollections).mockRejectedValue(connectionError("generic"));
+      renderAt(CATALOG_ROUTES.collection(1));
 
-    renderAt(CATALOG_ROUTES.collection(1));
-    await screen.findByText("Collection view screen");
-
-    act(() => {
-      reportConnectionFailure("server");
-    });
-    await screen.findByText("Can't reach the editor server.");
-
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
+      expect(
+        await screen.findByText("Can't check the connection."),
+      ).toBeInTheDocument();
     });
 
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-  });
+    test("renders the page without waiting for a separate health probe", async () => {
+      expect.hasAssertions();
 
-  test("a route change in a healthy shell does not refetch collections", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderAt(CATALOG_ROUTES.importExport);
-    await screen.findByText("Import and export screen");
-
-    {
-      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-      await user.click(screen.getByRole("link", { name: "Default" }));
+      // The load never settles: the page must still paint (and no probe run),
+      // Which is the regression that gating the shell on /api/health introduced.
+      vi.mocked(getCollections).mockReturnValue(
+        new Promise<CollectionsPayload>(() => {}),
+      );
+      renderAt(CATALOG_ROUTES.collection(1));
 
       expect(
         await screen.findByText("Collection view screen"),
       ).toBeInTheDocument();
+      expect(getHealth).not.toHaveBeenCalled();
+    });
+
+    test("retrying after the server returns loads the page", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      vi.mocked(getCollections).mockRejectedValueOnce(
+        connectionError("server"),
+      );
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      renderAt(CATALOG_ROUTES.collection(1));
+
+      await user.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+
+      expect(
+        await screen.findByText("Collection view screen"),
+      ).toBeInTheDocument();
+    });
+
+    test("a retry that still cannot reach the database keeps that problem", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
+      vi.mocked(getHealth).mockResolvedValue({
+        connected: false,
+        reason: "database",
+      });
+      renderAt(CATALOG_ROUTES.collection(1));
+
+      await user.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
+
+      expect(
+        await screen.findByText("Can't reach the database."),
+      ).toBeInTheDocument();
+    });
+
+    test("paints the page under StrictMode without a health probe", async () => {
+      expect.hasAssertions();
+
+      vi.mocked(getCollections).mockReturnValue(
+        new Promise<CollectionsPayload>(() => {}),
+      );
+      renderAtInStrictMode(CATALOG_ROUTES.collection(1));
+
+      expect(
+        await screen.findByText("Collection view screen"),
+      ).toBeInTheDocument();
+      expect(getHealth).not.toHaveBeenCalled();
+    });
+  },
+  registerConnectionRecoveryTests = function registerConnectionRecoveryTests() {
+    test("a failure reported by a screen after boot replaces the page with the card", async () => {
+      expect.hasAssertions();
+
+      renderAt(CATALOG_ROUTES.collection(1));
+      await screen.findByText("Collection view screen");
+
+      act(() => {
+        reportConnectionFailure("server");
+      });
+
+      expect(
+        await screen.findByText("Can't reach the editor server."),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Collection view screen"),
+      ).not.toBeInTheDocument();
+    });
+
+    test("a route change probes health and surfaces a dead server", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderAt(CATALOG_ROUTES.importExport);
+      await screen.findByText("Import and export screen");
+
+      vi.mocked(getHealth).mockResolvedValue({
+        connected: false,
+        reason: "server",
+      });
+      await user.click(screen.getByRole("link", { name: "Default" }));
+
+      expect(
+        await screen.findByText("Can't reach the editor server."),
+      ).toBeInTheDocument();
+    });
+
+    test("regaining focus probes health and surfaces a dead database", async () => {
+      expect.hasAssertions();
+
+      renderAt(CATALOG_ROUTES.collection(1));
+      await screen.findByText("Collection view screen");
+
+      vi.mocked(getHealth).mockResolvedValue({
+        connected: false,
+        reason: "database",
+      });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(
+        await screen.findByText("Can't reach the database."),
+      ).toBeInTheDocument();
+    });
+
+    test("a focus probe that finds the server back reloads the page", async () => {
+      expect.hasAssertions();
+
+      renderAt(CATALOG_ROUTES.collection(1));
+      await screen.findByText("Collection view screen");
+
+      act(() => {
+        reportConnectionFailure("server");
+      });
+      await screen.findByText("Can't reach the editor server.");
+
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(
+        await screen.findByText("Collection view screen"),
+      ).toBeInTheDocument();
+    });
+
+    test("a route change in a healthy shell does not refetch collections", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderAt(CATALOG_ROUTES.importExport);
+      await screen.findByText("Import and export screen");
+
+      {
+        const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+        await user.click(screen.getByRole("link", { name: "Default" }));
+
+        expect(
+          await screen.findByText("Collection view screen"),
+        ).toBeInTheDocument();
+        expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
+      }
+    });
+
+    test("a focus probe in a healthy shell does not refetch collections", async () => {
+      expect.hasAssertions();
+
+      renderAt(CATALOG_ROUTES.collection(1));
+      await screen.findByText("Collection view screen");
+
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
       expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
-    }
-  });
-
-  test("a focus probe in a healthy shell does not refetch collections", async () => {
-    expect.hasAssertions();
-
-    renderAt(CATALOG_ROUTES.collection(1));
-    await screen.findByText("Collection view screen");
-
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
     });
 
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
-  });
+    test("a healthy probe clears a card pinned by a generic load failure", async () => {
+      expect.hasAssertions();
 
-  test("a healthy probe clears a card pinned by a generic load failure", async () => {
-    expect.hasAssertions();
+      vi.mocked(getCollections).mockRejectedValueOnce(
+        connectionError("generic"),
+      );
+      renderAt(CATALOG_ROUTES.collection(1));
+      await screen.findByText("Can't check the connection.");
 
-    vi.mocked(getCollections).mockRejectedValueOnce(connectionError("generic"));
-    renderAt(CATALOG_ROUTES.collection(1));
-    await screen.findByText("Can't check the connection.");
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
 
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
+      expect(
+        await screen.findByText("Collection view screen"),
+      ).toBeInTheDocument();
     });
+  };
 
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-  });
+describe("Connection state", () => {
+  registerConnectionFailureTests();
+  registerConnectionRecoveryTests();
 });
 
 describe("Shell chrome", () => {

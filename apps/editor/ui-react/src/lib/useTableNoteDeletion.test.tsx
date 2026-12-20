@@ -40,32 +40,75 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
   });
 
   let setup = function setup(overrides: Record<string, unknown> = {}) {
-    const options = {
-      collectionId: 1,
-      deferredRowFocusNoteIdRef: {
-        current: DEFERRED_ROW_FOCUS_NOTE_ID as number | undefined,
+      const options = {
+        collectionId: 1,
+        deferredRowFocusNoteIdRef: {
+          current: DEFERRED_ROW_FOCUS_NOTE_ID as number | undefined,
+        },
+        landFocusAfterDelete: vi.fn(),
+        loadNotes: vi.fn(async () => []),
+        notes: [note],
+        orderedNotes: [note],
+        pendingSlideshowLandingRef: { current: undefined },
+        requestConfirmation: vi.fn(async (_options: unknown) => true),
+        selectedIdSet: new Set([1]),
+        selectedIds: [1],
+        setActionError: vi.fn(),
+        setNotes: vi.fn(),
+        setSelectedIds: vi.fn(),
+        slideshowNotes: [note],
+        ...overrides,
+      };
+      {
+        const { result } = renderHook(() =>
+          useTableNoteDeletion(options as never),
+        );
+        return { options, result };
+      }
+    },
+    runDeleteNote = async function runDeleteNote(
+      result: SetupResult["result"],
+      noteId: number,
+      options: { fromSlideshow?: boolean } | undefined,
+    ): Promise<void> {
+      await act(async () => {
+        await result.current.handleDeleteNote(noteId, options);
+      });
+    },
+    deleteSlideshowOnly = async function deleteSlideshowOnly(
+      requestConfirmation: ReturnType<typeof vi.fn>,
+    ): Promise<void> {
+      const { result } = setup({ notes: [], requestConfirmation });
+      await runDeleteNote(result, 1, { fromSlideshow: true });
+    },
+    confirmSingleDelete =
+      async function confirmSingleDelete(): Promise<SetupResult> {
+        const confirming = setup();
+        await runDeleteNote(confirming.result, 1, undefined);
+        return confirming;
       },
-      landFocusAfterDelete: vi.fn(),
-      loadNotes: vi.fn(async () => []),
-      notes: [note],
-      orderedNotes: [note],
-      pendingSlideshowLandingRef: { current: undefined },
-      requestConfirmation: vi.fn(async (_options: unknown) => true),
-      selectedIdSet: new Set([1]),
-      selectedIds: [1],
-      setActionError: vi.fn(),
-      setNotes: vi.fn(),
-      setSelectedIds: vi.fn(),
-      slideshowNotes: [note],
-      ...overrides,
-    };
-    {
-      const { result } = renderHook(() =>
-        useTableNoteDeletion(options as never),
-      );
-      return { options, result };
-    }
-  };
+    expectThumbnailHidesOnError = function expectThumbnailHidesOnError(
+      confirming: SetupResult,
+    ): void {
+      const confirmation = confirming.options.requestConfirmation.mock
+          .calls[0]?.[0] as {
+          children?: ReactNode;
+        },
+        view = render(confirmation.children),
+        image = view.container.querySelector("img")!;
+      fireEvent.error(image);
+
+      expect(image).toHaveProperty("hidden", true);
+    },
+    expectSelectedFilterDropsDeleted =
+      function expectSelectedFilterDropsDeleted(confirming: SetupResult): void {
+        const filterSelected = confirming.options.setSelectedIds.mock
+          .calls[0]?.[0] as (ids: number[]) => number[];
+
+        expect(filterSelected([1, 2])).toEqual([2]);
+      };
+
+  type SetupResult = ReturnType<typeof setup>;
 
   describe("useTableNoteDeletion bulk delete", () => {
     test("ignores empty selection and declined confirmation", async () => {
@@ -117,45 +160,15 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
       expect.hasAssertions();
 
       const requestConfirmation = vi.fn(async (_options: unknown) => false);
-      {
-        const { result } = setup({
-          notes: [],
-          requestConfirmation,
-        });
-        await act(async () => {
-          await result.current.handleDeleteNote(1, { fromSlideshow: true });
-        });
-      }
+      await deleteSlideshowOnly(requestConfirmation);
 
       expect(requestConfirmation).toHaveBeenCalled();
       expect(api.deleteNote).not.toHaveBeenCalled();
 
       {
-        const confirming = setup();
-        await act(async () => {
-          await confirming.result.current.handleDeleteNote(1);
-        });
-        {
-          const confirmation = confirming.options.requestConfirmation.mock
-            .calls[0]?.[0] as {
-            children?: ReactNode;
-          };
-          {
-            const view = render(confirmation.children);
-            {
-              const image = view.container.querySelector("img")!;
-              fireEvent.error(image);
-
-              expect(image).toHaveProperty("hidden", true);
-            }
-          }
-        }
-        {
-          const filterSelected = confirming.options.setSelectedIds.mock
-            .calls[0]?.[0] as (ids: number[]) => number[];
-
-          expect(filterSelected([1, 2])).toEqual([2]);
-        }
+        const confirming = await confirmSingleDelete();
+        expectThumbnailHidesOnError(confirming);
+        expectSelectedFilterDropsDeleted(confirming);
       }
     });
 

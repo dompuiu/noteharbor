@@ -14,6 +14,34 @@ interface UseTableFiltersOptions {
   resetColumnScrollRef: RefObject<(() => void) | undefined>;
 }
 
+interface TableRouteResetOptions {
+  collectionId: number | undefined;
+  currentRoute: TableRoute;
+  filterBarRef: UseTableFiltersOptions["filterBarRef"];
+  resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
+}
+
+let useTableRouteReset = function useTableRouteReset({
+  collectionId,
+  currentRoute,
+  filterBarRef,
+  resetColumnScrollRef,
+}: TableRouteResetOptions) {
+  const readCurrentRoute = useEffectEvent(() => currentRoute);
+
+  useEffect(() => {
+    resetColumnScrollRef.current?.();
+
+    const route = readCurrentRoute();
+
+    if (route.kind === "slideshow" && hasSlideshowContext(route)) {
+      return;
+    }
+
+    filterBarRef.current?.reset();
+  }, [collectionId, filterBarRef, resetColumnScrollRef]);
+};
+
 // The Table screen's filter chips: the state, the two resets they answer to,
 // And the updaters the chip rail and the rows call.
 export const useTableFilters = function useTableFilters({
@@ -42,21 +70,12 @@ export const useTableFilters = function useTableFilters({
     }
   }
 
-  {
-    const readCurrentRoute = useEffectEvent(() => currentRoute);
-
-    useEffect(() => {
-      resetColumnScrollRef.current?.();
-
-      const route = readCurrentRoute();
-
-      if (route.kind === "slideshow" && hasSlideshowContext(route)) {
-        return;
-      }
-
-      filterBarRef.current?.reset();
-    }, [collectionId, filterBarRef, resetColumnScrollRef]);
-  }
+  useTableRouteReset({
+    collectionId,
+    currentRoute,
+    filterBarRef,
+    resetColumnScrollRef,
+  });
 
   useEffect(() => {
     // Clearing the filters brings the whole table back: return the columns to

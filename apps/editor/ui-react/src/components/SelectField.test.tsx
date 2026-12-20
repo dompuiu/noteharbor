@@ -25,6 +25,14 @@ const options = [
   },
   field = function field() {
     return screen.getByRole("combobox", { name: "Position in collection" });
+  },
+  openPositionList = async function openPositionList(
+    user: ReturnType<typeof userEvent.setup>,
+  ) {
+    await user.click(field());
+    return screen.findByRole("listbox", {
+      name: "Position in collection options",
+    });
   };
 
 interface HarnessProps {
@@ -35,26 +43,20 @@ describe("SelectField", () => {
   test("shows the current choice and opens the tag-style option list", async () => {
     expect.hasAssertions();
 
+    let listbox, rows;
     const user = userEvent.setup();
     render(<Harness />);
 
     expect(field()).toHaveValue("Start of collection");
 
-    await user.click(field());
-    {
-      const listbox = await screen.findByRole("listbox", {
-        name: "Position in collection options",
-      });
+    listbox = await openPositionList(user);
 
-      expect(listbox).toHaveClass("tags-filter-dropdown");
+    expect(listbox).toHaveClass("tags-filter-dropdown");
 
-      {
-        const rows = within(listbox).getAllByRole("option");
+    rows = within(listbox).getAllByRole("option");
 
-        expect(rows).toHaveLength(2);
-        expect(rows[0]).toHaveClass("tags-filter-option");
-      }
-    }
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveClass("tags-filter-option");
   });
 
   test("focusing the field does not open the list", async () => {

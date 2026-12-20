@@ -14,15 +14,19 @@ const panel = function panel() {
     document.body.append(container);
     return { container, first, last };
   },
+  trapFor = function trapFor(
+    container: HTMLElement,
+    options: Parameters<typeof useFocusTrap>[1] = {},
+  ) {
+    const ref = createRef<HTMLElement>();
+    ref.current = container;
+    return renderHook(() => useFocusTrap(ref, options));
+  },
   setup = function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
     const { container, first, last } = panel(),
-      ref = createRef<HTMLElement>();
-    ref.current = container;
-    {
-      const hook = renderHook(() => useFocusTrap(ref, options));
+      hook = trapFor(container, options);
 
-      return { ...hook, first, last };
-    }
+    return { ...hook, first, last };
   };
 
 describe("useFocusTrap", () => {
@@ -102,17 +106,13 @@ describe("useFocusTrap", () => {
     first.before(hidden);
 
     {
-      const ref = createRef<HTMLElement>();
-      ref.current = container;
-      {
-        const { result } = renderHook(() => useFocusTrap(ref));
+      const { result } = trapFor(container);
 
-        last.focus();
+      last.focus();
 
-        act(() => {
-          result.current(new KeyboardEvent("keydown", { key: "Tab" }));
-        });
-      }
+      act(() => {
+        result.current(new KeyboardEvent("keydown", { key: "Tab" }));
+      });
     }
 
     expect(document.activeElement).toBe(first);

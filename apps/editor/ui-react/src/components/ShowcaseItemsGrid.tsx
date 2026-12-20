@@ -21,8 +21,130 @@ export interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
   onRenameGrouping: (node: ShowcaseNode) => void;
 }
 
+interface ReorderActionsOptions {
+  isGroupingParent: boolean;
+  moveNode: (node: ShowcaseNode, direction: number) => void;
+  node: ShowcaseNode;
+  onMoveInto: ShowcaseGridActionProps["onMoveInto"];
+  onMoveOut: ShowcaseGridActionProps["onMoveOut"];
+  reorderEnabled: boolean;
+}
+
+interface NoteActionsOptions {
+  catalogState: ReturnType<typeof nodeCatalogState>;
+  isNote: boolean;
+  node: ShowcaseNode;
+  onDuplicate: ShowcaseGridActionProps["onDuplicate"];
+  onEditNote: ShowcaseGridActionProps["onEditNote"];
+  onOpenSiblings: ShowcaseGridActionProps["onOpenSiblings"];
+  onOwnershipToggle: ShowcaseGridActionProps["onOwnershipToggle"];
+  onReplaceNote: ShowcaseGridActionProps["onReplaceNote"];
+  ownershipNote: ShowcaseNode["note"];
+}
+
 const isContainer = function isContainer(node: ShowcaseNode): boolean {
     return node.node_type === "grouping";
+  },
+  optionalAction = function optionalAction(
+    enabled: boolean,
+    action: () => void,
+  ): (() => void) | undefined {
+    if (!enabled) {
+      return undefined;
+    }
+    return action;
+  },
+  nodeAction = function nodeAction(
+    handler: ((node: ShowcaseNode) => void) | undefined,
+    node: ShowcaseNode,
+  ): (() => void) | undefined {
+    if (!handler) {
+      return undefined;
+    }
+    return () => handler(node);
+  },
+  noteEditAction = function noteEditAction(
+    ownershipNote: ShowcaseNode["note"],
+    onEditNote: ShowcaseGridActionProps["onEditNote"],
+    nodeId: number,
+  ): (() => void) | undefined {
+    if (!ownershipNote || !onEditNote) {
+      return undefined;
+    }
+    return () => onEditNote(ownershipNote, nodeId);
+  },
+  ownershipNoteFor = function ownershipNoteFor(
+    node: ShowcaseNode,
+    isNote: boolean,
+  ): ShowcaseNode["note"] {
+    if (!isNote) {
+      return undefined;
+    }
+    return node.note;
+  },
+  catalogStateFor = function catalogStateFor(
+    node: ShowcaseNode,
+    ownershipNote: ShowcaseNode["note"],
+  ): ReturnType<typeof nodeCatalogState> {
+    if (ownershipNote == undefined) {
+      return undefined;
+    }
+    return nodeCatalogState(node);
+  },
+  ownedState = function ownedState(
+    catalogState: ReturnType<typeof nodeCatalogState>,
+  ): boolean | undefined {
+    if (catalogState === "owned") {
+      return true;
+    }
+    if (catalogState === "seen") {
+      return false;
+    }
+    return undefined;
+  },
+  resolveReorderActions = function resolveReorderActions({
+    isGroupingParent,
+    moveNode,
+    node,
+    onMoveInto,
+    onMoveOut,
+    reorderEnabled,
+  }: ReorderActionsOptions) {
+    return {
+      onMoveDown: optionalAction(reorderEnabled, () => moveNode(node, 1)),
+      onMoveInto: optionalAction(reorderEnabled && Boolean(onMoveInto), () =>
+        onMoveInto?.(node),
+      ),
+      onMoveOut: optionalAction(
+        reorderEnabled && isGroupingParent && Boolean(onMoveOut),
+        () => onMoveOut?.(node),
+      ),
+      onMoveUp: optionalAction(reorderEnabled, () => moveNode(node, -1)),
+    };
+  },
+  resolveNoteActions = function resolveNoteActions({
+    catalogState,
+    isNote,
+    node,
+    onDuplicate,
+    onEditNote,
+    onOpenSiblings,
+    onOwnershipToggle,
+    onReplaceNote,
+    ownershipNote,
+  }: NoteActionsOptions) {
+    return {
+      onDuplicate: nodeAction(onDuplicate, node),
+      onEditNote: noteEditAction(ownershipNote, onEditNote, node.id),
+      onOpenSiblings: optionalAction(isNote && Boolean(onOpenSiblings), () =>
+        onOpenSiblings?.(node),
+      ),
+      onReplaceNote: nodeAction(onReplaceNote, node),
+      onToggleOwned: optionalAction(Boolean(catalogState), () =>
+        onOwnershipToggle?.(ownershipNote, catalogState !== "owned", node.id),
+      ),
+      owned: ownedState(catalogState),
+    };
   },
   // One level's cards in the always-editable canvas. Every item is draggable and
   // Carries the same actions menu; the card body keeps its own presentation
@@ -117,101 +239,34 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
       ) {
         const index = items.findIndex((entry) => entry.id === node.id),
           label = showcaseNodeLabel(node),
-          isNote = isNoteNode(node);
-        let ownershipNote,
-          catalogState,
-          resolvedOnEditNote,
-          resolvedOnMoveDown,
-          resolvedOnMoveOut,
-          resolvedOnMoveUp,
-          resolvedOnMoveInto,
-          resolvedOnDuplicate,
-          resolvedOnReplaceNote,
-          resolvedOnOpenSiblings,
-          resolvedOnToggleOwned,
-          resolvedOwned;
-        if (isNote) {
-          ownershipNote = node.note;
-        } else {
-          ownershipNote = undefined;
-        }
-
-        if (ownershipNote != undefined) {
-          catalogState = nodeCatalogState(node);
-        } else {
-          catalogState = undefined;
-        }
-
-        if (ownershipNote && onEditNote) {
-          resolvedOnEditNote = () => onEditNote(ownershipNote, node.id);
-        } else {
-          resolvedOnEditNote = undefined;
-        }
-
-        if (reorderEnabled) {
-          resolvedOnMoveDown = () => moveNode(node, 1);
-        } else {
-          resolvedOnMoveDown = undefined;
-        }
-
-        if (reorderEnabled && isGroupingParent && onMoveOut) {
-          resolvedOnMoveOut = () => onMoveOut(node);
-        } else {
-          resolvedOnMoveOut = undefined;
-        }
-
-        if (reorderEnabled) {
-          resolvedOnMoveUp = () => moveNode(node, -1);
-        } else {
-          resolvedOnMoveUp = undefined;
-        }
-
-        if (reorderEnabled && onMoveInto) {
-          resolvedOnMoveInto = () => onMoveInto(node);
-        } else {
-          resolvedOnMoveInto = undefined;
-        }
-
-        if (onDuplicate) {
-          resolvedOnDuplicate = () => onDuplicate(node);
-        } else {
-          resolvedOnDuplicate = undefined;
-        }
-
-        if (onReplaceNote) {
-          resolvedOnReplaceNote = () => onReplaceNote(node);
-        } else {
-          resolvedOnReplaceNote = undefined;
-        }
-
-        if (isNote && onOpenSiblings) {
-          resolvedOnOpenSiblings = () => onOpenSiblings(node);
-        } else {
-          resolvedOnOpenSiblings = undefined;
-        }
-
-        if (catalogState) {
-          resolvedOnToggleOwned = () =>
-            onOwnershipToggle?.(
-              ownershipNote,
-              catalogState !== "owned",
-              node.id,
-            );
-        } else {
-          resolvedOnToggleOwned = undefined;
-        }
-
-        if (catalogState === "owned") {
-          resolvedOwned = true;
-        } else if (catalogState === "seen") {
-          resolvedOwned = false;
-        } else {
-          resolvedOwned = undefined;
-        }
+          isNote = isNoteNode(node),
+          ownershipNote = ownershipNoteFor(node, isNote),
+          catalogState = catalogStateFor(node, ownershipNote),
+          reorderActions = resolveReorderActions({
+            isGroupingParent,
+            moveNode,
+            node,
+            onMoveInto,
+            onMoveOut,
+            reorderEnabled,
+          }),
+          noteActions = resolveNoteActions({
+            catalogState,
+            isNote,
+            node,
+            onDuplicate,
+            onEditNote,
+            onOpenSiblings,
+            onOwnershipToggle,
+            onReplaceNote,
+            ownershipNote,
+          });
         return (
           <ShowcaseItemMenu
             canClearCover={isGrouping && node.cover_note_id != undefined}
             canDuplicate={canDuplicate}
+            canMoveDown={index !== -1 && index < items.length - 1}
+            canMoveUp={index > 0}
             canSetCover={isGroupingParent}
             isGrouping={isGrouping}
             isNote={isNote}
@@ -221,138 +276,139 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             onAddGrouping={() => onAddGroupingAfter(parent, node)}
             onAddNote={() => onAddNoteAfter(parent, node)}
             onClearCover={() => onClearCover(node)}
-            canMoveDown={index !== -1 && index < items.length - 1}
-            canMoveUp={index > 0}
+            onDuplicate={noteActions.onDuplicate}
             onEditDetails={() => onEditShell(node)}
-            onEditNote={resolvedOnEditNote}
-            onMoveDown={resolvedOnMoveDown}
-            onMoveOut={resolvedOnMoveOut}
-            onMoveUp={resolvedOnMoveUp}
-            onMoveInto={resolvedOnMoveInto}
+            onEditNote={noteActions.onEditNote}
+            onMoveDown={reorderActions.onMoveDown}
+            onMoveInto={reorderActions.onMoveInto}
+            onMoveOut={reorderActions.onMoveOut}
+            onMoveUp={reorderActions.onMoveUp}
             onOpen={() => onOpenGrouping(node)}
-            onDuplicate={resolvedOnDuplicate}
+            onOpenSiblings={noteActions.onOpenSiblings}
             onRemove={() => onRemove(node)}
             onRename={() => onRenameGrouping(node)}
+            onReplaceNote={noteActions.onReplaceNote}
             onReplaceShell={() => onOpenShell(node)}
-            onReplaceNote={resolvedOnReplaceNote}
-            onOpenSiblings={resolvedOnOpenSiblings}
-            siblingCount={node.sibling_count ?? 0}
             onSetCover={() => onSetCover(node)}
-            onToggleOwned={resolvedOnToggleOwned}
-            owned={resolvedOwned}
+            onToggleOwned={noteActions.onToggleOwned}
+            owned={noteActions.owned}
             showCoverActions={!isGrouping && isGroupingParent}
+            siblingCount={node.sibling_count ?? 0}
           />
         );
+      },
+      renderCatalogEntry = function renderCatalogEntry(node: ShowcaseNode) {
+        let resolvedReorder;
+        if (reorderEnabled) {
+          resolvedReorder = reorder;
+        } else {
+          resolvedReorder = undefined;
+        }
+        return (
+          <ShowcaseReorderableCell
+            embedded
+            key={node.id}
+            label={showcaseNodeLabel(node)}
+            menu={menuFor(node, { isShell: true })}
+            nodeId={node.id}
+            reorder={resolvedReorder}
+          >
+            {({ grip, menu }) => (
+              <ShowcaseCatalogCard
+                grip={grip}
+                layout={catalogLayout}
+                menu={menu}
+                node={node}
+                onOpenFinder={onOpenShell}
+                onPresent={onPresent}
+                onToggleOwned={onOwnershipToggle}
+              />
+            )}
+          </ShowcaseReorderableCell>
+        );
+      },
+      renderGroupingItem = function renderGroupingItem(node: ShowcaseNode) {
+        let resolvedDrawer, resolvedReorder;
+        if (reorderEnabled) {
+          resolvedDrawer = drawerFor(node);
+          resolvedReorder = reorder;
+        } else {
+          resolvedDrawer = undefined;
+          resolvedReorder = undefined;
+        }
+        return (
+          <ShowcaseReorderableCell
+            embedded
+            key={node.id}
+            label={node.name}
+            menu={menuFor(node, { isGrouping: true })}
+            nodeId={node.id}
+            container
+            drawer={resolvedDrawer}
+            reorder={resolvedReorder}
+            springing={reorderEnabled && reorder.springId === node.id}
+            targetChildren={node.children}
+          >
+            {({ grip, menu }) => (
+              <ShowcaseGroupingCard
+                grip={grip}
+                layout={catalogLayout}
+                menu={menu}
+                node={node}
+                onOpen={() => onOpenGrouping(node)}
+                springing={reorderEnabled && reorder.springId === node.id}
+              />
+            )}
+          </ShowcaseReorderableCell>
+        );
+      },
+      renderNoteItem = function renderNoteItem(node: ShowcaseNode) {
+        let resolvedReorder;
+        if (reorderEnabled) {
+          resolvedReorder = reorder;
+        } else {
+          resolvedReorder = undefined;
+        }
+        return (
+          <ShowcaseReorderableCell
+            embedded
+            key={node.id}
+            label={showcaseNodeLabel(node)}
+            menu={menuFor(node)}
+            nodeId={node.id}
+            reorder={resolvedReorder}
+          >
+            {({ grip, menu }) => (
+              <ShowcaseCatalogCard
+                grip={grip}
+                layout={catalogLayout}
+                menu={menu}
+                node={node}
+                onOpenNote={onOpenNote}
+                onOpenSiblings={onOpenSiblings}
+                onPresent={onPresent}
+                onToggleOwned={onOwnershipToggle}
+              />
+            )}
+          </ShowcaseReorderableCell>
+        );
+      },
+      renderItem = function renderItem(node: ShowcaseNode) {
+        if (isCatalogEntry(node)) {
+          return renderCatalogEntry(node);
+        }
+        if (node.node_type === "grouping") {
+          return renderGroupingItem(node);
+        }
+        if (node.node_type === "note") {
+          return renderNoteItem(node);
+        }
+        return undefined;
       };
 
     return (
       <ShowcaseGrid catalogLayout={catalogLayout} size={photoSize}>
-        {items.map((node) => {
-          if (isCatalogEntry(node)) {
-            let resolvedReorder;
-            if (reorderEnabled) {
-              resolvedReorder = reorder;
-            } else {
-              resolvedReorder = undefined;
-            }
-            return (
-              <ShowcaseReorderableCell
-                embedded
-                key={node.id}
-                label={showcaseNodeLabel(node)}
-                menu={menuFor(node, { isShell: true })}
-                nodeId={node.id}
-                reorder={resolvedReorder}
-              >
-                {({ grip, menu }) => (
-                  <ShowcaseCatalogCard
-                    grip={grip}
-                    layout={catalogLayout}
-                    menu={menu}
-                    node={node}
-                    onOpenFinder={onOpenShell}
-                    onPresent={onPresent}
-                    onToggleOwned={onOwnershipToggle}
-                  />
-                )}
-              </ShowcaseReorderableCell>
-            );
-          }
-
-          if (node.node_type === "grouping") {
-            let resolvedDrawer, resolvedReorder2;
-            if (reorderEnabled) {
-              resolvedDrawer = drawerFor(node);
-            } else {
-              resolvedDrawer = undefined;
-            }
-
-            if (reorderEnabled) {
-              resolvedReorder2 = reorder;
-            } else {
-              resolvedReorder2 = undefined;
-            }
-            return (
-              <ShowcaseReorderableCell
-                embedded
-                key={node.id}
-                label={node.name}
-                menu={menuFor(node, { isGrouping: true })}
-                nodeId={node.id}
-                container
-                drawer={resolvedDrawer}
-                reorder={resolvedReorder2}
-                springing={reorderEnabled && reorder.springId === node.id}
-                targetChildren={node.children}
-              >
-                {({ grip, menu }) => (
-                  <ShowcaseGroupingCard
-                    grip={grip}
-                    layout={catalogLayout}
-                    menu={menu}
-                    node={node}
-                    onOpen={() => onOpenGrouping(node)}
-                    springing={reorderEnabled && reorder.springId === node.id}
-                  />
-                )}
-              </ShowcaseReorderableCell>
-            );
-          }
-
-          if (node.node_type === "note") {
-            let resolvedReorder3;
-            if (reorderEnabled) {
-              resolvedReorder3 = reorder;
-            } else {
-              resolvedReorder3 = undefined;
-            }
-            return (
-              <ShowcaseReorderableCell
-                embedded
-                key={node.id}
-                label={showcaseNodeLabel(node)}
-                menu={menuFor(node)}
-                nodeId={node.id}
-                reorder={resolvedReorder3}
-              >
-                {({ grip, menu }) => (
-                  <ShowcaseCatalogCard
-                    grip={grip}
-                    layout={catalogLayout}
-                    menu={menu}
-                    node={node}
-                    onOpenNote={onOpenNote}
-                    onOpenSiblings={onOpenSiblings}
-                    onPresent={onPresent}
-                    onToggleOwned={onOwnershipToggle}
-                  />
-                )}
-              </ShowcaseReorderableCell>
-            );
-          }
-
-          return undefined;
-        })}
+        {items.map(renderItem)}
         <ShowcaseAddCard onAdd={() => onAdd(parent)} />
       </ShowcaseGrid>
     );

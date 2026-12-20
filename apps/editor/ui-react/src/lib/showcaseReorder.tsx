@@ -91,6 +91,36 @@ const EDGE_RATIO = 0.24,
     }
     return at + value;
   },
+  drawerRowPlacement = function drawerRowPlacement(
+    event: DragEvent<HTMLElement>,
+    rect: DOMRect,
+  ): "before" | "after" {
+    if (event.clientY - rect.top > rect.height / 2) {
+      return "after";
+    }
+    return "before";
+  },
+  moveNodeToIndex = function moveNodeToIndex({
+    from,
+    nodes,
+    placement,
+    targetIndex,
+  }: {
+    from: number;
+    nodes: ShowcaseNode[];
+    placement: "before" | "after";
+    targetIndex: number;
+  }): ShowcaseNode[] {
+    const insertAt = targetIndex + Number(placement === "after"),
+      next = [...nodes],
+      [moved] = next.splice(from, 1);
+    let insertIndex = insertAt;
+    if (from < insertAt) {
+      insertIndex = insertAt - 1;
+    }
+    next.splice(insertIndex, 0, moved);
+    return next;
+  },
   // Drag state for one level. HTML5 `draggable`, `dataTransfer`, and the order
   // Targets mirror the old reorder hook; a container's middle adds a spring that
   // Opens its children as precise drop rows, and the owner applies the move.
@@ -158,6 +188,147 @@ const EDGE_RATIO = 0.24,
         setDropTarget(undefined);
         setDrawerId(undefined);
         setDrawerTarget(undefined);
+      },
+      clearDropTarget = function clearDropTarget() {
+        setDropTarget(() => undefined);
+      },
+      clearSpringForNode = function clearSpringForNode(nodeId: number) {
+        if (springId === nodeId) {
+          clearSpring();
+        }
+        setDrawerTarget(undefined);
+      },
+      handleMiddleDragOver = function handleMiddleDragOver(
+        event: DragEvent<HTMLElement>,
+        nodeId: number,
+      ) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+
+        if (drawerId !== nodeId && springId !== nodeId) {
+          startSpring(nodeId);
+        }
+
+        setDrawerTarget(undefined);
+        setDropTarget({ nodeId, placement: "into" });
+      },
+      resolveEdgePlacement = function resolveEdgePlacement(
+        event: DragEvent<HTMLElement>,
+        nodeId: number,
+        bounds: DOMRect,
+      ): "before" | "after" | undefined {
+        const placement = placementForEvent(event, bounds),
+          // One indicator per gap: `after` is only active on the last card (the
+          // End position). Any other `after` duplicates the next card's `before`.
+          targetIndex = latestNodes.current.findIndex(
+            (node) => node.id === nodeId,
+          );
+
+        if (
+          placement === "after" &&
+          targetIndex !== latestNodes.current.length - 1
+        ) {
+          return undefined;
+        }
+
+        if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
+          return undefined;
+        }
+        return placement;
+      },
+      applyEdgeDropTarget = function applyEdgeDropTarget(
+        event: DragEvent<HTMLElement>,
+        nodeId: number,
+        placement: "before" | "after" | undefined,
+      ) {
+        if (!placement) {
+          clearDropTarget();
+          return;
+        }
+
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setDropTarget((current) => {
+          if (current?.nodeId === nodeId && current.placement === placement) {
+            return current;
+          }
+          return { nodeId, placement };
+        });
+      },
+      prepareDrawerRowDrag = function prepareDrawerRowDrag(
+        event: DragEvent<HTMLElement>,
+      ) {
+        event.stopPropagation();
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      },
+      stopDrawerEvent = function stopDrawerEvent(
+        event: DragEvent<HTMLElement>,
+      ) {
+        event.stopPropagation();
+        event.preventDefault();
+      },
+      drawerRowDrop = function drawerRowDrop(
+        event: DragEvent<HTMLElement>,
+        childId: number,
+        children: ShowcaseNode[],
+      ): { index: number | undefined; placement: "before" | "after" } {
+        const rect = event.currentTarget.getBoundingClientRect(),
+          placement = drawerRowPlacement(event, rect);
+        return {
+          index: indexForDrop(children, draggedId, childId, placement),
+          placement,
+        };
+      },
+      resolveDropPlacement = function resolveDropPlacement(
+        event: DragEvent<HTMLElement>,
+        targetId: number,
+        target: ReorderDropTarget | undefined,
+      ): ReorderPlacement {
+        if (target?.nodeId === targetId) {
+          return target.placement;
+        }
+        return placementForEvent(
+          event,
+          event.currentTarget.getBoundingClientRect(),
+        );
+      },
+      resolveDrawerDropPlacement = function resolveDrawerDropPlacement(
+        event: DragEvent<HTMLElement>,
+        childId: number,
+        target: ReorderDrawerTarget | undefined,
+      ): ReorderPlacement {
+        if (target?.childId === childId) {
+          return target.placement;
+        }
+        return drawerRowPlacement(
+          event,
+          event.currentTarget.getBoundingClientRect(),
+        );
+      },
+      completeDrop = function completeDrop({
+        children,
+        placement,
+        sourceId,
+        targetId,
+      }: {
+        children: ShowcaseNode[];
+        placement: ReorderPlacement;
+        sourceId: number;
+        targetId: number;
+      }) {
+        if (placement === "into") {
+          // A container's middle appends at the end; the drawer rows place
+          // Precisely, and the card can be opened afterwards to fine-tune.
+          onMove?.(sourceId, targetId, appendPositionFor(children, sourceId));
+          return;
+        }
+
+        if (isNoopMove(latestNodes.current, sourceId, targetId, placement)) {
+          return;
+        }
+
+        dropOrder(targetId, placement);
       },
       // The canvas scrolls inside `.screen-body`, not in the window: the columns
       // Are a viewport and the page never grows. Autoscroll therefore has to find
@@ -258,15 +429,7 @@ const EDGE_RATIO = 0.24,
           middle = container && nodeId !== draggedId && isCenter(event, bounds);
 
         if (middle) {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-
-          if (drawerId !== nodeId && springId !== nodeId) {
-            startSpring(nodeId);
-          }
-
-          setDrawerTarget(undefined);
-          setDropTarget({ nodeId, placement: "into" });
+          handleMiddleDragOver(event, nodeId);
           return;
         }
 
@@ -274,52 +437,12 @@ const EDGE_RATIO = 0.24,
         // Open: the pointer has to cross the card's edge and the gap above the
         // Drawer to reach its rows, and that path is not the middle. The drawer
         // Closes when another spring completes, on Escape, or when the drag ends.
-        if (springId === nodeId) {
-          clearSpring();
-        }
-
-        setDrawerTarget(undefined);
-
-        {
-          const placement = placementForEvent(event, bounds),
-            // One indicator per gap: `after` is only active on the last card (the
-            // End position). Any other `after` duplicates the next card's `before`.
-            targetIndex = latestNodes.current.findIndex(
-              (node) => node.id === nodeId,
-            );
-
-          if (
-            placement === "after" &&
-            targetIndex !== latestNodes.current.length - 1
-          ) {
-            setDropTarget((current) => {
-              if (current == undefined) {
-                return current;
-              }
-              return undefined;
-            });
-            return;
-          }
-
-          if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
-            setDropTarget((current) => {
-              if (current == undefined) {
-                return current;
-              }
-              return undefined;
-            });
-            return;
-          }
-
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-          setDropTarget((current) => {
-            if (current?.nodeId === nodeId && current.placement === placement) {
-              return current;
-            }
-            return { nodeId, placement };
-          });
-        }
+        clearSpringForNode(nodeId);
+        applyEdgeDropTarget(
+          event,
+          nodeId,
+          resolveEdgePlacement(event, nodeId, bounds),
+        );
       },
       handleDragLeave = function handleDragLeave(
         event: DragEvent<HTMLElement>,
@@ -364,14 +487,12 @@ const EDGE_RATIO = 0.24,
         }
 
         {
-          const insertAt = to + Number(placement === "after"),
-            next = [...current],
-            [moved] = next.splice(from, 1);
-          let insertIndex = insertAt;
-          if (from < insertAt) {
-            insertIndex = insertAt - 1;
-          }
-          next.splice(insertIndex, 0, moved);
+          const next = moveNodeToIndex({
+            from,
+            nodes: current,
+            placement,
+            targetIndex: to,
+          });
 
           if (next.every((node, index) => node.id === current[index].id)) {
             return;
@@ -388,16 +509,7 @@ const EDGE_RATIO = 0.24,
         event.preventDefault();
         event.stopPropagation();
         const sourceId = draggedId,
-          target = dropTarget;
-        let placement;
-        if (target?.nodeId === targetId) {
-          placement = target.placement;
-        } else {
-          placement = placementForEvent(
-            event,
-            event.currentTarget.getBoundingClientRect(),
-          );
-        }
+          placement = resolveDropPlacement(event, targetId, dropTarget);
 
         clear();
 
@@ -405,18 +517,7 @@ const EDGE_RATIO = 0.24,
           return;
         }
 
-        if (placement === "into") {
-          // A container's middle appends at the end; the drawer rows place
-          // Precisely, and the card can be opened afterwards to fine-tune.
-          onMove?.(sourceId, targetId, appendPositionFor(children, sourceId));
-          return;
-        }
-
-        if (isNoopMove(latestNodes.current, sourceId, targetId, placement)) {
-          return;
-        }
-
-        dropOrder(targetId, placement);
+        completeDrop({ children, placement, sourceId, targetId });
       },
       handleDrawerDragOver = function handleDrawerDragOver(
         event: DragEvent<HTMLElement>,
@@ -434,21 +535,10 @@ const EDGE_RATIO = 0.24,
         }
 
         autoScroll(event);
-        event.stopPropagation();
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "move";
+        prepareDrawerRowDrag(event);
+        const drop = drawerRowDrop(event, childId, children);
 
-        const rect = event.currentTarget.getBoundingClientRect();
-        let placement: ReorderPlacement, index;
-        if (event.clientY - rect.top > rect.height / 2) {
-          placement = "after";
-        } else {
-          placement = "before";
-        }
-
-        index = indexForDrop(children, draggedId, childId, placement);
-
-        if (index == undefined) {
+        if (drop.index == undefined) {
           return;
         }
 
@@ -456,11 +546,15 @@ const EDGE_RATIO = 0.24,
           if (
             current?.childId === childId &&
             current.parentId === targetParent &&
-            current.placement === placement
+            current.placement === drop.placement
           ) {
             return current;
           }
-          return { childId, parentId: targetParent, placement };
+          return {
+            childId,
+            parentId: targetParent,
+            placement: drop.placement,
+          };
         });
       },
       handleDrawerDrop = function handleDrawerDrop(
@@ -478,24 +572,13 @@ const EDGE_RATIO = 0.24,
           return;
         }
 
-        event.stopPropagation();
-        event.preventDefault();
-
-        const target = drawerTarget,
-          rect = event.currentTarget.getBoundingClientRect();
-        let placement, index, sourceId;
-        if (target?.childId === childId) {
-          placement = target.placement;
-        } else {
-          if (event.clientY - rect.top > rect.height / 2) {
-            placement = "after";
-          } else {
-            placement = "before";
-          }
-        }
-
-        index = indexForDrop(children, draggedId, childId, placement);
-        sourceId = draggedId;
+        stopDrawerEvent(event);
+        const placement = resolveDrawerDropPlacement(
+            event,
+            childId,
+            drawerTarget,
+          ),
+          index = indexForDrop(children, draggedId, childId, placement);
 
         clear();
 
@@ -503,7 +586,7 @@ const EDGE_RATIO = 0.24,
           return;
         }
 
-        onMove?.(sourceId, targetParent, index);
+        onMove?.(draggedId, targetParent, index);
       },
       // The drawer's own surface (title, padding, gaps between rows): dropping here
       // Appends to the open grouping, the same promise an early release on the card

@@ -243,6 +243,77 @@ const NOTE_FIELD_LABELS = {
 
     return undefined;
   },
+  insertSavedAt = function insertSavedAt(
+    withoutSaved: number[],
+    savedNoteId: number,
+    insertAt: number,
+  ): number[] {
+    return [
+      ...withoutSaved.slice(0, insertAt),
+      savedNoteId,
+      ...withoutSaved.slice(insertAt),
+    ];
+  },
+  resolveReferenceIndex = function resolveReferenceIndex(
+    positionReferenceId: number | undefined,
+    withoutSaved: number[],
+  ): number {
+    if (positionReferenceId == undefined) {
+      return -1;
+    }
+    return withoutSaved.indexOf(positionReferenceId);
+  },
+  insertAfterPosition = function insertAfterPosition({
+    positionMode,
+    positionReferenceId,
+    savedNoteId,
+    withoutSaved,
+  }: {
+    positionMode: PositionMode;
+    positionReferenceId: number | undefined;
+    savedNoteId: number;
+    withoutSaved: number[];
+  }): number[] {
+    const referenceIndex = resolveReferenceIndex(
+      positionReferenceId,
+      withoutSaved,
+    );
+
+    if (referenceIndex === -1) {
+      return insertSavedAt(withoutSaved, savedNoteId, withoutSaved.length);
+    }
+
+    if (positionMode === "before") {
+      return insertSavedAt(withoutSaved, savedNoteId, referenceIndex);
+    }
+    return insertSavedAt(withoutSaved, savedNoteId, referenceIndex + 1);
+  },
+  orderedNoteIds = function orderedNoteIds({
+    positionMode,
+    positionReferenceId,
+    savedNoteId,
+    withoutSaved,
+  }: {
+    positionMode: PositionMode;
+    positionReferenceId: number | undefined;
+    savedNoteId: number;
+    withoutSaved: number[];
+  }): number[] {
+    if (positionMode === "start") {
+      return [savedNoteId, ...withoutSaved];
+    }
+
+    if (positionMode === "end") {
+      return [...withoutSaved, savedNoteId];
+    }
+
+    return insertAfterPosition({
+      positionMode,
+      positionReferenceId,
+      savedNoteId,
+      withoutSaved,
+    });
+  },
   orderNotesAfterSave = async function orderNotesAfterSave({
     collectionId,
     positionMode,
@@ -262,67 +333,47 @@ const NOTE_FIELD_LABELS = {
     const { notes: freshNotes } = await getNotes(collectionId),
       withoutSaved = freshNotes
         .filter((note) => note.id !== savedNoteId)
-        .map((note) => note.id);
-
-    let nextOrder: number[];
-
-    if (positionMode === "start") {
-      nextOrder = [savedNoteId, ...withoutSaved];
-    } else if (positionMode === "end") {
-      nextOrder = [...withoutSaved, savedNoteId];
-    } else {
-      let referenceIndex;
-      if (positionReferenceId == undefined) {
-        referenceIndex = -1;
-      } else {
-        referenceIndex = withoutSaved.indexOf(positionReferenceId);
-      }
-
-      if (referenceIndex === -1) {
-        nextOrder = [...withoutSaved, savedNoteId];
-      } else {
-        let insertAt;
-        if (positionMode === "before") {
-          insertAt = referenceIndex;
-        } else {
-          insertAt = referenceIndex + 1;
-        }
-
-        nextOrder = [
-          ...withoutSaved.slice(0, insertAt),
-          savedNoteId,
-          ...withoutSaved.slice(insertAt),
-        ];
-      }
-    }
-
-    {
-      const result = await reorderNotes(nextOrder, collectionId);
-      return result.notes;
-    }
+        .map((note) => note.id),
+      nextOrder = orderedNoteIds({
+        positionMode,
+        positionReferenceId,
+        savedNoteId,
+        withoutSaved,
+      }),
+      result = await reorderNotes(nextOrder, collectionId);
+    return result.notes;
   },
-  // The submit path behind the editor's form. It owns every write a save makes
-  // And returns what happened, so the screen can decide where to land without
-  // Repeating any of it.
-  saveNoteDraft = async function saveNoteDraft({
-    destinationCollectionId,
+  writeSavedNote = async function writeSavedNote({
     draft,
     isCreateMode,
-    movingToDifferentCollection,
     noteId,
-    positionMode,
-    positionReferenceId,
     selectedCollectionId,
     targetCollectionId,
-  }: SaveNoteDraftInput): Promise<SaveNoteDraftResult> {
+  }: {
+    draft: SaveNoteDraftInput["draft"];
+    isCreateMode: boolean;
+    noteId: SaveNoteDraftInput["noteId"];
+    selectedCollectionId: number | undefined;
+    targetCollectionId: number;
+  }) {
     const payload = buildNotePayload(draft);
-    let saved;
     if (isCreateMode) {
-      saved = await createNote(payload, targetCollectionId);
-    } else {
-      saved = await updateNote(Number(noteId), payload, selectedCollectionId);
+      return createNote(payload, targetCollectionId);
     }
-
+    return updateNote(Number(noteId), payload, selectedCollectionId);
+  },
+  finishSavedNote = async function finishSavedNote(
+    {
+      destinationCollectionId,
+      isCreateMode,
+      movingToDifferentCollection,
+      positionMode,
+      positionReferenceId,
+      selectedCollectionId,
+      targetCollectionId,
+    }: SaveNoteDraftInput,
+    saved: Awaited<ReturnType<typeof writeSavedNote>>,
+  ): Promise<SaveNoteDraftResult> {
     if (!isCreateMode && movingToDifferentCollection) {
       if (
         selectedCollectionId == undefined ||
@@ -341,16 +392,23 @@ const NOTE_FIELD_LABELS = {
       return { moved: true, note: moved.note, reorderedNotes: undefined };
     }
 
-    {
-      const reorderedNotes = await orderNotesAfterSave({
-        collectionId: targetCollectionId,
-        positionMode,
-        positionReferenceId,
-        savedNoteId: saved.note.id,
-      });
+    const reorderedNotes = await orderNotesAfterSave({
+      collectionId: targetCollectionId,
+      positionMode,
+      positionReferenceId,
+      savedNoteId: saved.note.id,
+    });
 
-      return { moved: false, note: saved.note, reorderedNotes };
-    }
+    return { moved: false, note: saved.note, reorderedNotes };
+  },
+  // The submit path behind the editor's form. It owns every write a save makes
+  // And returns what happened, so the screen can decide where to land without
+  // Repeating any of it.
+  saveNoteDraft = async function saveNoteDraft(
+    input: SaveNoteDraftInput,
+  ): Promise<SaveNoteDraftResult> {
+    const saved = await writeSavedNote(input);
+    return finishSavedNote(input, saved);
   };
 export { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, emptyNoteForm, imageSlots };
 

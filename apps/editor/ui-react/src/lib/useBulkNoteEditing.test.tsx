@@ -33,45 +33,43 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
   });
 
   let setup = function setup(overrides: Record<string, unknown> = {}) {
-    const selectedIdsRef = { current: [1, 2] as number[] };
-    {
-      const options = {
-        canMoveNotes: true,
-        clearSelection: vi.fn(),
-        collectionId: 1 as number | undefined,
-        loadNotes: vi.fn(async () => selectedNotes),
-        onNotesRemoved: vi.fn(),
-        orderedNotes: selectedNotes,
-        requestConfirmation: vi.fn(async () => true),
-        selectedIds: [1, 2],
-        selectedIdsRef,
-        selectedNotes,
-        setActionError: vi.fn(),
-        setNotes: vi.fn(),
-        showToast: vi.fn(),
-        ...overrides,
-      };
+      const selectedIdsRef = { current: [1, 2] as number[] };
       {
-        const { result, unmount } = renderHook(() =>
-          useBulkNoteEditing(options as never),
-        );
-        return { options, result, selectedIdsRef, unmount };
+        const options = {
+          canMoveNotes: true,
+          clearSelection: vi.fn(),
+          collectionId: 1 as number | undefined,
+          loadNotes: vi.fn(async () => selectedNotes),
+          onNotesRemoved: vi.fn(),
+          orderedNotes: selectedNotes,
+          requestConfirmation: vi.fn(async () => true),
+          selectedIds: [1, 2],
+          selectedIdsRef,
+          selectedNotes,
+          setActionError: vi.fn(),
+          setNotes: vi.fn(),
+          showToast: vi.fn(),
+          ...overrides,
+        };
+        {
+          const { result, unmount } = renderHook(() =>
+            useBulkNoteEditing(options as never),
+          );
+          return { options, result, selectedIdsRef, unmount };
+        }
       }
-    }
-  };
+    },
+    expectMoveDialogRejectsBlockedOpening =
+      function expectMoveDialogRejectsBlockedOpening() {
+        const blocked = setup({ canMoveNotes: false });
+        act(() => blocked.result.current.openMoveForSelection());
 
-  describe("useBulkNoteEditing panels and move dialog", () => {
-    test("guards move dialog opening and slices the selection in table order", () => {
-      expect.hasAssertions();
+        expect(blocked.result.current.moveRequest).toBeUndefined();
 
-      const blocked = setup({ canMoveNotes: false });
-      act(() => blocked.result.current.openMoveForSelection());
-
-      expect(blocked.result.current.moveRequest).toBeUndefined();
-
-      blocked.unmount();
-
-      {
+        blocked.unmount();
+      },
+    expectMoveRequestSlicesSelectedIds =
+      function expectMoveRequestSlicesSelectedIds() {
         const { result, selectedIdsRef } = setup();
         act(() => result.current.openMoveForNote(1));
 
@@ -81,7 +79,84 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         act(() => result.current.openMoveForSelection());
 
         expect(result.current.moveRequest).toEqual({ noteIds: [1, 2] });
-      }
+      },
+    openTagsPanelWithVocabulary = async function openTagsPanelWithVocabulary() {
+      api.getTags.mockResolvedValueOnce({
+        tags: [
+          { id: 1, name: "silver" },
+          { id: 2, name: "" },
+        ],
+      });
+      const { result, options } = setup();
+
+      act(() => result.current.openTagsPanel());
+      await waitFor(() =>
+        expect(result.current.tagVocabulary).toEqual(["silver"]),
+      );
+
+      expect(api.getTags).toHaveBeenCalledWith(1);
+
+      return { options, result };
+    },
+    expectNoWriteWithoutCollection =
+      async function expectNoWriteWithoutCollection() {
+        const noCollection = setup({ collectionId: undefined });
+        await act(async () => {
+          await noCollection.result.current.applyTags({
+            add: ["a"],
+            remove: [],
+          });
+          await noCollection.result.current.applyOwnership(true);
+        });
+
+        expect(api.updateNotesTags).not.toHaveBeenCalled();
+        expect(api.updateNotesOwned).not.toHaveBeenCalled();
+
+        noCollection.unmount();
+      },
+    expectNoOwnershipWriteWithoutSelection =
+      async function expectNoOwnershipWriteWithoutSelection() {
+        const emptySelection = setup({ selectedNotes: [] });
+        await act(async () => {
+          await emptySelection.result.current.applyOwnership(true);
+        });
+
+        expect(api.updateNotesOwned).not.toHaveBeenCalled();
+
+        emptySelection.unmount();
+      },
+    expectRefreshFailuresReported =
+      async function expectRefreshFailuresReported() {
+        const { result, options } = setup({
+          loadNotes: vi
+            .fn()
+            .mockRejectedValueOnce(new Error("tags repaint failed"))
+            .mockRejectedValueOnce(new Error("ownership repaint failed")),
+        });
+        await act(async () => {
+          await result.current.applyTags({ add: ["a"], remove: [] });
+        });
+
+        expect(options.setActionError).toHaveBeenCalledWith(
+          "tags repaint failed",
+        );
+        expect(options.showToast).toHaveBeenCalled();
+
+        await act(async () => {
+          await result.current.applyOwnership(true);
+        });
+
+        expect(options.setActionError).toHaveBeenCalledWith(
+          "ownership repaint failed",
+        );
+      };
+
+  describe("useBulkNoteEditing panels and move dialog", () => {
+    test("guards move dialog opening and slices the selection in table order", () => {
+      expect.hasAssertions();
+
+      expectMoveDialogRejectsBlockedOpening();
+      expectMoveRequestSlicesSelectedIds();
     });
 
     test("toggles tag and ownership panels closed", () => {
@@ -109,20 +184,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     test("loads tag vocabulary and clears panel state when selection changes", async () => {
       expect.hasAssertions();
 
-      api.getTags.mockResolvedValueOnce({
-        tags: [
-          { id: 1, name: "silver" },
-          { id: 2, name: "" },
-        ],
-      });
-      const { result, options } = setup();
-
-      act(() => result.current.openTagsPanel());
-      await waitFor(() =>
-        expect(result.current.tagVocabulary).toEqual(["silver"]),
-      );
-
-      expect(api.getTags).toHaveBeenCalledWith(1);
+      const { options, result } = await openTagsPanelWithVocabulary();
 
       act(() => result.current.openOwnershipPanel());
 
@@ -141,52 +203,9 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     test("ignores empty writes and reports refresh failures after success", async () => {
       expect.hasAssertions();
 
-      const noCollection = setup({ collectionId: undefined });
-      await act(async () => {
-        await noCollection.result.current.applyTags({ add: ["a"], remove: [] });
-        await noCollection.result.current.applyOwnership(true);
-      });
-
-      expect(api.updateNotesTags).not.toHaveBeenCalled();
-      expect(api.updateNotesOwned).not.toHaveBeenCalled();
-
-      noCollection.unmount();
-
-      {
-        const emptySelection = setup({ selectedNotes: [] });
-        await act(async () => {
-          await emptySelection.result.current.applyOwnership(true);
-        });
-
-        expect(api.updateNotesOwned).not.toHaveBeenCalled();
-
-        emptySelection.unmount();
-      }
-
-      {
-        const { result, options } = setup({
-          loadNotes: vi
-            .fn()
-            .mockRejectedValueOnce(new Error("tags repaint failed"))
-            .mockRejectedValueOnce(new Error("ownership repaint failed")),
-        });
-        await act(async () => {
-          await result.current.applyTags({ add: ["a"], remove: [] });
-        });
-
-        expect(options.setActionError).toHaveBeenCalledWith(
-          "tags repaint failed",
-        );
-        expect(options.showToast).toHaveBeenCalled();
-
-        await act(async () => {
-          await result.current.applyOwnership(true);
-        });
-
-        expect(options.setActionError).toHaveBeenCalledWith(
-          "ownership repaint failed",
-        );
-      }
+      await expectNoWriteWithoutCollection();
+      await expectNoOwnershipWriteWithoutSelection();
+      await expectRefreshFailuresReported();
     });
 
     test("ignores empty tag writes", async () => {

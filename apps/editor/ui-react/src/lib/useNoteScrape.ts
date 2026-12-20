@@ -1,6 +1,7 @@
 import type {
   ConflictDecision,
   ScrapeConflict,
+  ScrapePlan,
   ScrapeProgress,
   ScrapeSummary,
   ScrapeSummaryReason,
@@ -22,7 +23,164 @@ let SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
   SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000,
   SCRAPE_TOAST_MS = 4000,
   NO_FIELDS_MESSAGE =
-    "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.";
+    "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
+  scrapePreviewWithTimeout = function scrapePreviewWithTimeout(
+    url: string,
+  ): Promise<ScrapePreviewResult> {
+    return scrapePreview(url, { timeoutMs: SCRAPE_NAVIGATION_TIMEOUT_MS });
+  },
+  scrapeResultReason = function scrapeResultReason(
+    count: number,
+  ): ScrapeSummaryReason {
+    if (count) {
+      return "filled";
+    }
+
+    return "kept";
+  },
+  scrapePlanReason = function scrapePlanReason(
+    count: number,
+  ): ScrapeSummaryReason {
+    if (count) {
+      return "filled";
+    }
+
+    return "match";
+  },
+  conflictReplacementUpdates = function conflictReplacementUpdates(
+    conflicts: ScrapeConflict[],
+    selections: Record<string, ConflictDecision>,
+  ): Record<string, string> {
+    const selectedUpdates: Record<string, string> = {};
+
+    for (const conflict of conflicts) {
+      if (selections[conflict.fieldName] === "replace") {
+        selectedUpdates[conflict.fieldName] = conflict.scrapedValue;
+      }
+    }
+
+    return selectedUpdates;
+  },
+  waitForLaunchedScrapeBrowser = async function waitForLaunchedScrapeBrowser(
+    options: ScrapeBrowserOpenOptions,
+  ): Promise<boolean> {
+    const becameAvailable = await options.pollForScrapeBrowserAvailability();
+
+    if (!becameAvailable) {
+      options.showScrapeToast(
+        "Chrome opened, but remote debugging on port 9222 is not ready yet.",
+      );
+    }
+
+    return becameAvailable;
+  },
+  applyScrapeBrowserStatus = async function applyScrapeBrowserStatus(
+    options: ScrapeBrowserOpenOptions,
+    status: ScrapeBrowserStatusLike | undefined,
+  ): Promise<boolean> {
+    const statusError = status?.error ?? "";
+
+    if (statusError) {
+      options.showScrapeToast(statusError);
+      return false;
+    }
+
+    if (status?.available) {
+      options.scrapeBrowserAvailable.current = true;
+      return true;
+    }
+
+    return waitForLaunchedScrapeBrowser(options);
+  },
+  launchScrapeBrowser = async function launchScrapeBrowser(
+    options: ScrapeBrowserOpenOptions,
+  ): Promise<boolean> {
+    try {
+      const status = await options.desktopBridge.openScrapeBrowser?.();
+
+      return await applyScrapeBrowserStatus(options, status);
+    } catch (launchError) {
+      options.showScrapeToast(
+        errorMessage(launchError) || "Could not open Chrome for scraping.",
+      );
+      return false;
+    }
+  },
+  readyScrapeBrowser = async function readyScrapeBrowser(
+    options: ScrapeBrowserOpenOptions,
+  ): Promise<boolean> {
+    if (await options.refreshScrapeBrowserAvailability()) {
+      return true;
+    }
+
+    options.clearScrapeBrowserPollTimer();
+
+    return launchScrapeBrowser(options);
+  },
+  autoPopulateErrorToast = function autoPopulateErrorToast(
+    error: unknown,
+  ): string {
+    const message = errorMessage(error) || "Scraping failed.";
+
+    if (/timed out|timeout .*exceeded/i.test(message)) {
+      return scrapeTimeoutMessage;
+    }
+
+    return message;
+  },
+  applyScrapePlanMetadata = function applyScrapePlanMetadata(
+    plan: ScrapePlan,
+    setters: ScrapePlanMetadataSetters,
+  ): void {
+    if (plan.details) {
+      setters.setScrapeDetails(plan.details);
+    }
+
+    setters.setPendingScrapedImages(plan.pendingImages);
+  },
+  applyScrapePlanFields = function applyScrapePlanFields(
+    plan: ScrapePlan,
+    actions: ScrapePlanActions,
+  ): void {
+    const autoFilledCount = actions.applyScrapedValues(plan.autoFillUpdates);
+
+    actions.setScrapeProgress({
+      count: autoFilledCount,
+      source: plan.source,
+    });
+
+    if (plan.conflicts.length > 0) {
+      actions.openScrapeConflictOverlay(plan.conflicts);
+      return;
+    }
+
+    // A successful scrape always says what it did, even when every scraped
+    // Value already matched: no fill is ever silent.
+    actions.reportScrapeResult(scrapePlanReason(autoFilledCount));
+  },
+  recoverScrapeError = async function recoverScrapeError(
+    url: string,
+    scrapeError: unknown,
+    options: ScrapeRecoveryOptions,
+  ): Promise<ScrapePreviewResult | undefined> {
+    if (
+      !isCdpUnreachableError(scrapeError) ||
+      !options.hasDesktopScrapeLauncher
+    ) {
+      throw scrapeError;
+    }
+
+    options.scrapeBrowserAvailable.current = false;
+    options.scrapeBrowserReadyPromise.current = undefined;
+    options.clearScrapeBrowserPollTimer();
+    const relaunched = await options.ensureScrapeBrowserReady();
+
+    if (!relaunched) {
+      return undefined;
+    }
+
+    return scrapePreviewWithTimeout(url);
+  };
 
 export const useNoteScrape = function useNoteScrape({
   formRef,
@@ -186,35 +344,18 @@ export const useNoteScrape = function useNoteScrape({
       },
     handleApplyScrapeConflictSelections =
       function handleApplyScrapeConflictSelections(): void {
-        const selectedUpdates: Record<string, string> = {};
+        const selectedUpdates = conflictReplacementUpdates(
+            scrapeConflicts,
+            scrapeConflictSelections,
+          ),
+          replacedCount = applyScrapedValues(selectedUpdates),
+          count = scrapeProgress.count + replacedCount;
 
-        for (const conflict of scrapeConflicts) {
-          if (scrapeConflictSelections[conflict.fieldName] === "replace") {
-            selectedUpdates[conflict.fieldName] = conflict.scrapedValue;
-          }
-        }
-        {
-          const replacedCount = applyScrapedValues(selectedUpdates),
-            count = scrapeProgress.count + replacedCount;
-
-          let value: ScrapeSummaryReason;
-          if (count) {
-            value = "filled";
-          } else {
-            value = "kept";
-          }
-          reportScrapeResult(value);
-        }
+        reportScrapeResult(scrapeResultReason(count));
         closeScrapeConflictOverlay();
       },
     handleCancelScrapeConflicts = function handleCancelScrapeConflicts(): void {
-      let value: ScrapeSummaryReason;
-      if (scrapeProgress.count) {
-        value = "filled";
-      } else {
-        value = "kept";
-      }
-      reportScrapeResult(value);
+      reportScrapeResult(scrapeResultReason(scrapeProgress.count));
       closeScrapeConflictOverlay();
     },
     refreshScrapeBrowserAvailability =
@@ -283,48 +424,17 @@ export const useNoteScrape = function useNoteScrape({
           return false;
         }
 
-        const readyPromise = (async (): Promise<boolean> => {
-          // Re-check against a fresh status: the cached flag can lag behind a
-          // Browser that is already up (e.g. a previous launch that just finished).
-          if (await refreshScrapeBrowserAvailability()) {
-            return true;
-          }
-
-          clearScrapeBrowserPollTimer();
-
-          try {
-            const status = await desktopBridge.openScrapeBrowser?.(),
-              statusError = status?.error ?? "";
-
-            if (statusError) {
-              showScrapeToast(statusError);
-              return false;
-            }
-
-            if (status?.available) {
-              scrapeBrowserAvailable.current = true;
-              return true;
-            }
-
-            {
-              const becameAvailable = await pollForScrapeBrowserAvailability();
-              if (!becameAvailable) {
-                showScrapeToast(
-                  "Chrome opened, but remote debugging on port 9222 is not ready yet.",
-                );
-              }
-              return becameAvailable;
-            }
-          } catch (launchError) {
-            showScrapeToast(
-              errorMessage(launchError) ||
-                "Could not open Chrome for scraping.",
-            );
-            return false;
-          }
-        })().finally(() => {
-          scrapeBrowserReadyPromise.current = undefined;
-        });
+        const browserOptions: ScrapeBrowserOpenOptions = {
+            clearScrapeBrowserPollTimer,
+            desktopBridge,
+            pollForScrapeBrowserAvailability,
+            refreshScrapeBrowserAvailability,
+            scrapeBrowserAvailable,
+            showScrapeToast,
+          },
+          readyPromise = readyScrapeBrowser(browserOptions).finally(() => {
+            scrapeBrowserReadyPromise.current = undefined;
+          });
 
         scrapeBrowserReadyPromise.current = readyPromise;
 
@@ -334,49 +444,37 @@ export const useNoteScrape = function useNoteScrape({
       url: string,
     ): Promise<ScrapePreviewResult | undefined> {
       const browserReady = await ensureScrapeBrowserReady();
+
       if (!browserReady) {
         return undefined;
       }
 
       try {
-        return await scrapePreview(url, {
-          timeoutMs: SCRAPE_NAVIGATION_TIMEOUT_MS,
-        });
+        return await scrapePreviewWithTimeout(url);
       } catch (scrapeError) {
         // The browser may have been closed between the readiness probe and
         // The scrape (or the cached flag went stale). Relaunch once and
         // Retry so a closed Chrome reopens instead of surfacing the raw
         // CDP-unreachable error.
-        if (!isCdpUnreachableError(scrapeError) || !hasDesktopScrapeLauncher) {
-          throw scrapeError;
-        }
-
-        scrapeBrowserAvailable.current = false;
-        scrapeBrowserReadyPromise.current = undefined;
-        clearScrapeBrowserPollTimer();
-        const relaunched = await ensureScrapeBrowserReady();
-        if (!relaunched) {
-          return undefined;
-        }
-
-        return scrapePreview(url, {
-          timeoutMs: SCRAPE_NAVIGATION_TIMEOUT_MS,
+        return recoverScrapeError(url, scrapeError, {
+          clearScrapeBrowserPollTimer,
+          ensureScrapeBrowserReady,
+          hasDesktopScrapeLauncher,
+          scrapeBrowserAvailable,
+          scrapeBrowserReadyPromise,
         });
       }
     },
-    applyScrapePlan = function applyScrapePlan(
-      plan: ReturnType<typeof planScrapeResult>,
-    ): void {
+    applyScrapePlan = function applyScrapePlan(plan: ScrapePlan): void {
       if (Object.keys(plan.mappedUpdates).length === 0) {
         showScrapeToast(NO_FIELDS_MESSAGE);
         return;
       }
 
-      if (plan.details) {
-        setScrapeDetails(plan.details);
-      }
-
-      setPendingScrapedImages(plan.pendingImages);
+      applyScrapePlanMetadata(plan, {
+        setPendingScrapedImages,
+        setScrapeDetails,
+      });
 
       // The grading company is inferred from the URL. It stays in the form
       // Update, but it alone is not evidence that the page yielded a field.
@@ -385,24 +483,12 @@ export const useNoteScrape = function useNoteScrape({
         return;
       }
 
-      const autoFilledCount = applyScrapedValues(plan.autoFillUpdates);
-
-      setScrapeProgress({ count: autoFilledCount, source: plan.source });
-
-      if (plan.conflicts.length > 0) {
-        openScrapeConflictOverlay(plan.conflicts);
-        return;
-      }
-
-      // A successful scrape always says what it did, even when every scraped
-      // Value already matched: no fill is ever silent.
-      let value: ScrapeSummaryReason;
-      if (autoFilledCount) {
-        value = "filled";
-      } else {
-        value = "match";
-      }
-      reportScrapeResult(value);
+      applyScrapePlanFields(plan, {
+        applyScrapedValues,
+        openScrapeConflictOverlay,
+        reportScrapeResult,
+        setScrapeProgress,
+      });
     },
     handleAutoPopulate = async function handleAutoPopulate(
       url: string,
@@ -412,28 +498,19 @@ export const useNoteScrape = function useNoteScrape({
       resetScrapeResult();
 
       try {
-        const scrapeUrl = url.trim(),
-          result = await scrapePage(scrapeUrl);
+        const result = await scrapePage(url.trim());
 
         if (result) {
           applyScrapePlan(
             planScrapeResult({
               currentForm: formRef.current,
               result,
-              url: scrapeUrl,
+              url: url.trim(),
             }),
           );
         }
       } catch (error) {
-        const message = errorMessage(error) || "Scraping failed.",
-          timedOut = /timed out|timeout .*exceeded/i.test(message);
-        let value;
-        if (timedOut) {
-          value = scrapeTimeoutMessage;
-        } else {
-          value = message;
-        }
-        showScrapeToast(value);
+        showScrapeToast(autoPopulateErrorToast(error));
       }
       setScraping(false);
     },
@@ -502,6 +579,42 @@ interface UseNoteScrapeOptions {
   setPendingScrapedImages: Dispatch<
     SetStateAction<Record<string, string | undefined>>
   >;
+}
+
+interface ScrapeBrowserStatusLike {
+  available: boolean;
+  error: string | undefined;
+}
+
+interface ScrapeBrowserOpenOptions {
+  clearScrapeBrowserPollTimer: () => void;
+  desktopBridge: {
+    openScrapeBrowser?(): Promise<ScrapeBrowserStatusLike>;
+  };
+  pollForScrapeBrowserAvailability: () => Promise<boolean>;
+  refreshScrapeBrowserAvailability: () => Promise<boolean>;
+  scrapeBrowserAvailable: MutableRefObject<boolean>;
+  showScrapeToast: (message: string) => void;
+}
+
+interface ScrapeRecoveryOptions {
+  clearScrapeBrowserPollTimer: () => void;
+  ensureScrapeBrowserReady: () => Promise<boolean>;
+  hasDesktopScrapeLauncher: boolean;
+  scrapeBrowserAvailable: MutableRefObject<boolean>;
+  scrapeBrowserReadyPromise: MutableRefObject<Promise<boolean> | undefined>;
+}
+
+interface ScrapePlanMetadataSetters {
+  setPendingScrapedImages: (images: Record<string, string | undefined>) => void;
+  setScrapeDetails: (details: JsonValue) => void;
+}
+
+interface ScrapePlanActions {
+  applyScrapedValues: (updates: Record<string, string>) => number;
+  openScrapeConflictOverlay: (conflicts: ScrapeConflict[]) => void;
+  reportScrapeResult: (reason: ScrapeSummaryReason) => void;
+  setScrapeProgress: (progress: ScrapeProgress) => void;
 }
 
 export type NoteScrapeController = ReturnType<typeof useNoteScrape>;

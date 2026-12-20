@@ -128,42 +128,89 @@ function tarString(buffer, start, end) {
 }
 
 /**
+ * @param {Buffer} header
+ * @returns {{ fullName: string, size: number }}
+ */
+function parseTarHeader(header) {
+  const name = tarString(header, 0, TAR_NAME_LENGTH),
+    prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
+    size = Number.parseInt(
+      tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
+      8,
+    );
+  if (!Number.isFinite(size) || size < 0) {
+    throw new Error("archive has an invalid tar entry size");
+  }
+  return { fullName: prefix ? `${prefix}/${name}` : name, size };
+}
+
+/**
+ * @param {Buffer} header
+ * @returns {string}
+ */
+function tarEntryType(header) {
+  return header[TAR_TYPE_OFFSET] === 0
+    ? "0"
+    : String.fromCodePoint(header[TAR_TYPE_OFFSET]);
+}
+
+/**
+ * @param {Buffer} tar
+ * @param {number} offset
+ * @param {string} filename
+ * @returns {{ data: Buffer | null, nextOffset: number } | null}
+ */
+function readTarEntry(tar, offset, filename) {
+  const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE),
+    { fullName, size } = parseTarHeader(header),
+    dataStart = offset + TAR_BLOCK_SIZE;
+  if (header.every((byte) => byte === 0)) {
+    return null;
+  }
+  if (
+    tarEntryType(header) === "0" &&
+    (fullName === filename || fullName.endsWith(`/${filename}`))
+  ) {
+    return {
+      data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
+      nextOffset: dataStart,
+    };
+  }
+  return {
+    data: null,
+    nextOffset: dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+  };
+}
+
+/**
+ * @param {Buffer} tar
+ * @param {string} filename
+ * @returns {Buffer | null}
+ */
+function findTarEntry(tar, filename) {
+  let offset = 0;
+  while (offset + TAR_BLOCK_SIZE <= tar.length) {
+    const entry = readTarEntry(tar, offset, filename);
+    if (entry === null) {
+      return null;
+    }
+    if (entry.data) {
+      return entry.data;
+    }
+    offset = entry.nextOffset;
+  }
+  return null;
+}
+
+/**
  * @param {Buffer} archive
  * @param {string} filename
  * @returns {Buffer}
  */
 export function extractTarGzFile(archive, filename) {
-  const tar = gunzipSync(archive);
-  let offset = 0;
-  while (offset + TAR_BLOCK_SIZE <= tar.length) {
-    const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE);
-    if (header.every((byte) => byte === 0)) {
-      break;
-    }
-    {
-      const name = tarString(header, 0, TAR_NAME_LENGTH),
-        prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
-        fullName = prefix ? `${prefix}/${name}` : name,
-        size = Number.parseInt(
-          tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
-          8,
-        );
-      if (!Number.isFinite(size) || size < 0) {
-        throw new Error("archive has an invalid tar entry size");
-      }
-      {
-        const dataStart = offset + TAR_BLOCK_SIZE,
-          type =
-            header[TAR_TYPE_OFFSET] === 0
-              ? "0"
-              : String.fromCodePoint(header[TAR_TYPE_OFFSET]),
-          matches = fullName === filename || fullName.endsWith(`/${filename}`);
-        if (type === "0" && matches) {
-          return Buffer.from(tar.subarray(dataStart, dataStart + size));
-        }
-        offset = dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
-      }
-    }
+  const found = findTarEntry(gunzipSync(archive), filename);
+  if (found) {
+    return found;
   }
   throw new Error(`archive did not contain ${filename}`);
 }
@@ -181,6 +228,85 @@ async function download(url, fetchImpl) {
     throw new Error(`download failed with HTTP ${response.status}`);
   }
   return Buffer.from(/** @type {ArrayBuffer} */ (await response.arrayBuffer()));
+}
+
+/**
+ * @param {Release} release
+ * @param {FetchFn} fetchImpl
+ * @returns {Promise<Buffer>}
+ */
+async function fetchVerified(release, fetchImpl) {
+  const archive = await download(release.url, fetchImpl),
+    actual = createHash("sha256").update(archive).digest("hex");
+  if (actual !== release.sha256) {
+    throw new Error(`checksum mismatch for ${release.asset}`);
+  }
+  return archive;
+}
+
+/**
+ * @param {string} binary
+ * @param {Buffer} executable
+ * @returns {void}
+ */
+function replaceBinary(binary, executable) {
+  const temp = `${binary}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, executable);
+    chmodSync(temp, EXECUTABLE_FILE_MODE);
+    rmSync(binary, { force: true });
+    renameSync(temp, binary);
+  } finally {
+    rmSync(temp, { force: true });
+  }
+}
+
+/**
+ * @param {Buffer} archive
+ * @param {Release} release
+ * @param {string} binary
+ * @returns {void}
+ */
+function installBinary(archive, release, binary) {
+  const executable = extractTarGzFile(archive, release.binary);
+  mkdirSync(dirname(binary), { recursive: true });
+  replaceBinary(binary, executable);
+}
+
+/**
+ * @param {{
+ *   arch: string,
+ *   binary: string,
+ *   fetchImpl: FetchFn,
+ *   log: (line: string) => void,
+ *   platform: NodeJS.Platform,
+ *   release: Release,
+ * }} context
+ * @returns {Promise<string | null>}
+ */
+async function downloadAndInstall({
+  arch,
+  binary,
+  fetchImpl,
+  log,
+  platform,
+  release,
+}) {
+  try {
+    log(
+      `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
+        `${platform}-${arch}.`,
+    );
+    const archive = await fetchVerified(release, fetchImpl);
+    installBinary(archive, release, binary);
+    return binary;
+  } catch (error) {
+    log(
+      `setup-sccache: ${/** @type {Error} */ (error).message}. ` +
+        `Falling back to the shared target directory.`,
+    );
+    return null;
+  }
 }
 
 /**
@@ -206,40 +332,14 @@ export async function ensureSccache(options = {}) {
     log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
     return null;
   }
-
-  try {
-    log(
-      `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
-        `${platform}-${arch}.`,
-    );
-    const archive = await download(release.url, fetchImpl),
-      actual = createHash("sha256").update(archive).digest("hex");
-    if (actual !== release.sha256) {
-      throw new Error(`checksum mismatch for ${release.asset}`);
-    }
-    {
-      const executable = extractTarGzFile(archive, release.binary);
-      mkdirSync(dirname(binary), { recursive: true });
-      {
-        const temp = `${binary}.${process.pid}.tmp`;
-        try {
-          writeFileSync(temp, executable);
-          chmodSync(temp, EXECUTABLE_FILE_MODE);
-          rmSync(binary, { force: true });
-          renameSync(temp, binary);
-        } finally {
-          rmSync(temp, { force: true });
-        }
-      }
-    }
-    return binary;
-  } catch (error) {
-    log(
-      `setup-sccache: ${/** @type {Error} */ (error).message}. ` +
-        `Falling back to the shared target directory.`,
-    );
-    return null;
-  }
+  return await downloadAndInstall({
+    arch,
+    binary,
+    fetchImpl,
+    log,
+    platform,
+    release,
+  });
 }
 
 if (entry === realpathSync(import.meta.filename)) {

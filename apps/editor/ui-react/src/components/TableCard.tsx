@@ -18,6 +18,53 @@ export interface TableCardProps {
   shortcuts?: ReactNode;
 }
 
+let tableShellClassName = function tableShellClassName(
+    cardClassName: string,
+  ): string {
+    if (cardClassName) {
+      return ` ${cardClassName}`;
+    }
+    return "";
+  },
+  tableRailClassName = function tableRailClassName(
+    chipsOwnLine: boolean,
+  ): string {
+    if (chipsOwnLine) {
+      return " table-rail--chips-own-line";
+    }
+    return "";
+  },
+  renderTableRail = function renderTableRail({
+    chipsOwnLine,
+    hasRail,
+    railActions,
+    railActionsRef,
+    railControls,
+  }: {
+    chipsOwnLine: boolean;
+    hasRail: boolean;
+    railActions: ReactNode;
+    railActionsRef: Ref<HTMLDivElement> | undefined;
+    railControls: ReactNode;
+  }): ReactNode {
+    if (!hasRail) {
+      return undefined;
+    }
+
+    const railClassName = tableRailClassName(chipsOwnLine);
+
+    return (
+      <div className={`table-rail${railClassName}`}>
+        {railControls}
+        {Boolean(railActions) && (
+          <div className="table-rail-actions" ref={railActionsRef}>
+            {railActions}
+          </div>
+        )}
+      </div>
+    );
+  };
+
 export const TableCard = function TableCard({
   cardClassName = "",
   children,
@@ -30,35 +77,16 @@ export const TableCard = function TableCard({
   shellRef,
   shortcuts,
 }: TableCardProps) {
-  const hasRail = Boolean(railControls || railActions);
+  const hasRail = Boolean(railControls || railActions),
+    resolvedClassName = tableShellClassName(cardClassName),
+    content = renderTableRail({
+      chipsOwnLine,
+      hasRail,
+      railActions,
+      railActionsRef,
+      railControls,
+    });
 
-  let resolvedClassName, content;
-  if (cardClassName) {
-    resolvedClassName = ` ${cardClassName}`;
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (hasRail) {
-    let resolvedClassName2;
-    if (chipsOwnLine) {
-      resolvedClassName2 = " table-rail--chips-own-line";
-    } else {
-      resolvedClassName2 = "";
-    }
-    content = (
-      <div className={`table-rail${resolvedClassName2}`}>
-        {railControls}
-        {Boolean(railActions) && (
-          <div className="table-rail-actions" ref={railActionsRef}>
-            {railActions}
-          </div>
-        )}
-      </div>
-    );
-  } else {
-    content = undefined;
-  }
   return (
     <>
       {shortcuts}

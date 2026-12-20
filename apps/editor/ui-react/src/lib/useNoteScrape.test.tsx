@@ -80,6 +80,130 @@ import { useNoteScrape } from "./useNoteScrape";
     }
   };
 
+  let runAutoPopulate = async function runAutoPopulate() {
+      const scrape = setup();
+      await act(async () => {
+        await scrape.result.current.handleAutoPopulate("https://example.com");
+      });
+      return scrape;
+    },
+    expectScrapeToastForBridge = async function expectScrapeToastForBridge(
+      bridge: NonNullable<typeof state.bridge>,
+      expectedToast: string,
+      unmount = false,
+    ) {
+      state.bridge = bridge;
+      const scrape = await runAutoPopulate();
+
+      expect(scrape.result.current.scrapeToast).toBe(expectedToast);
+
+      if (unmount) {
+        scrape.unmount();
+      }
+    },
+    openConflictScrape = async function openConflictScrape() {
+      api.scrapePreview.mockResolvedValueOnce({
+        images: [{ sourceUrl: "/f.jpg", type: "front", variant: "full" }],
+        scraped_data: {
+          denomination: "10 lei",
+          issue_date: "1877",
+          serial: "123",
+        },
+      });
+      const { result, setPendingScrapedImages } = setup({
+        denomination: "20 lei",
+      });
+      await act(async () => {
+        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+      });
+
+      expect(result.current.scrapeConflictOverlayOpen).toBe(true);
+      expect(result.current.scrapeConflicts).toHaveLength(1);
+      expect(result.current.scrapeProgress).toEqual({
+        count: 3,
+        source: "PMG",
+      });
+      expect(setPendingScrapedImages).toHaveBeenCalledWith({
+        image_front_full: "/f.jpg",
+      });
+
+      return { result, setPendingScrapedImages };
+    },
+    exerciseConflictSelectionActions =
+      function exerciseConflictSelectionActions(
+        result: ReturnType<typeof setup>["result"],
+      ) {
+        act(() =>
+          result.current.handleScrapeConflictSelection(
+            "denomination",
+            "replace",
+          ),
+        );
+
+        expect(result.current.scrapeConflictSelections.denomination).toBe(
+          "replace",
+        );
+
+        act(() => result.current.handleKeepAllScrapedConflictsCurrent());
+
+        expect(result.current.scrapeConflictSelections.denomination).toBe(
+          "keep",
+        );
+
+        act(() => result.current.handleUseAllScrapedConflicts());
+
+        expect(result.current.scrapeConflictSelections.denomination).toBe(
+          "replace",
+        );
+
+        act(() => result.current.handleApplyScrapeConflictSelections());
+
+        expect(result.current.scrapeConflictOverlayOpen).toBe(false);
+        expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
+      },
+    exerciseUndoEntries = function exerciseUndoEntries(
+      result: ReturnType<typeof setup>["result"],
+    ) {
+      act(() => result.current.handleFieldEdited("serial"));
+
+      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
+      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
+
+      act(() => result.current.handleFieldEdited("issue_date"));
+
+      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+
+      act(() => result.current.handleFieldEdited("grading_company"));
+
+      expect(result.current.scrapeUndo).toHaveProperty("denomination");
+
+      act(() => result.current.handleFieldEdited("denomination"));
+
+      expect(result.current.scrapeUndo).toBeUndefined();
+      expect(result.current.scrapeSummary).toBeUndefined();
+    },
+    exerciseConcurrentScrapes = async function exerciseConcurrentScrapes(
+      status: ReturnType<typeof deferred<{ available: boolean }>>,
+    ) {
+      const { result } = setup();
+      let first!: Promise<void>;
+      {
+        let second!: Promise<void>;
+        act(() => {
+          first = result.current.handleAutoPopulate("https://example.com/a");
+          second = result.current.handleAutoPopulate("https://example.com/b");
+        });
+
+        // One call from the mount probe, one shared by both scrapes.
+        expect(state.bridge?.getScrapeBrowserStatus).toHaveBeenCalledTimes(2);
+
+        await act(async () => {
+          status.resolve({ available: true });
+          await Promise.all([first, second]);
+        });
+      }
+    };
+
   beforeEach(() => {
     vi.clearAllMocks();
     state.desktop = false;
@@ -135,72 +259,10 @@ import { useNoteScrape } from "./useNoteScrape";
     test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
       expect.hasAssertions();
 
-      api.scrapePreview.mockResolvedValueOnce({
-        images: [{ sourceUrl: "/f.jpg", type: "front", variant: "full" }],
-        scraped_data: {
-          denomination: "10 lei",
-          issue_date: "1877",
-          serial: "123",
-        },
-      });
-      const { result, setPendingScrapedImages } = setup({
-        denomination: "20 lei",
-      });
+      const { result } = await openConflictScrape();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
-      });
-
-      expect(result.current.scrapeConflictOverlayOpen).toBe(true);
-      expect(result.current.scrapeConflicts).toHaveLength(1);
-      expect(result.current.scrapeProgress).toEqual({
-        count: 3,
-        source: "PMG",
-      });
-      expect(setPendingScrapedImages).toHaveBeenCalledWith({
-        image_front_full: "/f.jpg",
-      });
-
-      act(() =>
-        result.current.handleScrapeConflictSelection("denomination", "replace"),
-      );
-
-      expect(result.current.scrapeConflictSelections.denomination).toBe(
-        "replace",
-      );
-
-      act(() => result.current.handleKeepAllScrapedConflictsCurrent());
-
-      expect(result.current.scrapeConflictSelections.denomination).toBe("keep");
-
-      act(() => result.current.handleUseAllScrapedConflicts());
-
-      expect(result.current.scrapeConflictSelections.denomination).toBe(
-        "replace",
-      );
-
-      act(() => result.current.handleApplyScrapeConflictSelections());
-
-      expect(result.current.scrapeConflictOverlayOpen).toBe(false);
-      expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
-
-      act(() => result.current.handleFieldEdited("serial"));
-
-      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
-      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
-
-      act(() => result.current.handleFieldEdited("issue_date"));
-
-      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
-
-      act(() => result.current.handleFieldEdited("grading_company"));
-
-      expect(result.current.scrapeUndo).toHaveProperty("denomination");
-
-      act(() => result.current.handleFieldEdited("denomination"));
-
-      expect(result.current.scrapeUndo).toBeUndefined();
-      expect(result.current.scrapeSummary).toBeUndefined();
+      exerciseConflictSelectionActions(result);
+      exerciseUndoEntries(result);
 
       act(() => result.current.handleUndoScrape());
     });
@@ -278,55 +340,40 @@ import { useNoteScrape } from "./useNoteScrape";
       expect.hasAssertions();
 
       state.desktop = true;
-      state.bridge = {
-        getScrapeBrowserStatus: vi
-          .fn()
-          .mockRejectedValueOnce(new Error("offline"))
-          .mockResolvedValueOnce({ available: false }),
-        openScrapeBrowser: vi
-          .fn()
-          .mockResolvedValueOnce({ error: "No Chrome" }),
-      };
-      const first = setup();
-      await act(async () => {
-        await first.result.current.handleAutoPopulate("https://example.com");
-      });
-
-      expect(first.result.current.scrapeToast).toBe("No Chrome");
-
-      first.unmount();
-
-      state.bridge = {
-        getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
-        openScrapeBrowser: vi
-          .fn()
-          .mockRejectedValueOnce(new Error("launch died")),
-      };
-      {
-        const second = setup();
-        await act(async () => {
-          await second.result.current.handleAutoPopulate("https://example.com");
-        });
-
-        expect(second.result.current.scrapeToast).toBe("launch died");
-
-        second.unmount();
-      }
-
-      state.bridge = {
-        getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
-        openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
-      };
-      {
-        const third = setup();
-        await act(async () => {
-          await third.result.current.handleAutoPopulate("https://example.com");
-        });
-
-        expect(third.result.current.scrapeToast).toBe(
-          "Could not open Chrome for scraping.",
-        );
-      }
+      await expectScrapeToastForBridge(
+        {
+          getScrapeBrowserStatus: vi
+            .fn()
+            .mockRejectedValueOnce(new Error("offline"))
+            .mockResolvedValueOnce({ available: false }),
+          openScrapeBrowser: vi
+            .fn()
+            .mockResolvedValueOnce({ error: "No Chrome" }),
+        },
+        "No Chrome",
+        true,
+      );
+      await expectScrapeToastForBridge(
+        {
+          getScrapeBrowserStatus: vi
+            .fn()
+            .mockResolvedValue({ available: false }),
+          openScrapeBrowser: vi
+            .fn()
+            .mockRejectedValueOnce(new Error("launch died")),
+        },
+        "launch died",
+        true,
+      );
+      await expectScrapeToastForBridge(
+        {
+          getScrapeBrowserStatus: vi
+            .fn()
+            .mockResolvedValue({ available: false }),
+          openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
+        },
+        "Could not open Chrome for scraping.",
+      );
     });
 
     test("reuses one readiness probe for concurrent scrapes", async () => {
@@ -339,26 +386,7 @@ import { useNoteScrape } from "./useNoteScrape";
         openScrapeBrowser: vi.fn(),
       };
       api.scrapePreview.mockResolvedValue(okResult);
-      {
-        const { result } = setup();
-
-        let first!: Promise<void>;
-        {
-          let second!: Promise<void>;
-          act(() => {
-            first = result.current.handleAutoPopulate("https://example.com/a");
-            second = result.current.handleAutoPopulate("https://example.com/b");
-          });
-
-          // One call from the mount probe, one shared by both scrapes.
-          expect(state.bridge.getScrapeBrowserStatus).toHaveBeenCalledTimes(2);
-
-          await act(async () => {
-            status.resolve({ available: true });
-            await Promise.all([first, second]);
-          });
-        }
-      }
+      await exerciseConcurrentScrapes(status);
 
       expect(api.scrapePreview).toHaveBeenCalledTimes(2);
     });

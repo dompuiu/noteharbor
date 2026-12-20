@@ -41,54 +41,151 @@ export interface ShowcaseItemMenuActionsInput {
   onToggleOwned?: () => void;
 }
 
-// The card's own actions: ownership, editing the note, its siblings and a
-// Replacement note. Each line is one capability; a missing callback means the
-// Action does not exist.
-let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
-    const actions: ShowcaseMenuItemAction[] = [];
-
-    if (input.owned != undefined && input.onToggleOwned) {
-      let label = "Mark this note owned",
-        icon = "circle";
-      if (input.owned) {
-        label = "Mark this note as not owned";
-        icon = "check-circle";
-      }
-      actions.push({
-        icon,
-        key: "ownership",
-        label,
-        run: input.onToggleOwned,
-      });
+let compactActions = function compactActions(
+    ...actions: (ShowcaseMenuItemAction | undefined)[]
+  ): ShowcaseMenuItemAction[] {
+    return actions.filter(
+      (action): action is ShowcaseMenuItemAction => action !== undefined,
+    );
+  },
+  ownershipAction = function ownershipAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (input.owned == undefined || !input.onToggleOwned) {
+      return undefined;
     }
-
-    if (input.onEditNote) {
-      actions.push({
-        icon: "edit",
-        key: "edit-note",
-        label: "Edit note…",
-        run: input.onEditNote,
-      });
+    let label = "Mark this note owned",
+      icon = "circle";
+    if (input.owned) {
+      label = "Mark this note as not owned";
+      icon = "check-circle";
     }
-
-    if ((input.siblingCount ?? 0) > 0 && input.onOpenSiblings) {
-      actions.push({
-        icon: "siblings",
-        key: "siblings",
-        label: `Siblings (${input.siblingCount})…`,
-        run: input.onOpenSiblings,
-      });
+    return {
+      icon,
+      key: "ownership",
+      label,
+      run: input.onToggleOwned,
+    };
+  },
+  editNoteAction = function editNoteAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!input.onEditNote) {
+      return undefined;
     }
-
-    if (input.isNote && input.onReplaceNote) {
-      actions.push({
-        icon: "replace",
-        key: "replace-note",
-        label: "Replace with a note…",
-        run: input.onReplaceNote,
-      });
+    return {
+      icon: "edit",
+      key: "edit-note",
+      label: "Edit note…",
+      run: input.onEditNote,
+    };
+  },
+  siblingsAction = function siblingsAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if ((input.siblingCount ?? 0) <= 0 || !input.onOpenSiblings) {
+      return undefined;
     }
-    return actions;
+    return {
+      icon: "siblings",
+      key: "siblings",
+      label: `Siblings (${input.siblingCount})…`,
+      run: input.onOpenSiblings,
+    };
+  },
+  replaceNoteAction = function replaceNoteAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!input.isNote || !input.onReplaceNote) {
+      return undefined;
+    }
+    return {
+      icon: "replace",
+      key: "replace-note",
+      label: "Replace with a note…",
+      run: input.onReplaceNote,
+    };
+  },
+  openContainerAction = function openContainerAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!input.isGrouping || !input.onOpen) {
+      return undefined;
+    }
+    return {
+      icon: "open",
+      key: "open",
+      label: "Open grouping",
+      run: input.onOpen,
+    };
+  },
+  renameContainerAction = function renameContainerAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!(input.isGrouping || input.isCategory) || !input.onRename) {
+      return undefined;
+    }
+    let label = "Rename category…";
+    if (input.isGrouping) {
+      label = "Rename grouping…";
+    }
+    return {
+      icon: "edit",
+      key: "rename",
+      label,
+      run: input.onRename,
+    };
+  },
+  replaceShellAction = function replaceShellAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!input.isShell || !input.onReplaceShell) {
+      return undefined;
+    }
+    return {
+      icon: "replace",
+      key: "replace",
+      label: "Replace with a note…",
+      run: input.onReplaceShell,
+    };
+  },
+  editDetailsAction = function editDetailsAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!input.isShell || !input.onEditDetails) {
+      return undefined;
+    }
+    return {
+      icon: "details",
+      key: "details",
+      label: "Edit details…",
+      run: input.onEditDetails,
+    };
+  },
+  duplicateAction = function duplicateAction(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction | undefined {
+    if (!(input.isCategory || input.isGrouping) || !input.onDuplicate) {
+      return undefined;
+    }
+    return {
+      disabled: !input.canDuplicate,
+      icon: "copy",
+      key: "duplicate",
+      label: "Duplicate to showcase…",
+      run: input.onDuplicate,
+    };
+  },
+  // The card's own actions: ownership, editing the note, its siblings and a
+  // Replacement note. Each line is one capability; a missing callback means the
+  // Action does not exist.
+  noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
+    return compactActions(
+      ownershipAction(input),
+      editNoteAction(input),
+      siblingsAction(input),
+      replaceNoteAction(input),
+    );
   },
   // The three "add after" entries, shared by every card.
   addActions = function addActions(input: ShowcaseItemMenuActionsInput) {
@@ -126,58 +223,13 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
   containerActions = function containerActions(
     input: ShowcaseItemMenuActionsInput,
   ) {
-    const actions: ShowcaseMenuItemAction[] = [];
-
-    if (input.isGrouping && input.onOpen) {
-      actions.push({
-        icon: "open",
-        key: "open",
-        label: "Open grouping",
-        run: input.onOpen,
-      });
-    }
-
-    if ((input.isGrouping || input.isCategory) && input.onRename) {
-      let label = "Rename category…";
-      if (input.isGrouping) {
-        label = "Rename grouping…";
-      }
-      actions.push({
-        icon: "edit",
-        key: "rename",
-        label,
-        run: input.onRename,
-      });
-    }
-
-    if (input.isShell && input.onReplaceShell) {
-      actions.push({
-        icon: "replace",
-        key: "replace",
-        label: "Replace with a note…",
-        run: input.onReplaceShell,
-      });
-    }
-
-    if (input.isShell && input.onEditDetails) {
-      actions.push({
-        icon: "details",
-        key: "details",
-        label: "Edit details…",
-        run: input.onEditDetails,
-      });
-    }
-
-    if ((input.isCategory || input.isGrouping) && input.onDuplicate) {
-      actions.push({
-        disabled: !input.canDuplicate,
-        icon: "copy",
-        key: "duplicate",
-        label: "Duplicate to showcase…",
-        run: input.onDuplicate,
-      });
-    }
-    return actions;
+    return compactActions(
+      openContainerAction(input),
+      renameContainerAction(input),
+      replaceShellAction(input),
+      editDetailsAction(input),
+      duplicateAction(input),
+    );
   },
   // The sibling order and the one-level step out.
   moveActions = function moveActions(input: ShowcaseItemMenuActionsInput) {

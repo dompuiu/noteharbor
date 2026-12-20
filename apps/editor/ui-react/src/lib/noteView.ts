@@ -27,6 +27,51 @@ import { textValue } from "./text";
 
 type ColumnLookup = (key: string) => TableColumn | undefined;
 
+interface FilterOptions {
+  multiple?: boolean;
+  normalizeFilterValue?: (value: string) => string;
+}
+
+interface ParsedFilterValue {
+  negated: boolean;
+  value: string;
+}
+
+interface ParsedFilterBase {
+  negated: boolean;
+  rawValue: string;
+}
+
+interface SortEntry {
+  note: Note;
+  text: string;
+  value: number | undefined;
+}
+
+interface MarkTermMatchesOptions {
+  marks: Record<string, string[]>;
+  normalized: boolean;
+  note: Note;
+  searchColumns: readonly TableColumn[];
+  term: string;
+}
+
+interface MarkConditionOptions {
+  condition: FilterCondition;
+  marks: Record<string, string[]>;
+  normalized: boolean;
+  note: Note;
+  searchColumns: readonly TableColumn[];
+}
+
+interface MarkAllConditionOptions {
+  condition: FilterCondition;
+  marks: Record<string, string[]>;
+  normalized: boolean;
+  note: Note;
+  searchColumns: readonly TableColumn[];
+}
+
 // One shared collator: same result as String.localeCompare with these
 // Options, without rebuilding the collator on every comparison.
 let rowSortCollator = new Intl.Collator(undefined, {
@@ -44,10 +89,27 @@ let rowSortCollator = new Intl.Collator(undefined, {
 
     return textValue(noteField(note, key) ?? "");
   },
+  parseFilterBase = function parseFilterBase(
+    normalized: string,
+  ): ParsedFilterBase {
+    if (normalized.startsWith("!")) {
+      return { negated: true, rawValue: normalized.slice(1).trim() };
+    }
+    return { negated: false, rawValue: normalized };
+  },
+  normalizeFilterValue = function normalizeFilterValue(
+    rawValue: string,
+    normalizeValue: ((value: string) => string) | undefined,
+  ): string {
+    if (normalizeValue) {
+      return normalizeValue(rawValue);
+    }
+    return rawValue;
+  },
   parseFilterValue = function parseFilterValue(
     rawValue: unknown,
     normalizeValue: ((value: string) => string) | undefined,
-  ): { negated: boolean; value: string } {
+  ): ParsedFilterValue {
     const normalized = textValue(rawValue ?? "")
       .trim()
       .toLowerCase();
@@ -56,19 +118,8 @@ let rowSortCollator = new Intl.Collator(undefined, {
     }
 
     {
-      const negated = normalized.startsWith("!");
-      let rawParsedValue, value;
-      if (negated) {
-        rawParsedValue = normalized.slice(1).trim();
-      } else {
-        rawParsedValue = normalized;
-      }
-
-      if (normalizeValue) {
-        value = normalizeValue(rawParsedValue);
-      } else {
-        value = rawParsedValue;
-      }
+      const { negated, rawValue: baseValue } = parseFilterBase(normalized),
+        value = normalizeFilterValue(baseValue, normalizeValue);
 
       if (value) {
         return { negated, value };
@@ -137,27 +188,47 @@ let rowSortCollator = new Intl.Collator(undefined, {
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
     return (key) => byKey.get(key) ?? undefined;
   },
+  parseFilterValues = function parseFilterValues(
+    rawFilterValue: unknown,
+    options: FilterOptions,
+  ): ParsedFilterValue[] {
+    if (options.multiple) {
+      return parseScalarFilters(rawFilterValue, options.normalizeFilterValue);
+    }
+    return [
+      parseFilterValue(rawFilterValue, options.normalizeFilterValue),
+    ].filter(({ value }) => value);
+  },
+  matchesPositiveFilters = function matchesPositiveFilters(
+    positiveFilters: ParsedFilterValue[],
+    normalizedNoteValue: string,
+    matchMode: MatchMode,
+  ): boolean {
+    if (positiveFilters.length === 0) {
+      return true;
+    }
+    return positiveFilters.some(({ value }) =>
+      matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+    );
+  },
+  matchesNegativeFilters = function matchesNegativeFilters(
+    negativeFilters: ParsedFilterValue[],
+    normalizedNoteValue: string,
+    matchMode: MatchMode,
+  ): boolean {
+    return negativeFilters.every(
+      ({ value }) =>
+        !matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+    );
+  },
   matchesFilterValue = function matchesFilterValue(
     noteValue: string,
     rawFilterValue: unknown,
     matchMode: MatchMode = "includes",
-    options: {
-      multiple?: boolean;
-      normalizeFilterValue?: (value: string) => string;
-    } = {},
+    options: FilterOptions = {},
   ): boolean {
-    const normalizedNoteValue = String(noteValue).toLowerCase();
-    let filters;
-    if (options.multiple) {
-      filters = parseScalarFilters(
-        rawFilterValue,
-        options.normalizeFilterValue,
-      );
-    } else {
-      filters = [
-        parseFilterValue(rawFilterValue, options.normalizeFilterValue),
-      ].filter(({ value }) => value);
-    }
+    const normalizedNoteValue = String(noteValue).toLowerCase(),
+      filters = parseFilterValues(rawFilterValue, options);
 
     if (filters.length === 0) {
       return true;
@@ -167,18 +238,16 @@ let rowSortCollator = new Intl.Collator(undefined, {
       const positiveFilters = filters.filter(({ negated }) => !negated),
         negativeFilters = filters.filter(({ negated }) => negated);
 
-      if (positiveFilters.length > 0) {
-        const hasPositiveMatch = positiveFilters.some(({ value }) =>
-          matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
-        );
-        if (!hasPositiveMatch) {
-          return false;
-        }
+      if (
+        !matchesPositiveFilters(positiveFilters, normalizedNoteValue, matchMode)
+      ) {
+        return false;
       }
 
-      return negativeFilters.every(
-        ({ value }) =>
-          !matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+      return matchesNegativeFilters(
+        negativeFilters,
+        normalizedNoteValue,
+        matchMode,
       );
     }
   },
@@ -250,6 +319,13 @@ let rowSortCollator = new Intl.Collator(undefined, {
       { multiple: false, normalizeFilterValue: column.normalize },
     );
   },
+  collectionSortOrder = function collectionSortOrder(note: Note): number {
+    const value = Number(note.collection_order);
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    return Number.MAX_SAFE_INTEGER;
+  },
   // The All notes screen's collection sort: collection sidebar order, then each
   // Collection's own note order. Direction reverses only the collection blocks,
   // So descending still reads naturally inside a collection.
@@ -258,20 +334,8 @@ let rowSortCollator = new Intl.Collator(undefined, {
     direction: SortDirection,
   ): Note[] {
     return [...noteList].sort((left, right) => {
-      const leftCollection = Number(left.collection_order),
-        rightCollection = Number(right.collection_order);
-      let leftOrder, rightOrder;
-      if (Number.isFinite(leftCollection)) {
-        leftOrder = leftCollection;
-      } else {
-        leftOrder = Number.MAX_SAFE_INTEGER;
-      }
-
-      if (Number.isFinite(rightCollection)) {
-        rightOrder = rightCollection;
-      } else {
-        rightOrder = Number.MAX_SAFE_INTEGER;
-      }
+      const leftOrder = collectionSortOrder(left),
+        rightOrder = collectionSortOrder(right);
 
       if (leftOrder !== rightOrder) {
         if (direction === "desc") {
@@ -282,6 +346,259 @@ let rowSortCollator = new Intl.Collator(undefined, {
 
       return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
     });
+  },
+  stripConditionNegation = function stripConditionNegation(rawValue: string): {
+    negated: boolean;
+    value: string;
+  } {
+    if (rawValue.startsWith("!")) {
+      return { negated: true, value: rawValue.slice(1) };
+    }
+    return { negated: false, value: rawValue };
+  },
+  decodeConditionValue = function decodeConditionValue(
+    value: string,
+  ): string | undefined {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return undefined;
+    }
+  },
+  parseConditionValue = function parseConditionValue(
+    rawValue: string,
+  ): ParsedFilterValue | undefined {
+    const { negated, value } = stripConditionNegation(rawValue),
+      decoded = decodeConditionValue(value);
+
+    if (decoded == undefined) {
+      return undefined;
+    }
+
+    {
+      const trimmedValue = decoded.trim();
+      if (!trimmedValue) {
+        return undefined;
+      }
+      return { negated, value: trimmedValue };
+    }
+  },
+  parseConditionPart = function parseConditionPart(
+    part: string,
+  ): FilterCondition | undefined {
+    const separator = part.indexOf(":");
+    if (separator <= 0) {
+      return undefined;
+    }
+
+    {
+      const field = decodeURIComponent(part.slice(0, separator)) as FilterField,
+        parsedValue = parseConditionValue(part.slice(separator + 1));
+
+      if (!parsedValue) {
+        return undefined;
+      }
+      return makeCondition(field, parsedValue.value, parsedValue.negated);
+    }
+  },
+  addMark = function addMark(
+    marks: Record<string, string[]>,
+    key: string,
+    term: string,
+  ): void {
+    const list = marks[key] ?? [];
+    marks[key] = list;
+    if (!list.includes(term)) {
+      list.push(term);
+    }
+  },
+  markTermMatches = function markTermMatches({
+    marks,
+    normalized,
+    note,
+    searchColumns,
+    term,
+  }: MarkTermMatchesOptions): void {
+    for (const column of searchColumns) {
+      if (columnSearchMatches(note, column, term)) {
+        addMark(marks, column.key, term);
+
+        // Find asks for the normalised spelling too: `2300` finds
+        // `2,300`, and a row tinted with no visible mark reads as a bug.
+        // Filters keep their existing raw-term marks.
+        if (normalized && column.normalize) {
+          const normalizedTerm = String(column.normalize(term)).trim();
+
+          if (normalizedTerm && normalizedTerm !== term) {
+            addMark(marks, column.key, normalizedTerm);
+          }
+        }
+      }
+    }
+  },
+  markAllCondition = function markAllCondition({
+    condition,
+    marks,
+    normalized,
+    note,
+    searchColumns,
+  }: MarkAllConditionOptions): void {
+    const terms = String(condition.value)
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    for (const term of terms) {
+      markTermMatches({ marks, normalized, note, searchColumns, term });
+    }
+  },
+  markCondition = function markCondition({
+    condition,
+    marks,
+    normalized,
+    note,
+    searchColumns,
+  }: MarkConditionOptions): void {
+    if (condition.negated) {
+      return;
+    }
+
+    if (!conditionMatches(note, condition, searchColumns, getTableColumn)) {
+      return;
+    }
+
+    if (condition.field !== "all") {
+      addMark(marks, condition.field, condition.value);
+      return;
+    }
+
+    markAllCondition({
+      condition,
+      marks,
+      normalized,
+      note,
+      searchColumns,
+    });
+  },
+  isMissingSortValue = function isMissingSortValue(
+    value: number | undefined,
+  ): boolean {
+    return value == undefined || Number.isNaN(value);
+  },
+  resolveSortDirection = function resolveSortDirection(
+    direction: SortDirection,
+  ): SortDirection {
+    if (direction === "desc") {
+      return "desc";
+    }
+    return "asc";
+  },
+  resolveSortKey = function resolveSortKey(
+    key: string,
+    columns: readonly TableColumn[] | undefined,
+    getColumn: ColumnLookup,
+  ): string {
+    const candidate = getColumn(key);
+
+    if (candidate == undefined || candidate.sortable === false) {
+      return defaultSortKey;
+    }
+    if (!columns && !validSortKeys.has(key)) {
+      return defaultSortKey;
+    }
+    return key;
+  },
+  compareDefaultSort = function compareDefaultSort(
+    left: Note,
+    right: Note,
+    sortDirection: SortDirection,
+  ): number {
+    const orderResult = noteOrderValue(left) - noteOrderValue(right),
+      result = orderResult || left.id - right.id;
+
+    if (sortDirection === "asc") {
+      return result;
+    }
+    return -result;
+  },
+  resolveSortValue = function resolveSortValue(
+    sortValue: TableColumn["sortValue"],
+    note: Note,
+  ): number | undefined {
+    if (sortValue) {
+      return sortValue(note);
+    }
+    return undefined;
+  },
+  decorateSortEntry = function decorateSortEntry({
+    getColumn,
+    note,
+    sortKey,
+    sortValue,
+  }: {
+    getColumn: ColumnLookup;
+    note: Note;
+    sortKey: string;
+    sortValue: TableColumn["sortValue"];
+  }): SortEntry {
+    return {
+      note,
+      text: valueToString(note, sortKey, getColumn).toLowerCase(),
+      value: resolveSortValue(sortValue, note),
+    };
+  },
+  compareTextDirection = function compareTextDirection(
+    leftText: string,
+    rightText: string,
+    sortDirection: SortDirection,
+  ): number {
+    const result = rowSortCollator.compare(leftText, rightText);
+    if (sortDirection === "asc") {
+      return result;
+    }
+    return -result;
+  },
+  compareResolvedSortValues = function compareResolvedSortValues(
+    left: SortEntry,
+    right: SortEntry,
+    sortDirection: SortDirection,
+  ): number {
+    let result;
+    if (left.value === right.value) {
+      result = rowSortCollator.compare(left.text, right.text);
+    } else {
+      result = Number(left.value) - Number(right.value);
+    }
+
+    if (sortDirection === "asc") {
+      return result;
+    }
+    return -result;
+  },
+  compareSortEntries = function compareSortEntries(
+    left: SortEntry,
+    right: SortEntry,
+    sortDirection: SortDirection,
+  ): number {
+    const leftMissing = isMissingSortValue(left.value),
+      rightMissing = isMissingSortValue(right.value);
+
+    if (leftMissing && rightMissing) {
+      // Both unreadable: fall back to the printed text, in the same
+      // Direction, so a column of free-form values still reverses.
+      return compareTextDirection(left.text, right.text, sortDirection);
+    }
+
+    // An unreadable value is an absence, not a smallest value: it sits at
+    // The end in both directions instead of leading "sorted by date".
+    if (leftMissing) {
+      return 1;
+    }
+    if (rightMissing) {
+      return -1;
+    }
+
+    return compareResolvedSortValues(left, right, sortDirection);
   };
 
 export const serializeConditions = function serializeConditions(
@@ -305,33 +622,10 @@ export const serializeConditions = function serializeConditions(
     const parsed: FilterCondition[] = [];
 
     for (const part of textValue(raw ?? "").split(";")) {
-      const separator = part.indexOf(":");
+      const condition = parseConditionPart(part);
 
-      if (separator <= 0) {
-        continue;
-      }
-
-      {
-        const field = decodeURIComponent(
-          part.slice(0, separator),
-        ) as FilterField;
-        let value = part.slice(separator + 1),
-          negated = false;
-
-        if (value.startsWith("!")) {
-          negated = true;
-          value = value.slice(1);
-        }
-
-        try {
-          value = decodeURIComponent(value);
-        } catch {
-          continue;
-        }
-
-        if (value.trim()) {
-          parsed.push(makeCondition(field, value.trim(), negated));
-        }
+      if (condition) {
+        parsed.push(condition);
       }
     }
 
@@ -391,51 +685,10 @@ export const serializeConditions = function serializeConditions(
     searchColumns: readonly TableColumn[],
     { normalized = false }: { normalized?: boolean } = {},
   ): Record<string, string[]> {
-    const marks: Record<string, string[]> = {},
-      add = (key: string, term: string): void => {
-        const list = marks[key] ?? [];
-        marks[key] = list;
-        if (!list.includes(term)) {
-          list.push(term);
-        }
-      };
+    const marks: Record<string, string[]> = {};
 
     for (const condition of conditions ?? []) {
-      if (condition.negated) {
-        continue;
-      }
-
-      if (!conditionMatches(note, condition, searchColumns, getTableColumn)) {
-        continue;
-      }
-
-      if (condition.field === "all") {
-        const terms = String(condition.value)
-          .toLowerCase()
-          .split(/\s+/)
-          .filter(Boolean);
-
-        for (const term of terms) {
-          for (const column of searchColumns) {
-            if (columnSearchMatches(note, column, term)) {
-              add(column.key, term);
-
-              // Find asks for the normalised spelling too: `2300` finds
-              // `2,300`, and a row tinted with no visible mark reads as a bug.
-              // Filters keep their existing raw-term marks.
-              if (normalized && column.normalize) {
-                const normalizedTerm = String(column.normalize(term)).trim();
-
-                if (normalizedTerm && normalizedTerm !== term) {
-                  add(column.key, normalizedTerm);
-                }
-              }
-            }
-          }
-        }
-      } else {
-        add(condition.field, condition.value);
-      }
+      markCondition({ condition, marks, normalized, note, searchColumns });
     }
 
     return marks;
@@ -447,101 +700,29 @@ export const serializeConditions = function serializeConditions(
     { columns }: { columns?: readonly TableColumn[] } = {},
   ): Note[] {
     const getColumn = makeColumnLookup(columns),
-      candidate = getColumn(key);
-    let sortable = candidate != undefined && candidate.sortable !== false,
-      sortKey = defaultSortKey,
-      sortDirection: SortDirection;
-
-    if (sortable && !columns) {
-      sortable = validSortKeys.has(key);
-    }
-    if (sortable) {
-      sortKey = key;
-    }
-
-    if (direction === "desc") {
-      sortDirection = "desc";
-    } else {
-      sortDirection = "asc";
-    }
+      sortKey = resolveSortKey(key, columns, getColumn),
+      sortDirection = resolveSortDirection(direction);
 
     if (sortKey === defaultSortKey) {
-      return [...noteList].sort((left, right) => {
-        const orderResult = noteOrderValue(left) - noteOrderValue(right),
-          result = orderResult || left.id - right.id;
-        if (sortDirection === "asc") {
-          return result;
-        }
-        return -result;
-      });
+      return [...noteList].sort((left, right) =>
+        compareDefaultSort(left, right, sortDirection),
+      );
     }
 
     {
+      // Ordering on the printed text is wrong the moment a column carries a
+      // Number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
+      // A column that can be read declares its own comparable value. Read both
+      // Once per note: a comparator would run the column's parser O(n log n)
+      // Times instead of n.
       const sortValue = getColumn(sortKey)?.sortValue ?? undefined,
-        // Ordering on the printed text is wrong the moment a column carries a
-        // Number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
-        // A column that can be read declares its own comparable value. Read both
-        // Once per note: a comparator would run the column's parser O(n log n)
-        // Times instead of n.
-        decorated = noteList.map((note) => {
-          let valueValue;
-          if (sortValue) {
-            valueValue = sortValue(note);
-          } else {
-            valueValue = undefined;
-          }
-          return {
-            note,
-            text: valueToString(note, sortKey, getColumn).toLowerCase(),
-            value: valueValue,
-          };
-        });
+        decorated = noteList.map((note) =>
+          decorateSortEntry({ getColumn, note, sortKey, sortValue }),
+        );
 
-      decorated.sort((left, right) => {
-        const leftValue = left.value,
-          rightValue = right.value;
-
-        if (
-          leftValue == undefined ||
-          Number.isNaN(leftValue) ||
-          rightValue == undefined ||
-          Number.isNaN(rightValue)
-        ) {
-          const leftMissing = leftValue == undefined || Number.isNaN(leftValue),
-            rightMissing = rightValue == undefined || Number.isNaN(rightValue);
-
-          if (leftMissing && rightMissing) {
-            // Both unreadable: fall back to the printed text, in the same
-            // Direction, so a column of free-form values still reverses.
-            const result = rowSortCollator.compare(left.text, right.text);
-            if (sortDirection === "asc") {
-              return result;
-            }
-            return -result;
-          }
-
-          // An unreadable value is an absence, not a smallest value: it sits at
-          // The end in both directions instead of leading "sorted by date".
-          if (leftMissing) {
-            return 1;
-          }
-          return -1;
-        }
-
-        {
-          let result;
-          if (leftValue === rightValue) {
-            result = rowSortCollator.compare(left.text, right.text);
-          } else {
-            result = leftValue - rightValue;
-          }
-
-          if (sortDirection === "asc") {
-            return result;
-          }
-          return -result;
-        }
-      });
+      decorated.sort((left, right) =>
+        compareSortEntries(left, right, sortDirection),
+      );
 
       return decorated.map((entry) => entry.note);
     }

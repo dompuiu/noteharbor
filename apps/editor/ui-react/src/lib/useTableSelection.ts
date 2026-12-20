@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
 
@@ -11,118 +12,129 @@ interface UseTableSelectionOptions {
   orderedNotes: Note[];
 }
 
-export const useTableSelection = function useTableSelection({
-  notes,
-  orderedNotes,
-}: UseTableSelectionOptions) {
-  // The bar's own buttons come before the rows in the intended tab cycle once
-  // A selection exists. The ref tracks whether the next Tab should honour
-  // That, and the live selection size so the window-level handler can read it
-  // Without re-subscribing on every toggle.
-  const selectionTabArmedRef = useRef<boolean>(false),
-    selectedIdsRef = useRef<number[]>([]),
-    userSelectionChangeRef = useRef<boolean>(false),
-    prevHasSelectionRef = useRef<boolean>(false),
-    [selectedIds, setSelectedIds] = useState<number[]>([]);
+const pruneSelectedIds = function pruneSelectedIds(
+    current: number[],
+    notes: Note[],
+  ): number[] {
+    const next = current.filter((id) => notes.some((note) => note.id === id));
 
-  useEffect(() => {
-    // Arming is deliberately tied to user actions: the bar appearing and a
-    // Checkbox/select-all toggle. A background refresh that prunes deleted
-    // Rows must not make an unrelated Tab jump backwards to the bar.
-    selectedIdsRef.current = selectedIds;
-    const hasSelection = selectedIds.length > 0;
-
-    if (!hasSelection) {
-      selectionTabArmedRef.current = false;
-    } else if (userSelectionChangeRef.current || !prevHasSelectionRef.current) {
-      selectionTabArmedRef.current = true;
+    // Keep the same array when nothing was pruned: a refetch must not look
+    // Like a user selection change (and must not re-render the table).
+    if (next.length === current.length) {
+      return current;
     }
-
-    userSelectionChangeRef.current = false;
-    prevHasSelectionRef.current = hasSelection;
-  }, [selectedIds]);
-
-  {
+    return next;
+  },
+  usePrunedSelectedIds = function usePrunedSelectedIds(
+    notes: Note[],
+    setSelectedIds: Dispatch<SetStateAction<number[]>>,
+  ) {
     const [previousNotes, setPreviousNotes] = useState(notes);
     if (previousNotes !== notes) {
       setPreviousNotes(notes);
-      setSelectedIds((current) => {
-        const next = current.filter((id) =>
-          notes.some((note) => note.id === id),
-        );
-
-        // Keep the same array when nothing was pruned: a refetch must not look
-        // Like a user selection change (and must not re-render the table).
-        if (next.length === current.length) {
-          return current;
-        }
-        return next;
-      });
+      setSelectedIds((current) => pruneSelectedIds(current, notes));
     }
-  }
+  },
+  useTableSelection = function useTableSelection({
+    notes,
+    orderedNotes,
+  }: UseTableSelectionOptions) {
+    // The bar's own buttons come before the rows in the intended tab cycle once
+    // A selection exists. The ref tracks whether the next Tab should honour
+    // That, and the live selection size so the window-level handler can read it
+    // Without re-subscribing on every toggle.
+    const selectionTabArmedRef = useRef<boolean>(false),
+      selectedIdsRef = useRef<number[]>([]),
+      userSelectionChangeRef = useRef<boolean>(false),
+      prevHasSelectionRef = useRef<boolean>(false),
+      [selectedIds, setSelectedIds] = useState<number[]>([]);
 
-  {
-    const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-    // The bulk Tag panel counts and writes against the whole selection, not only
-    // The rows a filter or sort currently shows: a selection made before
-    // Filtering must still be honoured.
+    useEffect(() => {
+      // Arming is deliberately tied to user actions: the bar appearing and a
+      // Checkbox/select-all toggle. A background refresh that prunes deleted
+      // Rows must not make an unrelated Tab jump backwards to the bar.
+      selectedIdsRef.current = selectedIds;
+      const hasSelection = selectedIds.length > 0;
+
+      if (!hasSelection) {
+        selectionTabArmedRef.current = false;
+      } else if (
+        userSelectionChangeRef.current ||
+        !prevHasSelectionRef.current
+      ) {
+        selectionTabArmedRef.current = true;
+      }
+
+      userSelectionChangeRef.current = false;
+      prevHasSelectionRef.current = hasSelection;
+    }, [selectedIds]);
+
+    usePrunedSelectedIds(notes, setSelectedIds);
+
     {
-      const selectedNotes = useMemo(
-          () => notes.filter((note) => selectedIdSet.has(note.id)),
-          [notes, selectedIdSet],
-        ),
-        allVisibleSelected = useMemo(
-          () =>
-            orderedNotes.length > 0 &&
-            orderedNotes.every((note) => selectedIdSet.has(note.id)),
-          [orderedNotes, selectedIdSet],
-        ),
-        someVisibleSelected = useMemo(
-          () => orderedNotes.some((note) => selectedIdSet.has(note.id)),
-          [orderedNotes, selectedIdSet],
-        );
+      const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+      // The bulk Tag panel counts and writes against the whole selection, not only
+      // The rows a filter or sort currently shows: a selection made before
+      // Filtering must still be honoured.
+      {
+        const selectedNotes = useMemo(
+            () => notes.filter((note) => selectedIdSet.has(note.id)),
+            [notes, selectedIdSet],
+          ),
+          allVisibleSelected = useMemo(
+            () =>
+              orderedNotes.length > 0 &&
+              orderedNotes.every((note) => selectedIdSet.has(note.id)),
+            [orderedNotes, selectedIdSet],
+          ),
+          someVisibleSelected = useMemo(
+            () => orderedNotes.some((note) => selectedIdSet.has(note.id)),
+            [orderedNotes, selectedIdSet],
+          );
 
-      let toggleNote = function toggleNote(noteId: number) {
-          userSelectionChangeRef.current = true;
-          setSelectedIds((current) => {
-            if (current.includes(noteId)) {
-              return current.filter((id) => id !== noteId);
+        let toggleNote = function toggleNote(noteId: number) {
+            userSelectionChangeRef.current = true;
+            setSelectedIds((current) => {
+              if (current.includes(noteId)) {
+                return current.filter((id) => id !== noteId);
+              }
+              return [...current, noteId];
+            });
+          },
+          toggleAllVisible = function toggleAllVisible() {
+            userSelectionChangeRef.current = true;
+
+            if (allVisibleSelected) {
+              const visibleIds = new Set(orderedNotes.map((note) => note.id));
+              setSelectedIds((current) =>
+                current.filter((id) => !visibleIds.has(id)),
+              );
+              return;
             }
-            return [...current, noteId];
-          });
-        },
-        toggleAllVisible = function toggleAllVisible() {
-          userSelectionChangeRef.current = true;
 
-          if (allVisibleSelected) {
-            const visibleIds = new Set(orderedNotes.map((note) => note.id));
-            setSelectedIds((current) =>
-              current.filter((id) => !visibleIds.has(id)),
-            );
-            return;
-          }
+            setSelectedIds((current) => [
+              ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
+            ]);
+          },
+          clearSelection = function clearSelection() {
+            setSelectedIds([]);
+          };
 
-          setSelectedIds((current) => [
-            ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
-          ]);
-        },
-        clearSelection = function clearSelection() {
-          setSelectedIds([]);
+        return {
+          allVisibleSelected,
+          clearSelection,
+          selectedIdSet,
+          selectedIds,
+          selectedIdsRef,
+          selectedNotes,
+          selectionTabArmedRef,
+          setSelectedIds,
+          someVisibleSelected,
+          toggleAllVisible,
+          toggleNote,
         };
-
-      return {
-        allVisibleSelected,
-        clearSelection,
-        selectedIdSet,
-        selectedIds,
-        selectedIdsRef,
-        selectedNotes,
-        selectionTabArmedRef,
-        setSelectedIds,
-        someVisibleSelected,
-        toggleAllVisible,
-        toggleNote,
-      };
+      }
     }
-  }
-};
+  };
+
+export { useTableSelection };

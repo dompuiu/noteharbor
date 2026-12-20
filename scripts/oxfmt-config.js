@@ -47,40 +47,51 @@ export function isOxfmtSupported(file) {
 
 /**
  * @param {string} root
- * @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
+ * @returns {string}
  */
-export function readOxfmtConfig(root) {
-  let raw;
+function readConfigText(root) {
   try {
-    raw = readFileSync(join(root, ".oxfmtrc.json"), "utf8");
+    return readFileSync(join(root, ".oxfmtrc.json"), "utf8");
   } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
       throw error;
     }
-    raw = "{}";
+    return "{}";
   }
+}
 
-  const { ignorePatterns = [], ...options } = JSON.parse(raw);
+/**
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function parseIgnorePatterns(value) {
   if (
-    !Array.isArray(ignorePatterns) ||
-    ignorePatterns.some((pattern) => typeof pattern !== "string")
+    !Array.isArray(value) ||
+    value.some((pattern) => typeof pattern !== "string")
   ) {
     throw new Error(
       "ignorePatterns in .oxfmtrc.json must be an array of strings.",
     );
   }
-  {
-    const matcher = ignore().add(ignorePatterns);
+  return /** @type {string[]} */ (value);
+}
 
-    return {
-      isIgnored(file) {
-        const rel = relative(root, resolve(root, file)).split(sep).join("/");
-        if (rel === "" || rel === ".." || rel.startsWith("../")) {
-          return false;
-        }
-        return matcher.ignores(rel);
-      },
-      options,
-    };
-  }
+/**
+ * @param {string} root
+ * @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
+ */
+export function readOxfmtConfig(root) {
+  const { ignorePatterns = [], ...options } = JSON.parse(readConfigText(root)),
+    patterns = parseIgnorePatterns(ignorePatterns),
+    matcher = ignore().add(patterns);
+  return {
+    isIgnored(file) {
+      const rel = relative(root, resolve(root, file)).split(sep).join("/");
+      if (rel === "" || rel === ".." || rel.startsWith("../")) {
+        return false;
+      }
+      return matcher.ignores(rel);
+    },
+    options,
+  };
 }

@@ -1,3 +1,4 @@
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import {
   useCallback,
   useEffect,
@@ -19,6 +20,27 @@ let menuOffset = 6,
   // Scrollport, which the table's floating scrollbar then covers. Pan any
   // Horizontal scroller further until the anchor keeps `revealMargin` on the
   // Side it landed closest to (clamped by the scroller's own scroll range).
+  revealNodeHorizontally = function revealNodeHorizontally(
+    node: HTMLElement,
+    anchorBox: DOMRect,
+  ): void {
+    if (node.scrollWidth <= node.clientWidth) {
+      return;
+    }
+
+    const box = node.getBoundingClientRect(),
+      shortfallRight = anchorBox.right + revealMargin - box.right,
+      shortfallLeft = box.left + revealMargin - anchorBox.left;
+
+    if (shortfallRight > 0) {
+      node.scrollLeft += shortfallRight;
+      return;
+    }
+
+    if (shortfallLeft > 0) {
+      node.scrollLeft -= shortfallLeft;
+    }
+  },
   addRevealMargin = function addRevealMargin(
     anchor: HTMLElement,
     ancestors: HTMLElement[],
@@ -26,26 +48,53 @@ let menuOffset = 6,
     const anchorBox = anchor.getBoundingClientRect();
 
     for (const node of ancestors) {
-      if (node.scrollWidth <= node.clientWidth) {
-        continue;
-      }
+      revealNodeHorizontally(node, anchorBox);
+    }
+  },
+  collectAncestors = function collectAncestors(
+    anchor: HTMLElement,
+  ): HTMLElement[] {
+    const ancestors: HTMLElement[] = [];
 
-      const box = node.getBoundingClientRect(),
-        shortfallRight = anchorBox.right + revealMargin - box.right;
+    for (let node = anchor.parentElement; node; node = node.parentElement) {
+      ancestors.push(node);
+    }
 
-      if (shortfallRight > 0) {
-        node.scrollLeft += shortfallRight;
-        continue;
-      }
+    return ancestors;
+  },
+  recordMovedAncestors = function recordMovedAncestors(
+    ancestors: HTMLElement[],
+    before: [number, number][],
+    targets: Set<EventTarget>,
+  ): void {
+    ancestors.forEach((node, index) => {
+      if (
+        node.scrollLeft !== before[index][0] ||
+        node.scrollTop !== before[index][1]
+      ) {
+        targets.add(node);
 
-      {
-        const shortfallLeft = box.left + revealMargin - anchorBox.left;
-
-        if (shortfallLeft > 0) {
-          node.scrollLeft -= shortfallLeft;
+        // A document scroll dispatches its event with the document as target,
+        // Not its scrolling element.
+        if (node === document.scrollingElement) {
+          targets.add(document);
         }
       }
-    }
+    });
+  },
+  scrollAnchorIntoView = function scrollAnchorIntoView(
+    anchor: HTMLElement,
+    targets: Set<EventTarget>,
+  ): void {
+    const ancestors = collectAncestors(anchor),
+      before = ancestors.map((node): [number, number] => [
+        node.scrollLeft,
+        node.scrollTop,
+      ]);
+
+    anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+    addRevealMargin(anchor, ancestors);
+    recordMovedAncestors(ancestors, before, targets);
   },
   // Scrolls an off-screen anchor into view and returns the scroll targets that
   // Actually moved. Their scroll events arrive after this call, so while the
@@ -60,36 +109,7 @@ let menuOffset = 6,
       return targets;
     }
 
-    {
-      const ancestors: HTMLElement[] = [];
-      for (let node = anchor.parentElement; node; node = node.parentElement) {
-        ancestors.push(node);
-      }
-
-      {
-        const before = ancestors.map((node): [number, number] => [
-          node.scrollLeft,
-          node.scrollTop,
-        ]);
-        anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
-        addRevealMargin(anchor, ancestors);
-
-        ancestors.forEach((node, index) => {
-          if (
-            node.scrollLeft !== before[index][0] ||
-            node.scrollTop !== before[index][1]
-          ) {
-            targets.add(node);
-
-            // A document scroll dispatches its event with the document as target,
-            // Not its scrolling element.
-            if (node === document.scrollingElement) {
-              targets.add(document);
-            }
-          }
-        });
-      }
-    }
+    scrollAnchorIntoView(anchor, targets);
 
     return targets;
   },
@@ -97,92 +117,158 @@ let menuOffset = 6,
     target: EventTarget | null | undefined,
   ): target is Node {
     return target instanceof Node;
-  };
+  },
+  closeOnOutsidePress = function closeOnOutsidePress(
+    event: Event,
+    context: PopoverDismissContext,
+  ): void {
+    if (
+      isNode(event.target) &&
+      context.menuRef.current?.contains(event.target)
+    ) {
+      return;
+    }
 
-export const useAnchoredPopover = function useAnchoredPopover({
-  align = "start",
-  closeOnRouteChange = false,
-  revealOnOpen = false,
-}: UseAnchoredPopoverOptions = {}) {
-  const [open, setOpen] = useState<boolean>(false),
-    [position, setPosition] = useState<PopoverPosition | undefined>(undefined),
-    buttonRef = useRef<HTMLButtonElement | null>(null),
-    menuRef = useRef<HTMLDivElement | null>(null),
-    revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
-    location = useLocation(),
-    locationKey = `${location.pathname}${location.search}${location.hash}`;
-  // Every open path goes through here so the anchor is in view before the
-  // Menu measures and positions itself against it.
-  {
-    const openPopover = useCallback(() => {
-        if (revealOnOpen) {
-          revealScrollTargetsRef.current = moveAnchorIntoView(
-            buttonRef.current ?? undefined,
-          );
-        } else {
-          revealScrollTargetsRef.current = new Set<EventTarget>();
-        }
+    if (
+      isNode(event.target) &&
+      context.buttonRef.current?.contains(event.target)
+    ) {
+      return;
+    }
 
-        setOpen(true);
-      }, [revealOnOpen]),
-      [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
+    context.setOpen(false);
+  },
+  closeOnMove = function closeOnMove(
+    event: Event,
+    context: PopoverDismissContext,
+  ): void {
+    // The reveal that opened this menu moved these targets; ignore their
+    // Scroll events so the menu is not dismissed the moment it appears.
+    // Each target is dropped on its first event, so a later scroll by the
+    // Collector still closes the menu.
+    const targets = context.revealScrollTargetsRef.current;
+
+    if (isNode(event.target) && targets.has(event.target)) {
+      targets.delete(event.target);
+      return;
+    }
+
+    context.setOpen(false);
+  },
+  popoverTop = function popoverTop(
+    buttonRect: DOMRect,
+    menuRect: DOMRect,
+  ): number {
+    let top = buttonRect.bottom + menuOffset;
+
+    if (top + menuRect.height > window.innerHeight - viewportMargin) {
+      top = Math.max(
+        viewportMargin,
+        buttonRect.top - menuRect.height - menuOffset,
+      );
+    }
+
+    return top;
+  },
+  popoverLeft = function popoverLeft(
+    buttonRect: DOMRect,
+    menuRect: DOMRect,
+    align: "start" | "end",
+  ): number {
+    let desiredLeft;
+
+    if (align === "end") {
+      desiredLeft = buttonRect.right - menuRect.width;
+    } else {
+      desiredLeft = buttonRect.left;
+    }
+
+    return Math.min(
+      Math.max(viewportMargin, desiredLeft),
+      Math.max(
+        viewportMargin,
+        window.innerWidth - menuRect.width - viewportMargin,
+      ),
+    );
+  },
+  positionPopover = function positionPopover(
+    button: HTMLButtonElement,
+    menu: HTMLDivElement,
+    align: "start" | "end",
+  ): PopoverPosition {
+    const buttonRect = button.getBoundingClientRect(),
+      menuRect = menu.getBoundingClientRect();
+
+    return {
+      left: popoverLeft(buttonRect, menuRect, align),
+      top: popoverTop(buttonRect, menuRect),
+    };
+  },
+  positionWhenOpen = function positionWhenOpen(
+    open: boolean,
+    position: PopoverPosition | undefined,
+  ): PopoverPosition | undefined {
+    if (open) {
+      return position;
+    }
+
+    return undefined;
+  },
+  useRouteChangeClose = function useRouteChangeClose(
+    closeOnRouteChange: boolean,
+    locationKey: string,
+    setOpen: Dispatch<SetStateAction<boolean>>,
+  ): void {
+    const [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
+
     if (previousLocationKey !== locationKey) {
       setPreviousLocationKey(locationKey);
+
       if (closeOnRouteChange) {
         setOpen(false);
       }
     }
-
+  },
+  usePopoverDismiss = function usePopoverDismiss({
+    buttonRef,
+    menuRef,
+    open,
+    revealScrollTargetsRef,
+    setOpen,
+  }: PopoverDismissContext & { open: boolean }): void {
     useEffect(() => {
       if (!open) {
         return;
       }
 
-      const closeOnOutsidePress = function closeOnOutsidePress(
-          event: Event,
-        ): void {
-          if (isNode(event.target) && menuRef.current?.contains(event.target)) {
-            return;
-          }
-
-          if (
-            isNode(event.target) &&
-            buttonRef.current?.contains(event.target)
-          ) {
-            return;
-          }
-
-          setOpen(false);
+      const context = { buttonRef, menuRef, revealScrollTargetsRef, setOpen },
+        handleOutsidePress = function handleOutsidePress(event: Event): void {
+          closeOnOutsidePress(event, context);
         },
-        closeOnMove = function closeOnMove(event: Event): void {
-          // The reveal that opened this menu moved these targets; ignore their
-          // Scroll events so the menu is not dismissed the moment it appears.
-          // Each target is dropped on its first event, so a later scroll by the
-          // Collector still closes the menu.
-          if (
-            isNode(event.target) &&
-            revealScrollTargetsRef.current.has(event.target)
-          ) {
-            revealScrollTargetsRef.current.delete(event.target);
-            return;
-          }
-
-          setOpen(false);
+        handleMove = function handleMove(event: Event): void {
+          closeOnMove(event, context);
         };
 
-      document.addEventListener("mousedown", closeOnOutsidePress);
-      document.addEventListener("touchstart", closeOnOutsidePress);
-      window.addEventListener("scroll", closeOnMove, true);
-      window.addEventListener("resize", closeOnMove);
+      document.addEventListener("mousedown", handleOutsidePress);
+      document.addEventListener("touchstart", handleOutsidePress);
+      window.addEventListener("scroll", handleMove, true);
+      window.addEventListener("resize", handleMove);
 
       return () => {
-        document.removeEventListener("mousedown", closeOnOutsidePress);
-        document.removeEventListener("touchstart", closeOnOutsidePress);
-        window.removeEventListener("scroll", closeOnMove, true);
-        window.removeEventListener("resize", closeOnMove);
+        document.removeEventListener("mousedown", handleOutsidePress);
+        document.removeEventListener("touchstart", handleOutsidePress);
+        window.removeEventListener("scroll", handleMove, true);
+        window.removeEventListener("resize", handleMove);
       };
-    }, [open]);
-
+    }, [buttonRef, menuRef, open, revealScrollTargetsRef, setOpen]);
+  },
+  usePopoverPositioning = function usePopoverPositioning({
+    align,
+    buttonRef,
+    menuRef,
+    open,
+    setPosition,
+  }: PopoverPositioningOptions): void {
     useLayoutEffect(() => {
       if (!open) {
         return;
@@ -195,54 +281,54 @@ export const useAnchoredPopover = function useAnchoredPopover({
         return;
       }
 
-      {
-        const buttonRect = button.getBoundingClientRect(),
-          menuRect = menu.getBoundingClientRect();
-        let top = buttonRect.bottom + menuOffset;
+      setPosition(positionPopover(button, menu, align));
+    }, [align, buttonRef, menuRef, open, setPosition]);
+  };
 
-        if (top + menuRect.height > window.innerHeight - viewportMargin) {
-          top = Math.max(
-            viewportMargin,
-            buttonRect.top - menuRect.height - menuOffset,
-          );
-        }
-
-        {
-          let desiredLeft, left;
-          if (align === "end") {
-            desiredLeft = buttonRect.right - menuRect.width;
-          } else {
-            desiredLeft = buttonRect.left;
-          }
-
-          left = Math.min(
-            Math.max(viewportMargin, desiredLeft),
-            Math.max(
-              viewportMargin,
-              window.innerWidth - menuRect.width - viewportMargin,
-            ),
-          );
-
-          setPosition({ left, top });
-        }
+export const useAnchoredPopover = function useAnchoredPopover({
+  align = "start",
+  closeOnRouteChange = false,
+  revealOnOpen = false,
+}: UseAnchoredPopoverOptions = {}) {
+  // Every open path goes through here so the anchor is in view before the
+  // Menu measures and positions itself against it.
+  const [open, setOpen] = useState<boolean>(false),
+    [position, setPosition] = useState<PopoverPosition | undefined>(undefined),
+    buttonRef = useRef<HTMLButtonElement | null>(null),
+    menuRef = useRef<HTMLDivElement | null>(null),
+    revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
+    location = useLocation(),
+    locationKey = `${location.pathname}${location.search}${location.hash}`,
+    openPopover = useCallback(() => {
+      if (revealOnOpen) {
+        revealScrollTargetsRef.current = moveAnchorIntoView(
+          buttonRef.current ?? undefined,
+        );
+      } else {
+        revealScrollTargetsRef.current = new Set<EventTarget>();
       }
-    }, [align, open]);
 
-    let positionValue;
-    if (open) {
-      positionValue = position;
-    } else {
-      positionValue = undefined;
-    }
-    return {
-      buttonRef,
-      menuRef,
-      open,
-      openPopover,
-      position: positionValue,
-      setOpen,
-    };
-  }
+      setOpen(true);
+    }, [revealOnOpen, setOpen]);
+
+  useRouteChangeClose(closeOnRouteChange, locationKey, setOpen);
+  usePopoverDismiss({
+    buttonRef,
+    menuRef,
+    open,
+    revealScrollTargetsRef,
+    setOpen,
+  });
+  usePopoverPositioning({ align, buttonRef, menuRef, open, setPosition });
+
+  return {
+    buttonRef,
+    menuRef,
+    open,
+    openPopover,
+    position: positionWhenOpen(open, position),
+    setOpen,
+  };
 };
 
 // Shared open state, positioning and dismissal for a button-anchored popover
@@ -259,4 +345,19 @@ interface UseAnchoredPopoverOptions {
 interface PopoverPosition {
   left: number;
   top: number;
+}
+
+interface PopoverDismissContext {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  menuRef: RefObject<HTMLDivElement | null>;
+  revealScrollTargetsRef: RefObject<Set<EventTarget>>;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+interface PopoverPositioningOptions {
+  align: "start" | "end";
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  menuRef: RefObject<HTMLDivElement | null>;
+  open: boolean;
+  setPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
 }

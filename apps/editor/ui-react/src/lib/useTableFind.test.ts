@@ -77,6 +77,40 @@ const ALPHABET_NOTE_ID = 3,
       onSearchAll,
       props,
     };
+  },
+  expectAlphaSearchState = function expectAlphaSearchState(
+    result: ReturnType<typeof setup>["result"],
+  ): void {
+    expect(result.current.currentMatchId).toBe(1);
+    expect(result.current.marksByNoteId.get(1)).toEqual({
+      denomination: ["alpha"],
+    });
+    expect(result.current.barProps.matchCount).toBe(2);
+    expect(result.current.status).toBe(" · Find 1 of 2");
+  },
+  pressShortcut = function pressShortcut(
+    result: ReturnType<typeof setup>["result"],
+    overrides: Partial<KeyboardEvent>,
+  ): void {
+    const { event, preventDefault } = shortcut(overrides);
+    let handled = false;
+
+    act(() => {
+      handled = result.current.handleShortcut(event);
+    });
+
+    expect(handled).toBe(true);
+    expect(preventDefault).toHaveBeenCalled();
+  },
+  setFindQueryAndWait = async function setFindQueryAndWait(
+    result: ReturnType<typeof setup>["result"],
+    query: string,
+    expectedMatchId: number,
+  ): Promise<void> {
+    act(() => result.current.setQuery(query));
+    await waitFor(() =>
+      expect(result.current.currentMatchId).toBe(expectedMatchId),
+    );
   };
 
 type FindOptions = Parameters<typeof useTableFind>[0];
@@ -106,12 +140,7 @@ describe("useTableFind", () => {
       ]),
     );
 
-    expect(result.current.currentMatchId).toBe(1);
-    expect(result.current.marksByNoteId.get(1)).toEqual({
-      denomination: ["alpha"],
-    });
-    expect(result.current.barProps.matchCount).toBe(2);
-    expect(result.current.status).toBe(" · Find 1 of 2");
+    expectAlphaSearchState(result);
   });
 
   test("steps through matches with wrap-around", async () => {
@@ -208,52 +237,19 @@ describe("useTableFind", () => {
   test("handles Ctrl+F, F3 and Escape", async () => {
     expect.hasAssertions();
 
-    const { result, onCloseFocus } = setup(),
-      { event: openEvent, preventDefault: openPreventDefault } = shortcut({
-        ctrlKey: true,
-        key: "f",
-      });
-    let handled = false;
+    const { result, onCloseFocus } = setup();
 
-    act(() => {
-      handled = result.current.handleShortcut(openEvent);
-    });
+    pressShortcut(result, { ctrlKey: true, key: "f" });
 
-    expect(handled).toBe(true);
-    expect(openPreventDefault).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(true);
 
-    act(() => result.current.setQuery("alpha"));
-    await waitFor(() => expect(result.current.currentMatchId).toBe(1));
+    await setFindQueryAndWait(result, "alpha", 1);
 
-    {
-      const { event: nextEvent, preventDefault: nextPreventDefault } = shortcut(
-        {
-          key: "F3",
-        },
-      );
-
-      act(() => {
-        handled = result.current.handleShortcut(nextEvent);
-      });
-
-      expect(handled).toBe(true);
-      expect(nextPreventDefault).toHaveBeenCalled();
-    }
+    pressShortcut(result, { key: "F3" });
 
     expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
-    {
-      const { event: closeEvent, preventDefault: closePreventDefault } =
-        shortcut({ key: "Escape" });
-
-      act(() => {
-        handled = result.current.handleShortcut(closeEvent);
-      });
-
-      expect(handled).toBe(true);
-      expect(closePreventDefault).toHaveBeenCalled();
-    }
+    pressShortcut(result, { key: "Escape" });
 
     expect(result.current.isOpen).toBe(false);
     expect(onCloseFocus).toHaveBeenCalledWith(ALPHABET_NOTE_ID);

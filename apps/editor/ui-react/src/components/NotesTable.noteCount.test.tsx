@@ -48,6 +48,51 @@ const ROW_HEIGHT = 43,
       screen.getByRole("button", { name: `Actions for ${denomination}` }),
     );
     return screen.findByRole("menu", { name: `Actions for ${denomination}` });
+  },
+  resetNotesTableTest = function resetNotesTableTest() {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+  },
+  stubNotesApi = function stubNotesApi() {
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: notesDb.map((entry) => ({ ...entry })),
+    }));
+    vi.mocked(getNote).mockImplementation(async (id) => ({
+      note: { ...requireNotesNote(id) },
+    }));
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(createNote).mockImplementation(async (payload) => {
+      const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
+      notesDb = [...notesDb, created];
+      return { note: created };
+    });
+    vi.mocked(deleteNote).mockImplementation(async (id) => {
+      const removed = requireNotesNote(id);
+      notesDb = notesDb.filter((entry) => entry.id !== id);
+      return { note: removed };
+    });
+    vi.mocked(moveNotes).mockImplementation(async (ids) => {
+      const moved = notesDb.filter((entry) => ids.includes(entry.id));
+      notesDb = notesDb.filter((entry) => !ids.includes(entry.id));
+      return { notes: moved };
+    });
+    vi.mocked(reorderNotes).mockImplementation(async (order) => {
+      notesDb = order.map((id) => requireNotesNote(id));
+      return { notes: notesDb.map((entry) => ({ ...entry })) };
+    });
   };
 
 vi.mock("../lib/api", () => ({
@@ -110,48 +155,8 @@ class FakeResizeObserver {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  window.localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-  vi.mocked(getNotes).mockImplementation(async () => ({
-    notes: notesDb.map((entry) => ({ ...entry })),
-  }));
-  vi.mocked(getNote).mockImplementation(async (id) => ({
-    note: { ...requireNotesNote(id) },
-  }));
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(createNote).mockImplementation(async (payload) => {
-    const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
-    notesDb = [...notesDb, created];
-    return { note: created };
-  });
-  vi.mocked(deleteNote).mockImplementation(async (id) => {
-    const removed = requireNotesNote(id);
-    notesDb = notesDb.filter((entry) => entry.id !== id);
-    return { note: removed };
-  });
-  vi.mocked(moveNotes).mockImplementation(async (ids) => {
-    const moved = notesDb.filter((entry) => ids.includes(entry.id));
-    notesDb = notesDb.filter((entry) => !ids.includes(entry.id));
-    return { notes: moved };
-  });
-  vi.mocked(reorderNotes).mockImplementation(async (order) => {
-    notesDb = order.map((id) => requireNotesNote(id));
-    return { notes: notesDb.map((entry) => ({ ...entry })) };
-  });
+  resetNotesTableTest();
+  stubNotesApi();
 });
 
 describe("The collection badge follows the table's notes", () => {

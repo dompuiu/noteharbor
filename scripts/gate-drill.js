@@ -398,31 +398,45 @@ function rustCaseTest(snippet) {
  * @param {string} name
  * @returns {string}
  */
-function duplicateRustTest(source, name) {
+function duplicateRustBlock(source, name) {
   const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`,
-    start = source.indexOf(startAnchor);
+    start = source.indexOf(startAnchor),
+    end = source.indexOf("\n    }\n", start);
   if (start === -1) {
     throw new Error(`anchor not found: ${startAnchor}`);
   }
-  {
-    const end = source.indexOf("\n    }\n", start);
-    if (end === -1) {
-      throw new Error(`end of ${name} not found`);
-    }
-    {
-      const block = source.slice(start, end + "\n    }".length),
-        copy = replaceFirst(
-          block,
-          `async fn ${name}()`,
-          "async fn gate_drill_duplicate_http_error()",
-        ),
-        insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
-      if (insertAt === -1) {
-        throw new Error("anchor not found: end of tests module");
-      }
-      return `${source.slice(0, insertAt)}\n\n${copy}${source.slice(insertAt)}`;
-    }
+  if (end === -1) {
+    throw new Error(`end of ${name} not found`);
   }
+  return source.slice(start, end + "\n    }".length);
+}
+
+/**
+ * @param {string} source
+ * @param {string} block
+ * @returns {string}
+ */
+function insertRustBlock(source, block) {
+  const insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
+  if (insertAt === -1) {
+    throw new Error("anchor not found: end of tests module");
+  }
+  return `${source.slice(0, insertAt)}\n\n${block}${source.slice(insertAt)}`;
+}
+
+/**
+ * @param {string} source
+ * @param {string} name
+ * @returns {string}
+ */
+function duplicateRustTest(source, name) {
+  const block = duplicateRustBlock(source, name),
+    copy = replaceFirst(
+      block,
+      `async fn ${name}()`,
+      "async fn gate_drill_duplicate_http_error()",
+    );
+  return insertRustBlock(source, copy);
 }
 
 function usage() {
@@ -499,66 +513,134 @@ function requireDeps(item) {
 
 /**
  * @param {string} name
- * @returns {void}
+ * @returns {DrillCase}
  */
-function apply(name) {
+function findCase(name) {
   const item = CASES.find((candidate) => candidate.name === name);
   if (!item) {
     console.error(`gate-drill: unknown case '${name}'.`);
     console.error("Run without an argument to list the cases.");
     process.exit(2);
   }
+  return item;
+}
 
-  {
-    const state = readState();
-    if (state) {
-      console.error(
-        `gate-drill: '${state.case}' is still applied; run ` +
-          "`node scripts/gate-drill.js reset` first.",
-      );
-      process.exit(1);
-    }
+function requireNoState() {
+  const state = readState();
+  if (state) {
+    console.error(
+      `gate-drill: '${state.case}' is still applied; run ` +
+        "`node scripts/gate-drill.js reset` first.",
+    );
+    process.exit(1);
   }
+}
 
-  requireHooks();
-  requireCleanTree();
-  requireDeps(item);
-
-  {
-    const path = join(ROOT, item.file),
-      source = readFileSync(path, "utf8");
-    let next;
-    try {
-      next = item.mutate(source);
-    } catch (error) {
-      console.error(
-        `gate-drill: ${item.file} moved: ${/** @type {Error} */ (error).message}`,
-      );
-      console.error("Update the case anchors in scripts/gate-drill.js.");
-      process.exit(1);
-    }
-    if (next === source) {
-      console.error(
-        "gate-drill: the case changed nothing; the anchor is stale.",
-      );
-      process.exit(1);
-    }
-
-    writeState({
-      case: item.name,
-      file: item.file,
-      head: git("rev-parse", "HEAD"),
-      original: source,
-    });
-    writeFileSync(path, next);
+/**
+ * @param {DrillCase} item
+ * @param {string} source
+ * @returns {string}
+ */
+function applyMutation(item, source) {
+  try {
+    return item.mutate(source);
+  } catch (error) {
+    console.error(
+      `gate-drill: ${item.file} moved: ${/** @type {Error} */ (error).message}`,
+    );
+    console.error("Update the case anchors in scripts/gate-drill.js.");
+    process.exit(1);
   }
+}
+
+/**
+ * @param {string} source
+ * @param {string} next
+ * @returns {void}
+ */
+function requireChanged(source, next) {
+  if (next === source) {
+    console.error("gate-drill: the case changed nothing; the anchor is stale.");
+    process.exit(1);
+  }
+}
+
+/**
+ * @param {DrillCase} item
+ * @returns {{ path: string, source: string, next: string }}
+ */
+function mutateItem(item) {
+  const path = join(ROOT, item.file),
+    source = readFileSync(path, "utf8"),
+    next = applyMutation(item, source);
+  requireChanged(source, next);
+  return { next, path, source };
+}
+
+/**
+ * @param {DrillCase} item
+ * @param {{ path: string, source: string, next: string }} mutated
+ * @returns {void}
+ */
+function stageApplied(item, { path, source, next }) {
+  writeState({
+    case: item.name,
+    file: item.file,
+    head: git("rev-parse", "HEAD"),
+    original: source,
+  });
+  writeFileSync(path, next);
   git("add", "--", item.file);
+}
 
+/**
+ * @param {DrillCase} item
+ * @returns {void}
+ */
+function printApplied(item) {
   console.log(`gate-drill: applied ${item.name} to ${item.file}`);
   console.log(`  breaks:  ${item.breaks}`);
   console.log(`  expect:  ${item.expect}`);
   console.log(`  commit:  git commit -m drill    (${commitOutcome(item)})`);
   console.log("  restore: node scripts/gate-drill.js reset");
+}
+
+/**
+ * @param {DrillCase} item
+ * @returns {void}
+ */
+function applyItem(item) {
+  const mutated = mutateItem(item);
+  stageApplied(item, mutated);
+  printApplied(item);
+}
+
+/**
+ * @param {string} name
+ * @returns {void}
+ */
+function apply(name) {
+  const item = findCase(name);
+  requireNoState();
+  requireHooks();
+  requireCleanTree();
+  requireDeps(item);
+  applyItem(item);
+}
+
+/**
+ * @param {DrillState} state
+ * @returns {void}
+ */
+function restoreFile(state) {
+  if (git("rev-parse", "HEAD") !== state.head) {
+    console.error(
+      "gate-drill: HEAD moved since the case was applied; restoring the " +
+        "bytes only. Drop any drill commit yourself.",
+    );
+  }
+  git("reset", "-q", "--", state.file);
+  writeFileSync(join(ROOT, state.file), state.original);
 }
 
 function reset() {
@@ -567,18 +649,7 @@ function reset() {
     console.log("gate-drill: nothing to reset.");
     return;
   }
-
-  {
-    const path = join(ROOT, state.file);
-    if (git("rev-parse", "HEAD") !== state.head) {
-      console.error(
-        "gate-drill: HEAD moved since the case was applied; restoring the " +
-          "bytes only. Drop any drill commit yourself.",
-      );
-    }
-    git("reset", "-q", "--", state.file);
-    writeFileSync(path, state.original);
-  }
+  restoreFile(state);
   clearState();
   console.log(`gate-drill: restored ${state.file}`);
 }

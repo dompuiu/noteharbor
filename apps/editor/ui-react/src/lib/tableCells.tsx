@@ -35,6 +35,32 @@ let highlightPatternCacheLimit = 200,
     // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
     return String(value).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
   },
+  optionalClass = function optionalClass(
+    active: boolean,
+    className: string,
+  ): string | undefined {
+    if (active) {
+      return className;
+    }
+    return undefined;
+  },
+  columnKindClass = function columnKindClass(
+    kind: TableColumn["kind"],
+  ): string | undefined {
+    if (kind === "reorder") {
+      return "drag-cell";
+    }
+    if (kind === "order") {
+      return "table-order-cell";
+    }
+    if (kind === "thumbnail") {
+      return "table-thumb-cell";
+    }
+    if (kind === "actions") {
+      return "table-actions-cell";
+    }
+    return undefined;
+  },
   // A pinned column keeps its identity block in place while the columns scrolled
   // Under it carry the shadow that marks the end of that block. The row model
   // Needs the class alone, a header needs the class and the offset together, and
@@ -48,17 +74,15 @@ let highlightPatternCacheLimit = 200,
     firstPinnedEndColumnKey: string | undefined,
   ): string {
     if (column.pin === "end") {
-      let value;
-      if (column.key === firstPinnedEndColumnKey) {
-        value = "table-sticky-end-right";
-      } else {
-        value = undefined;
-      }
+      const endClassName = optionalClass(
+        column.key === firstPinnedEndColumnKey,
+        "table-sticky-end-right",
+      );
       return [
         baseClassName,
         "table-sticky-cell",
         "table-sticky-cell--end",
-        value,
+        endClassName,
       ]
         .filter(Boolean)
         .join(" ");
@@ -68,13 +92,11 @@ let highlightPatternCacheLimit = 200,
       return baseClassName;
     }
 
-    let value2;
-    if (column.key === lastStickyColumnKey) {
-      value2 = "table-sticky-end";
-    } else {
-      value2 = undefined;
-    }
-    return [baseClassName, "table-sticky-cell", value2]
+    const stickyClassName = optionalClass(
+      column.key === lastStickyColumnKey,
+      "table-sticky-end",
+    );
+    return [baseClassName, "table-sticky-cell", stickyClassName]
       .filter(Boolean)
       .join(" ");
   },
@@ -124,28 +146,41 @@ let highlightPatternCacheLimit = 200,
     }
 
     return undefined;
+  },
+  buildHighlightPattern = function buildHighlightPattern(
+    needles: readonly string[],
+  ): RegExp {
+    const cacheKey = needles.join("\u0000"),
+      cached = highlightPatternCache.get(cacheKey);
+
+    if (cached) {
+      return cached;
+    }
+
+    {
+      const pattern = new RegExp(
+        `(${needles.map(escapeRegExp).join("|")})`,
+        "gi",
+      );
+
+      if (highlightPatternCache.size >= highlightPatternCacheLimit) {
+        highlightPatternCache.clear();
+      }
+
+      highlightPatternCache.set(cacheKey, pattern);
+      return pattern;
+    }
   };
 
 // Header and body cells build their classes from the same column model, so a
 // Compact column keeps one content box and one alignment in both places.
 export const cellClass = function cellClass(column: TableColumn): string {
-    const classes = [alignmentClass(column)];
-
-    if (column.key) {
-      classes.push(`table-col-${column.key}`);
-    }
-    if (column.kind === "reorder") {
-      classes.push("drag-cell");
-    } else if (column.kind === "order") {
-      classes.push("table-order-cell");
-    } else if (column.kind === "thumbnail") {
-      classes.push("table-thumb-cell");
-    } else if (column.kind === "actions") {
-      classes.push("table-actions-cell");
-    }
-    if (column.isTags) {
-      classes.push("tags-column");
-    }
+    const classes = [
+      alignmentClass(column),
+      optionalClass(Boolean(column.key), `table-col-${column.key}`),
+      columnKindClass(column.kind),
+      optionalClass(column.isTags, "tags-column"),
+    ].filter(Boolean);
     return classes.join(" ");
   },
   stickyCellAttributes = function stickyCellAttributes(
@@ -193,28 +228,7 @@ export const cellClass = function cellClass(column: TableColumn): string {
       return undefined;
     }
 
-    {
-      const cacheKey = needles.join("\u0000"),
-        cached = highlightPatternCache.get(cacheKey);
-
-      if (cached) {
-        return cached;
-      }
-
-      {
-        const pattern = new RegExp(
-          `(${needles.map(escapeRegExp).join("|")})`,
-          "gi",
-        );
-
-        if (highlightPatternCache.size >= highlightPatternCacheLimit) {
-          highlightPatternCache.clear();
-        }
-
-        highlightPatternCache.set(cacheKey, pattern);
-        return pattern;
-      }
-    }
+    return buildHighlightPattern(needles);
   },
   // Marks the terms a row matched, so a result set explains itself instead of
   // Leaving the collector to guess which field matched. The row model memoizes

@@ -1,5 +1,5 @@
+import type { FormEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import type { Showcase } from "../types/domain";
 import { errorText } from "./showcaseScreen";
 
@@ -9,108 +9,185 @@ interface UseShowcaseNameFieldOptions {
   renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
 }
 
-// The Showcase title as a field. The row owns the name; the draft exists only
-// While the field is open, and Save/Cancel close it.
-export const useShowcaseNameField = function useShowcaseNameField({
-  showcase,
-  showcaseName,
-  renameShowcase,
-}: UseShowcaseNameFieldOptions) {
-  const [nameDraft, setNameDraft] = useState(showcaseName),
-    [nameError, setNameError] = useState(""),
-    [renamingName, setRenamingName] = useState(false),
-    [savingName, setSavingName] = useState(false),
-    nameFieldRef = useRef<HTMLInputElement | null>(null),
-    nameTitleButtonRef = useRef<HTMLButtonElement | null>(null),
-    // Keep the local draft in step with the provider row. The draft only exists
-    // While the title is a field; opening the field seeds it from the row and
-    // Closing it drops back to the row's name.
-    [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
-  if (!renamingName && syncedShowcaseName !== showcaseName) {
-    setSyncedShowcaseName(showcaseName);
-    setNameDraft(showcaseName);
-  }
+interface ApplyShowcaseRenameOptions {
+  cancelRename: () => void;
+  nameDraft: string;
+  onDone: () => void;
+  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
+  savingName: boolean;
+  setNameDraft: (name: string) => void;
+  setNameError: (message: string) => void;
+  setRenamingName: (renaming: boolean) => void;
+  setSavingName: (saving: boolean) => void;
+  showcase: Showcase | undefined;
+}
 
-  // Entering the rename lands the cursor in the title field, selected, so the
-  // Name can be retyped at once.
-  useEffect(() => {
-    if (!renamingName) {
-      return;
-    }
+interface CommitShowcaseRenameOptions {
+  onDone: () => void;
+  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
+  setNameDraft: (name: string) => void;
+  setNameError: (message: string) => void;
+  setRenamingName: (renaming: boolean) => void;
+  setSavingName: (saving: boolean) => void;
+  showcaseId: number;
+  trimmed: string;
+}
 
-    const field = nameFieldRef.current;
+const focusOnNextFrame = function focusOnNextFrame(
+    target: RefObject<HTMLElement | null>,
+  ): void {
+    requestAnimationFrame(() => target.current?.focus());
+  },
+  commitShowcaseRename = async function commitShowcaseRename({
+    onDone,
+    renameShowcase,
+    setNameDraft,
+    setNameError,
+    setRenamingName,
+    setSavingName,
+    showcaseId,
+    trimmed,
+  }: CommitShowcaseRenameOptions): Promise<void> {
+    setSavingName(true);
+    setNameError("");
 
-    if (field) {
-      field.focus();
-      field.select();
-    }
-  }, [renamingName]);
-
-  let startRename = function startRename() {
-      if (!showcase) {
-        return;
-      }
-
-      setNameDraft(showcase.name);
-      setNameError("");
-      setRenamingName(true);
-    },
-    cancelRename = function cancelRename() {
-      if (savingName) {
-        return;
-      }
-
+    try {
+      await renameShowcase(showcaseId, trimmed);
+      setNameDraft(trimmed);
       setRenamingName(false);
-      setNameDraft(showcaseName);
-      setNameError("");
-      requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
-    },
-    submitRename = async function submitRename(
-      event: FormEvent<HTMLFormElement>,
-    ) {
-      event.preventDefault();
+      onDone();
+    } catch (error) {
+      setNameError(errorText(error, "Could not rename the showcase."));
+    }
 
-      if (!showcase || savingName) {
-        return;
-      }
-
-      const trimmed = nameDraft.trim();
-
-      if (!trimmed) {
-        setNameError("A showcase name is required.");
-        return;
-      }
-
-      if (trimmed === showcase.name) {
-        cancelRename();
-        return;
-      }
-
-      setSavingName(true);
-      setNameError("");
-
-      try {
-        await renameShowcase(showcase.id, trimmed);
-        setNameDraft(trimmed);
-        setRenamingName(false);
-        requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
-      } catch (error) {
-        setNameError(errorText(error, "Could not rename the showcase."));
-      }
-      setSavingName(false);
-    };
-
-  return {
+    setSavingName(false);
+  },
+  applyShowcaseRename = async function applyShowcaseRename({
     cancelRename,
     nameDraft,
-    nameError,
-    nameFieldRef,
-    nameTitleButtonRef,
-    renamingName,
+    onDone,
+    renameShowcase,
     savingName,
     setNameDraft,
     setNameError,
-    startRename,
-    submitRename,
+    setRenamingName,
+    setSavingName,
+    showcase,
+  }: ApplyShowcaseRenameOptions): Promise<void> {
+    if (!showcase || savingName) {
+      return;
+    }
+
+    const trimmed = nameDraft.trim();
+
+    if (!trimmed) {
+      setNameError("A showcase name is required.");
+      return;
+    }
+
+    if (trimmed === showcase.name) {
+      cancelRename();
+      return;
+    }
+
+    await commitShowcaseRename({
+      onDone,
+      renameShowcase,
+      setNameDraft,
+      setNameError,
+      setRenamingName,
+      setSavingName,
+      showcaseId: showcase.id,
+      trimmed,
+    });
+  },
+  // The Showcase title as a field. The row owns the name; the draft exists only
+  // While the field is open, and Save/Cancel close it.
+  useShowcaseNameField = function useShowcaseNameField({
+    showcase,
+    showcaseName,
+    renameShowcase,
+  }: UseShowcaseNameFieldOptions) {
+    const [nameDraft, setNameDraft] = useState(showcaseName),
+      [nameError, setNameError] = useState(""),
+      [renamingName, setRenamingName] = useState(false),
+      [savingName, setSavingName] = useState(false),
+      nameFieldRef = useRef<HTMLInputElement | null>(null),
+      nameTitleButtonRef = useRef<HTMLButtonElement | null>(null),
+      // Keep the local draft in step with the provider row. The draft only exists
+      // While the title is a field; opening the field seeds it from the row and
+      // Closing it drops back to the row's name.
+      [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
+    if (!renamingName && syncedShowcaseName !== showcaseName) {
+      setSyncedShowcaseName(showcaseName);
+      setNameDraft(showcaseName);
+    }
+
+    // Entering the rename lands the cursor in the title field, selected, so the
+    // Name can be retyped at once.
+    useEffect(() => {
+      if (!renamingName) {
+        return;
+      }
+
+      const field = nameFieldRef.current;
+
+      if (field) {
+        field.focus();
+        field.select();
+      }
+    }, [renamingName]);
+
+    let startRename = function startRename() {
+        if (!showcase) {
+          return;
+        }
+
+        setNameDraft(showcase.name);
+        setNameError("");
+        setRenamingName(true);
+      },
+      cancelRename = function cancelRename() {
+        if (savingName) {
+          return;
+        }
+
+        setRenamingName(false);
+        setNameDraft(showcaseName);
+        setNameError("");
+        focusOnNextFrame(nameTitleButtonRef);
+      },
+      submitRename = async function submitRename(
+        event: FormEvent<HTMLFormElement>,
+      ) {
+        event.preventDefault();
+        await applyShowcaseRename({
+          cancelRename,
+          nameDraft,
+          onDone: () => focusOnNextFrame(nameTitleButtonRef),
+          renameShowcase,
+          savingName,
+          setNameDraft,
+          setNameError,
+          setRenamingName,
+          setSavingName,
+          showcase,
+        });
+      };
+
+    return {
+      cancelRename,
+      nameDraft,
+      nameError,
+      nameFieldRef,
+      nameTitleButtonRef,
+      renamingName,
+      savingName,
+      setNameDraft,
+      setNameError,
+      startRename,
+      submitRename,
+    };
   };
-};
+
+export { useShowcaseNameField };

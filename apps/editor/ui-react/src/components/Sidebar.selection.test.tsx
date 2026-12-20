@@ -69,6 +69,122 @@ import { NotesTable } from "./NotesTable";
 import { ShowcasesProvider } from "../lib/showcases";
 import { Sidebar } from "./Sidebar";
 
+let selectRowAndOpenRail = async function selectRowAndOpenRail(
+    user: ReturnType<typeof userEvent.setup>,
+    row: HTMLElement,
+  ): Promise<HTMLElement> {
+    const checkbox = screen.getByRole("checkbox", { name: "Select AAAA" });
+    row.focus();
+    await user.keyboard(" ");
+
+    expect(checkbox).toBeChecked();
+    expect(row).toHaveClass("table-row-link--active");
+
+    await user.keyboard("{b}");
+    return checkbox;
+  },
+  expectRailOpenWithSelection = function expectRailOpenWithSelection(
+    row: HTMLElement,
+    checkbox: HTMLElement,
+  ): void {
+    expect(
+      screen.getByRole("region", { name: "Selection actions" }),
+    ).toBeInTheDocument();
+    expect(checkbox).toBeChecked();
+    expect(document.activeElement).toHaveTextContent("Default");
+    // The last-touched row keeps its cursor paint while the rail is open.
+    expect(row).toHaveClass("table-row-link--active");
+  },
+  closeRailWithEscape = async function closeRailWithEscape(
+    user: ReturnType<typeof userEvent.setup>,
+    row: HTMLElement,
+    checkbox: HTMLElement,
+  ): Promise<void> {
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
+
+    expect(row).toHaveClass("table-row-link--active");
+    expect(checkbox).toBeChecked();
+  },
+  expectCursorPaintCleared = async function expectCursorPaintCleared(
+    row: HTMLElement,
+  ): Promise<void> {
+    // Leaving the row for the page content still drops the cursor paint.
+    screen.getByRole("searchbox").focus();
+    await waitFor(() => {
+      expect(row).not.toHaveClass("table-row-link--active");
+    });
+  },
+  selectCheckboxWithMouse = async function selectCheckboxWithMouse(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<HTMLElement> {
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Select AAAA",
+    });
+    await user.click(checkbox);
+
+    expect(checkbox).toBeChecked();
+
+    return checkbox;
+  },
+  openRailWithB = async function openRailWithB(
+    user: ReturnType<typeof userEvent.setup>,
+    checkbox: HTMLElement,
+  ): Promise<void> {
+    await user.keyboard("{b}");
+
+    expect(
+      screen.getByRole("region", { name: "Selection actions" }),
+    ).toBeInTheDocument();
+    expect(checkbox).toBeChecked();
+  },
+  closeRailToCheckbox = async function closeRailToCheckbox(
+    user: ReturnType<typeof userEvent.setup>,
+    checkbox: HTMLElement,
+  ): Promise<void> {
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(checkbox).toHaveFocus();
+    });
+
+    expect(checkbox).toBeChecked();
+  },
+  renderAndOpenNoteRowRail =
+    async function renderAndOpenNoteRowRail(): Promise<{
+      checkbox: HTMLElement;
+      row: HTMLElement;
+      user: ReturnType<typeof userEvent.setup>;
+    }> {
+      const user = userEvent.setup();
+      await renderApp();
+      {
+        const rowText = await screen.findByText("AAAA"),
+          row = rowText.closest("tr");
+        if (!row) {
+          throw new Error("Expected the note row");
+        }
+        {
+          const checkbox = await selectRowAndOpenRail(user, row);
+          return { checkbox, row, user };
+        }
+      }
+    },
+  renderAndSelectCheckbox = async function renderAndSelectCheckbox(): Promise<{
+    checkbox: HTMLElement;
+    user: ReturnType<typeof userEvent.setup>;
+  }> {
+    const user = userEvent.setup();
+    await renderApp();
+    {
+      const checkbox = await selectCheckboxWithMouse(user);
+      return { checkbox, user };
+    }
+  };
+
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
@@ -122,82 +238,16 @@ beforeEach(() => {
 test("b opens the rail without dropping the selection or the row focus", async () => {
   expect.hasAssertions();
 
-  const user = userEvent.setup();
-  await renderApp();
-
-  {
-    const rowText = await screen.findByText("AAAA"),
-      row = rowText.closest("tr");
-
-    if (!row) {
-      throw new Error("Expected the note row");
-    }
-
-    {
-      const checkbox = screen.getByRole("checkbox", { name: "Select AAAA" });
-
-      row.focus();
-      await user.keyboard(" ");
-
-      expect(checkbox).toBeChecked();
-      expect(row).toHaveClass("table-row-link--active");
-
-      await user.keyboard("{b}");
-
-      expect(
-        screen.getByRole("region", { name: "Selection actions" }),
-      ).toBeInTheDocument();
-      expect(checkbox).toBeChecked();
-      expect(document.activeElement).toHaveTextContent("Default");
-      // The last-touched row keeps its cursor paint while the rail is open.
-      expect(row).toHaveClass("table-row-link--active");
-
-      await user.keyboard("{Escape}");
-
-      await waitFor(() => {
-        expect(row).toHaveFocus();
-      });
-
-      expect(row).toHaveClass("table-row-link--active");
-      expect(checkbox).toBeChecked();
-    }
-
-    // Leaving the row for the page content still drops the cursor paint.
-    screen.getByRole("searchbox").focus();
-    await waitFor(() => {
-      expect(row).not.toHaveClass("table-row-link--active");
-    });
-  }
+  const { checkbox, row, user } = await renderAndOpenNoteRowRail();
+  expectRailOpenWithSelection(row, checkbox);
+  await closeRailWithEscape(user, row, checkbox);
+  await expectCursorPaintCleared(row);
 });
 
 test("mouse selection survives b and Escape returns to its checkbox", async () => {
   expect.hasAssertions();
 
-  const user = userEvent.setup();
-  await renderApp();
-
-  {
-    const checkbox = await screen.findByRole("checkbox", {
-      name: "Select AAAA",
-    });
-
-    await user.click(checkbox);
-
-    expect(checkbox).toBeChecked();
-
-    await user.keyboard("{b}");
-
-    expect(
-      screen.getByRole("region", { name: "Selection actions" }),
-    ).toBeInTheDocument();
-    expect(checkbox).toBeChecked();
-
-    await user.keyboard("{Escape}");
-
-    await waitFor(() => {
-      expect(checkbox).toHaveFocus();
-    });
-
-    expect(checkbox).toBeChecked();
-  }
+  const { checkbox, user } = await renderAndSelectCheckbox();
+  await openRailWithB(user, checkbox);
+  await closeRailToCheckbox(user, checkbox);
 });

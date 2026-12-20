@@ -13,6 +13,56 @@ interface ShowcaseNotePickerHeaderProps {
   onToggleSort: (key: string) => void;
 }
 
+let withLeadingSpace = function withLeadingSpace(value: string): string {
+    if (value) {
+      return ` ${value}`;
+    }
+    return "";
+  },
+  ariaSortSuffix = function ariaSortSuffix(state: string): string {
+    if (state) {
+      return `, ${state}`;
+    }
+    return "";
+  },
+  sortState = function sortState(
+    isSorted: boolean,
+    sortDirection: "asc" | "desc",
+  ): string {
+    if (!isSorted) {
+      return "";
+    }
+    if (sortDirection === "asc") {
+      return "ascending";
+    }
+    return "descending";
+  },
+  sortTitle = function sortTitle(
+    isSorted: boolean,
+    label: string,
+    sortDirection: "asc" | "desc",
+  ): string {
+    if (!isSorted) {
+      return `Sort by ${label}`;
+    }
+    if (sortDirection === "asc") {
+      return `Sorted by ${label} ascending. Click for descending.`;
+    }
+    return `Sorted by ${label} descending. Click for the default order.`;
+  },
+  sortButtonClassName = function sortButtonClassName(
+    isSorted: boolean,
+    sortDirection: "asc" | "desc",
+  ): string {
+    if (!isSorted) {
+      return "";
+    }
+    if (sortDirection === "desc") {
+      return " showcase-picker-sort-button--active showcase-picker-sort-button--desc";
+    }
+    return " showcase-picker-sort-button--active";
+  };
+
 // The picker's visual table header. The accessible name carries the sort
 // State, because the header is not a real table with aria-sort.
 export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
@@ -32,61 +82,17 @@ export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
     label: string,
     className = "",
   ) {
-    const isSorted = sortKey === key;
-    let state,
-      title,
-      resolvedClassName,
-      resolvedAriaLabel,
-      resolvedClassName2,
-      resolvedClassName3;
-    if (!isSorted) {
-      state = "";
-    } else {
-      if (sortDirection === "asc") {
-        state = "ascending";
-      } else {
-        state = "descending";
-      }
-    }
-
-    if (!isSorted) {
-      title = `Sort by ${label}`;
-    } else {
-      if (sortDirection === "asc") {
-        title = `Sorted by ${label} ascending. Click for descending.`;
-      } else {
-        title = `Sorted by ${label} descending. Click for the default order.`;
-      }
-    }
-
-    if (className) {
-      resolvedClassName = ` ${className}`;
-    } else {
-      resolvedClassName = "";
-    }
-
-    if (state) {
-      resolvedAriaLabel = `, ${state}`;
-    } else {
-      resolvedAriaLabel = "";
-    }
-
-    if (isSorted) {
-      resolvedClassName2 = " showcase-picker-sort-button--active";
-    } else {
-      resolvedClassName2 = "";
-    }
-
-    if (isSorted && sortDirection === "desc") {
-      resolvedClassName3 = " showcase-picker-sort-button--desc";
-    } else {
-      resolvedClassName3 = "";
-    }
+    const isSorted = sortKey === key,
+      state = sortState(isSorted, sortDirection),
+      title = sortTitle(isSorted, label, sortDirection),
+      resolvedClassName = withLeadingSpace(className),
+      resolvedAriaLabel = ariaSortSuffix(state),
+      resolvedButtonClassName = sortButtonClassName(isSorted, sortDirection);
     return (
       <div className={`showcase-picker-header-cell${resolvedClassName}`}>
         <button
           aria-label={`Sort by ${label}${resolvedAriaLabel}`}
-          className={`showcase-picker-sort-button${resolvedClassName2}${resolvedClassName3}`}
+          className={`showcase-picker-sort-button${resolvedButtonClassName}`}
           onClick={() => onToggleSort(key)}
           title={title}
           type="button"

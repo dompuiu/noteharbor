@@ -23,6 +23,50 @@ let FOCUSABLE_SELECTOR = [
           undefined,
       )
       .filter((element) => !visibleOnly || element.offsetParent != undefined);
+  },
+  focusEmptyContainer = function focusEmptyContainer(
+    event: KeyboardEvent,
+    container: HTMLElement | undefined,
+  ): boolean {
+    event.preventDefault();
+    container?.focus({ preventScroll: true });
+    return true;
+  },
+  focusTarget = function focusTarget(
+    event: KeyboardEvent,
+    target: HTMLElement | undefined,
+  ): boolean {
+    if (!target) {
+      return false;
+    }
+    event.preventDefault();
+    target.focus({ preventScroll: true });
+    return true;
+  },
+  wrapTarget = function wrapTarget(
+    event: KeyboardEvent,
+    container: HTMLElement | undefined,
+    focusable: HTMLElement[],
+  ): HTMLElement | undefined {
+    const active = document.activeElement,
+      first = focusable[0],
+      last = focusable.at(-1),
+      atRoom = active === container,
+      inside =
+        atRoom || (active instanceof Node && container?.contains(active)),
+      backward = event.shiftKey && (atRoom || !inside || active === first),
+      forward = !event.shiftKey && (atRoom || !inside || active === last);
+
+    if (!inside && active !== document.body) {
+      return undefined;
+    }
+    if (backward) {
+      return last;
+    }
+    if (forward) {
+      return first;
+    }
+    return undefined;
   };
 
 // Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
@@ -41,43 +85,10 @@ export const trapTabKey = function trapTabKey(
   }
 
   const focusable = focusableWithin(container, visibleOnly),
-    active = document.activeElement,
-    first = focusable[0],
-    last = focusable.at(-1);
-
-  if (!last) {
-    event.preventDefault();
-    container?.focus({ preventScroll: true });
-    return true;
+    target = wrapTarget(event, container, focusable);
+  if (focusable.length === 0) {
+    return focusEmptyContainer(event, container);
   }
 
-  {
-    const atRoom = active === container,
-      inside =
-        atRoom || (active instanceof Node && container?.contains(active));
-
-    if (!inside && active !== document.body) {
-      return false;
-    }
-
-    {
-      const wrapBackward =
-          event.shiftKey && (atRoom || !inside || active === first),
-        wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
-
-      if (!wrapBackward && !wrapForward) {
-        return false;
-      }
-
-      event.preventDefault();
-      let value;
-      if (wrapBackward) {
-        value = last;
-      } else {
-        value = first;
-      }
-      value.focus({ preventScroll: true });
-    }
-  }
-  return true;
+  return focusTarget(event, target);
 };

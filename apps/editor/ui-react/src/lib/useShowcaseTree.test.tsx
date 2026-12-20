@@ -13,6 +13,62 @@ vi.mock("./api", () => api);
 
 import { useShowcaseTree } from "./useShowcaseTree";
 
+let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
+    node: ReturnType<typeof makeShowcaseNode>,
+  ): Promise<void> {
+    api.getShowcaseTree.mockResolvedValueOnce({
+      nodes: [node],
+      showcase_id: 1,
+    });
+    api.getCategories.mockResolvedValueOnce({
+      categories: [makeCategory({ id: 1 })],
+    });
+    {
+      const { result } = renderHook(() =>
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
+      );
+
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      expect(result.current.nodes).toEqual([node]);
+      expect(result.current.categories).toHaveLength(1);
+    }
+  },
+  expectLateLoadIgnored = async function expectLateLoadIgnored(
+    node: ReturnType<typeof makeShowcaseNode>,
+  ): Promise<void> {
+    let resolveTree!: (value: unknown) => void;
+    api.getShowcaseTree.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveTree = resolve;
+      }),
+    );
+    api.getCategories.mockResolvedValueOnce({ categories: [] });
+    {
+      const late = renderHook(() =>
+        useShowcaseTree({ showcaseId: 2, toastHost: undefined }),
+      );
+      late.unmount();
+    }
+    await act(async () => {
+      resolveTree({ nodes: [node], showcase_id: 2 });
+    });
+  },
+  mockFailedReorderTree = function mockFailedReorderTree(
+    current: ReturnType<typeof makeShowcaseNode>,
+  ): void {
+    api.getShowcaseTree
+      .mockResolvedValueOnce({
+        nodes: [current],
+        showcase_id: 1,
+      })
+      .mockResolvedValueOnce({
+        nodes: [current],
+        showcase_id: 1,
+      });
+    api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
+  };
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
@@ -37,40 +93,8 @@ describe("useShowcaseTree loading", () => {
     expect.hasAssertions();
 
     const node = makeShowcaseNode({ id: 2 });
-    api.getShowcaseTree.mockResolvedValueOnce({
-      nodes: [node],
-      showcase_id: 1,
-    });
-    api.getCategories.mockResolvedValueOnce({
-      categories: [makeCategory({ id: 1 })],
-    });
-    {
-      const { result } = renderHook(() =>
-        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
-      );
-
-      await waitFor(() => expect(result.current.loading).toBe(false));
-
-      expect(result.current.nodes).toEqual([node]);
-      expect(result.current.categories).toHaveLength(1);
-    }
-
-    let resolveTree!: (value: unknown) => void;
-    api.getShowcaseTree.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveTree = resolve;
-      }),
-    );
-    api.getCategories.mockResolvedValueOnce({ categories: [] });
-    {
-      const late = renderHook(() =>
-        useShowcaseTree({ showcaseId: 2, toastHost: undefined }),
-      );
-      late.unmount();
-    }
-    await act(async () => {
-      resolveTree({ nodes: [node], showcase_id: 2 });
-    });
+    await expectLoadedShowcaseTree(node);
+    await expectLateLoadIgnored(node);
 
     expect(api.getCategories).toHaveBeenCalled();
   });
@@ -153,16 +177,7 @@ describe("useShowcaseTree writes", () => {
     const toastShow = vi.fn(),
       current = makeShowcaseNode({ id: 2 }),
       created = makeShowcaseNode({ id: 7 });
-    api.getShowcaseTree
-      .mockResolvedValueOnce({
-        nodes: [current],
-        showcase_id: 1,
-      })
-      .mockResolvedValueOnce({
-        nodes: [current],
-        showcase_id: 1,
-      });
-    api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
+    mockFailedReorderTree(current);
     {
       const { result } = renderHook(() =>
         useShowcaseTree({

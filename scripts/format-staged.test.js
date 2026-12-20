@@ -98,6 +98,27 @@ function logger() {
   };
 }
 
+/**
+ * @param {TestContext} t
+ * @param {string} file
+ * @param {string} content
+ * @returns {string}
+ */
+function repoWithFile(t, file, content) {
+  const dir = makeRepo(t);
+  write(dir, file, content);
+  git(dir, ["add", file]);
+  return dir;
+}
+
+/**
+ * @param {string} root
+ * @returns {Promise<number>}
+ */
+async function checkStaged(root) {
+  return await run(["--check-staged"], { log: logger(), root });
+}
+
 // `node:test` owns the returned promise; void satisfies no-floating-promises
 // Without changing how the runner schedules the case.
 for (const [name, file, source, formatted] of [
@@ -182,32 +203,13 @@ void test("finds no target when no staged file is an Oxfmt target", async (t) =>
 });
 
 void test("answers 0, 1, and 2 for --check-staged", async (t) => {
-  const withTarget = makeRepo(t);
-  write(withTarget, "a.css", "a{color:red}\n");
-  git(withTarget, ["add", "a.css"]);
-  assert.equal(
-    await run(["--check-staged"], { log: logger(), root: withTarget }),
-    0,
-  );
-
-  {
-    const withoutTarget = makeRepo(t);
-    write(withoutTarget, "notes.txt", "plain text\n");
-    git(withoutTarget, ["add", "notes.txt"]);
-    assert.equal(
-      await run(["--check-staged"], { log: logger(), root: withoutTarget }),
-      1,
-    );
-  }
-
-  {
-    const notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
-    t.after(() => rmSync(notARepo, { force: true, recursive: true }));
-    assert.equal(
-      await run(["--check-staged"], { log: logger(), root: notARepo }),
-      2,
-    );
-  }
+  const withTarget = repoWithFile(t, "a.css", "a{color:red}\n"),
+    withoutTarget = repoWithFile(t, "notes.txt", "plain text\n"),
+    notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
+  t.after(() => rmSync(notARepo, { force: true, recursive: true }));
+  assert.equal(await checkStaged(withTarget), 0);
+  assert.equal(await checkStaged(withoutTarget), 1);
+  assert.equal(await checkStaged(notARepo), 2);
 });
 
 void test("rejects a path or an unknown option with --check-staged", async (t) => {

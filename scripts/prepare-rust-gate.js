@@ -34,20 +34,23 @@ function pkgConfig(...args) {
   return spawnSync("pkg-config", args, { stdio: "ignore" });
 }
 
-function checkLinuxDeps() {
-  if (process.platform !== "linux") {
-    return;
+/**
+ * @param {boolean} hasPkgConfig
+ * @returns {string[]}
+ */
+function missingModules(hasPkgConfig) {
+  if (!hasPkgConfig) {
+    return [];
   }
+  return MODULES.filter((module) => pkgConfig("--exists", module).status !== 0);
+}
 
-  const hasPkgConfig = pkgConfig("--version").error === undefined,
-    modules = hasPkgConfig
-      ? MODULES.filter((module) => pkgConfig("--exists", module).status !== 0)
-      : [];
-
-  if (hasPkgConfig && modules.length === 0) {
-    return;
-  }
-
+/**
+ * @param {boolean} hasPkgConfig
+ * @param {string[]} modules
+ * @returns {void}
+ */
+function reportLinuxDeps(hasPkgConfig, modules) {
   console.error(
     "Rust gate: the Tauri crate's Linux build dependencies are missing.",
   );
@@ -62,6 +65,21 @@ function checkLinuxDeps() {
     "  The server crate alone builds without them: cargo clippy -p editor_server_rust",
   );
   process.exit(1);
+}
+
+function checkLinuxDeps() {
+  if (process.platform !== "linux") {
+    return;
+  }
+
+  const hasPkgConfig = pkgConfig("--version").error === undefined,
+    modules = missingModules(hasPkgConfig);
+
+  if (hasPkgConfig && modules.length === 0) {
+    return;
+  }
+
+  reportLinuxDeps(hasPkgConfig, modules);
 }
 
 function ensureWebDist() {

@@ -68,70 +68,108 @@ beforeEach(() => {
   });
 });
 
+let collectionName = function collectionName(collectionId: number): string {
+    if (collectionId === 1) {
+      return "First";
+    }
+    return "Second";
+  },
+  collectionTable = function collectionTable(collectionId: number) {
+    return (
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({
+            id: collectionId,
+            name: collectionName(collectionId),
+          })}
+          collectionId={collectionId}
+          collections={[
+            makeCollection({ id: 1, name: "First" }),
+            makeCollection({ id: 2, name: "Second" }),
+          ]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>
+    );
+  },
+  panTableScroller = function panTableScroller(container: HTMLElement): void {
+    const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
+
+    expect(scroller).not.toBeNull();
+
+    if (!scroller) {
+      throw new Error("missing .table-scroll-x scroller");
+    }
+
+    // Simulate the user having panned right and scrolled down in the first
+    // Collection. One scroller owns both axes.
+    scroller.scrollLeft = SCROLL_LEFT_OFFSET;
+    scroller.scrollTop = SCROLL_TOP_OFFSET;
+
+    expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
+    expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
+  },
+  expectScrollReset = function expectScrollReset(container: HTMLElement): void {
+    const next = container.querySelector(".table-scroll-x");
+
+    expect(next?.scrollLeft).toBe(0);
+    expect(next?.scrollTop).toBe(0);
+  },
+  openFindBar = async function openFindBar(
+    user: Awaited<ReturnType<typeof userEvent.setup>>,
+  ): Promise<void> {
+    await user.keyboard("{Control>}f{/Control}");
+
+    const input = await screen.findByRole("searchbox", {
+      name: "Find notes in this view",
+    });
+    await waitFor(() => expect(input).toHaveFocus());
+    await user.type(input, "C1");
+  },
+  switchCollectionsWithFindOpen = async function switchCollectionsWithFindOpen({
+    container,
+    rerender,
+  }: {
+    container: HTMLElement;
+    rerender: ReturnType<typeof render>["rerender"];
+  }): Promise<void> {
+    const user = userEvent.setup();
+    await openFindBar(user);
+
+    await waitFor(() => {
+      expect(screen.getByText("1 of 1")).toBeInTheDocument();
+    });
+
+    rerender(collectionTable(2));
+
+    await screen.findByText("C2-N201");
+
+    expect(
+      screen.queryByRole("search", { name: "Find in this view" }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+
+    // The new collection opens with an empty find, not the last query.
+    await user.keyboard("{Control>}f{/Control}");
+  };
+
 describe("NotesTable collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
     expect.hasAssertions();
 
-    const { container, rerender } = render(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "First" })}
-          collectionId={1}
-          collections={[
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
+    const { container, rerender } = render(collectionTable(1));
 
     await screen.findByText("C1-N101");
-
-    {
-      const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
-
-      expect(scroller).not.toBeNull();
-
-      if (!scroller) {
-        throw new Error("missing .table-scroll-x scroller");
-      }
-
-      // Simulate the user having panned right and scrolled down in the first
-      // Collection. One scroller owns both axes.
-      scroller.scrollLeft = SCROLL_LEFT_OFFSET;
-      scroller.scrollTop = SCROLL_TOP_OFFSET;
-
-      expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
-      expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
-    }
+    panTableScroller(container);
 
     scrollToOffsetMock.mockClear();
 
-    rerender(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 2, name: "Second" })}
-          collectionId={2}
-          collections={[
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
+    rerender(collectionTable(2));
 
     await screen.findByText("C2-N201");
 
-    await waitFor(() => {
-      const next = container.querySelector(".table-scroll-x");
-
-      expect(next?.scrollLeft).toBe(0);
-      expect(next?.scrollTop).toBe(0);
-    });
+    await waitFor(() => expectScrollReset(container));
 
     // The virtualized rows render through the table scroller, so its offset
     // Has to reset too — otherwise the new collection opens part-way down its
@@ -142,62 +180,10 @@ describe("NotesTable collection switch scroll reset", () => {
   test("switching collections closes and clears the find bar", async () => {
     expect.hasAssertions();
 
-    const { container, rerender } = render(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "First" })}
-          collectionId={1}
-          collections={[
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
+    const { container, rerender } = render(collectionTable(1));
 
     await screen.findByText("C1-N101");
-    {
-      const user = userEvent.setup();
-      await user.keyboard("{Control>}f{/Control}");
-      {
-        const input = await screen.findByRole("searchbox", {
-          name: "Find notes in this view",
-        });
-        await waitFor(() => expect(input).toHaveFocus());
-        await user.type(input, "C1");
-      }
-
-      await waitFor(() => {
-        expect(screen.getByText("1 of 1")).toBeInTheDocument();
-      });
-
-      rerender(
-        <MemoryRouter>
-          <NotesTable
-            collection={makeCollection({ id: 2, name: "Second" })}
-            collectionId={2}
-            collections={[
-              makeCollection({ id: 1, name: "First" }),
-              makeCollection({ id: 2, name: "Second" }),
-            ]}
-            collectionsError=""
-            loadingCollections={false}
-          />
-        </MemoryRouter>,
-      );
-
-      await screen.findByText("C2-N201");
-
-      expect(
-        screen.queryByRole("search", { name: "Find in this view" }),
-      ).not.toBeInTheDocument();
-      expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-
-      // The new collection opens with an empty find, not the last query.
-      await user.keyboard("{Control>}f{/Control}");
-    }
+    await switchCollectionsWithFindOpen({ container, rerender });
 
     expect(
       await screen.findByRole("searchbox", { name: "Find notes in this view" }),

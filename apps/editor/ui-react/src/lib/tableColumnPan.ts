@@ -24,6 +24,18 @@ const COLUMN_SCROLL_STEP = 200,
   ): boolean {
     return !(target instanceof Element && target.closest(nonPanTargetSelector));
   },
+  finiteOrZero = function finiteOrZero(value: number): number {
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    return 0;
+  },
+  finitePositiveOrZero = function finitePositiveOrZero(value: number): number {
+    if (Number.isFinite(value) && value > 0) {
+      return value;
+    }
+    return 0;
+  },
   // Clamps a horizontal scroll target to the scroller's real range. Kept pure so
   // The drag handler and the arrow-key panner share one definition of how far
   // The table can actually scroll.
@@ -32,25 +44,9 @@ const COLUMN_SCROLL_STEP = 200,
     delta: number,
     max: number,
   ): number {
-    let start, limit, moved, value;
-    if (Number.isFinite(current)) {
-      start = current;
-    } else {
-      start = 0;
-    }
-
-    if (Number.isFinite(max) && max > 0) {
-      limit = max;
-    } else {
-      limit = 0;
-    }
-
-    if (Number.isFinite(delta)) {
-      value = delta;
-    } else {
-      value = 0;
-    }
-    moved = start + value;
+    const start = finiteOrZero(current),
+      limit = finitePositiveOrZero(max),
+      moved = start + finiteOrZero(delta);
     return Math.min(Math.max(moved, 0), limit);
   },
   // Where a drag lands: dragging the pointer right (positive dx) pulls the

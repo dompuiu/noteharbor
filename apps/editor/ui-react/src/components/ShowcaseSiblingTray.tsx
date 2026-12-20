@@ -34,7 +34,23 @@ interface TraySubtitleArgs {
   siblings: Note[];
 }
 
-const traySubtitle = function traySubtitle({
+const siblingNoun = function siblingNoun(count: number): string {
+    if (count === 1) {
+      return "sibling";
+    }
+
+    return "siblings";
+  },
+  alreadyHereText = function alreadyHereText(
+    alreadyHere: number,
+  ): string | undefined {
+    if (alreadyHere) {
+      return `${alreadyHere} already in this showcase`;
+    }
+
+    return undefined;
+  },
+  traySubtitle = function traySubtitle({
     alreadyHere,
     available,
     error,
@@ -49,25 +65,30 @@ const traySubtitle = function traySubtitle({
       return "Could not load the siblings.";
     }
 
-    let text, value;
-    if (siblings.length === 1) {
-      text = "sibling";
-    } else {
-      text = "siblings";
-    }
-
-    if (alreadyHere) {
-      value = `${alreadyHere} already in this showcase`;
-    } else {
-      value = undefined;
-    }
     return [
-      `${siblings.length} ${text}`,
+      `${siblings.length} ${siblingNoun(siblings.length)}`,
       `${available.length} available`,
-      value,
+      alreadyHereText(alreadyHere),
     ]
       .filter(Boolean)
       .join(" · ");
+  },
+  replaceButtonLabel = function replaceButtonLabel(replacing: boolean): string {
+    if (replacing) {
+      return "Replacing…";
+    }
+
+    return "Replace note";
+  },
+  resolvePreviewItem = function resolvePreviewItem(
+    previewItems: SiblingPreviewItem[],
+    previewIndex: number | undefined,
+  ): SiblingPreviewItem | undefined {
+    if (previewIndex == undefined) {
+      return undefined;
+    }
+
+    return previewItems[previewIndex] ?? undefined;
   },
   // The Compare tray: a bottom sheet with the current Note pinned on the left
   // And its siblings in a filmstrip. It fetches its own fresh list when it opens
@@ -119,13 +140,21 @@ const traySubtitle = function traySubtitle({
       previewItems = useMemo(
         (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
         [siblings],
-      );
-    let previewItem, selectSibling;
-    if (previewIndex == undefined) {
-      previewItem = undefined;
-    } else {
-      previewItem = previewItems[previewIndex] ?? undefined;
-    }
+      ),
+      previewItem = resolvePreviewItem(previewItems, previewIndex),
+      selectSibling = function selectSibling(
+        sibling: Note,
+        event: ReactMouseEvent<HTMLButtonElement>,
+      ) {
+        setSelectedId(sibling.id);
+
+        // A keyboard or screen-reader activation (detail 0) hands focus to the
+        // Now-enabled Replace note, so the two-step swap needs no Tab walk. A
+        // Pointer click keeps focus where the pointer left it.
+        if (event.detail === 0) {
+          requestAnimationFrame(() => replaceButtonRef.current?.focus());
+        }
+      };
 
     useShowcaseSiblingTrayKeyboard({
       loading,
@@ -135,20 +164,6 @@ const traySubtitle = function traySubtitle({
       previewOpen,
       siblings,
     });
-
-    selectSibling = function selectSibling(
-      sibling: Note,
-      event: ReactMouseEvent<HTMLButtonElement>,
-    ) {
-      setSelectedId(sibling.id);
-
-      // A keyboard or screen-reader activation (detail 0) hands focus to the
-      // Now-enabled Replace note, so the two-step swap needs no Tab walk. A
-      // Pointer click keeps focus where the pointer left it.
-      if (event.detail === 0) {
-        requestAnimationFrame(() => replaceButtonRef.current?.focus());
-      }
-    };
 
     if (!note) {
       return undefined;
@@ -229,14 +244,8 @@ const traySubtitle = function traySubtitle({
           await runReplace().finally(() => {
             setReplacing(false);
           });
-        },
-        content;
+        };
 
-      if (replacing) {
-        content = "Replacing…";
-      } else {
-        content = "Replace note";
-      }
       return (
         <ModalBackdrop
           ariaLabelledBy={titleId}
@@ -321,7 +330,7 @@ const traySubtitle = function traySubtitle({
                 ref={replaceButtonRef}
                 type="button"
               >
-                {content}
+                {replaceButtonLabel(replacing)}
               </button>
             </div>
           </footer>

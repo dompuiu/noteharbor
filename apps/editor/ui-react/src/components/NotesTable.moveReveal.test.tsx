@@ -136,6 +136,70 @@ import { getNotes, moveNotes } from "../lib/api";
       await act(async () => {
         await new Promise((resolve) => requestAnimationFrame(resolve));
       });
+    },
+    renderTableWithSourceMetrics =
+      async function renderTableWithSourceMetrics() {
+        const { container } = renderTable();
+        await screen.findByText("NOTE-1");
+        let sourceScroller = scrollerFor(container);
+        setScrollMetrics(
+          sourceScroller,
+          notesByCollection[1].length * rowHeight,
+        );
+        return container;
+      },
+    moveSelectedNotesToOtherCollection =
+      async function moveSelectedNotesToOtherCollection(
+        user: ReturnType<typeof userEvent.setup>,
+      ) {
+        await user.click(
+          screen.getByRole("checkbox", { name: "Select NOTE-3" }),
+        );
+        await user.click(
+          screen.getByRole("checkbox", { name: "Select NOTE-4" }),
+        );
+        await user.click(screen.getByRole("button", { name: "Move to…" }));
+
+        const dialog = await screen.findByRole("dialog", {
+          name: "Move 2 notes",
+        });
+        await user.click(within(dialog).getByRole("button", { name: "Move" }));
+      },
+    moveNoteViaRowMenuToOtherCollection =
+      async function moveNoteViaRowMenuToOtherCollection(
+        user: ReturnType<typeof userEvent.setup>,
+      ) {
+        await user.click(
+          screen.getByRole("button", { name: "Actions for NOTE-3" }),
+        );
+        await user.click(screen.getByRole("menuitem", { name: "Move to…" }));
+
+        const dialog = await screen.findByRole("dialog", {
+          name: "Move note",
+        });
+        await user.click(within(dialog).getByRole("button", { name: "Move" }));
+      },
+    waitForDestinationScroll = async function waitForDestinationScroll(
+      container: HTMLElement,
+    ) {
+      await screen.findByText("NOTE-101");
+
+      let destinationScroller = scrollerFor(container);
+      await waitFor(() => {
+        expect(destinationScroller.scrollTop).toBeGreaterThan(0);
+      });
+      await act(async () => {
+        destinationScroller.dispatchEvent(new Event("scroll"));
+      });
+    },
+    waitForMovedRowFocus = async function waitForMovedRowFocus(
+      noteText: string,
+    ) {
+      const movedText = await screen.findByText(noteText);
+      let movedRow = movedText.closest("tr");
+      await waitFor(() => {
+        expect(document.activeElement).toBe(movedRow);
+      });
     };
 
   beforeEach(() => {
@@ -203,68 +267,19 @@ import { getNotes, moveNotes } from "../lib/api";
     test("the moved notes are scrolled into view and the first one takes focus", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
+      const user = userEvent.setup(),
+        container = await renderTableWithSourceMetrics();
 
-        await screen.findByText("NOTE-1");
+      // Move two neighbouring rows to the end of a list that is longer than the
+      // Window, so the reveal cannot be satisfied without scrolling.
+      await moveSelectedNotesToOtherCollection(user);
 
-        {
-          const sourceScroller = scrollerFor(container);
-          setScrollMetrics(
-            sourceScroller,
-            notesByCollection[1].length * rowHeight,
-          );
-        }
-
-        // Move two neighbouring rows to the end of a list that is longer than the
-        // Window, so the reveal cannot be satisfied without scrolling.
-        await user.click(
-          screen.getByRole("checkbox", { name: "Select NOTE-3" }),
-        );
-        await user.click(
-          screen.getByRole("checkbox", { name: "Select NOTE-4" }),
-        );
-        await user.click(screen.getByRole("button", { name: "Move to…" }));
-
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Move 2 notes",
-          });
-          await user.click(
-            within(dialog).getByRole("button", { name: "Move" }),
-          );
-        }
-
-        await screen.findByText("NOTE-101");
-
-        {
-          const destinationScroller = scrollerFor(container);
-
-          // The fresh table opened at the top, and the moved notes sit at the end
-          // Of the destination: the reveal has to scroll down to them (a real
-          // Browser clamps that request to the last screen of rows).
-          await waitFor(() => {
-            expect(destinationScroller.scrollTop).toBeGreaterThan(0);
-          });
-
-          // The mocked virtualizer paints the window on the next scroll tick.
-          await act(async () => {
-            destinationScroller.dispatchEvent(new Event("scroll"));
-          });
-        }
-      }
+      // The fresh table opened at the top, and the moved notes sit at the end
+      // Of the destination: the reveal has to scroll down to them (a real
+      // Browser clamps that request to the last screen of rows).
+      await waitForDestinationScroll(container);
       await flushFrame();
-
-      {
-        const firstMovedText = await screen.findByText("NOTE-3");
-        {
-          const firstMovedRow = firstMovedText.closest("tr");
-          await waitFor(() => {
-            expect(document.activeElement).toBe(firstMovedRow);
-          });
-        }
-      }
+      await waitForMovedRowFocus("NOTE-3");
 
       expect(screen.getByText("NOTE-4")).toBeInTheDocument();
     });
@@ -272,54 +287,13 @@ import { getNotes, moveNotes } from "../lib/api";
     test("a single note from the row menu lands in view and takes focus too", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
+      const user = userEvent.setup(),
+        container = await renderTableWithSourceMetrics();
 
-        await screen.findByText("NOTE-1");
-        setScrollMetrics(
-          scrollerFor(container),
-          notesByCollection[1].length * rowHeight,
-        );
-
-        await user.click(
-          screen.getByRole("button", { name: "Actions for NOTE-3" }),
-        );
-        await user.click(screen.getByRole("menuitem", { name: "Move to…" }));
-
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Move note",
-          });
-          await user.click(
-            within(dialog).getByRole("button", { name: "Move" }),
-          );
-        }
-
-        await screen.findByText("NOTE-101");
-
-        {
-          const destinationScroller = scrollerFor(container);
-          await waitFor(() => {
-            expect(destinationScroller.scrollTop).toBeGreaterThan(0);
-          });
-
-          await act(async () => {
-            destinationScroller.dispatchEvent(new Event("scroll"));
-          });
-        }
-      }
+      await moveNoteViaRowMenuToOtherCollection(user);
+      await waitForDestinationScroll(container);
       await flushFrame();
-
-      {
-        const movedText = await screen.findByText("NOTE-3");
-        {
-          const movedRow = movedText.closest("tr");
-          await waitFor(() => {
-            expect(document.activeElement).toBe(movedRow);
-          });
-        }
-      }
+      await waitForMovedRowFocus("NOTE-3");
     });
   });
 }

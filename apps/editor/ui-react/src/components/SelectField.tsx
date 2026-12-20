@@ -4,6 +4,11 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
 } from "react";
+import {
+  ariaControlsFor,
+  highlightedClassName,
+  optionRefFor,
+} from "../lib/listboxChrome";
 import { useId, useRef, useState } from "react";
 import { HighlightMatch } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
@@ -43,6 +48,8 @@ interface SelectFieldProps {
   wrapperClassName?: string;
 }
 
+type ListboxNavigation = ReturnType<typeof useListboxNavigation>;
+
 let labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
     const match = options.find(
       (option) => String(option.value) === String(value ?? ""),
@@ -57,6 +64,276 @@ let labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
     return options.filter((option) =>
       option.label.toLowerCase().includes(needle),
     );
+  },
+  nextHighlightFor = function nextHighlightFor(count: number): number {
+    if (count > 0) {
+      return 0;
+    }
+    return -1;
+  },
+  applyFreeTextChange = function applyFreeTextChange({
+    next,
+    nextMatches,
+    onChange,
+    setFilter,
+    setHighlighted,
+    setIsOpen,
+  }: {
+    next: string;
+    nextMatches: SelectOption[];
+    onChange: ((value: string | number) => void) | undefined;
+    setFilter: (value: string) => void;
+    setHighlighted: (value: number) => void;
+    setIsOpen: (value: boolean) => void;
+  }) {
+    onChange?.(next);
+    setFilter(next);
+    setHighlighted(-1);
+    setIsOpen(nextMatches.length > 0);
+  },
+  applyTypedChange = function applyTypedChange({
+    next,
+    nextMatches,
+    setFilter,
+    setHighlighted,
+    setInput,
+    setIsOpen,
+  }: {
+    next: string;
+    nextMatches: SelectOption[];
+    setFilter: (value: string) => void;
+    setHighlighted: (value: number) => void;
+    setInput: (value: string) => void;
+    setIsOpen: (value: boolean) => void;
+  }) {
+    setInput(next);
+    setFilter(next);
+    setIsOpen(true);
+    setHighlighted(nextHighlightFor(nextMatches.length));
+  },
+  fieldClassNameFor = function fieldClassNameFor(
+    wrapperClassName: string,
+  ): string {
+    if (wrapperClassName) {
+      return ` ${wrapperClassName}`;
+    }
+    return "";
+  },
+  activeDescendantFor = function activeDescendantFor(
+    isOpen: boolean,
+    highlighted: number,
+    optionId: (index: number) => string,
+  ): string | undefined {
+    if (isOpen && highlighted >= 0) {
+      return optionId(highlighted);
+    }
+    return undefined;
+  },
+  placeholderFor = function placeholderFor(
+    selectedLabel: string,
+    placeholder: string,
+  ): string | undefined {
+    if (selectedLabel) {
+      return undefined;
+    }
+    return placeholder;
+  },
+  optionClassNameFor = function optionClassNameFor(
+    index: number,
+    highlighted: number,
+    selected: boolean,
+  ): string {
+    let className = `tags-filter-option${highlightedClassName(index === highlighted)}`;
+    if (selected) {
+      className += " is-selected";
+    }
+    return className;
+  },
+  useSelectFieldSync = function useSelectFieldSync({
+    freeText,
+    isOpen,
+    selectedLabel,
+    setFilter,
+    setInput,
+  }: {
+    freeText: boolean;
+    isOpen: boolean;
+    selectedLabel: string;
+    setFilter: (value: string) => void;
+    setInput: (value: string) => void;
+  }) {
+    const [fieldSyncKey, setFieldSyncKey] = useState({
+      freeText,
+      isOpen,
+      selectedLabel,
+    });
+    if (
+      fieldSyncKey.freeText !== freeText ||
+      fieldSyncKey.isOpen !== isOpen ||
+      fieldSyncKey.selectedLabel !== selectedLabel
+    ) {
+      setFieldSyncKey({ freeText, isOpen, selectedLabel });
+      if (!freeText && !isOpen) {
+        setInput(selectedLabel);
+        setFilter("");
+      }
+    }
+  },
+  selectOptionRow = function selectOptionRow({
+    choose,
+    filter,
+    highlighted,
+    index,
+    option,
+    optionId,
+    renderOptionAction,
+    scrollOptionIntoView,
+    setHighlighted,
+    value,
+  }: {
+    choose: (option: SelectOption) => void;
+    filter: string;
+    highlighted: number;
+    index: number;
+    option: SelectOption;
+    optionId: (index: number) => string;
+    renderOptionAction:
+      | ((option: SelectOption, index: number) => ReactNode)
+      | undefined;
+    scrollOptionIntoView: ListboxNavigation["scrollOptionIntoView"];
+    setHighlighted: (index: number) => void;
+    value: SelectValue;
+  }): ReactNode {
+    const selected = String(option.value) === String(value ?? ""),
+      key = `${String(option.value)}-${index}`,
+      action = renderOptionAction?.(option, index),
+      className = optionClassNameFor(index, highlighted, selected),
+      resolvedRef = optionRefFor(index === highlighted, scrollOptionIntoView),
+      row = (
+        <button
+          aria-label={option.ariaLabel ?? option.label}
+          aria-selected={selected}
+          className={className}
+          id={optionId(index)}
+          onClick={() => choose(option)}
+          onMouseDown={(event) => event.preventDefault()}
+          onMouseEnter={() => setHighlighted(index)}
+          ref={resolvedRef}
+          role="option"
+          tabIndex={-1}
+          type="button"
+        >
+          <HighlightMatch text={option.label} query={filter} />
+        </button>
+      );
+    if (action) {
+      return (
+        <div className="select-option-row" key={key} role="presentation">
+          {row}
+          {action}
+        </div>
+      );
+    }
+    return row;
+  },
+  handleDeleteKey = function handleDeleteKey({
+    event,
+    filtered,
+    freeText,
+    highlighted,
+    isOpen,
+    onDeleteOption,
+    setHighlighted,
+  }: {
+    event: ReactKeyboardEvent<HTMLInputElement>;
+    filtered: SelectOption[];
+    freeText: boolean;
+    highlighted: number;
+    isOpen: boolean;
+    onDeleteOption: ((option: SelectOption) => void) | undefined;
+    setHighlighted: (value: number) => void;
+  }): boolean {
+    if (event.key !== "Delete" || !freeText || !isOpen || highlighted < 0) {
+      return false;
+    }
+    const target = filtered.at(highlighted);
+    if (target && onDeleteOption) {
+      event.preventDefault();
+      setHighlighted(-1);
+      onDeleteOption(target);
+    }
+    return true;
+  },
+  handleEnterKey = function handleEnterKey({
+    choose,
+    event,
+    filtered,
+    freeText,
+    isOpen,
+  }: {
+    choose: (option: SelectOption) => void;
+    event: ReactKeyboardEvent<HTMLInputElement>;
+    filtered: SelectOption[];
+    freeText: boolean;
+    isOpen: boolean;
+  }) {
+    if (event.key !== "Enter") {
+      return;
+    }
+    if (isOpen && filtered.length === 1) {
+      event.preventDefault();
+      choose(filtered[0]);
+      return;
+    }
+    if (!freeText) {
+      event.preventDefault();
+    }
+  },
+  selectKeyDown = function selectKeyDown({
+    choose,
+    event,
+    filtered,
+    freeText,
+    highlighted,
+    isOpen,
+    navigation,
+    onDeleteOption,
+    openList,
+    setHighlighted,
+  }: {
+    choose: (option: SelectOption) => void;
+    event: ReactKeyboardEvent<HTMLInputElement>;
+    filtered: SelectOption[];
+    freeText: boolean;
+    highlighted: number;
+    isOpen: boolean;
+    navigation: ListboxNavigation;
+    onDeleteOption: ((option: SelectOption) => void) | undefined;
+    openList: () => void;
+    setHighlighted: (value: number) => void;
+  }) {
+    if (!freeText && !isOpen && event.key === "Enter") {
+      event.preventDefault();
+      openList();
+      return;
+    }
+    if (navigation.handleKeyDown(event)) {
+      return;
+    }
+    if (
+      handleDeleteKey({
+        event,
+        filtered,
+        freeText,
+        highlighted,
+        isOpen,
+        onDeleteOption,
+        setHighlighted,
+      })
+    ) {
+      return;
+    }
+    handleEnterKey({ choose, event, filtered, freeText, isOpen });
   };
 
 export const SelectField = function SelectField({
@@ -92,26 +369,17 @@ export const SelectField = function SelectField({
       isOpen,
       containerRef,
       estimatedListHeight(filtered.length),
-    ),
-    // A closed field always shows the current choice, however the value moved
-    // (a URL restore, a parent reset, or the choice just made). A free-text
-    // Field is driven by `value` directly, so there is nothing to restore.
-    [fieldSyncKey, setFieldSyncKey] = useState({
-      freeText,
-      isOpen,
-      selectedLabel,
-    });
-  if (
-    fieldSyncKey.freeText !== freeText ||
-    fieldSyncKey.isOpen !== isOpen ||
-    fieldSyncKey.selectedLabel !== selectedLabel
-  ) {
-    setFieldSyncKey({ freeText, isOpen, selectedLabel });
-    if (!freeText && !isOpen) {
-      setInput(selectedLabel);
-      setFilter("");
-    }
-  }
+    );
+  // A closed field always shows the current choice, however the value moved
+  // (a URL restore, a parent reset, or the choice just made). A free-text
+  // Field is driven by `value` directly, so there is nothing to restore.
+  useSelectFieldSync({
+    freeText,
+    isOpen,
+    selectedLabel,
+    setFilter,
+    setInput,
+  });
 
   useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 
@@ -151,191 +419,68 @@ export const SelectField = function SelectField({
         nextMatches = matches(options, next);
 
       if (freeText) {
-        onChange?.(next);
-        setFilter(next);
-        setHighlighted(-1);
-        setIsOpen(nextMatches.length > 0);
+        applyFreeTextChange({
+          next,
+          nextMatches,
+          onChange,
+          setFilter,
+          setHighlighted,
+          setIsOpen,
+        });
         return;
       }
 
-      setInput(next);
-      setFilter(next);
-      setIsOpen(true);
-      let value2;
-      if (nextMatches.length > 0) {
-        value2 = 0;
-      } else {
-        value2 = -1;
-      }
-      setHighlighted(value2);
+      applyTypedChange({
+        next,
+        nextMatches,
+        setFilter,
+        setHighlighted,
+        setInput,
+        setIsOpen,
+      });
     };
 
   {
     const navigation = useListboxNavigation({
-      highlighted,
-      homeEnd: true,
-      isOpen,
-      onEscape: (event) => {
-        if (!freeText) {
-          event.stopPropagation();
-        }
-        closeList();
-      },
-      onOpen: openList,
-      onPick: (index) => choose(filtered[index]),
-      onTab: closeList,
-      optionCount: filtered.length,
-      setHighlighted,
-    });
-
-    let handleKeyDown = function handleKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
-        if (!freeText && !isOpen && event.key === "Enter") {
-          event.preventDefault();
-          openList();
-          return;
-        }
-
-        if (navigation.handleKeyDown(event)) {
-          return;
-        }
-
-        if (event.key === "Delete" && freeText && isOpen && highlighted >= 0) {
-          const target = filtered.at(highlighted);
-
-          if (target && onDeleteOption) {
-            event.preventDefault();
-            setHighlighted(-1);
-            onDeleteOption(target);
-          }
-          return;
-        }
-
-        if (event.key === "Enter") {
-          if (isOpen && filtered.length === 1) {
-            event.preventDefault();
-            choose(filtered[0]);
-            return;
-          }
-
+        highlighted,
+        homeEnd: true,
+        isOpen,
+        onEscape: (event) => {
           if (!freeText) {
-            event.preventDefault();
+            event.stopPropagation();
           }
-          // A free-text field falls through so Enter submits the surrounding form
-          // When no suggestion is highlighted.
-        }
-      },
-      resolvedClassName,
-      resolvedAriaActivedescendant,
-      resolvedAriaControls,
-      resolvedPlaceholder,
-      content;
-
-    if (wrapperClassName) {
-      resolvedClassName = ` ${wrapperClassName}`;
-    } else {
-      resolvedClassName = "";
-    }
-
-    if (isOpen && highlighted >= 0) {
-      resolvedAriaActivedescendant = optionId(highlighted);
-    } else {
-      resolvedAriaActivedescendant = undefined;
-    }
-
-    if (isOpen) {
-      resolvedAriaControls = listboxId;
-    } else {
-      resolvedAriaControls = undefined;
-    }
-
-    if (selectedLabel) {
-      resolvedPlaceholder = undefined;
-    } else {
-      resolvedPlaceholder = placeholder;
-    }
-
-    if (isOpen && position) {
-      content = createPortal(
-        <div
-          aria-label={listboxLabel ?? `${ariaLabel} options`}
-          className="tags-filter-dropdown select-dropdown"
-          id={listboxId}
-          ref={dropdownRef}
-          role="listbox"
-          style={{ position: "fixed", ...position }}
-        >
-          {filtered.map((option, index) => {
-            const selected = String(option.value) === String(value ?? ""),
-              key = `${String(option.value)}-${index}`,
-              action = renderOptionAction?.(option, index);
-            let row, resolvedClassName, resolvedClassName2, resolvedRef;
-
-            if (index === highlighted) {
-              resolvedClassName = " is-highlighted";
-            } else {
-              resolvedClassName = "";
-            }
-
-            if (selected) {
-              resolvedClassName2 = " is-selected";
-            } else {
-              resolvedClassName2 = "";
-            }
-
-            if (index === highlighted) {
-              resolvedRef = navigation.scrollOptionIntoView;
-            } else {
-              resolvedRef = undefined;
-            }
-            row = (
-              <button
-                aria-label={option.ariaLabel ?? option.label}
-                aria-selected={selected}
-                className={`tags-filter-option${resolvedClassName}${resolvedClassName2}`}
-                id={optionId(index)}
-                key={key}
-                onClick={() => choose(option)}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setHighlighted(index)}
-                ref={resolvedRef}
-                role="option"
-                tabIndex={-1}
-                type="button"
-              >
-                <HighlightMatch text={option.label} query={filter} />
-              </button>
-            );
-
-            if (action) {
-              return (
-                <div
-                  className="select-option-row"
-                  key={key}
-                  role="presentation"
-                >
-                  {row}
-                  {action}
-                </div>
-              );
-            }
-            return row;
-          })}
-          {filtered.length === 0 && (
-            <div
-              className="muted"
-              style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-            >
-              No matches.
-            </div>
-          )}
-        </div>,
-        document.body,
-      );
-    } else {
-      content = undefined;
-    }
+          closeList();
+        },
+        onOpen: openList,
+        onPick: (index) => choose(filtered[index]),
+        onTab: closeList,
+        optionCount: filtered.length,
+        setHighlighted,
+      }),
+      resolvedClassName = fieldClassNameFor(wrapperClassName),
+      resolvedAriaActivedescendant = activeDescendantFor(
+        isOpen,
+        highlighted,
+        optionId,
+      ),
+      resolvedAriaControls = ariaControlsFor(isOpen, listboxId),
+      resolvedPlaceholder = placeholderFor(selectedLabel, placeholder);
+    let handleKeyDown = function handleKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      selectKeyDown({
+        choose,
+        event,
+        filtered,
+        freeText,
+        highlighted,
+        isOpen,
+        navigation,
+        onDeleteOption,
+        openList,
+        setHighlighted,
+      });
+    };
     return (
       <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>
         <input
@@ -383,7 +528,42 @@ export const SelectField = function SelectField({
             }
           }}
         />
-        {content}
+        {isOpen &&
+          position &&
+          createPortal(
+            <div
+              aria-label={listboxLabel ?? `${ariaLabel} options`}
+              className="tags-filter-dropdown select-dropdown"
+              id={listboxId}
+              ref={dropdownRef}
+              role="listbox"
+              style={{ position: "fixed", ...position }}
+            >
+              {filtered.map((option, index) =>
+                selectOptionRow({
+                  choose,
+                  filter,
+                  highlighted,
+                  index,
+                  option,
+                  optionId,
+                  renderOptionAction,
+                  scrollOptionIntoView: navigation.scrollOptionIntoView,
+                  setHighlighted,
+                  value,
+                }),
+              )}
+              {filtered.length === 0 && (
+                <div
+                  className="muted"
+                  style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+                >
+                  No matches.
+                </div>
+              )}
+            </div>,
+            document.body,
+          )}
       </div>
     );
   }

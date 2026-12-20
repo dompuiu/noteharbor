@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
 import { resolveListboxMove } from "./listboxMove";
 import { useVirtualizer } from "./useVirtualizer";
@@ -111,37 +112,45 @@ export const useShowcasePickerList = function useShowcasePickerList({
         }
       }
     },
+    activateRow = function activateRow(
+      noteId: number,
+      element: HTMLDivElement,
+    ): boolean {
+      const checkbox = element.querySelector<HTMLInputElement>(
+        'input[type="checkbox"]:not(:disabled)',
+      );
+
+      if (!checkbox) {
+        return false;
+      }
+
+      checkbox.focus({ preventScroll: true });
+      setActiveRow(noteId);
+      ensureRowVisible(element);
+      return true;
+    },
+    markPendingRow = function markPendingRow(
+      noteId: number,
+      index: number,
+    ): void {
+      pendingFocusRef.current = noteId;
+      setActiveRow(noteId);
+      rowVirtualizer.scrollToIndex(index, { align: "auto" });
+    },
     focusRow = function focusRow(noteId: number): void {
-      const index = visible.findIndex((note) => note.id === noteId);
+      const index = visible.findIndex((note) => note.id === noteId),
+        element = rowElementsRef.current.get(noteId);
 
       if (index === -1) {
         return;
       }
 
-      {
-        const element = rowElementsRef.current.get(noteId);
-
-        if (!element) {
-          pendingFocusRef.current = noteId;
-          setActiveRow(noteId);
-          rowVirtualizer.scrollToIndex(index, { align: "auto" });
-          return;
-        }
-
-        {
-          const checkbox = element.querySelector<HTMLInputElement>(
-            'input[type="checkbox"]:not(:disabled)',
-          );
-
-          if (!checkbox) {
-            return;
-          }
-
-          checkbox.focus({ preventScroll: true });
-        }
-        setActiveRow(noteId);
-        ensureRowVisible(element);
+      if (!element) {
+        markPendingRow(noteId, index);
+        return;
       }
+
+      activateRow(noteId, element);
     },
     registerRowElement = function registerRowElement(
       noteId: number,
@@ -159,15 +168,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
       }
 
       pendingFocusRef.current = undefined;
-      const checkbox = element.querySelector<HTMLInputElement>(
-        'input[type="checkbox"]:not(:disabled)',
-      );
-
-      if (checkbox) {
-        checkbox.focus({ preventScroll: true });
-        setActiveRow(noteId);
-        ensureRowVisible(element);
-      }
+      activateRow(noteId, element);
     },
     registerThumbElement = function registerThumbElement(
       noteId: number,
@@ -209,6 +210,57 @@ export const useShowcasePickerList = function useShowcasePickerList({
 
       return -1;
     },
+    stepDirection = function stepDirection(offset: number): 1 | -1 {
+      if (offset > 0) {
+        return 1;
+      }
+      return -1;
+    },
+    moveBaseIndex = function moveBaseIndex(
+      currentIndex: number,
+      offset: number,
+    ): number {
+      if (currentIndex !== -1) {
+        return currentIndex;
+      }
+
+      if (offset > 0) {
+        return -1;
+      }
+      return 0;
+    },
+    pageBaseIndex = function pageBaseIndex(currentIndex: number): number {
+      if (currentIndex !== -1) {
+        return currentIndex;
+      }
+      return 0;
+    },
+    pageSizeFor = function pageSizeFor(
+      shell: HTMLDivElement | null | undefined,
+    ): number {
+      return Math.max(
+        1,
+        Math.floor(
+          (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
+            ROW_ESTIMATE,
+        ),
+      );
+    },
+    focusVisibleRowAt = function focusVisibleRowAt(index: number): void {
+      if (index >= 0) {
+        focusRow(visible[index].id);
+      }
+    },
+    focusRowByOffset = function focusRowByOffset(
+      currentIndex: number,
+      offset: number,
+    ): void {
+      const nextIndex = selectableIndex(
+        moveBaseIndex(currentIndex, offset) + offset,
+        stepDirection(offset),
+      );
+      focusVisibleRowAt(nextIndex);
+    },
     moveRowFocus = function moveRowFocus(offset: number): void {
       if (visible.length === 0) {
         return;
@@ -225,68 +277,78 @@ export const useShowcasePickerList = function useShowcasePickerList({
         return;
       }
 
-      {
-        let baseIndex, nextIndex, value;
-        if (currentIndex !== -1) {
-          baseIndex = currentIndex;
-        } else {
-          if (offset > 0) {
-            baseIndex = -1;
-          } else {
-            baseIndex = 0;
-          }
-        }
-
-        if (offset > 0) {
-          value = 1;
-        } else {
-          value = -1;
-        }
-        nextIndex = selectableIndex(baseIndex + offset, value);
-
-        if (nextIndex >= 0) {
-          focusRow(visible[nextIndex].id);
-        }
-      }
+      focusRowByOffset(currentIndex, offset);
     },
     pageRows = function pageRows(direction: number): void {
       if (visible.length === 0) {
         return;
       }
 
-      const shell = listRef.current,
-        pageSize = Math.max(
-          1,
-          Math.floor(
-            (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
-              ROW_ESTIMATE,
-          ),
-        ),
+      const pageSize = pageSizeFor(listRef.current),
         currentIndex = visible.findIndex(
           (note) => note.id === activeNoteIdRef.current,
-        );
-      let baseIndex, nextIndex, value;
-      if (currentIndex !== -1) {
-        baseIndex = currentIndex;
-      } else {
-        baseIndex = 0;
-      }
-
-      if (direction > 0) {
-        value = 1;
-      } else {
-        value = -1;
-      }
-      nextIndex = selectableIndex(
-        Math.min(
-          Math.max(baseIndex + direction * pageSize, 0),
-          visible.length - 1,
         ),
-        value,
-      );
+        pageTarget = Math.max(
+          pageBaseIndex(currentIndex) + direction * pageSize,
+          0,
+        ),
+        boundedTarget = Math.min(pageTarget, visible.length - 1),
+        nextIndex = selectableIndex(boundedTarget, stepDirection(direction));
 
-      if (nextIndex >= 0) {
-        focusRow(visible[nextIndex].id);
+      focusVisibleRowAt(nextIndex);
+    },
+    applyListboxMove = function applyListboxMove(move: ListboxMove): void {
+      if (move.type === "step") {
+        moveRowFocus(move.delta);
+        return;
+      }
+
+      if (move.type === "page") {
+        pageRows(move.delta);
+        return;
+      }
+
+      focusEdgeRow(move.edge === "end");
+    },
+    isRowCheckboxTarget = function isRowCheckboxTarget(
+      target: EventTarget | null,
+    ): target is HTMLInputElement {
+      if (!(target instanceof HTMLInputElement)) {
+        return false;
+      }
+
+      return (
+        target.type === "checkbox" &&
+        target.closest(".showcase-note-row") !== null
+      );
+    },
+    handleRowMove = function handleRowMove(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ): boolean {
+      const move = resolveListboxMove(event, { page: true });
+
+      if (!move) {
+        return false;
+      }
+
+      event.preventDefault();
+      applyListboxMove(move);
+      return true;
+    },
+    handleRowEnter = function handleRowEnter(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+      target: HTMLInputElement,
+    ): void {
+      if (event.key !== "Enter") {
+        return;
+      }
+
+      // Space is the native checkbox toggle; Enter is offered as the same
+      // Action so the list needs no modifier to pick a note.
+      event.preventDefault();
+
+      if (!target.disabled) {
+        target.click();
       }
     },
     focusEdgeRow = function focusEdgeRow(last: boolean): void {
@@ -315,41 +377,15 @@ export const useShowcasePickerList = function useShowcasePickerList({
 
       const { target } = event;
 
-      if (
-        !(target instanceof HTMLInputElement) ||
-        target.type !== "checkbox" ||
-        !target.closest(".showcase-note-row")
-      ) {
+      if (!isRowCheckboxTarget(target)) {
         return;
       }
 
-      {
-        const move = resolveListboxMove(event, { page: true });
-
-        if (move) {
-          event.preventDefault();
-
-          if (move.type === "step") {
-            moveRowFocus(move.delta);
-          } else if (move.type === "page") {
-            pageRows(move.delta);
-          } else {
-            focusEdgeRow(move.edge === "end");
-          }
-
-          return;
-        }
+      if (handleRowMove(event)) {
+        return;
       }
 
-      if (event.key === "Enter") {
-        // Space is the native checkbox toggle; Enter is offered as the same
-        // Action so the list needs no modifier to pick a note.
-        event.preventDefault();
-
-        if (!target.disabled) {
-          target.click();
-        }
-      }
+      handleRowEnter(event, target);
     };
 
   // Keep the preview bubble inside the scrolling list: measure the hovered

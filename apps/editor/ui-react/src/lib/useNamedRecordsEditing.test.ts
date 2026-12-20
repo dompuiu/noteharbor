@@ -32,6 +32,21 @@ const records: NamedRecord[] = [
         useNamedRecordsEditing(options as never),
       );
     return { options, result, unmount };
+  },
+  runAsyncAction = async function runAsyncAction(
+    action: () => Promise<unknown>,
+  ) {
+    await act(async () => {
+      await action();
+    });
+  },
+  submitDraft = async function submitDraft(
+    result: ReturnType<typeof setup>["result"],
+    draft: string,
+    submit: () => Promise<unknown>,
+  ) {
+    act(() => result.current.setDraftName(draft));
+    await runAsyncAction(submit);
   };
 
 describe("useNamedRecordsEditing validation", () => {
@@ -105,29 +120,21 @@ describe("useNamedRecordsEditing failures and guards", () => {
       }),
     });
 
-    act(() => result.current.setDraftName("Renamed"));
-    await act(async () => {
-      await result.current.commitEdit(records[1]);
-    });
+    await submitDraft(result, "Renamed", () =>
+      result.current.commitEdit(records[1]),
+    );
 
     expect(result.current.error).toBe("update failed");
 
-    act(() => result.current.setDraftName("New"));
-    await act(async () => {
-      await result.current.commitAdd();
-    });
+    await submitDraft(result, "New", () => result.current.commitAdd());
 
     expect(result.current.error).toBe("create failed");
 
-    await act(async () => {
-      await result.current.requestDelete(records[0]);
-    });
+    await runAsyncAction(() => result.current.requestDelete(records[0]));
 
     expect(result.current.error).toBe("delete failed");
 
-    await act(async () => {
-      await result.current.setDefault(records[1]);
-    });
+    await runAsyncAction(() => result.current.setDefault(records[1]));
 
     expect(result.current.error).toBe("default failed");
   });

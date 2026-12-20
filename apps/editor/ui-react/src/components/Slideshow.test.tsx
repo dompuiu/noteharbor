@@ -64,164 +64,289 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Slideshow slide card", () => {
-  test("a note without images gets one empty state, not two placeholders", () => {
-    expect.hasAssertions();
-
-    slideshow();
-
-    expect(document.querySelectorAll(".slide-empty-state")).toHaveLength(1);
-    expect(document.querySelectorAll(".slide-thumb-btn")).toHaveLength(0);
-    expect(screen.queryByText("Front")).toBeNull();
-    expect(screen.queryByText("Back")).toBeNull();
-  });
-
-  test("an empty denomination reads as Untitled note", () => {
-    expect.hasAssertions();
-
-    slideshow({ denomination: "" });
-
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Untitled note",
-    );
-  });
-
-  test("the curated scraped details sit on the slide and the rest in the disclosure", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      scraped_data: {
-        catalog_number: "P-1",
-        cert_no: "12345",
-        country: "Romania",
-        date: "1920",
-        grade: "65",
-        page_comments: "Guaranteed genuine.",
-        population: 12,
-        source_url: "https://www.pmgnotes.com/certlookup/12345",
-      },
+let plate = function plate(width: number, height: number): DOMRect {
+    return {
+      bottom: height,
+      height,
+      left: 0,
+      right: width,
+      toJSON: () => ({}),
+      top: 0,
+      width,
+      x: 0,
+      y: 0,
+    } as unknown as DOMRect;
+  },
+  naturalSize = function naturalSize(
+    image: HTMLImageElement,
+    width: number,
+    height: number,
+  ) {
+    Object.defineProperty(image, "naturalWidth", {
+      configurable: true,
+      value: width,
     });
+    Object.defineProperty(image, "naturalHeight", {
+      configurable: true,
+      value: height,
+    });
+  },
+  expectScrapedCuratedDetails = function expectScrapedCuratedDetails(
+    curated: Element | null,
+    expectedTexts: string[],
+  ) {
+    for (const text of expectedTexts) {
+      expect(curated).toHaveTextContent(text);
+    }
 
-    const curated = document.querySelector(".scraped-details-grid--curated");
-
-    expect(curated).toHaveTextContent("Country: Romania");
-    expect(curated).toHaveTextContent("Catalog: P-1");
-    expect(curated).toHaveTextContent("Date: 1920");
-    expect(curated).toHaveTextContent("Grade: 65");
-    expect(curated).toHaveTextContent("Comment: Guaranteed genuine.");
     expect(curated).not.toHaveTextContent("Cert No");
+  },
+  expectScrapedDisclosure = function expectScrapedDisclosure(
+    summaryText: string,
+    moreTexts: string[],
+    excluded: string,
+  ) {
+    const more = required(document.querySelector(".scraped-details-more"));
 
-    {
-      const more = required(document.querySelector(".scraped-details-more"));
+    expect(more.querySelector("summary")).toHaveTextContent(summaryText);
 
-      expect(more.querySelector("summary")).toHaveTextContent(
-        "Scraped details · 3",
-      );
-      expect(more).toHaveTextContent("Cert No: 12345");
-      expect(more).toHaveTextContent("Population: 12");
-      expect(more).toHaveTextContent("Source: www.pmgnotes.com");
-      expect(more).not.toHaveTextContent(
-        "https://www.pmgnotes.com/certlookup/12345",
-      );
+    for (const text of moreTexts) {
+      expect(more).toHaveTextContent(text);
     }
-  });
 
-  test("a PCGS banknote detail is the curated comment", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      grading_company: "PCGS",
-      scraped_data: {
-        banknote_details: "Crisp, bright paper.",
-        country: "Romania",
-        source_url: "https://www.pcgs.com/banknotes/cert/999",
-      },
-    });
-
-    const curated = document.querySelector(".scraped-details-grid--curated");
-
-    expect(curated).toHaveTextContent("Comment: Crisp, bright paper.");
-    expect(document.querySelector(".scraped-details-more")).toHaveTextContent(
-      "Scraped details · 1",
-    );
-  });
-
-  test("a synonym with a different value stays in the disclosure", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      scraped_data: {
-        country: "Romania",
-        region: "Wallachia",
-        source_url: "https://www.pmgnotes.com/certlookup/12345",
-      },
-    });
-
-    const curated = document.querySelector(".scraped-details-grid--curated");
-
-    expect(curated).toHaveTextContent("Country: Romania");
-    expect(curated).not.toHaveTextContent("Wallachia");
-
-    {
-      const more = document.querySelector(".scraped-details-more");
-
-      expect(more).toHaveTextContent("Region: Wallachia");
-      expect(more).toHaveTextContent("Scraped details · 2");
-    }
-  });
-
-  test("a note without scraped data shows neither panel nor disclosure", () => {
-    expect.hasAssertions();
-
-    slideshow();
-
-    expect(document.querySelector(".scraped-details-panel")).toBeNull();
-    expect(document.querySelector(".scraped-details-more")).toBeNull();
-  });
-
-  test("a front plate paints its thumbnail before the full scan loads", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      images: [
-        makeImage({
-          localPath: "/front-thumb.jpg",
-          type: "front",
-          variant: "thumbnail",
-        }),
-        makeImage({
-          localPath: "/front-full.jpg",
-          type: "front",
-          variant: "full",
-        }),
-      ],
-    });
-
-    expect(
-      screen.getByRole("img", { name: "1 Leu - P-1, Front" }),
-    ).toHaveAttribute("src", "/front-thumb.jpg?v=2026-01-01T00%3A00%3A00Z");
-
-    const full = required(document.querySelector(".slide-plate-full"));
-
+    expect(more).not.toHaveTextContent(excluded);
+  },
+  expectUnloadedFullPlate = function expectUnloadedFullPlate(full: Element) {
     expect(full).toHaveAttribute(
       "src",
       "/front-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
     );
     expect(full).not.toHaveClass("slide-plate-full--loaded");
     expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
+  },
+  expectReloadedNextPlate = function expectReloadedNextPlate(
+    firstFull: Element,
+  ) {
+    const nextFull = required(document.querySelector(".slide-plate-full"));
 
-    fireEvent.load(full);
+    expect(nextFull).not.toBe(firstFull);
+    expect(nextFull).toHaveAttribute(
+      "src",
+      "/next-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
+    );
+    expect(nextFull).not.toHaveClass("slide-plate-full--loaded");
 
-    expect(full).toHaveClass("slide-plate-full--loaded");
-    expect(document.querySelector(".image-loading-spinner")).toBeNull();
+    fireEvent.load(nextFull);
 
-    expect(document.querySelectorAll(".slide-thumb-btn")).toHaveLength(2);
-    expect(document.querySelector(".slide-empty-state")).toBeNull();
-  });
+    expect(nextFull).toHaveClass("slide-plate-full--loaded");
+  },
+  zoomPreviewNotes = function zoomPreviewNotes(): Note[] {
+    return [
+      note({
+        id: 1,
+        images: [
+          makeImage({
+            localPath: "/front-full.jpg",
+            type: "front",
+            variant: "full",
+          }),
+          makeImage({
+            localPath: "/back-full.jpg",
+            type: "back",
+            variant: "full",
+          }),
+        ],
+      }),
+      note({
+        id: 2,
+        images: [
+          makeImage({
+            localPath: "/second-full.jpg",
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      }),
+    ];
+  },
+  zoomPreviewAt = function zoomPreviewAt(
+    notes: Note[],
+    currentIndex: number,
+    previewKind: string,
+  ) {
+    return (
+      <Slideshow
+        currentIndex={currentIndex}
+        notes={notes}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        previewKind={previewKind}
+      />
+    );
+  },
+  configureZoomPlate = function configureZoomPlate(image: HTMLImageElement) {
+    naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
+    image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
+    required(
+      document.querySelector<HTMLElement>(".image-popover-image-wrap"),
+    ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
+  },
+  expectZoomKeptAcrossFaces = async function expectZoomKeptAcrossFaces(
+    notes: Note[],
+  ) {
+    const { rerender } = render(zoomPreviewAt(notes, 0, "front")),
+      image = required(
+        await waitFor(() => {
+          const full = document.querySelector<HTMLImageElement>(
+            ".image-popover-full",
+          );
 
-  test("switching notes returns to the new thumbnail until its full scan loads", () => {
-    expect.hasAssertions();
+          expect(full).not.toBeNull();
 
+          return full;
+        }),
+      );
+
+    configureZoomPlate(image);
+    fireEvent.load(image);
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+
+    expect(image.style.width).toBe("625px");
+
+    // The same note's back face keeps the scale.
+    rerender(zoomPreviewAt(notes, 0, "back"));
+
+    expect(image.style.width).toBe("625px");
+
+    // The next note starts again at Fit.
+    rerender(zoomPreviewAt(notes, 1, "front"));
+
+    expect(image.style.width).toBe("");
+  },
+  missingSideEntries = function missingSideEntries(): Note[] {
+    return [
+      note({
+        id: 1,
+        images: [
+          makeImage({
+            localPath: "/front-full.jpg",
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      }),
+    ];
+  },
+  missingSideSlideshow = function missingSideSlideshow({
+    entries,
+    onClosePreview,
+    onEdit,
+    onMovePreview,
+    previewKind,
+  }: {
+    entries: Note[];
+    onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
+    onEdit: ComponentProps<typeof Slideshow>["onEdit"];
+    onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];
+    previewKind: ComponentProps<typeof Slideshow>["previewKind"];
+  }) {
+    return (
+      <Slideshow
+        currentIndex={0}
+        notes={entries}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        onClosePreview={onClosePreview}
+        onEdit={onEdit}
+        onMovePreview={onMovePreview}
+        previewKind={previewKind}
+      />
+    );
+  },
+  setupMissingSidePreview = function setupMissingSidePreview() {
+    const onClosePreview = vi.fn(),
+      onEdit = vi.fn(),
+      onMovePreview = vi.fn(),
+      entries = missingSideEntries(),
+      rendered = render(
+        missingSideSlideshow({
+          entries,
+          onClosePreview,
+          onEdit,
+          onMovePreview,
+          previewKind: "front",
+        }),
+      );
+    return {
+      entries,
+      onClosePreview,
+      onEdit,
+      onMovePreview,
+      rerender: rendered.rerender,
+    };
+  },
+  expectMissingSideFront = function expectMissingSideFront(
+    controller: MissingSideController,
+  ) {
+    expect(document.querySelector(".note-counter-value")).toHaveTextContent(
+      "1 / 2",
+    );
+
+    fireEvent.click(
+      within(
+        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+      ).getByRole("button", { name: "Show next image" }),
+    );
+
+    expect(controller.onMovePreview).toHaveBeenCalledWith(1);
+  },
+  requirePopover = function requirePopover() {
+    return within(
+      required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+    );
+  },
+  expectMissingSideBackControl = function expectMissingSideBackControl(
+    popover: ReturnType<typeof requirePopover>,
+    controller: MissingSideController,
+  ) {
+    const back = popover.getByRole("button", { name: "Back" });
+
+    expect(back).toHaveAttribute("aria-pressed", "true");
+    expect(back).toHaveAttribute("aria-disabled", "true");
+
+    fireEvent.click(popover.getByRole("button", { name: "Edit note" }));
+
+    expect(controller.onClosePreview).toHaveBeenCalledWith(1);
+    expect(controller.onEdit).toHaveBeenCalledWith(1);
+  },
+  expectMissingSideBackInert = function expectMissingSideBackInert(
+    controller: MissingSideController,
+  ) {
+    controller.rerender(
+      missingSideSlideshow({
+        entries: controller.entries,
+        onClosePreview: controller.onClosePreview,
+        onEdit: controller.onEdit,
+        onMovePreview: controller.onMovePreview,
+        previewKind: "back",
+      }),
+    );
+
+    const popover = requirePopover();
+
+    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
+    expect(popover.queryByRole("group", { name: "Image zoom" })).toBeNull();
+
+    expectMissingSideBackControl(popover, controller);
+  },
+  expectLastNextTurnInert = function expectLastNextTurnInert() {
+    const next = screen.getByRole("button", { name: /^Next note/ });
+
+    expect(next).toBeDisabled();
+    expect(next).toHaveTextContent("End of set");
+  },
+  setupWalkPlate = function setupWalkPlate() {
+    vi.useFakeTimers();
     const first = note({
         id: 1,
         images: [
@@ -253,49 +378,255 @@ describe("Slideshow slide card", () => {
           }),
         ],
       }),
-      { rerender } = render(
+      rendered = render(
         <Slideshow
           currentIndex={0}
           notes={[first, second]}
           onChangeIndex={() => {}}
           onClose={() => {}}
         />,
-      ),
-      firstFull = required(document.querySelector(".slide-plate-full"));
-    fireEvent.load(firstFull);
-
-    rerender(
-      <Slideshow
-        currentIndex={1}
-        notes={[first, second]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-      />,
-    );
-
-    {
-      const nextFull = required(document.querySelector(".slide-plate-full"));
-
-      expect(nextFull).not.toBe(firstFull);
-      expect(nextFull).toHaveAttribute(
-        "src",
-        "/next-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
       );
-      expect(nextFull).not.toHaveClass("slide-plate-full--loaded");
 
-      fireEvent.load(nextFull);
+    return { notes: [first, second], rerender: rendered.rerender };
+  },
+  registerSlideCardScrapeTests = function registerSlideCardScrapeTests() {
+    test("a note without images gets one empty state, not two placeholders", () => {
+      expect.hasAssertions();
 
-      expect(nextFull).toHaveClass("slide-plate-full--loaded");
-    }
-  });
+      slideshow();
 
-  test("the popover keeps the full scan while the room paints a preview", async () => {
-    expect.hasAssertions();
+      expect(document.querySelectorAll(".slide-empty-state")).toHaveLength(1);
+      expect(document.querySelectorAll(".slide-thumb-btn")).toHaveLength(0);
+      expect(screen.queryByText("Front")).toBeNull();
+      expect(screen.queryByText("Back")).toBeNull();
+    });
 
-    const decode = vi.fn(() => Promise.resolve());
-    window.HTMLImageElement.prototype.decode = decode;
+    test("an empty denomination reads as Untitled note", () => {
+      expect.hasAssertions();
 
-    try {
+      slideshow({ denomination: "" });
+
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "Untitled note",
+      );
+    });
+
+    test("the curated scraped details sit on the slide and the rest in the disclosure", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        scraped_data: {
+          catalog_number: "P-1",
+          cert_no: "12345",
+          country: "Romania",
+          date: "1920",
+          grade: "65",
+          page_comments: "Guaranteed genuine.",
+          population: 12,
+          source_url: "https://www.pmgnotes.com/certlookup/12345",
+        },
+      });
+
+      const curated = document.querySelector(".scraped-details-grid--curated");
+
+      expectScrapedCuratedDetails(curated, [
+        "Country: Romania",
+        "Catalog: P-1",
+        "Date: 1920",
+        "Grade: 65",
+        "Comment: Guaranteed genuine.",
+      ]);
+      expectScrapedDisclosure(
+        "Scraped details · 3",
+        ["Cert No: 12345", "Population: 12", "Source: www.pmgnotes.com"],
+        "https://www.pmgnotes.com/certlookup/12345",
+      );
+    });
+
+    test("a PCGS banknote detail is the curated comment", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        grading_company: "PCGS",
+        scraped_data: {
+          banknote_details: "Crisp, bright paper.",
+          country: "Romania",
+          source_url: "https://www.pcgs.com/banknotes/cert/999",
+        },
+      });
+
+      const curated = document.querySelector(".scraped-details-grid--curated");
+
+      expect(curated).toHaveTextContent("Comment: Crisp, bright paper.");
+      expect(document.querySelector(".scraped-details-more")).toHaveTextContent(
+        "Scraped details · 1",
+      );
+    });
+
+    test("a synonym with a different value stays in the disclosure", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        scraped_data: {
+          country: "Romania",
+          region: "Wallachia",
+          source_url: "https://www.pmgnotes.com/certlookup/12345",
+        },
+      });
+
+      const curated = document.querySelector(".scraped-details-grid--curated");
+
+      expect(curated).toHaveTextContent("Country: Romania");
+      expect(curated).not.toHaveTextContent("Wallachia");
+
+      {
+        const more = document.querySelector(".scraped-details-more");
+
+        expect(more).toHaveTextContent("Region: Wallachia");
+        expect(more).toHaveTextContent("Scraped details · 2");
+      }
+    });
+
+    test("a note without scraped data shows neither panel nor disclosure", () => {
+      expect.hasAssertions();
+
+      slideshow();
+
+      expect(document.querySelector(".scraped-details-panel")).toBeNull();
+      expect(document.querySelector(".scraped-details-more")).toBeNull();
+    });
+  },
+  registerSlideCardPlateTests = function registerSlideCardPlateTests() {
+    test("a front plate paints its thumbnail before the full scan loads", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        images: [
+          makeImage({
+            localPath: "/front-thumb.jpg",
+            type: "front",
+            variant: "thumbnail",
+          }),
+          makeImage({
+            localPath: "/front-full.jpg",
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      });
+
+      expect(
+        screen.getByRole("img", { name: "1 Leu - P-1, Front" }),
+      ).toHaveAttribute("src", "/front-thumb.jpg?v=2026-01-01T00%3A00%3A00Z");
+
+      const full = required(document.querySelector(".slide-plate-full"));
+      expectUnloadedFullPlate(full);
+
+      fireEvent.load(full);
+
+      expect(full).toHaveClass("slide-plate-full--loaded");
+      expect(document.querySelector(".image-loading-spinner")).toBeNull();
+
+      expect(document.querySelectorAll(".slide-thumb-btn")).toHaveLength(2);
+      expect(document.querySelector(".slide-empty-state")).toBeNull();
+    });
+
+    test("switching notes returns to the new thumbnail until its full scan loads", () => {
+      expect.hasAssertions();
+
+      const first = note({
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/front-thumb.jpg",
+              type: "front",
+              variant: "thumbnail",
+            }),
+            makeImage({
+              localPath: "/front-full.jpg",
+              type: "front",
+              variant: "full",
+            }),
+          ],
+        }),
+        second = note({
+          denomination: "5 Lei",
+          id: 2,
+          images: [
+            makeImage({
+              localPath: "/next-thumb.jpg",
+              type: "front",
+              variant: "thumbnail",
+            }),
+            makeImage({
+              localPath: "/next-full.jpg",
+              type: "front",
+              variant: "full",
+            }),
+          ],
+        }),
+        { rerender } = render(
+          <Slideshow
+            currentIndex={0}
+            notes={[first, second]}
+            onChangeIndex={() => {}}
+            onClose={() => {}}
+          />,
+        ),
+        firstFull = required(document.querySelector(".slide-plate-full"));
+      fireEvent.load(firstFull);
+
+      rerender(
+        <Slideshow
+          currentIndex={1}
+          notes={[first, second]}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+        />,
+      );
+
+      expectReloadedNextPlate(firstFull);
+    });
+
+    test("the popover keeps the full scan while the room paints a preview", async () => {
+      expect.hasAssertions();
+
+      const decode = vi.fn(() => Promise.resolve());
+      window.HTMLImageElement.prototype.decode = decode;
+
+      try {
+        slideshow(
+          {
+            images: [
+              makeImage({
+                localPath: "/front-thumb.jpg",
+                type: "front",
+                variant: "thumbnail",
+              }),
+              makeImage({
+                localPath: "/front-full.jpg",
+                type: "front",
+                variant: "full",
+              }),
+            ],
+          },
+          { previewKind: "front" },
+        );
+
+        await waitFor(() => {
+          expect(document.querySelector(".image-popover-full")).toHaveAttribute(
+            "src",
+            "/front-full.jpg?v=2026-01-01T00%3A00%3A00Z",
+          );
+        });
+      } finally {
+        Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+      }
+    });
+
+    test("an unloaded full plate pauses while the preview covers the room", () => {
+      expect.hasAssertions();
+
       slideshow(
         {
           images: [
@@ -314,108 +645,158 @@ describe("Slideshow slide card", () => {
         { previewKind: "front" },
       );
 
-      await waitFor(() => {
-        expect(document.querySelector(".image-popover-full")).toHaveAttribute(
-          "src",
-          "/front-full.jpg?v=2026-01-01T00%3A00%3A00Z",
-        );
-      });
-    } finally {
-      Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
-    }
-  });
+      expect(document.querySelector(".image-popover-overlay")).not.toBeNull();
+      expect(document.querySelector(".slide-plate-thumb")).not.toBeNull();
+      expect(document.querySelector(".slide-plate-full")).toBeNull();
+    });
 
-  test("an unloaded full plate pauses while the preview covers the room", () => {
-    expect.hasAssertions();
+    test("Enter on the scraped-details summary does not open the preview", () => {
+      expect.hasAssertions();
 
-    slideshow(
-      {
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      },
-      { previewKind: "front" },
-    );
+      const onOpenPreview = vi.fn();
 
-    expect(document.querySelector(".image-popover-overlay")).not.toBeNull();
-    expect(document.querySelector(".slide-plate-thumb")).not.toBeNull();
-    expect(document.querySelector(".slide-plate-full")).toBeNull();
-  });
-
-  test("Enter on the scraped-details summary does not open the preview", () => {
-    expect.hasAssertions();
-
-    const onOpenPreview = vi.fn();
-
-    slideshow(
-      {
-        scraped_data: {
-          cert_no: "12345",
-          source_url: "https://www.pmgnotes.com/certlookup/12345",
+      slideshow(
+        {
+          scraped_data: {
+            cert_no: "12345",
+            source_url: "https://www.pmgnotes.com/certlookup/12345",
+          },
         },
-      },
-      { onOpenPreview },
-    );
-
-    {
-      const summary = required(
-        document.querySelector<HTMLElement>(".scraped-details-more summary"),
+        { onOpenPreview },
       );
-      summary.focus();
-      fireEvent.keyDown(summary, { key: "Enter" });
-    }
 
-    expect(onOpenPreview).not.toHaveBeenCalled();
-  });
-});
+      {
+        const summary = required(
+          document.querySelector<HTMLElement>(".scraped-details-more summary"),
+        );
+        summary.focus();
+        fireEvent.keyDown(summary, { key: "Enter" });
+      }
 
-describe("Image popover over the slideshow", () => {
-  const plate = function plate(width: number, height: number): DOMRect {
-      return {
-        bottom: height,
-        height,
-        left: 0,
-        right: width,
-        toJSON: () => ({}),
-        top: 0,
-        width,
-        x: 0,
-        y: 0,
-      } as unknown as DOMRect;
-    },
-    naturalSize = function naturalSize(
-      image: HTMLImageElement,
-      width: number,
-      height: number,
-    ) {
-      Object.defineProperty(image, "naturalWidth", {
-        configurable: true,
-        value: width,
+      expect(onOpenPreview).not.toHaveBeenCalled();
+    });
+  },
+  registerCatalogueHeaderTests = function registerCatalogueHeaderTests() {
+    test("the header names the set, the filter and the walk", () => {
+      expect.hasAssertions();
+
+      const entries = [
+        note({ id: 1 }),
+        note({ denomination: "5 Lei", id: 2, issue_date: "1900" }),
+        note({ denomination: "10 Lei", id: 3, issue_date: "1910" }),
+      ];
+
+      slideshow(
+        {},
+        {
+          collectionName: "John's collection",
+          currentIndex: 2,
+          filterConditions: [
+            { field: "grade", id: "chip-1", negated: false, value: "65" },
+          ],
+          notes: entries,
+        },
+      );
+
+      expect(
+        screen.getByText("Collection · walking 3 notes"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("John's collection")).toBeInTheDocument();
+      expect(
+        document.querySelector(".slideshow-filter-chip"),
+      ).toHaveTextContent("Grade 65");
+      expect(
+        screen
+          .getByRole("textbox", { name: "Note position" })
+          .closest(".note-counter-value"),
+      ).toHaveTextContent("3 of 3");
+      expect(document.querySelector(".slideshow-progress-fill")).toHaveStyle({
+        width: "100%",
       });
-      Object.defineProperty(image, "naturalHeight", {
-        configurable: true,
-        value: height,
-      });
-    };
+    });
 
-  test("keeps the zoom across a note's faces and resets on the next note", async () => {
-    expect.hasAssertions();
+    test("All notes' header names the note's own collection over its set label", () => {
+      expect.hasAssertions();
 
-    const decode = vi.fn(() => Promise.resolve());
-    window.HTMLImageElement.prototype.decode = decode;
+      const entries = [
+          note({ collection_id: 7, collection_name: "Vault", id: 1 }),
+          note({ collection_id: 8, collection_name: "Inflation", id: 2 }),
+        ],
+        { rerender } = slideshow(
+          {},
+          {
+            collectionName: "All notes",
+            notes: entries,
+            perNoteCollection: true,
+          },
+        ),
+        header = () => document.querySelector(".slideshow-collection-name");
 
-    {
-      const notes = [
+      expect(header()).toHaveTextContent("Vault");
+
+      rerender(
+        <Slideshow
+          collectionName="All notes"
+          currentIndex={1}
+          notes={entries}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          perNoteCollection
+        />,
+      );
+
+      expect(header()).toHaveTextContent("Inflation");
+      expect(screen.queryByText("All notes")).toBeNull();
+    });
+
+    test("a Showcase's header keeps its set label instead of a note's collection", () => {
+      expect.hasAssertions();
+
+      const entries = [
+        note({ collection_id: 7, collection_name: "Vault", id: 1 }),
+      ];
+
+      slideshow(
+        {},
+        {
+          collectionName: "A showcase",
+          collectionNames: { 7: "Vault" },
+          notes: entries,
+        },
+      );
+
+      expect(
+        document.querySelector(".slideshow-collection-name"),
+      ).toHaveTextContent("A showcase");
+    });
+
+    test("All notes' header falls back to the caller's collection-name map", () => {
+      expect.hasAssertions();
+
+      const entries = [note({ collection_id: 7, id: 1 })];
+
+      slideshow(
+        {},
+        {
+          collectionName: "All notes",
+          collectionNames: { 7: "Vault" },
+          notes: entries,
+          perNoteCollection: true,
+        },
+      );
+
+      expect(
+        document.querySelector(".slideshow-collection-name"),
+      ).toHaveTextContent("Vault");
+    });
+
+    test("the popover names the note's own collection over the screen's set", () => {
+      expect.hasAssertions();
+
+      const entries = [
         note({
+          collection_id: 7,
+          collection_name: "Vault",
           id: 1,
           images: [
             makeImage({
@@ -423,18 +804,36 @@ describe("Image popover over the slideshow", () => {
               type: "front",
               variant: "full",
             }),
-            makeImage({
-              localPath: "/back-full.jpg",
-              type: "back",
-              variant: "full",
-            }),
           ],
         }),
+      ];
+
+      render(
+        <Slideshow
+          collectionName="All notes"
+          currentIndex={0}
+          notes={entries}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          previewKind="front"
+        />,
+      );
+
+      expect(
+        document.querySelector(".image-popover-collection-name"),
+      ).toHaveTextContent("Vault");
+    });
+
+    test("the popover falls back to the caller's collection-name map", () => {
+      expect.hasAssertions();
+
+      const entries = [
         note({
-          id: 2,
+          collection_id: 7,
+          id: 1,
           images: [
             makeImage({
-              localPath: "/second-full.jpg",
+              localPath: "/front-full.jpg",
               type: "front",
               variant: "full",
             }),
@@ -442,58 +841,281 @@ describe("Image popover over the slideshow", () => {
         }),
       ];
 
-      let previewAt = function previewAt(
-        currentIndex: number,
-        previewKind: string,
-      ) {
-        return (
+      render(
+        <Slideshow
+          collectionName="A showcase"
+          collectionNames={{ 7: "Vault" }}
+          currentIndex={0}
+          notes={entries}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          previewKind="front"
+        />,
+      );
+
+      expect(
+        document.querySelector(".image-popover-collection-name"),
+      ).toHaveTextContent("Vault");
+    });
+
+    test("the foot names the neighbours", () => {
+      expect.hasAssertions();
+
+      const entries = [
+        note({ denomination: "1 Leu", id: 1, issue_date: "1914" }),
+        note({ denomination: "5 Lei", id: 2, issue_date: "1920" }),
+        note({ denomination: "10 Lei", id: 3, issue_date: "1930" }),
+      ];
+
+      slideshow({}, { currentIndex: 1, notes: entries });
+
+      {
+        const turns = document.querySelectorAll(".slideshow-turn-name");
+
+        expect(turns[0]).toHaveTextContent("1 Leu 1914");
+        expect(turns[1]).toHaveTextContent("10 Lei 1930");
+      }
+    });
+
+    test("the last note's next turn is inert and the arrow does not wrap", () => {
+      expect.hasAssertions();
+
+      const onChangeIndex = vi.fn(),
+        entries = [note({ id: 1 }), note({ id: 2 })];
+
+      render(
+        <Slideshow
+          currentIndex={1}
+          notes={entries}
+          onChangeIndex={onChangeIndex}
+          onClose={() => {}}
+        />,
+      );
+
+      expectLastNextTurnInert();
+
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+
+      expect(onChangeIndex).not.toHaveBeenCalled();
+
+      // Home still reaches the other edge of the set.
+      fireEvent.keyDown(window, { key: "Home" });
+
+      expect(onChangeIndex).toHaveBeenCalledWith(0);
+    });
+
+    test("the first note's previous turn is inert and says the set starts", () => {
+      expect.hasAssertions();
+
+      slideshow(
+        {},
+        {
+          notes: [note({ id: 1 }), note({ id: 2 })],
+        },
+      );
+
+      const previous = screen.getByRole("button", { name: /^Previous note/ });
+
+      expect(previous).toBeDisabled();
+      expect(previous).toHaveTextContent("Start of set");
+    });
+  },
+  registerCatalogueWalkTests = function registerCatalogueWalkTests() {
+    test("End reaches the last note even though the turns stop there", () => {
+      expect.hasAssertions();
+
+      const onChangeIndex = vi.fn();
+
+      slideshow(
+        {},
+        {
+          notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
+          onChangeIndex,
+        },
+      );
+
+      fireEvent.keyDown(window, { key: "End" });
+
+      expect(onChangeIndex).toHaveBeenCalledWith(2);
+    });
+
+    test("Enter skips a failed plate and opens the face that still loads", () => {
+      expect.hasAssertions();
+
+      const onOpenPreview = vi.fn();
+
+      slideshow(
+        {
+          images: [
+            makeImage({
+              localPath: "/missing/front-thumb.jpg",
+              type: "front",
+              variant: "thumbnail",
+            }),
+            makeImage({
+              localPath: "/back-thumb.jpg",
+              type: "back",
+              variant: "thumbnail",
+            }),
+          ],
+        },
+        { onOpenPreview },
+      );
+
+      fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
+      fireEvent.keyDown(window, { key: "Enter" });
+
+      expect(onOpenPreview).toHaveBeenCalledWith(1, "back");
+    });
+
+    test("a read-only room keeps the set header but drops Add and Edit", () => {
+      expect.hasAssertions();
+
+      slideshow({}, { collectionName: "All notes", readOnly: true });
+
+      expect(screen.getByText("All notes")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add before this note" }),
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Copy fields" }),
+      ).toBeInTheDocument();
+    });
+
+    test("Copy fields raises the success toast", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        onCopy = vi.fn();
+
+      render(
+        <ToastProvider>
           <Slideshow
-            currentIndex={currentIndex}
-            notes={notes}
+            currentIndex={0}
+            notes={[note()]}
             onChangeIndex={() => {}}
             onClose={() => {}}
-            previewKind={previewKind}
+            onCopy={onCopy}
           />
-        );
-      };
+        </ToastProvider>,
+      );
+
+      await user.click(screen.getByRole("button", { name: "Copy fields" }));
+
+      expect(await screen.findByText("Note fields copied")).toBeInTheDocument();
+      // Success confirms with the toast; it must not clear an earlier failure
+      // Banner behind the room.
+      expect(onCopy).not.toHaveBeenCalled();
+    });
+
+    test("a failed copy keeps the danger line", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        onCopy = vi.fn(),
+        writeText = vi
+          .spyOn(navigator.clipboard, "writeText")
+          .mockRejectedValue(new Error("denied"));
 
       try {
-        const { rerender } = render(previewAt(0, "front")),
-          image = required(
-            await waitFor(() => {
-              const full = document.querySelector<HTMLImageElement>(
-                ".image-popover-full",
-              );
+        render(
+          <Slideshow
+            currentIndex={0}
+            notes={[note()]}
+            onChangeIndex={() => {}}
+            onClose={() => {}}
+            onCopy={onCopy}
+          />,
+        );
 
-              expect(full).not.toBeNull();
+        await user.click(screen.getByRole("button", { name: "Copy fields" }));
 
-              return full;
-            }),
+        await waitFor(() => {
+          expect(onCopy).toHaveBeenCalledWith(
+            "Could not copy note details to clipboard.",
           );
-
-        naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
-        image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
-        required(
-          document.querySelector<HTMLElement>(".image-popover-image-wrap"),
-        ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
-        fireEvent.load(image);
-
-        fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-
-        expect(image.style.width).toBe("625px");
-
-        // The same note's back face keeps the scale.
-        rerender(previewAt(0, "back"));
-
-        expect(image.style.width).toBe("625px");
-
-        // The next note starts again at Fit.
-        rerender(previewAt(1, "front"));
-
-        expect(image.style.width).toBe("");
+        });
       } finally {
-        Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+        writeText.mockRestore();
       }
+    });
+
+    test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        images: [
+          makeImage({
+            localPath: "/missing/front-thumb.jpg",
+            type: "front",
+            variant: "thumbnail",
+          }),
+        ],
+      });
+
+      fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
+
+      expect(screen.getByText("Image unavailable")).toBeInTheDocument();
+      expect(screen.getByText("front-thumb.jpg")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Front image unavailable: front-thumb.jpg",
+        }),
+      ).toBeDisabled();
+    });
+
+    test("an empty value reads as the table's muted dash", () => {
+      expect.hasAssertions();
+
+      slideshow({
+        catalog_number: "",
+        grade: "",
+        issue_date: "",
+        serial: "",
+        watermark: "",
+      });
+
+      const values = document.querySelectorAll(".detail-grid p");
+
+      expect(values).toHaveLength(DETAIL_VALUE_COUNT);
+
+      values.forEach((value) => {
+        expect(value.querySelector(".muted")).toHaveTextContent("-");
+      });
+
+      expect(document.querySelector(".slide-issue .muted")).toHaveTextContent(
+        "-",
+      );
+    });
+
+    test("a note without a body renders no body line", () => {
+      expect.hasAssertions();
+
+      slideshow({ notes: "" });
+
+      expect(document.querySelector(".slide-notes")).toBeNull();
+    });
+  };
+
+type MissingSideController = ReturnType<typeof setupMissingSidePreview>;
+
+describe("Slideshow slide card", () => {
+  registerSlideCardScrapeTests();
+  registerSlideCardPlateTests();
+});
+
+describe("Image popover over the slideshow", () => {
+  test("keeps the zoom across a note's faces and resets on the next note", async () => {
+    expect.hasAssertions();
+
+    const decode = vi.fn(() => Promise.resolve());
+    window.HTMLImageElement.prototype.decode = decode;
+
+    try {
+      await expectZoomKeptAcrossFaces(zoomPreviewNotes());
+    } finally {
+      Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
     }
   });
 
@@ -563,511 +1185,18 @@ describe("Image popover over the slideshow", () => {
   test("a missing side shows the empty state and an inert side toggle", () => {
     expect.hasAssertions();
 
-    const onClosePreview = vi.fn(),
-      onEdit = vi.fn(),
-      onMovePreview = vi.fn(),
-      entries = [
-        note({
-          id: 1,
-          images: [
-            makeImage({
-              localPath: "/front-full.jpg",
-              type: "front",
-              variant: "full",
-            }),
-          ],
-        }),
-      ],
-      { rerender } = render(
-        <Slideshow
-          currentIndex={0}
-          notes={entries}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          onClosePreview={onClosePreview}
-          onEdit={onEdit}
-          onMovePreview={onMovePreview}
-          previewKind="front"
-        />,
-      );
+    const controller = setupMissingSidePreview();
 
     // The slideshow keeps both flat slots even though the note has one image,
     // So the missing back is still a page the counter and arrows reach.
-    expect(document.querySelector(".note-counter-value")).toHaveTextContent(
-      "1 / 2",
-    );
-
-    fireEvent.click(
-      within(
-        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-      ).getByRole("button", { name: "Show next image" }),
-    );
-
-    expect(onMovePreview).toHaveBeenCalledWith(1);
-
-    rerender(
-      <Slideshow
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        onClosePreview={onClosePreview}
-        onEdit={onEdit}
-        onMovePreview={onMovePreview}
-        previewKind="back"
-      />,
-    );
-
-    {
-      const popover = within(
-        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-      );
-
-      expect(
-        document.querySelector(".image-popover-empty-state"),
-      ).not.toBeNull();
-      expect(popover.queryByRole("group", { name: "Image zoom" })).toBeNull();
-
-      {
-        const back = popover.getByRole("button", { name: "Back" });
-
-        expect(back).toHaveAttribute("aria-pressed", "true");
-        expect(back).toHaveAttribute("aria-disabled", "true");
-      }
-
-      fireEvent.click(popover.getByRole("button", { name: "Edit note" }));
-    }
-
-    // The editor opens over the room, not behind the preview.
-    expect(onClosePreview).toHaveBeenCalledWith(1);
-    expect(onEdit).toHaveBeenCalledWith(1);
+    expectMissingSideFront(controller);
+    expectMissingSideBackInert(controller);
   });
 });
 
 describe("Slideshow catalogue page", () => {
-  test("the header names the set, the filter and the walk", () => {
-    expect.hasAssertions();
-
-    const entries = [
-      note({ id: 1 }),
-      note({ denomination: "5 Lei", id: 2, issue_date: "1900" }),
-      note({ denomination: "10 Lei", id: 3, issue_date: "1910" }),
-    ];
-
-    slideshow(
-      {},
-      {
-        collectionName: "John's collection",
-        currentIndex: 2,
-        filterConditions: [
-          { field: "grade", id: "chip-1", negated: false, value: "65" },
-        ],
-        notes: entries,
-      },
-    );
-
-    expect(
-      screen.getByText("Collection · walking 3 notes"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("John's collection")).toBeInTheDocument();
-    expect(document.querySelector(".slideshow-filter-chip")).toHaveTextContent(
-      "Grade 65",
-    );
-    expect(
-      screen
-        .getByRole("textbox", { name: "Note position" })
-        .closest(".note-counter-value"),
-    ).toHaveTextContent("3 of 3");
-    expect(document.querySelector(".slideshow-progress-fill")).toHaveStyle({
-      width: "100%",
-    });
-  });
-
-  test("All notes' header names the note's own collection over its set label", () => {
-    expect.hasAssertions();
-
-    const entries = [
-        note({ collection_id: 7, collection_name: "Vault", id: 1 }),
-        note({ collection_id: 8, collection_name: "Inflation", id: 2 }),
-      ],
-      { rerender } = slideshow(
-        {},
-        {
-          collectionName: "All notes",
-          notes: entries,
-          perNoteCollection: true,
-        },
-      ),
-      header = () => document.querySelector(".slideshow-collection-name");
-
-    expect(header()).toHaveTextContent("Vault");
-
-    rerender(
-      <Slideshow
-        collectionName="All notes"
-        currentIndex={1}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        perNoteCollection
-      />,
-    );
-
-    expect(header()).toHaveTextContent("Inflation");
-    expect(screen.queryByText("All notes")).toBeNull();
-  });
-
-  test("a Showcase's header keeps its set label instead of a note's collection", () => {
-    expect.hasAssertions();
-
-    const entries = [
-      note({ collection_id: 7, collection_name: "Vault", id: 1 }),
-    ];
-
-    slideshow(
-      {},
-      {
-        collectionName: "A showcase",
-        collectionNames: { 7: "Vault" },
-        notes: entries,
-      },
-    );
-
-    expect(
-      document.querySelector(".slideshow-collection-name"),
-    ).toHaveTextContent("A showcase");
-  });
-
-  test("All notes' header falls back to the caller's collection-name map", () => {
-    expect.hasAssertions();
-
-    const entries = [note({ collection_id: 7, id: 1 })];
-
-    slideshow(
-      {},
-      {
-        collectionName: "All notes",
-        collectionNames: { 7: "Vault" },
-        notes: entries,
-        perNoteCollection: true,
-      },
-    );
-
-    expect(
-      document.querySelector(".slideshow-collection-name"),
-    ).toHaveTextContent("Vault");
-  });
-
-  test("the popover names the note's own collection over the screen's set", () => {
-    expect.hasAssertions();
-
-    const entries = [
-      note({
-        collection_id: 7,
-        collection_name: "Vault",
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-    ];
-
-    render(
-      <Slideshow
-        collectionName="All notes"
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        previewKind="front"
-      />,
-    );
-
-    expect(
-      document.querySelector(".image-popover-collection-name"),
-    ).toHaveTextContent("Vault");
-  });
-
-  test("the popover falls back to the caller's collection-name map", () => {
-    expect.hasAssertions();
-
-    const entries = [
-      note({
-        collection_id: 7,
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-    ];
-
-    render(
-      <Slideshow
-        collectionName="A showcase"
-        collectionNames={{ 7: "Vault" }}
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        previewKind="front"
-      />,
-    );
-
-    expect(
-      document.querySelector(".image-popover-collection-name"),
-    ).toHaveTextContent("Vault");
-  });
-
-  test("the foot names the neighbours", () => {
-    expect.hasAssertions();
-
-    const entries = [
-      note({ denomination: "1 Leu", id: 1, issue_date: "1914" }),
-      note({ denomination: "5 Lei", id: 2, issue_date: "1920" }),
-      note({ denomination: "10 Lei", id: 3, issue_date: "1930" }),
-    ];
-
-    slideshow({}, { currentIndex: 1, notes: entries });
-
-    {
-      const turns = document.querySelectorAll(".slideshow-turn-name");
-
-      expect(turns[0]).toHaveTextContent("1 Leu 1914");
-      expect(turns[1]).toHaveTextContent("10 Lei 1930");
-    }
-  });
-
-  test("the last note's next turn is inert and the arrow does not wrap", () => {
-    expect.hasAssertions();
-
-    const onChangeIndex = vi.fn(),
-      entries = [note({ id: 1 }), note({ id: 2 })];
-
-    render(
-      <Slideshow
-        currentIndex={1}
-        notes={entries}
-        onChangeIndex={onChangeIndex}
-        onClose={() => {}}
-      />,
-    );
-
-    {
-      const next = screen.getByRole("button", { name: /^Next note/ });
-
-      expect(next).toBeDisabled();
-      expect(next).toHaveTextContent("End of set");
-    }
-
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-
-    expect(onChangeIndex).not.toHaveBeenCalled();
-
-    // Home still reaches the other edge of the set.
-    fireEvent.keyDown(window, { key: "Home" });
-
-    expect(onChangeIndex).toHaveBeenCalledWith(0);
-  });
-
-  test("the first note's previous turn is inert and says the set starts", () => {
-    expect.hasAssertions();
-
-    slideshow(
-      {},
-      {
-        notes: [note({ id: 1 }), note({ id: 2 })],
-      },
-    );
-
-    const previous = screen.getByRole("button", { name: /^Previous note/ });
-
-    expect(previous).toBeDisabled();
-    expect(previous).toHaveTextContent("Start of set");
-  });
-
-  test("End reaches the last note even though the turns stop there", () => {
-    expect.hasAssertions();
-
-    const onChangeIndex = vi.fn();
-
-    slideshow(
-      {},
-      {
-        notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
-        onChangeIndex,
-      },
-    );
-
-    fireEvent.keyDown(window, { key: "End" });
-
-    expect(onChangeIndex).toHaveBeenCalledWith(2);
-  });
-
-  test("Enter skips a failed plate and opens the face that still loads", () => {
-    expect.hasAssertions();
-
-    const onOpenPreview = vi.fn();
-
-    slideshow(
-      {
-        images: [
-          makeImage({
-            localPath: "/missing/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/back-thumb.jpg",
-            type: "back",
-            variant: "thumbnail",
-          }),
-        ],
-      },
-      { onOpenPreview },
-    );
-
-    fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
-    fireEvent.keyDown(window, { key: "Enter" });
-
-    expect(onOpenPreview).toHaveBeenCalledWith(1, "back");
-  });
-
-  test("a read-only room keeps the set header but drops Add and Edit", () => {
-    expect.hasAssertions();
-
-    slideshow({}, { collectionName: "All notes", readOnly: true });
-
-    expect(screen.getByText("All notes")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Add before this note" }),
-    ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Copy fields" }),
-    ).toBeInTheDocument();
-  });
-
-  test("Copy fields raises the success toast", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      onCopy = vi.fn();
-
-    render(
-      <ToastProvider>
-        <Slideshow
-          currentIndex={0}
-          notes={[note()]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          onCopy={onCopy}
-        />
-      </ToastProvider>,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Copy fields" }));
-
-    expect(await screen.findByText("Note fields copied")).toBeInTheDocument();
-    // Success confirms with the toast; it must not clear an earlier failure
-    // Banner behind the room.
-    expect(onCopy).not.toHaveBeenCalled();
-  });
-
-  test("a failed copy keeps the danger line", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      onCopy = vi.fn(),
-      writeText = vi
-        .spyOn(navigator.clipboard, "writeText")
-        .mockRejectedValue(new Error("denied"));
-
-    try {
-      render(
-        <Slideshow
-          currentIndex={0}
-          notes={[note()]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          onCopy={onCopy}
-        />,
-      );
-
-      await user.click(screen.getByRole("button", { name: "Copy fields" }));
-
-      await waitFor(() => {
-        expect(onCopy).toHaveBeenCalledWith(
-          "Could not copy note details to clipboard.",
-        );
-      });
-    } finally {
-      writeText.mockRestore();
-    }
-  });
-
-  test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      images: [
-        makeImage({
-          localPath: "/missing/front-thumb.jpg",
-          type: "front",
-          variant: "thumbnail",
-        }),
-      ],
-    });
-
-    fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
-
-    expect(screen.getByText("Image unavailable")).toBeInTheDocument();
-    expect(screen.getByText("front-thumb.jpg")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Front image unavailable: front-thumb.jpg",
-      }),
-    ).toBeDisabled();
-  });
-
-  test("an empty value reads as the table's muted dash", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      catalog_number: "",
-      grade: "",
-      issue_date: "",
-      serial: "",
-      watermark: "",
-    });
-
-    const values = document.querySelectorAll(".detail-grid p");
-
-    expect(values).toHaveLength(DETAIL_VALUE_COUNT);
-
-    values.forEach((value) => {
-      expect(value.querySelector(".muted")).toHaveTextContent("-");
-    });
-
-    expect(document.querySelector(".slide-issue .muted")).toHaveTextContent(
-      "-",
-    );
-  });
-
-  test("a note without a body renders no body line", () => {
-    expect.hasAssertions();
-
-    slideshow({ notes: "" });
-
-    expect(document.querySelector(".slide-notes")).toBeNull();
-  });
+  registerCatalogueHeaderTests();
+  registerCatalogueWalkTests();
 });
 
 describe("Slideshow walking", () => {
@@ -1152,56 +1281,17 @@ describe("Slideshow walking", () => {
   test("a full plate waits for the walk to settle", () => {
     expect.hasAssertions();
 
-    vi.useFakeTimers();
-    const first = note({
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-      second = note({
-        denomination: "5 Lei",
-        id: 2,
-        images: [
-          makeImage({
-            localPath: "/next-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/next-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-      { rerender } = render(
-        <Slideshow
-          currentIndex={0}
-          notes={[first, second]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-        />,
-      );
+    const setup = setupWalkPlate();
 
     expect(document.querySelector(".slide-plate-full")).not.toBeNull();
 
     act(() => {
       fireEvent.keyDown(window, { key: "ArrowRight" });
     });
-    rerender(
+    setup.rerender(
       <Slideshow
         currentIndex={1}
-        notes={[first, second]}
+        notes={setup.notes}
         onChangeIndex={() => {}}
         onClose={() => {}}
       />,

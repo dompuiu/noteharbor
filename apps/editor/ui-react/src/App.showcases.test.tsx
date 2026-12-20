@@ -88,6 +88,24 @@ const CREATED_SHOWCASE_ID = 9,
   },
   currentPath = function currentPath() {
     return screen.getByTestId("pathname").textContent;
+  },
+  openRenameForm = async function openRenameForm(
+    user: ReturnType<typeof userEvent.setup>,
+  ) {
+    await screen.findByRole("link", { name: "Summer" });
+    await user.click(
+      screen.getByRole("button", { name: "Rename showcase: Summer" }),
+    );
+    return screen.getByLabelText("Showcase name");
+  },
+  fillShowcaseName = async function fillShowcaseName(
+    user: ReturnType<typeof userEvent.setup>,
+    value: string,
+  ) {
+    const field = await openRenameForm(user);
+    await user.clear(field);
+    await user.type(field, value);
+    return field;
   };
 
 beforeEach(() => {
@@ -272,15 +290,7 @@ describe("Renaming a showcase", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("link", { name: "Summer" });
-    await user.click(
-      screen.getByRole("button", { name: "Rename showcase: Summer" }),
-    );
-    {
-      const field = screen.getByLabelText("Showcase name");
-      await user.clear(field);
-      await user.type(field, "Winter");
-    }
+    await fillShowcaseName(user, "Winter");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -304,15 +314,7 @@ describe("Renaming a showcase", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("link", { name: "Summer" });
-    await user.click(
-      screen.getByRole("button", { name: "Rename showcase: Summer" }),
-    );
-    {
-      const field = screen.getByLabelText("Showcase name");
-      await user.clear(field);
-      await user.type(field, "Spring{Enter}");
-    }
+    await fillShowcaseName(user, "Spring{Enter}");
 
     await waitFor(() => {
       expect(renameShowcase).toHaveBeenCalledWith(1, "Spring");
@@ -325,15 +327,7 @@ describe("Renaming a showcase", () => {
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("link", { name: "Summer" });
-    await user.click(
-      screen.getByRole("button", { name: "Rename showcase: Summer" }),
-    );
-    {
-      const field = screen.getByLabelText("Showcase name");
-      await user.clear(field);
-      await user.type(field, "Winter");
-    }
+    await fillShowcaseName(user, "Winter");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(renameShowcase).not.toHaveBeenCalled();

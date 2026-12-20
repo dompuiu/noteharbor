@@ -13,6 +13,18 @@ import userEvent from "@testing-library/user-event";
 
 const ONE_SECOND_MS = 1000;
 
+let setupTimedToastHost = function setupTimedToastHost() {
+    vi.useFakeTimers();
+    const toastRef = createRef<ToastHandle>();
+    render(<ToastHost toastRef={toastRef} />);
+    return toastRef;
+  },
+  advanceTimers = function advanceTimers(ms: number): void {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -68,15 +80,13 @@ describe("toast host", () => {
   test("a second message replaces the first and restarts its timer", () => {
     expect.hasAssertions();
 
-    vi.useFakeTimers();
-    const toastRef = createRef<ToastHandle>();
-    render(<ToastHost toastRef={toastRef} />);
+    const toastRef = setupTimedToastHost();
 
     act(() => {
       toastRef.current?.show("Moved to Other.");
     });
     act(() => {
-      vi.advanceTimersByTime(TOAST_DURATION_MS - ONE_SECOND_MS);
+      advanceTimers(TOAST_DURATION_MS - ONE_SECOND_MS);
       toastRef.current?.show("Tags updated on 2 notes", "success");
     });
 
@@ -85,15 +95,11 @@ describe("toast host", () => {
       "Tags updated on 2 notes",
     );
 
-    act(() => {
-      vi.advanceTimersByTime(TOAST_DURATION_MS - ONE_SECOND_MS);
-    });
+    advanceTimers(TOAST_DURATION_MS - ONE_SECOND_MS);
 
     expect(screen.getByRole("status")).toBeInTheDocument();
 
-    act(() => {
-      vi.advanceTimersByTime(ONE_SECOND_MS);
-    });
+    advanceTimers(ONE_SECOND_MS);
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

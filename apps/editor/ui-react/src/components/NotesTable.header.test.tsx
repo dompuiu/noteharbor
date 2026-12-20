@@ -45,6 +45,13 @@ const ROW_HEIGHT = 43,
         />
       </MemoryRouter>,
     );
+  },
+  buttonLabelsIn = function buttonLabelsIn(
+    container: Element | null | undefined,
+    label: string,
+  ): string[] {
+    const buttons = requireElement(container, label).querySelectorAll("button");
+    return [...buttons].map((button) => button.textContent.trim());
   };
 
 vi.mock("../lib/api", () => ({
@@ -116,89 +123,6 @@ describe("NotesTable header controls", () => {
     );
     expect(addNote).toHaveAttribute("data-shortcut", "a");
     expect(addNote.querySelector("kbd")).toBeNull();
-  });
-
-  test("keeps Add note out of the rail while the collection is edited", async () => {
-    expect.hasAssertions();
-
-    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
-
-    await screen.findByRole("button", { name: "Delete collection" });
-
-    expect(document.querySelector(".table-rail")).not.toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Add note" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("offers one commit pair beside the name field while the collection is edited", async () => {
-    expect.hasAssertions();
-
-    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
-
-    const deleteButton = await screen.findByRole("button", {
-      name: "Delete collection",
-    });
-
-    // Cancel/Save sit right after the field; Delete stays in the rail.
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
-
-    {
-      const formLabels = [
-        ...requireElement(
-          screen
-            .getByRole("textbox", { name: "Collection name" })
-            .closest("form"),
-          "collection form",
-        ).querySelectorAll("button"),
-      ].map((button) => button.textContent.trim());
-
-      expect(formLabels).toEqual(["Save", "Cancel"]);
-    }
-
-    {
-      const railLabels = [
-        ...requireElement(
-          deleteButton.closest(".inline-actions"),
-          "collection actions",
-        ).querySelectorAll("button"),
-      ].map((button) => button.textContent.trim());
-
-      expect(railLabels).toEqual(["Delete collection"]);
-    }
-  });
-
-  test("the inline Cancel leaves collection edit without saving", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      onCancelCollectionEdit = vi.fn();
-    renderTable({
-      collectionEditName: "Changed",
-      isCollectionEditing: true,
-      onCancelCollectionEdit,
-    });
-
-    await user.click(await screen.findByRole("button", { name: "Cancel" }));
-
-    expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
-  });
-
-  test("the commit pair disables and shows progress while the edit saves", async () => {
-    expect.hasAssertions();
-
-    renderTable({
-      canSaveCollectionEdit: true,
-      collectionEditName: "Changed",
-      isCollectionEditing: true,
-      savingCollectionEdit: true,
-    });
-
-    expect(
-      await screen.findByRole("button", { name: "Saving…" }),
-    ).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 
   test("no longer shows the Import / Export link", async () => {
@@ -310,6 +234,81 @@ describe("NotesTable header controls", () => {
     await user.keyboard("{Escape}");
 
     expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NotesTable header collection editing", () => {
+  test("keeps Add note out of the rail while the collection is edited", async () => {
+    expect.hasAssertions();
+
+    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
+
+    await screen.findByRole("button", { name: "Delete collection" });
+
+    expect(document.querySelector(".table-rail")).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Add note" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("offers one commit pair beside the name field while the collection is edited", async () => {
+    expect.hasAssertions();
+
+    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
+
+    const deleteButton = await screen.findByRole("button", {
+      name: "Delete collection",
+    });
+
+    // Cancel/Save sit right after the field; Delete stays in the rail.
+    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+    expect(
+      buttonLabelsIn(
+        screen
+          .getByRole("textbox", { name: "Collection name" })
+          .closest("form"),
+        "collection form",
+      ),
+    ).toEqual(["Save", "Cancel"]);
+    expect(
+      buttonLabelsIn(
+        deleteButton.closest(".inline-actions"),
+        "collection actions",
+      ),
+    ).toEqual(["Delete collection"]);
+  });
+
+  test("the inline Cancel leaves collection edit without saving", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      onCancelCollectionEdit = vi.fn();
+    renderTable({
+      collectionEditName: "Changed",
+      isCollectionEditing: true,
+      onCancelCollectionEdit,
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
+  });
+
+  test("the commit pair disables and shows progress while the edit saves", async () => {
+    expect.hasAssertions();
+
+    renderTable({
+      canSaveCollectionEdit: true,
+      collectionEditName: "Changed",
+      isCollectionEditing: true,
+      savingCollectionEdit: true,
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Saving…" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 });
 

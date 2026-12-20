@@ -1,5 +1,6 @@
 import type {
   CatalogEntry,
+  Category,
   Note,
   Showcase,
   ShowcaseNode,
@@ -70,6 +71,67 @@ interface UseShowcaseActionsOptions {
   cardFilter: CardFilter;
 }
 
+interface MoveOrigin {
+  previousIndex: number;
+  previousParentId: number | undefined;
+}
+
+interface MoveAttempt {
+  destination: ShowcaseNode | undefined;
+  origin: MoveOrigin;
+  parentId: number | undefined;
+  previous: ShowcaseNode[];
+  source: ShowcaseNode;
+  sourceId: number;
+}
+
+interface MoveCompletionOptions extends MoveAttempt {
+  silent: boolean;
+}
+
+interface ReplaceTarget {
+  noteId: number;
+  target: ShowcaseNode;
+}
+
+interface NoteOwnershipOptions {
+  announce?: boolean;
+  nodeId?: number;
+}
+
+interface OwnershipFocusTarget {
+  nodeId: number | undefined;
+  role: "check" | "ownership";
+}
+
+interface OwnershipContext {
+  announce: boolean;
+  label: string;
+  previous: boolean;
+  targetNodeId: number | undefined;
+}
+
+interface SiblingLabels {
+  newLabel: string;
+  oldLabel: string;
+}
+
+let resolveOwnershipFocusSelector = function resolveOwnershipFocusSelector(
+  target: OwnershipFocusTarget,
+  section: RefObject<HTMLElement | null>,
+  cardFilter: CardFilter,
+): string {
+  const targetSelector =
+    `.showcase-catalog-cell[data-showcase-node-id="${target.nodeId}"] ` +
+    `[data-showcase-focus="${target.role}"]`;
+
+  if (section.current?.querySelector(targetSelector)) {
+    return targetSelector;
+  }
+
+  return `[data-showcase-filter="${cardFilter}"]`;
+};
+
 // Every write the canvas makes to the tree, grouped by the card it operates
 // On. The tree hook owns loading and shared patches; the dialogs hook owns what
 // Is open; this hook turns a menu or dialog choice into one request and one
@@ -129,39 +191,7 @@ export const useShowcaseActions = function useShowcaseActions(
         throw new Error("Category name is required.");
       }
 
-      {
-        const match = categories.find(
-            (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
-          ),
-          alreadyPlaced = nodes.some((entry) => {
-            if (match) {
-              return entry.category_id === match.id;
-            }
-            return (
-              entry.node_type === "category" &&
-              String(entry.name ?? "").toLowerCase() === trimmed.toLowerCase()
-            );
-          });
-
-        if (alreadyPlaced) {
-          throw new Error("This category is already in the showcase.");
-        }
-
-        {
-          let node, value;
-
-          if (match) {
-            value = { category_id: match.id, type: "category" };
-          } else {
-            value = { name: trimmed, type: "category" };
-          }
-          ({ node } = (await createShowcaseNode(
-            showcaseId,
-            value,
-          )) as ShowcaseNodePayload);
-          setNodes((current) => [...current, node]);
-        }
-      }
+      await appendNewCategory(trimmed, matchForNewCategory(trimmed));
       setActionError("");
 
       await refreshCategoryPool();
@@ -183,9 +213,100 @@ export const useShowcaseActions = function useShowcaseActions(
         reportActionError(error, "Could not reorder the items.");
       }
     },
+    findMatchingCategory = function findMatchingCategory(
+      trimmed: string,
+    ): Category | undefined {
+      return categories.find(
+        (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
+      );
+    },
+    categoryAlreadyPlaced = function categoryAlreadyPlaced(
+      match: Category | undefined,
+      trimmed: string,
+    ): boolean {
+      if (match) {
+        return nodes.some((entry) => entry.category_id === match.id);
+      }
+
+      return nodes.some(
+        (entry) =>
+          entry.node_type === "category" &&
+          String(entry.name ?? "").toLowerCase() === trimmed.toLowerCase(),
+      );
+    },
+    categoryNodeValue = function categoryNodeValue(
+      trimmed: string,
+      match: Category | undefined,
+    ): Record<string, unknown> {
+      if (match) {
+        return { category_id: match.id, type: "category" };
+      }
+
+      return { name: trimmed, type: "category" };
+    },
+    appendNewCategory = async function appendNewCategory(
+      trimmed: string,
+      match: Category | undefined,
+    ): Promise<void> {
+      const value = categoryNodeValue(trimmed, match),
+        { node } = (await createShowcaseNode(
+          showcaseId,
+          value,
+        )) as ShowcaseNodePayload;
+
+      setNodes((current) => [...current, node]);
+    },
+    matchForNewCategory = function matchForNewCategory(
+      trimmed: string,
+    ): Category | undefined {
+      const match = findMatchingCategory(trimmed);
+
+      if (categoryAlreadyPlaced(match, trimmed)) {
+        throw new Error("This category is already in the showcase.");
+      }
+
+      return match;
+    },
     // Client-side mirror of the move endpoint's placement rules. It keeps an
     // Impossible move from touching the canvas at all; the server stays the
     // Authority for anything this cannot see.
+    placementSourceError = function placementSourceError(
+      source: ShowcaseNode,
+      parentId: number | undefined,
+    ): string {
+      if (source.node_type === "category" && parentId != undefined) {
+        return "A category placement stays at the top level.";
+      }
+
+      if (source.node_type !== "category" && parentId == undefined) {
+        return "That card needs a category or grouping.";
+      }
+
+      return "";
+    },
+    placementParentError = function placementParentError(
+      source: ShowcaseNode,
+      parentId: number,
+      current: ShowcaseNode[],
+    ): string {
+      const parent = findNodeById(current, parentId);
+
+      if (
+        !parent ||
+        (parent.node_type !== "grouping" && parent.node_type !== "category")
+      ) {
+        return "That level can't hold items.";
+      }
+
+      if (
+        parent.id === source.id ||
+        findNodeIdPath(current, parent.id).includes(source.id)
+      ) {
+        return "A grouping can't move inside itself.";
+      }
+
+      return "";
+    },
     movePlacementError = function movePlacementError(
       sourceId: number,
       parentId: number | undefined,
@@ -196,33 +317,472 @@ export const useShowcaseActions = function useShowcaseActions(
         return "The card is no longer here.";
       }
 
-      if (source.node_type === "category" && parentId != undefined) {
-        return "A category placement stays at the top level.";
+      {
+        const sourceError = placementSourceError(source, parentId);
+
+        if (sourceError) {
+          return sourceError;
+        }
+
+        if (parentId != undefined) {
+          return placementParentError(source, parentId, nodesRef.current);
+        }
+
+        return "";
+      }
+    },
+    resolveMoveDestination = function resolveMoveDestination(
+      previous: ShowcaseNode[],
+      parentId: number | undefined,
+    ): ShowcaseNode | undefined {
+      if (parentId == undefined) {
+        return undefined;
       }
 
-      if (source.node_type !== "category" && parentId == undefined) {
-        return "That card needs a category or grouping.";
+      return findNodeById(previous, parentId);
+    },
+    rejectMove = function rejectMove(message: string): false {
+      setActionError(message);
+      setAnnouncement(`Move refused. ${message}`);
+      toastHost?.current?.show(message, "danger");
+      return false;
+    },
+    moveOrigin = function moveOrigin(
+      previous: ShowcaseNode[],
+      sourceId: number,
+    ): MoveOrigin {
+      const previousParentId = findParentId(previous, sourceId);
+      let previousSiblings;
+
+      if (previousParentId == undefined) {
+        previousSiblings = previous;
+      } else {
+        previousSiblings =
+          findNodeById(previous, previousParentId)?.children ?? [];
       }
 
+      return {
+        previousIndex: previousSiblings.findIndex(
+          (node) => node.id === sourceId,
+        ),
+        previousParentId,
+      };
+    },
+    applyOptimisticMove = function applyOptimisticMove(
+      sourceId: number,
+      parentId: number | undefined,
+      position: number,
+    ): void {
+      setNodes((current) =>
+        moveNodeTree(current, sourceId, parentId, position),
+      );
+    },
+    startMove = function startMove(
+      sourceId: number,
+      parentId: number | undefined,
+      position: number,
+    ): MoveAttempt | false {
+      const previous = nodesRef.current,
+        source = findNodeById(previous, sourceId),
+        placementError = movePlacementError(sourceId, parentId),
+        destination = resolveMoveDestination(previous, parentId),
+        origin = moveOrigin(previous, sourceId);
+
+      if (!source) {
+        return false;
+      }
+
+      if (placementError) {
+        return rejectMove(placementError);
+      }
+
+      applyOptimisticMove(sourceId, parentId, position);
+
+      return { destination, origin, parentId, previous, source, sourceId };
+    },
+    moveAnnouncement = function moveAnnouncement(
+      destination: ShowcaseNode | undefined,
+      source: ShowcaseNode,
+    ): string {
+      let text;
+
+      if (destination) {
+        text = `into “${destination.name}”`;
+      } else {
+        text = "to the top level";
+      }
+
+      return `Moved “${showcaseNodeLabel(source)}” ${text}.`;
+    },
+    focusMovedParent = function focusMovedParent(
+      parentId: number | undefined,
+    ): void {
       if (parentId != undefined) {
-        const parent = findNodeById(nodesRef.current, parentId);
+        focusShowcaseControl(
+          sectionRef,
+          `[data-showcase-node-id="${parentId}"]`,
+        );
+      }
+    },
+    reportMoveFailure = function reportMoveFailure(
+      previous: ShowcaseNode[],
+      error: unknown,
+    ): false {
+      setNodes(previous);
+      reportActionError(error, "Could not move the item.");
+      return false;
+    },
+    completeMove = function completeMove(
+      options: MoveCompletionOptions,
+      undo: () => void,
+    ): boolean {
+      setActionError("");
 
-        if (
-          !parent ||
-          (parent.node_type !== "grouping" && parent.node_type !== "category")
-        ) {
-          return "That level can't hold items.";
-        }
-
-        if (
-          parent.id === sourceId ||
-          findNodeIdPath(nodesRef.current, parent.id).includes(sourceId)
-        ) {
-          return "A grouping can't move inside itself.";
-        }
+      if (options.silent) {
+        setAnnouncement("Move undone.");
+        return true;
       }
 
-      return "";
+      const message = moveAnnouncement(options.destination, options.source);
+
+      setAnnouncement(message);
+      toastHost?.current?.show(message, "success", {
+        label: "Undo",
+        onClick: undo,
+      });
+      focusMovedParent(options.parentId);
+
+      return true;
+    },
+    findDuplicateSource = function findDuplicateSource():
+      | ShowcaseNode
+      | undefined {
+      if (duplicateSourceId == undefined) {
+        return undefined;
+      }
+
+      return findNodeById(nodesRef.current, duplicateSourceId);
+    },
+    duplicateNodeCopy = async function duplicateNodeCopy(
+      source: ShowcaseNode,
+      targetShowcaseId: number,
+      parentId: number | undefined,
+    ): Promise<ShowcaseNode> {
+      const target = showcases.find((entry) => entry.id === targetShowcaseId),
+        // The copy lives in the target: the source canvas stays exactly as it is.
+        // `parentId` is undefined for a Category, and the client omits it there.
+        { node } = await duplicateNode(source.id, targetShowcaseId, parentId);
+
+      setActionError("");
+      toastHost?.current?.show(
+        `Duplicated ${node.name ?? source.name} to ${target?.name ?? "showcase"}`,
+        "success",
+      );
+
+      return node;
+    },
+    renameShowcaseNode = async function renameShowcaseNode(
+      target: ShowcaseNode,
+      trimmed: string,
+    ): Promise<void> {
+      const { node } = await updateNode(target.id, { name: trimmed });
+
+      replaceServerNode(node);
+      setActionError("");
+
+      if (target.node_type === "category") {
+        // The rename is already committed; a lagging pool must not read as one.
+        await refreshCategoryPool();
+        refreshShowcases?.().catch(() => {});
+      }
+    },
+    findEditShellNode = function findEditShellNode(): ShowcaseNode | undefined {
+      if (editShellId == undefined) {
+        return undefined;
+      }
+
+      return findNodeById(nodesRef.current, editShellId);
+    },
+    removedNodeBody = function removedNodeBody(node: ShowcaseNode): string {
+      if (node.node_type === "grouping") {
+        return "The grouping and everything inside it leave this showcase. The notes stay in their collections.";
+      }
+
+      return "The card leaves this showcase. The note stays in its collection.";
+    },
+    confirmNodeRemoval = function confirmNodeRemoval(
+      node: ShowcaseNode,
+    ): Promise<boolean> {
+      const bodyValue = removedNodeBody(node);
+
+      return confirm({
+        body: bodyValue,
+        cancelLabel: "Keep",
+        confirmLabel: "Remove",
+        title: `Remove “${showcaseNodeLabel(node)}” from this showcase?`,
+      });
+    },
+    deleteRemovedNode = async function deleteRemovedNode(
+      node: ShowcaseNode,
+    ): Promise<void> {
+      const parentId: number | undefined = findParentId(
+        nodesRef.current,
+        node.id,
+      );
+
+      try {
+        await deleteNode(node.id);
+        setNodes((current) => removeNodeTree(current, node.id));
+        setActionError("");
+        refreshShowcases?.().catch(() => {});
+
+        const onCurrentPath = urlDrillIds.includes(node.id);
+
+        if (onCurrentPath) {
+          void navigate({ search: showcaseNodeSearch(parentId) });
+        }
+      } catch (error) {
+        reportActionError(error, "Could not remove the item.");
+      }
+    },
+    findReplaceTarget = function findReplaceTarget(
+      noteIds: number[],
+    ): ReplaceTarget | undefined {
+      let target;
+
+      if (replaceNodeId == undefined) {
+        target = undefined;
+      } else {
+        target = findNodeById(nodesRef.current, replaceNodeId);
+      }
+
+      const noteId = noteIds.at(0);
+
+      if (!target || noteId == undefined) {
+        return undefined;
+      }
+
+      return { noteId, target };
+    },
+    replaceSuccessMessage = function replaceSuccessMessage(
+      wasShell: boolean,
+    ): string {
+      if (wasShell) {
+        return "Placeholder replaced with a note.";
+      }
+
+      return "Note replaced.";
+    },
+    replaceFailureMessage = function replaceFailureMessage(
+      wasShell: boolean,
+    ): string {
+      if (wasShell) {
+        return "Could not replace the shell.";
+      }
+
+      return "Could not replace the note.";
+    },
+    completeReplacement = function completeReplacement(
+      wasShell: boolean,
+    ): void {
+      setReplaceNodeId(undefined);
+      setActionError("");
+      refreshShowcases?.().catch(() => {});
+      toastHost?.current?.show(replaceSuccessMessage(wasShell), "success");
+    },
+    noteOwnershipRole = function noteOwnershipRole(
+      owned: boolean,
+    ): "check" | "ownership" {
+      if (owned) {
+        return "check";
+      }
+
+      return "ownership";
+    },
+    ownershipContext = function ownershipContext(
+      note: Note,
+      options: NoteOwnershipOptions,
+    ): OwnershipContext {
+      const { nodeId, announce = true } = options;
+      let previous = noteOwnedInTree(nodes, note.id),
+        targetNodeId = nodeId;
+
+      if (previous == undefined) {
+        previous = note.owned;
+      }
+
+      if (targetNodeId == undefined) {
+        targetNodeId = findNodeIdForNote(nodes, note.id);
+      }
+
+      return {
+        announce,
+        label: showcaseNoteDisplayParts(note).join(" · ") || "Note",
+        previous,
+        targetNodeId,
+      };
+    },
+    commitOwnershipUpdate = async function commitOwnershipUpdate(
+      note: Note,
+      owned: boolean,
+    ): Promise<void> {
+      await updateNote(
+        note.id,
+        noteOwnershipPayload(note, owned),
+        note.collection_id,
+      );
+      refreshShowcases?.().catch(() => {});
+    },
+    showOwnershipToast = function showOwnershipToast(
+      label: string,
+      owned: boolean,
+      undo: () => void,
+    ): void {
+      let text;
+
+      if (owned) {
+        text = "owned";
+      } else {
+        text = "not owned";
+      }
+
+      toastHost?.current?.show(`${label} marked ${text}`, "success", {
+        label: "Undo",
+        onClick: undo,
+      });
+    },
+    restoreOwnership = function restoreOwnership(
+      noteId: number,
+      previous: boolean,
+      error: unknown,
+    ): void {
+      setNodes((current) => setNoteOwned(current, noteId, previous));
+      toastHost?.current?.show(
+        errorText(error, "Could not update ownership."),
+        "danger",
+      );
+    },
+    groupingMoveOutTarget = function groupingMoveOutTarget(
+      current: ShowcaseNode[],
+      parentId: number,
+      nodeId: number,
+    ): { destinationId: number; position: number } | undefined {
+      const parent = findNodeById(current, parentId);
+
+      if (!parent || parent.node_type !== "grouping") {
+        return undefined;
+      }
+
+      {
+        const destinationId: number | undefined = findParentId(
+          current,
+          parentId,
+        );
+
+        if (destinationId == undefined) {
+          return undefined;
+        }
+
+        return {
+          destinationId,
+          position: appendPositionFor(
+            findNodeById(current, destinationId)?.children ?? [],
+            nodeId,
+          ),
+        };
+      }
+    },
+    orderedNoteIds = function orderedNoteIds(
+      noteIds: number[],
+      allNotes: Note[],
+    ): number[] {
+      const byId = new Map(allNotes.map((note) => [note.id, note]));
+
+      return noteIds.filter(
+        (noteId) => Number.isInteger(noteId) && byId.has(noteId),
+      );
+    },
+    createAndPlaceNotes = async function createAndPlaceNotes(
+      orderedIds: number[],
+      parentId: number,
+      afterId: number | undefined,
+    ): Promise<void> {
+      const result = (await createShowcaseNode(showcaseId, {
+        note_ids: orderedIds,
+        parent_id: parentId,
+        type: "notes",
+      })) as ShowcaseNodesPayload;
+
+      await placeCreated(parentId, afterId, result.nodes);
+      setActionError("");
+    },
+    createdShellNodes = async function createdShellNodes(
+      entries: CatalogEntry[],
+      parentId: number,
+    ): Promise<ShowcaseNode[]> {
+      const created: ShowcaseNode[] = [];
+
+      for (const entry of entries) {
+        const { node } = (await createCatalogEntry(showcaseId, {
+          entry,
+          parentId,
+        })) as ShowcaseNodePayload;
+
+        created.push(node);
+      }
+
+      return created;
+    },
+    writeSwappedNode = async function writeSwappedNode(
+      nodeId: number,
+      noteId: number,
+      fromShell: boolean,
+    ): Promise<ShowcaseNode> {
+      if (fromShell) {
+        const { node } = await replaceCatalogEntryWithNote(nodeId, noteId);
+        return node;
+      }
+
+      const { node } = await updateNode(nodeId, { note_id: noteId });
+      return node;
+    },
+    findSwappedNode = async function findSwappedNode(
+      nodeId: number,
+      noteId: number,
+      candidate: ShowcaseNode,
+    ): Promise<ShowcaseNode | undefined> {
+      if (candidate.node_type === "note" && candidate.note_id === noteId) {
+        return candidate;
+      }
+
+      const tree = await getShowcaseTree(showcaseId).catch(() => undefined);
+
+      if (!tree) {
+        return undefined;
+      }
+
+      setNodes(tree.nodes);
+
+      return findNodeById(tree.nodes, nodeId);
+    },
+    swapFailureMessage = function swapFailureMessage(
+      fromShell: boolean,
+    ): string {
+      if (fromShell) {
+        return "The placeholder was not replaced.";
+      }
+
+      return "The note was not replaced.";
+    },
+    siblingReplacementLabels = function siblingReplacementLabels(
+      target: ShowcaseNode,
+      sibling: Note,
+    ): SiblingLabels {
+      return {
+        newLabel: showcaseNoteTitleParts(sibling).join(" · ") || "the sibling",
+        oldLabel:
+          showcaseNoteTitleParts(target.note ?? {}).join(" · ") || "Note",
+      };
     };
 
   // Reparent one card. The optimistic tree move lands first; a failed write
@@ -235,89 +795,24 @@ export const useShowcaseActions = function useShowcaseActions(
       position: number,
       { silent = false }: { silent?: boolean } = {},
     ) => {
-      const previous = nodesRef.current,
-        source = findNodeById(previous, sourceId);
-      let destination, placementError;
-      if (parentId == undefined) {
-        destination = undefined;
-      } else {
-        destination = findNodeById(previous, parentId);
-      }
+      const attempt = startMove(sourceId, parentId, position);
 
-      placementError = movePlacementError(sourceId, parentId);
-
-      if (!source) {
+      if (!attempt) {
         return false;
       }
 
-      if (placementError) {
-        setActionError(placementError);
-        setAnnouncement(`Move refused. ${placementError}`);
-        toastHost?.current?.show(placementError, "danger");
-        return false;
-      }
-
-      {
-        const previousParentId: number | undefined = findParentId(
-          previous,
-          sourceId,
-        );
-        let previousSiblings: ShowcaseNode[], previousIndex;
-        if (previousParentId == undefined) {
-          previousSiblings = previous;
-        } else {
-          previousSiblings =
-            findNodeById(previous, previousParentId)?.children ?? [];
-        }
-
-        previousIndex = previousSiblings.findIndex(
-          (node) => node.id === sourceId,
-        );
-
-        setNodes((current) =>
-          moveNodeTree(current, sourceId, parentId, position),
-        );
-
-        try {
-          await moveNode(sourceId, parentId, position);
-          setActionError("");
-
-          if (silent) {
-            setAnnouncement("Move undone.");
-            return true;
-          }
-
-          let message, text;
-
-          if (destination) {
-            text = `into “${destination.name}”`;
-          } else {
-            text = "to the top level";
-          }
-          message = `Moved “${showcaseNodeLabel(source)}” ${text}.`;
-          setAnnouncement(message);
-          toastHost?.current?.show(message, "success", {
-            label: "Undo",
-            onClick: () => {
-              void handleMoveNode(sourceId, previousParentId, previousIndex, {
-                silent: true,
-              });
-            },
-          });
-
-          if (parentId != undefined) {
-            focusShowcaseControl(
-              sectionRef,
-              `[data-showcase-node-id="${parentId}"]`,
-            );
-          }
-
-          return true;
-        } catch (error) {
-          setNodes(previous);
-          reportActionError(error, "Could not move the item.");
-          return false;
-        }
+      try {
+        await moveNode(sourceId, parentId, position);
+        return completeMove({ ...attempt, silent }, () => {
+          void handleMoveNode(
+            attempt.sourceId,
+            attempt.origin.previousParentId,
+            attempt.origin.previousIndex,
+            { silent: true },
+          );
+        });
+      } catch (error) {
+        return reportMoveFailure(attempt.previous, error);
       }
     };
 
@@ -326,7 +821,7 @@ export const useShowcaseActions = function useShowcaseActions(
     // Categories and cards already on a level have nothing to step out of, so
     // Their menu never offers it.
     let handleMoveOut = function handleMoveOut(node: ShowcaseNode) {
-        const { current } = nodesRef,
+        const current = nodesRef.current,
           parentId: number | undefined = findParentId(current, node.id);
 
         if (parentId == undefined) {
@@ -334,32 +829,13 @@ export const useShowcaseActions = function useShowcaseActions(
         }
 
         {
-          const parent = findNodeById(current, parentId);
+          const target = groupingMoveOutTarget(current, parentId, node.id);
 
-          if (!parent || parent.node_type !== "grouping") {
-            return;
-          }
-        }
-
-        {
-          const destinationId: number | undefined = findParentId(
-            current,
-            parentId,
-          );
-
-          if (destinationId == undefined) {
+          if (!target) {
             return;
           }
 
-          {
-            const destination = findNodeById(current, destinationId),
-              position = appendPositionFor(
-                destination?.children ?? [],
-                node.id,
-              );
-
-            void handleMoveNode(node.id, destinationId, position);
-          }
+          void handleMoveNode(node.id, target.destinationId, target.position);
         }
       },
       handleAddNotes = async function handleAddNotes(
@@ -370,27 +846,18 @@ export const useShowcaseActions = function useShowcaseActions(
           throw new Error("Notes need a category or grouping.");
         }
 
-        const byId = new Map(allNotes.map((note) => [note.id, note])),
-          orderedIds = noteIds.filter(
-            (noteId) => Number.isInteger(noteId) && byId.has(noteId),
-          );
+        const orderedIds = orderedNoteIds(noteIds, allNotes);
 
         if (orderedIds.length === 0) {
           return;
         }
 
         try {
-          const result = (await createShowcaseNode(showcaseId, {
-            note_ids: orderedIds,
-            parent_id: addTarget.parent.id,
-            type: "notes",
-          })) as ShowcaseNodesPayload;
-          await placeCreated(
+          await createAndPlaceNotes(
+            orderedIds,
             addTarget.parent.id,
             addTarget.afterId,
-            result.nodes,
           );
-          setActionError("");
         } catch (error) {
           reportActionError(error, "Could not add the notes.");
           throw error;
@@ -403,16 +870,8 @@ export const useShowcaseActions = function useShowcaseActions(
           throw new Error("A placeholder needs a category or grouping.");
         }
 
-        const created: ShowcaseNode[] = [];
-
         try {
-          for (const entry of entries) {
-            const { node } = (await createCatalogEntry(showcaseId, {
-              entry,
-              parentId: addTarget.parent.id,
-            })) as ShowcaseNodePayload;
-            created.push(node);
-          }
+          const created = await createdShellNodes(entries, addTarget.parent.id);
 
           await placeCreated(addTarget.parent.id, addTarget.afterId, created);
           setActionError("");
@@ -452,50 +911,19 @@ export const useShowcaseActions = function useShowcaseActions(
 
         // The dialog owns the error line for a failed rename; adding a banner or
         // Toast here would show the same message twice.
-        {
-          const { node } = await updateNode(target.id, { name: trimmed });
-          replaceServerNode(node);
-        }
-        setActionError("");
-
-        if (target.node_type === "category") {
-          // The rename is already committed; a lagging pool must not read as one.
-          await refreshCategoryPool();
-          refreshShowcases?.().catch(() => {});
-        }
+        await renameShowcaseNode(target, trimmed);
       },
       handleDuplicateNode = async function handleDuplicateNode(
         targetShowcaseId: number,
         parentId?: number,
       ) {
-        let source;
-        if (duplicateSourceId == undefined) {
-          source = undefined;
-        } else {
-          source = findNodeById(nodesRef.current, duplicateSourceId);
-        }
+        const source = findDuplicateSource();
 
         if (!source) {
           throw new Error("This item is no longer on the canvas.");
         }
 
-        {
-          const target = showcases.find(
-              (entry) => entry.id === targetShowcaseId,
-            ),
-            // The copy lives in the target: the source canvas stays exactly as it is.
-            // `parentId` is undefined for a Category, and the client omits it there.
-            { node } = await duplicateNode(
-              source.id,
-              targetShowcaseId,
-              parentId,
-            );
-          setActionError("");
-          toastHost?.current?.show(
-            `Duplicated ${node.name ?? source.name} to ${target?.name ?? "showcase"}`,
-            "success",
-          );
-        }
+        await duplicateNodeCopy(source, targetShowcaseId, parentId);
 
         // Only a Category copy touches the shared pool.
         if (source.node_type === "category") {
@@ -529,48 +957,13 @@ export const useShowcaseActions = function useShowcaseActions(
           return;
         }
 
-        const label = showcaseNodeLabel(node);
-        let confirmed, bodyValue;
-
-        if (node.node_type === "grouping") {
-          bodyValue =
-            "The grouping and everything inside it leave this showcase. The notes stay in their collections.";
-        } else {
-          bodyValue =
-            "The card leaves this showcase. The note stays in its collection.";
-        }
-        confirmed = await confirm({
-          body: bodyValue,
-          cancelLabel: "Keep",
-          confirmLabel: "Remove",
-          title: `Remove “${label}” from this showcase?`,
-        });
+        const confirmed = await confirmNodeRemoval(node);
 
         if (!confirmed) {
           return;
         }
 
-        {
-          const parentId: number | undefined = findParentId(
-            nodesRef.current,
-            node.id,
-          );
-
-          try {
-            await deleteNode(node.id);
-            setNodes((current) => removeNodeTree(current, node.id));
-            setActionError("");
-            refreshShowcases?.().catch(() => {});
-
-            const onCurrentPath = urlDrillIds.includes(node.id);
-
-            if (onCurrentPath) {
-              void navigate({ search: showcaseNodeSearch(parentId) });
-            }
-          } catch (error) {
-            reportActionError(error, "Could not remove the item.");
-          }
-        }
+        await deleteRemovedNode(node);
       },
       handleSetCover = async function handleSetCover(noteNode: ShowcaseNode) {
         if (!displayNode || displayNode.node_type !== "grouping") {
@@ -605,12 +998,7 @@ export const useShowcaseActions = function useShowcaseActions(
       handleEditShell = async function handleEditShell(
         entries: CatalogEntry[],
       ) {
-        let target;
-        if (editShellId == undefined) {
-          target = undefined;
-        } else {
-          target = findNodeById(nodesRef.current, editShellId);
-        }
+        const target = findEditShellNode();
 
         if (!target) {
           return;
@@ -621,6 +1009,7 @@ export const useShowcaseActions = function useShowcaseActions(
             target.id,
             entries[0] ?? {},
           );
+
           replaceServerNode(node);
           setActionError("");
         } catch (error) {
@@ -637,82 +1026,37 @@ export const useShowcaseActions = function useShowcaseActions(
         noteId: number,
         { fromShell = false }: { fromShell?: boolean } = {},
       ) {
-        let node, replaced;
-        if (fromShell) {
-          ({ node } = await replaceCatalogEntryWithNote(nodeId, noteId));
-        } else {
-          ({ node } = await updateNode(nodeId, { note_id: noteId }));
-        }
-
-        if (node.node_type === "note" && node.note_id === noteId) {
-          replaced = node;
-        } else {
-          replaced = undefined;
-        }
-
-        if (!replaced) {
-          const tree = await getShowcaseTree(showcaseId).catch(() => undefined);
-
-          if (tree) {
-            setNodes(tree.nodes);
-            replaced = findNodeById(tree.nodes, nodeId);
-          }
-        }
+        const node = await writeSwappedNode(nodeId, noteId, fromShell),
+          replaced = await findSwappedNode(nodeId, noteId, node);
 
         if (
           !replaced ||
           replaced.node_type !== "note" ||
           replaced.note_id !== noteId
         ) {
-          let value;
-          if (fromShell) {
-            value = "The placeholder was not replaced.";
-          } else {
-            value = "The note was not replaced.";
-          }
-          throw new Error(value);
+          throw new Error(swapFailureMessage(fromShell));
         }
 
         replaceServerNode(replaced);
         return replaced;
       },
       handleReplaceNode = async function handleReplaceNode(noteIds: number[]) {
-        let target, noteId;
-        if (replaceNodeId == undefined) {
-          target = undefined;
-        } else {
-          target = findNodeById(nodesRef.current, replaceNodeId);
-        }
+        const replacement = findReplaceTarget(noteIds);
 
-        noteId = noteIds.at(0);
-
-        if (!target || noteId == undefined) {
+        if (!replacement) {
           return;
         }
 
         {
-          const wasShell = isCatalogEntry(target);
+          const wasShell = isCatalogEntry(replacement.target);
 
           try {
-            await swapNodeNote(target.id, noteId, { fromShell: wasShell });
-            setReplaceNodeId(undefined);
-            setActionError("");
-            refreshShowcases?.().catch(() => {});
-            let value;
-            if (wasShell) {
-              value = "Placeholder replaced with a note.";
-            } else {
-              value = "Note replaced.";
-            }
-            toastHost?.current?.show(value, "success");
+            await swapNodeNote(replacement.target.id, replacement.noteId, {
+              fromShell: wasShell,
+            });
+            completeReplacement(wasShell);
           } catch (error) {
-            let value2;
-            if (wasShell) {
-              value2 = "Could not replace the shell.";
-            } else {
-              value2 = "Could not replace the note.";
-            }
-            reportActionError(error, value2);
+            reportActionError(error, replaceFailureMessage(wasShell));
             throw error;
           }
         }
@@ -722,65 +1066,68 @@ export const useShowcaseActions = function useShowcaseActions(
       const applyNoteOwnership = async (
         note: Note,
         owned: boolean,
-        {
-          nodeId,
-          announce = true,
-        }: { nodeId?: number; announce?: boolean } = {},
+        options: NoteOwnershipOptions = {},
       ) => {
-        const previous = noteOwnedInTree(nodes, note.id) ?? note.owned,
-          targetNodeId: number | undefined =
-            nodeId ?? findNodeIdForNote(nodes, note.id),
-          label = showcaseNoteDisplayParts(note).join(" · ") || "Note";
+        const context = ownershipContext(note, options);
 
         setNodes((current) => setNoteOwned(current, note.id, owned));
-        let roleValue: "check" | "ownership";
-        if (owned) {
-          roleValue = "check";
-        } else {
-          roleValue = "ownership";
-        }
         ownershipFocusRef.current = {
-          nodeId: targetNodeId,
-          role: roleValue,
+          nodeId: context.targetNodeId,
+          role: noteOwnershipRole(owned),
         };
 
         try {
-          await updateNote(
-            note.id,
-            noteOwnershipPayload(note, owned),
-            note.collection_id,
-          );
-          refreshShowcases?.().catch(() => {});
+          await commitOwnershipUpdate(note, owned);
 
-          if (!announce) {
+          if (!context.announce) {
             return;
           }
 
-          let text;
-          if (owned) {
-            text = "owned";
-          } else {
-            text = "not owned";
-          }
-          toastHost?.current?.show(`${label} marked ${text}`, "success", {
-            label: "Undo",
-            onClick: () => {
-              void applyNoteOwnership(note, previous, {
-                announce: false,
-                nodeId: targetNodeId,
-              });
-            },
+          showOwnershipToast(context.label, owned, () => {
+            void applyNoteOwnership(note, context.previous, {
+              announce: false,
+              nodeId: context.targetNodeId,
+            });
           });
         } catch (error) {
-          setNodes((current) => setNoteOwned(current, note.id, previous));
-          toastHost?.current?.show(
-            errorText(error, "Could not update ownership."),
-            "danger",
-          );
+          restoreOwnership(note.id, context.previous, error);
         }
       };
 
-      let handleOwnershipToggle = function handleOwnershipToggle(
+      let revertSiblingSwap = function revertSiblingSwap(
+          targetId: number,
+          previousNoteId: number,
+        ): void {
+          swapNodeNote(targetId, previousNoteId).catch((error: unknown) => {
+            toastHost?.current?.show(
+              errorText(error, "Could not undo the replacement."),
+              "danger",
+            );
+          });
+        },
+        finishSiblingReplace = function finishSiblingReplace(
+          target: ShowcaseNode,
+          previousNoteId: number,
+          sibling: Note,
+        ): void {
+          const { newLabel, oldLabel } = siblingReplacementLabels(
+            target,
+            sibling,
+          );
+
+          setSiblingTrayNodeId(undefined);
+          setActionError("");
+          refreshShowcases?.().catch(() => {});
+          toastHost?.current?.show(
+            `Replaced ${oldLabel} with ${newLabel}.`,
+            "success",
+            {
+              label: "Undo",
+              onClick: () => revertSiblingSwap(target.id, previousNoteId),
+            },
+          );
+        },
+        handleOwnershipToggle = function handleOwnershipToggle(
           note: Note | undefined,
           owned: boolean,
           nodeId?: number,
@@ -799,38 +1146,11 @@ export const useShowcaseActions = function useShowcaseActions(
             return;
           }
 
-          {
-            const oldLabel =
-                showcaseNoteTitleParts(target.note ?? {}).join(" · ") || "Note",
-              newLabel =
-                showcaseNoteTitleParts(sibling).join(" · ") || "the sibling";
-
-            try {
-              await swapNodeNote(target.id, sibling.id);
-              setSiblingTrayNodeId(undefined);
-              setActionError("");
-              refreshShowcases?.().catch(() => {});
-              const undoSwap = () => {
-                swapNodeNote(target.id, previousNoteId).catch(
-                  (error: unknown) => {
-                    toastHost?.current?.show(
-                      errorText(error, "Could not undo the replacement."),
-                      "danger",
-                    );
-                  },
-                );
-              };
-              toastHost?.current?.show(
-                `Replaced ${oldLabel} with ${newLabel}.`,
-                "success",
-                {
-                  label: "Undo",
-                  onClick: undoSwap,
-                },
-              );
-            } catch (error) {
-              reportActionError(error, "Could not replace the note.");
-            }
+          try {
+            await swapNodeNote(target.id, sibling.id);
+            finishSiblingReplace(target, previousNoteId, sibling);
+          } catch (error) {
+            reportActionError(error, "Could not replace the note.");
           }
         };
 
@@ -842,19 +1162,10 @@ export const useShowcaseActions = function useShowcaseActions(
         }
 
         ownershipFocusRef.current = undefined;
-        {
-          const targetSelector =
-            `.showcase-catalog-cell[data-showcase-node-id="${target.nodeId}"] ` +
-            `[data-showcase-focus="${target.role}"]`;
-          let selector;
-          if (sectionRef.current?.querySelector(targetSelector)) {
-            selector = targetSelector;
-          } else {
-            selector = `[data-showcase-filter="${cardFilter}"]`;
-          }
-
-          focusShowcaseControl(sectionRef, selector);
-        }
+        focusShowcaseControl(
+          sectionRef,
+          resolveOwnershipFocusSelector(target, sectionRef, cardFilter),
+        );
       }, [cardFilter, loading, nodes, sectionRef]);
 
       return {

@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
@@ -296,24 +297,26 @@ beforeEach(() => {
   }));
 });
 
-describe("a presentation-only showcase", () => {
-  const presentationOnlyTree = function presentationOnlyTree() {
-      return [
-        categoryNode([
-          noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
-          noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
-        ]),
-      ];
-    },
-    noteCard = function noteCard(name: string) {
-      return screen.getByRole("button", { name });
-    };
-
-  test("keeps the full view toolbar without placeholders", async () => {
-    expect.hasAssertions();
-
-    const { container } = await openShowcase(presentationOnlyTree());
-
+let layoutGroup = function layoutGroup() {
+    return within(screen.getByRole("group", { name: "Card layout" }));
+  },
+  grid = function grid() {
+    return screen.getAllByTestId("showcase-grid")[0];
+  },
+  presentationOnlyTree = function presentationOnlyTree() {
+    return [
+      categoryNode([
+        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+      ]),
+    ];
+  },
+  noteCard = function noteCard(name: string) {
+    return screen.getByRole("button", { name });
+  },
+  expectFullToolbarAndFilters = function expectFullToolbarAndFilters(
+    container: HTMLElement,
+  ): void {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
       container.querySelector(
@@ -340,6 +343,10 @@ describe("a presentation-only showcase", () => {
       screen.getByRole("group", { name: "Card layout" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
+  },
+  expectPresentationOnlyCards = function expectPresentationOnlyCards(
+    container: HTMLElement,
+  ): void {
     expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
     // A note leaf reads as a catalog card even without a placeholder in the
     // Tree: same compact code line and the same ownership footer.
@@ -349,200 +356,60 @@ describe("a presentation-only showcase", () => {
     expect(
       noteCard("Pick 22a · 1917 · 1 leu is owned. Mark as not owned"),
     ).toBeInTheDocument();
-  });
-
-  test("filters note cards by ownership", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase(presentationOnlyTree());
-
-    await user.click(screen.getByRole("button", { name: "Owned (1)" }));
-
-    expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Pick 24c · 1920 · 5 lei" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("switches the note cards between the two layouts", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      { container } = await openShowcase(presentationOnlyTree());
-
-    expect(
-      container.querySelector(".showcase-card--catalog.showcase-card--labels"),
-    ).not.toBeNull();
-
-    await user.click(
-      within(screen.getByRole("group", { name: "Card layout" })).getByRole(
-        "radio",
-        { name: "Auction rail" },
-      ),
-    );
-
-    expect(screen.getAllByTestId("showcase-grid")[0]).toHaveAttribute(
-      "data-catalog-layout",
-      "rail",
-    );
-    expect(
-      container.querySelector(".showcase-card--catalog.showcase-card--rail"),
-    ).not.toBeNull();
-    expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
-  });
-
-  test("a presentation note's footer toggles ownership", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase(presentationOnlyTree());
-
-    await user.click(
-      noteCard("Pick 24c · 1920 · 5 lei is seen. Mark as owned"),
-    );
-
-    expect(updateNote).toHaveBeenCalledWith(
-      SEEN_NOTE_ID,
-      expect.objectContaining({ owned: true }),
-      1,
-    );
-  });
-
-  test("a complete presentation showcase wears the Complete chip", async () => {
-    expect.hasAssertions();
-
-    const { container } = await openShowcase([
-      categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1)]),
-    ]);
-
-    expect(summary(container)).toHaveTextContent("Complete");
-  });
-
-  test("reads the note text on the card, with no info tooltip", async () => {
-    expect.hasAssertions();
-
-    const detailed = {
-        ...OWNED_NOTE,
-        notes: "A printer's mark in the margin.",
-        tags: [makeTag({ name: "margin" })],
-      },
-      { container } = await openShowcase([
-        categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
-      ]);
-
-    expect(
-      container.querySelector(".showcase-card-notes-text"),
-    ).toHaveTextContent("A printer's mark in the margin.");
-    // The card is the catalog card: no info icon and no `i` tooltip.
-    expect(container.querySelector(".showcase-card-info")).toBeNull();
-
-    fireEvent.keyDown(noteCard("Pick 22a · 1917 · 1 leu"), { key: "i" });
-
-    expect(container.querySelector(".showcase-card-tooltip")).toBeNull();
-  });
-
-  test("a note with no catalog metadata still renders", async () => {
-    expect.hasAssertions();
-
-    const bare = makeNote({ id: 150 });
-    await openShowcase([categoryNode([noteNode(BARE_NOTE_NODE_ID, bare, 1)])]);
-
-    expect(noteCard("Untitled note")).toBeInTheDocument();
-  });
-
-  test("uses the neutral empty copy without owned cards", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase([
-      categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 1)]),
-    ]);
-
-    await user.click(screen.getByRole("button", { name: "Owned (0)" }));
-
-    expect(
-      screen.getByText("Mark a seen card owned to see it here."),
-    ).toBeInTheDocument();
-  });
-
-  test("presents only the owned notes, like a checklist", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase(presentationOnlyTree());
-
-    await user.click(screen.getByRole("button", { name: "Slideshow" }));
-
-    {
-      const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
-
-      expect(within(slideshow).getByText(/1 of 1/)).toBeInTheDocument();
-      expect(
-        within(slideshow).queryByRole("button", {
-          name: "Next note: 5 lei 1920",
-        }),
-      ).not.toBeInTheDocument();
-    }
-  });
-
-  test("a note card can be replaced with another library note in place", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [OWNED_NOTE, PICKER_NOTE],
-    });
-    await openShowcase(presentationOnlyTree());
-
+  },
+  expectReplaceNoteDialogOpened = async function expectReplaceNoteDialogOpened(
+    user: UserEvent,
+  ): Promise<void> {
     await user.click(
       screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
     );
-    {
-      const menu = screen.getByRole("menu", {
-        name: "Actions for 1 leu Pick 22a 1917",
-      });
-      await user.click(
-        within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
-      );
-    }
+
+    const menu = screen.getByRole("menu", {
+      name: "Actions for 1 leu Pick 22a 1917",
+    });
+
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
+    );
 
     expect(
       await screen.findByRole("heading", {
         name: "Replace “Pick 22a · 1917 · 1 leu” with a note",
       }),
     ).toBeInTheDocument();
-    // The note the card already holds is not a replacement candidate.
-    expect(
-      screen.queryByRole("checkbox", { name: /1 leu · 1917/ }),
-    ).not.toBeInTheDocument();
+  },
+  expectOwnNoteNotReplacementCandidate =
+    function expectOwnNoteNotReplacementCandidate(): void {
+      // The note the card already holds is not a replacement candidate.
+      expect(
+        screen.queryByRole("checkbox", { name: /1 leu · 1917/ }),
+      ).not.toBeInTheDocument();
+    },
+  choosePickerNoteAndConfirmReplacement =
+    async function choosePickerNoteAndConfirmReplacement(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.click(screen.getByRole("checkbox", { name: /10 lei · 1921/ }));
+      await user.click(
+        screen.getByRole("button", { name: "Use selected note" }),
+      );
+    },
+  expectReplacementCompleted =
+    async function expectReplacementCompleted(): Promise<void> {
+      await waitFor(() =>
+        expect(updateNode).toHaveBeenCalledWith(PRESENTATION_NOTE_NODE_ID, {
+          note_id: PICKER_NOTE.id,
+        }),
+      );
 
-    vi.mocked(updateNode).mockResolvedValue({
-      node: noteNode(PRESENTATION_NOTE_NODE_ID, PICKER_NOTE, 1),
-    });
-    await user.click(screen.getByRole("checkbox", { name: /10 lei · 1921/ }));
-    await user.click(screen.getByRole("button", { name: "Use selected note" }));
-
-    await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(PRESENTATION_NOTE_NODE_ID, {
-        note_id: PICKER_NOTE.id,
-      }),
-    );
-
-    expect(
-      await screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Note replaced.")).toBeInTheDocument();
-  });
-
-  test("keeps the view toolbar on an empty showcase", async () => {
-    expect.hasAssertions();
-
-    vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
-    const { container } = renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    await screen.findByText("This showcase is empty.");
-
+      expect(
+        await screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Note replaced.")).toBeInTheDocument();
+    },
+  expectEmptyShowcaseChrome = function expectEmptyShowcaseChrome(
+    container: HTMLElement,
+  ): void {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
       container.querySelector(
@@ -564,17 +431,1160 @@ describe("a presentation-only showcase", () => {
       screen.queryByRole("progressbar", { name: "Owned cards" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Slideshow" })).toBeDisabled();
-  });
+  },
+  choosePhotoSizeAndExpect = async function choosePhotoSizeAndExpect(
+    user: UserEvent,
+    {
+      label,
+      minWidth,
+      size,
+    }: { label: string; minWidth: string; size: string },
+  ): Promise<void> {
+    await user.click(screen.getByRole("radio", { name: label }));
+
+    expect(grid()).toHaveAttribute("data-photo-size", size);
+    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(minWidth);
+  },
+  chooseLayoutAndExpect = async function chooseLayoutAndExpect(
+    user: UserEvent,
+    { layout, name }: { layout: string; name: string },
+  ): Promise<void> {
+    await user.click(layoutGroup().getByRole("radio", { name }));
+
+    expect(grid()).toHaveAttribute("data-catalog-layout", layout);
+  },
+  chooseRailLayoutAndExpectSmall =
+    async function chooseRailLayoutAndExpectSmall(
+      user: UserEvent,
+      view: ReturnType<typeof renderAt>,
+    ): Promise<void> {
+      await chooseLayoutAndExpect(user, {
+        layout: "rail",
+        name: "Auction rail",
+      });
+
+      // The rail sizes its cards by column count; the photo size still feeds
+      // The labels grid and the grid's data attribute.
+      expect(grid()).toHaveAttribute("data-photo-size", "small");
+      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+        "200px",
+      );
+      expect(
+        view.container.querySelector(
+          ".showcase-catalog-cell .showcase-card--rail",
+        ),
+      ).not.toBeNull();
+      expect(
+        window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
+      ).toBe("rail");
+    },
+  expectReloadedLayoutLabels = async function expectReloadedLayoutLabels(
+    view: ReturnType<typeof renderAt>,
+  ): Promise<void> {
+    // Simulate a reload: remount against the same browser storage.
+    view.unmount();
+
+    const reloaded = renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    await screen.findByRole("group", { name: "Card layout" });
+
+    expect(
+      layoutGroup().getByRole("radio", { name: "Library label" }),
+    ).toBeChecked();
+    expect(
+      reloaded.container.querySelector(
+        ".showcase-catalog-cell .showcase-card--labels",
+      ),
+    ).not.toBeNull();
+  },
+  expectGroupingRailLayout = async function expectGroupingRailLayout(
+    user: UserEvent,
+    grouping: HTMLElement,
+  ): Promise<void> {
+    expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
+
+    await user.click(
+      layoutGroup().getByRole("radio", { name: "Auction rail" }),
+    );
+
+    expect(grouping).toHaveClass("showcase-card--grouping-rail");
+    expect(
+      grouping.querySelector(".showcase-grouping-rail-body"),
+    ).not.toBeNull();
+    expect(
+      grouping.querySelector(".showcase-grouping-rail-count"),
+    ).toHaveTextContent("2");
+    expect(grouping.querySelector(".showcase-grouping-head")).toBeNull();
+  },
+  expectCatalogCardTabPath = async function expectCatalogCardTabPath(
+    user: UserEvent,
+    container: HTMLElement,
+  ): Promise<void> {
+    const cell = requireElement(
+        container.querySelector<HTMLElement>(
+          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+        ),
+      ),
+      card = within(cell).getByRole("button", {
+        name: /^Pick 22a · 1917 · 1 leu$/,
+      }),
+      trigger = within(cell).getByRole("button", { name: /^Actions for / }),
+      ownership = within(cell).getByRole("button", {
+        name: /is owned\. Mark as not owned/,
+      });
+
+    card.focus();
+
+    expect(card).toHaveFocus();
+
+    await user.tab();
+
+    expect(trigger).toHaveFocus();
+
+    await user.tab();
+
+    expect(ownership).toHaveFocus();
+  },
+  expectSubgroupChipCounts =
+    async function expectSubgroupChipCounts(): Promise<void> {
+      // Drilled into Sub the same chips count the two owned cards and the one
+      // Unseen position under it, so the numbers agree with the grid.
+      expect(
+        await screen.findByRole("button", { name: "All (3)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Owned (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Seen (0)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Unseen (1)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("progressbar", { name: "Owned cards" }),
+      ).toHaveAttribute("aria-valuemax", "3");
+    },
+  expectCatalogCountsAndSummary = function expectCatalogCountsAndSummary(
+    container: HTMLElement,
+  ): void {
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuenow", "2");
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuemax", "4");
+    // The filter chips are the one place the three counts appear; the rail
+    // Beside them adds only the owned share.
+    expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Owned (2)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Seen (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Unseen (1)" }),
+    ).toBeInTheDocument();
+    expect(summary(container)).toHaveTextContent("50%");
+    // Owned: the note's photo and the OWNED state label.
+    expect(
+      screen.getByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
+    ).toBeInTheDocument();
+  },
+  expectOwnedAndSeenCardStates = function expectOwnedAndSeenCardStates(
+    container: HTMLElement,
+  ): void {
+    expect(
+      screen.getByRole("button", {
+        name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
+      }),
+    ).toHaveTextContent("Owned");
+    // Seen: the same photo (no dimming) and the same label treatment.
+    expect(
+      screen.getByRole("button", {
+        name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
+      }),
+    ).toHaveTextContent("Seen");
+    expect(
+      container.querySelector(".showcase-card-state--seen"),
+    ).not.toBeNull();
+    expect(container.querySelector(".showcase-card-image--seen")).toBeNull();
+    // Both labels carry the state; the card no longer paints an action row.
+    expect(container.querySelector(".showcase-catalog-foot")).toBeNull();
+    expect(screen.queryByText("Mark owned")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Add notes/)).not.toBeInTheDocument();
+  },
+  expectCompactCatalogIdentity = function expectCompactCatalogIdentity(
+    container: HTMLElement,
+  ): void {
+    // The identity lives on the card's rail, not in the cell's old window bar:
+    // The compact catalog code leads the photo and the metadata row carries
+    // Denomination · date. The default grid is Small, which always uses the
+    // Compact `P22a` catalog prefix.
+    expect(
+      [...container.querySelectorAll(".showcase-catalog-code")].map(
+        (code) => code.textContent,
+      ),
+    ).toEqual(["P22a", "P23b", "P24c", "P25d"]);
+    expect(
+      [...container.querySelectorAll(".showcase-catalog-line")].map(
+        (line) => line.textContent,
+      ),
+    ).toEqual([
+      "1 leu · 1917",
+      "2 lei · 1919",
+      "5 lei · 1920",
+      "10 lei · 1921",
+    ]);
+    expect(
+      container.querySelector(".showcase-catalog-cell .showcase-card-caption"),
+    ).toBeNull();
+    // Unseen: the neutral well and the whole card opening the finder.
+    expect(
+      screen.getByRole("button", {
+        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
+      }),
+    ).toBeInTheDocument();
+  },
+  expectOnlyOwnedCardVisible = function expectOnlyOwnedCardVisible(): void {
+    expect(
+      screen.getByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
+      }),
+    ).not.toBeInTheDocument();
+  },
+  clickOwnedLabel = async function clickOwnedLabel(
+    user: UserEvent,
+  ): Promise<void> {
+    const label = screen.getByRole("button", {
+      name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
+    });
+
+    expect(label).not.toHaveAttribute("aria-haspopup", "menu");
+
+    await user.click(label);
+  },
+  expectOwnedToggleApplied =
+    async function expectOwnedToggleApplied(): Promise<void> {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+
+      expect(updateNote).toHaveBeenCalledWith(
+        OWNED_NOTE.id,
+        expect.objectContaining({ owned: false }),
+        1,
+      );
+      // The note leaf's own flag is now seen.
+      expect(
+        await screen.findByRole("button", {
+          name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
+        }),
+      ).toBeInTheDocument();
+    },
+  clickUndoAndExpectRestored = async function clickUndoAndExpectRestored(
+    user: UserEvent,
+  ): Promise<void> {
+    const undo = await screen.findByRole("button", { name: "Undo" });
+
+    await user.click(undo);
+    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(2));
+
+    expect(updateNote).toHaveBeenLastCalledWith(
+      OWNED_NOTE.id,
+      expect.objectContaining({ owned: true }),
+      1,
+    );
+  },
+  openReplaceNoteDialogForUnseenShell =
+    async function openReplaceNoteDialogForUnseenShell(
+      user: UserEvent,
+    ): Promise<HTMLElement> {
+      await user.click(
+        screen.getByRole("button", {
+          name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
+        }),
+      );
+      return screen.findByRole("dialog", { name: "Replace note" });
+    },
+  pickReplacementNoteAndApply = async function pickReplacementNoteAndApply(
+    user: UserEvent,
+    dialog: HTMLElement,
+  ): Promise<void> {
+    await user.click(within(dialog).getByRole("checkbox", { name: /10 lei/ }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Use selected note" }),
+    );
+  },
+  expectUnreplacedShellErrorState =
+    async function expectUnreplacedShellErrorState(): Promise<void> {
+      const errors = await screen.findAllByText(
+        "The placeholder was not replaced.",
+      );
+
+      expect(errors.length).toBeGreaterThan(0);
+      expect(
+        screen.queryByText("Placeholder replaced with a note."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
+        }),
+      ).toBeInTheDocument();
+    },
+  openOwnedItemActionsMenu = async function openOwnedItemActionsMenu(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      screen.getByRole("button", { name: /^Actions for .*22a/ }),
+    );
+    return screen.getByRole("menu", { name: /^Actions for .*22a/ });
+  },
+  expectActionMenuItemsHaveIcons = function expectActionMenuItemsHaveIcons(
+    menu: HTMLElement,
+  ): void {
+    const items = within(menu).getAllByRole("menuitem");
+
+    expect(items.length).toBeGreaterThan(1);
+
+    items.forEach((item) => expect(item.querySelector("svg")).not.toBeNull());
+  },
+  clickMarkNotOwnedAndExpectUpdate =
+    async function clickMarkNotOwnedAndExpectUpdate(
+      user: UserEvent,
+      menu: HTMLElement,
+    ): Promise<void> {
+      const ownership = within(menu).getByRole("menuitem", {
+        name: "Mark this note as not owned",
+      });
+
+      await user.click(ownership);
+      await waitFor(() =>
+        expect(updateNote).toHaveBeenCalledWith(
+          OWNED_NOTE.id,
+          expect.objectContaining({ owned: false }),
+          1,
+        ),
+      );
+
+      expect(
+        await screen.findByRole("button", {
+          name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
+        }),
+      ).toBeInTheDocument();
+    },
+  openOwnedSlideshowAndCheckNotes =
+    async function openOwnedSlideshowAndCheckNotes(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.click(screen.getByRole("button", { name: "Slideshow" }));
+
+      const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
+
+      expect(within(slideshow).getByText(/1 of 2/)).toBeInTheDocument();
+      // The seen note is skipped entirely.
+      expect(within(slideshow).queryByText(/5 lei/)).not.toBeInTheDocument();
+
+      await user.click(
+        within(slideshow).getByRole("button", { name: "Close slideshow" }),
+      );
+    },
+  clickSeenLeafAndExpectUpdate = async function clickSeenLeafAndExpectUpdate(
+    user: UserEvent,
+  ): Promise<void> {
+    const seenLeaf = screen.getByRole("button", {
+      name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
+    });
+
+    await user.click(seenLeaf);
+    await waitFor(() =>
+      expect(updateNote).toHaveBeenCalledWith(
+        SEEN_NOTE.id,
+        expect.objectContaining({ owned: true }),
+        1,
+      ),
+    );
+  },
+  expectSeenLeafManagerMenuState =
+    async function expectSeenLeafManagerMenuState(
+      user: UserEvent,
+    ): Promise<void> {
+      await user.click(
+        screen.getByRole("button", { name: /Actions for 5 lei/ }),
+      );
+
+      const menu = screen.getByRole("menu", { name: /Actions for 5 lei/ });
+
+      expect(
+        within(menu).queryByRole("menuitem", { name: /Notes on this entry/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(menu).getByRole("menuitem", {
+          name: /Mark this note as not owned/,
+        }),
+      ).toBeInTheDocument();
+    },
+  mockPlaceholderCreation = function mockPlaceholderCreation(): void {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [categoryNode()],
+      showcase_id: 1,
+    });
+    vi.mocked(createCatalogEntry)
+      .mockResolvedValueOnce({
+        node: entryNode(FIRST_PLACEHOLDER_NODE_ID, {
+          catalog_number: "22a",
+          denomination: "20 lei",
+        }),
+      })
+      .mockResolvedValueOnce({
+        node: entryNode(SECOND_PLACEHOLDER_NODE_ID, {
+          catalog_number: "22b",
+          denomination: "20 lei",
+        }),
+      });
+  },
+  openAddPlaceholderDialog = async function openAddPlaceholderDialog(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      await screen.findByRole("button", { name: "Add a note or placeholder" }),
+    );
+    return screen.findByRole("dialog", { name: "Add to “Summer”" });
+  },
+  fillPlaceholderBatch = async function fillPlaceholderBatch(
+    user: UserEvent,
+    dialog: HTMLElement,
+  ): Promise<void> {
+    await user.click(within(dialog).getByRole("tab", { name: "Placeholder" }));
+    await user.type(
+      within(dialog).getByLabelText("Catalog numbers"),
+      "22a, 22b",
+    );
+    await user.type(within(dialog).getByLabelText("Denomination"), "20 lei");
+    await user.type(
+      within(dialog).getByLabelText("Notes"),
+      "Watch the overprint",
+    );
+
+    expect(within(dialog).getByTitle("Watch the overprint")).toHaveTextContent(
+      "Watch the overprint",
+    );
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
+    );
+  },
+  expectPlaceholderCreationCalls =
+    async function expectPlaceholderCreationCalls(): Promise<void> {
+      await waitFor(() => expect(createCatalogEntry).toHaveBeenCalledTimes(2));
+
+      expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
+        entry: {
+          catalog_number: "22a",
+          denomination: "20 lei",
+          issue_date: "",
+          notes: "Watch the overprint",
+          source: "",
+        },
+        parentId: 10,
+      });
+      expect(createCatalogEntry).toHaveBeenNthCalledWith(2, 1, {
+        entry: {
+          catalog_number: "22b",
+          denomination: "20 lei",
+          issue_date: "",
+          notes: "Watch the overprint",
+          source: "",
+        },
+        parentId: 10,
+      });
+      expect(
+        await screen.findByRole("button", {
+          name: /Pick 22a · 1917 · 20 lei is unseen/,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: /Pick 22b · 1917 · 20 lei is unseen/,
+        }),
+      ).toBeInTheDocument();
+    },
+  openEditPlaceholderDialog = async function openEditPlaceholderDialog(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      screen.getByRole("button", { name: "Actions for Pick 25d" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Edit details…" }));
+    return screen.findByRole("dialog", { name: "Edit placeholder" });
+  },
+  fillPlaceholderDetails = async function fillPlaceholderDetails(
+    user: UserEvent,
+    dialog: HTMLElement,
+  ): Promise<void> {
+    await user.clear(within(dialog).getByLabelText("Denomination"));
+    await user.type(within(dialog).getByLabelText("Denomination"), "100 lei");
+    await user.type(within(dialog).getByLabelText("Source"), "Pick catalog");
+    await user.type(
+      within(dialog).getByLabelText("Notes"),
+      "Watch the overprint",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save details" }),
+    );
+  },
+  removeShellFromMenu = async function removeShellFromMenu(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole("button", { name: "Actions for Pick 25d" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: "Remove from showcase…" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+  },
+  registerPresentationShowcaseTests =
+    function registerPresentationShowcaseTests() {
+      test("keeps the full view toolbar without placeholders", async () => {
+        expect.hasAssertions();
+
+        const { container } = await openShowcase(presentationOnlyTree());
+
+        expectFullToolbarAndFilters(container);
+        expectPresentationOnlyCards(container);
+      });
+
+      test("filters note cards by ownership", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        await openShowcase(presentationOnlyTree());
+
+        await user.click(screen.getByRole("button", { name: "Owned (1)" }));
+
+        expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Pick 24c · 1920 · 5 lei" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("switches the note cards between the two layouts", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          { container } = await openShowcase(presentationOnlyTree());
+
+        expect(
+          container.querySelector(
+            ".showcase-card--catalog.showcase-card--labels",
+          ),
+        ).not.toBeNull();
+
+        await user.click(
+          within(screen.getByRole("group", { name: "Card layout" })).getByRole(
+            "radio",
+            { name: "Auction rail" },
+          ),
+        );
+
+        expect(screen.getAllByTestId("showcase-grid")[0]).toHaveAttribute(
+          "data-catalog-layout",
+          "rail",
+        );
+        expect(
+          container.querySelector(
+            ".showcase-card--catalog.showcase-card--rail",
+          ),
+        ).not.toBeNull();
+        expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
+      });
+
+      test("a presentation note's footer toggles ownership", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        await openShowcase(presentationOnlyTree());
+
+        await user.click(
+          noteCard("Pick 24c · 1920 · 5 lei is seen. Mark as owned"),
+        );
+
+        expect(updateNote).toHaveBeenCalledWith(
+          SEEN_NOTE_ID,
+          expect.objectContaining({ owned: true }),
+          1,
+        );
+      });
+
+      test("a complete presentation showcase wears the Complete chip", async () => {
+        expect.hasAssertions();
+
+        const { container } = await openShowcase([
+          categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1)]),
+        ]);
+
+        expect(summary(container)).toHaveTextContent("Complete");
+      });
+
+      test("reads the note text on the card, with no info tooltip", async () => {
+        expect.hasAssertions();
+
+        const detailed = {
+            ...OWNED_NOTE,
+            notes: "A printer's mark in the margin.",
+            tags: [makeTag({ name: "margin" })],
+          },
+          { container } = await openShowcase([
+            categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
+          ]);
+
+        expect(
+          container.querySelector(".showcase-card-notes-text"),
+        ).toHaveTextContent("A printer's mark in the margin.");
+        // The card is the catalog card: no info icon and no `i` tooltip.
+        expect(container.querySelector(".showcase-card-info")).toBeNull();
+
+        fireEvent.keyDown(noteCard("Pick 22a · 1917 · 1 leu"), { key: "i" });
+
+        expect(container.querySelector(".showcase-card-tooltip")).toBeNull();
+      });
+    },
+  registerPresentationShowcaseEditingTests =
+    function registerPresentationShowcaseEditingTests() {
+      test("a note with no catalog metadata still renders", async () => {
+        expect.hasAssertions();
+
+        const bare = makeNote({ id: 150 });
+        await openShowcase([
+          categoryNode([noteNode(BARE_NOTE_NODE_ID, bare, 1)]),
+        ]);
+
+        expect(noteCard("Untitled note")).toBeInTheDocument();
+      });
+
+      test("uses the neutral empty copy without owned cards", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        await openShowcase([
+          categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 1)]),
+        ]);
+
+        await user.click(screen.getByRole("button", { name: "Owned (0)" }));
+
+        expect(
+          screen.getByText("Mark a seen card owned to see it here."),
+        ).toBeInTheDocument();
+      });
+
+      test("presents only the owned notes, like a checklist", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        await openShowcase(presentationOnlyTree());
+
+        await user.click(screen.getByRole("button", { name: "Slideshow" }));
+
+        {
+          const slideshow = await screen.findByRole("dialog", {
+            name: "1 leu",
+          });
+
+          expect(within(slideshow).getByText(/1 of 1/)).toBeInTheDocument();
+          expect(
+            within(slideshow).queryByRole("button", {
+              name: "Next note: 5 lei 1920",
+            }),
+          ).not.toBeInTheDocument();
+        }
+      });
+
+      test("a note card can be replaced with another library note in place", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [OWNED_NOTE, PICKER_NOTE],
+        });
+        await openShowcase(presentationOnlyTree());
+        await expectReplaceNoteDialogOpened(user);
+        expectOwnNoteNotReplacementCandidate();
+
+        vi.mocked(updateNode).mockResolvedValue({
+          node: noteNode(PRESENTATION_NOTE_NODE_ID, PICKER_NOTE, 1),
+        });
+        await choosePickerNoteAndConfirmReplacement(user);
+        await expectReplacementCompleted();
+      });
+
+      test("keeps the view toolbar on an empty showcase", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getShowcaseTree).mockResolvedValue({
+          nodes: [],
+          showcase_id: 1,
+        });
+        const { container } = renderAt(SHOWCASE_ROUTES.showcase(1));
+
+        await screen.findByText("This showcase is empty.");
+
+        expectEmptyShowcaseChrome(container);
+      });
+    },
+  registerCatalogChecklistTests = function registerCatalogChecklistTests() {
+    test("prints the owned share beside the meter, not just a percentage", async () => {
+      expect.hasAssertions();
+
+      await openShowcase();
+
+      // The meter never needs a hover to say what it measures.
+      expect(screen.getByText("2 of 4 owned")).toBeInTheDocument();
+      expect(screen.getByText("50%")).toBeInTheDocument();
+    });
+
+    test("the chips and the meter describe the level you stand in", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        group = makeShowcaseNode({
+          children: [
+            noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+            noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+            entryNode(
+              THIRD_CHILD_NODE_ID,
+              { catalog_number: "25d" },
+              THIRD_POSITION,
+            ),
+          ],
+          id: 50,
+          name: "Sub",
+          node_type: "grouping",
+          parent_node_id: 10,
+          position: 5,
+        });
+
+      await openShowcase([
+        categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE, 1), group]),
+      ]);
+
+      // At the root the counts describe the whole showcase tree.
+      expect(
+        screen.getByRole("button", { name: "All (4)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Owned (2)" }),
+      ).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: "Open grouping Sub" }),
+      );
+
+      await expectSubgroupChipCounts();
+    });
+
+    test("an empty filter at this level offers a way back to every card", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        group = makeShowcaseNode({
+          children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
+          id: 50,
+          name: "Sub",
+          node_type: "grouping",
+          parent_node_id: 10,
+        });
+
+      await openShowcase([categoryNode([group])]);
+      await user.click(
+        await screen.findByRole("button", { name: "Open grouping Sub" }),
+      );
+
+      // Seen exists in the showcase but not under Sub.
+      await user.click(await screen.findByRole("button", { name: "Seen (0)" }));
+
+      expect(screen.getByText("No seen cards.")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Show all cards" }));
+
+      expect(screen.getByRole("button", { name: "All (1)" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.queryByText("No seen cards.")).not.toBeInTheDocument();
+    });
+
+    test("a failed load names the problem and offers Try again", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      vi.mocked(getShowcaseTree)
+        .mockRejectedValueOnce(new Error("The store is offline."))
+        .mockResolvedValueOnce({ nodes: catalogTree(), showcase_id: 1 });
+
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+
+      expect(
+        await screen.findByText("Could not load this showcase."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("The store is offline.")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(
+        await screen.findByRole("heading", { name: "Summer" }),
+      ).toBeInTheDocument();
+    });
+
+    test("paints the three card states and the header counts", async () => {
+      expect.hasAssertions();
+
+      const { container } = await openShowcase();
+
+      expectCatalogCountsAndSummary(container);
+      expectOwnedAndSeenCardStates(container);
+      expectCompactCatalogIdentity(container);
+    });
+
+    test("the flip chord flips without moving card focus", async () => {
+      expect.hasAssertions();
+
+      const first = note(CATALOG_26_NOTE_ID, {
+          catalog_number: "26a",
+          denomination: "2 lei",
+          images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
+          issue_date: "1922",
+        }),
+        second = note(CATALOG_27_NOTE_ID, {
+          catalog_number: "27a",
+          denomination: "3 lei",
+          images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
+          issue_date: "1923",
+        });
+      await openShowcase([
+        categoryNode([
+          noteNode(PRESENTATION_NOTE_NODE_ID, first, 1),
+          noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
+        ]),
+      ]);
+
+      {
+        const card = await screen.findByRole("button", {
+          name: /^Pick 26a · 1922 · 2 lei$/,
+        });
+        act(() => card.focus());
+
+        fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
+        expect(card).toHaveAttribute("aria-pressed", "true");
+        expect(card).toHaveFocus();
+      }
+
+      expect(
+        screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
+      ).not.toHaveFocus();
+    });
+
+    test("keeps the compact catalog code across photo sizes and moves the width", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        { container } = await openShowcase(),
+        firstCode = () => container.querySelector(".showcase-catalog-code"),
+        grid = () =>
+          requireElement(
+            container.querySelector<HTMLElement>(
+              "[data-testid='showcase-grid']",
+            ),
+          );
+
+      expect(firstCode()).toHaveTextContent("P22a");
+      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+        "200px",
+      );
+
+      await user.click(screen.getByRole("radio", { name: "Large" }));
+
+      expect(firstCode()).toHaveTextContent("P22a");
+      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+        "480px",
+      );
+
+      await user.click(screen.getByRole("radio", { name: "Medium" }));
+
+      expect(firstCode()).toHaveTextContent("P22a");
+      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+        "320px",
+      );
+    });
+  },
+  registerCatalogChecklistMenuTests =
+    function registerCatalogChecklistMenuTests() {
+      test("the sidebar counts owned over total entries", async () => {
+        expect.hasAssertions();
+
+        const { container } = await openShowcase(),
+          marks = [...container.querySelectorAll(".sidebar-link-mark")];
+
+        expect(marks.map((mark) => mark.textContent)).toContain("3/4");
+      });
+
+      test("filters narrow the grid and keep an empty filter calm", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          tree = [
+            categoryNode([
+              noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
+              entryNode(
+                ENTRY_NODE_ID,
+                {
+                  catalog_number: "25d",
+                  denomination: "10 lei",
+                  issue_date: "1921",
+                },
+                2,
+              ),
+            ]),
+          ];
+
+        await openShowcase(tree);
+
+        await user.click(screen.getByRole("button", { name: /^Owned/ }));
+
+        expectOnlyOwnedCardVisible();
+
+        await user.click(screen.getByRole("button", { name: /^Seen/ }));
+
+        expect(screen.getByText("No seen cards.")).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
+        ).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: /^All/ }));
+
+        expect(
+          screen.getByRole("button", {
+            name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
+          }),
+        ).toBeInTheDocument();
+      });
+
+      test("the owned label marks the displayed note not owned and Undo restores it", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        await openShowcase();
+        await clickOwnedLabel(user);
+        await expectOwnedToggleApplied();
+        await clickUndoAndExpectRestored(user);
+      });
+
+      test("clicking a seen card opens the note instead of marking it owned", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          tree = [
+            categoryNode([
+              entryNode(
+                ENTRY_NODE_ID,
+                {
+                  catalog_number: "25d",
+                  denomination: "10 lei",
+                  issue_date: "1921",
+                },
+                1,
+              ),
+              noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
+            ]),
+          ];
+        await openShowcase(tree);
+
+        await user.click(
+          screen.getByRole("button", { name: "Pick 24c · 1920 · 5 lei" }),
+        );
+
+        expect(updateNote).not.toHaveBeenCalled();
+        expect(
+          await screen.findByRole("dialog", { name: /5 lei.*Pick 24c/ }),
+        ).toBeInTheDocument();
+      });
+
+      test("an unseen shell opens the finder and a picked note replaces it", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
+          node: noteNode(ENTRY_NODE_ID, PICKER_NOTE, THIRD_POSITION),
+        });
+        await openShowcase();
+
+        let dialog = await openReplaceNoteDialogForUnseenShell(user);
+
+        expect(
+          within(dialog).getByText("Replace “Pick 25d” with a note"),
+        ).toBeInTheDocument();
+
+        await pickReplacementNoteAndApply(user, dialog);
+
+        await waitFor(() =>
+          expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
+            ENTRY_NODE_ID,
+            PICKER_NOTE.id,
+          ),
+        );
+
+        expect(
+          await screen.findByRole("button", {
+            name: "Pick 25d · 1921 · 10 lei",
+          }),
+        ).toBeInTheDocument();
+      });
+
+      test("a reply that leaves the shell is reported instead of toasted as replaced", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        // A server that ignores the conversion answers 200 with the unchanged
+        // Shell; the canvas must not claim the shell became a note.
+        vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
+          node: entryNode(
+            ENTRY_NODE_ID,
+            {
+              catalog_number: "25d",
+              denomination: "10 lei",
+              issue_date: "1921",
+            },
+            THIRD_POSITION,
+          ),
+        });
+        await openShowcase();
+
+        let dialog = await openReplaceNoteDialogForUnseenShell(user);
+
+        await pickReplacementNoteAndApply(user, dialog);
+        await expectUnreplacedShellErrorState();
+      });
+
+      test("the item menu offers ownership alongside the item actions, all with icons", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        await openShowcase();
+
+        let menu = await openOwnedItemActionsMenu(user);
+
+        expectActionMenuItemsHaveIcons(menu);
+        await clickMarkNotOwnedAndExpectUpdate(user, menu);
+      });
+    },
+  registerCatalogChecklistFinderTests =
+    function registerCatalogChecklistFinderTests() {
+      test("the item menu edits the displayed note", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        await openShowcase();
+
+        await user.click(
+          screen.getByRole("button", { name: /^Actions for .*22a/ }),
+        );
+        {
+          const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ });
+          await user.click(
+            within(menu).getByRole("menuitem", { name: "Edit note…" }),
+          );
+        }
+
+        expect(
+          await screen.findByText("Note editor screen"),
+        ).toBeInTheDocument();
+
+        expectNoteEditorOpen(OWNED_NOTE_ID, 1);
+
+        expect(screen.getByTestId("hash")).toHaveTextContent("#edit/101");
+      });
+
+      test("a reload reopens the catalog entry's note editor", async () => {
+        expect.hasAssertions();
+
+        await openShowcase(catalogTree(), "#edit/101");
+
+        expect(
+          await screen.findByText("Note editor screen"),
+        ).toBeInTheDocument();
+
+        expectNoteEditorOpen(OWNED_NOTE_ID, 1);
+      });
+
+      test("Slideshow lists only owned notes", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+
+        await openShowcase();
+        await openOwnedSlideshowAndCheckNotes(user);
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("dialog", { name: "1 leu" }),
+          ).not.toBeInTheDocument(),
+        );
+        await waitFor(() =>
+          expect(
+            screen.getByRole("button", {
+              name: "Pick 22a · 1917 · 1 leu",
+            }),
+          ).toHaveFocus(),
+        );
+      });
+
+      test("a complete catalog wears the Complete chip", async () => {
+        expect.hasAssertions();
+
+        const tree = [
+            categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
+          ],
+          { container } = await openShowcase(tree);
+
+        expect(summary(container)).toHaveTextContent("Complete");
+      });
+
+      test("a note leaf in a catalog gets the state treatment but no manager", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup(),
+          tree = [
+            categoryNode([
+              entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
+              noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
+            ]),
+          ];
+
+        await openShowcase(tree);
+
+        await clickSeenLeafAndExpectUpdate(user);
+        await expectSeenLeafManagerMenuState(user);
+      });
+    };
+
+describe("a presentation-only showcase", () => {
+  registerPresentationShowcaseTests();
+  registerPresentationShowcaseEditingTests();
 });
 
 describe("the catalog card layouts", () => {
-  const layoutGroup = function layoutGroup() {
-      return within(screen.getByRole("group", { name: "Card layout" }));
-    },
-    grid = function grid() {
-      return screen.getAllByTestId("showcase-grid")[0];
-    };
-
   test("offers Library label and Auction rail with Library label by default", async () => {
     expect.hasAssertions();
 
@@ -603,61 +1613,30 @@ describe("the catalog card layouts", () => {
     const user = userEvent.setup(),
       view = await openShowcase();
 
-    await user.click(
-      layoutGroup().getByRole("radio", { name: "Auction rail" }),
-    );
+    await chooseRailLayoutAndExpectSmall(user, view);
+    await choosePhotoSizeAndExpect(user, {
+      label: "Medium",
+      minWidth: "320px",
+      size: "medium",
+    });
+    await choosePhotoSizeAndExpect(user, {
+      label: "Large",
+      minWidth: "480px",
+      size: "large",
+    });
+    await choosePhotoSizeAndExpect(user, {
+      label: "Small",
+      minWidth: "200px",
+      size: "small",
+    });
+    await chooseLayoutAndExpect(user, {
+      layout: "labels",
+      name: "Library label",
+    });
 
-    expect(grid()).toHaveAttribute("data-catalog-layout", "rail");
-    // The rail sizes its cards by column count; the photo size still feeds
-    // The labels grid and the grid's data attribute.
-    expect(grid()).toHaveAttribute("data-photo-size", "small");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
-    expect(
-      view.container.querySelector(
-        ".showcase-catalog-cell .showcase-card--rail",
-      ),
-    ).not.toBeNull();
-    expect(
-      window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
-    ).toBe("rail");
-
-    await user.click(screen.getByRole("radio", { name: "Medium" }));
-
-    expect(grid()).toHaveAttribute("data-photo-size", "medium");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("320px");
-
-    await user.click(screen.getByRole("radio", { name: "Large" }));
-
-    expect(grid()).toHaveAttribute("data-photo-size", "large");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("480px");
-
-    await user.click(screen.getByRole("radio", { name: "Small" }));
-
-    expect(grid()).toHaveAttribute("data-photo-size", "small");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
 
-    await user.click(
-      layoutGroup().getByRole("radio", { name: "Library label" }),
-    );
-
-    expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
-
-    // Simulate a reload: remount against the same browser storage.
-    view.unmount();
-    {
-      const reloaded = renderAt(SHOWCASE_ROUTES.showcase(1));
-      await screen.findByRole("group", { name: "Card layout" });
-
-      expect(
-        layoutGroup().getByRole("radio", { name: "Library label" }),
-      ).toBeChecked();
-      expect(
-        reloaded.container.querySelector(
-          ".showcase-catalog-cell .showcase-card--labels",
-        ),
-      ).not.toBeNull();
-    }
+    await expectReloadedLayoutLabels(view);
   });
 
   test("an unknown remembered layout falls back to Library label", async () => {
@@ -689,6 +1668,7 @@ describe("the catalog card layouts", () => {
         parent_node_id: 10,
         position: 5,
       });
+
     await openShowcase([
       categoryNode([
         entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
@@ -696,26 +1676,11 @@ describe("the catalog card layouts", () => {
       ]),
     ]);
 
-    {
-      const grouping = screen.getByRole("button", {
-        name: "Open grouping Some",
-      });
+    let grouping = screen.getByRole("button", {
+      name: "Open grouping Some",
+    });
 
-      expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
-
-      await user.click(
-        layoutGroup().getByRole("radio", { name: "Auction rail" }),
-      );
-
-      expect(grouping).toHaveClass("showcase-card--grouping-rail");
-      expect(
-        grouping.querySelector(".showcase-grouping-rail-body"),
-      ).not.toBeNull();
-      expect(
-        grouping.querySelector(".showcase-grouping-rail-count"),
-      ).toHaveTextContent("2");
-      expect(grouping.querySelector(".showcase-grouping-head")).toBeNull();
-    }
+    await expectGroupingRailLayout(user, grouping);
   });
 
   test("prints the note's grade in both layouts", async () => {
@@ -761,44 +1726,20 @@ describe("the keyboard path through a catalog card", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      { container } = await openShowcase(),
-      cell = requireElement(
+      { container } = await openShowcase();
+
+    await expectCatalogCardTabPath(user, container);
+    await user.tab();
+
+    let nextCard = within(
+      requireElement(
         container.querySelector<HTMLElement>(
-          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
         ),
       ),
-      card = within(cell).getByRole("button", {
-        name: /^Pick 22a · 1917 · 1 leu$/,
-      }),
-      trigger = within(cell).getByRole("button", { name: /^Actions for / }),
-      ownership = within(cell).getByRole("button", {
-        name: /is owned\. Mark as not owned/,
-      });
+    ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
 
-    card.focus();
-
-    expect(card).toHaveFocus();
-
-    await user.tab();
-
-    expect(trigger).toHaveFocus();
-
-    await user.tab();
-
-    expect(ownership).toHaveFocus();
-
-    await user.tab();
-    {
-      const nextCard = within(
-        requireElement(
-          container.querySelector<HTMLElement>(
-            '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
-          ),
-        ),
-      ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
-
-      expect(nextCard).toHaveFocus();
-    }
+    expect(nextCard).toHaveFocus();
   });
 
   test("the rail layout walks the same path", async () => {
@@ -813,33 +1754,7 @@ describe("the keyboard path through a catalog card", () => {
         { name: "Auction rail" },
       ),
     );
-
-    {
-      const cell = requireElement(
-          container.querySelector<HTMLElement>(
-            '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
-          ),
-        ),
-        card = within(cell).getByRole("button", {
-          name: /^Pick 22a · 1917 · 1 leu$/,
-        }),
-        trigger = within(cell).getByRole("button", { name: /^Actions for / }),
-        ownership = within(cell).getByRole("button", {
-          name: /is owned\. Mark as not owned/,
-        });
-
-      card.focus();
-
-      expect(card).toHaveFocus();
-
-      await user.tab();
-
-      expect(trigger).toHaveFocus();
-
-      await user.tab();
-
-      expect(ownership).toHaveFocus();
-    }
+    await expectCatalogCardTabPath(user, container);
   });
 
   test("an unseen shell walks its body, then its dots", async () => {
@@ -870,650 +1785,9 @@ describe("the keyboard path through a catalog card", () => {
 });
 
 describe("the catalog checklist", () => {
-  test("prints the owned share beside the meter, not just a percentage", async () => {
-    expect.hasAssertions();
-
-    await openShowcase();
-
-    // The meter never needs a hover to say what it measures.
-    expect(screen.getByText("2 of 4 owned")).toBeInTheDocument();
-    expect(screen.getByText("50%")).toBeInTheDocument();
-  });
-
-  test("the chips and the meter describe the level you stand in", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      group = makeShowcaseNode({
-        children: [
-          noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
-          noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
-          entryNode(
-            THIRD_CHILD_NODE_ID,
-            { catalog_number: "25d" },
-            THIRD_POSITION,
-          ),
-        ],
-        id: 50,
-        name: "Sub",
-        node_type: "grouping",
-        parent_node_id: 10,
-        position: 5,
-      });
-
-    await openShowcase([
-      categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE, 1), group]),
-    ]);
-
-    // At the root the counts describe the whole showcase tree.
-    expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Owned (2)" }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Open grouping Sub" }));
-
-    // Drilled into Sub the same chips count the two owned cards and the one
-    // Unseen position under it, so the numbers agree with the grid.
-    expect(
-      await screen.findByRole("button", { name: "All (3)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Owned (2)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Seen (0)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Unseen (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuemax", "3");
-  });
-
-  test("an empty filter at this level offers a way back to every card", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      group = makeShowcaseNode({
-        children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
-        id: 50,
-        name: "Sub",
-        node_type: "grouping",
-        parent_node_id: 10,
-      });
-
-    await openShowcase([categoryNode([group])]);
-    await user.click(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    );
-
-    // Seen exists in the showcase but not under Sub.
-    await user.click(await screen.findByRole("button", { name: "Seen (0)" }));
-
-    expect(screen.getByText("No seen cards.")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Show all cards" }));
-
-    expect(screen.getByRole("button", { name: "All (1)" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(screen.queryByText("No seen cards.")).not.toBeInTheDocument();
-  });
-
-  test("a failed load names the problem and offers Try again", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getShowcaseTree)
-      .mockRejectedValueOnce(new Error("The store is offline."))
-      .mockResolvedValueOnce({ nodes: catalogTree(), showcase_id: 1 });
-
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    expect(
-      await screen.findByText("Could not load this showcase."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("The store is offline.")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
-  });
-
-  test("paints the three card states and the header counts", async () => {
-    expect.hasAssertions();
-
-    const { container } = await openShowcase();
-
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuenow", "2");
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuemax", "4");
-    // The filter chips are the one place the three counts appear; the rail
-    // Beside them adds only the owned share.
-    expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Owned (2)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Seen (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Unseen (1)" }),
-    ).toBeInTheDocument();
-    expect(summary(container)).toHaveTextContent("50%");
-
-    // Owned: the note's photo and the OWNED state label.
-    expect(
-      screen.getByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
-      }),
-    ).toHaveTextContent("Owned");
-    // Seen: the same photo (no dimming) and the same label treatment.
-    expect(
-      screen.getByRole("button", {
-        name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
-      }),
-    ).toHaveTextContent("Seen");
-    expect(
-      container.querySelector(".showcase-card-state--seen"),
-    ).not.toBeNull();
-    expect(container.querySelector(".showcase-card-image--seen")).toBeNull();
-    // Both labels carry the state; the card no longer paints an action row.
-    expect(container.querySelector(".showcase-catalog-foot")).toBeNull();
-    expect(screen.queryByText("Mark owned")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Add notes/)).not.toBeInTheDocument();
-    // The identity lives on the card's rail, not in the cell's old window bar:
-    // The compact catalog code leads the photo and the metadata row carries
-    // Denomination · date. The default grid is Small, which always uses the
-    // Compact `P22a` catalog prefix.
-    expect(
-      [...container.querySelectorAll(".showcase-catalog-code")].map(
-        (code) => code.textContent,
-      ),
-    ).toEqual(["P22a", "P23b", "P24c", "P25d"]);
-    expect(
-      [...container.querySelectorAll(".showcase-catalog-line")].map(
-        (line) => line.textContent,
-      ),
-    ).toEqual([
-      "1 leu · 1917",
-      "2 lei · 1919",
-      "5 lei · 1920",
-      "10 lei · 1921",
-    ]);
-    expect(
-      container.querySelector(".showcase-catalog-cell .showcase-card-caption"),
-    ).toBeNull();
-    // Unseen: the neutral well and the whole card opening the finder.
-    expect(
-      screen.getByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  test("the flip chord flips without moving card focus", async () => {
-    expect.hasAssertions();
-
-    const first = note(CATALOG_26_NOTE_ID, {
-        catalog_number: "26a",
-        denomination: "2 lei",
-        images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
-        issue_date: "1922",
-      }),
-      second = note(CATALOG_27_NOTE_ID, {
-        catalog_number: "27a",
-        denomination: "3 lei",
-        images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
-        issue_date: "1923",
-      });
-    await openShowcase([
-      categoryNode([
-        noteNode(PRESENTATION_NOTE_NODE_ID, first, 1),
-        noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
-      ]),
-    ]);
-
-    {
-      const card = await screen.findByRole("button", {
-        name: /^Pick 26a · 1922 · 2 lei$/,
-      });
-      act(() => card.focus());
-
-      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-
-      expect(card).toHaveAttribute("aria-pressed", "true");
-      expect(card).toHaveFocus();
-    }
-
-    expect(
-      screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
-    ).not.toHaveFocus();
-  });
-
-  test("keeps the compact catalog code across photo sizes and moves the width", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      { container } = await openShowcase(),
-      firstCode = () => container.querySelector(".showcase-catalog-code"),
-      grid = () =>
-        requireElement(
-          container.querySelector<HTMLElement>("[data-testid='showcase-grid']"),
-        );
-
-    expect(firstCode()).toHaveTextContent("P22a");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
-
-    await user.click(screen.getByRole("radio", { name: "Large" }));
-
-    expect(firstCode()).toHaveTextContent("P22a");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("480px");
-
-    await user.click(screen.getByRole("radio", { name: "Medium" }));
-
-    expect(firstCode()).toHaveTextContent("P22a");
-    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("320px");
-  });
-
-  test("the sidebar counts owned over total entries", async () => {
-    expect.hasAssertions();
-
-    const { container } = await openShowcase(),
-      marks = [...container.querySelectorAll(".sidebar-link-mark")];
-
-    expect(marks.map((mark) => mark.textContent)).toContain("3/4");
-  });
-
-  test("filters narrow the grid and keep an empty filter calm", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      tree = [
-        categoryNode([
-          noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
-          entryNode(
-            ENTRY_NODE_ID,
-            {
-              catalog_number: "25d",
-              denomination: "10 lei",
-              issue_date: "1921",
-            },
-            2,
-          ),
-        ]),
-      ];
-    await openShowcase(tree);
-
-    await user.click(screen.getByRole("button", { name: /^Owned/ }));
-
-    expect(
-      screen.getByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^Seen/ }));
-
-    expect(screen.getByText("No seen cards.")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Pick 22a · 1917 · 1 leu" }),
-    ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^All/ }));
-
-    expect(
-      screen.getByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  test("the owned label marks the displayed note not owned and Undo restores it", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase();
-
-    {
-      const label = screen.getByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
-      });
-
-      expect(label).not.toHaveAttribute("aria-haspopup", "menu");
-
-      await user.click(label);
-    }
-
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-
-    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
-
-    expect(updateNote).toHaveBeenCalledWith(
-      OWNED_NOTE.id,
-      expect.objectContaining({ owned: false }),
-      1,
-    );
-    // The note leaf's own flag is now seen.
-    expect(
-      await screen.findByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
-      }),
-    ).toBeInTheDocument();
-
-    {
-      const undo = await screen.findByRole("button", { name: "Undo" });
-      await user.click(undo);
-    }
-
-    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(2));
-
-    expect(updateNote).toHaveBeenLastCalledWith(
-      OWNED_NOTE.id,
-      expect.objectContaining({ owned: true }),
-      1,
-    );
-  });
-
-  test("clicking a seen card opens the note instead of marking it owned", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      tree = [
-        categoryNode([
-          entryNode(
-            ENTRY_NODE_ID,
-            {
-              catalog_number: "25d",
-              denomination: "10 lei",
-              issue_date: "1921",
-            },
-            1,
-          ),
-          noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
-        ]),
-      ];
-    await openShowcase(tree);
-
-    await user.click(
-      screen.getByRole("button", { name: "Pick 24c · 1920 · 5 lei" }),
-    );
-
-    expect(updateNote).not.toHaveBeenCalled();
-    expect(
-      await screen.findByRole("dialog", { name: /5 lei.*Pick 24c/ }),
-    ).toBeInTheDocument();
-  });
-
-  test("an unseen shell opens the finder and a picked note replaces it", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
-      node: noteNode(ENTRY_NODE_ID, PICKER_NOTE, THIRD_POSITION),
-    });
-    await openShowcase();
-
-    await user.click(
-      screen.getByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    );
-
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Replace note",
-      });
-
-      expect(
-        within(dialog).getByText("Replace “Pick 25d” with a note"),
-      ).toBeInTheDocument();
-
-      await user.click(
-        within(dialog).getByRole("checkbox", { name: /10 lei/ }),
-      );
-      await user.click(
-        within(dialog).getByRole("button", { name: "Use selected note" }),
-      );
-    }
-
-    await waitFor(() =>
-      expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
-        ENTRY_NODE_ID,
-        PICKER_NOTE.id,
-      ),
-    );
-
-    expect(
-      await screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
-    ).toBeInTheDocument();
-  });
-
-  test("a reply that leaves the shell is reported instead of toasted as replaced", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    // A server that ignores the conversion answers 200 with the unchanged
-    // Shell; the canvas must not claim the shell became a note.
-    vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
-      node: entryNode(
-        ENTRY_NODE_ID,
-        {
-          catalog_number: "25d",
-          denomination: "10 lei",
-          issue_date: "1921",
-        },
-        THIRD_POSITION,
-      ),
-    });
-    await openShowcase();
-
-    await user.click(
-      screen.getByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Replace note",
-      });
-      await user.click(
-        within(dialog).getByRole("checkbox", { name: /10 lei/ }),
-      );
-      await user.click(
-        within(dialog).getByRole("button", { name: "Use selected note" }),
-      );
-    }
-
-    {
-      const errors = await screen.findAllByText(
-        "The placeholder was not replaced.",
-      );
-
-      expect(errors.length).toBeGreaterThan(0);
-    }
-
-    expect(
-      screen.queryByText("Placeholder replaced with a note."),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  test("the item menu offers ownership alongside the item actions, all with icons", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase();
-
-    await user.click(
-      screen.getByRole("button", { name: /^Actions for .*22a/ }),
-    );
-    {
-      const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ }),
-        items = within(menu).getAllByRole("menuitem");
-
-      expect(items.length).toBeGreaterThan(1);
-
-      items.forEach((item) => expect(item.querySelector("svg")).not.toBeNull());
-
-      {
-        const ownership = within(menu).getByRole("menuitem", {
-          name: "Mark this note as not owned",
-        });
-        await user.click(ownership);
-      }
-    }
-
-    await waitFor(() =>
-      expect(updateNote).toHaveBeenCalledWith(
-        OWNED_NOTE.id,
-        expect.objectContaining({ owned: false }),
-        1,
-      ),
-    );
-
-    expect(
-      await screen.findByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
-      }),
-    ).toBeInTheDocument();
-  });
-
-  test("the item menu edits the displayed note", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase();
-
-    await user.click(
-      screen.getByRole("button", { name: /^Actions for .*22a/ }),
-    );
-    {
-      const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ });
-      await user.click(
-        within(menu).getByRole("menuitem", { name: "Edit note…" }),
-      );
-    }
-
-    expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
-
-    expectNoteEditorOpen(OWNED_NOTE_ID, 1);
-
-    expect(screen.getByTestId("hash")).toHaveTextContent("#edit/101");
-  });
-
-  test("a reload reopens the catalog entry's note editor", async () => {
-    expect.hasAssertions();
-
-    await openShowcase(catalogTree(), "#edit/101");
-
-    expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
-
-    expectNoteEditorOpen(OWNED_NOTE_ID, 1);
-  });
-
-  test("Slideshow lists only owned notes", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await openShowcase();
-
-    await user.click(screen.getByRole("button", { name: "Slideshow" }));
-
-    {
-      const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
-
-      expect(within(slideshow).getByText(/1 of 2/)).toBeInTheDocument();
-      // The seen note is skipped entirely.
-      expect(within(slideshow).queryByText(/5 lei/)).not.toBeInTheDocument();
-
-      await user.click(
-        within(slideshow).getByRole("button", { name: "Close slideshow" }),
-      );
-    }
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "1 leu" }),
-      ).not.toBeInTheDocument(),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", {
-          name: "Pick 22a · 1917 · 1 leu",
-        }),
-      ).toHaveFocus(),
-    );
-  });
-
-  test("a complete catalog wears the Complete chip", async () => {
-    expect.hasAssertions();
-
-    const tree = [
-        categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
-      ],
-      { container } = await openShowcase(tree);
-
-    expect(summary(container)).toHaveTextContent("Complete");
-  });
-
-  test("a note leaf in a catalog gets the state treatment but no manager", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      tree = [
-        categoryNode([
-          entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
-          noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
-        ]),
-      ];
-    await openShowcase(tree);
-
-    {
-      const seenLeaf = screen.getByRole("button", {
-        name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
-      });
-      await user.click(seenLeaf);
-    }
-    await waitFor(() =>
-      expect(updateNote).toHaveBeenCalledWith(
-        SEEN_NOTE.id,
-        expect.objectContaining({ owned: true }),
-        1,
-      ),
-    );
-
-    await user.click(screen.getByRole("button", { name: /Actions for 5 lei/ }));
-    {
-      const menu = screen.getByRole("menu", { name: /Actions for 5 lei/ });
-
-      expect(
-        within(menu).queryByRole("menuitem", { name: /Notes on this entry/ }),
-      ).not.toBeInTheDocument();
-      expect(
-        within(menu).getByRole("menuitem", {
-          name: /Mark this note as not owned/,
-        }),
-      ).toBeInTheDocument();
-    }
-  });
+  registerCatalogChecklistTests();
+  registerCatalogChecklistMenuTests();
+  registerCatalogChecklistFinderTests();
 });
 
 describe("placeholders in the one view", () => {
@@ -1521,86 +1795,14 @@ describe("placeholders in the one view", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [categoryNode()],
-      showcase_id: 1,
-    });
-    vi.mocked(createCatalogEntry)
-      .mockResolvedValueOnce({
-        node: entryNode(FIRST_PLACEHOLDER_NODE_ID, {
-          catalog_number: "22a",
-          denomination: "20 lei",
-        }),
-      })
-      .mockResolvedValueOnce({
-        node: entryNode(SECOND_PLACEHOLDER_NODE_ID, {
-          catalog_number: "22b",
-          denomination: "20 lei",
-        }),
-      });
+
+    mockPlaceholderCreation();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await user.click(
-      await screen.findByRole("button", { name: "Add a note or placeholder" }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Add to “Summer”",
-      });
-      await user.click(
-        within(dialog).getByRole("tab", { name: "Placeholder" }),
-      );
-      await user.type(
-        within(dialog).getByLabelText("Catalog numbers"),
-        "22a, 22b",
-      );
-      await user.type(within(dialog).getByLabelText("Denomination"), "20 lei");
-      await user.type(
-        within(dialog).getByLabelText("Notes"),
-        "Watch the overprint",
-      );
+    let dialog = await openAddPlaceholderDialog(user);
 
-      expect(
-        within(dialog).getByTitle("Watch the overprint"),
-      ).toHaveTextContent("Watch the overprint");
-
-      await user.click(
-        within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
-      );
-    }
-
-    await waitFor(() => expect(createCatalogEntry).toHaveBeenCalledTimes(2));
-
-    expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
-      entry: {
-        catalog_number: "22a",
-        denomination: "20 lei",
-        issue_date: "",
-        notes: "Watch the overprint",
-        source: "",
-      },
-      parentId: 10,
-    });
-    expect(createCatalogEntry).toHaveBeenNthCalledWith(2, 1, {
-      entry: {
-        catalog_number: "22b",
-        denomination: "20 lei",
-        issue_date: "",
-        notes: "Watch the overprint",
-        source: "",
-      },
-      parentId: 10,
-    });
-    expect(
-      await screen.findByRole("button", {
-        name: /Pick 22a · 1917 · 20 lei is unseen/,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: /Pick 22b · 1917 · 20 lei is unseen/,
-      }),
-    ).toBeInTheDocument();
+    await fillPlaceholderBatch(user, dialog);
+    await expectPlaceholderCreationCalls();
   });
 
   test("a shell shows no specimen manager or notes-on-entry affordance", async () => {
@@ -1645,6 +1847,7 @@ describe("placeholders in the one view", () => {
           ),
         ]),
       ]);
+
     vi.mocked(updateCatalogEntry).mockResolvedValue({
       node: entryNode(ENTRY_NODE_ID, {
         catalog_number: "25d",
@@ -1654,25 +1857,9 @@ describe("placeholders in the one view", () => {
       }),
     });
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Pick 25d" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Edit details…" }));
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Edit placeholder",
-      });
-      await user.clear(within(dialog).getByLabelText("Denomination"));
-      await user.type(within(dialog).getByLabelText("Denomination"), "100 lei");
-      await user.type(within(dialog).getByLabelText("Source"), "Pick catalog");
-      await user.type(
-        within(dialog).getByLabelText("Notes"),
-        "Watch the overprint",
-      );
-      await user.click(
-        within(dialog).getByRole("button", { name: "Save details" }),
-      );
-    }
+    let dialog = await openEditPlaceholderDialog(user);
+
+    await fillPlaceholderDetails(user, dialog);
 
     await waitFor(() =>
       expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
@@ -1694,6 +1881,7 @@ describe("placeholders in the one view", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
+
     await openShowcase([
       categoryNode([
         entryNode(
@@ -1711,16 +1899,7 @@ describe("placeholders in the one view", () => {
       node: makeShowcaseNode({ id: 22 }),
     });
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Pick 25d" }),
-    );
-    await user.click(
-      screen.getByRole("menuitem", { name: "Remove from showcase…" }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
-    }
+    await removeShellFromMenu(user);
 
     await waitFor(() => expect(deleteNode).toHaveBeenCalledWith(ENTRY_NODE_ID));
 

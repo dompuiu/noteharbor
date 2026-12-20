@@ -163,16 +163,14 @@ describe("showcase API calls", () => {
 
     await moveNode(NODE_ID, undefined, 0);
 
-    {
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
-        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+    let [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+      body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
 
-      expect(url).toBe("/api/nodes/7/move");
-      expect(options.headers).toEqual({ "Content-Type": "application/json" });
-      expect(options.method).toBe("PUT");
-      expect(body).toMatchObject({ position: 0 });
-      expect(body.parent_node_id).toBeNull();
-    }
+    expect(url).toBe("/api/nodes/7/move");
+    expect(options.headers).toEqual({ "Content-Type": "application/json" });
+    expect(options.method).toBe("PUT");
+    expect(body).toMatchObject({ position: 0 });
+    expect(body.parent_node_id).toBeNull();
   });
 });
 

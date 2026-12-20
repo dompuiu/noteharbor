@@ -20,6 +20,75 @@ export interface PopoverImage {
   pageWithKey: (event: KeyboardEvent, move: () => void) => void;
 }
 
+interface ShowSequenceContext {
+  keyHeldRef: RefObject<boolean>;
+  requestSeqRef: RefObject<number>;
+  setDisplayedSrc: (source: string | undefined) => void;
+  shownSeqRef: RefObject<number>;
+}
+
+let showIfLatestSource = function showIfLatestSource(
+    context: ShowSequenceContext,
+    seq: number,
+    src: string | undefined,
+  ): void {
+    const latest = seq === context.requestSeqRef.current;
+
+    if (
+      seq > context.shownSeqRef.current &&
+      (latest || context.keyHeldRef.current)
+    ) {
+      context.shownSeqRef.current = seq;
+      context.setDisplayedSrc(src || undefined);
+    }
+  },
+  probeImageSource = function probeImageSource(
+    src: string,
+    warmed: HTMLImageElement | undefined,
+  ): HTMLImageElement {
+    let probe;
+
+    if (warmed && (warmed.complete || typeof warmed.decode === "function")) {
+      probe = warmed;
+    } else {
+      probe = new Image();
+    }
+
+    probe.fetchPriority = "high";
+
+    if (probe !== warmed) {
+      probe.src = src;
+    }
+
+    return probe;
+  },
+  showWhenProbed = function showWhenProbed(
+    probe: HTMLImageElement,
+    show: () => void,
+  ): void {
+    if (probe.complete && probe.naturalWidth > 0) {
+      show();
+    } else if (typeof probe.decode === "function") {
+      probe.decode().then(show, show);
+    } else {
+      probe.onload = show;
+      probe.onerror = show;
+    }
+  },
+  scheduleSourceDisplay = function scheduleSourceDisplay(
+    src: string,
+    show: () => void,
+  ): void {
+    const warmed = getPreloadedImage(src);
+
+    if (warmed?.complete && warmed.naturalWidth > 0) {
+      show();
+      return;
+    }
+
+    showWhenProbed(probeImageSource(src, warmed), show);
+  };
+
 // The visible scan only ever switches to a source that is already decoded.
 // Paging and the failure state share the source refs so the popover can name a
 // Missing file and keep the plates flowing under a held arrow key.
@@ -55,14 +124,13 @@ export const usePopoverImage = function usePopoverImage({
   useLayoutEffect(() => {
     requestSeqRef.current += 1;
     const seq = requestSeqRef.current,
-      show = () => {
-        const latest = seq === requestSeqRef.current;
-
-        if (seq > shownSeqRef.current && (latest || keyHeldRef.current)) {
-          shownSeqRef.current = seq;
-          setDisplayedSrc(src || undefined);
-        }
-      };
+      context: ShowSequenceContext = {
+        keyHeldRef,
+        requestSeqRef,
+        setDisplayedSrc,
+        shownSeqRef,
+      },
+      show = () => showIfLatestSource(context, seq, src);
 
     if (!src) {
       show();
@@ -72,41 +140,7 @@ export const usePopoverImage = function usePopoverImage({
     // The neighbour prefetch may already hold this URL. Reuse its element so
     // Paging waits on the one load already in flight instead of starting a
     // Second probe, and paint immediately when it has finished.
-    {
-      const warmed = getPreloadedImage(src);
-
-      if (warmed?.complete && warmed.naturalWidth > 0) {
-        show();
-        return;
-      }
-
-      {
-        let probe;
-        if (
-          warmed &&
-          (warmed.complete || typeof warmed.decode === "function")
-        ) {
-          probe = warmed;
-        } else {
-          probe = new Image();
-        }
-
-        probe.fetchPriority = "high";
-
-        if (probe !== warmed) {
-          probe.src = src;
-        }
-
-        if (probe.complete && probe.naturalWidth > 0) {
-          show();
-        } else if (typeof probe.decode === "function") {
-          probe.decode().then(show, show);
-        } else {
-          probe.onload = show;
-          probe.onerror = show;
-        }
-      }
-    }
+    scheduleSourceDisplay(src, show);
   }, [src]);
 
   useLayoutEffect(() => {

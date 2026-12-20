@@ -10,6 +10,16 @@ import type { NoteHarborDesktop } from "../types/desktop";
 // The showcase photo size in `photoSize.js`).
 const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   MAX_LAST_VISITED_ROUTE_LENGTH = 2000,
+  LAST_VISITED_EXACT_ROUTES: Record<string, string> = {
+    "/catalog/all-notes": "/catalog/all-notes",
+    "/catalog/banknotes": "/catalog/collections",
+    "/catalog/collections": "/catalog/collections",
+    "/catalog/import-export": "/catalog/import-export",
+  },
+  COLLECTION_LAST_VISITED_ROUTE =
+    /^\/catalog\/collections\/([^/]+)(?:\/(view|edit))?\/?$/,
+  SHOWCASE_LAST_VISITED_ROUTE =
+    /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/,
   // Keep in sync with `normalize_last_visited_route` in
   // `desktop-tauri/src-tauri/src/prefs.rs`.
   //
@@ -19,42 +29,50 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   // Standalone note editor. Query and hash are always dropped, and anything
   // Without a first-level screen normalizes to `undefined` so the app boots on the
   // Default destination instead.
+  numericViewRoute = function numericViewRoute(
+    id: string,
+    basePath: string,
+  ): string | undefined {
+    if (!/^[1-9][0-9]*$/.test(id)) {
+      return undefined;
+    }
+    return `${basePath}/${id}/view`;
+  },
   collapseLastVisitedPathname = function collapseLastVisitedPathname(
     pathname: string,
   ): string | undefined {
-    if (pathname === "/catalog/collections") {
-      return "/catalog/collections";
+    const exactRoute = LAST_VISITED_EXACT_ROUTES[pathname],
+      collectionMatch = COLLECTION_LAST_VISITED_ROUTE.exec(pathname),
+      showcaseMatch = SHOWCASE_LAST_VISITED_ROUTE.exec(pathname);
+    if (exactRoute) {
+      return exactRoute;
     }
-    if (pathname === "/catalog/import-export") {
-      return "/catalog/import-export";
-    }
-    if (pathname === "/catalog/all-notes") {
-      return "/catalog/all-notes";
-    }
-    if (pathname === "/catalog/banknotes") {
-      return "/catalog/collections";
-    }
-    const collectionMatch =
-      /^\/catalog\/collections\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
     if (collectionMatch) {
-      const id = collectionMatch[1];
-      if (/^[1-9][0-9]*$/.test(id)) {
-        return `/catalog/collections/${id}/view`;
-      }
+      return numericViewRoute(collectionMatch[1], "/catalog/collections");
+    }
+    if (!showcaseMatch) {
       return undefined;
     }
-    {
-      const showcaseMatch =
-        /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
-      if (showcaseMatch) {
-        const id = showcaseMatch[1];
-        if (/^[1-9][0-9]*$/.test(id)) {
-          return `/portfolio/showcases/${id}/view`;
-        }
-        return undefined;
-      }
+    return numericViewRoute(showcaseMatch[1], "/portfolio/showcases");
+  },
+  isValidStoredLastVisitedRoute = function isValidStoredLastVisitedRoute(
+    raw: string,
+  ): boolean {
+    if (!raw || raw.length > MAX_LAST_VISITED_ROUTE_LENGTH) {
+      return false;
     }
-    return undefined;
+    if (!raw.startsWith("/") || raw.startsWith("//")) {
+      return false;
+    }
+    // eslint-disable-next-line no-control-regex
+    return !/[\u0000-\u001F\u007F \\"<>`]/.test(raw);
+  },
+  stripQueryAndHash = function stripQueryAndHash(raw: string): string {
+    const pathEnd = raw.search(/[?#]/);
+    if (pathEnd === -1) {
+      return raw;
+    }
+    return raw.slice(0, pathEnd);
   },
   normalizeLastVisitedRoute = function normalizeLastVisitedRoute(
     value: unknown,
@@ -62,31 +80,15 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     if (typeof value !== "string") {
       return undefined;
     }
-    const raw = value.trim();
-    if (!raw || raw.length > MAX_LAST_VISITED_ROUTE_LENGTH) {
+    const raw = value.trim(),
+      pathname = stripQueryAndHash(raw);
+    if (!isValidStoredLastVisitedRoute(raw)) {
       return undefined;
     }
-    if (!raw.startsWith("/") || raw.startsWith("//")) {
+    if (pathname.split("/").includes("new")) {
       return undefined;
     }
-    // eslint-disable-next-line no-control-regex
-    if (/[\u0000-\u001F\u007F \\"<>`]/.test(raw)) {
-      return undefined;
-    }
-    {
-      const pathEnd = raw.search(/[?#]/);
-      let pathname;
-      if (pathEnd === -1) {
-        pathname = raw;
-      } else {
-        pathname = raw.slice(0, pathEnd);
-      }
-
-      if (pathname.split("/").includes("new")) {
-        return undefined;
-      }
-      return collapseLastVisitedPathname(pathname);
-    }
+    return collapseLastVisitedPathname(pathname);
   },
   readStoredLastVisitedRoute = function readStoredLastVisitedRoute():
     | string
@@ -143,6 +145,33 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       hash = location.hash ?? "";
     return normalizeLastVisitedRoute(`${pathname}${search}${hash}`);
   },
+  restoreLastVisitedRoute = function restoreLastVisitedRoute(
+    pathname: string,
+    navigate: ReturnType<typeof useNavigate>,
+  ): void {
+    if (pathname !== "/") {
+      return;
+    }
+    const bridge = getDesktopLastVisitedRouteBridge();
+    if (bridge) {
+      bridge
+        .getLastVisitedRoute()
+        .then((stored) => {
+          const route = normalizeLastVisitedRoute(stored);
+          if (route) {
+            void navigate(route, { replace: true });
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+    {
+      const stored = readStoredLastVisitedRoute();
+      if (stored) {
+        void navigate(stored, { replace: true });
+      }
+    }
+  },
   // Persists every visited page and, when the app boots on `/`, restores the
   // Remembered one. On desktop the Tauri shell already loads the saved route
   // As the WebView's initial URL (see `initial_app_url`), so the restore is a
@@ -178,28 +207,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
         return;
       }
       restoredRef.current = true;
-      if (location.pathname !== "/") {
-        return;
-      }
-      const bridge = getDesktopLastVisitedRouteBridge();
-      if (bridge) {
-        bridge
-          .getLastVisitedRoute()
-          .then((stored) => {
-            const route = normalizeLastVisitedRoute(stored);
-            if (route) {
-              void navigate(route, { replace: true });
-            }
-          })
-          .catch(() => {});
-        return;
-      }
-      {
-        const stored = readStoredLastVisitedRoute();
-        if (stored) {
-          void navigate(stored, { replace: true });
-        }
-      }
+      restoreLastVisitedRoute(location.pathname, navigate);
     }, [location.pathname, navigate]);
 
     return undefined;

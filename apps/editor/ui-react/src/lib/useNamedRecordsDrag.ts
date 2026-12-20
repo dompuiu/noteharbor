@@ -51,6 +51,22 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       // Here too.
       releaseFocusLatch();
     },
+    createDragPreview = function createDragPreview(
+      row: HTMLTableRowElement,
+      event: ReactDragEvent<HTMLButtonElement>,
+    ): void {
+      const preview = row.cloneNode(true) as HTMLElement;
+
+      preview.classList.add("table-drag-preview");
+      preview.style.width = `${row.getBoundingClientRect().width}px`;
+      document.body.append(preview);
+      dragPreviewRef.current = preview;
+      event.dataTransfer.setDragImage(
+        preview,
+        DRAG_PREVIEW_OFFSET,
+        DRAG_PREVIEW_OFFSET,
+      );
+    },
     beginDrag = function beginDrag(
       recordId: number,
       event: ReactDragEvent<HTMLButtonElement>,
@@ -63,20 +79,22 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       event.dataTransfer.setData("text/plain", String(recordId));
 
       if (row) {
-        const preview = row.cloneNode(true) as HTMLElement;
-        preview.classList.add("table-drag-preview");
-        preview.style.width = `${row.getBoundingClientRect().width}px`;
-        document.body.append(preview);
-        dragPreviewRef.current = preview;
-        event.dataTransfer.setDragImage(
-          preview,
-          DRAG_PREVIEW_OFFSET,
-          DRAG_PREVIEW_OFFSET,
-        );
+        createDragPreview(row, event);
       }
 
       setDraggedId(recordId);
       setDropTarget({ placement: "before", recordId });
+    },
+    applyReorder = async function applyReorder(
+      reorder: (ids: number[]) => void | Promise<void>,
+      nextOrder: number[],
+    ): Promise<void> {
+      onError("");
+      try {
+        await reorder(nextOrder);
+      } catch (reorderError: unknown) {
+        onError(errorMessage(reorderError));
+      }
     },
     updateDropTarget = function updateDropTarget(
       recordId: number,
@@ -151,13 +169,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
         return;
       }
 
-      onError("");
-
-      try {
-        await onReorder(nextOrder);
-      } catch (reorderError: unknown) {
-        onError(errorMessage(reorderError));
-      }
+      await applyReorder(onReorder, nextOrder);
     },
     // A row's own drop already handled this, so only a drop on the placeholder
     // Reaches the tbody handler.

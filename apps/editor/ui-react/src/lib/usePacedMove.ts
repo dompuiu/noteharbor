@@ -11,7 +11,29 @@
 // The next key is likely to arrive and throw the work away.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const DEFAULT_INTERVAL_MS = 200,
+const clearMoveTimer = function clearMoveTimer(timerRef: {
+    current: ReturnType<typeof setTimeout> | undefined;
+  }): void {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+  },
+  flushPendingMove = function flushPendingMove(
+    moveTimerRef: { current: ReturnType<typeof setTimeout> | undefined },
+    pendingMoveRef: { current: PendingMove | undefined },
+    runMove: (move: () => void, continuous: boolean) => void,
+  ): void {
+    moveTimerRef.current = undefined;
+    const pending = pendingMoveRef.current;
+
+    pendingMoveRef.current = undefined;
+
+    if (pending) {
+      runMove(pending.move, pending.continuous);
+    }
+  },
+  DEFAULT_INTERVAL_MS = 200,
   DEFAULT_SETTLE_MS = 300,
   DEFAULT_DISCRETE_SETTLE_MS = 120,
   DEFAULT_CONTINUOUS_WINDOW_MS = 250,
@@ -66,12 +88,7 @@ const DEFAULT_INTERVAL_MS = 200,
 
             if (remaining <= 0) {
               pendingMoveRef.current = undefined;
-
-              if (moveTimerRef.current) {
-                clearTimeout(moveTimerRef.current);
-                moveTimerRef.current = undefined;
-              }
-
+              clearMoveTimer(moveTimerRef);
               runMove(move, continuous);
               return;
             }
@@ -82,13 +99,7 @@ const DEFAULT_INTERVAL_MS = 200,
 
             if (!moveTimerRef.current) {
               moveTimerRef.current = setTimeout(() => {
-                moveTimerRef.current = undefined;
-                const pending = pendingMoveRef.current;
-                pendingMoveRef.current = undefined;
-
-                if (pending) {
-                  runMove(pending.move, pending.continuous);
-                }
+                flushPendingMove(moveTimerRef, pendingMoveRef, runMove);
               }, remaining);
             }
           },

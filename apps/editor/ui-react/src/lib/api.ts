@@ -61,6 +61,80 @@ const HTTP_OK = 200,
       (typeof Blob !== "undefined" && value instanceof Blob)
     );
   },
+  appendImageFormValue = function appendImageFormValue(
+    formData: FormData,
+    key: string,
+    value: File | Blob,
+  ): void {
+    const fallbackName = `${key}.png`;
+    let name;
+    if ("name" in value && typeof value.name === "string") {
+      name = value.name;
+    } else {
+      name = "";
+    }
+
+    formData.append(key, value, name || fallbackName);
+  },
+  appendFlagFormValue = function appendFlagFormValue(
+    formData: FormData,
+    key: string,
+    value: unknown,
+  ): void {
+    let flag;
+    if (value) {
+      flag = "true";
+    } else {
+      flag = "false";
+    }
+
+    formData.append(key, flag);
+  },
+  appendRemainingNoteFormValue = function appendRemainingNoteFormValue(
+    formData: FormData,
+    key: string,
+    value: unknown,
+  ): void {
+    if (
+      imageDeleteFieldNames.has(key) ||
+      generatedThumbnailFieldNames.has(key)
+    ) {
+      appendFlagFormValue(formData, key, value);
+      return;
+    }
+
+    if (key === "scraped_data") {
+      formData.append(key, JSON.stringify(value));
+      return;
+    }
+
+    formData.append(key, textValue(value));
+  },
+  appendNoteFormValue = function appendNoteFormValue(
+    formData: FormData,
+    key: string,
+    value: unknown,
+  ): void {
+    if (value == undefined) {
+      return;
+    }
+
+    if (key === "tags" && Array.isArray(value)) {
+      value.forEach((tag) => {
+        formData.append("tags", textValue(tag));
+      });
+      return;
+    }
+
+    if (!imageFieldNames.has(key)) {
+      appendRemainingNoteFormValue(formData, key, value);
+      return;
+    }
+
+    if (isFileValue(value)) {
+      appendImageFormValue(formData, key, value);
+    }
+  },
   buildNoteRequestOptions = function buildNoteRequestOptions(
     method: string,
     payload: NoteInput,
@@ -81,53 +155,7 @@ const HTTP_OK = 200,
       const formData = new FormData();
 
       Object.entries(payload).forEach(([key, value]) => {
-        if (value == undefined) {
-          return;
-        }
-
-        if (key === "tags" && Array.isArray(value)) {
-          value.forEach((tag) => {
-            formData.append("tags", textValue(tag));
-          });
-          return;
-        }
-
-        if (imageFieldNames.has(key)) {
-          if (isFileValue(value)) {
-            const fallbackName = `${key}.png`,
-              file: Blob = value;
-            let name;
-            if ("name" in value && typeof value.name === "string") {
-              name = value.name;
-            } else {
-              name = "";
-            }
-
-            formData.append(key, file, name || fallbackName);
-          }
-          return;
-        }
-
-        if (
-          imageDeleteFieldNames.has(key) ||
-          generatedThumbnailFieldNames.has(key)
-        ) {
-          let value2;
-          if (value) {
-            value2 = "true";
-          } else {
-            value2 = "false";
-          }
-          formData.append(key, value2);
-          return;
-        }
-
-        if (key === "scraped_data") {
-          formData.append(key, JSON.stringify(value));
-          return;
-        }
-
-        formData.append(key, textValue(value));
+        appendNoteFormValue(formData, key, value);
       });
 
       return {
@@ -213,6 +241,21 @@ const HTTP_OK = 200,
 
     return wirePayload;
   },
+  normalizeWireObject = function normalizeWireObject(
+    value: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const normalized: Record<string, unknown> = {};
+
+    for (const [key, entry] of Object.entries(value)) {
+      if (preserveJsonValueKeys.has(key)) {
+        normalized[key] = entry ?? undefined;
+      } else {
+        normalized[key] = normalizeWireValue(entry);
+      }
+    }
+
+    return normalized;
+  },
   normalizeWireValue = function normalizeWireValue(value: unknown): unknown {
     if (value == undefined) {
       return undefined;
@@ -223,17 +266,7 @@ const HTTP_OK = 200,
     }
 
     if (typeof value === "object") {
-      const normalized: Record<string, unknown> = {};
-
-      for (const [key, entry] of Object.entries(value)) {
-        if (preserveJsonValueKeys.has(key)) {
-          normalized[key] = entry ?? undefined;
-        } else {
-          normalized[key] = normalizeWireValue(entry);
-        }
-      }
-
-      return normalized;
+      return normalizeWireObject(value as Record<string, unknown>);
     }
 
     return value;
@@ -617,6 +650,13 @@ const HTTP_OK = 200,
 
     return handleResponse<NotesPayload>(response);
   },
+  archiveImportUrl = function archiveImportUrl(mode: string): string {
+    if (!mode) {
+      return "/api/archive/import";
+    }
+    const searchParams = new URLSearchParams({ mode });
+    return `/api/archive/import?${searchParams.toString()}`;
+  },
   importArchive = async function importArchive(
     file: File | Blob,
     onProgress?: UploadProgressHandler,
@@ -629,24 +669,102 @@ const HTTP_OK = 200,
     const formData = new FormData();
     formData.append("file", file);
 
+    return postFormDataWithUploadProgress(
+      archiveImportUrl(mode),
+      formData,
+      onProgress,
+    );
+  },
+  // The desktop shell owns a real file system: it asks for a destination with
+  // The OS save dialog and writes the archive there, so no browser download
+  // Happens. An undefined result means the save dialog was cancelled and
+  // Nothing was written; the browser build keeps the blob download and always
+  // Returns a result.
+  exportArchiveSearchParams = function exportArchiveSearchParams(
+    collectionIds?: number[],
+    showcaseIds?: number[],
+  ): string {
+    const searchParams = new URLSearchParams();
+
+    if (Array.isArray(collectionIds) && collectionIds.length > 0) {
+      searchParams.set("collectionIds", collectionIds.join(","));
+    }
+
+    // An explicit showcase selection always travels (even when empty, as an
+    // Empty `showcaseIds` value meaning "no showcases") so the server can tell
+    // "export no showcases" apart from the legacy "no showcase filter".
+    if (Array.isArray(showcaseIds)) {
+      searchParams.set("showcaseIds", showcaseIds.join(","));
+    }
+
+    searchParams.set("_ts", String(Date.now()));
+    return searchParams.toString();
+  },
+  triggerArchiveDownload = function triggerArchiveDownload(
+    blob: Blob,
+    response: Response,
+  ): string {
+    const contentDisposition =
+        response.headers.get("content-disposition") || "",
+      filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition),
+      filename = filenameMatch?.[1] || "noteharbor-archive.zip",
+      objectUrl = window.URL.createObjectURL(blob),
+      link = document.createElement("a");
+
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(
+      () => window.URL.revokeObjectURL(objectUrl),
+      OBJECT_URL_REVOKE_DELAY_MS,
+    );
+    return filename;
+  },
+  omittedShowcasesFromHeader = function omittedShowcasesFromHeader(
+    response: Response,
+  ): string[] {
+    const omittedHeader = response.headers.get(
+      "x-noteharbor-omitted-showcases",
+    );
+
+    // A filtered export reports the showcases it could not include because they
+    // Reached notes outside the selection. The header is JSON, percent-encoded
+    // By the server so a name stays header-safe.
+    if (!omittedHeader) {
+      return [];
+    }
+
+    try {
+      const parsed: unknown = JSON.parse(decodeURIComponent(omittedHeader));
+      if (Array.isArray(parsed)) {
+        return parsed.map(textValue);
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  },
+  exportArchiveBrowser = async function exportArchiveBrowser(
+    collectionIds?: number[],
+    showcaseIds?: number[],
+  ): Promise<ExportArchiveResult> {
+    const query = exportArchiveSearchParams(collectionIds, showcaseIds),
+      response = await request(`/api/archive/export?${query}`, {
+        cache: "no-store",
+      });
+
+    if (!response.ok) {
+      return handleResponse<ExportArchiveResult>(response);
+    }
+
     {
-      const searchParams = new URLSearchParams();
+      const blob = await response.blob(),
+        filename = triggerArchiveDownload(blob, response),
+        omittedShowcases = omittedShowcasesFromHeader(response);
 
-      if (mode) {
-        searchParams.set("mode", mode);
-      }
-
-      {
-        const query = searchParams.toString();
-        let url;
-        if (query) {
-          url = `/api/archive/import?${query}`;
-        } else {
-          url = "/api/archive/import";
-        }
-
-        return postFormDataWithUploadProgress(url, formData, onProgress);
-      }
+      return { filename, omittedShowcases };
     }
   },
   // The desktop shell owns a real file system: it asks for a destination with
@@ -669,78 +787,7 @@ const HTTP_OK = 200,
       );
     }
 
-    {
-      const searchParams = new URLSearchParams();
-
-      if (Array.isArray(collectionIds) && collectionIds.length > 0) {
-        searchParams.set("collectionIds", collectionIds.join(","));
-      }
-
-      // An explicit showcase selection always travels (even when empty, as an
-      // Empty `showcaseIds` value meaning "no showcases") so the server can tell
-      // "export no showcases" apart from the legacy "no showcase filter".
-      if (Array.isArray(showcaseIds)) {
-        searchParams.set("showcaseIds", showcaseIds.join(","));
-      }
-
-      searchParams.set("_ts", String(Date.now()));
-
-      {
-        const query = searchParams.toString(),
-          response = await request(`/api/archive/export?${query}`, {
-            cache: "no-store",
-          });
-
-        if (!response.ok) {
-          return handleResponse<ExportArchiveResult>(response);
-        }
-
-        {
-          const blob = await response.blob(),
-            contentDisposition =
-              response.headers.get("content-disposition") || "",
-            filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition),
-            filename = filenameMatch?.[1] || "noteharbor-archive.zip",
-            objectUrl = window.URL.createObjectURL(blob),
-            link = document.createElement("a");
-
-          link.href = objectUrl;
-          link.download = filename;
-          document.body.append(link);
-          link.click();
-          link.remove();
-          window.setTimeout(
-            () => window.URL.revokeObjectURL(objectUrl),
-            OBJECT_URL_REVOKE_DELAY_MS,
-          );
-
-          // A filtered export reports the showcases it could not include because they
-          // Reached notes outside the selection. The header is JSON, percent-encoded
-          // By the server so a name stays header-safe.
-          {
-            const omittedHeader = response.headers.get(
-              "x-noteharbor-omitted-showcases",
-            );
-            let omittedShowcases: string[] = [];
-
-            if (omittedHeader) {
-              try {
-                const parsed: unknown = JSON.parse(
-                  decodeURIComponent(omittedHeader),
-                );
-                if (Array.isArray(parsed)) {
-                  omittedShowcases = parsed.map(textValue);
-                }
-              } catch {
-                omittedShowcases = [];
-              }
-            }
-
-            return { filename, omittedShowcases };
-          }
-        }
-      }
-    }
+    return exportArchiveBrowser(collectionIds, showcaseIds);
   },
   getOperationStatus =
     async function getOperationStatus(): Promise<OperationStatus> {
@@ -976,30 +1023,47 @@ const HTTP_OK = 200,
 
     return handleResponse<ShowcaseNodePayload>(response);
   },
+  resolveScrapeTimeout = function resolveScrapeTimeout(
+    timeoutMs = 0,
+  ): number | undefined {
+    if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+      return Math.min(timeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS);
+    }
+    return undefined;
+  },
+  startScrapeAbortTimer = function startScrapeAbortTimer(
+    timeoutMs: number | undefined,
+    controller: AbortController,
+  ): ReturnType<typeof setTimeout> | undefined {
+    if (!timeoutMs) {
+      return undefined;
+    }
+    return setTimeout(
+      () => controller.abort(),
+      timeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
+    );
+  },
+  rethrowScrapeError = function rethrowScrapeError(error: unknown): never {
+    if (isAbortError(error)) {
+      throw new Error(scrapeTimeoutMessage);
+    }
+
+    if (
+      error instanceof Error &&
+      /timed out|timeout .*exceeded/i.test(error.message || "")
+    ) {
+      throw new Error(scrapeTimeoutMessage);
+    }
+
+    throw error;
+  },
   scrapePreview = async function scrapePreview(
     url: string,
     { timeoutMs }: { timeoutMs?: number } = {},
   ): Promise<ScrapePreviewResult> {
-    const requestedTimeoutMs = timeoutMs ?? 0;
-    let clampedTimeoutMs, controller, abortTimer;
-    if (Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0) {
-      clampedTimeoutMs = Math.min(
-        requestedTimeoutMs,
-        SCRAPE_NAVIGATION_TIMEOUT_MAX_MS,
-      );
-    } else {
-      clampedTimeoutMs = undefined;
-    }
-
-    controller = new AbortController();
-    if (clampedTimeoutMs) {
-      abortTimer = setTimeout(
-        () => controller.abort(),
-        clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
-      );
-    } else {
-      abortTimer = undefined;
-    }
+    const clampedTimeoutMs = resolveScrapeTimeout(timeoutMs),
+      controller = new AbortController(),
+      abortTimer = startScrapeAbortTimer(clampedTimeoutMs, controller);
 
     try {
       const response = await request("/api/scrape/preview", {
@@ -1014,17 +1078,7 @@ const HTTP_OK = 200,
 
       return await handleResponse<ScrapePreviewResult>(response);
     } catch (error) {
-      if (isAbortError(error)) {
-        throw new Error(scrapeTimeoutMessage);
-      }
-
-      if (
-        error instanceof Error &&
-        /timed out|timeout .*exceeded/i.test(error.message || "")
-      ) {
-        throw new Error(scrapeTimeoutMessage);
-      }
-
+      rethrowScrapeError(error);
       throw error;
     } finally {
       if (abortTimer) {
@@ -1032,7 +1086,6 @@ const HTTP_OK = 200,
       }
     }
   };
-
 export {
   clearAppData,
   createCatalogEntry,

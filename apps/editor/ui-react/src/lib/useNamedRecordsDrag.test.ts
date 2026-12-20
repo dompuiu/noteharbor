@@ -88,6 +88,93 @@ const DEFAULT_ROW_HEIGHT = 40,
     return row;
   };
 
+type NamedDragSetup = ReturnType<typeof setup>;
+
+let beginRowDragPreview = function beginRowDragPreview(
+    result: NamedDragSetup["result"],
+    event: ReturnType<typeof dragEvent>,
+  ): void {
+    act(() => {
+      result.current.beginDrag(1, event as never);
+    });
+
+    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
+      1,
+    );
+    expect(result.current.draggedId).toBe(1);
+  },
+  leavePreviewRowIntoBody = function leavePreviewRowIntoBody(
+    result: NamedDragSetup["result"],
+    row: HTMLElement,
+  ): void {
+    const body = document.createElement("tbody"),
+      child = document.createElement("td");
+    body.append(row);
+    body.append(child);
+    act(() => {
+      result.current.leaveRow(
+        1,
+        dragEvent({ currentTarget: body, relatedTarget: child }) as never,
+      );
+    });
+
+    expect(result.current.dropTarget).not.toBeNull();
+
+    act(() => {
+      result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
+    });
+  },
+  clearDraggedRow = function clearDraggedRow(
+    result: NamedDragSetup["result"],
+    releaseFocusLatch: NamedDragSetup["releaseFocusLatch"],
+  ): void {
+    act(() => {
+      result.current.clearDrag();
+    });
+
+    expect(result.current.draggedId).toBeUndefined();
+    expect(releaseFocusLatch).toHaveBeenCalled();
+    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
+      0,
+    );
+  },
+  beginDragOverSecondRow = function beginDragOverSecondRow(
+    result: NamedDragSetup["result"],
+  ): void {
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+      result.current.handleRowDragOver(1, dragEvent() as never);
+    });
+  },
+  beginDragAndDropOnBody = async function beginDragAndDropOnBody(
+    result: NamedDragSetup["result"],
+  ): Promise<void> {
+    act(() => {
+      result.current.beginDrag(1, dragEvent() as never);
+    });
+    const bodyEvent = dragEvent();
+    await act(async () => {
+      result.current.handleBodyDrop(bodyEvent as never);
+      await Promise.resolve();
+    });
+    let { preventDefault } = bodyEvent as unknown as {
+      preventDefault: ReturnType<typeof vi.fn>;
+    };
+
+    expect(preventDefault).toHaveBeenCalled();
+  },
+  dropOnSecondRow = async function dropOnSecondRow(
+    result: NamedDragSetup["result"],
+  ): Promise<void> {
+    await act(async () => {
+      result.current.handleRowDrop(
+        2,
+        dragEvent({ clientY: 30, currentTarget: rowFor(2) }) as never,
+      );
+      await Promise.resolve();
+    });
+  };
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -120,50 +207,16 @@ describe("useNamedRecordsDrag", () => {
     const { result, row, releaseFocusLatch } = setup(),
       event = dragEvent();
 
-    act(() => {
-      result.current.beginDrag(1, event as never);
-    });
-
-    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
-      1,
-    );
-    expect(result.current.draggedId).toBe(1);
+    beginRowDragPreview(result, event);
 
     act(() => {
       result.current.handleRowDragOver(1, event as never);
     });
-    {
-      const body = document.createElement("tbody");
-      body.append(row);
-      {
-        const child = document.createElement("td");
-        body.append(child);
-        act(() => {
-          result.current.leaveRow(
-            1,
-            dragEvent({ currentTarget: body, relatedTarget: child }) as never,
-          );
-        });
-      }
-
-      expect(result.current.dropTarget).not.toBeNull();
-
-      act(() => {
-        result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
-      });
-    }
+    leavePreviewRowIntoBody(result, row);
 
     expect(result.current.dropTarget).toBeUndefined();
 
-    act(() => {
-      result.current.clearDrag();
-    });
-
-    expect(result.current.draggedId).toBeUndefined();
-    expect(releaseFocusLatch).toHaveBeenCalled();
-    expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
-      0,
-    );
+    clearDraggedRow(result, releaseFocusLatch);
   });
 
   test("drops through the body handler and reports reorder failures", async () => {
@@ -174,38 +227,13 @@ describe("useNamedRecordsDrag", () => {
       }),
       { result, onError } = setup({ onReorder });
 
-    act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
-    });
-    {
-      const bodyEvent = dragEvent();
-      await act(async () => {
-        result.current.handleBodyDrop(bodyEvent as never);
-        await Promise.resolve();
-      });
-      {
-        const { preventDefault } = bodyEvent as unknown as {
-          preventDefault: ReturnType<typeof vi.fn>;
-        };
-
-        expect(preventDefault).toHaveBeenCalled();
-      }
-    }
+    await beginDragAndDropOnBody(result);
 
     expect(onReorder).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
 
-    act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
-      result.current.handleRowDragOver(1, dragEvent() as never);
-    });
-    await act(async () => {
-      result.current.handleRowDrop(
-        2,
-        dragEvent({ clientY: 30, currentTarget: rowFor(2) }) as never,
-      );
-      await Promise.resolve();
-    });
+    beginDragOverSecondRow(result);
+    await dropOnSecondRow(result);
 
     expect(onReorder).toHaveBeenCalledWith([2, 1]);
 

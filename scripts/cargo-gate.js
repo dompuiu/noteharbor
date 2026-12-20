@@ -57,40 +57,112 @@ function runSetupSccache(env) {
 /**
  * @param {NodeJS.ProcessEnv} env
  * @param {Spawn} spawn
- * @param {((env: NodeJS.ProcessEnv) => string | null) | null | undefined} install
  * @returns {string | null}
  */
-function findSccache(env, spawn, install) {
+function existingSccache(env, spawn) {
   if (env.NOTE_HARBOR_SCCACHE_BIN) {
     const configured = resolveSccacheBinary({ env });
-    if (cachedSccacheAvailable(env, spawn, configured)) {
-      return configured;
-    }
-  } else {
-    if (sccacheAvailable(env, spawn)) {
-      return "sccache";
-    }
-    const cached = resolveSccacheBinary({ env });
-    if (cachedSccacheAvailable(env, spawn, cached)) {
-      return cached;
-    }
+    return cachedSccacheAvailable(env, spawn, configured) ? configured : null;
   }
-  if (!install) {
-    return null;
+  if (sccacheAvailable(env, spawn)) {
+    return "sccache";
   }
-  let installed;
+  const cached = resolveSccacheBinary({ env });
+  return cachedSccacheAvailable(env, spawn, cached) ? cached : null;
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {(env: NodeJS.ProcessEnv) => string | null} install
+ * @returns {string | null}
+ */
+function runInstall(env, install) {
   try {
-    installed = install(env);
+    return install(env);
   } catch (error) {
     console.error(
       `cargo-gate: sccache setup failed: ${/** @type {Error} */ (error).message}`,
     );
     return null;
   }
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {Spawn} spawn
+ * @param {(env: NodeJS.ProcessEnv) => string | null} install
+ * @returns {string | null}
+ */
+function installSccache(env, spawn, install) {
+  const installed = runInstall(env, install);
   if (!installed) {
     return null;
   }
   return sccacheAvailable(env, spawn, installed) ? installed : null;
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {Spawn} spawn
+ * @param {((env: NodeJS.ProcessEnv) => string | null) | null | undefined} install
+ * @returns {string | null}
+ */
+function findSccache(env, spawn, install) {
+  const existing = existingSccache(env, spawn);
+  if (existing) {
+    return existing;
+  }
+  if (!install) {
+    return null;
+  }
+  return installSccache(env, spawn, install);
+}
+
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {Spawn} spawn
+ * @param {((env: NodeJS.ProcessEnv) => string | null) | null | undefined} install
+ * @returns {{ command: string | null, gate: NodeJS.ProcessEnv }}
+ */
+function gateEnv(env, spawn, install) {
+  const command = findSccache(env, spawn, install),
+    gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
+  return { command, gate };
+}
+
+/**
+ * @param {{ command: string | null, gate: NodeJS.ProcessEnv }} prepared
+ * @param {Spawn} spawn
+ * @param {string[] | null | undefined} members
+ * @returns {number}
+ */
+function prepareGate({ command, gate }, spawn, members) {
+  if (command) {
+    return 0;
+  }
+  return cleanWorkspaceMembers(gate, { members, spawn });
+}
+
+/**
+ * @param {string[]} args
+ * @param {NodeJS.ProcessEnv} gate
+ * @param {Spawn} spawn
+ * @returns {number}
+ */
+function runCargo(args, gate, spawn) {
+  const result = spawn("cargo", args, {
+    env: gate,
+    stdio: "inherit",
+  });
+  if (result.error) {
+    console.error(`cargo-gate: ${result.error.message}`);
+    return 1;
+  }
+  if (result.signal) {
+    console.error(`cargo-gate: cargo was killed by ${result.signal}.`);
+    return 1;
+  }
+  return result.status ?? 1;
 }
 
 /**
@@ -111,31 +183,12 @@ export function main(
     console.error("cargo-gate: pass cargo arguments, e.g. test --workspace.");
     return 2;
   }
-
-  const command = findSccache(env, spawn, install),
-    gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
-  if (!command) {
-    const cleaned = cleanWorkspaceMembers(gate, { members, spawn });
-    if (cleaned !== 0) {
-      return cleaned;
-    }
+  const prepared = gateEnv(env, spawn, install),
+    cleaned = prepareGate(prepared, spawn, members);
+  if (cleaned !== 0) {
+    return cleaned;
   }
-
-  {
-    const result = spawn("cargo", args, {
-      env: gate,
-      stdio: "inherit",
-    });
-    if (result.error) {
-      console.error(`cargo-gate: ${result.error.message}`);
-      return 1;
-    }
-    if (result.signal) {
-      console.error(`cargo-gate: cargo was killed by ${result.signal}.`);
-      return 1;
-    }
-    return result.status ?? 1;
-  }
+  return runCargo(args, prepared.gate, spawn);
 }
 
 if (entry === realpathSync(import.meta.filename)) {

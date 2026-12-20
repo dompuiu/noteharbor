@@ -154,7 +154,73 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       previous = virtualizerStats.renders;
       await flushFrame();
     }
-  };
+  },
+  mockNotesApi = function mockNotesApi(): void {
+    vi.mocked(getNotes).mockImplementation(async () => ({ notes: notesDb }));
+    vi.mocked(getNote).mockImplementation(async (id) => ({
+      note: noteById(id),
+    }));
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
+      note: {
+        ...noteById(id),
+        ...payload,
+        tags: payload.tags.map((name) => makeTag({ name })),
+      },
+    }));
+    vi.mocked(moveNote).mockImplementation(async (id, _from, to) => ({
+      note: { ...noteById(id), collection_id: to },
+    }));
+  },
+  openNoteMoveEditor = async function openNoteMoveEditor(
+    user: ReturnType<typeof userEvent.setup>,
+    container: HTMLElement,
+  ): Promise<void> {
+    await screen.findByText("NOTE-1");
+    setScrollMetrics(scrollerFor(container));
+    await flushFrame();
+
+    await user.click(
+      screen.getByRole("button", { name: "Actions for NOTE-1" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await screen.findByLabelText("Denomination");
+  },
+  selectOtherCollection = async function selectOtherCollection(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await chooseSelectOption(user, "Collection", "Other");
+    // A move has to say where the note lands in the destination collection.
+    await chooseSelectOption(
+      user,
+      "Position in collection",
+      "Start of collection",
+    );
+    await user.click(screen.getByRole("button", { name: "Save & close" }));
+  },
+  expectMovedToast = async function expectMovedToast(): Promise<void> {
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Moved to Other.",
+    );
+  },
+  resetTableRenderBudget = function resetTableRenderBudget(): void {
+    resetNoteRowRenders();
+    virtualizerStats.renders = 0;
+  },
+  expectToastDismissalLeavesTableQuiet =
+    function expectToastDismissalLeavesTableQuiet(): void {
+      // Dismissal is the toast's own timer, so the table must not commit and no
+      // Note row may render for it.
+      expect(dismissTimers).toHaveLength(1);
+
+      act(() => {
+        dismissTimers[0]();
+      });
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(noteRowRenderCount()).toBe(0);
+      expect(virtualizerStats.renders).toBe(0);
+    };
 
 class FakeResizeObserver {
   observe() {}
@@ -197,21 +263,7 @@ beforeEach(() => {
     note(2, "NOTE-2"),
     note(THIRD_NOTE_ID, "NOTE-3"),
   ];
-  vi.mocked(getNotes).mockImplementation(async () => ({ notes: notesDb }));
-  vi.mocked(getNote).mockImplementation(async (id) => ({
-    note: noteById(id),
-  }));
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
-    note: {
-      ...noteById(id),
-      ...payload,
-      tags: payload.tags.map((name) => makeTag({ name })),
-    },
-  }));
-  vi.mocked(moveNote).mockImplementation(async (id, _from, to) => ({
-    note: { ...noteById(id), collection_id: to },
-  }));
+  mockNotesApi();
 });
 
 describe("moving a note to another collection", () => {
@@ -221,50 +273,16 @@ describe("moving a note to another collection", () => {
     const user = userEvent.setup(),
       { container } = renderTable();
 
-    await screen.findByText("NOTE-1");
-    setScrollMetrics(scrollerFor(container));
-    await flushFrame();
-
-    await user.click(
-      screen.getByRole("button", { name: "Actions for NOTE-1" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    await screen.findByLabelText("Denomination");
+    await openNoteMoveEditor(user, container);
 
     // The Collection field is the select that starts on this collection.
     expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
 
-    await chooseSelectOption(user, "Collection", "Other");
-    // A move has to say where the note lands in the destination collection.
-    await chooseSelectOption(
-      user,
-      "Position in collection",
-      "Start of collection",
-    );
-    await user.click(screen.getByRole("button", { name: "Save & close" }));
-
-    {
-      const toast = await screen.findByRole("status");
-
-      expect(toast).toHaveTextContent("Moved to Other.");
-    }
-
+    await selectOtherCollection(user);
+    await expectMovedToast();
     await settleTable();
-
-    // Dismissal is the toast's own timer, so the table must not commit and no
-    // Note row may render for it.
-    resetNoteRowRenders();
-    virtualizerStats.renders = 0;
-
-    expect(dismissTimers).toHaveLength(1);
-
-    act(() => {
-      dismissTimers[0]();
-    });
-
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(noteRowRenderCount()).toBe(0);
-    expect(virtualizerStats.renders).toBe(0);
+    resetTableRenderBudget();
+    expectToastDismissalLeavesTableQuiet();
   });
 
   test("under the shell's host the table raises no second toast", async () => {
@@ -273,43 +291,17 @@ describe("moving a note to another collection", () => {
     const user = userEvent.setup(),
       { container } = renderTable({ shellHost: true });
 
-    await screen.findByText("NOTE-1");
-    setScrollMetrics(scrollerFor(container));
-    await flushFrame();
-
-    await user.click(
-      screen.getByRole("button", { name: "Actions for NOTE-1" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-    await screen.findByLabelText("Denomination");
-    await chooseSelectOption(user, "Collection", "Other");
-    await chooseSelectOption(
-      user,
-      "Position in collection",
-      "Start of collection",
-    );
-    await user.click(screen.getByRole("button", { name: "Save & close" }));
+    await openNoteMoveEditor(user, container);
+    await selectOtherCollection(user);
 
     // One card: findByRole refuses a second. The shell's host replaced the
     // Table's local one.
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Moved to Other.",
-    );
+    await expectMovedToast();
 
     // The production path keeps the same promise as the local host: showing
     // And dismissing the message never commits the table.
     await settleTable();
-    resetNoteRowRenders();
-    virtualizerStats.renders = 0;
-
-    expect(dismissTimers).toHaveLength(1);
-
-    act(() => {
-      dismissTimers[0]();
-    });
-
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(noteRowRenderCount()).toBe(0);
-    expect(virtualizerStats.renders).toBe(0);
+    resetTableRenderBudget();
+    expectToastDismissalLeavesTableQuiet();
   });
 });

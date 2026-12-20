@@ -43,6 +43,38 @@ const zipFile = function zipFile(name = "archive.zip"): File {
     return { preventDefault: vi.fn() } as unknown as Parameters<
       ReturnType<typeof useArchiveImport>["submitImport"]
     >[0];
+  },
+  pickerIdleCycle = function pickerIdleCycle(
+    input: HTMLInputElement,
+    click: ReturnType<typeof vi.spyOn>,
+  ) {
+    const idle = renderHook(() => useArchiveImport(options()));
+    idle.result.current.archiveInputRef.current = input;
+    act(() => idle.result.current.openFilePicker());
+
+    expect(click).toHaveBeenCalled();
+
+    input.value = "chosen.zip";
+    act(() => idle.result.current.clearArchive());
+
+    expect(idle.result.current.archiveSource).toBeUndefined();
+  },
+  chooseZipAndSubmit = async function chooseZipAndSubmit(
+    result: { current: ReturnType<typeof useArchiveImport> },
+    importMode?: string,
+  ) {
+    const file = zipFile();
+
+    act(() => {
+      pick(result.current, file);
+      if (importMode) {
+        result.current.setImportMode(importMode);
+      }
+    });
+    await act(async () => {
+      await result.current.submitImport(submitEvent());
+    });
+    return file;
   };
 
 beforeEach(() => {
@@ -67,18 +99,7 @@ describe("useArchiveImport guards", () => {
 
     busy.unmount();
 
-    {
-      const idle = renderHook(() => useArchiveImport(options()));
-      idle.result.current.archiveInputRef.current = input;
-      act(() => idle.result.current.openFilePicker());
-
-      expect(click).toHaveBeenCalled();
-
-      input.value = "chosen.zip";
-      act(() => idle.result.current.clearArchive());
-
-      expect(idle.result.current.archiveSource).toBeUndefined();
-    }
+    pickerIdleCycle(input, click);
 
     expect(input.value).toBe("");
   });
@@ -144,15 +165,7 @@ describe("useArchiveImport run", () => {
             options({ onClearResult, onImported, setSubmittingArchive }),
           ),
         ),
-        file = zipFile();
-
-      act(() => {
-        pick(result.current, file);
-        result.current.setImportMode("merge");
-      });
-      await act(async () => {
-        await result.current.submitImport(submitEvent());
-      });
+        file = await chooseZipAndSubmit(result, "merge");
 
       expect(importArchive).toHaveBeenCalledWith(
         file,
@@ -217,13 +230,45 @@ describe("useArchiveImport run", () => {
 
 describe("useArchiveImport drop zone", () => {
   const dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
-    return {
-      currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
-      dataTransfer: { files },
-      preventDefault: vi.fn(),
-      relatedTarget,
+      return {
+        currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
+        dataTransfer: { files },
+        preventDefault: vi.fn(),
+        relatedTarget,
+      };
+    },
+    focusAndBlurZone = function focusAndBlurZone(result: {
+      current: ReturnType<typeof useArchiveImport>;
+    }) {
+      act(() => {
+        result.current.dropHandlers.onFocus();
+      });
+
+      expect(result.current.archiveDropActive).toBe(true);
+
+      act(() => {
+        result.current.dropHandlers.onBlur();
+      });
+
+      expect(result.current.archiveDropActive).toBe(false);
+    },
+    nestedDragLeave = function nestedDragLeave(result: {
+      current: ReturnType<typeof useArchiveImport>;
+    }) {
+      const container = document.createElement("div"),
+        child = document.createElement("span");
+      container.append(child);
+      act(() => {
+        result.current.dropHandlers.onDragLeave({
+          currentTarget: container,
+          relatedTarget: child,
+        } as unknown as Parameters<
+          typeof result.current.dropHandlers.onDragLeave
+        >[0]);
+      });
+
+      expect(result.current.archiveDropActive).toBe(true);
     };
-  };
 
   test("highlights while a drag is over the zone and stops on leave", () => {
     expect.hasAssertions();
@@ -240,17 +285,7 @@ describe("useArchiveImport drop zone", () => {
 
     expect(result.current.archiveDropActive).toBe(true);
 
-    act(() => {
-      result.current.dropHandlers.onFocus();
-    });
-
-    expect(result.current.archiveDropActive).toBe(true);
-
-    act(() => {
-      result.current.dropHandlers.onBlur();
-    });
-
-    expect(result.current.archiveDropActive).toBe(false);
+    focusAndBlurZone(result);
 
     act(() => {
       result.current.dropHandlers.onDragOver({
@@ -262,21 +297,7 @@ describe("useArchiveImport drop zone", () => {
 
     expect(result.current.archiveDropActive).toBe(true);
 
-    {
-      const container = document.createElement("div"),
-        child = document.createElement("span");
-      container.append(child);
-      act(() => {
-        result.current.dropHandlers.onDragLeave({
-          currentTarget: container,
-          relatedTarget: child,
-        } as unknown as Parameters<
-          typeof result.current.dropHandlers.onDragLeave
-        >[0]);
-      });
-    }
-
-    expect(result.current.archiveDropActive).toBe(true);
+    nestedDragLeave(result);
 
     act(() => {
       result.current.dropHandlers.onDragLeave(

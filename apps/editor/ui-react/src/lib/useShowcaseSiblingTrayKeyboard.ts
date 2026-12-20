@@ -46,6 +46,41 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
       focusTrayStop(stops[clamped]);
     }
   },
+  currentTrayStopIndex = function currentTrayStopIndex(stops: HTMLElement[]) {
+    const { activeElement } = document;
+    if (activeElement instanceof HTMLElement) {
+      return stops.indexOf(activeElement);
+    }
+    return -1;
+  },
+  edgeTrayStopIndex = function edgeTrayStopIndex(
+    offset: number,
+    stopCount: number,
+  ) {
+    if (offset > 0) {
+      return 0;
+    }
+    return stopCount - 1;
+  },
+  focusTrayEntryStop = function focusTrayEntryStop(
+    panel: HTMLElement | undefined,
+    stops: HTMLElement[],
+    offset: number,
+  ) {
+    // Enter hands focus to Replace note; an arrow brings it back to the pick
+    // Instead of restarting the filmstrip. With no pick yet, the walking
+    // Direction still decides which end to enter from.
+    const selectedStop = panel?.querySelector<HTMLElement>(
+      `.showcase-tray-card.is-selected ${TRAY_STOP}`,
+    );
+
+    if (selectedStop) {
+      focusTrayStop(selectedStop);
+      return;
+    }
+
+    focusTrayStopAt(panel, edgeTrayStopIndex(offset, stops.length));
+  },
   // Clamped, not wrapped, matching the Showcase canvas walk. Arrows pressed in
   // The footer jump back to the filmstrip, so the selected sibling stays one key
   // Away after focus moves to Replace note.
@@ -60,39 +95,26 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     }
 
     {
-      const { activeElement } = document;
-      let currentIndex;
-      if (activeElement instanceof HTMLElement) {
-        currentIndex = stops.indexOf(activeElement);
-      } else {
-        currentIndex = -1;
-      }
-
+      const currentIndex = currentTrayStopIndex(stops);
       if (currentIndex < 0) {
-        // Enter hands focus to Replace note; an arrow brings it back to the pick
-        // Instead of restarting the filmstrip. With no pick yet, the walking
-        // Direction still decides which end to enter from.
-        const selectedStop = panel?.querySelector<HTMLElement>(
-          `.showcase-tray-card.is-selected ${TRAY_STOP}`,
-        );
-
-        if (selectedStop) {
-          focusTrayStop(selectedStop);
-          return;
-        }
-
-        let value;
-        if (offset > 0) {
-          value = 0;
-        } else {
-          value = stops.length - 1;
-        }
-        focusTrayStopAt(panel, value);
+        focusTrayEntryStop(panel, stops, offset);
         return;
       }
 
       focusTrayStopAt(panel, currentIndex + offset);
     }
+  },
+  focusTrayEdgeStop = function focusTrayEdgeStop(
+    panel: HTMLElement | undefined,
+    edge: "start" | "end",
+  ) {
+    let value;
+    if (edge === "start") {
+      value = 0;
+    } else {
+      value = trayStops(panel).length - 1;
+    }
+    focusTrayStopAt(panel, value);
   },
   handleTrayArrow = function handleTrayArrow(
     event: KeyboardEvent,
@@ -113,16 +135,49 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     if (move.type === "step") {
       moveTrayFocus(panel, move.delta);
     } else if (move.type === "edge") {
-      let value;
-      if (move.edge === "start") {
-        value = 0;
-      } else {
-        value = trayStops(panel).length - 1;
-      }
-      focusTrayStopAt(panel, value);
+      focusTrayEdgeStop(panel, move.edge);
     }
 
     return true;
+  },
+  panelHasUserFocus = function panelHasUserFocus(panel: HTMLElement) {
+    const active = document.activeElement;
+    return active instanceof Node && panel !== active && panel.contains(active);
+  },
+  focusFirstTrayStop = function focusFirstTrayStop(panel: HTMLElement) {
+    const first = panel.querySelector<HTMLElement>(
+      `.showcase-tray-list ${TRAY_STOP}`,
+    );
+
+    if (first) {
+      focusTrayStop(first);
+      return true;
+    }
+    return false;
+  },
+  settleTrayFocus = function settleTrayFocus(
+    panelRef: RefObject<HTMLElement | null>,
+    loading: boolean,
+  ) {
+    if (loading) {
+      return;
+    }
+
+    const panel = panelRef.current;
+
+    if (!panel) {
+      return;
+    }
+
+    if (panelHasUserFocus(panel)) {
+      return;
+    }
+
+    if (focusFirstTrayStop(panel)) {
+      return;
+    }
+
+    panel.focus({ preventScroll: true });
   };
 
 export const useShowcaseSiblingTrayKeyboard =
@@ -146,40 +201,7 @@ export const useShowcaseSiblingTrayKeyboard =
     // Available sibling, or on an error, the panel takes focus and still owns
     // Esc and the Tab trap.
     useEffect(() => {
-      if (loading) {
-        return;
-      }
-
-      const panel = panelRef.current;
-
-      if (!panel) {
-        return;
-      }
-
-      {
-        const active = document.activeElement,
-          userInsideTray =
-            active instanceof Node &&
-            panel !== active &&
-            panel.contains(active);
-
-        if (userInsideTray) {
-          return;
-        }
-      }
-
-      {
-        const first = panel.querySelector<HTMLElement>(
-          `.showcase-tray-list ${TRAY_STOP}`,
-        );
-
-        if (first) {
-          focusTrayStop(first);
-          return;
-        }
-      }
-
-      panel.focus({ preventScroll: true });
+      settleTrayFocus(panelRef, loading);
     }, [loading, panelRef, siblings]);
 
     {

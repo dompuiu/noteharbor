@@ -43,6 +43,44 @@ import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 import { useTableCursor } from "./useTableCursor";
 
+interface CursorHarness {
+  current: ReturnType<typeof useTableCursor>;
+}
+
+let renderCursor = function renderCursor(rows: Note[]): CursorHarness {
+    return renderHook(() => useTableCursor({ rows })).result;
+  },
+  setupCursorWithRows = function setupCursorWithRows(
+    rows: Note[],
+  ): CursorHarness {
+    const cursor = renderCursor(rows),
+      elements = rows.map(() => rowElement());
+
+    for (const [index, row] of rows.entries()) {
+      act(() => cursor.current.registerRowElement(row.id, elements[index]));
+    }
+
+    return cursor;
+  },
+  requestRowFocus = function requestRowFocus(
+    cursor: CursorHarness,
+    noteId: number,
+    options?: Parameters<CursorHarness["current"]["requestFocus"]>[1],
+  ): void {
+    act(() => cursor.current.requestFocus(noteId, options));
+  },
+  moveRowFocusBy = function moveRowFocusBy(
+    cursor: CursorHarness,
+    offset: number,
+    options?: Parameters<CursorHarness["current"]["moveRowFocus"]>[1],
+  ): number | undefined {
+    let targetId;
+    act(() => {
+      targetId = cursor.current.moveRowFocus(offset, options);
+    });
+    return targetId;
+  };
+
 describe("useTableCursor", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
@@ -93,38 +131,19 @@ describe("useTableCursor", () => {
     expect.hasAssertions();
 
     const rows = [note(1), note(2), note(THIRD_NOTE_ID)],
-      { result } = renderHook(() => useTableCursor({ rows })),
-      first = rowElement(),
-      second = rowElement();
+      cursor = setupCursorWithRows(rows),
+      onBeforeFirst = vi.fn();
 
-    act(() => {
-      result.current.registerRowElement(1, first);
-      result.current.registerRowElement(2, second);
-    });
-    act(() => result.current.requestFocus(1));
+    requestRowFocus(cursor, 1);
 
-    let targetId;
+    expect(moveRowFocusBy(cursor, 1)).toBe(2);
+    expect(cursor.current.activeNoteId).toBe(2);
 
-    act(() => {
-      targetId = result.current.moveRowFocus(1);
-    });
+    requestRowFocus(cursor, 1);
 
-    expect(targetId).toBe(2);
-    expect(result.current.activeNoteId).toBe(2);
-
-    {
-      const onBeforeFirst = vi.fn();
-
-      act(() => result.current.requestFocus(1));
-      act(() => {
-        targetId = result.current.moveRowFocus(-1, { onBeforeFirst });
-      });
-
-      expect(targetId).toBeUndefined();
-      expect(onBeforeFirst).toHaveBeenCalledTimes(1);
-    }
-
-    expect(result.current.activeNoteId).toBeUndefined();
+    expect(moveRowFocusBy(cursor, -1, { onBeforeFirst })).toBeUndefined();
+    expect(onBeforeFirst).toHaveBeenCalledTimes(1);
+    expect(cursor.current.activeNoteId).toBeUndefined();
   });
 
   test("pages from the focused row and pins the target to the top", () => {

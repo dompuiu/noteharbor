@@ -53,6 +53,21 @@ const THIRD_NOTE_ID = 3,
         />
       </MemoryRouter>,
     );
+  },
+  chooseNotesAndAdd = async function chooseNotesAndAdd(
+    onAdd: ComponentProps<typeof ShowcaseNotePicker>["onAdd"],
+  ) {
+    const user = userEvent.setup();
+
+    renderEmbedded({ onAdd });
+
+    let region = await screen.findByRole("region", { name: "Add notes" });
+
+    await user.click(within(region).getByRole("checkbox", { name: /Note 1/ }));
+    await user.click(within(region).getByRole("checkbox", { name: /Note 3/ }));
+    await user.click(
+      within(region).getByRole("button", { name: "Add selected (2)" }),
+    );
   };
 
 beforeEach(() => {
@@ -134,31 +149,16 @@ describe("ShowcaseNotePicker append mode", () => {
   test("keeps multi-select and appends every picked note in one call", async () => {
     expect.hasAssertions();
 
-    const notes = [note(1), note(2), note(THIRD_NOTE_ID)];
+    const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
+      onAdd = vi.fn().mockResolvedValue(undefined);
+
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
-    {
-      const onAdd = vi.fn().mockResolvedValue(undefined),
-        user = userEvent.setup();
 
-      renderEmbedded({ onAdd });
+    await chooseNotesAndAdd(onAdd);
 
-      {
-        const region = await screen.findByRole("region", { name: "Add notes" });
-        await user.click(
-          within(region).getByRole("checkbox", { name: /Note 1/ }),
-        );
-        await user.click(
-          within(region).getByRole("checkbox", { name: /Note 3/ }),
-        );
-        await user.click(
-          within(region).getByRole("button", { name: "Add selected (2)" }),
-        );
-      }
-
-      expect(onAdd).toHaveBeenCalledTimes(1);
-      expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
-      expect(onAdd.mock.calls[0][1]).toBe(notes);
-    }
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
+    expect(onAdd.mock.calls[0][1]).toBe(notes);
   });
 
   test("says the list is exhausted when every note is already attached", async () => {

@@ -7,9 +7,9 @@ import type {
 } from "../types/tableView";
 import { Fragment, memo, useCallback, useMemo, useState } from "react";
 import type { Note, TableColumn } from "../types/domain";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { gradeTier, noteField } from "../lib/tableColumns";
 import { ActionsMenu } from "./ActionsMenu";
-import type { MouseEvent as ReactMouseEvent } from "react";
 import { TagsCell } from "./TagsCell";
 import { highlightTerms } from "../lib/tableCells";
 import { noteRowLabel } from "../lib/noteRowModel";
@@ -81,6 +81,45 @@ interface NoteRowProps {
   showGutter: boolean;
   totalColumnCount: number;
 }
+
+let resolveRowStateClass = function resolveRowStateClass(
+    active: boolean,
+    className: string,
+  ): string | undefined {
+    if (active) {
+      return className;
+    }
+    return undefined;
+  },
+  resolveAriaCurrent = function resolveAriaCurrent(
+    isFindCurrent: boolean,
+  ): "true" | undefined {
+    if (isFindCurrent) {
+      return "true";
+    }
+    return undefined;
+  },
+  resolveAriaKeyshortcuts = function resolveAriaKeyshortcuts(
+    reorderRail: boolean,
+  ): string | undefined {
+    if (reorderRail) {
+      return "Alt+ArrowUp Alt+ArrowDown";
+    }
+    return undefined;
+  },
+  // An empty field reads as the same muted dash the tags, grade and
+  // Thumbnail cells use, so one absence never looks like two different
+  // Things across a row.
+  resolvePlainDataContent = function resolvePlainDataContent(
+    value: unknown,
+    empty: boolean,
+    marks: string[] | undefined,
+  ): ReactNode {
+    if (empty) {
+      return <span className="muted">-</span>;
+    }
+    return highlightTerms(value, marks);
+  };
 
 export const NoteRow = memo(function NoteRow({
   canMove,
@@ -265,97 +304,112 @@ export const NoteRow = memo(function NoteRow({
       }
       return <td {...cellAttributes(column)}>{content}</td>;
     },
+    renderTagsDataCell = function renderTagsDataCell(column: TableColumn) {
+      return (
+        <td {...cellAttributes(column)}>
+          <TagsCell
+            onApplyFilter={handlers.onApplyTagFilter}
+            tagPlan={model.tagPlan}
+            tags={note.tags}
+          />
+        </td>
+      );
+    },
+    renderGradeDataCell = function renderGradeDataCell(column: TableColumn) {
+      // Grade is the first attribute a collector compares across a row, and
+      // The one the catalogue is bought and sold on. It reads as a value, not
+      // As more body text: tabular figures so columns of grades line up, and
+      // A tint that separates the uncirculated band from the rest.
+      const gradeValue = String(note.grade ?? "").trim();
+
+      if (!gradeValue) {
+        return (
+          <td {...cellAttributes(column)}>
+            <span className="muted">-</span>
+          </td>
+        );
+      }
+
+      {
+        const tier = gradeTier(gradeValue);
+
+        return (
+          <td {...cellAttributes(column)} title={gradeValue}>
+            <span className={`table-grade table-grade--${tier}`}>
+              {highlightTerms(gradeValue, rowMarks.grade)}
+            </span>
+          </td>
+        );
+      }
+    },
+    renderDenominationDataCell = function renderDenominationDataCell(
+      column: TableColumn,
+      title: string | undefined,
+      empty: boolean,
+    ) {
+      // The denomination is the note's source link: collectors expect it to
+      // Open the page the note came from, not the slideshow. The row itself
+      // And the row menu's Open item still reach the Note slideshow. A note
+      // Without a source URL renders as plain text.
+      let content;
+      if (empty) {
+        content = <span className="muted">-</span>;
+      } else if (note.url) {
+        content = (
+          <a
+            draggable={false}
+            href={note.url}
+            onClick={(event) => event.stopPropagation()}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {highlightTerms(note.denomination, rowMarks.denomination)}
+          </a>
+        );
+      } else {
+        content = highlightTerms(note.denomination, rowMarks.denomination);
+      }
+      return (
+        <td {...cellAttributes(column)} title={title}>
+          {content}
+        </td>
+      );
+    },
+    renderPlainDataCell = function renderPlainDataCell(
+      column: TableColumn,
+      title: string | undefined,
+      content: ReactNode,
+    ) {
+      return (
+        <td {...cellAttributes(column)} title={title}>
+          {content}
+        </td>
+      );
+    },
     renderDataCell = function renderDataCell(column: TableColumn) {
       // The cell clips to one line (see the stylesheet), so a long value cannot
       // Grow the row past the virtualizer's fixed height. The title carries the
       // Whole value to a pointer; an empty field gets no tooltip.
       const value = noteField(note, column.key),
         title = textValue(value ?? "").trim() || undefined,
-        // An empty field reads as the same muted dash the tags, grade and
-        // Thumbnail cells use, so one absence never looks like two different
-        // Things across a row.
         empty = !textValue(value ?? "").trim();
 
       if (column.isTags) {
-        return (
-          <td {...cellAttributes(column)}>
-            <TagsCell
-              onApplyFilter={handlers.onApplyTagFilter}
-              tagPlan={model.tagPlan}
-              tags={note.tags}
-            />
-          </td>
-        );
+        return renderTagsDataCell(column);
       }
 
       if (column.key === "grade") {
-        // Grade is the first attribute a collector compares across a row, and
-        // The one the catalogue is bought and sold on. It reads as a value, not
-        // As more body text: tabular figures so columns of grades line up, and
-        // A tint that separates the uncirculated band from the rest.
-        const gradeValue = String(note.grade ?? "").trim();
-
-        if (!gradeValue) {
-          return (
-            <td {...cellAttributes(column)}>
-              <span className="muted">-</span>
-            </td>
-          );
-        }
-
-        {
-          const tier = gradeTier(gradeValue);
-
-          return (
-            <td {...cellAttributes(column)} title={gradeValue}>
-              <span className={`table-grade table-grade--${tier}`}>
-                {highlightTerms(gradeValue, rowMarks.grade)}
-              </span>
-            </td>
-          );
-        }
+        return renderGradeDataCell(column);
       }
 
       if (column.key === "denomination") {
-        // The denomination is the note's source link: collectors expect it to
-        // Open the page the note came from, not the slideshow. The row itself
-        // And the row menu's Open item still reach the Note slideshow. A note
-        // Without a source URL renders as plain text.
-        let content;
-        if (empty) {
-          content = <span className="muted">-</span>;
-        } else if (note.url) {
-          content = (
-            <a
-              draggable={false}
-              href={note.url}
-              onClick={(event) => event.stopPropagation()}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {highlightTerms(note.denomination, rowMarks.denomination)}
-            </a>
-          );
-        } else {
-          content = highlightTerms(note.denomination, rowMarks.denomination);
-        }
-        return (
-          <td {...cellAttributes(column)} title={title}>
-            {content}
-          </td>
-        );
+        return renderDenominationDataCell(column, title, empty);
       }
 
-      let content2;
-      if (empty) {
-        content2 = <span className="muted">-</span>;
-      } else {
-        content2 = highlightTerms(value, rowMarks[column.key]);
-      }
-      return (
-        <td {...cellAttributes(column)} title={title}>
-          {content2}
-        </td>
+      return renderPlainDataCell(
+        column,
+        title,
+        resolvePlainDataContent(value, empty, rowMarks[column.key]),
       );
     },
     renderActionsCell = function renderActionsCell(column: TableColumn) {
@@ -477,54 +531,18 @@ export const NoteRow = memo(function NoteRow({
       }
     },
     rowClassName = function rowClassName() {
-      let value, value2, value3, value4, value5;
-      if (zebra) {
-        value = "table-row-link--zebra";
-      } else {
-        value = undefined;
-      }
-
-      if (isDragging) {
-        value2 = "table-row-link--dragging";
-      } else {
-        value2 = undefined;
-      }
-
-      if (isSelected) {
-        value3 = "table-row-link--selected";
-      } else {
-        value3 = undefined;
-      }
-
-      if (isActive) {
-        value4 = "table-row-link--active";
-      } else {
-        value4 = undefined;
-      }
-
-      if (isFindCurrent) {
-        value5 = "table-row-link--find-current";
-      } else {
-        value5 = undefined;
-      }
-      return ["table-row-link", value, value2, value3, value4, value5]
+      return [
+        "table-row-link",
+        resolveRowStateClass(zebra, "table-row-link--zebra"),
+        resolveRowStateClass(isDragging, "table-row-link--dragging"),
+        resolveRowStateClass(isSelected, "table-row-link--selected"),
+        resolveRowStateClass(isActive, "table-row-link--active"),
+        resolveRowStateClass(isFindCurrent, "table-row-link--find-current"),
+      ]
         .filter(Boolean)
         .join(" ");
-    },
-    resolvedAriaCurrent: "true" | undefined,
-    resolvedAriaKeyshortcuts: string | undefined;
+    };
 
-  if (isFindCurrent) {
-    resolvedAriaCurrent = "true";
-  } else {
-    resolvedAriaCurrent = undefined;
-  }
-
-  if (reorderRail) {
-    resolvedAriaKeyshortcuts = "Alt+ArrowUp Alt+ArrowDown";
-  } else {
-    resolvedAriaKeyshortcuts = undefined;
-  }
   return (
     <>
       {dropPlacement === "before" && (
@@ -538,8 +556,8 @@ export const NoteRow = memo(function NoteRow({
         </tr>
       )}
       <tr
-        aria-current={resolvedAriaCurrent}
-        aria-keyshortcuts={resolvedAriaKeyshortcuts}
+        aria-current={resolveAriaCurrent(isFindCurrent)}
+        aria-keyshortcuts={resolveAriaKeyshortcuts(reorderRail)}
         className={rowClassName()}
         data-index={index}
         onBlur={(event) => handlers.onRowBlur(note, event)}

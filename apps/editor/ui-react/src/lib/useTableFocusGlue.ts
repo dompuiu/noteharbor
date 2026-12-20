@@ -43,61 +43,48 @@ interface UseTableFocusGlueOptions {
   tableScrollRef: RefObject<HTMLElement | null>;
 }
 
-// The table's focus and scroll glue: every effect that decides where the cursor
-// Lands after a load, a delete, a create, a slide closes, or a click leaves the
-// Rows. Kept in one hook because they share the same refs and run in one order.
-export const useTableFocusGlue = function useTableFocusGlue({
-  allVisibleSelected,
-  clearRowCursor,
-  collectionId,
-  conditions,
-  cursor,
-  deferredAnchorFocusRef,
-  deferredRowFocusNoteIdRef,
-  editorCloseFocusRef,
-  editorOverlayOpen,
-  escapeResumeNoteIdRef,
-  focusRestoreNoteIdRef,
-  focusRowByNoteId,
-  focusTableAnchor,
-  lastRowFocusNoteIdRef,
-  loading,
-  notesCollectionIdRef,
-  orderedNotes,
-  pendingHighlightNoteIdsRef,
-  pendingSlideshowLandingRef,
-  resetColumnScroll,
-  rowVirtualizer,
-  rowsPending,
-  selectAllRef,
-  selectionTabArmedRef,
-  slideshowRouteActive,
-  someVisibleSelected,
-  sortDirection,
-  sortKey,
-  tableFocusAnchorRef,
-  tableScrollRef,
-}: UseTableFocusGlueOptions) {
-  useEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate =
-        someVisibleSelected && !allVisibleSelected;
-    }
-  }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
+interface TableFocusInContext {
+  clearRowCursor: () => void;
+  escapeResumeNoteIdRef: RefObject<number | undefined>;
+  selectionTabArmedRef: RefObject<boolean>;
+  tableFocusAnchorRef: RefObject<HTMLElement | null>;
+}
 
-  const scrollTableToTop = useEffectEvent(() => {
-    rowVirtualizer.scrollToOffset(0);
-  });
+let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
+    allVisibleSelected,
+    conditions,
+    rowVirtualizer,
+    selectAllRef,
+    someVisibleSelected,
+    sortDirection,
+    sortKey,
+  }: UseTableFocusGlueOptions) {
+    useEffect(() => {
+      if (selectAllRef.current) {
+        selectAllRef.current.indeterminate =
+          someVisibleSelected && !allVisibleSelected;
+      }
+    }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
-  useEffect(() => {
-    scrollTableToTop();
-  }, [conditions, sortDirection, sortKey]);
+    const scrollTableToTop = useEffectEvent(() => {
+      rowVirtualizer.scrollToOffset(0);
+    });
 
-  // Switching collections opens a fresh table view at its first fields and
-  // First rows, not where the previous collection was left. The notes load
-  // Unmounts the scrollers, so a reset issued before the remount is lost —
-  // Reset again once the new table has mounted (loading false).
-  {
+    useEffect(() => {
+      scrollTableToTop();
+    }, [conditions, sortDirection, sortKey]);
+  },
+  useTableCollectionScrollReset = function useTableCollectionScrollReset({
+    collectionId,
+    loading,
+    resetColumnScroll,
+    rowVirtualizer,
+    tableScrollRef,
+  }: UseTableFocusGlueOptions) {
+    // Switching collections opens a fresh table view at its first fields and
+    // First rows, not where the previous collection was left. The notes load
+    // Unmounts the scrollers, so a reset issued before the remount is lost —
+    // Reset again once the new table has mounted (loading false).
     const resetCollectionScroll = useEffectEvent(() => {
       resetColumnScroll();
 
@@ -115,16 +102,27 @@ export const useTableFocusGlue = function useTableFocusGlue({
 
       resetCollectionScroll();
     }, [collectionId, loading]);
-  }
-
-  // A changed filter or sort produces a new row order: drop any keyboard
-  // Focus target from the previous order (including a not-yet-landed
-  // Virtualized focus) so the next ArrowDown starts at the first row of
-  // The new order. The active-row cue belongs to the old order too, and so
-  // Do the last-focused-row memory and any focus still waiting on a list
-  // Change: they name rows of the old order. A collection switch is a new
-  // Order too.
-  {
+  },
+  useTableOrderResetFocus = function useTableOrderResetFocus({
+    clearRowCursor,
+    collectionId,
+    conditions,
+    cursor,
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
+    editorCloseFocusRef,
+    lastRowFocusNoteIdRef,
+    pendingSlideshowLandingRef,
+    sortDirection,
+    sortKey,
+  }: UseTableFocusGlueOptions) {
+    // A changed filter or sort produces a new row order: drop any keyboard
+    // Focus target from the previous order (including a not-yet-landed
+    // Virtualized focus) so the next ArrowDown starts at the first row of
+    // The new order. The active-row cue belongs to the old order too, and so
+    // Do the last-focused-row memory and any focus still waiting on a list
+    // Change: they name rows of the old order. A collection switch is a new
+    // Order too.
     const clearOrderScopedFocus = useEffectEvent(() => {
       cursor.cancelPendingFocus();
       deferredRowFocusNoteIdRef.current = undefined;
@@ -138,13 +136,18 @@ export const useTableFocusGlue = function useTableFocusGlue({
     useEffect(() => {
       clearOrderScopedFocus();
     }, [collectionId, conditions, sortDirection, sortKey]);
-  }
-
-  // Land a focus request that was made while the list was still settling.
-  // The note is looked up instead of focused at request time because a
-  // Create appends it and a delete removes a neighbour, and neither is in
-  // The list on the render that started the request.
-  {
+  },
+  useTableDeferredFocus = function useTableDeferredFocus({
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
+    focusRowByNoteId,
+    focusTableAnchor,
+    orderedNotes,
+  }: UseTableFocusGlueOptions) {
+    // Land a focus request that was made while the list was still settling.
+    // The note is looked up instead of focused at request time because a
+    // Create appends it and a delete removes a neighbour, and neither is in
+    // The list on the render that started the request.
     const landDeferredFocus = useEffectEvent(() => {
       const noteId = deferredRowFocusNoteIdRef.current;
 
@@ -174,78 +177,106 @@ export const useTableFocusGlue = function useTableFocusGlue({
     useEffect(() => {
       landDeferredFocus();
     }, [orderedNotes]);
+  },
+  presentHighlightIds = function presentHighlightIds(
+    pendingIds: number[],
+    orderedNotes: Note[],
+  ): number[] {
+    return pendingIds.filter((noteId) =>
+      orderedNotes.some((note) => note.id === noteId),
+    );
+  },
+  focusHighlightedRow = function focusHighlightedRow(
+    noteId: number,
+    focusRowByNoteId: UseTableFocusGlueOptions["focusRowByNoteId"],
+  ): () => void {
+    const frameId = window.requestAnimationFrame(() => {
+      focusRowByNoteId(noteId, { pinToTop: true });
+    });
 
+    return () => window.cancelAnimationFrame(frameId);
+  },
+  revealPendingHighlightNotes = function revealPendingHighlightNotes({
+    collectionId,
+    focusRowByNoteId,
+    loading,
+    notesCollectionIdRef,
+    orderedNotes,
+    pendingHighlightNoteIdsRef,
+    rowsPending,
+  }: UseTableFocusGlueOptions): (() => void) | undefined {
+    const pendingIds = pendingHighlightNoteIdsRef.current;
+
+    if (
+      !pendingIds ||
+      loading ||
+      rowsPending ||
+      notesCollectionIdRef.current !== collectionId
+    ) {
+      return undefined;
+    }
+
+    let presentIds = presentHighlightIds(pendingIds, orderedNotes);
+    pendingHighlightNoteIdsRef.current = undefined;
+
+    if (presentIds.length === 0) {
+      // The destination settled without these notes (deleted by someone else,
+      // Or moved on again). Drop the hand-off rather than let a later reload
+      // In this collection scroll to rows the collector did not just move.
+      return undefined;
+    }
+
+    // Pinning the first moved note to the top shows the whole moved block;
+    // Scrolling just far enough would stop with the first row at the bottom
+    // Edge and the rest below it. Near the end of the list the scroller
+    // Clamps, which still leaves the block in view.
+    return focusHighlightedRow(presentIds[0], focusRowByNoteId);
+  },
+  useTablePendingHighlightReveal = function useTablePendingHighlightReveal(
+    options: UseTableFocusGlueOptions,
+  ) {
     // Reveal the notes handed over by a move or a create in another collection
     // Once this table's own rows have landed. It deliberately runs after the
     // Collection-switch reset above: that reset is how the new collection opens
     // At the top, and a reveal issued earlier is undone before its row mounts.
-    {
-      const revealHandedOverNotes = useEffectEvent(() => {
-        const pendingIds = pendingHighlightNoteIdsRef.current;
+    const revealHandedOverNotes = useEffectEvent(() =>
+      revealPendingHighlightNotes(options),
+    );
 
-        if (
-          !pendingIds ||
-          loading ||
-          rowsPending ||
-          notesCollectionIdRef.current !== collectionId
-        ) {
-          return undefined;
-        }
+    useEffect(
+      () => revealHandedOverNotes(),
+      [
+        options.collectionId,
+        options.loading,
+        options.orderedNotes,
+        options.rowsPending,
+      ],
+    );
+  },
+  useTableSlideshowFocusRestore = function useTableSlideshowFocusRestore({
+    focusRestoreNoteIdRef,
+    focusRowByNoteId,
+    slideshowRouteActive,
+  }: UseTableFocusGlueOptions) {
+    const restoreSlideshowFocus = useEffectEvent(() => {
+      if (!slideshowRouteActive && focusRestoreNoteIdRef.current != undefined) {
+        const noteId = focusRestoreNoteIdRef.current;
+        focusRestoreNoteIdRef.current = undefined;
+        focusRowByNoteId(noteId);
+      }
+    });
 
-        {
-          const presentIds = pendingIds.filter((noteId) =>
-            orderedNotes.some((note) => note.id === noteId),
-          );
-
-          if (presentIds.length === 0) {
-            // The destination settled without these notes (deleted by someone else,
-            // Or moved on again). Drop the hand-off rather than let a later reload
-            // In this collection scroll to rows the collector did not just move.
-            pendingHighlightNoteIdsRef.current = undefined;
-            return undefined;
-          }
-
-          pendingHighlightNoteIdsRef.current = undefined;
-
-          // Pinning the first moved note to the top shows the whole moved block;
-          // Scrolling just far enough would stop with the first row at the bottom
-          // Edge and the rest below it. Near the end of the list the scroller
-          // Clamps, which still leaves the block in view.
-          {
-            const frameId = window.requestAnimationFrame(() => {
-              focusRowByNoteId(presentIds[0], { pinToTop: true });
-            });
-
-            return () => window.cancelAnimationFrame(frameId);
-          }
-        }
-      });
-
-      useEffect(
-        () => revealHandedOverNotes(),
-        [collectionId, loading, orderedNotes, rowsPending],
-      );
-    }
-
-    {
-      const restoreSlideshowFocus = useEffectEvent(() => {
-        if (
-          !slideshowRouteActive &&
-          focusRestoreNoteIdRef.current != undefined
-        ) {
-          const noteId = focusRestoreNoteIdRef.current;
-          focusRestoreNoteIdRef.current = undefined;
-          focusRowByNoteId(noteId);
-        }
-      });
-
-      useEffect(() => {
-        restoreSlideshowFocus();
-      }, [slideshowRouteActive]);
-    }
-  }
-
-  {
+    useEffect(() => {
+      restoreSlideshowFocus();
+    }, [slideshowRouteActive]);
+  },
+  useTableEditorCloseFocus = function useTableEditorCloseFocus({
+    editorCloseFocusRef,
+    editorOverlayOpen,
+    focusRowByNoteId,
+    focusTableAnchor,
+    slideshowRouteActive,
+  }: UseTableFocusGlueOptions) {
     const applyEditorCloseFocus = useEffectEvent(() => {
       const request = editorCloseFocusRef.current;
 
@@ -273,62 +304,97 @@ export const useTableFocusGlue = function useTableFocusGlue({
 
       applyEditorCloseFocus();
     }, [editorOverlayOpen, slideshowRouteActive]);
-  }
+  },
+  isExemptFocusTarget = function isExemptFocusTarget(
+    target: HTMLElement,
+  ): boolean {
+    return Boolean(
+      target.closest(".table-bulk-bar") || target.closest("#app-sidebar"),
+    );
+  },
+  shouldKeepRowCursor = function shouldKeepRowCursor(
+    event: FocusEvent,
+    target: HTMLElement,
+  ): boolean {
+    return (
+      Boolean(target.closest("tr.table-row-link")) ||
+      document.activeElement === document.body ||
+      event.target === document.body
+    );
+  },
+  handleTableFocusIn = function handleTableFocusIn(
+    event: FocusEvent,
+    context: TableFocusInContext,
+  ): void {
+    if (!(event.target instanceof HTMLElement)) {
+      return;
+    }
 
-  useEffect(() => {
-    // Unmounting a focused row fires no blur event: the browser drops focus
-    // To <body> and the keyboard cursor would silently die. When focus lands
-    // Anywhere that is not a table row, drop the active-row cue and its
-    // Focus memory so the highlight cannot go stale. Focus on <body> (the
-    // Unmount case) is deliberately ignored here — the row ref callback
-    // Reclaims focus when the active row remounts.
-    const handleFocusIn = function handleFocusIn(event: FocusEvent) {
-      if (!(event.target instanceof HTMLElement)) {
-        return;
-      }
+    if (isExemptFocusTarget(event.target)) {
+      // The selection bar and the sidebar are part of the row's tab cycle:
+      // Focusing them must keep the row cursor and its exit target alive.
+      return;
+    }
 
-      if (event.target.closest(".table-bulk-bar")) {
-        // The selection bar is part of the row's tab cycle: focusing it
-        // Must keep the row cursor (and the remembered exit target) alive.
-        return;
-      }
+    // Any focus move that is not one of the arming actions (a selection
+    // Change or a keyboard row move) cancels a pending Tab-to-bar jump.
+    context.selectionTabArmedRef.current = false;
 
-      if (event.target.closest("#app-sidebar")) {
-        // The sidebar is opened with "b" from the row cursor. Keep that
-        // Cursor lit while the rail is on screen; focus moving anywhere else
-        // Still clears it below.
-        return;
-      }
+    if (event.target !== context.tableFocusAnchorRef.current) {
+      // Any other focus target ends the "resume after Escape" intent.
+      context.escapeResumeNoteIdRef.current = undefined;
+    }
 
-      // Any focus move that is not one of the arming actions (a selection
-      // Change or a keyboard row move) cancels a pending Tab-to-bar jump.
-      selectionTabArmedRef.current = false;
+    if (shouldKeepRowCursor(event, event.target)) {
+      return;
+    }
 
-      if (event.target !== tableFocusAnchorRef.current) {
-        // Any other focus target ends the "resume after Escape" intent.
-        escapeResumeNoteIdRef.current = undefined;
-      }
-
-      if (event.target.closest("tr.table-row-link")) {
-        return;
-      }
-
-      if (
-        document.activeElement === document.body ||
-        event.target === document.body
-      ) {
-        return;
-      }
-
-      clearRowCursor();
-    };
-
-    document.addEventListener("focusin", handleFocusIn);
-    return () => document.removeEventListener("focusin", handleFocusIn);
-  }, [
+    context.clearRowCursor();
+  },
+  useTableFocusInReset = function useTableFocusInReset({
     clearRowCursor,
     escapeResumeNoteIdRef,
     selectionTabArmedRef,
     tableFocusAnchorRef,
-  ]);
+  }: UseTableFocusGlueOptions) {
+    useEffect(() => {
+      // Unmounting a focused row fires no blur event: the browser drops focus
+      // To <body> and the keyboard cursor would silently die. When focus lands
+      // Anywhere that is not a table row, drop the active-row cue and its
+      // Focus memory so the highlight cannot go stale. Focus on <body> (the
+      // Unmount case) is deliberately ignored here — the row ref callback
+      // Reclaims focus when the active row remounts.
+      const handleFocusIn = function handleFocusIn(event: FocusEvent) {
+        handleTableFocusIn(event, {
+          clearRowCursor,
+          escapeResumeNoteIdRef,
+          selectionTabArmedRef,
+          tableFocusAnchorRef,
+        });
+      };
+
+      document.addEventListener("focusin", handleFocusIn);
+      return () => document.removeEventListener("focusin", handleFocusIn);
+    }, [
+      clearRowCursor,
+      escapeResumeNoteIdRef,
+      selectionTabArmedRef,
+      tableFocusAnchorRef,
+    ]);
+  };
+
+// The table's focus and scroll glue: every effect that decides where the cursor
+// Lands after a load, a delete, a create, a slide closes, or a click leaves the
+// Rows. Kept in one hook because they share the same refs and run in one order.
+export const useTableFocusGlue = function useTableFocusGlue(
+  options: UseTableFocusGlueOptions,
+): void {
+  useTableSelectionAndScrollReset(options);
+  useTableCollectionScrollReset(options);
+  useTableOrderResetFocus(options);
+  useTableDeferredFocus(options);
+  useTablePendingHighlightReveal(options);
+  useTableSlideshowFocusRestore(options);
+  useTableEditorCloseFocus(options);
+  useTableFocusInReset(options);
 };

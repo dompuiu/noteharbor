@@ -9,6 +9,7 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 import { SHOWCASE_ROUTES } from "./lib/routes";
+import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("./lib/api", () => ({
@@ -231,6 +232,213 @@ const CATEGORY_NODE_ID = 10,
         dragEvent("drop", { clientX, clientY, dataTransfer }),
       );
     });
+  },
+  renderShowcaseWithGrouping = async function renderShowcaseWithGrouping(
+    groupingName: string,
+  ): Promise<void> {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("button", {
+      name: `Open grouping ${groupingName}`,
+    });
+  },
+  waitForSpringHold = async function waitForSpringHold(): Promise<void> {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
+    });
+  },
+  dragCellOnto = async function dragCellOnto(
+    sourceLabel: string,
+    targetLabel: string,
+  ): Promise<{ dataTransfer: DataTransfer; target: HTMLElement }> {
+    const source = cellFor(sourceLabel),
+      target = cellFor(targetLabel);
+    let dataTransfer: DataTransfer;
+
+    mockRect(target);
+
+    dataTransfer = await drag(source, target);
+
+    return { dataTransfer, target };
+  },
+  waitForMoveNodeCall = async function waitForMoveNodeCall(
+    nodeId: number,
+    parentId: number,
+    position: number,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(moveNode).toHaveBeenCalledWith(nodeId, parentId, position);
+    });
+  },
+  waitForSpringHoldDrawer = async function waitForSpringHoldDrawer() {
+    const meter = requireElement(
+      document.querySelector(".showcase-spring-meter"),
+    );
+
+    expect(meter).not.toBeNull();
+    // The hold fills under the picture, inside the grouping's photo well.
+    expect(meter.closest(".showcase-grouping-well")).not.toBeNull();
+    expect(document.querySelector(".showcase-spring-hold")).toHaveTextContent(
+      /hold to open/i,
+    );
+
+    await waitForSpringHold();
+
+    return requireElement(
+      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+    );
+  },
+  dropOnDrawerRow = async function dropOnDrawerRow(
+    drawer: HTMLElement,
+    dataTransfer: DataTransfer,
+  ): Promise<void> {
+    const row = requireElement(drawer.querySelector(".showcase-spring-row"));
+
+    mockRect(row, DRAWER_WIDTH, DRAWER_ROW_HEIGHT);
+
+    act(() => {
+      row.dispatchEvent(
+        dragEvent("dragover", { clientX: 100, clientY: 10, dataTransfer }),
+      );
+    });
+    act(() => {
+      row.dispatchEvent(
+        dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
+      );
+    });
+  },
+  dropOnDrawerSurface = async function dropOnDrawerSurface(
+    drawer: HTMLElement,
+    dataTransfer: DataTransfer,
+  ): Promise<void> {
+    mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
+
+    act(() => {
+      drawer.dispatchEvent(
+        dragEvent("dragover", { clientX: 100, clientY: 10, dataTransfer }),
+      );
+    });
+    act(() => {
+      drawer.dispatchEvent(
+        dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
+      );
+    });
+  },
+  dragOverEmptyGroupingCell = async function dragOverEmptyGroupingCell(
+    dataTransfer: DataTransfer,
+  ): Promise<void> {
+    const other = cellFor("Open grouping Empty");
+
+    mockRect(other);
+
+    await act(async () => {
+      other.dispatchEvent(
+        dragEvent("dragover", { clientX: 100, clientY: 50, dataTransfer }),
+      );
+    });
+  },
+  setupDeepGroupingTree = function setupDeepGroupingTree(): void {
+    const tree = summerTree(),
+      gold = requireElement(
+        tree.children.find((node) => node.id === GOLD_GROUP_NODE_ID),
+      );
+
+    gold.children = [
+      noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
+      groupingNode({
+        children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
+        id: 31,
+        name: "Deep",
+      }),
+    ];
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [tree],
+      showcase_id: 1,
+    });
+  },
+  dropOnSpringIntoRow = async function dropOnSpringIntoRow(
+    drawer: HTMLElement,
+    dataTransfer: DataTransfer,
+  ): Promise<void> {
+    const into = requireElement(drawer.querySelector(".showcase-spring-into"));
+
+    expect(into).not.toBeNull();
+
+    mockRect(into, INTO_ROW_WIDTH, INTO_ROW_HEIGHT);
+
+    act(() => {
+      into.dispatchEvent(
+        dragEvent("dragover", { clientX: 20, clientY: 10, dataTransfer }),
+      );
+    });
+    act(() => {
+      into.dispatchEvent(
+        dragEvent("drop", { clientX: 20, clientY: 10, dataTransfer }),
+      );
+    });
+  },
+  clickActionsMenu = async function clickActionsMenu(
+    user: UserEvent,
+    rowName: string,
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${rowName}` }),
+    );
+  },
+  openMoveIntoDialog = async function openMoveIntoDialog(
+    user: UserEvent,
+    rowName: string,
+  ): Promise<HTMLElement> {
+    await clickActionsMenu(user, rowName);
+    await user.click(screen.getByRole("menuitem", { name: "Move into…" }));
+    return screen.getByRole("dialog");
+  },
+  moveOption = function moveOption(
+    dialog: HTMLElement,
+    name: string,
+  ): HTMLElement {
+    return requireElement(
+      within(dialog)
+        .getAllByRole("radio")
+        .find(
+          (radio) =>
+            radio.closest("label")?.textContent.includes(name) ?? false,
+        ),
+    );
+  },
+  dragNestedNoteToAncestorRail = async function dragNestedNoteToAncestorRail() {
+    const source = cellFor("1910 · 10"),
+      dataTransfer = await drag(source, source),
+      rail = requireElement(
+        document.querySelector<HTMLElement>(".showcase-drag-levels"),
+      );
+
+    expect(rail).not.toBeNull();
+    expect(within(rail).getByText("Summer")).toBeInTheDocument();
+
+    return { dataTransfer, rail };
+  },
+  dropOnAncestorLevelChip = async function dropOnAncestorLevelChip(
+    rail: HTMLElement,
+    dataTransfer: DataTransfer,
+  ): Promise<void> {
+    const chip = requireElement(
+      [...rail.querySelectorAll<HTMLElement>(".showcase-drag-level")].find(
+        (button) => button.textContent === "Summer",
+      ),
+    );
+
+    mockRect(chip, LEVEL_CHIP_WIDTH, LEVEL_CHIP_HEIGHT);
+
+    await act(async () => {
+      chip.dispatchEvent(
+        dragEvent("dragover", { clientX: 60, clientY: 12, dataTransfer }),
+      );
+    });
+    await act(async () => {
+      chip.dispatchEvent(
+        dragEvent("drop", { clientX: 60, clientY: 12, dataTransfer }),
+      );
+    });
   };
 
 beforeEach(() => {
@@ -256,31 +464,19 @@ describe("showcase nesting", () => {
   test("dropping a note on a grouping's middle moves it inside", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Empty" });
+    await renderShowcaseWithGrouping("Empty");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Empty");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target);
+    let { dataTransfer, target } = await dragCellOnto(
+      "2020 · 1",
+      "Open grouping Empty",
+    );
 
-      await drop(target, dataTransfer);
-    }
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        EMPTY_GROUP_NODE_ID,
-        0,
-      );
-    });
+    await drop(target, dataTransfer);
+    await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
-    {
-      const emptyCell = cellFor("Open grouping Empty");
+    const emptyCell = cellFor("Open grouping Empty");
 
-      expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
-    }
-
+    expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "2020 · 1" }),
     ).not.toBeInTheDocument();
@@ -289,178 +485,73 @@ describe("showcase nesting", () => {
   test("holding a grouping's middle opens its children as precise drop rows", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await renderShowcaseWithGrouping("Gold");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Gold");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target),
-        meter = requireElement(
-          document.querySelector(".showcase-spring-meter"),
-        );
+    let { dataTransfer } = await dragCellOnto("2020 · 1", "Open grouping Gold");
+    const drawer = await waitForSpringHoldDrawer();
 
-      expect(meter).not.toBeNull();
-      // The hold fills under the picture, inside the grouping's photo well.
-      expect(meter.closest(".showcase-grouping-well")).not.toBeNull();
-      expect(document.querySelector(".showcase-spring-hold")).toHaveTextContent(
-        /hold to open/i,
-      );
+    expect(drawer).not.toBeNull();
+    expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
 
-      await act(async () => {
-        await new Promise((resolve) =>
-          setTimeout(resolve, SPRING_HOLD_DELAY_MS),
-        );
-      });
-
-      {
-        const drawer = requireElement(
-          document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-        );
-
-        expect(drawer).not.toBeNull();
-        expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
-
-        {
-          const row = requireElement(
-            drawer.querySelector(".showcase-spring-row"),
-          );
-          mockRect(row, DRAWER_WIDTH, DRAWER_ROW_HEIGHT);
-
-          act(() => {
-            row.dispatchEvent(
-              dragEvent("dragover", {
-                clientX: 100,
-                clientY: 10,
-                dataTransfer,
-              }),
-            );
-          });
-          act(() => {
-            row.dispatchEvent(
-              dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
-            );
-          });
-        }
-      }
-    }
-
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        GOLD_GROUP_NODE_ID,
-        0,
-      );
-    });
+    await dropOnDrawerRow(drawer, dataTransfer);
+    await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 0);
   });
 
   test("the open spring drawer survives the pointer crossing its card's edge", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await renderShowcaseWithGrouping("Gold");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Gold");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target);
+    let { dataTransfer, target } = await dragCellOnto(
+      "2020 · 1",
+      "Open grouping Gold",
+    );
 
-      await act(async () => {
-        await new Promise((resolve) =>
-          setTimeout(resolve, SPRING_HOLD_DELAY_MS),
-        );
-      });
+    await waitForSpringHold();
 
-      {
-        const drawer = requireElement(
-          document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-        );
+    const drawer = requireElement(
+      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+    );
 
-        expect(drawer).not.toBeNull();
+    expect(drawer).not.toBeNull();
 
-        // The card ends above its drawer and a gap separates them; the browser
-        // Fires a leave on the cell there, which must not unmount the rows.
-        await act(async () => {
-          target.dispatchEvent(
-            dragEvent("dragleave", {
-              dataTransfer,
-              relatedTarget: document.body,
-            }),
-          );
-        });
-
-        expect(
-          document.querySelector(".showcase-spring-drawer"),
-        ).not.toBeNull();
-
-        // The drawer's own surface (its title and padding) is a drop target too:
-        // Releasing there appends to the grouping rather than doing nothing.
-        mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
-        act(() => {
-          drawer.dispatchEvent(
-            dragEvent("dragover", {
-              clientX: 100,
-              clientY: 10,
-              dataTransfer,
-            }),
-          );
-        });
-        act(() => {
-          drawer.dispatchEvent(
-            dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
-          );
-        });
-      }
-    }
-
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        GOLD_GROUP_NODE_ID,
-        2,
+    // The card ends above its drawer and a gap separates them; the browser
+    // Fires a leave on the cell there, which must not unmount the rows.
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("dragleave", {
+          dataTransfer,
+          relatedTarget: document.body,
+        }),
       );
     });
+
+    expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
+
+    // The drawer's own surface (its title and padding) is a drop target too:
+    // Releasing there appends to the grouping rather than doing nothing.
+    await dropOnDrawerSurface(drawer, dataTransfer);
+    await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
   });
 
   test("the open drawer survives a pass over another container's middle", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await renderShowcaseWithGrouping("Gold");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Gold");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target);
+    const { dataTransfer } = await dragCellOnto(
+      "2020 · 1",
+      "Open grouping Gold",
+    );
 
-      await act(async () => {
-        await new Promise((resolve) =>
-          setTimeout(resolve, SPRING_HOLD_DELAY_MS),
-        );
-      });
+    await waitForSpringHold();
 
-      expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
-        "data-showcase-spring",
-        "21",
-      );
+    expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
+      "data-showcase-spring",
+      "21",
+    );
 
-      {
-        const other = cellFor("Open grouping Empty");
-        mockRect(other);
-        await act(async () => {
-          other.dispatchEvent(
-            dragEvent("dragover", {
-              clientX: 100,
-              clientY: 50,
-              dataTransfer,
-            }),
-          );
-        });
-      }
-    }
+    await dragOverEmptyGroupingCell(dataTransfer);
 
     // The new spring is still filling; the rows already open must not unmount
     // Until the 450 ms swap.
@@ -473,17 +564,10 @@ describe("showcase nesting", () => {
   test("Escape closes the open drawer before it ends the drag", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await renderShowcaseWithGrouping("Gold");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Gold");
-    mockRect(target);
-    await drag(source, target);
-
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
-    });
+    await dragCellOnto("2020 · 1", "Open grouping Gold");
+    await waitForSpringHold();
 
     expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
 
@@ -498,72 +582,22 @@ describe("showcase nesting", () => {
   test("a nested grouping's Into row appends to the end of that grouping", async () => {
     expect.hasAssertions();
 
-    const tree = summerTree(),
-      gold = requireElement(
-        tree.children.find((node) => node.id === GOLD_GROUP_NODE_ID),
-      );
-    gold.children = [
-      noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
-      groupingNode({
-        children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
-        id: 31,
-        name: "Deep",
-      }),
-    ];
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [tree],
-      showcase_id: 1,
-    });
+    setupDeepGroupingTree();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await renderShowcaseWithGrouping("Gold");
 
-    {
-      const source = cellFor("2020 · 1"),
-        target = cellFor("Open grouping Gold");
-      mockRect(target);
-      {
-        const dataTransfer = await drag(source, target);
+    let { dataTransfer } = await dragCellOnto("2020 · 1", "Open grouping Gold");
 
-        await act(async () => {
-          await new Promise((resolve) =>
-            setTimeout(resolve, SPRING_HOLD_DELAY_MS),
-          );
-        });
+    await waitForSpringHold();
 
-        {
-          const drawer = requireElement(
-              document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-            ),
-            into = requireElement(
-              drawer.querySelector(".showcase-spring-into"),
-            );
+    const drawer = requireElement(
+      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+    );
 
-          expect(into).not.toBeNull();
+    expect(drawer).not.toBeNull();
 
-          mockRect(into, INTO_ROW_WIDTH, INTO_ROW_HEIGHT);
-
-          act(() => {
-            into.dispatchEvent(
-              dragEvent("dragover", { clientX: 20, clientY: 10, dataTransfer }),
-            );
-          });
-          act(() => {
-            into.dispatchEvent(
-              dragEvent("drop", { clientX: 20, clientY: 10, dataTransfer }),
-            );
-          });
-        }
-      }
-    }
-
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        DEEP_GROUP_NODE_ID,
-        1,
-      );
-    });
+    await dropOnSpringIntoRow(drawer, dataTransfer);
+    await waitForMoveNodeCall(NOTE_A_NODE_ID, DEEP_GROUP_NODE_ID, 1);
   });
 
   test("the menu moves an item out of its grouping in one level", async () => {
@@ -608,232 +642,151 @@ describe("showcase nesting", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("the item menu moves a card into another grouping", async () => {
-    expect.hasAssertions();
+  const registerMenuNestingTests = function registerMenuNestingTests() {
+    test("the item menu moves a card into another grouping", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+      let user = userEvent.setup();
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for 1 2020" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Move into…" }));
+      await renderShowcaseWithGrouping("Gold");
 
-    {
-      const dialog = screen.getByRole("dialog");
+      const dialog = await openMoveIntoDialog(user, "1 2020");
 
       expect(
         within(dialog).getByText(/Move “1 2020” into/),
       ).toBeInTheDocument();
 
-      {
-        const option = within(dialog)
-          .getAllByRole("radio")
-          .find(
-            (radio) =>
-              radio.closest("label")?.textContent.includes("Gold") ?? false,
-          );
-        await user.click(requireElement(option));
-      }
+      await user.click(moveOption(dialog, "Gold"));
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
-    }
 
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        GOLD_GROUP_NODE_ID,
-        2,
-      );
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
     });
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
 
-  test("the move dialog defaults to the current level", async () => {
-    expect.hasAssertions();
+    test("the move dialog defaults to the current level", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+      let user = userEvent.setup();
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for 1 2020" }),
-    );
-    await user.click(screen.getByRole("menuitem", { name: "Move into…" }));
+      await renderShowcaseWithGrouping("Gold");
 
-    {
-      const dialog = screen.getByRole("dialog"),
-        checked = within(dialog).getByRole("radio", { checked: true });
+      const dialog = await openMoveIntoDialog(user, "1 2020");
 
-      expect(requireElement(checked.closest("label")).textContent).toContain(
-        "Summer",
-      );
+      expect(
+        requireElement(
+          within(dialog).getByRole("radio", { checked: true }).closest("label"),
+        ).textContent,
+      ).toContain("Summer");
 
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
-    }
 
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
+      await waitForMoveNodeCall(
         NOTE_A_NODE_ID,
         CATEGORY_NODE_ID,
         MOVE_WITHIN_CATEGORY_POSITION,
       );
     });
-  });
 
-  test("the success toast offers Undo for the previous position", async () => {
-    expect.hasAssertions();
+    test("the success toast offers Undo for the previous position", async () => {
+      expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Empty" });
+      await renderShowcaseWithGrouping("Empty");
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Empty");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target);
+      const { dataTransfer, target } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Empty",
+      );
+
       await drop(target, dataTransfer);
-    }
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NOTE_A_NODE_ID,
-        EMPTY_GROUP_NODE_ID,
-        0,
-      );
+      await userEvent
+        .setup()
+        .click(await screen.findByRole("button", { name: "Undo" }));
+
+      await waitFor(() => {
+        expect(moveNode).toHaveBeenLastCalledWith(
+          NOTE_A_NODE_ID,
+          CATEGORY_NODE_ID,
+          2,
+        );
+      });
     });
 
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "Undo" }));
+    test("the ancestor rail moves a nested note out to its category", async () => {
+      expect.hasAssertions();
 
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenLastCalledWith(
-        NOTE_A_NODE_ID,
-        CATEGORY_NODE_ID,
-        2,
+      let user = userEvent.setup();
+
+      await renderShowcaseWithGrouping("Gold");
+
+      await user.click(
+        screen.getByRole("button", { name: "Open grouping Gold" }),
       );
-    });
-  });
+      await screen.findByRole("button", { name: "1910 · 10" });
 
-  test("the ancestor rail moves a nested note out to its category", async () => {
-    expect.hasAssertions();
+      const { dataTransfer, rail } = await dragNestedNoteToAncestorRail();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
-    await user.click(
-      screen.getByRole("button", { name: "Open grouping Gold" }),
-    );
-    await screen.findByRole("button", { name: "1910 · 10" });
-
-    {
-      const source = cellFor("1910 · 10"),
-        dataTransfer = await drag(source, source),
-        rail = requireElement(
-          document.querySelector<HTMLElement>(".showcase-drag-levels"),
-        );
-
-      expect(rail).not.toBeNull();
-      expect(within(rail).getByText("Summer")).toBeInTheDocument();
-
-      {
-        const chip = requireElement(
-          [...rail.querySelectorAll<HTMLElement>(".showcase-drag-level")].find(
-            (button) => button.textContent === "Summer",
-          ),
-        );
-        mockRect(chip, LEVEL_CHIP_WIDTH, LEVEL_CHIP_HEIGHT);
-
-        await act(async () => {
-          chip.dispatchEvent(
-            dragEvent("dragover", { clientX: 60, clientY: 12, dataTransfer }),
-          );
-        });
-        await act(async () => {
-          chip.dispatchEvent(
-            dragEvent("drop", { clientX: 60, clientY: 12, dataTransfer }),
-          );
-        });
-      }
-    }
-
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
+      await dropOnAncestorLevelChip(rail, dataTransfer);
+      await waitForMoveNodeCall(
         NESTED_NOTE_NODE_ID,
         CATEGORY_NODE_ID,
         MOVE_TO_CATEGORY_POSITION,
       );
     });
-  });
 
-  test("a grouping's move dialog enables ancestors and refuses its own subtree", async () => {
-    expect.hasAssertions();
+    test("a grouping's move dialog enables ancestors and refuses its own subtree", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+      let user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Actions for Gold" }));
-    await user.click(screen.getByRole("menuitem", { name: "Move into…" }));
+      await renderShowcaseWithGrouping("Gold");
 
-    {
-      const dialog = screen.getByRole("dialog"),
-        optionFor = (name: string) =>
-          requireElement(
-            within(dialog)
-              .getAllByRole("radio")
-              .find(
-                (radio) =>
-                  radio.closest("label")?.textContent.includes(name) ?? false,
-              ),
-          );
+      const dialog = await openMoveIntoDialog(user, "Gold");
 
-      expect(optionFor("Summer")).not.toBeDisabled();
-      expect(optionFor("Gold")).toBeDisabled();
-      expect(optionFor("Deep")).toBeDisabled();
+      expect(moveOption(dialog, "Summer")).not.toBeDisabled();
+      expect(moveOption(dialog, "Gold")).toBeDisabled();
+      expect(moveOption(dialog, "Deep")).toBeDisabled();
 
-      await user.click(optionFor("Summer"));
+      await user.click(moveOption(dialog, "Summer"));
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
-    }
 
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
+      await waitForMoveNodeCall(
         GOLD_GROUP_NODE_ID,
         CATEGORY_NODE_ID,
         MOVE_WITHIN_CATEGORY_POSITION,
       );
     });
-  });
 
-  test("a failed move restores the card and reports the error", async () => {
-    expect.hasAssertions();
+    test("a failed move restores the card and reports the error", async () => {
+      expect.hasAssertions();
 
-    vi.mocked(moveNode).mockRejectedValueOnce(
-      new Error("Parent node not found."),
-    );
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Empty" });
+      vi.mocked(moveNode).mockRejectedValueOnce(
+        new Error("Parent node not found."),
+      );
 
-    const source = cellFor("2020 · 1"),
-      target = cellFor("Open grouping Empty");
-    mockRect(target);
-    {
-      const dataTransfer = await drag(source, target);
+      await renderShowcaseWithGrouping("Empty");
+
+      const { dataTransfer, target } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Empty",
+      );
 
       await drop(target, dataTransfer);
-    }
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(
+          screen.getAllByText("Parent node not found.").length,
+        ).toBeGreaterThan(0);
+      });
+
       expect(
-        screen.getAllByText("Parent node not found.").length,
-      ).toBeGreaterThan(0);
+        screen.getByRole("button", { name: "2020 · 1" }),
+      ).toBeInTheDocument();
     });
+  };
 
-    expect(
-      screen.getByRole("button", { name: "2020 · 1" }),
-    ).toBeInTheDocument();
-  });
+  registerMenuNestingTests();
 });

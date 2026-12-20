@@ -29,7 +29,20 @@ type Rule = (
 
 // Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
 // Rule runs before the modifier guard below. Alt is left for the platform.
-let panRule = function panRule(
+let pageWithPanDirection = function pageWithPanDirection(
+    event: KeyboardEvent,
+    direction: Direction,
+    options: ImagePopoverKeyOptions,
+  ): void {
+    // Not pannable: horizontal presses fall back to paging, vertical ones are
+    // Inert.
+    if (direction === "left") {
+      options.pageWithKey(event, options.onPrevious);
+    } else if (direction === "right") {
+      options.pageWithKey(event, options.onNext);
+    }
+  },
+  panRule = function panRule(
     event: KeyboardEvent,
     direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -46,13 +59,7 @@ let panRule = function panRule(
       return true;
     }
 
-    // Not pannable: horizontal presses fall back to paging, vertical ones are
-    // Inert.
-    if (direction === "left") {
-      options.pageWithKey(event, options.onPrevious);
-    } else if (direction === "right") {
-      options.pageWithKey(event, options.onNext);
-    }
+    pageWithPanDirection(event, direction, options);
 
     return true;
   },
@@ -148,7 +155,33 @@ let panRule = function panRule(
     zoomOutRule,
     pageRule,
     jumpRule,
-  ];
+  ],
+  applyImagePopoverKey = function applyImagePopoverKey(
+    event: KeyboardEvent,
+    options: ImagePopoverKeyOptions,
+  ): void {
+    const direction = directionOf(event);
+
+    if (direction) {
+      options.keyHeldRef.current = true;
+    }
+
+    // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
+    // Rule runs before the modifier guard below so those presses land.
+    if (panRule(event, direction, options)) {
+      return;
+    }
+
+    if (hasModifierPressed(event)) {
+      return;
+    }
+
+    for (const rule of imagePopoverRules) {
+      if (rule(event, direction, options)) {
+        return;
+      }
+    }
+  };
 
 export const useImagePopoverKeys = function useImagePopoverKeys(
   options: ImagePopoverKeyOptions,
@@ -173,29 +206,7 @@ export const useImagePopoverKeys = function useImagePopoverKeys(
         return;
       }
 
-      {
-        const direction = directionOf(event);
-
-        if (direction) {
-          current.keyHeldRef.current = true;
-        }
-
-        // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
-        // Rule runs before the modifier guard below so those presses land.
-        if (panRule(event, direction, current)) {
-          return;
-        }
-
-        if (hasModifierPressed(event)) {
-          return;
-        }
-
-        for (const rule of imagePopoverRules) {
-          if (rule(event, direction, current)) {
-            return;
-          }
-        }
-      }
+      applyImagePopoverKey(event, current);
     };
 
     window.addEventListener("keydown", onKeyDown);

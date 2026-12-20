@@ -313,6 +313,21 @@ void test("main cleans the members before running cargo without sccache", () => 
   assert.equal(calls[1].options.env.CARGO_INCREMENTAL, "0");
 });
 
+/**
+ * @param {SpawnCall} call
+ * @returns {void}
+ */
+function assertSccacheCargoCall(call) {
+  assert.equal(call.command, "cargo");
+  assert.deepEqual(call.args, ["clippy", "--workspace"]);
+  assert.equal(call.options.stdio, "inherit");
+  assert.equal(call.options.env.RUSTC_WRAPPER, "sccache");
+  assert.equal(call.options.env.SCCACHE_DIR, resolve("/tmp/sccache"));
+  assert.equal(call.options.env.SCCACHE_BASEDIRS, ROOT);
+  assert.equal(call.options.env.CARGO_TARGET_DIR, undefined);
+  assert.equal(call.options.env.CARGO_INCREMENTAL, undefined);
+}
+
 void test("main uses sccache without cleaning workspace members", () => {
   const { calls, spawn } = fakeSpawn(),
     code = main(["clippy", "--workspace"], {
@@ -327,14 +342,7 @@ void test("main uses sccache without cleaning workspace members", () => {
 
   assert.equal(code, 0);
   assert.equal(calls.length, 2);
-  assert.equal(calls[1].command, "cargo");
-  assert.deepEqual(calls[1].args, ["clippy", "--workspace"]);
-  assert.equal(calls[1].options.stdio, "inherit");
-  assert.equal(calls[1].options.env.RUSTC_WRAPPER, "sccache");
-  assert.equal(calls[1].options.env.SCCACHE_DIR, resolve("/tmp/sccache"));
-  assert.equal(calls[1].options.env.SCCACHE_BASEDIRS, ROOT);
-  assert.equal(calls[1].options.env.CARGO_TARGET_DIR, undefined);
-  assert.equal(calls[1].options.env.CARGO_INCREMENTAL, undefined);
+  assertSccacheCargoCall(calls[1]);
 });
 
 void test("main detects sccache and skips the clean", () => {

@@ -12,111 +12,116 @@ interface ShowcaseFlipControlProps {
   swapped: boolean;
 }
 
-const ShowcaseFlipControl = function ShowcaseFlipControl({
-  onToggle,
-  swapped,
-}: ShowcaseFlipControlProps) {
-  const handleKeyDown = function handleKeyDown(
+const focusElement = function focusElement(
+    event: ReactKeyboardEvent<HTMLSpanElement>,
+    element: HTMLElement | null | undefined,
+  ) {
+    if (element) {
+      event.preventDefault();
+      element.focus();
+    }
+  },
+  nextFocusTarget = function nextFocusTarget(
+    cell: Element | null | undefined,
+  ): HTMLElement | null | undefined {
+    return (
+      cell?.querySelector<HTMLElement>('[data-showcase-focus="siblings"]') ??
+      cell?.querySelector<HTMLElement>(
+        '[data-showcase-focus="ownership"], [data-showcase-focus="check"]',
+      )
+    );
+  },
+  moveFocusOnTab = function moveFocusOnTab(
     event: ReactKeyboardEvent<HTMLSpanElement>,
   ) {
-    if (event.key === "Tab") {
-      const cell = event.currentTarget.closest(".showcase-catalog-cell");
+    const cell = event.currentTarget.closest(".showcase-catalog-cell");
 
-      if (event.shiftKey) {
-        const menu = cell?.querySelector<HTMLElement>(
-          ".showcase-item-menu-trigger",
-        );
+    if (event.shiftKey) {
+      focusElement(
+        event,
+        cell?.querySelector<HTMLElement>(".showcase-item-menu-trigger"),
+      );
+      return;
+    }
 
-        if (menu) {
-          event.preventDefault();
-          menu.focus();
-        }
-
+    // Forward Tab leaves the photo for the sibling chip, or the ownership
+    // Toggle when the card has no chip.
+    focusElement(event, nextFocusTarget(cell));
+  },
+  ShowcaseFlipControl = function ShowcaseFlipControl({
+    onToggle,
+    swapped,
+  }: ShowcaseFlipControlProps) {
+    const handleKeyDown = function handleKeyDown(
+      event: ReactKeyboardEvent<HTMLSpanElement>,
+    ) {
+      if (event.key === "Tab") {
+        moveFocusOnTab(event);
         return;
       }
 
-      // Forward Tab leaves the photo for the sibling chip, or the ownership
-      // Toggle when the card has no chip.
-      {
-        const next =
-          cell?.querySelector<HTMLElement>(
-            '[data-showcase-focus="siblings"]',
-          ) ??
-          cell?.querySelector<HTMLElement>(
-            '[data-showcase-focus="ownership"], [data-showcase-focus="check"]',
-          );
-
-        if (next) {
-          event.preventDefault();
-          next.focus();
-        }
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
       }
 
-      return;
+      event.preventDefault();
+      event.stopPropagation();
+      onToggle?.(false);
+    };
+
+    let resolvedAriaLabel, resolvedTitle;
+    if (swapped) {
+      resolvedAriaLabel = "Show front";
+    } else {
+      resolvedAriaLabel = "Show back";
     }
 
-    if (event.key !== "Enter" && event.key !== " ") {
-      return;
+    if (swapped) {
+      resolvedTitle = "Show front";
+    } else {
+      resolvedTitle = "Show back";
     }
-
-    event.preventDefault();
-    event.stopPropagation();
-    onToggle?.(false);
-  };
-
-  let resolvedAriaLabel, resolvedTitle;
-  if (swapped) {
-    resolvedAriaLabel = "Show front";
-  } else {
-    resolvedAriaLabel = "Show back";
-  }
-
-  if (swapped) {
-    resolvedTitle = "Show front";
-  } else {
-    resolvedTitle = "Show back";
-  }
-  return (
-    <span
-      aria-label={resolvedAriaLabel}
-      className="showcase-card-flip"
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onToggle?.(true);
-      }}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-      title={resolvedTitle}
-    >
-      <svg
-        aria-hidden="true"
-        className="showcase-card-flip-icon"
-        focusable="false"
-        height="14"
-        viewBox="0 0 24 24"
-        width="14"
+    return (
+      <span
+        aria-label={resolvedAriaLabel}
+        className="showcase-card-flip"
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onToggle?.(true);
+        }}
+        onKeyDown={handleKeyDown}
+        role="button"
+        tabIndex={0}
+        title={resolvedTitle}
       >
-        <path
-          d="M7 8h10l-3-3"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        />
-        <path
-          d="M17 16H7l3 3"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        />
-      </svg>
-    </span>
-  );
-};
+        <svg
+          aria-hidden="true"
+          className="showcase-card-flip-icon"
+          focusable="false"
+          height="14"
+          viewBox="0 0 24 24"
+          width="14"
+        >
+          <path
+            d="M7 8h10l-3-3"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+          <path
+            d="M17 16H7l3 3"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+        </svg>
+      </span>
+    );
+  };
 
 export { ShowcaseFlipControl };

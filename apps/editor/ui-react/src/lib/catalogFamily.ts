@@ -5,27 +5,17 @@ import { textValue } from "./text";
 // Only of letters is a prefix instead: `M` matches `M`, `M1`, `M2`, `M10`,
 // `M1a`, and `MA`, because the digit is part of the number rather than a longer
 // Base. Matching is case-insensitive. An empty query matches everything.
-const matchesCatalogFamily = function matchesCatalogFamily(
-  catalogNumber: unknown,
-  query: unknown,
-): boolean {
-  const base = textValue(query ?? "")
-    .trim()
-    .toUpperCase();
-
-  if (!base) {
-    return true;
-  }
-
-  {
-    const catalog = textValue(catalogNumber ?? "")
+const normalizedCatalogText = function normalizedCatalogText(
+    value: unknown,
+  ): string {
+    return textValue(value ?? "")
       .trim()
       .toUpperCase();
-
-    if (!catalog) {
-      return false;
-    }
-
+  },
+  matchesNormalizedCatalogFamily = function matchesNormalizedCatalogFamily(
+    catalog: string,
+    base: string,
+  ): boolean {
     if (catalog === base) {
       return true;
     }
@@ -39,7 +29,30 @@ const matchesCatalogFamily = function matchesCatalogFamily(
       catalog.startsWith(base) &&
       /[A-Z]/.test(catalog.slice(-1))
     );
-  }
-};
+  },
+  matchesCatalogForBase = function matchesCatalogForBase(
+    catalogNumber: unknown,
+    base: string,
+  ): boolean {
+    const catalog = normalizedCatalogText(catalogNumber);
+
+    if (!catalog) {
+      return false;
+    }
+
+    return matchesNormalizedCatalogFamily(catalog, base);
+  },
+  matchesCatalogFamily = function matchesCatalogFamily(
+    catalogNumber: unknown,
+    query: unknown,
+  ): boolean {
+    const base = normalizedCatalogText(query);
+
+    if (!base) {
+      return true;
+    }
+
+    return matchesCatalogForBase(catalogNumber, base);
+  };
 
 export { matchesCatalogFamily };

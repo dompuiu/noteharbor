@@ -40,6 +40,38 @@ interface TableRowsProps {
   virtualRows: { index: number }[];
 }
 
+let placementForEvent = function placementForEvent(
+    event: ReactDragEvent<HTMLTableRowElement>,
+    row: HTMLTableRowElement,
+  ): DropPlacement {
+    const bounds = row.getBoundingClientRect();
+    if (event.clientY < bounds.top + bounds.height / 2) {
+      return "before";
+    }
+    return "after";
+  },
+  createDragPreview = function createDragPreview(
+    row: HTMLTableRowElement,
+  ): HTMLTableElement {
+    // A cloned <tr> only lays out inside a table, and its <colgroup>
+    // Carries the column widths the real row was painted with. Wrap both
+    // So the drag image keeps the row's geometry.
+    const preview = document.createElement("table"),
+      sourceColumns = row.closest("table")?.querySelector("colgroup");
+
+    preview.classList.add("table-drag-preview");
+    preview.setAttribute("aria-hidden", "true");
+    preview.style.width = `${row.getBoundingClientRect().width}px`;
+
+    if (sourceColumns) {
+      preview.append(sourceColumns.cloneNode(true));
+    }
+
+    preview.createTBody().append(row.cloneNode(true));
+    document.body.append(preview);
+    return preview;
+  };
+
 // The note rows, together with the drag-and-drop feedback that only ever
 // Concerns a row or two.
 //
@@ -118,15 +150,8 @@ export const TableRows = function TableRows({
           }
 
           {
-            const bounds = row.getBoundingClientRect();
-            let placement: DropPlacement, current;
-            if (event.clientY < bounds.top + bounds.height / 2) {
-              placement = "before";
-            } else {
-              placement = "after";
-            }
-
-            current = dragStateRef.current.dropTarget;
+            const placement = placementForEvent(event, row),
+              current = dragStateRef.current.dropTarget;
 
             if (current?.noteId === noteId && current.placement === placement) {
               return;
@@ -150,22 +175,8 @@ export const TableRows = function TableRows({
           event.dataTransfer.setData("text/plain", String(note.id));
 
           if (row) {
-            // A cloned <tr> only lays out inside a table, and its <colgroup>
-            // Carries the column widths the real row was painted with. Wrap both
-            // So the drag image keeps the row's geometry.
-            const preview = document.createElement("table"),
-              sourceColumns = row.closest("table")?.querySelector("colgroup");
+            const preview = createDragPreview(row);
 
-            preview.classList.add("table-drag-preview");
-            preview.setAttribute("aria-hidden", "true");
-            preview.style.width = `${row.getBoundingClientRect().width}px`;
-
-            if (sourceColumns) {
-              preview.append(sourceColumns.cloneNode(true));
-            }
-
-            preview.createTBody().append(row.cloneNode(true));
-            document.body.append(preview);
             dragPreviewRef.current = preview;
             event.dataTransfer.setDragImage(
               preview,

@@ -1,11 +1,63 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { Profiler, useEffect, useMemo, useRef } from "react";
 
 // The note rows add their id here while they render (see NoteRow.jsx), and the
 // Profiler callback drains the set after each commit. A dev-only global means
 // The row does not import the overlay (or React's Profiler) unless the readout
 // Is switched on.
-const PERF_ROWS_KEY = "__noteHarborPerfRows",
+const updateCommitBurst = function updateCommitBurst({
+    actualDuration,
+    burstRef,
+    renderedRowIds,
+  }: CommitBurstUpdate): CommitBurst {
+    const now = performance.now();
+    let burst = burstRef.current;
+
+    if (!burst || now - burst.lastCommitAt > burstGapMs) {
+      burst = {
+        duration: 0,
+        lastCommitAt: now,
+        rowIds: new Set<number>(),
+      };
+      burstRef.current = burst;
+    }
+
+    burst.duration += actualDuration;
+    burst.lastCommitAt = now;
+
+    for (const rowId of renderedRowIds) {
+      burst.rowIds.add(rowId);
+    }
+
+    return burst;
+  },
+  measureTableCommit = function measureTableCommit({
+    actualDuration,
+    baseDuration,
+    id,
+    phase,
+    rows,
+    startTime,
+  }: TableCommitMeasure): void {
+    // Playwright can collect every commit instead of sampling the panel.
+    try {
+      performance.measure("noteharbor:table-commit", {
+        detail: {
+          actualDuration,
+          baseDuration,
+          id,
+          phase,
+          rows,
+        },
+        end: startTime + actualDuration,
+        start: startTime,
+      });
+    } catch {
+      // User Timing options are missing in older engines; the panel still
+      // Reports the same numbers.
+    }
+  },
+  PERF_ROWS_KEY = "__noteHarborPerfRows",
   // Commits from one interaction can land in a burst: a data update, then a
   // Nested layout update or a passive reset with no row renders. Keep the burst
   // Together so a trailing empty commit cannot overwrite the rows the burst did
@@ -88,24 +140,11 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
         rows.clear();
 
         {
-          const now = performance.now();
-          let burst = burstRef.current;
-
-          if (!burst || now - burst.lastCommitAt > burstGapMs) {
-            burst = {
-              duration: 0,
-              lastCommitAt: now,
-              rowIds: new Set<number>(),
-            };
-            burstRef.current = burst;
-          }
-
-          burst.duration += actualDuration;
-          burst.lastCommitAt = now;
-
-          for (const rowId of renderedRowIds) {
-            burst.rowIds.add(rowId);
-          }
+          const burst = updateCommitBurst({
+            actualDuration,
+            burstRef,
+            renderedRowIds,
+          });
 
           latestRef.current = {
             duration: `${burst.duration.toFixed(1)} ms`,
@@ -114,23 +153,14 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
         }
         paint();
 
-        // Playwright can collect every commit instead of sampling the panel.
-        try {
-          performance.measure("noteharbor:table-commit", {
-            detail: {
-              actualDuration,
-              baseDuration,
-              id,
-              phase,
-              rows: renderedRows,
-            },
-            end: startTime + actualDuration,
-            start: startTime,
-          });
-        } catch {
-          // User Timing options are missing in older engines; the panel still
-          // Reports the same numbers.
-        }
+        measureTableCommit({
+          actualDuration,
+          baseDuration,
+          id,
+          phase,
+          rows: renderedRows,
+          startTime,
+        });
       };
 
     useEffect(() => {
@@ -178,6 +208,21 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
     );
   };
 export { PERF_ROWS_KEY };
+
+interface CommitBurstUpdate {
+  actualDuration: number;
+  burstRef: RefObject<CommitBurst | undefined>;
+  renderedRowIds: number[];
+}
+
+interface TableCommitMeasure {
+  actualDuration: number;
+  baseDuration: number;
+  id: string;
+  phase: "mount" | "update" | "nested-update";
+  rows: number;
+  startTime: number;
+}
 
 // The dev readout's row set is optional: it exists only while the overlay is
 // Mounted, so the global carries it as an optional property.

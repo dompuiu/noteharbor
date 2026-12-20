@@ -52,6 +52,48 @@ interface ShowcaseScreenDialogsProps {
   onSubmitName: (name: string) => Promise<void> | void;
 }
 
+interface ShowcaseReplacePickerProps {
+  collections: Collection[] | undefined;
+  onCloseReplace: () => void;
+  onReplaceNode: (noteIds: number[]) => Promise<void> | void;
+  replaceNode: ShowcaseNode;
+}
+
+let ShowcaseReplacePicker = function ShowcaseReplacePicker({
+  collections,
+  onCloseReplace,
+  onReplaceNode,
+  replaceNode,
+}: ShowcaseReplacePickerProps) {
+  let excludeNoteIds, nameValue;
+  if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
+    excludeNoteIds = [replaceNode.note_id];
+  } else {
+    excludeNoteIds = undefined;
+  }
+
+  if (isCatalogEntry(replaceNode)) {
+    nameValue = catalogEntryIdentity(replaceNode.entry);
+  } else {
+    nameValue =
+      showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
+  }
+
+  return (
+    <ShowcaseNotePicker
+      collections={collections}
+      excludeNoteIds={excludeNoteIds}
+      node={{
+        ...replaceNode,
+        name: nameValue,
+      }}
+      onAdd={onReplaceNode}
+      onClose={onCloseReplace}
+      singleSelect
+    />
+  );
+};
+
 // The six forms a card or the rail can open. Each one closes itself on a
 // Successful write; the screen keeps only which one is open.
 export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
@@ -80,37 +122,6 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
   onReplaceNode,
   onSubmitName,
 }: ShowcaseScreenDialogsProps) {
-  let content;
-  if (replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode))) {
-    let resolvedExcludeNoteIds, nameValue;
-    if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
-      resolvedExcludeNoteIds = [replaceNode.note_id];
-    } else {
-      resolvedExcludeNoteIds = undefined;
-    }
-
-    if (isCatalogEntry(replaceNode)) {
-      nameValue = catalogEntryIdentity(replaceNode.entry);
-    } else {
-      nameValue =
-        showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
-    }
-    content = (
-      <ShowcaseNotePicker
-        collections={collections}
-        excludeNoteIds={resolvedExcludeNoteIds}
-        node={{
-          ...replaceNode,
-          name: nameValue,
-        }}
-        onAdd={onReplaceNode}
-        onClose={onCloseReplace}
-        singleSelect
-      />
-    );
-  } else {
-    content = undefined;
-  }
   return (
     <>
       {addTarget && (
@@ -126,7 +137,15 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
         />
       )}
 
-      {content}
+      {replaceNode &&
+        (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) && (
+          <ShowcaseReplacePicker
+            collections={collections}
+            onCloseReplace={onCloseReplace}
+            onReplaceNode={onReplaceNode}
+            replaceNode={replaceNode}
+          />
+        )}
 
       {duplicateSourceNode && (
         <ShowcaseDuplicateDialog

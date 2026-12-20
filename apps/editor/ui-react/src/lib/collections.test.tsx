@@ -64,6 +64,32 @@ const LANDED_NOTE_COUNT = 5,
         <Probe />
       </CollectionsProvider>,
     );
+  },
+  renderProviderAndWait = async function renderProviderAndWait() {
+    renderProvider();
+    await screen.findByText("Default,Archive");
+  },
+  discardPendingCollection = async function discardPendingCollection() {
+    let discarded;
+    await act(async () => {
+      discarded = context.discardPendingCollection();
+    });
+    return discarded;
+  },
+  beginAndUpdatePendingDraft = async function beginAndUpdatePendingDraft() {
+    await act(async () => {
+      context.beginPendingCollection();
+    });
+
+    expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
+
+    await act(async () => {
+      context.updatePendingCollectionName("Winter");
+    });
+
+    expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
+    // Nothing POSTs while the draft name changes.
+    expect(createCollection).not.toHaveBeenCalled();
   };
 
 beforeEach(() => {
@@ -186,38 +212,21 @@ describe("CollectionsProvider pending draft", () => {
   test("stages blank, follows the typed name, and discards once", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await renderProviderAndWait();
+    await beginAndUpdatePendingDraft();
 
-    await act(async () => {
-      context.beginPendingCollection();
-    });
-
-    expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
-
-    await act(async () => {
-      context.updatePendingCollectionName("Winter");
-    });
-
-    expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
-    // Nothing POSTs while the draft name changes.
-    expect(createCollection).not.toHaveBeenCalled();
-
-    let discarded;
-    await act(async () => {
-      discarded = context.discardPendingCollection();
-    });
+    const discarded = await discardPendingCollection();
 
     expect(discarded).toBe(true);
     expect(screen.getByTestId("pending")).toHaveTextContent("");
 
     // Only the call that dropped the row reports a discard; a stale second
     // Call (a Save and the route change landing together) stays quiet.
-    await act(async () => {
-      discarded = context.discardPendingCollection();
-    });
+    {
+      const staleDiscard = await discardPendingCollection();
 
-    expect(discarded).toBe(false);
+      expect(staleDiscard).toBe(false);
+    }
   });
 });
 

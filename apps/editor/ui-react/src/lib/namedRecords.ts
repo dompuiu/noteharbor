@@ -49,20 +49,16 @@ export const nextFocusIndex = function nextFocusIndex(
     }
 
     const currentIndex = recordIds.indexOf(focusedId ?? -1);
-    let baseIndex, nextIndex;
+    let baseIndex;
     if (currentIndex !== -1) {
       baseIndex = currentIndex;
+    } else if (offset > 0) {
+      baseIndex = -1;
     } else {
-      if (offset > 0) {
-        baseIndex = -1;
-      } else {
-        baseIndex = 0;
-      }
+      baseIndex = 0;
     }
 
-    nextIndex = Math.min(Math.max(baseIndex + offset, 0), recordIds.length - 1);
-
-    return nextIndex;
+    return Math.min(Math.max(baseIndex + offset, 0), recordIds.length - 1);
   },
   // PgUp/PgDn move one viewport of rows. The viewport is the scroll region
   // Minus its (sticky) header, measured in rows; when it cannot be measured (a

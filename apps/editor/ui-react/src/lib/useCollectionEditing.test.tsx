@@ -43,6 +43,130 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
   return { options, result, toastShow, unmount };
 };
 
+type EditingSetup = ReturnType<typeof setup>;
+type EditingResult = EditingSetup["result"];
+type EditingOptions = EditingSetup["options"];
+
+let enterNameKey = function enterNameKey({
+    currentTarget,
+    key,
+    preventDefault,
+    result,
+  }: {
+    currentTarget: { blur: () => void };
+    key: string;
+    preventDefault: () => void;
+    result: EditingResult;
+  }) {
+    act(() =>
+      result.current.editing.handleNameKeyDown({
+        currentTarget,
+        key,
+        preventDefault,
+        stopPropagation: vi.fn(),
+      } as never),
+    );
+  },
+  expectInvalidBlankName = function expectInvalidBlankName(
+    result: EditingResult,
+    preventDefault: () => void,
+    blur: () => void,
+  ) {
+    act(() => result.current.editing.changeName("   "));
+    enterNameKey({
+      currentTarget: { blur },
+      key: "Enter",
+      preventDefault,
+      result,
+    });
+
+    expect(preventDefault).toHaveBeenCalled();
+    expect(blur).toHaveBeenCalled();
+    expect(result.current.editing.nameError).toBe(
+      "A collection name is required.",
+    );
+  },
+  changeAndExpectName = function changeAndExpectName(
+    result: EditingResult,
+    value: string,
+    expected: string,
+  ) {
+    act(() => result.current.editing.changeName(value));
+
+    expect(result.current.editing.nameDraft).toBe(expected);
+  },
+  commitAndExpectName = function commitAndExpectName(
+    result: EditingResult,
+    value: string,
+    expected: string,
+  ) {
+    act(() => result.current.editing.changeName(value));
+    act(() => result.current.editing.commitName());
+
+    expect(result.current.editing.nameDraft).toBe(expected);
+  },
+  expectEscapeKeepsCollection = function expectEscapeKeepsCollection(
+    result: EditingResult,
+    options: EditingOptions,
+    blur: () => void,
+  ) {
+    enterNameKey({
+      currentTarget: { blur },
+      key: "Escape",
+      preventDefault: vi.fn(),
+      result,
+    });
+
+    expect(result.current.location.pathname).toBe(
+      "/catalog/collections/1/view",
+    );
+    expect(options.renameCollection).not.toHaveBeenCalled();
+  },
+  expectEmptyCollectionsCancel = function expectEmptyCollectionsCancel() {
+    const empty = setup({
+      collection: undefined,
+      collections: [],
+      discardPendingCollection: vi.fn(() => false),
+      isNew: true,
+    });
+    act(() => empty.result.current.editing.handleCancel());
+
+    expect(empty.result.current.location.pathname).toBe("/catalog/collections");
+  },
+  deleteEditing = async function deleteEditing(view: EditingSetup) {
+    await act(async () => {
+      await view.result.current.editing.handleDelete();
+    });
+  },
+  expectDeleteWithoutCollectionSkips =
+    async function expectDeleteWithoutCollectionSkips() {
+      const none = setup({ collection: undefined, isNew: false });
+      await deleteEditing(none);
+
+      expect(none.options.confirm).not.toHaveBeenCalled();
+
+      none.unmount();
+    },
+  expectDeclinedDeleteSkips = async function expectDeclinedDeleteSkips() {
+    const declined = setup({ confirm: vi.fn(async () => false) });
+    await deleteEditing(declined);
+
+    expect(declined.options.deleteCollection).not.toHaveBeenCalled();
+
+    declined.unmount();
+  },
+  expectFailedDeleteReported = async function expectFailedDeleteReported() {
+    const failing = setup({
+      deleteCollection: vi.fn(async () => {
+        throw new Error("Delete failed.");
+      }),
+    });
+    await deleteEditing(failing);
+
+    expect(failing.result.current.editing.nameError).toBe("Delete failed.");
+    expect(failing.result.current.editing.deleting).toBe(false);
+  };
+
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {
     expect.hasAssertions();
@@ -51,49 +175,14 @@ describe("useCollectionEditing name draft", () => {
       preventDefault = vi.fn(),
       blur = vi.fn();
 
-    act(() => result.current.editing.changeName("   "));
-    act(() =>
-      result.current.editing.handleNameKeyDown({
-        currentTarget: { blur },
-        key: "Enter",
-        preventDefault,
-      } as never),
-    );
+    expectInvalidBlankName(result, preventDefault, blur);
+    changeAndExpectName(result, "Vault", "Vault");
+    commitAndExpectName(result, "  New Vault  ", "New Vault");
 
-    expect(preventDefault).toHaveBeenCalled();
-    expect(blur).toHaveBeenCalled();
-    expect(result.current.editing.nameError).toBe(
-      "A collection name is required.",
-    );
-
-    act(() => result.current.editing.changeName("Vault"));
-
-    expect(result.current.editing.nameDraft).toBe("Vault");
-
-    act(() => result.current.editing.changeName("  New Vault  "));
-    act(() => result.current.editing.commitName());
-
-    expect(result.current.editing.nameDraft).toBe("New Vault");
     expect(result.current.editing.dirty).toBe(true);
 
-    act(() => result.current.editing.changeName("Vault"));
-    act(() => result.current.editing.commitName());
-
-    expect(result.current.editing.nameDraft).toBe("Vault");
-
-    act(() =>
-      result.current.editing.handleNameKeyDown({
-        currentTarget: { blur },
-        key: "Escape",
-        preventDefault: vi.fn(),
-        stopPropagation: vi.fn(),
-      } as never),
-    );
-
-    expect(result.current.location.pathname).toBe(
-      "/catalog/collections/1/view",
-    );
-    expect(options.renameCollection).not.toHaveBeenCalled();
+    commitAndExpectName(result, "Vault", "Vault");
+    expectEscapeKeepsCollection(result, options, blur);
   });
 
   test("commitName is a no-op without a collection or draft", () => {
@@ -245,19 +334,7 @@ describe("useCollectionEditing save and delete", () => {
     );
 
     view.unmount();
-    {
-      const empty = setup({
-        collection: undefined,
-        collections: [],
-        discardPendingCollection: vi.fn(() => false),
-        isNew: true,
-      });
-      act(() => empty.result.current.editing.handleCancel());
-
-      expect(empty.result.current.location.pathname).toBe(
-        "/catalog/collections",
-      );
-    }
+    expectEmptyCollectionsCancel();
   });
 
   test("requires a collection for inline rename and delete", async () => {
@@ -292,39 +369,9 @@ describe("useCollectionEditing save and delete", () => {
   test("delete skips without a collection or confirmation and reports failures", async () => {
     expect.hasAssertions();
 
-    const none = setup({ collection: undefined, isNew: false });
-    await act(async () => {
-      await none.result.current.editing.handleDelete();
-    });
-
-    expect(none.options.confirm).not.toHaveBeenCalled();
-
-    none.unmount();
-
-    {
-      const declined = setup({ confirm: vi.fn(async () => false) });
-      await act(async () => {
-        await declined.result.current.editing.handleDelete();
-      });
-
-      expect(declined.options.deleteCollection).not.toHaveBeenCalled();
-
-      declined.unmount();
-    }
-
-    {
-      const failing = setup({
-        deleteCollection: vi.fn(async () => {
-          throw new Error("Delete failed.");
-        }),
-      });
-      await act(async () => {
-        await failing.result.current.editing.handleDelete();
-      });
-
-      expect(failing.result.current.editing.nameError).toBe("Delete failed.");
-      expect(failing.result.current.editing.deleting).toBe(false);
-    }
+    await expectDeleteWithoutCollectionSkips();
+    await expectDeclinedDeleteSkips();
+    await expectFailedDeleteReported();
   });
 
   test("a second delete while one is running is ignored", async () => {

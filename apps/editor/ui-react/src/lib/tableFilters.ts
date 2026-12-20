@@ -54,49 +54,56 @@ const defaultFilterField: FilterField = "catalog_number",
     }
     return `${condition.field}:${text}${condition.value.toLowerCase()}`;
   },
+  rangeWidth = function rangeWidth(
+    leftDigits: string,
+    rightDigits: string,
+  ): number {
+    if (leftDigits.startsWith("0") || rightDigits.startsWith("0")) {
+      return Math.max(leftDigits.length, rightDigits.length);
+    }
+    return 0;
+  },
+  parseRange = function parseRange(
+    value: string,
+  ): { left: RegExpExecArray; right: RegExpExecArray } | undefined {
+    const endpoints = value.split("-");
+    if (endpoints.length !== 2) {
+      return undefined;
+    }
+    {
+      const left = rangeEndpoint.exec(endpoints[0].trim()),
+        right = rangeEndpoint.exec(endpoints[1].trim());
+      if (!left || !right || (right[1] || left[1]) !== left[1]) {
+        return undefined;
+      }
+      return { left, right };
+    }
+  },
   // Returns the values a token expands to, or undefined when its range is too wide.
   expandRangeValue = function expandRangeValue(
     value: string,
   ): string[] | undefined {
-    const endpoints = value.split("-");
-
-    if (endpoints.length !== 2) {
+    const range = parseRange(value);
+    if (!range) {
       return [value];
     }
 
     {
-      const left = rangeEndpoint.exec(endpoints[0].trim()),
-        right = rangeEndpoint.exec(endpoints[1].trim());
-
-      if (!left || !right || (right[1] || left[1]) !== left[1]) {
-        return [value];
-      }
-
-      {
-        const low = Math.min(Number(left[2]), Number(right[2])),
-          high = Math.max(Number(left[2]), Number(right[2])),
-          count = high - low + 1;
-
-        if (count > maxRangeValues) {
-          return undefined;
-        }
-
+      const low = Math.min(Number(range.left[2]), Number(range.right[2])),
+        high = Math.max(Number(range.left[2]), Number(range.right[2])),
+        count = high - low + 1,
         // One zero-padded side pads both, to the wider digit count.
-        {
-          let width;
-          if (left[2].startsWith("0") || right[2].startsWith("0")) {
-            width = Math.max(left[2].length, right[2].length);
-          } else {
-            width = 0;
-          }
+        width = rangeWidth(range.left[2], range.right[2]);
 
-          return Array.from(
-            { length: count },
-            (_, index) =>
-              `${left[1]}${String(low + index).padStart(width, "0")}`,
-          );
-        }
+      if (count > maxRangeValues) {
+        return undefined;
       }
+
+      return Array.from(
+        { length: count },
+        (_, index) =>
+          `${range.left[1]}${String(low + index).padStart(width, "0")}`,
+      );
     }
   },
   // Chips already present win: identity is per chip and case-insensitive, so
@@ -134,6 +141,41 @@ const defaultFilterField: FilterField = "catalog_number",
 
     return appendConditions([], incoming);
   },
+  parseNegatedToken = function parseNegatedToken(token: string): {
+    negated: boolean;
+    value: string;
+  } {
+    const trimmed = token.trim(),
+      negated = trimmed.startsWith("!");
+    let value;
+    if (negated) {
+      value = trimmed.slice(1);
+    } else {
+      value = trimmed;
+    }
+    return { negated, value: value.trim() };
+  },
+  tokenConditions = function tokenConditions(
+    field: FilterField,
+    token: string,
+    expandRanges: boolean,
+  ): FilterCondition[] | undefined {
+    const parsed = parseNegatedToken(token);
+    if (!parsed.value) {
+      return [];
+    }
+
+    let values;
+    if (expandRanges) {
+      values = expandRangeValue(parsed.value);
+    } else {
+      values = [parsed.value];
+    }
+    if (values == undefined) {
+      return undefined;
+    }
+    return values.map((item) => makeCondition(field, item, parsed.negated));
+  },
   // One committed input may carry several values (`22, 19`), a range (`M1-M8`)
   // And a negation (`!PMG`); each value becomes its own chip so the row states
   // Exactly what it means. A range wider than the cap refuses the whole commit,
@@ -147,43 +189,13 @@ const defaultFilterField: FilterField = "catalog_number",
     const parsed: FilterCondition[] = [];
 
     for (const token of textValue(raw ?? "").split(",")) {
-      const trimmed = token.trim();
-      if (!trimmed) {
-        continue;
+      const conditions = tokenConditions(field, token, expandRanges);
+
+      if (conditions == undefined) {
+        return { conditions: [], tooWide: true };
       }
 
-      {
-        const negated = trimmed.startsWith("!");
-        let value, value2;
-
-        if (negated) {
-          value2 = trimmed.slice(1);
-        } else {
-          value2 = trimmed;
-        }
-        value = value2.trim();
-
-        if (!value) {
-          continue;
-        }
-
-        {
-          let values;
-          if (expandRanges) {
-            values = expandRangeValue(value);
-          } else {
-            values = [value];
-          }
-
-          if (values == undefined) {
-            return { conditions: [], tooWide: true };
-          }
-
-          for (const item of values) {
-            parsed.push(makeCondition(field, item, negated));
-          }
-        }
-      }
+      parsed.push(...conditions);
     }
 
     return { conditions: appendConditions([], parsed), tooWide: false };

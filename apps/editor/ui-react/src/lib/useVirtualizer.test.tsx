@@ -24,10 +24,7 @@ const ROW_HEIGHT = 40,
     return element;
   };
 
-describe("useVirtualizer", () => {
-  test("returns a fresh handle per render, updates options, and cleans up", () => {
-    expect.hasAssertions();
-
+let setupVirtualizer = function setupVirtualizer() {
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(
@@ -42,9 +39,22 @@ describe("useVirtualizer", () => {
       ),
       firstHandle = mounted.result.current;
 
+    return { firstHandle, mounted, removeListener };
+  },
+  expectConfiguredVirtualizer = function expectConfiguredVirtualizer(
+    firstHandle: ReturnType<typeof setupVirtualizer>["firstHandle"],
+  ): void {
     expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);
+  };
 
+describe("useVirtualizer", () => {
+  test("returns a fresh handle per render, updates options, and cleans up", () => {
+    expect.hasAssertions();
+
+    const { firstHandle, mounted, removeListener } = setupVirtualizer();
+
+    expectConfiguredVirtualizer(firstHandle);
     mounted.rerender({ count: NEXT_COUNT });
 
     expect(mounted.result.current).not.toBe(firstHandle);

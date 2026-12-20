@@ -1,7 +1,75 @@
 let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
-  ArrowDown: 1,
-  ArrowUp: -1,
-};
+    ArrowDown: 1,
+    ArrowUp: -1,
+  },
+  outsideSidebarCommand = function outsideSidebarCommand(
+    event: KeyboardEvent,
+  ): SidebarKeyCommand {
+    // "b" opens the rail from anywhere: table rows, the selection actions
+    // Bar, buttons, links. Text-entry controls keep it for typing, and modal
+    // Surfaces (dialogs, the Note editor, the Note slideshow) own their keys
+    // Until dismissed. That check belongs to the caller, which can see focus.
+    if (event.key === "b") {
+      return "open";
+    }
+    return "none";
+  },
+  insideSidebarCommand = function insideSidebarCommand(
+    event: KeyboardEvent,
+    cursorOpen: boolean,
+  ): SidebarKeyCommand {
+    // Tab only takes over once the cursor is active ("b" opened the rail);
+    // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
+    // The arrows and wraps off the ends, so Escape is the way out.
+    if (isNextKey(event, cursorOpen)) {
+      return "next";
+    }
+
+    if (isPreviousKey(event, cursorOpen)) {
+      return "previous";
+    }
+
+    return remainingSidebarCommand(event);
+  },
+  remainingSidebarCommand = function remainingSidebarCommand(
+    event: KeyboardEvent,
+  ): SidebarKeyCommand {
+    if (event.key === "Home") {
+      return "first";
+    }
+
+    if (event.key === "End") {
+      return "last";
+    }
+
+    if (event.key === "Enter" || event.key === " ") {
+      return "activate";
+    }
+
+    return "none";
+  },
+  isNextKey = function isNextKey(
+    event: KeyboardEvent,
+    cursorOpen: boolean,
+  ): boolean {
+    const tabActive = event.key === "Tab" && cursorOpen;
+    return (
+      event.key === "ArrowDown" ||
+      event.key === "j" ||
+      (tabActive && !event.shiftKey)
+    );
+  },
+  isPreviousKey = function isPreviousKey(
+    event: KeyboardEvent,
+    cursorOpen: boolean,
+  ): boolean {
+    const tabActive = event.key === "Tab" && cursorOpen;
+    return (
+      event.key === "ArrowUp" ||
+      event.key === "k" ||
+      (tabActive && event.shiftKey)
+    );
+  };
 
 // Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
 export const shiftArrowDirection = function shiftArrowDirection(
@@ -35,50 +103,10 @@ export const shiftArrowDirection = function shiftArrowDirection(
     { cursorOpen, inSidebar }: SidebarKeyState,
   ): SidebarKeyCommand {
     if (!inSidebar) {
-      // "b" opens the rail from anywhere: table rows, the selection actions
-      // Bar, buttons, links. Text-entry controls keep it for typing, and modal
-      // Surfaces (dialogs, the Note editor, the Note slideshow) own their keys
-      // Until dismissed. That check belongs to the caller, which can see focus.
-      if (event.key === "b") {
-        return "open";
-      }
-      return "none";
+      return outsideSidebarCommand(event);
     }
 
-    // Tab only takes over once the cursor is active ("b" opened the rail);
-    // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
-    // The arrows and wraps off the ends, so Escape is the way out.
-    const tabActive = event.key === "Tab" && cursorOpen;
-
-    if (
-      event.key === "ArrowDown" ||
-      event.key === "j" ||
-      (tabActive && !event.shiftKey)
-    ) {
-      return "next";
-    }
-
-    if (
-      event.key === "ArrowUp" ||
-      event.key === "k" ||
-      (tabActive && event.shiftKey)
-    ) {
-      return "previous";
-    }
-
-    if (event.key === "Home") {
-      return "first";
-    }
-
-    if (event.key === "End") {
-      return "last";
-    }
-
-    if (event.key === "Enter" || event.key === " ") {
-      return "activate";
-    }
-
-    return "none";
+    return insideSidebarCommand(event, cursorOpen);
   };
 
 type SidebarKeyCommand =

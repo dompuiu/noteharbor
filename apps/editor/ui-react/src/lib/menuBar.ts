@@ -88,6 +88,37 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
 
     return bridge;
   },
+  resolveMenuBarToggleBridge = function resolveMenuBarToggleBridge(
+    bridge: MenuBarBridge | undefined,
+  ): MenuBarBridge | undefined {
+    if (bridge !== undefined) {
+      return bridge;
+    }
+    return getMenuBarToggleBridge();
+  },
+  attachMenuBarListeners = function attachMenuBarListeners(
+    target: Window,
+    bridge: MenuBarBridge,
+  ): () => void {
+    const toggle = createMenuBarToggle(),
+      onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event),
+      onKeyUp = (event: KeyboardEvent) => {
+        if (toggle.keyUp(event)) {
+          Promise.resolve(bridge.toggleMenuBar()).catch(() => {});
+        }
+      },
+      onBlur = () => toggle.blur();
+
+    target.addEventListener("keydown", onKeyDown);
+    target.addEventListener("keyup", onKeyUp);
+    target.addEventListener("blur", onBlur);
+
+    return () => {
+      target.removeEventListener("keydown", onKeyDown);
+      target.removeEventListener("keyup", onKeyUp);
+      target.removeEventListener("blur", onBlur);
+    };
+  },
   // Listens for solitary Alt presses on `target` (normally `window`) and
   // Invokes the desktop toggle. Returns a detach function; without a bridge or
   // On an unsupported platform it attaches nothing.
@@ -95,12 +126,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     target: Window,
     { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
   ): () => void {
-    let resolvedBridge;
-    if (bridge !== undefined) {
-      resolvedBridge = bridge;
-    } else {
-      resolvedBridge = getMenuBarToggleBridge();
-    }
+    const resolvedBridge = resolveMenuBarToggleBridge(bridge);
 
     if (!resolvedBridge) {
       return () => {};
@@ -111,26 +137,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       return () => {};
     }
 
-    {
-      const toggle = createMenuBarToggle(),
-        onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event),
-        onKeyUp = (event: KeyboardEvent) => {
-          if (toggle.keyUp(event)) {
-            Promise.resolve(resolvedBridge.toggleMenuBar()).catch(() => {});
-          }
-        },
-        onBlur = () => toggle.blur();
-
-      target.addEventListener("keydown", onKeyDown);
-      target.addEventListener("keyup", onKeyUp);
-      target.addEventListener("blur", onBlur);
-
-      return () => {
-        target.removeEventListener("keydown", onKeyDown);
-        target.removeEventListener("keyup", onKeyUp);
-        target.removeEventListener("blur", onBlur);
-      };
-    }
+    return attachMenuBarListeners(target, resolvedBridge);
   };
 
 // `Navigator.userAgentData` is not in the DOM lib yet; the desktop shell and

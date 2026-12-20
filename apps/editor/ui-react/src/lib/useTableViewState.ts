@@ -22,7 +22,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { TableRoute } from "./tableRoute";
 
-export interface TableView {
+interface TableView {
   sortKey: string | undefined;
   sortDirection: SortDirection;
   visibleColumnKeys: string[];
@@ -37,87 +37,113 @@ interface UseTableViewStateOptions {
   setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
 }
 
+interface UseTableViewPersistenceOptions {
+  collectionId: number | undefined;
+  collections: Collection[];
+  collectionsError: string;
+  loadingCollections: boolean;
+  savedTableViewRef: {
+    current: { collectionId: number | undefined; tableView: TableView };
+  };
+  tableView: TableView;
+}
+
+interface HideColumnVisibilityOptions {
+  key: string;
+  removeFieldConditions: (field: string) => void;
+  setTableView: Dispatch<SetStateAction<TableView>>;
+  sortDirection: SortDirection;
+  sortKey: string | undefined;
+  visibleColumnKeys: string[];
+}
+
+interface CreateTableViewActionsOptions {
+  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  setTableView: Dispatch<SetStateAction<TableView>>;
+  tableView: TableView;
+}
+
 // A slideshow URL that carries sort context owns the sort for the render it
 // Opens on; a plain visit uses the collection's saved structure.
-let initialTableView = function initialTableView(
-  collectionId: number | undefined,
-  route: TableRoute,
-): TableView {
-  // No saved structure exists for the unsaved-collection draft route, so it
-  // Opens on the defaults exactly as a fresh collection would.
-  let savedState;
-  if (collectionId == undefined) {
-    savedState = defaultTableState();
-  } else {
-    savedState = loadTableState(collectionId);
-  }
-
-  if (route.kind !== "slideshow") {
-    return savedState;
-  }
-
-  {
-    const routeSortKey = route.slideshowSortKey,
-      routeSortDirection = route.slideshowSortDirection;
-
-    let sortKeyValue, sortDirectionValue;
+let loadSavedTableView = function loadSavedTableView(
+    collectionId: number | undefined,
+  ): TableView {
+    // No saved structure exists for the unsaved-collection draft route, so it
+    // Opens on the defaults exactly as a fresh collection would.
+    if (collectionId == undefined) {
+      return defaultTableState();
+    }
+    return loadTableState(collectionId);
+  },
+  resolveRouteSortKey = function resolveRouteSortKey(
+    routeSortKey: string | undefined,
+    savedSortKey: string | undefined,
+  ): string | undefined {
     if (routeSortKey && validSortKeys.has(routeSortKey)) {
-      sortKeyValue = routeSortKey;
-    } else {
-      sortKeyValue = savedState.sortKey;
+      return routeSortKey;
+    }
+    return savedSortKey;
+  },
+  resolveRouteSortDirection = function resolveRouteSortDirection(
+    routeSortDirection: unknown,
+    savedSortDirection: SortDirection,
+  ): SortDirection {
+    if (routeSortDirection === "asc" || routeSortDirection === "desc") {
+      return routeSortDirection;
+    }
+    return savedSortDirection;
+  },
+  initialTableView = function initialTableView(
+    collectionId: number | undefined,
+    route: TableRoute,
+  ): TableView {
+    const savedState = loadSavedTableView(collectionId);
+
+    if (route.kind !== "slideshow") {
+      return savedState;
     }
 
-    if (routeSortDirection === "asc" || routeSortDirection === "desc") {
-      sortDirectionValue = routeSortDirection;
-    } else {
-      sortDirectionValue = savedState.sortDirection;
-    }
     return {
       ...savedState,
-      sortDirection: sortDirectionValue,
-      sortKey: sortKeyValue,
+      sortDirection: resolveRouteSortDirection(
+        route.slideshowSortDirection,
+        savedState.sortDirection,
+      ),
+      sortKey: resolveRouteSortKey(route.slideshowSortKey, savedState.sortKey),
     };
-  }
-};
+  },
+  useTableViewStorage = function useTableViewStorage(
+    collectionId: number | undefined,
+    initialRoute: TableRoute,
+  ) {
+    const [tableView, setTableView] = useState<TableView>(() =>
+        initialTableView(collectionId, initialRoute),
+      ),
+      [tableViewCollectionId, setTableViewCollectionId] = useState<
+        number | undefined
+      >(collectionId),
+      // The payload the table is currently showing, so the save effect can tell a
+      // User change from a collection switch or the initial load.
+      savedTableViewRef = useRef<{
+        collectionId: number | undefined;
+        tableView: TableView;
+      }>({ collectionId, tableView });
 
-// The saved per-collection table structure: sort and visible columns. A
-// Collection switch adopts that collection's saved structure during the same
-// Render, so no commit paints the previous collection's sort or columns.
-export const useTableViewState = function useTableViewState({
-  collectionId,
-  collections,
-  collectionsError,
-  initialRoute,
-  loadingCollections,
-  setConditions,
-}: UseTableViewStateOptions) {
-  const [tableView, setTableView] = useState<TableView>(() =>
-      initialTableView(collectionId, initialRoute),
-    ),
-    [tableViewCollectionId, setTableViewCollectionId] = useState<
-      number | undefined
-    >(collectionId),
-    // The payload the table is currently showing, so the save effect can tell a
-    // User change from a collection switch or the initial load.
-    savedTableViewRef = useRef<{
-      collectionId: number | undefined;
-      tableView: TableView;
-    }>({ collectionId, tableView });
-
-  if (tableViewCollectionId !== collectionId) {
-    setTableViewCollectionId(collectionId);
-    let value;
-    if (collectionId == undefined) {
-      value = defaultTableState();
-    } else {
-      value = loadTableState(collectionId);
+    if (tableViewCollectionId !== collectionId) {
+      setTableViewCollectionId(collectionId);
+      setTableView(loadSavedTableView(collectionId));
     }
-    setTableView(value);
-  }
 
-  {
-    const { sortDirection, sortKey, visibleColumnKeys } = tableView;
-
+    return { savedTableViewRef, setTableView, tableView };
+  },
+  useTableViewPersistence = function useTableViewPersistence({
+    collectionId,
+    collections,
+    collectionsError,
+    loadingCollections,
+    savedTableViewRef,
+    tableView,
+  }: UseTableViewPersistenceOptions) {
     useEffect(() => {
       // Drops saved settings from before the per-collection table state.
       clearLegacyTableState();
@@ -151,7 +177,88 @@ export const useTableViewState = function useTableViewState({
       }
 
       saveTableState(collectionId, tableView);
-    }, [collectionId, tableView]);
+    }, [collectionId, savedTableViewRef, tableView]);
+  },
+  restoreColumnVisibility = function restoreColumnVisibility(
+    key: string,
+    visibleColumnKeys: string[],
+    setTableView: Dispatch<SetStateAction<TableView>>,
+  ): void {
+    const restoredColumns = hideableColumnKeys.filter(
+      (currentKey) =>
+        currentKey === key || visibleColumnKeys.includes(currentKey),
+    );
+
+    setTableView((current) => ({
+      ...current,
+      visibleColumnKeys: restoredColumns,
+    }));
+  },
+  resolveSortAfterHide = function resolveSortAfterHide(
+    current: { sortDirection: SortDirection; sortKey: string | undefined },
+    removedKey: string,
+    remaining: string[],
+  ): { sortDirection: SortDirection; sortKey: string | undefined } {
+    if (current.sortKey !== removedKey) {
+      return current;
+    }
+
+    // The sorted column is about to disappear. Fall back to the first
+    // Still-rendered sortable column (the display-order `id` when it is
+    // Visible) so the active sort is always one of the rendered headers.
+    const remainingVisible = tableColumns.filter(
+        (column) => !column.hideable || remaining.includes(column.key),
+      ),
+      nextSortColumn =
+        remainingVisible.find((column) => column.sortable) ??
+        getTableColumn(defaultSortKey);
+
+    return {
+      sortDirection: "asc",
+      sortKey: nextSortColumn?.key ?? defaultSortKey,
+    };
+  },
+  hideColumnVisibility = function hideColumnVisibility({
+    key,
+    removeFieldConditions,
+    setTableView,
+    sortDirection,
+    sortKey,
+    visibleColumnKeys,
+  }: HideColumnVisibilityOptions): void {
+    // Never leave the table with no field column at all: the permanent
+    // Identity columns alone cannot be read as data.
+    const remaining = visibleColumnKeys.filter(
+      (currentKey) => currentKey !== key,
+    );
+
+    if (!keepsADataColumn(remaining)) {
+      return;
+    }
+
+    // A hidden column must not keep hiding rows: drop its chips with it. The
+    // Filter bar notices the field left its options and falls back to default.
+    removeFieldConditions(key);
+
+    let nextSort = resolveSortAfterHide(
+      { sortDirection, sortKey },
+      key,
+      remaining,
+    );
+
+    setTableView((current) => ({
+      ...current,
+      sortDirection: nextSort.sortDirection,
+      sortKey: nextSort.sortKey,
+      visibleColumnKeys: remaining,
+    }));
+  },
+  createTableViewActions = function createTableViewActions({
+    setConditions,
+    setTableView,
+    tableView,
+  }: CreateTableViewActionsOptions) {
+    const { sortDirection, sortKey, visibleColumnKeys } = tableView;
 
     let removeFieldConditions = function removeFieldConditions(field: string) {
         setConditions((current) =>
@@ -160,56 +267,18 @@ export const useTableViewState = function useTableViewState({
       },
       toggleColumnVisibility = function toggleColumnVisibility(key: string) {
         if (!visibleColumnKeys.includes(key)) {
-          const restoredColumns = hideableColumnKeys.filter(
-            (currentKey) =>
-              currentKey === key || visibleColumnKeys.includes(currentKey),
-          );
-
-          setTableView((current) => ({
-            ...current,
-            visibleColumnKeys: restoredColumns,
-          }));
+          restoreColumnVisibility(key, visibleColumnKeys, setTableView);
           return;
         }
 
-        // Never leave the table with no field column at all: the permanent
-        // Identity columns alone cannot be read as data.
-        const remaining = visibleColumnKeys.filter(
-          (currentKey) => currentKey !== key,
-        );
-
-        if (!keepsADataColumn(remaining)) {
-          return;
-        }
-
-        // A hidden column must not keep hiding rows: drop its chips with it. The
-        // Filter bar notices the field left its options and falls back to default.
-        removeFieldConditions(key);
-
-        let nextSortKey = sortKey,
-          nextSortDirection = sortDirection;
-
-        if (sortKey === key) {
-          // The sorted column is about to disappear. Fall back to the first
-          // Still-rendered sortable column (the display-order `id` when it is
-          // Visible) so the active sort is always one of the rendered headers.
-          const remainingVisible = tableColumns.filter(
-              (column) => !column.hideable || remaining.includes(column.key),
-            ),
-            nextSortColumn =
-              remainingVisible.find((column) => column.sortable) ??
-              getTableColumn(defaultSortKey);
-
-          nextSortKey = nextSortColumn?.key ?? defaultSortKey;
-          nextSortDirection = "asc";
-        }
-
-        setTableView((current) => ({
-          ...current,
-          sortDirection: nextSortDirection,
-          sortKey: nextSortKey,
-          visibleColumnKeys: remaining,
-        }));
+        hideColumnVisibility({
+          key,
+          removeFieldConditions,
+          setTableView,
+          sortDirection,
+          sortKey,
+          visibleColumnKeys,
+        });
       },
       toggleSort = function toggleSort(key: string) {
         setTableView((current) => {
@@ -245,5 +314,32 @@ export const useTableViewState = function useTableViewState({
       toggleSort,
       visibleColumnKeys,
     };
-  }
+  };
+
+// The saved per-collection table structure: sort and visible columns. A
+// Collection switch adopts that collection's saved structure during the same
+// Render, so no commit paints the previous collection's sort or columns.
+export const useTableViewState = function useTableViewState({
+  collectionId,
+  collections,
+  collectionsError,
+  initialRoute,
+  loadingCollections,
+  setConditions,
+}: UseTableViewStateOptions) {
+  const { savedTableViewRef, setTableView, tableView } = useTableViewStorage(
+    collectionId,
+    initialRoute,
+  );
+
+  useTableViewPersistence({
+    collectionId,
+    collections,
+    collectionsError,
+    loadingCollections,
+    savedTableViewRef,
+    tableView,
+  });
+
+  return createTableViewActions({ setConditions, setTableView, tableView });
 };

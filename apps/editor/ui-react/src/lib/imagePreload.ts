@@ -25,11 +25,78 @@ interface ImageSource {
   src?: string;
 }
 
-// Full-size plate scans run to several megabytes, and a decoded frame is much
-// Larger than the file. Thumbnails are tiny by comparison, so the two sizes
-// Get their own budgets: a walk over slides can hold a window of thumbnails
-// Without evicting the full plate the popover is about to show.
-const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
+interface CreatePreloadedImageOptions {
+  decode: boolean;
+  kind: CacheKind;
+  priority: FetchPriority;
+  src: string;
+}
+
+const resolveCacheKind = function resolveCacheKind(
+    cache: CacheKind,
+  ): CacheKind {
+    if (cache === "thumbnail") {
+      return "thumbnail";
+    }
+    return "full";
+  },
+  cachedPreloadedImage = function cachedPreloadedImage(
+    src: string,
+    kind: CacheKind,
+    decode: boolean,
+  ): HTMLImageElement | undefined {
+    const images = cacheFor(kind),
+      cached = images.get(src);
+
+    if (!cached) {
+      return undefined;
+    }
+
+    rememberImage(src, cached, kind);
+
+    if (decode) {
+      decodeInBackground(cached);
+    }
+
+    return cached;
+  },
+  createPreloadedImage = function createPreloadedImage({
+    decode,
+    kind,
+    priority,
+    src,
+  }: CreatePreloadedImageOptions): HTMLImageElement {
+    const images = cacheFor(kind),
+      image = new Image();
+
+    image.decoding = "async";
+
+    if ("fetchPriority" in image) {
+      image.fetchPriority = priority;
+    }
+
+    // A failed speculative load must not poison the cache: drop it so a later
+    // Open retries instead of reusing a dead image element.
+    image.onerror = () => {
+      if (images.get(src) === image) {
+        images.delete(src);
+      }
+    };
+
+    image.src = src;
+    rememberImage(src, image, kind);
+
+    if (decode) {
+      decodeInBackground(image);
+    }
+
+    return image;
+  },
+  // Full-size plate scans run to several megabytes, and a decoded frame is much
+  // Larger than the file. Thumbnails are tiny by comparison, so the two sizes
+  // Get their own budgets: a walk over slides can hold a window of thumbnails
+  // Without evicting the full plate the popover is about to show.
+  CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
     full: new Map(),
     thumbnail: new Map(),
@@ -75,51 +142,14 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       return undefined;
     }
 
-    let kind: CacheKind, images, cached;
-    if (cache === "thumbnail") {
-      kind = "thumbnail";
-    } else {
-      kind = "full";
-    }
-
-    images = cacheFor(kind);
-    cached = images.get(src);
+    const kind = resolveCacheKind(cache),
+      cached = cachedPreloadedImage(src, kind, decode);
 
     if (cached) {
-      rememberImage(src, cached, kind);
-
-      if (decode) {
-        decodeInBackground(cached);
-      }
-
       return cached;
     }
 
-    {
-      const image = new Image();
-      image.decoding = "async";
-
-      if ("fetchPriority" in image) {
-        image.fetchPriority = priority;
-      }
-
-      // A failed speculative load must not poison the cache: drop it so a later
-      // Open retries instead of reusing a dead image element.
-      image.onerror = () => {
-        if (images.get(src) === image) {
-          images.delete(src);
-        }
-      };
-
-      image.src = src;
-      rememberImage(src, image, kind);
-
-      if (decode) {
-        decodeInBackground(image);
-      }
-
-      return image;
-    }
+    return createPreloadedImage({ decode, kind, priority, src });
   },
   preloadImages = function preloadImages(
     srcs: readonly unknown[] | undefined,
@@ -137,15 +167,9 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       return undefined;
     }
 
-    let kind: CacheKind, images, image;
-    if (cache === "thumbnail") {
-      kind = "thumbnail";
-    } else {
-      kind = "full";
-    }
-
-    images = cacheFor(kind);
-    image = images.get(src);
+    const kind = resolveCacheKind(cache),
+      images = cacheFor(kind),
+      image = images.get(src);
 
     if (image) {
       rememberImage(src, image, kind);

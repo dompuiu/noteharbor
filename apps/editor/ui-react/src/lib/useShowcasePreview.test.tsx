@@ -88,6 +88,88 @@ const OUT_OF_RANGE_INDEX = 99,
         { wrapper },
       );
     return { result, section, unmount };
+  },
+  previewJumpAttempt = function previewJumpAttempt(
+    result: ReturnType<typeof setup>["result"],
+    action: (preview: ReturnType<typeof useShowcasePreview>) => boolean,
+  ): boolean {
+    let moved = false;
+
+    act(() => {
+      moved = action(result.current.preview);
+    });
+
+    return moved;
+  },
+  previewPagingStates = function previewPagingStates(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    expect(result.current.preview.previewIndex).toBe(0);
+    expect(result.current.preview.previewOpen).toBe(true);
+
+    act(() => result.current.preview.moveShowcasePreview(1));
+
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
+
+    act(() => result.current.preview.selectShowcaseSide("front"));
+
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
+  },
+  previewStartSequence = function previewStartSequence(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    const started = previewJumpAttempt(result, (preview) =>
+      preview.startShowcasePreview(),
+    );
+
+    expect(started).toBe(true);
+    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
+
+    let startedAgain = previewJumpAttempt(result, (preview) =>
+      preview.startShowcasePreview(),
+    );
+
+    expect(startedAgain).toBe(false);
+  },
+  previewEndSequence = function previewEndSequence(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    const ended = previewJumpAttempt(result, (preview) =>
+      preview.endShowcasePreview(),
+    );
+
+    expect(ended).toBe(true);
+    expect(result.current.location.search).toBe("?preview=12%3Afront");
+
+    let endedAgain = previewJumpAttempt(result, (preview) =>
+      preview.endShowcasePreview(),
+    );
+
+    expect(endedAgain).toBe(false);
+  },
+  presentationStep = function presentationStep(
+    result: ReturnType<typeof setup>["result"],
+    action: (preview: ReturnType<typeof useShowcasePreview>) => void,
+    expectedIndex: number | undefined,
+  ) {
+    act(() => action(result.current.preview));
+
+    expect(result.current.preview.presentIndex).toBe(expectedIndex);
+  },
+  closePresentationAfterAdvance = function closePresentationAfterAdvance(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    act(() => result.current.preview.changePresentIndex((index) => index + 1));
+    act(() => result.current.preview.closePresentation());
+
+    expect(result.current.preview.presentIndex).toBeUndefined();
+  },
+  previewReturnToSecond = function previewReturnToSecond(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    act(() => result.current.preview.moveShowcasePreview(1));
+
+    expect(result.current.location.search).toBe("?preview=11%3Afront");
   };
 
 describe("useShowcasePreview navigation", () => {
@@ -133,34 +215,24 @@ describe("useShowcasePreview navigation", () => {
 
     const { result } = setup("/showcases/1?preview=10:front");
 
-    expect(result.current.preview.previewIndex).toBe(0);
-    expect(result.current.preview.previewOpen).toBe(true);
+    previewPagingStates(result);
 
-    act(() => result.current.preview.moveShowcasePreview(1));
-
-    expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
-
-    act(() => result.current.preview.selectShowcaseSide("front"));
-
-    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
-
-    let moved = false;
-    act(() => {
-      moved = result.current.preview.jumpShowcasePreview(2);
-    });
+    let moved = previewJumpAttempt(result, (preview) =>
+      preview.jumpShowcasePreview(2),
+    );
 
     expect(moved).toBe(true);
     expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
-    act(() => {
-      moved = result.current.preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX);
-    });
+    {
+      const outOfRange = previewJumpAttempt(result, (preview) =>
+        preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX),
+      );
 
-    expect(moved).toBe(false);
+      expect(outOfRange).toBe(false);
+    }
 
-    act(() => result.current.preview.moveShowcasePreview(1));
-
-    expect(result.current.location.search).toBe("?preview=11%3Afront");
+    previewReturnToSecond(result);
   });
 
   test("starts and ends at the first and last preview items", () => {
@@ -170,32 +242,8 @@ describe("useShowcasePreview navigation", () => {
 
     expect(result.current.preview.previewIndex).toBe(1);
 
-    let moved = false;
-    act(() => {
-      moved = result.current.preview.startShowcasePreview();
-    });
-
-    expect(moved).toBe(true);
-    expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
-
-    act(() => {
-      moved = result.current.preview.startShowcasePreview();
-    });
-
-    expect(moved).toBe(false);
-
-    act(() => {
-      moved = result.current.preview.endShowcasePreview();
-    });
-
-    expect(moved).toBe(true);
-    expect(result.current.location.search).toBe("?preview=12%3Afront");
-
-    act(() => {
-      moved = result.current.preview.endShowcasePreview();
-    });
-
-    expect(moved).toBe(false);
+    previewStartSequence(result);
+    previewEndSequence(result);
   });
 
   test("ignores preview moves and jumps when no preview is open, then ends on the last item", () => {
@@ -268,26 +316,24 @@ describe("useShowcasePreview presentation", () => {
 
     expect(result.current.preview.presentationNotes).toHaveLength(2);
 
-    act(() => result.current.preview.openPresentation(SECOND_NOTE_NODE_ID));
+    presentationStep(
+      result,
+      (preview) => preview.openPresentation(SECOND_NOTE_NODE_ID),
+      1,
+    );
+    presentationStep(
+      result,
+      (preview) => preview.changePresentIndex((index) => index + 1),
+      2,
+    );
+    presentationStep(result, (preview) => preview.changePresentIndex(0), 0);
+    presentationStep(
+      result,
+      (preview) => preview.openPresentation(UNKNOWN_NODE_ID),
+      0,
+    );
 
-    expect(result.current.preview.presentIndex).toBe(1);
-
-    act(() => result.current.preview.changePresentIndex((index) => index + 1));
-
-    expect(result.current.preview.presentIndex).toBe(2);
-
-    act(() => result.current.preview.changePresentIndex(0));
-
-    expect(result.current.preview.presentIndex).toBe(0);
-
-    act(() => result.current.preview.openPresentation(UNKNOWN_NODE_ID));
-
-    expect(result.current.preview.presentIndex).toBe(0);
-
-    act(() => result.current.preview.changePresentIndex((index) => index + 1));
-    act(() => result.current.preview.closePresentation());
-
-    expect(result.current.preview.presentIndex).toBeUndefined();
+    closePresentationAfterAdvance(result);
   });
 
   test("does not open presentation when the tree has no notes", () => {

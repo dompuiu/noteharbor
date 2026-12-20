@@ -62,58 +62,115 @@ let itemAt = function itemAt<T>(
   return undefined;
 };
 
-const Slideshow = function Slideshow({
-  collectionName = "Notes",
-  collectionNames,
-  currentIndex,
-  filterConditions = [],
-  keyboardDisabled = false,
-  notes,
-  onAdd,
-  onChangeIndex,
-  onClose,
-  onCopy,
-  onEdit,
-  onJump,
-  onJumpPreview,
-  onClosePreview,
-  onMovePreview,
-  onOpenPreview,
-  onPreviewEnd,
-  onPreviewStart,
-  perNoteCollection = false,
-  previewKind,
-  readOnly = false,
-}: SlideshowProps) {
-  const note = notes[currentIndex],
-    noteCollectionName = resolveNoteCollectionName(
-      note,
-      collectionNames,
-      collectionName,
-    ),
-    screenRef = useRef<HTMLElement | null>(null),
-    // Plates whose image file failed to load, keyed by the versioned source, so
-    // A replaced file gets its own attempt instead of inheriting the failure.
-    [failedPlateSources, setFailedPlateSources] = useState<Set<string>>(
-      () => new Set(),
-    );
-  {
-    const markPlateFailed = useCallback((source: string) => {
+const rememberWasPreview = function rememberWasPreview(
+    wasPreviewRef: { current: boolean },
+    previewKind: string | undefined,
+  ): boolean {
+    const wasPreview = wasPreviewRef.current;
+    wasPreviewRef.current = Boolean(previewKind);
+    return wasPreview;
+  },
+  resolvePreviewTrigger = function resolvePreviewTrigger(
+    previewTriggerRef: { current: HTMLButtonElement | undefined },
+    wasPreview: boolean,
+  ): HTMLButtonElement | undefined {
+    let trigger;
+    if (wasPreview) {
+      trigger = previewTriggerRef.current;
+    } else {
+      trigger = undefined;
+    }
+    previewTriggerRef.current = undefined;
+    if (trigger?.isConnected) {
+      return trigger;
+    }
+    return undefined;
+  },
+  restoreRoomFocus = function restoreRoomFocus(
+    screen: HTMLElement,
+    trigger: HTMLButtonElement | undefined,
+  ): void {
+    if (trigger) {
+      trigger.focus({ preventScroll: true });
+      return;
+    }
+    screen.focus({ preventScroll: true });
+  },
+  syncSlideshowFocus = function syncSlideshowFocus(options: {
+    keyboardDisabled: boolean;
+    previewKind: string | undefined;
+    previewTriggerRef: { current: HTMLButtonElement | undefined };
+    screenRef: { current: HTMLElement | null };
+    wasPreviewRef: { current: boolean };
+  }): void {
+    const {
+        keyboardDisabled,
+        previewKind,
+        previewTriggerRef,
+        screenRef,
+        wasPreviewRef,
+      } = options,
+      wasPreview = rememberWasPreview(wasPreviewRef, previewKind);
+
+    if (keyboardDisabled || previewKind) {
+      return;
+    }
+
+    // Focus moves into the room when it opens, and again when a nested layer
+    // (the Image popover or the Note editor) hands the keyboard back. Closing
+    // The popover returns to the thumbnail that opened it when that control is
+    // Still on screen.
+    {
+      const screen = screenRef.current,
+        active = document.activeElement;
+
+      if (
+        !screen ||
+        (active instanceof HTMLElement && screen.contains(active))
+      ) {
+        return;
+      }
+
+      {
+        const trigger = resolvePreviewTrigger(previewTriggerRef, wasPreview);
+        restoreRoomFocus(screen, trigger);
+      }
+    }
+  },
+  useSlideshowFoundation = function useSlideshowFoundation(
+    previewKind: string | undefined,
+  ) {
+    const screenRef = useRef<HTMLElement | null>(null),
+      [failedPlateSources, setFailedPlateSources] = useState<Set<string>>(
+        () => new Set(),
+      ),
+      shellToastRef = useToastHost(),
+      // The thumbnail the popover was opened from, so closing it returns the
+      // Keyboard to that control rather than the room's section.
+      previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
+      wasPreviewRef = useRef(Boolean(previewKind));
+    {
+      const markPlateFailed = useCallback((source: string) => {
         setFailedPlateSources((current) => {
           if (current.has(source)) {
             return current;
           }
           return new Set(current).add(source);
         });
-      }, []),
-      shellToastRef = useToastHost(),
-      // The thumbnail the popover was opened from, so closing it returns the
-      // Keyboard to that control rather than the room's section.
-      previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
-      wasPreviewRef = useRef(Boolean(previewKind)),
-      // The room walk and the popover paging keep separate budgets: opening the
-      // Preview right after a note move must not defer the first page.
-      {
+      }, []);
+
+      return {
+        failedPlateSources,
+        markPlateFailed,
+        previewTriggerRef,
+        screenRef,
+        shellToastRef,
+        wasPreviewRef,
+      };
+    }
+  },
+  useSlideshowPacedMoves = function useSlideshowPacedMoves() {
+    const {
         cancelPendingMove: cancelRoomMove,
         requestMove: requestRoomMove,
         walking,
@@ -121,56 +178,39 @@ const Slideshow = function Slideshow({
       {
         cancelPendingMove: cancelPreviewMove,
         requestMove: requestPreviewMove,
-      } = usePacedMove(),
-      // The open note's two faces, used by the slide plates, the popover, and the
-      // Keyboard hand-off. One derivation per note change.
-      previewItems = useMemo(() => {
-        if (notes.length > 0) {
-          return getPreviewItems(note, { includeMissingSides: true });
-        }
-        return [];
-      }, [note, notes.length]),
-      // The flattened image sequence the popover pages through. One memo drives
-      // The counters and the neighbour prefetches instead of recomputing the walk
-      // Per render.
-      previewSequence = useMemo(
-        () => getPreviewSequence(notes, previewKind),
-        [notes, previewKind],
-      ),
-      previewIndex = findPreviewIndex(previewSequence, note, previewKind),
-      previewItem = itemAt(previewSequence, previewIndex),
-      // The next/previous slides are what a held arrow key reaches for. Preload
-      // Their 500px thumbnails at idle: cheap enough that a walk is instant, and
-      // The visible slide never waits behind them.
-      neighbouringThumbs = useMemo(
-        () => getNeighbouringThumbs(notes, currentIndex),
-        [currentIndex, notes],
-      );
-    useImagePreload(neighbouringThumbs, { cache: "thumbnail" });
+      } = usePacedMove();
 
-    // The slide plates warm their own full scans after the thumbnails paint, so
-    // There is no separate full-plate prefetch here: it would decode the same
-    // Two images a second time and compete with the plate the reader is looking
-    // At. Hovering or focusing a plate still warms the face Enter will open.
-
-    // While the popover is open, warm and decode the previous/next plate in its
-    // Sequence. The delay outlasts the paging interval, so a held arrow key
-    // Never queues a download for a page it is about to skip; the current page
-    // Still probes at high priority. The idle decode is what makes a normal
-    // Arrow press swap a frame that is ready.
-    {
-      const neighbouringPreviewImages = useMemo(
-        () => neighbouringImageSources(previewSequence, previewIndex),
-        [previewIndex, previewSequence],
-      );
-      useImagePreload(neighbouringPreviewImages, {
-        decode: true,
-        delay: 250,
-        priority: "low",
-      });
-    }
-
-    let preloadPreviewItem = function preloadPreviewItem(
+    return {
+      cancelPreviewMove,
+      cancelRoomMove,
+      requestPreviewMove,
+      requestRoomMove,
+      walking,
+    };
+  },
+  createSlideshowActions = function createSlideshowActions(options: {
+    cancelPreviewMove: () => void;
+    currentIndex: number;
+    note: Note;
+    notesLength: number;
+    onChangeIndex: SlideshowProps["onChangeIndex"];
+    onClosePreview: SlideshowProps["onClosePreview"];
+    onCopy: SlideshowProps["onCopy"];
+    requestRoomMove: (move: () => void) => void;
+    shellToastRef: ReturnType<typeof useToastHost>;
+  }) {
+    const {
+        cancelPreviewMove,
+        currentIndex,
+        note,
+        notesLength,
+        onChangeIndex,
+        onClosePreview,
+        onCopy,
+        requestRoomMove,
+        shellToastRef,
+      } = options,
+      preloadPreviewItem = function preloadPreviewItem(
         item: PreviewItem,
       ): void {
         if (item.src) {
@@ -185,13 +225,13 @@ const Slideshow = function Slideshow({
       moveSlideshow = function moveSlideshow(offset: number): void {
         const target = currentIndex + offset;
 
-        if (target < 0 || target >= notes.length) {
+        if (target < 0 || target >= notesLength) {
           return;
         }
 
         requestRoomMove(() =>
           onChangeIndex((current) =>
-            Math.min(Math.max(current + offset, 0), notes.length - 1),
+            Math.min(Math.max(current + offset, 0), notesLength - 1),
           ),
         );
       },
@@ -214,49 +254,164 @@ const Slideshow = function Slideshow({
         }
       };
 
-    useEffect(() => {
-      const wasPreview = wasPreviewRef.current;
-      wasPreviewRef.current = Boolean(previewKind);
+    return {
+      handleCopyNoteDetails,
+      leavePreview,
+      moveSlideshow,
+      preloadPreviewItem,
+    };
+  },
+  buildSlideshowDisplayState = function buildSlideshowDisplayState(
+    previewIndex: number,
+    previewItem: PreviewItem | undefined,
+  ): {
+    previewSequenceIndex: number;
+    resolvedAriaModal: "true" | undefined;
+  } {
+    let previewSequenceIndex, resolvedAriaModal: "true" | undefined;
+    if (previewItem) {
+      previewSequenceIndex = previewIndex + 1;
+    } else {
+      previewSequenceIndex = 0;
+    }
 
-      if (keyboardDisabled || previewKind) {
-        return;
-      }
-
-      // Focus moves into the room when it opens, and again when a nested layer
-      // (the Image popover or the Note editor) hands the keyboard back. Closing
-      // The popover returns to the thumbnail that opened it when that control is
-      // Still on screen.
+    // While an editor overlay is open the slideshow is a backdrop: it keeps
+    // Rendering, but `inert` takes its controls out of the tab order and stops
+    // Clicks, so a stray Tab cannot reach behind the modal and act (closing the
+    // Slideshow or typing a counter jump) while the editor holds unsaved work.
+    // The section is the room's dialog; the panel steps aside (but the nested
+    // Image popover does not) while a plate is enlarged.
+    if (previewItem) {
+      resolvedAriaModal = undefined;
+    } else {
+      resolvedAriaModal = "true";
+    }
+    return { previewSequenceIndex, resolvedAriaModal };
+  },
+  Slideshow = function Slideshow({
+    collectionName = "Notes",
+    collectionNames,
+    currentIndex,
+    filterConditions = [],
+    keyboardDisabled = false,
+    notes,
+    onAdd,
+    onChangeIndex,
+    onClose,
+    onCopy,
+    onEdit,
+    onJump,
+    onJumpPreview,
+    onClosePreview,
+    onMovePreview,
+    onOpenPreview,
+    onPreviewEnd,
+    onPreviewStart,
+    perNoteCollection = false,
+    previewKind,
+    readOnly = false,
+  }: SlideshowProps) {
+    const note = notes[currentIndex],
+      noteCollectionName = resolveNoteCollectionName(
+        note,
+        collectionNames,
+        collectionName,
+      ),
       {
-        const screen = screenRef.current,
-          active = document.activeElement;
-
-        if (
-          !screen ||
-          (active instanceof HTMLElement && screen.contains(active))
-        ) {
-          return;
+        failedPlateSources,
+        markPlateFailed,
+        previewTriggerRef,
+        screenRef,
+        shellToastRef,
+        wasPreviewRef,
+      } = useSlideshowFoundation(previewKind),
+      {
+        cancelPreviewMove,
+        cancelRoomMove,
+        requestPreviewMove,
+        requestRoomMove,
+        walking,
+      } = useSlideshowPacedMoves(),
+      slideshowTitle = getSlideshowTitle(note),
+      // The walk does not wrap, so an edge has no neighbour to name: the turn is
+      // Inert and says the set ends there.
+      nextNote = getNeighbourNote(notes, currentIndex, 1),
+      noteAnnouncement = getNoteAnnouncement(note, currentIndex, notes.length),
+      previousNote = getNeighbourNote(notes, currentIndex, -1),
+      progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE,
+      walkingCopy = getWalkProgressCopy(notes.length),
+      {
+        handleCopyNoteDetails,
+        leavePreview,
+        moveSlideshow,
+        preloadPreviewItem,
+      } = createSlideshowActions({
+        cancelPreviewMove,
+        currentIndex,
+        note,
+        notesLength: notes.length,
+        onChangeIndex,
+        onClosePreview,
+        onCopy,
+        requestRoomMove,
+        shellToastRef,
+      }),
+      // The flattened image sequence the popover pages through. One memo drives
+      // The counters and the neighbour prefetches instead of recomputing the walk
+      // Per render.
+      previewSequence = getPreviewSequence(notes, previewKind),
+      previewIndex = findPreviewIndex(previewSequence, note, previewKind),
+      previewItem = itemAt(previewSequence, previewIndex),
+      totalPreviewCount = previewSequence.length,
+      { previewSequenceIndex, resolvedAriaModal } = buildSlideshowDisplayState(
+        previewIndex,
+        previewItem,
+      ),
+      previewItems = useMemo(() => {
+        if (notes.length > 0) {
+          return getPreviewItems(note, { includeMissingSides: true });
         }
+        return [];
+      }, [note, notes.length]),
+      // The next/previous slides are what a held arrow key reaches for. Preload
+      // Their 500px thumbnails at idle: cheap enough that a walk is instant, and
+      // The visible slide never waits behind them.
+      neighbouringThumbs = useMemo(
+        () => getNeighbouringThumbs(notes, currentIndex),
+        [currentIndex, notes],
+      ),
+      // While the popover is open, warm and decode the previous/next plate in its
+      // Sequence. The delay outlasts the paging interval, so a held arrow key
+      // Never queues a download for a page it is about to skip; the current page
+      // Still probes at high priority. The idle decode is what makes a normal
+      // Arrow press swap a frame that is ready.
+      neighbouringPreviewImages = useMemo(
+        () => neighbouringImageSources(previewSequence, previewIndex),
+        [previewIndex, previewSequence],
+      );
 
-        {
-          let trigger;
-          if (wasPreview) {
-            trigger = previewTriggerRef.current;
-          } else {
-            trigger = undefined;
-          }
+    useImagePreload(neighbouringThumbs, { cache: "thumbnail" });
+    useImagePreload(neighbouringPreviewImages, {
+      decode: true,
+      delay: 250,
+      priority: "low",
+    });
 
-          previewTriggerRef.current = undefined;
-
-          if (trigger?.isConnected) {
-            trigger.focus({ preventScroll: true });
-            return;
-          }
-        }
-
-        screen.focus({ preventScroll: true });
-      }
-      return;
-    }, [keyboardDisabled, previewKind]);
+    useEffect(() => {
+      syncSlideshowFocus({
+        keyboardDisabled,
+        previewKind,
+        previewTriggerRef,
+        screenRef,
+        wasPreviewRef,
+      });
+    }, [
+      keyboardDisabled,
+      previewKind,
+      previewTriggerRef,
+      screenRef,
+      wasPreviewRef,
+    ]);
 
     useSlideshowKeys({
       cancelMove: cancelRoomMove,
@@ -281,138 +436,101 @@ const Slideshow = function Slideshow({
       return undefined;
     }
 
-    {
-      const totalPreviewCount = previewSequence.length;
-      let previewSequenceIndex,
-        noteAnnouncement,
-        previousNote,
-        nextNote,
-        progressPercent,
-        walkingCopy,
-        resolvedAriaModal: "true" | undefined;
-      if (previewItem) {
-        previewSequenceIndex = previewIndex + 1;
-      } else {
-        previewSequenceIndex = 0;
-      }
+    return (
+      <section
+        aria-label={slideshowTitle}
+        aria-modal={resolvedAriaModal}
+        className="slideshow-screen slideshow-screen--overlay"
+        inert={keyboardDisabled}
+        ref={screenRef}
+        role="dialog"
+        tabIndex={-1}
+      >
+        <span aria-live="polite" className="slideshow-announcer">
+          {noteAnnouncement}
+        </span>
 
-      noteAnnouncement = getNoteAnnouncement(note, currentIndex, notes.length);
-      // The walk does not wrap, so an edge has no neighbour to name: the turn is
-      // Inert and says the set ends there.
-      previousNote = getNeighbourNote(notes, currentIndex, -1);
-      nextNote = getNeighbourNote(notes, currentIndex, 1);
-      progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE;
-      walkingCopy = getWalkProgressCopy(notes.length);
+        <SlideshowPreview
+          cancelPreviewMove={cancelPreviewMove}
+          canGoNext={totalPreviewCount > 1}
+          canGoPrevious={totalPreviewCount > 1}
+          collectionName={noteCollectionName}
+          counterPosition={previewSequenceIndex}
+          counterTotal={totalPreviewCount}
+          note={note}
+          onClose={leavePreview}
+          onEdit={onEdit}
+          onJumpPreview={onJumpPreview}
+          onMovePreview={onMovePreview}
+          onPreviewEnd={onPreviewEnd}
+          onPreviewStart={onPreviewStart}
+          previewItem={previewItem}
+          previewItems={previewItems}
+          previewKind={previewKind}
+          readOnly={readOnly}
+          requestPreviewMove={requestPreviewMove}
+        />
 
-      // While an editor overlay is open the slideshow is a backdrop: it keeps
-      // Rendering, but `inert` takes its controls out of the tab order and stops
-      // Clicks, so a stray Tab cannot reach behind the modal and act (closing the
-      // Slideshow or typing a counter jump) while the editor holds unsaved work.
-      // The section is the room's dialog; the panel steps aside (but the nested
-      // Image popover does not) while a plate is enlarged.
-
-      if (previewItem) {
-        resolvedAriaModal = undefined;
-      } else {
-        resolvedAriaModal = "true";
-      }
-      return (
-        <section
-          aria-label={getSlideshowTitle(note)}
-          aria-modal={resolvedAriaModal}
-          className="slideshow-screen slideshow-screen--overlay"
-          inert={keyboardDisabled}
-          ref={screenRef}
-          role="dialog"
-          tabIndex={-1}
-        >
-          <span aria-live="polite" className="slideshow-announcer">
-            {noteAnnouncement}
-          </span>
-
-          <SlideshowPreview
-            cancelPreviewMove={cancelPreviewMove}
-            canGoNext={totalPreviewCount > 1}
-            canGoPrevious={totalPreviewCount > 1}
-            collectionName={noteCollectionName}
-            counterPosition={previewSequenceIndex}
-            counterTotal={totalPreviewCount}
+        <div className="slideshow-panel" inert={Boolean(previewItem)}>
+          <SlideshowTopbar
+            collectionName={collectionName}
+            currentIndex={currentIndex}
+            filterConditions={filterConditions}
             note={note}
-            onClose={leavePreview}
+            noteCollectionName={noteCollectionName}
+            notesLength={notes.length}
+            onAdd={onAdd}
+            onClose={onClose}
+            onCopy={handleCopyNoteDetails}
             onEdit={onEdit}
-            onJumpPreview={onJumpPreview}
-            onMovePreview={onMovePreview}
-            onPreviewEnd={onPreviewEnd}
-            onPreviewStart={onPreviewStart}
-            previewItem={previewItem}
-            previewItems={previewItems}
-            previewKind={previewKind}
+            onJump={(position) => {
+              cancelRoomMove();
+              onJump?.(position);
+            }}
+            perNoteCollection={perNoteCollection}
+            progressPercent={progressPercent}
             readOnly={readOnly}
-            requestPreviewMove={requestPreviewMove}
+            walkingCopy={walkingCopy}
           />
 
-          <div className="slideshow-panel" inert={Boolean(previewItem)}>
-            <SlideshowTopbar
-              collectionName={collectionName}
-              currentIndex={currentIndex}
-              filterConditions={filterConditions}
-              note={note}
-              noteCollectionName={noteCollectionName}
-              notesLength={notes.length}
-              onAdd={onAdd}
-              onClose={onClose}
-              onCopy={handleCopyNoteDetails}
-              onEdit={onEdit}
-              onJump={(position) => {
-                cancelRoomMove();
-                onJump?.(position);
-              }}
-              perNoteCollection={perNoteCollection}
-              progressPercent={progressPercent}
-              readOnly={readOnly}
-              walkingCopy={walkingCopy}
-            />
+          <div className="slideshow-layout">
+            <div className="slide-card">
+              <SlideImages
+                failedSources={failedPlateSources}
+                holdFull={walking || Boolean(previewItem)}
+                items={previewItems}
+                onFail={markPlateFailed}
+                onOpen={(kind, trigger) => {
+                  previewTriggerRef.current = trigger;
+                  cancelRoomMove();
+                  onOpenPreview?.(note.id, kind);
+                }}
+                onPreload={preloadPreviewItem}
+                readOnly={readOnly || !onEdit}
+              />
 
-            <div className="slideshow-layout">
-              <div className="slide-card">
-                <SlideImages
-                  failedSources={failedPlateSources}
-                  holdFull={walking || Boolean(previewItem)}
-                  items={previewItems}
-                  onFail={markPlateFailed}
-                  onOpen={(kind, trigger) => {
-                    previewTriggerRef.current = trigger;
-                    cancelRoomMove();
-                    onOpenPreview?.(note.id, kind);
-                  }}
-                  onPreload={preloadPreviewItem}
-                  readOnly={readOnly || !onEdit}
-                />
-
-                <SlideMeta note={note} />
-              </div>
+              <SlideMeta note={note} />
             </div>
-
-            <footer className="slideshow-foot">
-              <SlideshowTurn
-                direction="previous"
-                edgeCopy="Start of set"
-                note={previousNote}
-                onTurn={() => moveSlideshow(-1)}
-              />
-              <SlideshowTurn
-                direction="next"
-                edgeCopy="End of set"
-                note={nextNote}
-                onTurn={() => moveSlideshow(1)}
-              />
-            </footer>
           </div>
-        </section>
-      );
-    }
-  }
-};
+
+          <footer className="slideshow-foot">
+            <SlideshowTurn
+              direction="previous"
+              edgeCopy="Start of set"
+              note={previousNote}
+              onTurn={() => moveSlideshow(-1)}
+            />
+            <SlideshowTurn
+              direction="next"
+              edgeCopy="End of set"
+              note={nextNote}
+              onTurn={() => moveSlideshow(1)}
+            />
+          </footer>
+        </div>
+      </section>
+    );
+  };
 
 export { ImagePopover } from "./ImagePopover";
 export { Slideshow };

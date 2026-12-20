@@ -276,6 +276,82 @@ const NOTE_WITH_BACK_ID = 100,
     const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),
       sub = screen.getByRole("button", { name: "Open grouping Sub" });
     return { note, sub };
+  },
+  setupManyNotesView = async function setupManyNotesView() {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [
+        categoryNode({
+          children: manyNotes(MANY_NOTES_COUNT),
+          id: 10,
+          name: "Summer",
+        }),
+      ],
+      showcase_id: 1,
+    });
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
+    const cards = [
+      ...document.querySelectorAll(
+        ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
+      ),
+    ];
+    stubGridRects(cards, GRID_COLUMN_COUNT, { height: DEFAULT_CARD_HEIGHT });
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: VIEWPORT_HEIGHT,
+    });
+    return cards;
+  },
+  openPreviewWithKey = async function openPreviewWithKey(
+    card: HTMLElement,
+    keyChord: string,
+  ): Promise<void> {
+    act(() => card.focus());
+    await userEvent.keyboard(keyChord);
+    await waitFor(() => expect(search()).toBe("?preview=400%3Afront"));
+  },
+  openDeepGrouping = async function openDeepGrouping(): Promise<HTMLElement> {
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
+    const deep = await screen.findByRole("button", {
+      name: "Open grouping Deep",
+    });
+    act(() => deep.focus());
+    return deep;
+  },
+  openSummerAddDialog = async function openSummerAddDialog(
+    note: HTMLElement,
+  ): Promise<void> {
+    act(() => note.focus());
+    const summer = screen.getByRole("region", { name: "Category Summer" });
+    await userEvent.click(
+      within(summer).getByRole("button", {
+        name: "Add a note or placeholder",
+      }),
+    );
+    await screen.findByRole("dialog", { name: "Add to “Summer”" });
+  },
+  openShowcaseNameAndPressDown = async function openShowcaseNameAndPressDown(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole("button", { name: "Rename showcase: My showcase" }),
+    );
+    const field = await screen.findByLabelText("Showcase name");
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+  },
+  openShowcaseRename = async function openShowcaseRename(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<HTMLElement> {
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Rename showcase: My showcase",
+      }),
+    );
+    return await screen.findByLabelText("Showcase name");
   };
 
 beforeEach(() => {
@@ -353,30 +429,7 @@ describe("moving card focus", () => {
   test("PageDown and PageUp move by a screen of rows", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        categoryNode({
-          children: manyNotes(MANY_NOTES_COUNT),
-          id: 10,
-          name: "Summer",
-        }),
-      ],
-      showcase_id: 1,
-    });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
-    const cards = [
-      ...document.querySelectorAll(
-        ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
-      ),
-    ];
-    stubGridRects(cards, GRID_COLUMN_COUNT, { height: DEFAULT_CARD_HEIGHT });
-    Object.defineProperty(window, "innerHeight", {
-      configurable: true,
-      value: VIEWPORT_HEIGHT,
-    });
-
+    const cards = await setupManyNotesView();
     act(() => (cards[0] as HTMLElement).focus());
 
     fireEvent.keyDown(document.body, { key: "PageDown" });
@@ -408,12 +461,8 @@ describe("opening the focused card", () => {
     expect.hasAssertions();
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
-
     const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
-    act(() => card.focus());
-
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(search()).toBe("?preview=400%3Afront"));
+    await openPreviewWithKey(card, "{Enter}");
 
     expect(
       await screen.findByRole("button", { name: "Close preview" }),
@@ -422,11 +471,11 @@ describe("opening the focused card", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Close preview" }),
     );
+
     await waitFor(() => expect(search()).toBe(""));
 
-    act(() => card.focus());
-    await userEvent.keyboard(" ");
-    await waitFor(() => expect(search()).toBe("?preview=400%3Afront"));
+    await openPreviewWithKey(card, " ");
+
     act(() => card.blur());
   });
 });
@@ -435,22 +484,14 @@ describe("Escape and focus restoration", () => {
   test("Escape clears the card focus, then goes up a level", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    );
-    const deep = await screen.findByRole("button", {
-      name: "Open grouping Deep",
-    });
-    act(() => deep.focus());
-
+    const deep = await openDeepGrouping();
     fireEvent.keyDown(document.body, { key: "Escape" });
 
     expect(deep).not.toHaveFocus();
     expect(search()).toBe("?node=20");
 
     fireEvent.keyDown(document.body, { key: "Escape" });
+
     await waitFor(() => expect(search()).toBe(""));
 
     expect(
@@ -507,17 +548,7 @@ describe("keyboard add and menus", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const { note } = await firstContentCards();
-    act(() => note.focus());
-
-    {
-      const summer = screen.getByRole("region", { name: "Category Summer" });
-      await userEvent.click(
-        within(summer).getByRole("button", {
-          name: "Add a note or placeholder",
-        }),
-      );
-    }
-    await screen.findByRole("dialog", { name: "Add to “Summer”" });
+    await openSummerAddDialog(note);
 
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
 
@@ -583,16 +614,7 @@ describe("header focus", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     {
       const first = await screen.findByRole("button", { name: "1917 · 1 leu" });
-
-      await user.click(
-        screen.getByRole("button", { name: "Rename showcase: My showcase" }),
-      );
-      {
-        const field = await screen.findByLabelText("Showcase name");
-
-        act(() => field.focus());
-        fireEvent.keyDown(field, { key: "ArrowDown" });
-      }
+      await openShowcaseNameAndPressDown(user);
 
       expect(first).toHaveFocus();
     }
@@ -603,14 +625,8 @@ describe("header focus", () => {
 
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
-
-    await user.click(
-      await screen.findByRole("button", {
-        name: "Rename showcase: My showcase",
-      }),
-    );
     {
-      const field = await screen.findByLabelText("Showcase name");
+      const field = await openShowcaseRename(user);
 
       expect(field).toHaveValue("My showcase");
     }

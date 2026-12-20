@@ -23,6 +23,89 @@ interface UseArchiveImportOptions {
   submittingArchive: boolean;
 }
 
+interface ArchiveImportRun {
+  archiveSource: File;
+  importMode: string;
+  onClearResult: () => void;
+  onImported: () => void;
+  setArchiveUploadProgress: (progress: UploadProgressEvent | undefined) => void;
+  setError: (message: string) => void;
+  setSubmittingArchive: (submitting: boolean) => void;
+}
+
+interface ConfirmedArchiveImportRun extends ArchiveImportRun {
+  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
+}
+
+let archiveImportConfirmation = function archiveImportConfirmation(
+    importMode: string,
+  ): { body: string; title: string } {
+    if (importMode === "replace") {
+      return {
+        body: "Collections, showcases, and pictures missing from the archive will be deleted. Continue?",
+        title: "Importing an archive will replace ALL current data.",
+      };
+    }
+
+    return {
+      body: "Collections missing from the archive stay untouched. Continue?",
+      title:
+        "Importing an archive will replace collections that exist in the archive (by name).",
+    };
+  },
+  startArchiveImport = function startArchiveImport(
+    run: ArchiveImportRun,
+  ): void {
+    run.setSubmittingArchive(true);
+    run.setArchiveUploadProgress(undefined);
+    run.setError("");
+    run.onClearResult();
+  },
+  finishArchiveImport = function finishArchiveImport(
+    run: ArchiveImportRun,
+  ): void {
+    run.setSubmittingArchive(false);
+    run.setArchiveUploadProgress(undefined);
+  },
+  runArchiveImport = async function runArchiveImport(
+    run: ArchiveImportRun,
+  ): Promise<void> {
+    startArchiveImport(run);
+
+    try {
+      await importArchive(
+        run.archiveSource,
+        run.setArchiveUploadProgress,
+        run.importMode,
+      );
+      // Import renumbers collections, so the saved per-collection table
+      // Structure no longer names the same collections. Drop it before the
+      // Reload picks the new ids up.
+      clearAllTableStates();
+      run.onImported();
+    } catch (importError: unknown) {
+      run.setError(errorMessage(importError));
+    }
+
+    finishArchiveImport(run);
+  },
+  confirmAndRunArchiveImport = async function confirmAndRunArchiveImport(
+    options: ConfirmedArchiveImportRun,
+  ): Promise<void> {
+    const confirmation = archiveImportConfirmation(options.importMode),
+      confirmed = await options.requestConfirmation({
+        body: confirmation.body,
+        confirmLabel: "Import",
+        title: confirmation.title,
+      });
+
+    if (!confirmed) {
+      return;
+    }
+
+    await runArchiveImport(options);
+  };
+
 interface ArchiveDropHandlers {
   onBlur: () => void;
   onDragEnter: (event: ReactDragEvent<HTMLDivElement>) => void;
@@ -86,54 +169,16 @@ export const useArchiveImport = function useArchiveImport({
         return;
       }
 
-      const isReplace = importMode === "replace";
-      let confirmed, titleValue, bodyValue;
-
-      if (isReplace) {
-        titleValue = "Importing an archive will replace ALL current data.";
-      } else {
-        titleValue =
-          "Importing an archive will replace collections that exist in the archive (by name).";
-      }
-
-      if (isReplace) {
-        bodyValue =
-          "Collections, showcases, and pictures missing from the archive will be deleted. Continue?";
-      } else {
-        bodyValue =
-          "Collections missing from the archive stay untouched. Continue?";
-      }
-      confirmed = await requestConfirmation({
-        body: bodyValue,
-        confirmLabel: "Import",
-        title: titleValue,
+      await confirmAndRunArchiveImport({
+        archiveSource,
+        importMode,
+        onClearResult,
+        onImported,
+        requestConfirmation,
+        setArchiveUploadProgress,
+        setError,
+        setSubmittingArchive,
       });
-
-      if (!confirmed) {
-        return;
-      }
-
-      setSubmittingArchive(true);
-      setArchiveUploadProgress(undefined);
-      setError("");
-      onClearResult();
-
-      try {
-        await importArchive(
-          archiveSource,
-          setArchiveUploadProgress,
-          importMode,
-        );
-        // Import renumbers collections, so the saved per-collection table
-        // Structure no longer names the same collections. Drop it before the
-        // Reload picks the new ids up.
-        clearAllTableStates();
-        onImported();
-      } catch (importError: unknown) {
-        setError(errorMessage(importError));
-      }
-      setSubmittingArchive(false);
-      setArchiveUploadProgress(undefined);
     },
     handleDragEnter = function handleDragEnter(
       event: ReactDragEvent<HTMLDivElement>,

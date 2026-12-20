@@ -87,6 +87,585 @@ import { makeNote } from "../test/fixtures";
 
       await waitFor(() => expect(status).toHaveTextContent(text));
       return status;
+    },
+    startScrape = async function startScrape(
+      beforeClick?: (button: HTMLElement) => void,
+    ): Promise<ReturnType<typeof userEvent.setup>> {
+      const user = userEvent.setup(),
+        button = await renderForm();
+
+      beforeClick?.(button);
+
+      await waitFor(() =>
+        expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+      );
+      await user.click(button);
+
+      return user;
+    },
+    expectScrapeButtonIdle = function expectScrapeButtonIdle(
+      button: HTMLElement,
+    ) {
+      expect(button).toHaveTextContent("Scrape page");
+      // The full verb and object stay in the accessible name.
+      expect(button).toHaveAccessibleName("Scrape grading page");
+      // The report's live region exists before a scrape writes into it.
+      expect(scrapeReport()).toBeEmptyDOMElement();
+    },
+    expectBusyScrapeControl = async function expectBusyScrapeControl() {
+      const busyButton = await screen.findByRole("button", {
+        name: "Scraping grading page…",
+      });
+
+      expect(busyButton).toBeDisabled();
+      expect(busyButton).toHaveAttribute("aria-busy", "true");
+      expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    },
+    verifyFilledScrapeValues = function verifyFilledScrapeValues() {
+      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
+      expect(screen.getByLabelText("Serial")).toHaveValue("123456");
+      expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
+    },
+    scrapedFieldBlocks = function scrapedFieldBlocks() {
+      const gradeBlock = requireElement(
+          screen.getByLabelText("Grade").closest(".field-block"),
+          "Grade block",
+        ),
+        serialBlock = requireElement(
+          screen.getByLabelText("Serial").closest(".field-block"),
+          "Serial block",
+        );
+
+      return { gradeBlock, serialBlock };
+    },
+    verifyScrapedMarks = function verifyScrapedMarks(blocks: {
+      gradeBlock: HTMLElement;
+      serialBlock: HTMLElement;
+    }) {
+      expect(
+        within(blocks.gradeBlock).getByText("Scraped"),
+      ).toBeInTheDocument();
+      expect(
+        within(blocks.serialBlock).getByText("Scraped"),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
+        "Scraped from PMG",
+      );
+    },
+    verifyUndoClearsFields = function verifyUndoClearsFields(blocks: {
+      gradeBlock: HTMLElement;
+    }) {
+      expect(screen.getByLabelText("Grade")).toHaveValue("");
+      expect(screen.getByLabelText("Serial")).toHaveValue("");
+      expect(screen.getByLabelText("Watermark")).toHaveValue("");
+      expect(scrapeReport()).toBeEmptyDOMElement();
+      expect(
+        within(blocks.gradeBlock).queryByText("Scraped"),
+      ).not.toBeInTheDocument();
+    },
+    verifyFilledScrapeUndo = async function verifyFilledScrapeUndo(
+      user: ReturnType<typeof userEvent.setup>,
+    ) {
+      verifyFilledScrapeValues();
+
+      const blocks = scrapedFieldBlocks();
+
+      verifyScrapedMarks(blocks);
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      verifyUndoClearsFields(blocks);
+    },
+    resolveAllScrapeConflicts = async function resolveAllScrapeConflicts(
+      user: ReturnType<typeof userEvent.setup>,
+    ) {
+      expect(
+        await screen.findByRole("heading", {
+          name: "Review scraped conflicts",
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
+      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
+      expect(scrapeReport()).toBeEmptyDOMElement();
+
+      await user.click(screen.getByRole("button", { name: "Use all scraped" }));
+      await user.click(
+        screen.getByRole("button", { name: "Apply selected changes" }),
+      );
+    },
+    verifyAppliedConflictUndo = async function verifyAppliedConflictUndo(
+      user: ReturnType<typeof userEvent.setup>,
+    ) {
+      expect(screen.getByLabelText("Denomination")).toHaveValue("1 Dollar");
+      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
+
+      const denominationBlock = requireElement(
+        screen.getByLabelText("Denomination").closest(".field-block"),
+        "denomination block",
+      );
+
+      expect(
+        within(denominationBlock).getByText("Scraped"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Undo" }));
+
+      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
+      expect(screen.getByLabelText("Grade")).toHaveValue("");
+    },
+    verifyScrapeReportInUrlLabelRow =
+      function verifyScrapeReportInUrlLabelRow() {
+        const urlBlock = requireElement(
+            screen.getByLabelText("URL").closest(".field-block"),
+            "URL block",
+          ),
+          labelRow = requireElement(
+            within(urlBlock).getByText("URL").closest(".field-label-row"),
+            "url label row",
+          );
+
+        // The report shares the label row instead of adding a row under the URL
+        // Input, so the paired cell beside it is never stretched.
+        expect(labelRow).toContainElement(scrapeReport());
+        expect(
+          within(labelRow).getByRole("button", { name: "Undo" }),
+        ).toBeInTheDocument();
+      },
+    verifyEditedFieldDropsScrapeMark =
+      async function verifyEditedFieldDropsScrapeMark(
+        user: ReturnType<typeof userEvent.setup>,
+      ) {
+        const gradeBlock = requireElement(
+          screen.getByLabelText("Grade").closest(".field-block"),
+          "Grade block",
+        );
+
+        expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Undo" }),
+        ).toBeInTheDocument();
+
+        await user.clear(screen.getByLabelText("Grade"));
+        await user.type(screen.getByLabelText("Grade"), "66");
+
+        expect(
+          within(gradeBlock).queryByText("Scraped"),
+        ).not.toBeInTheDocument();
+
+        // The only scraped value is now the user's, so there is nothing to undo.
+        expect(
+          screen.queryByRole("button", { name: "Undo" }),
+        ).not.toBeInTheDocument();
+      },
+    expectChromeLaunchAndScrape = function expectChromeLaunchAndScrape() {
+      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+      expect(scrapePreview).toHaveBeenCalledTimes(1);
+    },
+    registerBrowserHandlingTests = function registerBrowserHandlingTests() {
+      test("uses an already-available browser without launching Chrome", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
+
+        expect(scrapePreview).toHaveBeenCalledWith(
+          NOTE_URL,
+          expect.objectContaining({ timeoutMs: 45_000 }),
+        );
+        expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
+      });
+
+      test("launches Chrome when it is not available, then scrapes", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        await waitFor(() =>
+          expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
+        );
+        await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
+      });
+
+      test("keeps waiting for Chrome past the old 10-second gate", async () => {
+        expect.hasAssertions();
+
+        const button = await renderForm();
+        await waitFor(() =>
+          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+        );
+
+        vi.useFakeTimers();
+        let startedAt = Date.now();
+        bridge.getScrapeBrowserStatus.mockImplementation(async () => {
+          if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
+            return availableStatus;
+          }
+          return unavailableStatus;
+        });
+        bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+
+        await act(async () => {
+          fireEvent.click(button);
+        });
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
+        });
+
+        expectChromeLaunchAndScrape();
+      });
+
+      test("does not scrape when Chrome fails to launch", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+        bridge.openScrapeBrowser.mockResolvedValue({
+          available: false,
+          error: "Chrome could not be found.",
+          launching: false,
+          supported: true,
+        });
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        await waitFor(() =>
+          expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
+        );
+
+        expect(scrapePreview).not.toHaveBeenCalled();
+      });
+
+      test("names the action and shows progress on the control while scraping", async () => {
+        expect.hasAssertions();
+
+        let resolvePreview: ((value: ScrapePreviewResult) => void) | undefined;
+        vi.mocked(scrapePreview).mockReturnValue(
+          new Promise((resolve) => {
+            resolvePreview = resolve;
+          }),
+        );
+        await startScrape((button) => expectScrapeButtonIdle(button));
+
+        await expectBusyScrapeControl();
+
+        await act(async () => {
+          resolvePreview?.({ images: [], scraped_data: {} });
+        });
+      });
+
+      test("reports a filled scrape with its source and count, and marks each field", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: {
+            ...notePayload(),
+            denomination: "",
+            grade: "",
+            serial: "",
+            watermark: "",
+          },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: {
+            grade: "65 EPQ",
+            serial_number: "123456",
+            watermark: "ABC",
+          },
+        });
+        const user = await startScrape();
+
+        await findScrapeStatus("Filled 3 fields from PMG.");
+
+        await verifyFilledScrapeUndo(user);
+      });
+
+      test("keeps a PMG catalog prefix that follows the region code", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        vi.mocked(getNote).mockResolvedValue({
+          note: {
+            ...notePayload(),
+            catalog_number: "",
+            denomination: "",
+            grade: "",
+            issue_date: "",
+            serial: "",
+          },
+        });
+        // PMG cert 2268927-003: the note reference is the region code (ROM)
+        // Plus the catalog number (M8), so the catalog is M8, not 8.
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: {
+            grade: "65 EPQ",
+            note: "ROMM8",
+            note_description:
+              "Romania / German Occupation WWI, 1000 Lei ND (1917)",
+            pmg_cert: "2268927-003",
+            region: "ROM",
+            serial: "A574029",
+          },
+        });
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        await findScrapeStatus("Filled 5 fields from PMG.");
+
+        expect(screen.getByLabelText("Catalog #")).toHaveValue("M8");
+      });
+
+      test("marks a scraped Notes field too", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: {
+            ...notePayload(),
+            grade: "",
+            grading_company: "PCGS",
+            notes: "",
+            url: "https://www.pcgs.com/banknotes/cert/123",
+          },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { banknote_details: "Toning", display_grade: "65" },
+        });
+        await startScrape();
+
+        await findScrapeStatus("Filled 2 fields from PCGS.");
+
+        expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
+
+        {
+          const notesBlock = requireElement(
+            screen.getByLabelText("Notes").closest(".field-block"),
+            "Notes block",
+          );
+
+          expect(within(notesBlock).getByText("Scraped")).toBeInTheDocument();
+        }
+      });
+    },
+    registerScrapeReportTests = function registerScrapeReportTests() {
+      test("reports the total after conflict decisions and undoes every scraped field", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grade: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
+        });
+        const user = await startScrape();
+
+        await resolveAllScrapeConflicts(user);
+
+        await findScrapeStatus("Filled 2 fields from PMG.");
+
+        await verifyAppliedConflictUndo(user);
+      });
+
+      test("announces a scrape that changes nothing instead of staying silent", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grade: "65 EPQ" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { grade: "65 EPQ" },
+        });
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        await findScrapeStatus(
+          "No fields changed; the note already matches PMG.",
+        );
+      });
+
+      test("reports keeping the current values when every conflict is kept", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { denomination: "1 Dollar" },
+        });
+        const user = await startScrape();
+
+        await screen.findByRole("heading", {
+          name: "Review scraped conflicts",
+        });
+        await user.click(
+          screen.getByRole("button", { name: "Apply selected changes" }),
+        );
+
+        await findScrapeStatus(
+          "No fields changed; the current values were kept.",
+        );
+
+        expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
+        expect(
+          screen.queryByRole("button", { name: "Undo" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("cancelling the conflict review keeps the filled fields and reports them", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grade: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
+        });
+        const user = await startScrape();
+
+        await screen.findByRole("heading", {
+          name: "Review scraped conflicts",
+        });
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+        await findScrapeStatus("Filled 1 field from PMG.");
+
+        expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
+        expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
+        expect(
+          screen.getByRole("button", { name: "Undo" }),
+        ).toBeInTheDocument();
+      });
+
+      test("keeps the zero-updates guidance when only the URL infers a company", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grading_company: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: {},
+        });
+        await startScrape();
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
+        );
+        // The URL alone is not a fill: the company stays empty.
+        expect(screen.getByLabelText("Grading Company")).toHaveValue("");
+        expect(scrapeReport()).toBeEmptyDOMElement();
+      });
+
+      test("keeps scraped images when the page yields no text fields", async () => {
+        expect.hasAssertions();
+
+        const user = userEvent.setup();
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grading_company: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [
+            {
+              sourceUrl: "https://example.com/front.jpg",
+              type: "front",
+              variant: "full",
+            },
+          ],
+          scraped_data: {},
+        });
+        {
+          const button = await renderForm();
+
+          await waitFor(() =>
+            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
+          );
+          await user.click(button);
+        }
+
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+          "No fields were found on the page.",
+        );
+        expect(screen.getAllByText("New image ready").length).toBeGreaterThan(
+          0,
+        );
+      });
+
+      test("keeps the scrape report inside the URL field's label row", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grade: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { grade: "65 EPQ" },
+        });
+        await startScrape();
+
+        await findScrapeStatus("Filled 1 field from PMG.");
+
+        verifyScrapeReportInUrlLabelRow();
+      });
+
+      test("a field edited after the scrape drops its scraped mark", async () => {
+        expect.hasAssertions();
+
+        vi.mocked(getNote).mockResolvedValue({
+          note: { ...notePayload(), grade: "" },
+        });
+        vi.mocked(scrapePreview).mockResolvedValue({
+          images: [],
+          scraped_data: { grade: "65 EPQ" },
+        });
+        const user = await startScrape();
+
+        await findScrapeStatus("Filled 1 field from PMG.");
+
+        await verifyEditedFieldDropsScrapeMark(user);
+      });
     };
 
   const availableStatus = {
@@ -121,589 +700,7 @@ import { makeNote } from "../test/fixtures";
   });
 
   describe("Note editor Autopopulate browser handling", () => {
-    test("uses an already-available browser without launching Chrome", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
-
-      expect(scrapePreview).toHaveBeenCalledWith(
-        NOTE_URL,
-        expect.objectContaining({ timeoutMs: 45_000 }),
-      );
-      expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
-    });
-
-    test("launches Chrome when it is not available, then scrapes", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await waitFor(() =>
-        expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
-      );
-      await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
-    });
-
-    test("keeps waiting for Chrome past the old 10-second gate", async () => {
-      expect.hasAssertions();
-
-      const button = await renderForm();
-      await waitFor(() =>
-        expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-      );
-
-      vi.useFakeTimers();
-      {
-        const startedAt = Date.now();
-        bridge.getScrapeBrowserStatus.mockImplementation(async () => {
-          if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
-            return availableStatus;
-          }
-          return unavailableStatus;
-        });
-      }
-      bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
-
-      await act(async () => {
-        fireEvent.click(button);
-      });
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
-      });
-
-      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
-      expect(scrapePreview).toHaveBeenCalledTimes(1);
-    });
-
-    test("does not scrape when Chrome fails to launch", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-      bridge.openScrapeBrowser.mockResolvedValue({
-        available: false,
-        error: "Chrome could not be found.",
-        launching: false,
-        supported: true,
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await waitFor(() =>
-        expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
-      );
-
-      expect(scrapePreview).not.toHaveBeenCalled();
-    });
-
-    test("names the action and shows progress on the control while scraping", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      let resolvePreview: ((value: ScrapePreviewResult) => void) | undefined;
-      vi.mocked(scrapePreview).mockReturnValue(
-        new Promise((resolve) => {
-          resolvePreview = resolve;
-        }),
-      );
-      {
-        const button = await renderForm();
-
-        expect(button).toHaveTextContent("Scrape page");
-        // The full verb and object stay in the accessible name.
-        expect(button).toHaveAccessibleName("Scrape grading page");
-        // The report's live region exists before a scrape writes into it.
-        expect(scrapeReport()).toBeEmptyDOMElement();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      {
-        const busyButton = await screen.findByRole("button", {
-          name: "Scraping grading page…",
-        });
-
-        expect(busyButton).toBeDisabled();
-        expect(busyButton).toHaveAttribute("aria-busy", "true");
-        expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
-          "aria-hidden",
-          "true",
-        );
-      }
-
-      await act(async () => {
-        resolvePreview?.({ images: [], scraped_data: {} });
-      });
-    });
-
-    test("reports a filled scrape with its source and count, and marks each field", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: {
-          ...notePayload(),
-          denomination: "",
-          grade: "",
-          serial: "",
-          watermark: "",
-        },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: {
-          grade: "65 EPQ",
-          serial_number: "123456",
-          watermark: "ABC",
-        },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus("Filled 3 fields from PMG.");
-
-      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
-      expect(screen.getByLabelText("Serial")).toHaveValue("123456");
-      expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
-
-      {
-        const gradeBlock = requireElement(
-          screen.getByLabelText("Grade").closest(".field-block"),
-          "Grade block",
-        );
-        {
-          const serialBlock = requireElement(
-            screen.getByLabelText("Serial").closest(".field-block"),
-            "Serial block",
-          );
-
-          expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
-          expect(within(serialBlock).getByText("Scraped")).toBeInTheDocument();
-        }
-
-        expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
-          "Scraped from PMG",
-        );
-
-        await user.click(screen.getByRole("button", { name: "Undo" }));
-
-        expect(screen.getByLabelText("Grade")).toHaveValue("");
-        expect(screen.getByLabelText("Serial")).toHaveValue("");
-        expect(screen.getByLabelText("Watermark")).toHaveValue("");
-        expect(scrapeReport()).toBeEmptyDOMElement();
-        expect(
-          within(gradeBlock).queryByText("Scraped"),
-        ).not.toBeInTheDocument();
-      }
-    });
-
-    test("keeps a PMG catalog prefix that follows the region code", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: {
-          ...notePayload(),
-          catalog_number: "",
-          denomination: "",
-          grade: "",
-          issue_date: "",
-          serial: "",
-        },
-      });
-      // PMG cert 2268927-003: the note reference is the region code (ROM)
-      // Plus the catalog number (M8), so the catalog is M8, not 8.
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: {
-          grade: "65 EPQ",
-          note: "ROMM8",
-          note_description:
-            "Romania / German Occupation WWI, 1000 Lei ND (1917)",
-          pmg_cert: "2268927-003",
-          region: "ROM",
-          serial: "A574029",
-        },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus("Filled 5 fields from PMG.");
-
-      expect(screen.getByLabelText("Catalog #")).toHaveValue("M8");
-    });
-
-    test("marks a scraped Notes field too", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: {
-          ...notePayload(),
-          grade: "",
-          grading_company: "PCGS",
-          notes: "",
-          url: "https://www.pcgs.com/banknotes/cert/123",
-        },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { banknote_details: "Toning", display_grade: "65" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus("Filled 2 fields from PCGS.");
-
-      expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
-
-      {
-        const notesBlock = requireElement(
-          screen.getByLabelText("Notes").closest(".field-block"),
-          "Notes block",
-        );
-
-        expect(within(notesBlock).getByText("Scraped")).toBeInTheDocument();
-      }
-    });
-
-    test("reports the total after conflict decisions and undoes every scraped field", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grade: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      expect(
-        await screen.findByRole("heading", {
-          name: "Review scraped conflicts",
-        }),
-      ).toBeInTheDocument();
-      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
-      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
-      expect(scrapeReport()).toBeEmptyDOMElement();
-
-      await user.click(screen.getByRole("button", { name: "Use all scraped" }));
-      await user.click(
-        screen.getByRole("button", { name: "Apply selected changes" }),
-      );
-
-      await findScrapeStatus("Filled 2 fields from PMG.");
-
-      expect(screen.getByLabelText("Denomination")).toHaveValue("1 Dollar");
-      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
-
-      {
-        const denominationBlock = requireElement(
-          screen.getByLabelText("Denomination").closest(".field-block"),
-          "denomination block",
-        );
-
-        expect(
-          within(denominationBlock).getByText("Scraped"),
-        ).toBeInTheDocument();
-      }
-
-      await user.click(screen.getByRole("button", { name: "Undo" }));
-
-      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
-      expect(screen.getByLabelText("Grade")).toHaveValue("");
-    });
-
-    test("announces a scrape that changes nothing instead of staying silent", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grade: "65 EPQ" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { grade: "65 EPQ" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus(
-        "No fields changed; the note already matches PMG.",
-      );
-    });
-
-    test("reports keeping the current values when every conflict is kept", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { denomination: "1 Dollar" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await screen.findByRole("heading", { name: "Review scraped conflicts" });
-      await user.click(
-        screen.getByRole("button", { name: "Apply selected changes" }),
-      );
-
-      await findScrapeStatus(
-        "No fields changed; the current values were kept.",
-      );
-
-      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
-      expect(
-        screen.queryByRole("button", { name: "Undo" }),
-      ).not.toBeInTheDocument();
-    });
-
-    test("cancelling the conflict review keeps the filled fields and reports them", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grade: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await screen.findByRole("heading", { name: "Review scraped conflicts" });
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-      await findScrapeStatus("Filled 1 field from PMG.");
-
-      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
-      expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
-      expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    });
-
-    test("keeps the zero-updates guidance when only the URL infers a company", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grading_company: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: {},
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
-      );
-      // The URL alone is not a fill: the company stays empty.
-      expect(screen.getByLabelText("Grading Company")).toHaveValue("");
-      expect(scrapeReport()).toBeEmptyDOMElement();
-    });
-
-    test("keeps scraped images when the page yields no text fields", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grading_company: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [
-          {
-            sourceUrl: "https://example.com/front.jpg",
-            type: "front",
-            variant: "full",
-          },
-        ],
-        scraped_data: {},
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "No fields were found on the page.",
-      );
-      expect(screen.getAllByText("New image ready").length).toBeGreaterThan(0);
-    });
-
-    test("keeps the scrape report inside the URL field's label row", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grade: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { grade: "65 EPQ" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus("Filled 1 field from PMG.");
-
-      {
-        const urlBlock = requireElement(
-          screen.getByLabelText("URL").closest(".field-block"),
-          "URL block",
-        );
-        {
-          const labelRow = requireElement(
-            within(urlBlock).getByText("URL").closest(".field-label-row"),
-            "url label row",
-          );
-
-          // The report shares the label row instead of adding a row under the URL
-          // Input, so the paired cell beside it is never stretched.
-          expect(labelRow).toContainElement(scrapeReport());
-          expect(
-            within(labelRow).getByRole("button", { name: "Undo" }),
-          ).toBeInTheDocument();
-        }
-      }
-    });
-
-    test("a field edited after the scrape drops its scraped mark", async () => {
-      expect.hasAssertions();
-
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: { ...notePayload(), grade: "" },
-      });
-      vi.mocked(scrapePreview).mockResolvedValue({
-        images: [],
-        scraped_data: { grade: "65 EPQ" },
-      });
-      {
-        const button = await renderForm();
-
-        await waitFor(() =>
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-        );
-        await user.click(button);
-      }
-
-      await findScrapeStatus("Filled 1 field from PMG.");
-      {
-        const gradeBlock = requireElement(
-          screen.getByLabelText("Grade").closest(".field-block"),
-          "Grade block",
-        );
-
-        expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: "Undo" }),
-        ).toBeInTheDocument();
-
-        await user.clear(screen.getByLabelText("Grade"));
-        await user.type(screen.getByLabelText("Grade"), "66");
-
-        expect(
-          within(gradeBlock).queryByText("Scraped"),
-        ).not.toBeInTheDocument();
-      }
-
-      // The only scraped value is now the user's, so there is nothing to undo.
-      expect(
-        screen.queryByRole("button", { name: "Undo" }),
-      ).not.toBeInTheDocument();
-    });
+    registerBrowserHandlingTests();
+    registerScrapeReportTests();
   });
 }

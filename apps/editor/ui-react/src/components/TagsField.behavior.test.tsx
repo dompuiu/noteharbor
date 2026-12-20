@@ -13,6 +13,89 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+let submitAndExpectNotice = function submitAndExpectNotice(
+    input: HTMLElement,
+    value: string,
+    matcher: RegExp,
+  ) {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(screen.getByText(matcher)).toBeInTheDocument();
+  },
+  exerciseNoticeCases = function exerciseNoticeCases() {
+    const input = screen.getByRole("combobox");
+    submitAndExpectNotice(input, "toolong", /too long/);
+    submitAndExpectNotice(input, "alpha", /already attached/);
+    submitAndExpectNotice(input, "gamma", /Limit reached/);
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.keyDown(input, { key: "Enter" });
+  },
+  exercisePasteAndCommas = function exercisePasteAndCommas(
+    onChange: ReturnType<typeof vi.fn>,
+  ) {
+    const input = screen.getByRole("combobox");
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => "one, two" },
+    });
+
+    expect(onChange).toHaveBeenCalledWith(["alpha", "one", "two"]);
+
+    fireEvent.change(input, { target: { value: "solo" } });
+    fireEvent.keyDown(input, { key: "," });
+
+    expect(onChange).toHaveBeenLastCalledWith(["alpha", "solo"]);
+
+    fireEvent.keyDown(input, { key: "Backspace" });
+  },
+  exerciseSuggestionPicks = function exerciseSuggestionPicks(
+    onChange: ReturnType<typeof vi.fn>,
+  ) {
+    const input = screen.getByRole("combobox");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+
+    fireEvent.mouseEnter(screen.getByRole("option", { name: "gamma" }));
+    fireEvent.click(screen.getByRole("option", { name: "gamma" }));
+
+    expect(onChange).toHaveBeenCalledWith(["gamma"]);
+
+    fireEvent.change(input, { target: { value: "new" } });
+    fireEvent.click(screen.getByRole("option", { name: /Create/ }));
+  },
+  exerciseRetainedHighlight = function exerciseRetainedHighlight() {
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "g" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.mouseDown(document.body);
+
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+  },
+  setupHeightField = function setupHeightField() {
+    FakeResizeObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const onHeightChange = vi.fn(),
+      { container } = render(
+        <TagsField
+          onChange={() => {}}
+          onHeightChange={onHeightChange}
+          value={[]}
+        />,
+      ),
+      box = container.querySelector(".tags-filter-combobox");
+    if (!box) {
+      throw new Error("missing combobox wrapper");
+    }
+    return { box, onHeightChange };
+  };
+
 describe("HighlightMatch edge cases", () => {
   test("returns plain text when the query is empty or does not match", () => {
     expect.hasAssertions();
@@ -68,20 +151,7 @@ describe("TagsField behaviors", () => {
   test("reports height on layout and observer updates", () => {
     expect.hasAssertions();
 
-    FakeResizeObserver.instances = [];
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const onHeightChange = vi.fn(),
-      { container } = render(
-        <TagsField
-          onChange={() => {}}
-          onHeightChange={onHeightChange}
-          value={[]}
-        />,
-      ),
-      box = container.querySelector(".tags-filter-combobox");
-    if (!box) {
-      throw new Error("missing combobox wrapper");
-    }
+    const { box, onHeightChange } = setupHeightField();
 
     expect(onHeightChange).toHaveBeenCalledWith(0);
 
@@ -126,27 +196,7 @@ describe("TagsField behaviors", () => {
         value={["alpha", "beta"]}
       />,
     );
-    {
-      const input = screen.getByRole("combobox");
-
-      fireEvent.change(input, { target: { value: "toolong" } });
-      fireEvent.keyDown(input, { key: "Enter" });
-
-      expect(screen.getByText(/too long/)).toBeInTheDocument();
-
-      fireEvent.change(input, { target: { value: "alpha" } });
-      fireEvent.keyDown(input, { key: "Enter" });
-
-      expect(screen.getByText(/already attached/)).toBeInTheDocument();
-
-      fireEvent.change(input, { target: { value: "gamma" } });
-      fireEvent.keyDown(input, { key: "Enter" });
-
-      expect(screen.getByText(/Limit reached/)).toBeInTheDocument();
-
-      fireEvent.change(input, { target: { value: "   " } });
-      fireEvent.keyDown(input, { key: "Enter" });
-    }
+    exerciseNoticeCases();
 
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -156,22 +206,7 @@ describe("TagsField behaviors", () => {
 
     const onChange = vi.fn();
     render(<TagsField onChange={onChange} value={["alpha"]} />);
-    {
-      const input = screen.getByRole("combobox");
-
-      fireEvent.paste(input, {
-        clipboardData: { getData: () => "one, two" },
-      });
-
-      expect(onChange).toHaveBeenCalledWith(["alpha", "one", "two"]);
-
-      fireEvent.change(input, { target: { value: "solo" } });
-      fireEvent.keyDown(input, { key: "," });
-
-      expect(onChange).toHaveBeenLastCalledWith(["alpha", "solo"]);
-
-      fireEvent.keyDown(input, { key: "Backspace" });
-    }
+    exercisePasteAndCommas(onChange);
 
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
@@ -189,23 +224,7 @@ describe("TagsField behaviors", () => {
         vocabulary={["gamma"]}
       />,
     );
-    {
-      const input = screen.getByRole("combobox");
-
-      fireEvent.keyDown(input, { key: "ArrowDown" });
-
-      expect(
-        screen.getByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeInTheDocument();
-
-      fireEvent.mouseEnter(screen.getByRole("option", { name: "gamma" }));
-      fireEvent.click(screen.getByRole("option", { name: "gamma" }));
-
-      expect(onChange).toHaveBeenCalledWith(["gamma"]);
-
-      fireEvent.change(input, { target: { value: "new" } });
-    }
-    fireEvent.click(screen.getByRole("option", { name: /Create/ }));
+    exerciseSuggestionPicks(onChange);
 
     expect(onChange).toHaveBeenLastCalledWith(["new"]);
     expect(onCreate).toHaveBeenCalledWith(["new"]);
@@ -222,19 +241,7 @@ describe("TagsField behaviors", () => {
         vocabulary={["gamma", "gold"]}
       />,
     );
-    {
-      const input = screen.getByRole("combobox");
-
-      fireEvent.change(input, { target: { value: "g" } });
-      fireEvent.keyDown(input, { key: "ArrowDown" });
-      fireEvent.mouseDown(document.body);
-
-      expect(
-        screen.queryByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeNull();
-
-      fireEvent.keyDown(input, { key: "Enter" });
-    }
+    exerciseRetainedHighlight();
 
     expect(onChange).toHaveBeenCalledWith(["gamma"]);
   });

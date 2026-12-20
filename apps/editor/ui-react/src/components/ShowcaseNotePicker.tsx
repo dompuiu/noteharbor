@@ -1,3 +1,4 @@
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type {
@@ -80,74 +81,405 @@ interface ShowcaseNotePickerProps {
   onModeChange?: (mode: string) => void;
 }
 
-const ShowcaseNotePicker = function ShowcaseNotePicker({
-  node,
-  collections = [],
-  embedded = false,
-  excludeNoteIds,
-  mode = "notes",
-  notice = "",
-  singleSelect = false,
-  onAdd,
-  onClose,
-  onModeChange,
-}: ShowcaseNotePickerProps) {
-  const [conditions, setConditions] = useState<FilterCondition[]>([]),
-    [sortKey, setSortKey] = useState(defaultPickerSortKey),
-    [sortDirection, setSortDirection] = useState<SortDirection>("asc"),
-    [busy, setBusy] = useState(false),
-    [addError, setAddError] = useState(""),
-    filterBarRef = useRef<TableFilterBarHandle | null>(null),
-    listRef = useRef<HTMLDivElement | null>(null),
-    panelRef = useRef<HTMLDivElement | null>(null),
-    selectAllRef = useRef<HTMLInputElement | null>(null),
-    collectionKey = collections.map((collection) => collection.id).join(","),
-    {
-      data: notes,
-      loading,
-      error: loadError,
-    } = useAsyncResource<Note[]>(
-      () => {
-        if (collections.length > 0) {
-          return getAllNotes(collections, showcasePickerFields).then(
-            (payload) => payload.notes,
-          );
-        }
-        return undefined;
-      },
-      [collectionKey],
-      {
-        errorFallback: "Could not load notes.",
-        initial: [],
-      },
-    );
+interface ShowcasePickerBodyProps {
+  add: (closeAfter: boolean) => Promise<void>;
+  addError: string;
+  addedIds: Set<number>;
+  availableNotes: Note[];
+  busy: boolean;
+  catalogFinder: boolean;
+  catalogRule: string;
+  conditions: FilterCondition[];
+  embedded: boolean;
+  filterBarRef: RefObject<TableFilterBarHandle | null>;
+  list: ReturnType<typeof useShowcasePickerList>;
+  listRef: RefObject<HTMLDivElement | null>;
+  loadError: string;
+  loading: boolean;
+  mode: string;
+  notice: string;
+  notes: Note[];
+  onClose: () => void;
+  onModeChange: ((mode: string) => void) | undefined;
+  resolvedSortDirection: "asc" | "desc";
+  selectAllRef: RefObject<HTMLInputElement | null>;
+  selection: ReturnType<typeof useShowcasePickerSelection>;
+  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  singleSelect: boolean;
+  sortKey: string;
+  tagNames: string[];
+  toggleSort: (key: string) => void;
+  visible: Note[];
+}
 
-  useShowcasePickerModal({
+interface ShowcasePickerFrameProps {
+  ariaLabel: string;
+  children: ReactNode;
+  embedded: boolean;
+  onClose: () => void;
+  panelRef: RefObject<HTMLDivElement | null>;
+  subtitle: string;
+  title: string;
+}
+
+type PickerSelection = ReturnType<typeof useShowcasePickerSelection>;
+
+const pickerAddErrorMessage = function pickerAddErrorMessage(
+    error: unknown,
+  ): string {
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    return "Could not add the notes.";
+  },
+  beginPickerAdd = function beginPickerAdd(
+    setBusy: (busy: boolean) => void,
+    setError: (message: string) => void,
+  ): void {
+    setBusy(true);
+    setError("");
+  },
+  finishPickerAdd = function finishPickerAdd({
+    closeAfter,
+    onClose,
+    selection,
+    setBusy,
+  }: {
+    closeAfter: boolean;
+    onClose: () => void;
+    selection: PickerSelection;
+    setBusy: (busy: boolean) => void;
+  }): void {
+    selection.setSelectedIds(new Set());
+    setBusy(false);
+    if (closeAfter) {
+      onClose();
+    }
+  },
+  failPickerAdd = function failPickerAdd(
+    error: unknown,
+    setBusy: (busy: boolean) => void,
+    setError: (message: string) => void,
+  ): void {
+    setError(pickerAddErrorMessage(error));
+    setBusy(false);
+  },
+  pickerTitleText = function pickerTitleText(
+    singleSelect: boolean,
+    nodeLabel: string,
+  ): string {
+    if (singleSelect) {
+      return `Replace “${nodeLabel}” with a note`;
+    }
+    return `Add notes to “${nodeLabel}”`;
+  },
+  pickerSubtitleText = function pickerSubtitleText(
+    singleSelect: boolean,
+  ): string {
+    if (singleSelect) {
+      return "Pick a library note to take this card's place. The card keeps its position.";
+    }
+    return "Pick library notes to add to this card.";
+  },
+  pickerCatalogRule = function pickerCatalogRule(
+    mode: string,
+    conditions: FilterCondition[],
+  ): string {
+    if (mode === "catalog") {
+      return "A note joins the entry with the same catalog value in this block; a note without one is skipped.";
+    }
+    if (conditions.some((condition) => condition.field === "catalog_number")) {
+      return "The catalog filter keeps the family rule: 22 matches 22, 22a, 22b, and 22s — never 220. A letters-only catalog base is a prefix, so M matches M1 and MA.";
+    }
+    return "";
+  },
+  pickerSortDirection = function pickerSortDirection(
+    sortDirection: SortDirection,
+  ): "asc" | "desc" {
+    if (sortDirection === "desc") {
+      return "desc";
+    }
+    return "asc";
+  },
+  pickerAriaLabel = function pickerAriaLabel(singleSelect: boolean): string {
+    if (singleSelect) {
+      return "Replace note";
+    }
+    return "Add notes";
+  },
+  ShowcasePickerBody = function ShowcasePickerBody({
+    add,
+    addError,
+    addedIds,
+    availableNotes,
+    busy,
+    catalogFinder,
+    catalogRule,
+    conditions,
+    embedded,
+    filterBarRef,
+    list,
+    listRef,
+    loadError,
+    loading,
+    mode,
+    notice,
+    notes,
+    onClose,
+    onModeChange,
+    resolvedSortDirection,
+    selectAllRef,
+    selection,
+    setConditions,
+    singleSelect,
+    sortKey,
+    tagNames,
+    toggleSort,
+    visible,
+  }: ShowcasePickerBodyProps) {
+    return (
+      <>
+        <div className="showcase-picker-toolbar">
+          <TableFilterBar
+            conditions={conditions}
+            hasRows={visible.length > 0}
+            onConditionsChange={setConditions}
+            onEscape={onClose}
+            onFirstRow={list.focusFirstRow}
+            popoverClassName="showcase-picker-popover"
+            ref={filterBarRef}
+            searchColumns={pickerColumns}
+            tagNames={tagNames}
+          />
+        </div>
+
+        {onModeChange && (
+          <div
+            aria-label="Add notes as"
+            className="showcase-picker-modes"
+            role="group"
+          >
+            <button
+              aria-pressed={mode === "notes"}
+              className="showcase-picker-mode"
+              onClick={() => onModeChange("notes")}
+              type="button"
+            >
+              Notes
+            </button>
+            <button
+              aria-pressed={mode === "catalog"}
+              className="showcase-picker-mode"
+              onClick={() => onModeChange("catalog")}
+              type="button"
+            >
+              Catalog entries
+            </button>
+          </div>
+        )}
+
+        {Boolean(catalogRule) && (
+          <p className="showcase-picker-note">{catalogRule}</p>
+        )}
+
+        {Boolean(notice) && (
+          <p
+            aria-live="polite"
+            className="showcase-picker-notice"
+            role="status"
+          >
+            {notice}
+          </p>
+        )}
+
+        <div className="showcase-picker-table">
+          <ShowcaseNotePickerHeader
+            allVisibleSelected={selection.allVisibleSelected}
+            catalogFinder={catalogFinder}
+            scrollbarWidth={list.scrollbarWidth}
+            selectAllRef={selectAllRef}
+            selectableCount={selection.selectableVisible.length}
+            singleSelect={singleSelect}
+            sortDirection={resolvedSortDirection}
+            sortKey={sortKey}
+            onToggleSelectAll={selection.toggleSelectAllVisible}
+            onToggleSort={toggleSort}
+          />
+
+          <ShowcaseNotePickerList
+            addedIds={addedIds}
+            availableCount={availableNotes.length}
+            catalogFinder={catalogFinder}
+            list={list}
+            listRef={listRef}
+            loadError={loadError}
+            loading={loading}
+            notesCount={notes.length}
+            selectedIds={selection.selectedIds}
+            visible={visible}
+            onHidePreview={list.hideThumbPreview}
+            onSetActiveRow={list.setActiveRow}
+            onShowPreview={list.showThumbPreview}
+            onToggle={selection.toggle}
+          />
+        </div>
+
+        <ShowcaseNotePickerActions
+          addError={addError}
+          availableCount={availableNotes.length}
+          busy={busy}
+          embedded={embedded}
+          ready={!loading && !loadError}
+          selectedCount={selection.selectedIds.size}
+          singleSelect={singleSelect}
+          visibleCount={visible.length}
+          onAdd={add}
+        />
+      </>
+    );
+  },
+  ShowcasePickerFrame = function ShowcasePickerFrame({
+    ariaLabel,
+    children,
+    embedded,
+    onClose,
+    panelRef,
+    subtitle,
+    title,
+  }: ShowcasePickerFrameProps) {
+    if (embedded) {
+      return (
+        <section
+          aria-label="Add notes"
+          className="showcase-picker showcase-picker--embedded"
+        >
+          {children}
+        </section>
+      );
+    }
+    return (
+      <ModalBackdrop
+        ariaLabel={ariaLabel}
+        backdropClassName="showcase-manager-backdrop"
+        onClose={onClose}
+        panelClassName="showcase-manager showcase-add-dialog showcase-picker-dialog"
+        panelRef={panelRef}
+      >
+        <div className="showcase-manager-head">
+          <h2 className="showcase-manager-title">{title}</h2>
+          <p className="showcase-manager-subtitle">{subtitle}</p>
+          <button
+            aria-label="Close note picker"
+            className="showcase-add-close showcase-add-close--icon"
+            onClick={onClose}
+            title="Close"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              height="16"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="M6 6l12 12M18 6L6 18"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
+        </div>
+        <div className="showcase-picker-body">{children}</div>
+      </ModalBackdrop>
+    );
+  },
+  useShowcasePickerMount = function useShowcasePickerMount({
     embedded,
     filterBarRef,
     onClose,
     panelRef,
-  });
+  }: {
+    embedded: boolean;
+    filterBarRef: RefObject<TableFilterBarHandle | null>;
+    onClose: () => void;
+    panelRef: RefObject<HTMLDivElement | null>;
+  }): void {
+    useShowcasePickerModal({
+      embedded,
+      filterBarRef,
+      onClose,
+      panelRef,
+    });
 
-  // The picker opens with its one filter input focused, whether it owns the
-  // Modal (Replace) or sits inside the Add dialog's Notes tab. The Add dialog
-  // Has no focus of its own, so this is also what moves focus into the modal.
-  useEffect(() => {
-    filterBarRef.current?.focus();
-  }, []);
+    // The picker opens with its one filter input focused, whether it owns the
+    // Modal (Replace) or sits inside the Add dialog's Notes tab. The Add dialog
+    // Has no focus of its own, so this is also what moves focus into the modal.
+    useEffect(() => {
+      filterBarRef.current?.focus();
+    }, [filterBarRef]);
+  },
+  ShowcaseNotePicker = function ShowcaseNotePicker({
+    node,
+    collections = [],
+    embedded = false,
+    excludeNoteIds,
+    mode = "notes",
+    notice = "",
+    singleSelect = false,
+    onAdd,
+    onClose,
+    onModeChange,
+  }: ShowcaseNotePickerProps) {
+    const [conditions, setConditions] = useState<FilterCondition[]>([]),
+      [sortKey, setSortKey] = useState(defaultPickerSortKey),
+      [sortDirection, setSortDirection] = useState<SortDirection>("asc"),
+      [busy, setBusy] = useState(false),
+      [addError, setAddError] = useState(""),
+      filterBarRef = useRef<TableFilterBarHandle | null>(null),
+      listRef = useRef<HTMLDivElement | null>(null),
+      panelRef = useRef<HTMLDivElement | null>(null),
+      selectAllRef = useRef<HTMLInputElement | null>(null),
+      collectionKey = collections.map((collection) => collection.id).join(","),
+      {
+        data: notes,
+        loading,
+        error: loadError,
+      } = useAsyncResource<Note[]>(
+        () => {
+          if (collections.length > 0) {
+            return getAllNotes(collections, showcasePickerFields).then(
+              (payload) => payload.notes,
+            );
+          }
+          return undefined;
+        },
+        [collectionKey],
+        {
+          errorFallback: "Could not load notes.",
+          initial: [],
+        },
+      ),
+      addedIds = useMemo<Set<number>>(
+        () =>
+          new Set(
+            (node?.children ?? [])
+              .filter((child) => child.node_type === "note")
+              .map((child) => child.note_id)
+              .filter((noteId): noteId is number => noteId != undefined),
+          ),
+        [node],
+      );
 
-  // A note already in the node shows as `added` and is disabled.
-  {
-    const addedIds = useMemo<Set<number>>(
-      () =>
-        new Set(
-          (node?.children ?? [])
-            .filter((child) => child.node_type === "note")
-            .map((child) => child.note_id)
-            .filter((noteId): noteId is number => noteId != undefined),
-        ),
-      [node],
-    );
+    useShowcasePickerMount({
+      embedded,
+      filterBarRef,
+      onClose,
+      panelRef,
+    });
+
     // The replacement finder hides the note the card already presents instead of
     // Showing it disabled: there is nothing to pick on a note already attached.
     // A missing list keeps the standalone finder unchanged.
@@ -203,7 +535,6 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
               resetKey,
               visible,
             });
-
           // A header click cycles the column: ascending, descending, then back to the
           // Picker's default collection order. The chevron disappears in the last
           // State, so "no arrow" always means "default order".
@@ -229,228 +560,68 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
                 return;
               }
 
-              setBusy(true);
-              setAddError("");
-
+              beginPickerAdd(setBusy, setAddError);
               try {
                 await onAdd(ids, notes, mode);
-                selection.setSelectedIds(new Set());
-                setBusy(false);
-
-                if (closeAfter) {
-                  onClose();
-                }
+                finishPickerAdd({ closeAfter, onClose, selection, setBusy });
               } catch (error) {
-                setAddError(
-                  (error instanceof Error && error.message) ||
-                    "Could not add the notes.",
-                );
-                setBusy(false);
+                failPickerAdd(error, setBusy, setAddError);
               }
-            };
-
-          {
-            const nodeLabel = node?.name ?? "this node";
-            let pickerTitle,
-              pickerSubtitle,
-              catalogRule,
-              pickerBody,
-              resolvedSortDirection: "asc" | "desc",
-              resolvedAriaLabel;
-            if (singleSelect) {
-              pickerTitle = `Replace “${nodeLabel}” with a note`;
-            } else {
-              pickerTitle = `Add notes to “${nodeLabel}”`;
-            }
-
-            if (singleSelect) {
-              pickerSubtitle =
-                "Pick a library note to take this card's place. The card keeps its position.";
-            } else {
-              pickerSubtitle = "Pick library notes to add to this card.";
-            }
-
-            if (mode === "catalog") {
-              catalogRule =
-                "A note joins the entry with the same catalog value in this block; a note without one is skipped.";
-            } else {
-              if (
-                conditions.some(
-                  (condition) => condition.field === "catalog_number",
-                )
-              ) {
-                catalogRule =
-                  "The catalog filter keeps the family rule: 22 matches 22, 22a, 22b, and 22s — never 220. A letters-only catalog base is a prefix, so M matches M1 and MA.";
-              } else {
-                catalogRule = "";
-              }
-            }
-
-            if (sortDirection === "desc") {
-              resolvedSortDirection = "desc";
-            } else {
-              resolvedSortDirection = "asc";
-            }
+            },
+            nodeLabel = node?.name ?? "this node",
+            pickerTitle = pickerTitleText(singleSelect, nodeLabel),
+            pickerSubtitle = pickerSubtitleText(singleSelect),
+            catalogRule = pickerCatalogRule(mode, conditions),
+            resolvedSortDirection = pickerSortDirection(sortDirection),
+            resolvedAriaLabel = pickerAriaLabel(singleSelect),
             pickerBody = (
-              <>
-                <div className="showcase-picker-toolbar">
-                  <TableFilterBar
-                    conditions={conditions}
-                    hasRows={visible.length > 0}
-                    onConditionsChange={setConditions}
-                    onEscape={onClose}
-                    onFirstRow={list.focusFirstRow}
-                    popoverClassName="showcase-picker-popover"
-                    ref={filterBarRef}
-                    searchColumns={pickerColumns}
-                    tagNames={tagNames}
-                  />
-                </div>
-
-                {onModeChange && (
-                  <div
-                    aria-label="Add notes as"
-                    className="showcase-picker-modes"
-                    role="group"
-                  >
-                    <button
-                      aria-pressed={mode === "notes"}
-                      className="showcase-picker-mode"
-                      onClick={() => onModeChange("notes")}
-                      type="button"
-                    >
-                      Notes
-                    </button>
-                    <button
-                      aria-pressed={mode === "catalog"}
-                      className="showcase-picker-mode"
-                      onClick={() => onModeChange("catalog")}
-                      type="button"
-                    >
-                      Catalog entries
-                    </button>
-                  </div>
-                )}
-
-                {Boolean(catalogRule) && (
-                  <p className="showcase-picker-note">{catalogRule}</p>
-                )}
-
-                {Boolean(notice) && (
-                  <p
-                    aria-live="polite"
-                    className="showcase-picker-notice"
-                    role="status"
-                  >
-                    {notice}
-                  </p>
-                )}
-
-                <div className="showcase-picker-table">
-                  <ShowcaseNotePickerHeader
-                    allVisibleSelected={selection.allVisibleSelected}
-                    catalogFinder={catalogFinder}
-                    scrollbarWidth={list.scrollbarWidth}
-                    selectAllRef={selectAllRef}
-                    selectableCount={selection.selectableVisible.length}
-                    singleSelect={singleSelect}
-                    sortDirection={resolvedSortDirection}
-                    sortKey={sortKey}
-                    onToggleSelectAll={selection.toggleSelectAllVisible}
-                    onToggleSort={toggleSort}
-                  />
-
-                  <ShowcaseNotePickerList
-                    addedIds={addedIds}
-                    availableCount={availableNotes.length}
-                    catalogFinder={catalogFinder}
-                    list={list}
-                    listRef={listRef}
-                    loadError={loadError}
-                    loading={loading}
-                    notesCount={notes.length}
-                    selectedIds={selection.selectedIds}
-                    visible={visible}
-                    onHidePreview={list.hideThumbPreview}
-                    onSetActiveRow={list.setActiveRow}
-                    onShowPreview={list.showThumbPreview}
-                    onToggle={selection.toggle}
-                  />
-                </div>
-
-                <ShowcaseNotePickerActions
-                  addError={addError}
-                  availableCount={availableNotes.length}
-                  busy={busy}
-                  embedded={embedded}
-                  ready={!loading && !loadError}
-                  selectedCount={selection.selectedIds.size}
-                  singleSelect={singleSelect}
-                  visibleCount={visible.length}
-                  onAdd={add}
-                />
-              </>
-            );
-
-            if (embedded) {
-              return (
-                <section
-                  aria-label="Add notes"
-                  className="showcase-picker showcase-picker--embedded"
-                >
-                  {pickerBody}
-                </section>
-              );
-            }
-
-            if (singleSelect) {
-              resolvedAriaLabel = "Replace note";
-            } else {
-              resolvedAriaLabel = "Add notes";
-            }
-            return (
-              <ModalBackdrop
-                ariaLabel={resolvedAriaLabel}
-                backdropClassName="showcase-manager-backdrop"
+              <ShowcasePickerBody
+                add={add}
+                addError={addError}
+                addedIds={addedIds}
+                availableNotes={availableNotes}
+                busy={busy}
+                catalogFinder={catalogFinder}
+                catalogRule={catalogRule}
+                conditions={conditions}
+                embedded={embedded}
+                filterBarRef={filterBarRef}
+                list={list}
+                listRef={listRef}
+                loadError={loadError}
+                loading={loading}
+                mode={mode}
+                notice={notice}
+                notes={notes}
                 onClose={onClose}
-                panelClassName="showcase-manager showcase-add-dialog showcase-picker-dialog"
-                panelRef={panelRef}
-              >
-                <div className="showcase-manager-head">
-                  <h2 className="showcase-manager-title">{pickerTitle}</h2>
-                  <p className="showcase-manager-subtitle">{pickerSubtitle}</p>
-                  <button
-                    aria-label="Close note picker"
-                    className="showcase-add-close showcase-add-close--icon"
-                    onClick={onClose}
-                    title="Close"
-                    type="button"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      focusable="false"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      width="16"
-                    >
-                      <path
-                        d="M6 6l12 12M18 6L6 18"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeLinecap="round"
-                        strokeWidth="2"
-                      />
-                    </svg>
-                  </button>
-                </div>
-                <div className="showcase-picker-body">{pickerBody}</div>
-              </ModalBackdrop>
+                onModeChange={onModeChange}
+                resolvedSortDirection={resolvedSortDirection}
+                selectAllRef={selectAllRef}
+                selection={selection}
+                setConditions={setConditions}
+                singleSelect={singleSelect}
+                sortKey={sortKey}
+                tagNames={tagNames}
+                toggleSort={toggleSort}
+                visible={visible}
+              />
             );
-          }
+
+          return (
+            <ShowcasePickerFrame
+              ariaLabel={resolvedAriaLabel}
+              embedded={embedded}
+              onClose={onClose}
+              panelRef={panelRef}
+              subtitle={pickerSubtitle}
+              title={pickerTitle}
+            >
+              {pickerBody}
+            </ShowcasePickerFrame>
+          );
         }
       }
     }
-  }
-};
+  };
 
 export { ShowcaseNotePicker };

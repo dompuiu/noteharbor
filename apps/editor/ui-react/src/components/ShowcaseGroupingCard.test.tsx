@@ -60,6 +60,77 @@ const DEFAULT_NOTE_ID = 100,
 
     return element;
   },
+  expectHeaderParts = function expectHeaderParts({
+    card,
+    container,
+    grip,
+    header,
+    menu,
+  }: {
+    card: HTMLElement;
+    container: HTMLElement;
+    grip: HTMLElement;
+    header: Element;
+    menu: HTMLElement;
+  }) {
+    expect(header).not.toBeNull();
+    expect(header).toHaveTextContent("1 leu - Tip 1 (1915-1938)");
+    // The folder leads the title, on the same x as a catalog code.
+    expect(header.querySelector("svg")).not.toBeNull();
+    expect(header.querySelector("svg")).toHaveClass(
+      "showcase-grouping-head-icon",
+    );
+    expect(container.querySelector(".showcase-grouping")).toContainElement(
+      grip,
+    );
+    expect(card).not.toContainElement(grip);
+    expect(card).not.toContainElement(menu);
+    expect(container.querySelector(".showcase-reorder-bar")).toBeNull();
+    expect(
+      container.querySelector(".showcase-grouping-action"),
+    ).toHaveTextContent("Open");
+  },
+  expectRailParts = function expectRailParts(rail: Element) {
+    expect(rail).not.toBeNull();
+    expect(rail).toHaveTextContent("Grouping");
+
+    // The folder leads the kicker, as it leads the folio header.
+    {
+      const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
+
+      expect(kickerIcon).not.toBeNull();
+      expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
+    }
+    {
+      const nameText = requireElement(
+        rail.querySelector(".showcase-grouping-name-text"),
+      );
+
+      expect(nameText).not.toBeNull();
+      expect(nameText.querySelector("svg")).toBeNull();
+    }
+  },
+  expectRailFooter = function expectRailFooter({
+    card,
+    container,
+    rail,
+  }: {
+    card: HTMLElement;
+    container: HTMLElement;
+    rail: Element;
+  }) {
+    expect(rail).toHaveTextContent("3 notes");
+    expect(
+      rail.querySelector(".showcase-grouping-rail-count"),
+    ).toHaveTextContent("3");
+    expect(rail).toHaveTextContent("items");
+    expect(container.querySelector(".showcase-grouping-head")).toBeNull();
+    expect(container.querySelector(".showcase-grouping-meta")).toBeNull();
+    expect(
+      container.querySelector(".showcase-grouping-action"),
+    ).toHaveTextContent("Open");
+    expect(card).toHaveAccessibleDescription("3 notes");
+  },
   renderCard = function renderCard(
     node: ShowcaseNode,
     options: RenderCardOptions = {},
@@ -101,22 +172,7 @@ describe("ShowcaseGroupingCard folio", () => {
       grip = screen.getByTestId("grouping-grip"),
       menu = screen.getByTestId("grouping-menu");
 
-    expect(header).not.toBeNull();
-    expect(header).toHaveTextContent("1 leu - Tip 1 (1915-1938)");
-    // The folder leads the title, on the same x as a catalog code.
-    expect(header.querySelector("svg")).not.toBeNull();
-    expect(header.querySelector("svg")).toHaveClass(
-      "showcase-grouping-head-icon",
-    );
-    expect(container.querySelector(".showcase-grouping")).toContainElement(
-      grip,
-    );
-    expect(card).not.toContainElement(grip);
-    expect(card).not.toContainElement(menu);
-    expect(container.querySelector(".showcase-reorder-bar")).toBeNull();
-    expect(
-      container.querySelector(".showcase-grouping-action"),
-    ).toHaveTextContent("Open");
+    expectHeaderParts({ card, container, grip, header, menu });
 
     // The card is tabbed before the actions menu, matching catalog cards.
     {
@@ -220,36 +276,9 @@ describe("ShowcaseGroupingCard rail label", () => {
       );
 
     expect(card).toHaveClass("showcase-card--grouping-rail");
-    expect(rail).not.toBeNull();
-    expect(rail).toHaveTextContent("Grouping");
 
-    // The folder leads the kicker, as it leads the folio header.
-    {
-      const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
-
-      expect(kickerIcon).not.toBeNull();
-      expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
-    }
-    {
-      const nameText = requireElement(
-        rail.querySelector(".showcase-grouping-name-text"),
-      );
-
-      expect(nameText).not.toBeNull();
-      expect(nameText.querySelector("svg")).toBeNull();
-    }
-
-    expect(rail).toHaveTextContent("3 notes");
-    expect(
-      rail.querySelector(".showcase-grouping-rail-count"),
-    ).toHaveTextContent("3");
-    expect(rail).toHaveTextContent("items");
-    expect(container.querySelector(".showcase-grouping-head")).toBeNull();
-    expect(container.querySelector(".showcase-grouping-meta")).toBeNull();
-    expect(
-      container.querySelector(".showcase-grouping-action"),
-    ).toHaveTextContent("Open");
-    expect(card).toHaveAccessibleDescription("3 notes");
+    expectRailParts(rail);
+    expectRailFooter({ card, container, rail });
   });
 
   test("the rail label still carries the grip and menu outside the button", () => {

@@ -6,17 +6,23 @@ import { styles } from "./test/stylesSource";
 // And the reduced-motion block drops that transition (presentation spec §8).
 
 const requireMatch = function requireMatch(
-  source: string,
-  pattern: RegExp,
-): RegExpMatchArray {
-  const match = source.match(pattern);
+    source: string,
+    pattern: RegExp,
+  ): RegExpMatchArray {
+    const match = source.match(pattern);
 
-  if (!match) {
-    throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
-  }
+    if (!match) {
+      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+    }
 
-  return match;
-};
+    return match;
+  },
+  expectGroupingMetaStyles = function expectGroupingMetaStyles(
+    meta: string,
+  ): void {
+    expect(meta).toMatch(/min-height:\s*34px/);
+    expect(meta).toMatch(/padding:\s*2px 11px 6px/);
+  };
 
 describe("showcase empty-state styles", () => {
   test("the empty box is a dashed container with centered copy", () => {
@@ -223,8 +229,9 @@ describe("showcase note/grouping card heights", () => {
 
     expect(meta).not.toBeNull();
     expect(action).not.toBeNull();
-    expect(meta[1]).toMatch(/min-height:\s*34px/);
-    expect(meta[1]).toMatch(/padding:\s*2px 11px 6px/);
+
+    expectGroupingMetaStyles(meta[1]);
+
     expect(action[1]).toMatch(/min-height:\s*28px/);
     expect(action[1]).toMatch(/border-top:\s*1px solid var\(--border-soft\)/);
     expect(action[1]).toMatch(/text-transform:\s*uppercase/);

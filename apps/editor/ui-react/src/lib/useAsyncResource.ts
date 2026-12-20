@@ -1,5 +1,5 @@
+import type { DependencyList, Dispatch, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { DependencyList } from "react";
 import { errorDetail } from "./errors";
 import { useDependencyVersion } from "./useDependencyVersion";
 
@@ -34,6 +34,79 @@ export interface AsyncResource<T> {
 // The in-flight request when the dependencies change, and let the last reply
 // Win. A loader that returns undefined says there is nothing to fetch at all, so
 // The resource clears instead of asking an empty collection list for notes.
+interface ResourceRuntime<T> extends UseAsyncResourceOptions<T> {
+  load: () => Promise<T> | undefined;
+}
+
+interface ResourceState<T> {
+  setData: Dispatch<SetStateAction<T>>;
+  setError: Dispatch<SetStateAction<string>>;
+  setLoading: Dispatch<SetStateAction<boolean>>;
+}
+
+let resourceFailureMessage = function resourceFailureMessage<T>(
+    error_: unknown,
+    runtime: ResourceRuntime<T>,
+  ): string {
+    if (runtime.suppressError?.(error_)) {
+      return "";
+    }
+
+    return errorDetail(error_) || runtime.errorFallback || "Request failed.";
+  },
+  watchResourceRequest = function watchResourceRequest<T>(
+    request: Promise<T>,
+    runtime: ResourceRuntime<T>,
+    state: ResourceState<T>,
+  ): () => void {
+    let active = true;
+
+    request
+      .then((next) => {
+        if (active) {
+          state.setData(next);
+        }
+      })
+      .catch((error_) => {
+        if (!active) {
+          return;
+        }
+
+        if (runtime.clearOnError) {
+          state.setData(runtime.initial);
+        }
+
+        state.setError(resourceFailureMessage(error_, runtime));
+      })
+      .finally(() => {
+        if (active) {
+          state.setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  },
+  startResourceRequest = function startResourceRequest<T>(
+    runtime: ResourceRuntime<T>,
+    state: ResourceState<T>,
+  ): (() => void) | undefined {
+    const request = runtime.load();
+
+    if (request == undefined) {
+      state.setData(runtime.initial);
+      state.setError("");
+      state.setLoading(false);
+      return undefined;
+    }
+
+    runtime.onStart?.();
+    state.setLoading(true);
+    state.setError("");
+    return watchResourceRequest(request, runtime, state);
+  };
+
 export const useAsyncResource = function useAsyncResource<T>(
   load: () => Promise<T> | undefined,
   deps: DependencyList,
@@ -55,54 +128,11 @@ export const useAsyncResource = function useAsyncResource<T>(
       return;
     }
 
-    const runtime = latest.current,
-      request = runtime.load();
-
-    if (request == undefined) {
-      setData(runtime.initial);
-      setError("");
-      setLoading(false);
-      return;
-    }
-
-    let active = true;
-    runtime.onStart?.();
-    setLoading(true);
-    setError("");
-
-    request
-      .then((next) => {
-        if (active) {
-          setData(next);
-        }
-      })
-      .catch((error_) => {
-        if (!active) {
-          return;
-        }
-
-        if (runtime.clearOnError) {
-          setData(runtime.initial);
-        }
-
-        let value;
-        if (runtime.suppressError?.(error_)) {
-          value = "";
-        } else {
-          value =
-            errorDetail(error_) || runtime.errorFallback || "Request failed.";
-        }
-        setError(value);
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    return startResourceRequest(latest.current, {
+      setData,
+      setError,
+      setLoading,
+    });
     // The caller names the values its request depends on; the options ref
     // Keeps the callbacks out of the re-run decision.
   }, [dependencyVersion, ready, reloadToken]);

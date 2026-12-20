@@ -58,6 +58,37 @@ const ROW_HEIGHT = 48,
       .getAllByRole("row")
       .map((row) => row.querySelector(".table-col-denomination")?.textContent)
       .filter(Boolean);
+  },
+  renderLoadedTable = async function renderLoadedTable() {
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("AAAA");
+
+    return { container, user };
+  },
+  expectSortableHeader = function expectSortableHeader(
+    header: HTMLElement,
+    active: boolean,
+  ) {
+    expect(header.querySelector(".sort-chevron")).not.toBeNull();
+    expect(
+      within(header)
+        .getByRole("button")
+        .classList.contains("sort-button--active"),
+    ).toBe(active);
+  },
+  expectRowTranslationAlignment = function expectRowTranslationAlignment(
+    denomination: string,
+  ) {
+    const row = rowFor(denomination),
+      orderCell = within(row).getByText("1");
+
+    expect(orderCell).toHaveClass("align-right");
+    expect(within(row).getByText("SER-1")).toHaveClass("align-left");
+    expect(requireElement(row.querySelector(".table-thumb-cell"))).toHaveClass(
+      "align-center",
+    );
   };
 
 vi.mock("../lib/api", () => ({
@@ -145,9 +176,7 @@ describe("NotesTable scanning", () => {
   test("exposes the sort state through aria-sort, not arrow text", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = renderTable();
-    await screen.findByText("AAAA");
+    const { container, user } = await renderLoadedTable();
 
     expect(headerCell("#")).toHaveAttribute("aria-sort", "ascending");
     expect(headerCell("Denomination")).toHaveAttribute("aria-sort", "none");
@@ -179,41 +208,19 @@ describe("NotesTable scanning", () => {
     await screen.findByText("AAAA");
 
     const orderHeader = headerCell("#"),
-      denominationHeader = headerCell("Denomination");
+      denominationHeader = headerCell("Denomination"),
+      user = userEvent.setup();
 
     // Every sortable header carries the decorative chevron; the stylesheet
     // Hides it until hover and holds it at full strength only on the sorted
     // Column, which is also the one wearing the active class.
-    expect(orderHeader.querySelector(".sort-chevron")).not.toBeNull();
-    expect(denominationHeader.querySelector(".sort-chevron")).not.toBeNull();
-    expect(
-      within(orderHeader)
-        .getByRole("button")
-        .classList.contains("sort-button--active"),
-    ).toBe(true);
-    expect(
-      within(denominationHeader)
-        .getByRole("button")
-        .classList.contains("sort-button--active"),
-    ).toBe(false);
+    expectSortableHeader(orderHeader, true);
+    expectSortableHeader(denominationHeader, false);
 
-    {
-      const user = userEvent.setup();
-      await user.click(within(denominationHeader).getByRole("button"));
-    }
+    await user.click(within(denominationHeader).getByRole("button"));
 
-    expect(denominationHeader.querySelector(".sort-chevron")).not.toBeNull();
-    expect(orderHeader.querySelector(".sort-chevron")).not.toBeNull();
-    expect(
-      within(denominationHeader)
-        .getByRole("button")
-        .classList.contains("sort-button--active"),
-    ).toBe(true);
-    expect(
-      within(orderHeader)
-        .getByRole("button")
-        .classList.contains("sort-button--active"),
-    ).toBe(false);
+    expectSortableHeader(denominationHeader, true);
+    expectSortableHeader(orderHeader, false);
   });
 
   test("aligns text left and the display order right", async () => {
@@ -226,17 +233,7 @@ describe("NotesTable scanning", () => {
     expect(headerCell("Serial")).toHaveClass("align-left");
     expect(headerCell("Front")).toHaveClass("align-center");
 
-    {
-      const row = rowFor("AAAA"),
-        orderCell = within(row).getByText("1");
-
-      expect(orderCell).toHaveClass("align-right");
-
-      expect(within(row).getByText("SER-1")).toHaveClass("align-left");
-      expect(
-        requireElement(row.querySelector(".table-thumb-cell")),
-      ).toHaveClass("align-center");
-    }
+    expectRowTranslationAlignment("AAAA");
 
     // Every body cell is aligned through the same model metadata.
     for (const cell of container.querySelectorAll("tbody .table-row-link td")) {

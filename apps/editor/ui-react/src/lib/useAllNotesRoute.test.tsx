@@ -1,8 +1,16 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type { FilterCondition } from "../types/domain";
 import type { ReactNode } from "react";
 import { useAllNotesRoute } from "./useAllNotesRoute";
+
+interface JumpOutcome {
+  edge: "end" | "start";
+  expectedHash?: string;
+  expectedMoved: boolean;
+  notes: { id: number }[];
+}
 
 const FIRST_NOTE_ID = 10,
   SECOND_NOTE_ID = 20,
@@ -41,6 +49,163 @@ const FIRST_NOTE_ID = 10,
         { wrapper },
       );
     return { result, setSavedSort };
+  },
+  changeCollectionAndExpectSearchIncludes =
+    function changeCollectionAndExpectSearchIncludes(
+      result: ReturnType<typeof setup>["result"],
+      value: string,
+      expectedParts: string[],
+    ) {
+      act(() => result.current.route.handleCollectionChange(value));
+
+      expectedParts.forEach((part) => {
+        expect(result.current.location.search).toContain(part);
+      });
+    },
+  sortRouteAndExpectSearchIncludes = function sortRouteAndExpectSearchIncludes(
+    result: ReturnType<typeof setup>["result"],
+    key: string,
+    expectedParts: string[],
+  ) {
+    act(() => result.current.route.handleSort(key));
+
+    expectedParts.forEach((part) => {
+      expect(result.current.location.search).toContain(part);
+    });
+  },
+  sortRouteAndExpectSearchExcludes = function sortRouteAndExpectSearchExcludes(
+    result: ReturnType<typeof setup>["result"],
+    key: string,
+    excludedParts: string[],
+  ) {
+    act(() => result.current.route.handleSort(key));
+
+    excludedParts.forEach((part) => {
+      expect(result.current.location.search).not.toContain(part);
+    });
+  },
+  replaceTagFilterAndExpectValues = function replaceTagFilterAndExpectValues(
+    result: ReturnType<typeof setup>["result"],
+    tagName: string,
+    expectedValues: string[],
+  ) {
+    act(() => {
+      result.current.route.handleApplyTagFilter(tagName, { replace: true });
+    });
+
+    expect(
+      result.current.route.conditions.map((condition) => condition.value),
+    ).toEqual(expectedValues);
+  },
+  appendTagFilterAndExpectValues = function appendTagFilterAndExpectValues(
+    result: ReturnType<typeof setup>["result"],
+    tagName: string,
+    expectedValues: string[],
+  ) {
+    act(() => {
+      result.current.route.handleApplyTagFilter(tagName);
+    });
+
+    expect(
+      result.current.route.conditions.map((condition) => condition.value),
+    ).toEqual(expectedValues);
+  },
+  changeConditionsAndExpectFirstValue =
+    function changeConditionsAndExpectFirstValue(
+      result: ReturnType<typeof setup>["result"],
+      value: string,
+    ) {
+      const condition: FilterCondition = {
+        field: "denomination",
+        id: "a",
+        negated: false,
+        value,
+      };
+
+      act(() => result.current.route.handleConditionsChange([condition]));
+
+      expect(result.current.route.conditions[0].value).toBe(value);
+    },
+  clearConditionsAndExpectSearchExcluded =
+    function clearConditionsAndExpectSearchExcluded(
+      result: ReturnType<typeof setup>["result"],
+      excludedPart: string,
+    ) {
+      act(() => result.current.route.handleConditionsChange([]));
+
+      expect(result.current.location.search).not.toContain(excludedPart);
+    },
+  clearSortAndExpectSearchExcluded = function clearSortAndExpectSearchExcluded(
+    result: ReturnType<typeof setup>["result"],
+    excludedPart: string,
+  ) {
+    act(() => result.current.route.clearSortParam());
+
+    expect(result.current.location.search).not.toContain(excludedPart);
+  },
+  clearFiltersAndExpectSearchExcluded =
+    function clearFiltersAndExpectSearchExcluded(
+      result: ReturnType<typeof setup>["result"],
+      excludedPart: string,
+    ) {
+      act(() => result.current.route.handleClearFilters());
+
+      expect(result.current.location.search).not.toContain(excludedPart);
+    },
+  resetViewAndExpectSavedSort = function resetViewAndExpectSavedSort(
+    result: ReturnType<typeof setup>["result"],
+    setSavedSort: ReturnType<typeof setup>["setSavedSort"],
+  ) {
+    act(() => result.current.route.handleResetView());
+
+    expect(setSavedSort).toHaveBeenCalledWith({
+      sortDirection: "asc",
+      sortKey: undefined,
+    });
+  },
+  openSlideshowAndExpectState = function openSlideshowAndExpectState(
+    result: ReturnType<typeof setup>["result"],
+    noteId: number,
+    expectedHash: string,
+  ) {
+    act(() => result.current.route.openSlideshow(noteId));
+
+    expect(result.current.location.hash).toBe(expectedHash);
+    expect(result.current.route.slideshowActive).toBe(true);
+    expect(result.current.route.slideshowNoteId).toBe(noteId);
+    expect(result.current.route.previewKind).toBeUndefined();
+  },
+  closeSlideshowAndExpectEmptyHash = function closeSlideshowAndExpectEmptyHash(
+    result: ReturnType<typeof setup>["result"],
+  ) {
+    act(() => result.current.route.handleCloseSlideshow());
+
+    expect(result.current.location.hash).toBe("");
+  },
+  expectJumpPreviewOutcome = function expectJumpPreviewOutcome(
+    result: ReturnType<typeof setup>["result"],
+    outcome: JumpOutcome,
+  ) {
+    let moved = false;
+
+    act(() => {
+      moved = result.current.route.jumpPreview(outcome.edge, outcome.notes);
+    });
+
+    expect(moved).toBe(outcome.expectedMoved);
+
+    if (outcome.expectedHash) {
+      expect(result.current.location.hash).toBe(outcome.expectedHash);
+    }
+  },
+  expectJumpPreviewAfterOpen = function expectJumpPreviewAfterOpen(
+    result: ReturnType<typeof setup>["result"],
+    open: { kind: "back" | "front"; noteId: number },
+    outcome: JumpOutcome,
+  ) {
+    act(() => result.current.route.handleOpenPreview(open.noteId, open.kind));
+
+    expectJumpPreviewOutcome(result, outcome);
   };
 
 describe("useAllNotesRoute filters and sort", () => {
@@ -82,27 +247,17 @@ describe("useAllNotesRoute filters and sort", () => {
     expect(result.current.route.sortKey).toBeUndefined();
     expect(result.current.route.sortDirection).toBe("asc");
 
-    act(() => result.current.route.handleCollectionChange(""));
-
-    expect(result.current.location.search).toBe("?sort=not-a-column");
-
-    act(() => result.current.route.handleCollectionChange("3"));
-
-    expect(result.current.location.search).toContain("collection=3");
-
-    act(() => result.current.route.handleSort("catalog_number"));
-
-    expect(result.current.location.search).toContain("sort=catalog_number");
-    expect(result.current.location.search).toContain("dir=asc");
-
-    act(() => result.current.route.handleSort("catalog_number"));
-
-    expect(result.current.location.search).toContain("dir=desc");
-
-    act(() => result.current.route.handleSort("catalog_number"));
-
-    expect(result.current.location.search).not.toContain("sort=");
-    expect(result.current.location.search).not.toContain("dir=");
+    changeCollectionAndExpectSearchIncludes(result, "", ["?sort=not-a-column"]);
+    changeCollectionAndExpectSearchIncludes(result, "3", ["collection=3"]);
+    sortRouteAndExpectSearchIncludes(result, "catalog_number", [
+      "sort=catalog_number",
+      "dir=asc",
+    ]);
+    sortRouteAndExpectSearchIncludes(result, "catalog_number", ["dir=desc"]);
+    sortRouteAndExpectSearchExcludes(result, "catalog_number", [
+      "sort=",
+      "dir=",
+    ]);
   });
 
   test("updates conditions, applies tag filters, clears and resets the view", () => {
@@ -113,46 +268,14 @@ describe("useAllNotesRoute filters and sort", () => {
         "/all-notes?collection=4&fc=denomination%3A20&sort=grade&dir=desc",
     });
 
-    act(() =>
-      result.current.route.handleApplyTagFilter("silver", { replace: true }),
-    );
+    replaceTagFilterAndExpectValues(result, "silver", ["20", "silver"]);
+    changeConditionsAndExpectFirstValue(result, "1");
+    appendTagFilterAndExpectValues(result, "proof", ["1", "proof"]);
+    clearConditionsAndExpectSearchExcluded(result, "fc=");
+    clearSortAndExpectSearchExcluded(result, "sort");
+    clearFiltersAndExpectSearchExcluded(result, "collection");
+    resetViewAndExpectSavedSort(result, setSavedSort);
 
-    expect(
-      result.current.route.conditions.map((condition) => condition.value),
-    ).toEqual(["20", "silver"]);
-
-    act(() =>
-      result.current.route.handleConditionsChange([
-        { field: "denomination", id: "a", negated: false, value: "1" },
-      ]),
-    );
-
-    expect(result.current.route.conditions[0].value).toBe("1");
-
-    act(() => result.current.route.handleApplyTagFilter("proof"));
-
-    expect(
-      result.current.route.conditions.map((condition) => condition.value),
-    ).toEqual(["1", "proof"]);
-
-    act(() => result.current.route.handleConditionsChange([]));
-
-    expect(result.current.location.search).not.toContain("fc=");
-
-    act(() => result.current.route.clearSortParam());
-
-    expect(result.current.location.search).not.toContain("sort");
-
-    act(() => result.current.route.handleClearFilters());
-
-    expect(result.current.location.search).not.toContain("collection");
-
-    act(() => result.current.route.handleResetView());
-
-    expect(setSavedSort).toHaveBeenCalledWith({
-      sortDirection: "asc",
-      sortKey: undefined,
-    });
     expect(result.current.location.search).toBe("");
   });
 });
@@ -163,12 +286,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     const { result } = setup();
 
-    act(() => result.current.route.openSlideshow(SECOND_NOTE_ID));
-
-    expect(result.current.location.hash).toBe("#slideshow/20");
-    expect(result.current.route.slideshowActive).toBe(true);
-    expect(result.current.route.slideshowNoteId).toBe(SECOND_NOTE_ID);
-    expect(result.current.route.previewKind).toBeUndefined();
+    openSlideshowAndExpectState(result, SECOND_NOTE_ID, "#slideshow/20");
 
     act(() =>
       result.current.route.handleChangeSlideshowIndex(
@@ -192,9 +310,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     expect(result.current.location.hash).toBe("#slideshow/20");
 
-    act(() => result.current.route.handleCloseSlideshow());
-
-    expect(result.current.location.hash).toBe("");
+    closeSlideshowAndExpectEmptyHash(result);
   });
 
   test("opens and closes a preview page", () => {
@@ -305,32 +421,35 @@ describe("useAllNotesRoute slideshow and previews", () => {
     expect(moved).toBe(true);
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
 
-    act(() => result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back"));
-    act(() => {
-      moved = result.current.route.jumpPreview("end", notes);
+    expectJumpPreviewAfterOpen(
+      result,
+      { kind: "back", noteId: SECOND_NOTE_ID },
+      {
+        edge: "end",
+        expectedHash: "#slideshow/30/preview/back",
+        expectedMoved: true,
+        notes,
+      },
+    );
+    expectJumpPreviewAfterOpen(
+      result,
+      { kind: "front", noteId: FIRST_NOTE_ID },
+      {
+        edge: "start",
+        expectedHash: "#slideshow/10/preview/front",
+        expectedMoved: false,
+        notes,
+      },
+    );
+    expectJumpPreviewAfterOpen(
+      result,
+      { kind: "back", noteId: THIRD_NOTE_ID },
+      { edge: "end", expectedMoved: false, notes },
+    );
+    expectJumpPreviewOutcome(result, {
+      edge: "end",
+      expectedMoved: true,
+      notes: [{ id: 99 }],
     });
-
-    expect(moved).toBe(true);
-    expect(result.current.location.hash).toBe("#slideshow/30/preview/back");
-
-    act(() => result.current.route.handleOpenPreview(FIRST_NOTE_ID, "front"));
-    act(() => {
-      moved = result.current.route.jumpPreview("start", notes);
-    });
-
-    expect(moved).toBe(false);
-
-    act(() => result.current.route.handleOpenPreview(THIRD_NOTE_ID, "back"));
-    act(() => {
-      moved = result.current.route.jumpPreview("end", notes);
-    });
-
-    expect(moved).toBe(false);
-
-    act(() => {
-      moved = result.current.route.jumpPreview("end", [{ id: 99 }]);
-    });
-
-    expect(moved).toBe(true);
   });
 });

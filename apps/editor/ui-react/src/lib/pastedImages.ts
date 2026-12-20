@@ -52,14 +52,9 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       }
     });
   },
-  normalizePastedImageFile = async function normalizePastedImageFile(
-    file: File,
-    dependencies: PastedImageDependencies = {},
-  ): Promise<File> {
-    if (!shouldConvertPastedImage(file)) {
-      return file;
-    }
-
+  resolveCreateImageBitmap = function resolveCreateImageBitmap(
+    dependencies: PastedImageDependencies,
+  ): typeof createImageBitmap | undefined {
     let createImageBitmapFn = dependencies.createImageBitmap;
 
     if (createImageBitmapFn == undefined && typeof window !== "undefined") {
@@ -73,53 +68,96 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       createImageBitmapFn = createImageBitmap;
     }
 
-    if (typeof createImageBitmapFn !== "function") {
+    return createImageBitmapFn;
+  },
+  flattenBitmapOnCanvas = function flattenBitmapOnCanvas(
+    canvas: HTMLCanvasElement,
+    bitmap: ImageBitmap,
+  ): boolean {
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      return false;
+    }
+
+    // JPEG has no alpha channel: flatten onto white so transparent
+    // Clipboard PNGs do not turn black.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0);
+
+    return true;
+  },
+  bitmapToJpegFile = async function bitmapToJpegFile(
+    bitmap: ImageBitmap,
+    file: File,
+    canvas: HTMLCanvasElement,
+  ): Promise<File> {
+    if (!flattenBitmapOnCanvas(canvas, bitmap)) {
       return file;
     }
 
     {
-      const createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
+      const blob = await canvasToJpegBlob(canvas, PASTED_IMAGE_JPEG_QUALITY);
 
-      try {
-        const bitmap = await createImageBitmapFn(file);
-        try {
-          const canvas = createCanvas();
-          if (!canvas) {
-            return file;
-          }
-          canvas.width = bitmap.width;
-          canvas.height = bitmap.height;
-          {
-            const context = canvas.getContext("2d");
-            if (!context) {
-              return file;
-            }
-            // JPEG has no alpha channel: flatten onto white so transparent
-            // Clipboard PNGs do not turn black.
-            context.fillStyle = "#ffffff";
-            context.fillRect(0, 0, canvas.width, canvas.height);
-            context.drawImage(bitmap, 0, 0);
-          }
-
-          {
-            const blob = await canvasToJpegBlob(
-              canvas,
-              PASTED_IMAGE_JPEG_QUALITY,
-            );
-            if (!blob || blob.size >= file.size) {
-              return file;
-            }
-            return new File([blob], pastedFileNameToJpeg(file.name), {
-              type: "image/jpeg",
-            });
-          }
-        } finally {
-          bitmap.close();
-        }
-      } catch {
+      if (!blob || blob.size >= file.size) {
         return file;
       }
+
+      return new File([blob], pastedFileNameToJpeg(file.name), {
+        type: "image/jpeg",
+      });
     }
+  },
+  convertBitmapToFile = async function convertBitmapToFile(
+    bitmap: ImageBitmap,
+    file: File,
+    createCanvas: () => HTMLCanvasElement | undefined,
+  ): Promise<File> {
+    const canvas = createCanvas();
+
+    if (!canvas) {
+      return file;
+    }
+
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+
+    return bitmapToJpegFile(bitmap, file, canvas);
+  },
+  tryConvertPastedImage = async function tryConvertPastedImage(
+    file: File,
+    createImageBitmapFn: typeof createImageBitmap,
+    createCanvas: () => HTMLCanvasElement | undefined,
+  ): Promise<File> {
+    try {
+      const bitmap = await createImageBitmapFn(file);
+
+      try {
+        return await convertBitmapToFile(bitmap, file, createCanvas);
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      return file;
+    }
+  },
+  normalizePastedImageFile = async function normalizePastedImageFile(
+    file: File,
+    dependencies: PastedImageDependencies = {},
+  ): Promise<File> {
+    if (!shouldConvertPastedImage(file)) {
+      return file;
+    }
+
+    const createImageBitmapFn = resolveCreateImageBitmap(dependencies),
+      createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
+
+    if (typeof createImageBitmapFn !== "function") {
+      return file;
+    }
+
+    return tryConvertPastedImage(file, createImageBitmapFn, createCanvas);
   };
 
 interface CanvasWithConvert extends HTMLCanvasElement {

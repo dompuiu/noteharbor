@@ -79,6 +79,170 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     return event;
   };
 
+type SidebarSetupResult = ReturnType<typeof setup>;
+type SidebarHookResult = SidebarSetupResult["result"];
+
+let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
+    nav: HTMLElement;
+    pageButton: HTMLButtonElement;
+    result: SidebarHookResult;
+  } {
+    const pageButton = document.createElement("button");
+
+    document.body.append(pageButton);
+    pageButton.focus();
+
+    let { result, nav } = setup({
+      pageFocusRef: { current: pageButton },
+    });
+
+    return { nav, pageButton, result };
+  },
+  expectCursorOpenAndRestored = function expectCursorOpenAndRestored({
+    nav,
+    pageButton,
+    result,
+  }: {
+    nav: HTMLElement;
+    pageButton: HTMLButtonElement;
+    result: SidebarHookResult;
+  }): void {
+    act(() => {
+      key("b");
+    });
+
+    expect(result.current.cursorIndex).not.toBeNull();
+
+    act(() => {
+      key("b");
+    });
+
+    expect(result.current.cursorIndex).not.toBeNull();
+
+    act(() => {
+      key("Escape", nav);
+    });
+
+    expect(result.current.cursorIndex).toBeUndefined();
+    expect(pageButton).toHaveFocus();
+
+    act(() => {
+      result.current.handleLinkClick("/catalog/collections/1/view");
+    });
+  },
+  expectDragScopeAndDropTargets = function expectDragScopeAndDropTargets({
+    result,
+  }: {
+    result: SidebarHookResult;
+  }): void {
+    act(() => {
+      result.current.updateDropTarget("collection", 2, dragEvent());
+      result.current.leaveDropTarget("collection", 2);
+    });
+
+    act(() => {
+      result.current.startDrag("collection", 1, dragEvent());
+    });
+
+    expect(result.current.draggedRow).toEqual({ id: 1, scope: "collection" });
+
+    act(() => {
+      result.current.updateDropTarget("showcase", 1, dragEvent());
+    });
+
+    expect(result.current.dropTarget).toEqual({
+      id: 1,
+      placement: "before",
+      scope: "collection",
+    });
+
+    act(() => {
+      result.current.updateDropTarget("collection", 2, dragEvent());
+      result.current.leaveDropTarget("collection", 1);
+    });
+
+    expect(result.current.dropTarget?.id).toBe(2);
+
+    act(() => {
+      result.current.leaveDropTarget("collection", 2);
+    });
+
+    expect(result.current.dropTarget).toBeUndefined();
+  },
+  expectDropInFlightSkipped = async function expectDropInFlightSkipped({
+    reorderCollections,
+    resolve,
+    result,
+  }: {
+    reorderCollections: ReturnType<typeof vi.fn>;
+    resolve: () => void;
+    result: SidebarHookResult;
+  }): Promise<void> {
+    act(() => {
+      result.current.startDrag("collection", 1, dragEvent());
+    });
+
+    let first!: Promise<void>;
+
+    act(() => {
+      first = result.current.dropRow("collection", 2, "after");
+    });
+    act(() => {
+      result.current.startDrag("collection", 2, dragEvent());
+    });
+    await act(async () => {
+      await result.current.dropRow("collection", 1, "before");
+    });
+
+    expect(reorderCollections).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolve();
+      await first;
+    });
+  },
+  setupCollectionMoveRow = function setupCollectionMoveRow() {
+    const { result, options } = setup(),
+      catalog = result.current.groups.find((group) => group.id === "catalog"),
+      collectionItem = sidebarItem(
+        catalog?.items.find((item) => item.collectionId === 1),
+      );
+
+    return { collectionItem, options, result };
+  },
+  expectDuplicateMoveSkipped = async function expectDuplicateMoveSkipped({
+    collectionItem,
+    options,
+    result,
+  }: {
+    collectionItem: SidebarItem;
+    options: SidebarSetupResult["options"];
+    result: SidebarHookResult;
+  }): Promise<void> {
+    let resolve!: () => void, first!: Promise<void>;
+
+    options.reorderCollections.mockImplementationOnce(
+      () =>
+        new Promise<void>((res) => {
+          resolve = res;
+        }),
+    );
+
+    act(() => {
+      first = result.current.moveRow(collectionItem, 1);
+    });
+    await act(async () => {
+      await result.current.moveRow(collectionItem, 1);
+    });
+
+    expect(options.reorderCollections).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolve();
+      await first;
+    });
+  };
+
 beforeEach(() => {
   window.localStorage.clear();
 });
@@ -92,37 +256,9 @@ describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", () => {
     expect.hasAssertions();
 
-    const pageButton = document.createElement("button");
-    document.body.append(pageButton);
-    pageButton.focus();
-    {
-      const { result, nav } = setup({
-        pageFocusRef: { current: pageButton },
-      });
+    const { nav, pageButton, result } = setupWithFocusedPageButton();
 
-      act(() => {
-        key("b");
-      });
-
-      expect(result.current.cursorIndex).not.toBeNull();
-
-      act(() => {
-        key("b");
-      });
-
-      expect(result.current.cursorIndex).not.toBeNull();
-
-      act(() => {
-        key("Escape", nav);
-      });
-
-      expect(result.current.cursorIndex).toBeUndefined();
-      expect(pageButton).toHaveFocus();
-
-      act(() => {
-        result.current.handleLinkClick("/catalog/collections/1/view");
-      });
-    }
+    expectCursorOpenAndRestored({ nav, pageButton, result });
   });
 
   test("clamps a cursor left past the last stop", () => {
@@ -190,39 +326,8 @@ describe("useSidebarController drag and reorder", () => {
     expect.hasAssertions();
 
     const { result } = setup();
-    act(() => {
-      result.current.updateDropTarget("collection", 2, dragEvent());
-      result.current.leaveDropTarget("collection", 2);
-    });
 
-    act(() => {
-      result.current.startDrag("collection", 1, dragEvent());
-    });
-
-    expect(result.current.draggedRow).toEqual({ id: 1, scope: "collection" });
-
-    act(() => {
-      result.current.updateDropTarget("showcase", 1, dragEvent());
-    });
-
-    expect(result.current.dropTarget).toEqual({
-      id: 1,
-      placement: "before",
-      scope: "collection",
-    });
-
-    act(() => {
-      result.current.updateDropTarget("collection", 2, dragEvent());
-      result.current.leaveDropTarget("collection", 1);
-    });
-
-    expect(result.current.dropTarget?.id).toBe(2);
-
-    act(() => {
-      result.current.leaveDropTarget("collection", 2);
-    });
-
-    expect(result.current.dropTarget).toBeUndefined();
+    expectDragScopeAndDropTargets({ result });
   });
 
   test("drops only a dragged row from the same scope", async () => {
@@ -259,38 +364,17 @@ describe("useSidebarController drag and reorder", () => {
       ),
       { result } = setup({ reorderCollections });
 
-    act(() => {
-      result.current.startDrag("collection", 1, dragEvent());
+    await expectDropInFlightSkipped({
+      reorderCollections,
+      resolve: () => resolve(),
+      result,
     });
-    {
-      let first!: Promise<void>;
-      act(() => {
-        first = result.current.dropRow("collection", 2, "after");
-      });
-      act(() => {
-        result.current.startDrag("collection", 2, dragEvent());
-      });
-      await act(async () => {
-        await result.current.dropRow("collection", 1, "before");
-      });
-
-      expect(reorderCollections).toHaveBeenCalledTimes(1);
-
-      await act(async () => {
-        resolve();
-        await first;
-      });
-    }
   });
 
   test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(),
-      catalog = result.current.groups.find((group) => group.id === "catalog"),
-      collectionItem = sidebarItem(
-        catalog?.items.find((item) => item.collectionId === 1),
-      );
+    const { collectionItem, options, result } = setupCollectionMoveRow();
 
     await act(async () => {
       await result.current.moveRow(collectionItem, -1);
@@ -298,29 +382,7 @@ describe("useSidebarController drag and reorder", () => {
 
     expect(options.reorderCollections).not.toHaveBeenCalled();
 
-    let resolve!: () => void;
-    options.reorderCollections.mockImplementationOnce(
-      () =>
-        new Promise<void>((res) => {
-          resolve = res;
-        }),
-    );
-    {
-      let first!: Promise<void>;
-      act(() => {
-        first = result.current.moveRow(collectionItem, 1);
-      });
-      await act(async () => {
-        await result.current.moveRow(collectionItem, 1);
-      });
-
-      expect(options.reorderCollections).toHaveBeenCalledTimes(1);
-
-      await act(async () => {
-        resolve();
-        await first;
-      });
-    }
+    await expectDuplicateMoveSkipped({ collectionItem, options, result });
   });
 
   test("Shift+arrow outside the rail finds no keyboard reorder stop", () => {

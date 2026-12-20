@@ -1,6 +1,6 @@
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 import { PERCENT_SCALE } from "../lib/percent";
-import type { RefObject } from "react";
 
 let SCROLLBAR_BOTTOM_GAP = 4,
   MIN_SCROLLBAR_TRACK_HEIGHT = 40,
@@ -12,6 +12,190 @@ let SCROLLBAR_BOTTOM_GAP = 4,
     top: 0,
     valueNow: 0,
     visible: false,
+  },
+  resetScrollMetrics = function resetScrollMetrics({
+    metricsRef,
+    setScroll,
+  }: ScrollbarContext): void {
+    metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
+    setScroll((current) => {
+      if (current.visible) {
+        return { ...current, visible: false };
+      }
+      return current;
+    });
+  },
+  applyScrollState = function applyScrollState(
+    setScroll: Dispatch<SetStateAction<TableScrollState>>,
+    next: TableScrollState,
+  ): void {
+    setScroll((current) => {
+      if (
+        current.visible === next.visible &&
+        current.top === next.top &&
+        current.bottom === next.bottom &&
+        current.thumbHeight === next.thumbHeight &&
+        current.thumbTop === next.thumbTop &&
+        current.valueNow === next.valueNow
+      ) {
+        return current;
+      }
+      return next;
+    });
+  },
+  updateTrackScroll = function updateTrackScroll(
+    scroller: HTMLDivElement,
+    max: number,
+    context: ScrollbarContext,
+  ): void {
+    const headerHeight = scroller.querySelector("thead")?.offsetHeight ?? 0,
+      // Both native scrollbars are hidden, so the custom track runs to the
+      // Bottom edge instead of stopping above a bar.
+      bottom = SCROLLBAR_BOTTOM_GAP,
+      top = headerHeight + bottom,
+      trackHeight = Math.max(0, scroller.clientHeight - top - bottom),
+      thumbHeight = Math.max(
+        MIN_SCROLLBAR_THUMB_HEIGHT,
+        Math.min(
+          trackHeight,
+          (scroller.clientHeight / scroller.scrollHeight) * trackHeight,
+        ),
+      ),
+      range = Math.max(1, trackHeight - thumbHeight),
+      ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
+
+    if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
+      resetScrollMetrics(context);
+      return;
+    }
+
+    context.metricsRef.current = { max, range, thumbHeight };
+    applyScrollState(context.setScroll, {
+      bottom,
+      thumbHeight,
+      thumbTop: ratio * range,
+      top,
+      valueNow: Math.round(ratio * PERCENT_SCALE),
+      visible: true,
+    });
+  },
+  updateScrollbar = function updateScrollbar(
+    scroller: HTMLDivElement,
+    context: ScrollbarContext,
+  ): void {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+
+    if (max <= 1) {
+      resetScrollMetrics(context);
+      return;
+    }
+
+    updateTrackScroll(scroller, max, context);
+  },
+  observeScroller = function observeScroller(
+    scroller: HTMLDivElement,
+    callback: ResizeObserverCallback,
+  ): () => void {
+    const observer = new ResizeObserver(callback),
+      header = scroller.querySelector("thead");
+    observer.observe(scroller);
+
+    if (header) {
+      observer.observe(header);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  },
+  subscribeScrollbar = function subscribeScrollbar(
+    scroller: HTMLDivElement,
+    context: ScrollbarContext,
+  ): () => void {
+    let frameId = 0,
+      disconnectObserver: () => void;
+    const update = function update(): void {
+        updateScrollbar(scroller, context);
+      },
+      scheduleUpdate = function scheduleUpdate(): void {
+        cancelAnimationFrame(frameId);
+        frameId = requestAnimationFrame(update);
+      };
+
+    update();
+    scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    disconnectObserver = observeScroller(scroller, scheduleUpdate);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      disconnectObserver();
+      scroller.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  },
+  preventAndStop = function preventAndStop(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+  ): void {
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  handleThumbArrowKey = function handleThumbArrowKey(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    scroller: HTMLDivElement,
+    rowHeight: number,
+  ): boolean {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      scroller.scrollTop += rowHeight;
+      return true;
+    }
+
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      scroller.scrollTop -= rowHeight;
+      return true;
+    }
+
+    return false;
+  },
+  handleThumbPageKey = function handleThumbPageKey(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    onPage: ((direction: number) => void) | undefined,
+  ): boolean {
+    if (event.key === "PageDown") {
+      preventAndStop(event);
+      // Stop the key from reaching the table's global handler, which would
+      // Page a second time.
+      onPage?.(1);
+      return true;
+    }
+
+    if (event.key === "PageUp") {
+      preventAndStop(event);
+      onPage?.(-1);
+      return true;
+    }
+
+    return false;
+  },
+  handleThumbEdgeKey = function handleThumbEdgeKey(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    { onFirstRow, onLastRow }: ThumbEdgeCallbacks,
+  ): boolean {
+    if (event.key === "Home") {
+      preventAndStop(event);
+      onFirstRow?.();
+      return true;
+    }
+
+    if (event.key === "End") {
+      preventAndStop(event);
+      onLastRow?.();
+      return true;
+    }
+
+    return false;
   };
 
 export const TableScrollbar = function TableScrollbar({
@@ -42,112 +226,7 @@ export const TableScrollbar = function TableScrollbar({
       return;
     }
 
-    let frameId = 0;
-
-    {
-      const update = () => {
-          const max = scroller.scrollHeight - scroller.clientHeight;
-
-          if (max <= 1) {
-            metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
-            setScroll((current) => {
-              if (current.visible) {
-                return { ...current, visible: false };
-              }
-              return current;
-            });
-            return;
-          }
-
-          {
-            const headerHeight =
-                scroller.querySelector("thead")?.offsetHeight ?? 0,
-              // Both native scrollbars are hidden, so the custom track runs to the
-              // Bottom edge instead of stopping above a bar.
-              bottom = SCROLLBAR_BOTTOM_GAP,
-              top = headerHeight + bottom,
-              trackHeight = Math.max(0, scroller.clientHeight - top - bottom);
-
-            if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
-              metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
-              setScroll((current) => {
-                if (current.visible) {
-                  return { ...current, visible: false };
-                }
-                return current;
-              });
-              return;
-            }
-
-            {
-              const thumbHeight = Math.max(
-                  MIN_SCROLLBAR_THUMB_HEIGHT,
-                  Math.min(
-                    trackHeight,
-                    (scroller.clientHeight / scroller.scrollHeight) *
-                      trackHeight,
-                  ),
-                ),
-                range = Math.max(1, trackHeight - thumbHeight),
-                ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
-              metricsRef.current = { max, range, thumbHeight };
-
-              {
-                const next = {
-                  bottom,
-                  thumbHeight,
-                  thumbTop: ratio * range,
-                  top,
-                  valueNow: Math.round(ratio * PERCENT_SCALE),
-                  visible: true,
-                };
-
-                setScroll((current) => {
-                  if (
-                    current.visible === next.visible &&
-                    current.top === next.top &&
-                    current.bottom === next.bottom &&
-                    current.thumbHeight === next.thumbHeight &&
-                    current.thumbTop === next.thumbTop &&
-                    current.valueNow === next.valueNow
-                  ) {
-                    return current;
-                  }
-                  return next;
-                });
-              }
-            }
-          }
-        },
-        scheduleUpdate = () => {
-          cancelAnimationFrame(frameId);
-          frameId = requestAnimationFrame(update);
-        };
-
-      update();
-      scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
-      window.addEventListener("resize", scheduleUpdate);
-
-      {
-        const observer = new ResizeObserver(scheduleUpdate);
-        observer.observe(scroller);
-
-        {
-          const header = scroller.querySelector("thead");
-
-          if (header) {
-            observer.observe(header);
-          }
-        }
-
-        return () => {
-          cancelAnimationFrame(frameId);
-          observer.disconnect();
-          scroller.removeEventListener("scroll", scheduleUpdate);
-          window.removeEventListener("resize", scheduleUpdate);
-        };
-      }
-    }
+    return subscribeScrollbar(scroller, { metricsRef, setScroll });
   }, [loading, rowCount, scrollRef]);
 
   {
@@ -229,31 +308,15 @@ export const TableScrollbar = function TableScrollbar({
           return;
         }
 
-        if (event.key === "ArrowDown") {
-          event.preventDefault();
-          scroller.scrollTop += rowHeight;
-        } else if (event.key === "ArrowUp") {
-          event.preventDefault();
-          scroller.scrollTop -= rowHeight;
-        } else if (event.key === "PageDown") {
-          event.preventDefault();
-          // Stop the key from reaching the table's global handler, which would
-          // Page a second time.
-          event.stopPropagation();
-          onPage?.(1);
-        } else if (event.key === "PageUp") {
-          event.preventDefault();
-          event.stopPropagation();
-          onPage?.(-1);
-        } else if (event.key === "Home") {
-          event.preventDefault();
-          event.stopPropagation();
-          onFirstRow?.();
-        } else if (event.key === "End") {
-          event.preventDefault();
-          event.stopPropagation();
-          onLastRow?.();
+        if (handleThumbArrowKey(event, scroller, rowHeight)) {
+          return;
         }
+
+        if (handleThumbPageKey(event, onPage)) {
+          return;
+        }
+
+        handleThumbEdgeKey(event, { onFirstRow, onLastRow });
       };
 
     if (!visible) {
@@ -290,6 +353,22 @@ export const TableScrollbar = function TableScrollbar({
     );
   }
 };
+
+type TableScrollState = typeof hiddenScroll;
+
+interface ScrollbarContext {
+  metricsRef: RefObject<{
+    max: number;
+    range: number;
+    thumbHeight: number;
+  }>;
+  setScroll: Dispatch<SetStateAction<TableScrollState>>;
+}
+
+interface ThumbEdgeCallbacks {
+  onFirstRow?: () => void;
+  onLastRow?: () => void;
+}
 
 // The vertical scrollbar is custom-drawn so its track spans only the rows
 // Area below the sticky header (a native scrollbar would always run the full

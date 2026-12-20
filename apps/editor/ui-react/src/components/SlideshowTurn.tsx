@@ -8,6 +8,30 @@ interface SlideshowTurnProps {
   onTurn: () => void;
 }
 
+let resolveDirectionLabel = function resolveDirectionLabel(
+    next: boolean,
+  ): string {
+    if (next) {
+      return "Next";
+    }
+    return "Previous";
+  },
+  resolveTurnName = function resolveTurnName(
+    note: Note | undefined,
+    edgeCopy: string,
+  ): string {
+    if (note) {
+      return getNeighbourLabel(note);
+    }
+    return edgeCopy;
+  },
+  resolveArrowTitle = function resolveArrowTitle(next: boolean): string {
+    if (next) {
+      return "→";
+    }
+    return "←";
+  };
+
 // One foot turn. The direction decides the arrow side and the label; the
 // Caller supplies the edge copy and the handler.
 export const SlideshowTurn = function SlideshowTurn({
@@ -16,25 +40,10 @@ export const SlideshowTurn = function SlideshowTurn({
   note,
   onTurn,
 }: SlideshowTurnProps) {
-  const next = direction === "next";
-  let directionLabel, name, resolvedTitle;
-  if (next) {
-    directionLabel = "Next";
-  } else {
-    directionLabel = "Previous";
-  }
-
-  if (note) {
-    name = getNeighbourLabel(note);
-  } else {
-    name = edgeCopy;
-  }
-
-  if (next) {
-    resolvedTitle = "→";
-  } else {
-    resolvedTitle = "←";
-  }
+  const next = direction === "next",
+    directionLabel = resolveDirectionLabel(next),
+    name = resolveTurnName(note, edgeCopy),
+    resolvedTitle = resolveArrowTitle(next);
   return (
     <button
       aria-label={`${directionLabel} note: ${name}`}

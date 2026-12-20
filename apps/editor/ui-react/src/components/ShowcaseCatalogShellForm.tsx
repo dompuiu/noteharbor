@@ -25,6 +25,131 @@ const ShowcaseCatalogWellView =
       .map((value) => value.trim())
       .filter(Boolean);
   },
+  resolveCatalogNumbers = function resolveCatalogNumbers(
+    editing: boolean,
+    catalogs: string,
+  ): string[] {
+    if (editing) {
+      if (catalogs.trim()) {
+        return [catalogs.trim()];
+      }
+      return [];
+    }
+    return parseCatalogNumbers(catalogs);
+  },
+  catalogFieldLabel = function catalogFieldLabel(editing: boolean): string {
+    if (editing) {
+      return "Catalog number";
+    }
+    return "Catalog numbers";
+  },
+  catalogHelpText = function catalogHelpText(editing: boolean): string {
+    if (editing) {
+      return "The catalog value this placeholder holds, for example 22a.";
+    }
+    return "One placeholder per catalog value, separated by commas: 22a, 22b, 22c.";
+  },
+  placeholderWord = function placeholderWord(count: number): string {
+    if (count === 1) {
+      return "placeholder";
+    }
+    return "placeholders";
+  },
+  resolveSummaryText = function resolveSummaryText({
+    editing,
+    entryCount,
+    parentLabel,
+    previewIdentity,
+  }: {
+    editing: boolean;
+    entryCount: number;
+    parentLabel: string;
+    previewIdentity: string;
+  }): string {
+    if (editing) {
+      return `Updates ${previewIdentity}.`;
+    }
+    return `${entryCount} ${placeholderWord(entryCount)} will be added to ${parentLabel}.`;
+  },
+  resolveSubmitButtonLabel = function resolveSubmitButtonLabel(
+    editing: boolean,
+    entryCount: number,
+    submitLabel: string,
+  ): string {
+    if (editing) {
+      return "Save details";
+    }
+    if (entryCount) {
+      return `Add ${entryCount} ${placeholderWord(entryCount)}`;
+    }
+    return submitLabel;
+  },
+  resolveSubmitError = function resolveSubmitError(
+    submitError: unknown,
+  ): string {
+    let value;
+    if (submitError instanceof Error) {
+      value = submitError.message;
+    } else {
+      value = "";
+    }
+    return value || "Could not add the placeholders.";
+  },
+  buildShellEntries = function buildShellEntries({
+    catalogNumbers,
+    denomination,
+    editing,
+    issueDate,
+    notes,
+    source,
+  }: {
+    catalogNumbers: string[];
+    denomination: string;
+    editing: boolean;
+    issueDate: string;
+    notes: string;
+    source: string;
+  }): CatalogEntry[] {
+    const details = { denomination, issue_date: issueDate, notes, source };
+    if (editing) {
+      return [
+        normalizeCatalogEntry({
+          ...details,
+          catalog_number: catalogNumbers[0],
+        }),
+      ];
+    }
+    return catalogNumbers.map((catalogNumber) =>
+      normalizeCatalogEntry({
+        ...details,
+        catalog_number: catalogNumber,
+      }),
+    );
+  },
+  submitShellEntries = async function submitShellEntries({
+    entries,
+    onAdd,
+    onClose,
+    setBusy,
+    setError,
+  }: {
+    entries: CatalogEntry[];
+    onAdd: ((entries: CatalogEntry[]) => Promise<void> | void) | undefined;
+    onClose: (() => void) | undefined;
+    setBusy: (busy: boolean) => void;
+    setError: (message: string) => void;
+  }) {
+    setBusy(true);
+    setError("");
+
+    try {
+      await onAdd?.(entries);
+      onClose?.();
+    } catch (submitError) {
+      setError(resolveSubmitError(submitError));
+      setBusy(false);
+    }
+  },
   ShowcaseCatalogShellForm = function ShowcaseCatalogShellForm({
     entry,
     onAdd,
@@ -40,141 +165,55 @@ const ShowcaseCatalogWellView =
       [notes, setNotes] = useState(entry?.notes ?? ""),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
-      firstFieldRef = useRef<HTMLInputElement | null>(null);
-    let catalogNumbers: string[],
-      entryCount,
-      preview,
-      previewIdentity,
-      canSubmit,
-      submit,
-      content,
-      resolvedAriaLabel,
-      content2,
-      content3,
-      content4;
-    if (editing) {
-      if (catalogs.trim()) {
-        catalogNumbers = [catalogs.trim()];
-      } else {
-        catalogNumbers = [];
-      }
-    } else {
-      catalogNumbers = parseCatalogNumbers(catalogs);
-    }
+      firstFieldRef = useRef<HTMLInputElement | null>(null),
+      catalogNumbers = resolveCatalogNumbers(editing, catalogs),
+      entryCount = catalogNumbers.length,
+      preview = normalizeCatalogEntry({
+        catalog_number: catalogNumbers[0] ?? "",
+        denomination,
+        issue_date: issueDate,
+        notes,
+        source,
+      }),
+      previewIdentity = catalogEntryIdentity(preview),
+      canSubmit = entryCount > 0 && !busy,
+      submit = async function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
 
-    entryCount = catalogNumbers.length;
-    preview = normalizeCatalogEntry({
-      catalog_number: catalogNumbers[0] ?? "",
-      denomination,
-      issue_date: issueDate,
-      notes,
-      source,
-    });
-    previewIdentity = catalogEntryIdentity(preview);
-    canSubmit = entryCount > 0 && !busy;
-
-    submit = async function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-
-      if (!canSubmit) {
-        return;
-      }
-
-      const details = { denomination, issue_date: issueDate, notes, source };
-      let entries;
-      if (editing) {
-        entries = [
-          normalizeCatalogEntry({
-            ...details,
-            catalog_number: catalogNumbers[0],
-          }),
-        ];
-      } else {
-        entries = catalogNumbers.map((catalogNumber) =>
-          normalizeCatalogEntry({
-            ...details,
-            catalog_number: catalogNumber,
-          }),
-        );
-      }
-
-      setBusy(true);
-      setError("");
-
-      try {
-        await onAdd?.(entries);
-        onClose?.();
-      } catch (submitError) {
-        let value;
-        if (submitError instanceof Error) {
-          value = submitError.message;
-        } else {
-          value = "";
+        if (!canSubmit) {
+          return;
         }
-        setError(value || "Could not add the placeholders.");
-        setBusy(false);
-      }
-    };
 
-    if (editing) {
-      content = "Catalog number";
-    } else {
-      content = "Catalog numbers";
-    }
-
-    if (editing) {
-      resolvedAriaLabel = "Catalog number";
-    } else {
-      resolvedAriaLabel = "Catalog numbers";
-    }
-
-    if (editing) {
-      content2 = "The catalog value this placeholder holds, for example 22a.";
-    } else {
-      content2 =
-        "One placeholder per catalog value, separated by commas: 22a, 22b, 22c.";
-    }
-
-    if (editing) {
-      content3 = `Updates ${previewIdentity}.`;
-    } else {
-      let text2;
-      if (entryCount === 1) {
-        text2 = "placeholder";
-      } else {
-        text2 = "placeholders";
-      }
-      content3 = `${entryCount} ${text2} will be added to ${parentLabel}.`;
-    }
-
-    if (editing) {
-      content4 = "Save details";
-    } else if (entryCount) {
-      let text3;
-      if (entryCount === 1) {
-        text3 = "placeholder";
-      } else {
-        text3 = "placeholders";
-      }
-      content4 = `Add ${entryCount} ${text3}`;
-    } else {
-      content4 = submitLabel;
-    }
+        await submitShellEntries({
+          entries: buildShellEntries({
+            catalogNumbers,
+            denomination,
+            editing,
+            issueDate,
+            notes,
+            source,
+          }),
+          onAdd,
+          onClose,
+          setBusy,
+          setError,
+        });
+      };
     return (
       <form className="showcase-shell-form" onSubmit={submit}>
         <div className="showcase-shell-form-grid">
           <div className="showcase-entry-fields">
             <label className="field-block">
-              <span>{content}</span>
+              <span>{catalogFieldLabel(editing)}</span>
               <input
-                aria-label={resolvedAriaLabel}
+                aria-label={catalogFieldLabel(editing)}
                 autoFocus
                 onChange={(event) => setCatalogs(event.target.value)}
                 ref={firstFieldRef}
                 type="text"
                 value={catalogs}
               />
-              <small className="field-help">{content2}</small>
+              <small className="field-help">{catalogHelpText(editing)}</small>
             </label>
 
             <div className="showcase-entry-row">
@@ -247,7 +286,12 @@ const ShowcaseCatalogWellView =
               </span>
             </div>
             <p aria-live="polite" className="muted showcase-entry-count">
-              {content3}
+              {resolveSummaryText({
+                editing,
+                entryCount,
+                parentLabel,
+                previewIdentity,
+              })}
             </p>
           </div>
         </div>
@@ -269,7 +313,7 @@ const ShowcaseCatalogWellView =
             disabled={!canSubmit}
             type="submit"
           >
-            {content4}
+            {resolveSubmitButtonLabel(editing, entryCount, submitLabel)}
           </button>
         </div>
       </form>

@@ -41,6 +41,80 @@ let chipTextMeasureContexts = new Map<
   railChipPadding = 20,
   railChipGap = 12,
   filterFieldWidth = 400,
+  createProbeElement = function createProbeElement(
+    className: string,
+  ): HTMLSpanElement {
+    const probe = document.createElement("span");
+
+    probe.className = className;
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.textContent = "x";
+    return probe;
+  },
+  probeCanvasContext = function probeCanvasContext(
+    probe: HTMLSpanElement,
+  ): CanvasRenderingContext2D | undefined {
+    const computed = window.getComputedStyle(probe),
+      canvasContext = document.createElement("canvas").getContext("2d");
+
+    if (!canvasContext) {
+      return undefined;
+    }
+
+    canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+    return canvasContext;
+  },
+  createMeasureContext = function createMeasureContext(
+    className: string,
+  ): CanvasRenderingContext2D | undefined {
+    if (typeof document === "undefined") {
+      return undefined;
+    }
+
+    const probe = createProbeElement(className);
+
+    document.body.append(probe);
+
+    let context = probeCanvasContext(probe);
+
+    probe.remove();
+    return context;
+  },
+  measureContextFor = function measureContextFor(
+    className: string,
+  ): CanvasRenderingContext2D | undefined {
+    const existing = chipTextMeasureContexts.get(className);
+
+    if (existing !== undefined) {
+      return existing;
+    }
+
+    let context = createMeasureContext(className);
+
+    chipTextMeasureContexts.set(className, context);
+    return context;
+  },
+  measureTextWidth = function measureTextWidth(
+    context: CanvasRenderingContext2D | undefined,
+    text: string,
+    fallbackCharWidth: number,
+  ): number {
+    if (context) {
+      return Math.ceil(context.measureText(text).width);
+    }
+    return Math.ceil(text.length * fallbackCharWidth);
+  },
+  storeChipWidth = function storeChipWidth(
+    cacheKey: string,
+    width: number,
+  ): void {
+    if (chipWidthCache.size >= measurementCacheLimit) {
+      chipWidthCache.clear();
+    }
+    chipWidthCache.set(cacheKey, width);
+  },
   measureWithProbe = function measureWithProbe(
     className: string,
     text: string,
@@ -53,51 +127,11 @@ let chipTextMeasureContexts = new Map<
       return cached;
     }
 
-    let context = chipTextMeasureContexts.get(className);
+    let context = measureContextFor(className),
+      width = measureTextWidth(context, text, fallbackCharWidth);
 
-    if (context === undefined) {
-      context = undefined;
-
-      if (typeof document !== "undefined") {
-        const probe = document.createElement("span");
-        probe.className = className;
-        probe.style.position = "absolute";
-        probe.style.visibility = "hidden";
-        probe.style.pointerEvents = "none";
-        probe.textContent = "x";
-        document.body.append(probe);
-        {
-          const computed = window.getComputedStyle(probe),
-            canvas = document.createElement("canvas"),
-            canvasContext = canvas.getContext("2d");
-
-          if (canvasContext) {
-            canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-            context = canvasContext;
-          }
-        }
-
-        probe.remove();
-      }
-
-      chipTextMeasureContexts.set(className, context);
-    }
-
-    {
-      let width;
-      if (context) {
-        width = Math.ceil(context.measureText(text).width);
-      } else {
-        width = Math.ceil(text.length * fallbackCharWidth);
-      }
-
-      if (chipWidthCache.size >= measurementCacheLimit) {
-        chipWidthCache.clear();
-      }
-
-      chipWidthCache.set(cacheKey, width);
-      return width;
-    }
+    storeChipWidth(cacheKey, width);
+    return width;
   },
   measureValue = function measureValue(text: string): number {
     return measureWithProbe(valueProbeClass, text, valueProbeCharWidth);
@@ -134,6 +168,79 @@ let chipTextMeasureContexts = new Map<
     }
 
     return measureLabel(unit.label) + labelGap + chipWidth(unit);
+  },
+  positiveWidth = function positiveWidth(
+    width: number | undefined,
+  ): number | undefined {
+    if (width == undefined || !Number.isFinite(width) || width <= 0) {
+      return undefined;
+    }
+    return width;
+  },
+  budgetForInlineWidth = function budgetForInlineWidth(
+    units: readonly FilterChipUnit[],
+    innerWidth: number,
+    inlineWidth: number,
+  ): { availableWidth: number | undefined; ownLine: boolean } {
+    if (inlineWidth <= 0) {
+      return { availableWidth: innerWidth, ownLine: true };
+    }
+
+    if (computeFilterChipPlan(units, inlineWidth).hiddenCount > 0) {
+      return { availableWidth: innerWidth, ownLine: true };
+    }
+
+    return { availableWidth: inlineWidth, ownLine: false };
+  },
+  // Returns how many units stay on the line. One unit is always visible, even
+  // When its chip is wider than the budget: the chip truncates, and a lone
+  // Condition hidden behind `+1` would say less than the value it names.
+  totalChipWidth = function totalChipWidth(widths: number[]): number {
+    let fullWidth = 0;
+
+    for (const [index, width] of widths.entries()) {
+      fullWidth += width;
+      if (index > 0) {
+        fullWidth += unitGap;
+      }
+    }
+
+    return fullWidth;
+  },
+  widthForVisibleCount = function widthForVisibleCount(
+    widths: number[],
+    visibleCount: number,
+  ): number {
+    const hiddenCount = widths.length - visibleCount;
+
+    let width = measureMore(`+${hiddenCount}`) + unitGap;
+
+    for (let index = 0; index < visibleCount; index += 1) {
+      width += widths[index] + unitGap;
+    }
+
+    return width;
+  },
+  fitChipPlan = function fitChipPlan(
+    widths: number[],
+    budget: number,
+  ): { hiddenCount: number; visibleCount: number } {
+    for (
+      let visibleCount = widths.length - 1;
+      visibleCount >= 1;
+      visibleCount -= 1
+    ) {
+      if (widthForVisibleCount(widths, visibleCount) <= budget) {
+        return {
+          hiddenCount: widths.length - visibleCount,
+          visibleCount,
+        };
+      }
+    }
+
+    // One chip always stays on the line: the chip itself truncates, and a lone
+    // Condition hidden behind `+1` would say less than the value it names.
+    return { hiddenCount: widths.length - 1, visibleCount: 1 };
   };
 
 // The conditions as the chip line reads them: one unit per chip, in table
@@ -170,42 +277,23 @@ export const filterChipUnits = function filterChipUnits(
     railWidth?: number;
     units: readonly FilterChipUnit[];
   }): { availableWidth: number | undefined; ownLine: boolean } {
-    if (
-      railWidth == undefined ||
-      !Number.isFinite(railWidth) ||
-      railWidth <= 0
-    ) {
+    const validRailWidth = positiveWidth(railWidth),
+      validActionsWidth = positiveWidth(actionsWidth);
+
+    if (validRailWidth == undefined) {
       return { availableWidth: undefined, ownLine: false };
     }
 
-    const innerWidth = railWidth - railChipPadding;
-
-    if (
-      actionsWidth == undefined ||
-      !Number.isFinite(actionsWidth) ||
-      actionsWidth <= 0
-    ) {
+    if (validActionsWidth == undefined) {
       return { availableWidth: undefined, ownLine: false };
     }
 
-    {
-      const inlineWidth =
-        innerWidth - filterFieldWidth - actionsWidth - railChipGap * 2;
+    let innerWidth = validRailWidth - railChipPadding,
+      inlineWidth =
+        innerWidth - filterFieldWidth - validActionsWidth - railChipGap * 2;
 
-      if (inlineWidth <= 0) {
-        return { availableWidth: innerWidth, ownLine: true };
-      }
-
-      if (computeFilterChipPlan(units, inlineWidth).hiddenCount > 0) {
-        return { availableWidth: innerWidth, ownLine: true };
-      }
-
-      return { availableWidth: inlineWidth, ownLine: false };
-    }
+    return budgetForInlineWidth(units, innerWidth, inlineWidth);
   },
-  // Returns how many units stay on the line. One unit is always visible, even
-  // When its chip is wider than the budget: the chip truncates, and a lone
-  // Condition hidden behind `+1` would say less than the value it names.
   computeFilterChipPlan = function computeFilterChipPlan(
     units: readonly FilterChipUnit[],
     availableWidth: number,
@@ -220,38 +308,12 @@ export const filterChipUnits = function filterChipUnits(
 
     const widths = units.map(unitWidth),
       budget = availableWidth - clearAllReserve - lineSafety;
-    let fullWidth = 0;
-    for (const [index, width] of widths.entries()) {
-      fullWidth += width;
-      if (index > 0) {
-        fullWidth += unitGap;
-      }
-    }
 
-    if (fullWidth <= budget) {
+    if (totalChipWidth(widths) <= budget) {
       return { hiddenCount: 0, visibleCount: units.length };
     }
 
-    for (
-      let visibleCount = units.length - 1;
-      visibleCount >= 1;
-      visibleCount -= 1
-    ) {
-      const hiddenCount = units.length - visibleCount;
-      let width = measureMore(`+${hiddenCount}`) + unitGap;
-
-      for (let index = 0; index < visibleCount; index += 1) {
-        width += widths[index] + unitGap;
-      }
-
-      if (width <= budget) {
-        return { hiddenCount, visibleCount };
-      }
-    }
-
-    // One chip always stays on the line: the chip itself truncates, and a lone
-    // Condition hidden behind `+1` would say less than the value it names.
-    return { hiddenCount: units.length - 1, visibleCount: 1 };
+    return fitChipPlan(widths, budget);
   };
 
 interface FilterChipUnit {

@@ -64,6 +64,20 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
   },
   // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
   // Older links carry `f_<column>` filters and `q`; both still parse.
+  filterConditionsValue = function filterConditionsValue(
+    field: FilterField,
+    raw: string,
+  ): FilterCondition[] {
+    const { conditions, tooWide } = parseFilterInput(field, raw);
+
+    // A hand-written link can only carry a range past the cap by accident;
+    // There is no field to keep the draft in, so keep its text as written
+    // Rather than opening to no filter at all.
+    if (tooWide) {
+      return parseFilterInput(field, raw, { expandRanges: false }).conditions;
+    }
+    return conditions;
+  },
   conditionsFromRoute = function conditionsFromRoute(
     route: TableRoute,
   ): FilterCondition[] {
@@ -74,21 +88,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     const parsed = [...(route.slideshowConditions ?? [])];
 
     for (const [key, raw] of Object.entries(route.slideshowFilters ?? {})) {
-      const field = key as FilterField,
-        { conditions, tooWide } = parseFilterInput(field, raw);
-
-      // A hand-written link can only carry a range past the cap by accident;
-      // There is no field to keep the draft in, so keep its text as written
-      // Rather than opening to no filter at all.
-      let value;
-      if (tooWide) {
-        value = parseFilterInput(field, raw, {
-          expandRanges: false,
-        }).conditions;
-      } else {
-        value = conditions;
-      }
-      parsed.push(...value);
+      parsed.push(...filterConditionsValue(key as FilterField, raw));
     }
 
     if (route.slideshowQuery) {
@@ -106,31 +106,38 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     }
     return undefined;
   },
+  slideshowFilterParamName = function slideshowFilterParamName(
+    key: string,
+  ): string {
+    return `${slideshowFilterParamPrefix}${key}`;
+  },
+  slideshowFilterRawValue = function slideshowFilterRawValue(
+    params: URLSearchParams,
+    key: string,
+  ): string {
+    return String(params.get(slideshowFilterParamName(key)) ?? "");
+  },
   parseSlideshowFilters = function parseSlideshowFilters(
     params: URLSearchParams,
   ): Record<string, string> | undefined {
-    let hasFilterParam = false;
-    const filters: Record<string, string> = {};
+    const hasFilterParam = slideshowFilterKeys.some((key) =>
+        params.has(slideshowFilterParamName(key)),
+      ),
+      filters: Record<string, string> = {};
+
+    if (!hasFilterParam) {
+      return undefined;
+    }
 
     for (const key of slideshowFilterKeys) {
-      if (!params.has(`${slideshowFilterParamPrefix}${key}`)) {
-        continue;
-      }
-
-      hasFilterParam = true;
-      const value = String(
-        params.get(`${slideshowFilterParamPrefix}${key}`) ?? "",
-      );
+      const value = slideshowFilterRawValue(params, key);
 
       if (value.trim()) {
         filters[key] = value;
       }
     }
 
-    if (hasFilterParam) {
-      return filters;
-    }
-    return undefined;
+    return filters;
   },
   parseSlideshowSortKey = function parseSlideshowSortKey(
     value: unknown,
@@ -158,6 +165,88 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     const normalized = textValue(value ?? "").trim();
     return normalized || undefined;
   },
+  parseCreateHash = function parseCreateHash(
+    params: URLSearchParams,
+  ): TableRoute {
+    return {
+      ...emptyTableRoute(),
+      afterId: parsePositiveInteger(params.get("after")),
+      beforeId: parsePositiveInteger(params.get("before")),
+      kind: "create",
+    };
+  },
+  parsePreviewKind = function parsePreviewKind(
+    segments: string[],
+  ): string | undefined {
+    if (segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]) {
+      return String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase();
+    }
+    return undefined;
+  },
+  parseSlideshowConditions = function parseSlideshowConditions(
+    params: URLSearchParams,
+  ): FilterCondition[] | undefined {
+    if (params.has("fc")) {
+      return parseConditionsParam(params.get("fc"));
+    }
+    return undefined;
+  },
+  parseSlideshowHash = function parseSlideshowHash(
+    segments: string[],
+    params: URLSearchParams,
+  ): TableRoute {
+    const noteId = parsePositiveInteger(segments[1]);
+
+    if (!noteId) {
+      return emptyTableRoute();
+    }
+
+    return {
+      ...emptyTableRoute(),
+      kind: "slideshow",
+      noteId,
+      overlayCreate: params.get("overlay") === "create",
+      overlayEdit: params.get("overlay") === "edit",
+      previewKind: parsePreviewKind(segments),
+      slideshowCollectionId: parsePositiveInteger(params.get("collection")),
+      slideshowConditions: parseSlideshowConditions(params),
+      slideshowFilters: parseSlideshowFilters(params),
+      slideshowQuery: parseSlideshowQuery(params.get("q")),
+      slideshowSortDirection: parseSlideshowSortDirection(params.get("dir")),
+      slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
+    };
+  },
+  parseEditedHash = function parseEditedHash(
+    normalizedHash: string,
+  ): TableRoute | undefined {
+    const editedNoteId = parseNoteEditorHash(normalizedHash);
+
+    if (editedNoteId != undefined) {
+      return {
+        ...emptyTableRoute(),
+        kind: "edit",
+        noteId: editedNoteId,
+      };
+    }
+    return undefined;
+  },
+  parseHashSegments = function parseHashSegments(
+    normalizedHash: string,
+  ): TableRoute {
+    const [rawPath, rawQuery = ""] = normalizedHash.split("?"),
+      segments = rawPath.split("/").filter(Boolean),
+      params = new URLSearchParams(rawQuery);
+
+    if (segments[0] === "new") {
+      return parseCreateHash(params);
+    }
+
+    if (segments[0] === "slideshow") {
+      return parseSlideshowHash(segments, params);
+    }
+
+    return emptyTableRoute();
+  },
   parseTableHash = function parseTableHash(hash: string): TableRoute {
     const normalizedHash = String(hash).replace(/^#/, "");
 
@@ -165,80 +254,95 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
       return emptyTableRoute();
     }
 
-    {
-      const editedNoteId = parseNoteEditorHash(normalizedHash);
+    return parseEditedHash(normalizedHash) ?? parseHashSegments(normalizedHash);
+  },
+  hashQuerySuffix = function hashQuerySuffix(params: URLSearchParams): string {
+    const query = params.toString();
+    if (query) {
+      return `?${query}`;
+    }
+    return "";
+  },
+  buildCreateHash = function buildCreateHash(route: TableRouteInput): string {
+    const params = new URLSearchParams();
 
-      if (editedNoteId != undefined) {
-        return {
-          ...emptyTableRoute(),
-          kind: "edit",
-          noteId: editedNoteId,
-        };
-      }
+    if (route.afterId) {
+      params.set("after", String(route.afterId));
+    } else if (route.beforeId) {
+      params.set("before", String(route.beforeId));
     }
 
-    {
-      const [rawPath, rawQuery = ""] = normalizedHash.split("?"),
-        segments = rawPath.split("/").filter(Boolean),
-        params = new URLSearchParams(rawQuery);
-
-      if (segments[0] === "new") {
-        return {
-          ...emptyTableRoute(),
-          afterId: parsePositiveInteger(params.get("after")),
-          beforeId: parsePositiveInteger(params.get("before")),
-          kind: "create",
-        };
-      }
-
-      if (segments[0] === "slideshow") {
-        const noteId = parsePositiveInteger(segments[1]);
-
-        if (!noteId) {
-          return emptyTableRoute();
-        }
-
-        {
-          let previewKind, slideshowConditionsValue;
-          if (
-            segments[2] === "preview" &&
-            segments[PREVIEW_KIND_SEGMENT_INDEX]
-          ) {
-            previewKind = String(
-              segments[PREVIEW_KIND_SEGMENT_INDEX],
-            ).toLowerCase();
-          } else {
-            previewKind = undefined;
-          }
-
-          if (params.has("fc")) {
-            slideshowConditionsValue = parseConditionsParam(params.get("fc"));
-          } else {
-            slideshowConditionsValue = undefined;
-          }
-          return {
-            ...emptyTableRoute(),
-            kind: "slideshow",
-            noteId,
-            overlayCreate: params.get("overlay") === "create",
-            overlayEdit: params.get("overlay") === "edit",
-            previewKind,
-            slideshowCollectionId: parsePositiveInteger(
-              params.get("collection"),
-            ),
-            slideshowConditions: slideshowConditionsValue,
-            slideshowFilters: parseSlideshowFilters(params),
-            slideshowQuery: parseSlideshowQuery(params.get("q")),
-            slideshowSortDirection: parseSlideshowSortDirection(
-              params.get("dir"),
-            ),
-            slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
-          };
-        }
-      }
+    return `#new${hashQuerySuffix(params)}`;
+  },
+  setSlideshowOverlayParam = function setSlideshowOverlayParam(
+    params: URLSearchParams,
+    route: TableRouteInput,
+  ): void {
+    if (route.overlayEdit) {
+      params.set("overlay", "edit");
+      return;
+    }
+    if (route.overlayCreate) {
+      params.set("overlay", "create");
+    }
+  },
+  setSlideshowCollectionParam = function setSlideshowCollectionParam(
+    params: URLSearchParams,
+    route: TableRouteInput,
+  ): void {
+    if (Number.isInteger(route.slideshowCollectionId)) {
+      params.set("collection", String(route.slideshowCollectionId));
+    }
+  },
+  setSlideshowConditionsParam = function setSlideshowConditionsParam(
+    params: URLSearchParams,
+    route: TableRouteInput,
+  ): void {
+    if (route.slideshowConditions) {
+      params.set("fc", serializeConditions(route.slideshowConditions));
+    }
+  },
+  setSlideshowSortParams = function setSlideshowSortParams(
+    params: URLSearchParams,
+    route: TableRouteInput,
+  ): void {
+    if (route.slideshowSortKey) {
+      params.set("sort", String(route.slideshowSortKey));
     }
 
-    return emptyTableRoute();
+    if (route.slideshowSortDirection) {
+      params.set("dir", String(route.slideshowSortDirection));
+    }
+  },
+  buildSlideshowParams = function buildSlideshowParams(
+    route: TableRouteInput,
+  ): URLSearchParams {
+    const params = new URLSearchParams();
+
+    setSlideshowOverlayParam(params, route);
+    setSlideshowCollectionParam(params, route);
+    setSlideshowConditionsParam(params, route);
+    setSlideshowSortParams(params, route);
+
+    return params;
+  },
+  buildSlideshowPath = function buildSlideshowPath(
+    route: TableRouteInput,
+  ): string {
+    let path = `#slideshow/${route.noteId}`;
+
+    if (route.previewKind) {
+      path += `/preview/${route.previewKind}`;
+    }
+
+    return path;
+  },
+  buildSlideshowHash = function buildSlideshowHash(
+    route: TableRouteInput,
+  ): string {
+    const path = buildSlideshowPath(route),
+      params = buildSlideshowParams(route);
+    return `${path}${hashQuerySuffix(params)}`;
   },
   buildTableHash = function buildTableHash(
     route: TableRouteInput | undefined,
@@ -248,24 +352,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     }
 
     if (route.kind === "create") {
-      const params = new URLSearchParams();
-
-      if (route.afterId) {
-        params.set("after", String(route.afterId));
-      } else if (route.beforeId) {
-        params.set("before", String(route.beforeId));
-      }
-
-      {
-        const query = params.toString();
-        let text;
-        if (query) {
-          text = `?${query}`;
-        } else {
-          text = "";
-        }
-        return `#new${text}`;
-      }
+      return buildCreateHash(route);
     }
 
     if (route.kind === "edit" && route.noteId) {
@@ -273,45 +360,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     }
 
     if (route.kind === "slideshow" && route.noteId) {
-      const params = new URLSearchParams();
-      let path = `#slideshow/${route.noteId}`;
-
-      if (route.previewKind) {
-        path += `/preview/${route.previewKind}`;
-      }
-
-      if (route.overlayEdit) {
-        params.set("overlay", "edit");
-      } else if (route.overlayCreate) {
-        params.set("overlay", "create");
-      }
-
-      if (Number.isInteger(route.slideshowCollectionId)) {
-        params.set("collection", String(route.slideshowCollectionId));
-      }
-
-      if (route.slideshowConditions) {
-        params.set("fc", serializeConditions(route.slideshowConditions));
-      }
-
-      if (route.slideshowSortKey) {
-        params.set("sort", String(route.slideshowSortKey));
-      }
-
-      if (route.slideshowSortDirection) {
-        params.set("dir", String(route.slideshowSortDirection));
-      }
-
-      {
-        const query = params.toString();
-        let text2;
-        if (query) {
-          text2 = `?${query}`;
-        } else {
-          text2 = "";
-        }
-        return `${path}${text2}`;
-      }
+      return buildSlideshowHash(route);
     }
 
     return "";

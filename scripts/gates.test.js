@@ -40,52 +40,84 @@ function leafScripts() {
     .map(([name]) => name);
 }
 
+/**
+ * @param {import("./gates.js").Gate} gate
+ * @returns {void}
+ */
+function assertGateDeps(gate) {
+  for (const dep of gate.deps) {
+    assert.ok(
+      TOOL_KINDS.has(dep.tool),
+      `${gate.id} has unknown tool ${dep.tool}`,
+    );
+    assert.ok(
+      dep.missing?.message,
+      `${gate.id} needs a missing-tool message for ${dep.tool}`,
+    );
+    if (dep.tool === "node_modules") {
+      assert.ok(dep.path, `${gate.id} needs a path for node_modules`);
+    }
+  }
+}
+
+/**
+ * @param {import("./gates.js").Gate} gate
+ * @returns {void}
+ */
+function assertGateFailure(gate) {
+  assert.ok(gate.failure?.message, `${gate.id} needs a failure message`);
+  assert.ok(
+    Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
+    `${gate.id} needs failure hints`,
+  );
+  for (const hint of gate.failure.hints) {
+    assert.ok(hint.label && hint.text, `${gate.id} has an empty hint`);
+  }
+}
+
+/**
+ * @param {import("./gates.js").Gate} gate
+ * @returns {void}
+ */
+function assertGateProbe(gate) {
+  if (!gate.probe) {
+    return;
+  }
+  assert.ok(Array.isArray(gate.probe.args), `${gate.id} probe needs args`);
+  assert.equal(
+    typeof gate.probe.skipStatus,
+    "number",
+    `${gate.id} probe needs skipStatus`,
+  );
+  assert.ok(gate.probe.failure?.message, `${gate.id} probe needs failure`);
+}
+
+/**
+ * @param {import("./gates.js").Gate} gate
+ * @returns {void}
+ */
+function assertGateFields(gate) {
+  assert.ok(gate.script, `${gate.id} needs a package script`);
+  assert.ok(
+    Array.isArray(gate.paths) && gate.paths.length > 0,
+    `${gate.id} needs staged path globs`,
+  );
+  assert.ok(
+    Array.isArray(gate.deps) && gate.deps.length > 0,
+    `${gate.id} needs its tool dependencies`,
+  );
+  assertGateDeps(gate);
+  assertGateFailure(gate);
+  assertGateProbe(gate);
+}
+
 void test("gate manifest entries have the fields the runner needs", () => {
   const ids = new Set();
   for (const gate of GATES) {
     assert.ok(gate.id, "every gate needs an id");
     assert.ok(!ids.has(gate.id), `duplicate gate id: ${gate.id}`);
     ids.add(gate.id);
-
-    assert.ok(gate.script, `${gate.id} needs a package script`);
-    assert.ok(
-      Array.isArray(gate.paths) && gate.paths.length > 0,
-      `${gate.id} needs staged path globs`,
-    );
-    assert.ok(
-      Array.isArray(gate.deps) && gate.deps.length > 0,
-      `${gate.id} needs its tool dependencies`,
-    );
-    for (const dep of gate.deps) {
-      assert.ok(
-        TOOL_KINDS.has(dep.tool),
-        `${gate.id} has unknown tool ${dep.tool}`,
-      );
-      assert.ok(
-        dep.missing?.message,
-        `${gate.id} needs a missing-tool message for ${dep.tool}`,
-      );
-      if (dep.tool === "node_modules") {
-        assert.ok(dep.path, `${gate.id} needs a path for node_modules`);
-      }
-    }
-    assert.ok(gate.failure?.message, `${gate.id} needs a failure message`);
-    assert.ok(
-      Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
-      `${gate.id} needs failure hints`,
-    );
-    for (const hint of gate.failure.hints) {
-      assert.ok(hint.label && hint.text, `${gate.id} has an empty hint`);
-    }
-    if (gate.probe) {
-      assert.ok(Array.isArray(gate.probe.args), `${gate.id} probe needs args`);
-      assert.equal(
-        typeof gate.probe.skipStatus,
-        "number",
-        `${gate.id} probe needs skipStatus`,
-      );
-      assert.ok(gate.probe.failure?.message, `${gate.id} probe needs failure`);
-    }
+    assertGateFields(gate);
   }
 });
 

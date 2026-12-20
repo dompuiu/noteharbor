@@ -38,6 +38,15 @@ const keyEvent = function keyEvent(
         );
       },
     };
+  },
+  pressAlt = function pressAlt(target: StubTarget) {
+    target.emit("keydown", keyEvent("Alt"));
+    target.emit("keyup", keyEvent("Alt"));
+  },
+  expectNoListeners = function expectNoListeners(target: StubTarget) {
+    expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
+    expect(target.listeners.get("keyup")?.length ?? 0).toBe(0);
+    expect(target.listeners.get("blur")?.length ?? 0).toBe(0);
   };
 
 beforeEach(() => {
@@ -209,8 +218,7 @@ describe("attachMenuBarToggle", () => {
         platformLabel: "Windows",
       });
 
-    target.emit("keydown", keyEvent("Alt"));
-    target.emit("keyup", keyEvent("Alt"));
+    pressAlt(target);
 
     expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
 
@@ -222,8 +230,6 @@ describe("attachMenuBarToggle", () => {
 
     detach();
 
-    expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
-    expect(target.listeners.get("keyup")?.length ?? 0).toBe(0);
-    expect(target.listeners.get("blur")?.length ?? 0).toBe(0);
+    expectNoListeners(target);
   });
 });

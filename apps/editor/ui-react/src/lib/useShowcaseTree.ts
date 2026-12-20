@@ -1,4 +1,5 @@
 import type { Category, ShowcaseNode } from "../types/domain";
+import type { Dispatch, RefObject, SetStateAction } from "react";
 import {
   appendChildren,
   reorderNodeTree,
@@ -12,7 +13,6 @@ import {
 } from "./api";
 import { errorText, findNodeById } from "./showcaseScreen";
 import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
 import type { ToastHandle } from "../types/ui";
 
 interface UseShowcaseTreeOptions {
@@ -21,21 +21,106 @@ interface UseShowcaseTreeOptions {
   toastHost: RefObject<ToastHandle | null> | undefined;
 }
 
-// The tree the canvas renders, plus the writes every action shares: one place
-// Reports a failure to the banner and the toast, one place patches a server
-// Node into the tree, and one place puts a created batch after its anchor.
-export const useShowcaseTree = function useShowcaseTree({
-  showcaseId,
-  refreshShowcases,
-  toastHost,
-}: UseShowcaseTreeOptions) {
-  const [nodes, setNodes] = useState<ShowcaseNode[]>([]),
-    nodesRef = useRef(nodes);
-  useEffect(() => {
-    nodesRef.current = nodes;
-  }, [nodes]);
-  {
-    const [categories, setCategories] = useState<Category[]>([]),
+const prepareLoadState = function prepareLoadState({
+    loadKey,
+    preparedLoadKey,
+    setLoadError,
+    setLoading,
+    setNodes,
+    setPreparedLoadKey,
+    showcaseId,
+  }: {
+    loadKey: string;
+    preparedLoadKey: string | undefined;
+    setLoadError: Dispatch<SetStateAction<string>>;
+    setLoading: Dispatch<SetStateAction<boolean>>;
+    setNodes: Dispatch<SetStateAction<ShowcaseNode[]>>;
+    setPreparedLoadKey: Dispatch<SetStateAction<string | undefined>>;
+    showcaseId: number;
+  }) {
+    if (preparedLoadKey === loadKey) {
+      return;
+    }
+
+    setPreparedLoadKey(loadKey);
+    if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
+      setNodes([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError("");
+  },
+  findParent = function findParent(
+    nodes: ShowcaseNode[],
+    parentId: number | undefined,
+  ): ShowcaseNode | undefined {
+    if (parentId == undefined) {
+      return undefined;
+    }
+    return findNodeById(nodes, parentId);
+  },
+  siblingsOf = function siblingsOf(
+    nodes: ShowcaseNode[],
+    parentId: number | undefined,
+    parent: ShowcaseNode | undefined,
+  ): ShowcaseNode[] {
+    if (parentId == undefined) {
+      return nodes;
+    }
+    return parent?.children ?? [];
+  },
+  insertionPoint = function insertionPoint(
+    existingIds: number[],
+    afterId: number | undefined,
+  ): number {
+    if (afterId == undefined) {
+      return existingIds.length;
+    }
+    const anchor = existingIds.indexOf(afterId);
+    if (anchor === -1) {
+      return existingIds.length;
+    }
+    return anchor + 1;
+  },
+  // Put freshly created nodes immediately after the item the menu named, or at
+  // The end of the parent. The server appends on create, so an insert-after is
+  // A follow-up reorder of the whole sibling list.
+  placedIds = function placedIds({
+    afterId,
+    createdIds,
+    nodes,
+    parentId,
+  }: {
+    afterId: number | undefined;
+    createdIds: number[];
+    nodes: ShowcaseNode[];
+    parentId: number | undefined;
+  }): number[] {
+    const parent = findParent(nodes, parentId),
+      siblings = siblingsOf(nodes, parentId, parent),
+      existingIds = siblings
+        .map((node) => node.id)
+        .filter((nodeId) => !createdIds.includes(nodeId)),
+      insertAt = insertionPoint(existingIds, afterId);
+
+    return [
+      ...existingIds.slice(0, insertAt),
+      ...createdIds,
+      ...existingIds.slice(insertAt),
+    ];
+  },
+  // The tree the canvas renders, plus the writes every action shares: one place
+  // Reports a failure to the banner and the toast, one place patches a server
+  // Node into the tree, and one place puts a created batch after its anchor.
+  useShowcaseTree = function useShowcaseTree({
+    showcaseId,
+    refreshShowcases,
+    toastHost,
+  }: UseShowcaseTreeOptions) {
+    const [nodes, setNodes] = useState<ShowcaseNode[]>([]),
+      nodesRef = useRef(nodes),
+      [categories, setCategories] = useState<Category[]>([]),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumping this re-runs the load effect: the failed-load card's Try again
@@ -43,20 +128,24 @@ export const useShowcaseTree = function useShowcaseTree({
       [loadAttempt, setLoadAttempt] = useState(0),
       [actionError, setActionError] = useState(""),
       [announcement, setAnnouncement] = useState(""),
-      loadKey = `${showcaseId}:${loadAttempt}`,
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
         undefined,
-      );
-    if (preparedLoadKey !== loadKey) {
-      setPreparedLoadKey(loadKey);
-      if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
-        setNodes([]);
-        setLoading(false);
-      } else {
-        setLoading(true);
-        setLoadError("");
-      }
-    }
+      ),
+      loadKey = `${showcaseId}:${loadAttempt}`;
+
+    useEffect(() => {
+      nodesRef.current = nodes;
+    }, [nodes]);
+
+    prepareLoadState({
+      loadKey,
+      preparedLoadKey,
+      setLoadError,
+      setLoading,
+      setNodes,
+      setPreparedLoadKey,
+      showcaseId,
+    });
 
     useEffect(() => {
       if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
@@ -111,9 +200,35 @@ export const useShowcaseTree = function useShowcaseTree({
           })),
         );
       },
-      // Put freshly created nodes immediately after the item the menu named, or at
-      // The end of the parent. The server appends on create, so an insert-after is
-      // A follow-up reorder of the whole sibling list.
+      handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
+        reportActionError(error, "Could not place the new item.");
+
+        // The server created the nodes but kept them at the end. Refetch so
+        // The canvas never claims an order the server did not accept.
+        try {
+          const tree = await getShowcaseTree(showcaseId);
+          setNodes(tree.nodes);
+        } catch {
+          // The action error is already on screen.
+        }
+      },
+      reorderForPlacement = async function reorderForPlacement(
+        parentId: number | undefined,
+        afterId: number | undefined,
+        desired: number[],
+      ): Promise<boolean> {
+        if (afterId == undefined) {
+          return true;
+        }
+
+        try {
+          await reorderNodes(showcaseId, parentId, desired);
+        } catch (error) {
+          await handlePlaceFailure(error);
+          return false;
+        }
+        return true;
+      },
       placeCreated = async function placeCreated(
         parentId: number | undefined,
         afterId: number | undefined,
@@ -123,57 +238,16 @@ export const useShowcaseTree = function useShowcaseTree({
           return;
         }
 
-        const createdIds = created.map((node) => node.id);
-        let parent, siblings, existingIds, anchor, insertAt, desired;
-        if (parentId == undefined) {
-          parent = undefined;
-        } else {
-          parent = findNodeById(nodesRef.current, parentId);
-        }
+        const createdIds = created.map((node) => node.id),
+          desired = placedIds({
+            afterId,
+            createdIds,
+            nodes: nodesRef.current,
+            parentId,
+          });
 
-        if (parentId == undefined) {
-          siblings = nodesRef.current;
-        } else {
-          siblings = parent?.children ?? [];
-        }
-
-        existingIds = siblings
-          .map((node) => node.id)
-          .filter((nodeId) => !createdIds.includes(nodeId));
-        if (afterId == undefined) {
-          anchor = -1;
-        } else {
-          anchor = existingIds.indexOf(afterId);
-        }
-
-        if (anchor < 0) {
-          insertAt = existingIds.length;
-        } else {
-          insertAt = anchor + 1;
-        }
-
-        desired = [
-          ...existingIds.slice(0, insertAt),
-          ...createdIds,
-          ...existingIds.slice(insertAt),
-        ];
-
-        if (afterId != undefined) {
-          try {
-            await reorderNodes(showcaseId, parentId, desired);
-          } catch (error) {
-            reportActionError(error, "Could not place the new item.");
-
-            // The server created the nodes but kept them at the end. Refetch so
-            // The canvas never claims an order the server did not accept.
-            try {
-              const tree = await getShowcaseTree(showcaseId);
-              setNodes(tree.nodes);
-            } catch {
-              // The action error is already on screen.
-            }
-            return;
-          }
+        if (!(await reorderForPlacement(parentId, afterId, desired))) {
+          return;
         }
 
         setNodes((current) => {
@@ -232,7 +306,8 @@ export const useShowcaseTree = function useShowcaseTree({
       setLoadAttempt,
       setNodes,
     };
-  }
-};
+  };
+
+export { useShowcaseTree };
 
 export type ShowcaseTree = ReturnType<typeof useShowcaseTree>;

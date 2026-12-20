@@ -149,7 +149,23 @@ const note = function note(overrides: Partial<Note>): Note {
     denomination: "5 lei",
     id: NOTE_E_ID,
     issue_date: "1950",
-  });
+  }),
+  filterAndPickNotes = async function filterAndPickNotes(
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+    filter: HTMLElement,
+  ): Promise<void> {
+    await user.type(filter, "22{Enter}");
+    await user.click(
+      within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      }),
+    );
+    await user.type(filter, "220{Enter}");
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -239,17 +255,7 @@ describe("the merged add dialog", () => {
         name: "Filter Catalog",
       });
 
-    await user.type(filter, "22{Enter}");
-    await user.click(
-      within(dialog).getByRole("checkbox", {
-        name: "Select all visible notes",
-      }),
-    );
-
-    await user.type(filter, "220{Enter}");
-    await user.click(
-      within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
-    );
+    await filterAndPickNotes(user, dialog, filter);
 
     await user.click(
       within(dialog).getByRole("button", { name: "Add selected (3)" }),
@@ -287,17 +293,7 @@ describe("the merged add dialog", () => {
         name: "Filter Catalog",
       });
 
-    await user.type(filter, "22{Enter}");
-    await user.click(
-      within(dialog).getByRole("checkbox", {
-        name: "Select all visible notes",
-      }),
-    );
-
-    await user.type(filter, "220{Enter}");
-    await user.click(
-      within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
-    );
+    await filterAndPickNotes(user, dialog, filter);
 
     expect(
       within(dialog).getByRole("button", { name: "Add selected (3)" }),

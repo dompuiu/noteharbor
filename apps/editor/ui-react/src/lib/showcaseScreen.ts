@@ -196,52 +196,21 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       return "";
     }
 
-    const source = findNodeById(nodes, state.sourceId),
-      sourceName = showcaseNodeLabel(source);
+    const springLabel = springOutcomeLabel(nodes, state);
 
-    if (state.springId != undefined) {
-      return `Hold to open “${showcaseNodeLabel(findNodeById(nodes, state.springId))}” · release appends`;
+    if (springLabel != undefined) {
+      return springLabel;
     }
 
     if (state.drawerTarget) {
-      const group = findNodeById(nodes, state.drawerId);
-
-      if (state.drawerTarget.placement === "into") {
-        return `Into “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.parentId))}” · end`;
-      }
-
-      let text;
-      if (state.drawerTarget.placement === "after") {
-        text = "after";
-      } else {
-        text = "before";
-      }
-      return `Inside “${showcaseNodeLabel(group)}” · ${
-        text
-      } “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.childId))}”`;
-    }
-
-    if (state.drawerId != undefined && state.target == undefined) {
-      return `Inside “${showcaseNodeLabel(findNodeById(nodes, state.drawerId))}” · between rows to place precisely`;
-    }
-
-    if (state.target?.placement === "into") {
-      return `Into “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}” · end`;
+      return drawerOutcomeLabel(nodes, state);
     }
 
     if (state.target) {
-      let text2;
-      if (state.target.placement === "after") {
-        text2 = "After";
-      } else {
-        text2 = "Before";
-      }
-      return `${
-        text2
-      } “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}”`;
+      return targetOutcomeLabel(nodes, state.target);
     }
 
-    return `Moving “${sourceName}” · edges reorder, middle nests`;
+    return fallbackDragOutcomeLabel(nodes, state);
   },
   // The meter's ARIA is a progressbar only when the level has cards. A zero-range
   // Bar is decoration, so it hides itself instead of reporting 0 of 0.
@@ -295,4 +264,86 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       url: note.url ?? "",
       watermark: note.watermark ?? "",
     };
+  };
+
+let placementWord = function placementWord(
+    placement: DragPlacement,
+    capitalized: boolean,
+  ): string {
+    if (placement === "after") {
+      if (capitalized) {
+        return "After";
+      }
+      return "after";
+    }
+
+    if (capitalized) {
+      return "Before";
+    }
+    return "before";
+  },
+  nodeLabelById = function nodeLabelById(
+    nodes: ShowcaseNode[],
+    nodeId: number | undefined,
+  ): string {
+    return showcaseNodeLabel(findNodeById(nodes, nodeId));
+  },
+  springOutcomeLabel = function springOutcomeLabel(
+    nodes: ShowcaseNode[],
+    state: DragState,
+  ): string | undefined {
+    if (state.springId == undefined) {
+      return undefined;
+    }
+
+    return `Hold to open “${nodeLabelById(nodes, state.springId)}” · release appends`;
+  },
+  drawerOutcomeLabel = function drawerOutcomeLabel(
+    nodes: ShowcaseNode[],
+    state: DragState,
+  ): string {
+    const target = state.drawerTarget;
+
+    if (!target) {
+      return "";
+    }
+
+    if (target.placement === "into") {
+      return `Into “${nodeLabelById(nodes, target.parentId)}” · end`;
+    }
+
+    return drawerTargetPlacementLabel(nodes, state.drawerId, target);
+  },
+  drawerTargetPlacementLabel = function drawerTargetPlacementLabel(
+    nodes: ShowcaseNode[],
+    drawerId: number | undefined,
+    target: DragTarget,
+  ): string {
+    const groupLabel = nodeLabelById(nodes, drawerId),
+      childLabel = nodeLabelById(nodes, target.childId),
+      word = placementWord(target.placement, false);
+
+    return `Inside “${groupLabel}” · ${word} “${childLabel}”`;
+  },
+  targetOutcomeLabel = function targetOutcomeLabel(
+    nodes: ShowcaseNode[],
+    target: DragTarget,
+  ): string {
+    if (target.placement === "into") {
+      return `Into “${nodeLabelById(nodes, target.nodeId)}” · end`;
+    }
+
+    const word = placementWord(target.placement, true);
+
+    return `${word} “${nodeLabelById(nodes, target.nodeId)}”`;
+  },
+  fallbackDragOutcomeLabel = function fallbackDragOutcomeLabel(
+    nodes: ShowcaseNode[],
+    state: DragState,
+  ): string {
+    if (state.drawerId != undefined) {
+      return `Inside “${nodeLabelById(nodes, state.drawerId)}” · between rows to place precisely`;
+    }
+
+    return `Moving “${nodeLabelById(nodes, state.sourceId)}” · edges reorder, middle nests`;
   };

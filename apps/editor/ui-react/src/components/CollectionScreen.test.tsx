@@ -74,6 +74,14 @@ const UPDATED_NOTE_COUNT = 4,
   },
   renderEdit = function renderEdit(id: number | string) {
     return renderAt(CATALOG_ROUTES.collectionEdit(id));
+  },
+  typeCollectionName = async function typeCollectionName(
+    user: ReturnType<typeof userEvent.setup>,
+    value: string,
+  ) {
+    const input = screen.getByRole("textbox", { name: "Collection name" });
+    await user.clear(input);
+    await user.type(input, value);
   };
 
 vi.mock("../lib/collections", () => ({
@@ -474,11 +482,7 @@ describe("CollectionScreen edit mode", () => {
     );
     renderEdit(2);
 
-    {
-      const input = screen.getByRole("textbox", { name: "Collection name" });
-      await user.clear(input);
-      await user.type(input, "Changed");
-    }
+    await typeCollectionName(user, "Changed");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(renameCollection).not.toHaveBeenCalled();
@@ -586,11 +590,7 @@ describe("CollectionScreen new draft", () => {
     );
     renderEdit("new");
 
-    {
-      const input = screen.getByRole("textbox", { name: "Collection name" });
-      await user.clear(input);
-      await user.type(input, "Third");
-    }
+    await typeCollectionName(user, "Third");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {

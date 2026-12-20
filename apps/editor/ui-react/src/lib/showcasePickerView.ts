@@ -79,24 +79,19 @@ const PICKER_COLUMN_BASE: TableColumn = {
   // Default order is the collection order from `getAllNotes`, then each
   // Collection's own display order. Reversing it flips both levels; the
   // Direction control stays live so the default list can be reversed too.
+  collectionOrder = function collectionOrder(note: Note): number {
+    const value = Number(note.collection_order);
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    return Number.MAX_SAFE_INTEGER;
+  },
   compareDefaultOrder = function compareDefaultOrder(
     left: Note,
     right: Note,
   ): number {
-    const leftCollection = Number(left.collection_order),
-      rightCollection = Number(right.collection_order);
-    let leftOrder, rightOrder;
-    if (Number.isFinite(leftCollection)) {
-      leftOrder = leftCollection;
-    } else {
-      leftOrder = Number.MAX_SAFE_INTEGER;
-    }
-
-    if (Number.isFinite(rightCollection)) {
-      rightOrder = rightCollection;
-    } else {
-      rightOrder = Number.MAX_SAFE_INTEGER;
-    }
+    const leftOrder = collectionOrder(left),
+      rightOrder = collectionOrder(right);
 
     if (leftOrder !== rightOrder) {
       return leftOrder - rightOrder;

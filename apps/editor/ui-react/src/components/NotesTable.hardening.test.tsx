@@ -86,7 +86,26 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         </MemoryRouter>
       </CollectionsProvider>,
     );
-  };
+  },
+  reportedConnectionFailures =
+    async function reportedConnectionFailures(): Promise<ConnectionReason[]> {
+      const reported: ConnectionReason[] = [],
+        unsubscribe = subscribeConnectionFailure((failure) => {
+          reported.push(failure);
+        });
+
+      try {
+        renderTable();
+
+        await waitFor(() => {
+          expect(screen.queryByText("Loading notes…")).not.toBeInTheDocument();
+        });
+      } finally {
+        unsubscribe();
+      }
+
+      return reported;
+    };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -229,32 +248,17 @@ describe("NotesTable hardening: a failed load", () => {
 
       const error = connectionError("Request failed.", reason);
       vi.mocked(getNotes).mockRejectedValue(error);
+
       {
-        const reported: ConnectionReason[] = [],
-          unsubscribe = subscribeConnectionFailure((failure) => {
-            reported.push(failure);
-          });
-
-        try {
-          renderTable();
-
-          await waitFor(() => {
-            expect(
-              screen.queryByText("Loading notes…"),
-            ).not.toBeInTheDocument();
-          });
-        } finally {
-          unsubscribe();
-        }
+        const reported = await reportedConnectionFailures();
 
         expect(reported).toEqual([reason]);
+        expect(
+          screen.queryByRole("heading", {
+            name: "Couldn’t load this collection’s notes.",
+          }),
+        ).not.toBeInTheDocument();
       }
-
-      expect(
-        screen.queryByRole("heading", {
-          name: "Couldn’t load this collection’s notes.",
-        }),
-      ).not.toBeInTheDocument();
     },
   );
 

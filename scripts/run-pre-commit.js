@@ -195,6 +195,143 @@ function reportFailure(result, failure, output) {
 }
 
 /**
+ * @param {Context} context
+ * @param {Output} output
+ * @returns {Gate[] | null}
+ */
+function findTriggered(context, output) {
+  try {
+    return GATES.filter((gate) => stagedPaths(gate, context).length > 0);
+  } catch (error) {
+    output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
+    return null;
+  }
+}
+
+/**
+ * @param {Context} context
+ * @param {Output} output
+ * @returns {boolean}
+ */
+function requirePnpm(context, output) {
+  if (commandOnPath("pnpm", context)) {
+    return true;
+  }
+  output.error("pre-commit: pnpm is not on PATH; cannot run the commit gates.");
+  return false;
+}
+
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @param {Output} output
+ * @returns {number | null}
+ */
+function missingDependency(gate, context, output) {
+  const missing = gate.deps.find((dep) => !depAvailable(dep, context));
+  if (!missing) {
+    return null;
+  }
+  output.error(`pre-commit: ${missing.missing.message}`);
+  if (missing.missing.install) {
+    output.error(`  Install: ${missing.missing.install}`);
+  }
+  return missing.optional ? 0 : 1;
+}
+
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @param {Output} output
+ * @returns {number | null}
+ */
+function runProbe(gate, context, output) {
+  if (!gate.probe) {
+    return null;
+  }
+  const probe = runScript(gate, gate.probe.args, context);
+  if (probe.status === gate.probe.skipStatus) {
+    return 0;
+  }
+  if (probe.status !== 0) {
+    return reportFailure(probe, gate.probe.failure, output);
+  }
+  return null;
+}
+
+/**
+ * @param {Gate} gate
+ * @param {{ lastBanner: string | null, output: Output }} state
+ * @returns {void}
+ */
+function showBanner(gate, state) {
+  if (gate.banner && gate.banner !== state.lastBanner) {
+    state.output.log(`pre-commit: ${gate.banner}`);
+    state.lastBanner = gate.banner;
+  }
+}
+
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @param {{ lastBanner: string | null, output: Output }} state
+ * @returns {number}
+ */
+function runGateScript(gate, context, state) {
+  const result = runScript(gate, gate.args ?? [], context);
+  return result.status === 0
+    ? 0
+    : reportFailure(result, gate.failure, state.output);
+}
+
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @param {{ lastBanner: string | null, output: Output }} state
+ * @returns {number}
+ */
+function runGateBody(gate, context, state) {
+  const probe = runProbe(gate, context, state.output);
+  if (probe !== null) {
+    return probe;
+  }
+  showBanner(gate, state);
+  return runGateScript(gate, context, state);
+}
+
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @param {{ lastBanner: string | null, output: Output }} state
+ * @returns {number}
+ */
+function runGate(gate, context, state) {
+  const dep = missingDependency(gate, context, state.output);
+  if (dep !== null) {
+    return dep;
+  }
+  return runGateBody(gate, context, state);
+}
+
+/**
+ * @param {Gate[]} triggered
+ * @param {Context} context
+ * @param {Output} output
+ * @returns {number}
+ */
+function runGates(triggered, context, output) {
+  /** @type {{ lastBanner: string | null, output: Output }} */
+  const state = { lastBanner: null, output };
+  for (const gate of triggered) {
+    const result = runGate(gate, context, state);
+    if (result !== 0) {
+      return result;
+    }
+  }
+  return 0;
+}
+
+/**
  * @param {MainOptions} [options]
  * @returns {number}
  */
@@ -205,64 +342,18 @@ export function main({
   spawn = defaultSpawn,
   output = console,
 } = {}) {
-  const context = { env, platform, root, spawn };
-  let triggered;
-  try {
-    triggered = GATES.filter((gate) => stagedPaths(gate, context).length > 0);
-  } catch (error) {
-    output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
+  const context = { env, platform, root, spawn },
+    triggered = findTriggered(context, output);
+  if (!triggered) {
     return 1;
   }
   if (triggered.length === 0) {
     return 0;
   }
-
-  if (!commandOnPath("pnpm", context)) {
-    output.error(
-      "pre-commit: pnpm is not on PATH; cannot run the commit gates.",
-    );
+  if (!requirePnpm(context, output)) {
     return 1;
   }
-
-  {
-    /** @type {string | null} */
-    let lastBanner = null;
-    for (const gate of triggered) {
-      const missing = gate.deps.find((dep) => !depAvailable(dep, context));
-      if (missing) {
-        output.error(`pre-commit: ${missing.missing.message}`);
-        if (missing.missing.install) {
-          output.error(`  Install: ${missing.missing.install}`);
-        }
-        if (missing.optional) {
-          continue;
-        }
-        return 1;
-      }
-
-      if (gate.probe) {
-        const probe = runScript(gate, gate.probe.args, context);
-        if (probe.status === gate.probe.skipStatus) {
-          continue;
-        }
-        if (probe.status !== 0) {
-          return reportFailure(probe, gate.probe.failure, output);
-        }
-      }
-
-      if (gate.banner && gate.banner !== lastBanner) {
-        output.log(`pre-commit: ${gate.banner}`);
-        lastBanner = gate.banner;
-      }
-      {
-        const result = runScript(gate, gate.args ?? [], context);
-        if (result.status !== 0) {
-          return reportFailure(result, gate.failure, output);
-        }
-      }
-    }
-  }
-  return 0;
+  return runGates(triggered, context, output);
 }
 
 if (entry === realpathSync(import.meta.filename)) {

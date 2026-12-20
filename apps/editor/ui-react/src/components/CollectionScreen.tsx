@@ -134,11 +134,15 @@ const TableWithPerfReadout = function TableWithPerfReadout(
     // The inline collection rename next to its title; the table already shows
     // The loading and error states.
     if (!editMode) {
-      let content;
       if (notFound) {
-        content = <CollectionNotFoundPanel />;
-      } else {
-        content = (
+        return (
+          <section className="screen-stack showcase-screen collection-screen collection-screen--view">
+            <CollectionNotFoundPanel />
+          </section>
+        );
+      }
+      return (
+        <section className="screen-stack showcase-screen collection-screen collection-screen--view">
           <TableWithPerfReadout
             collection={collection}
             collectionId={collectionId}
@@ -149,11 +153,6 @@ const TableWithPerfReadout = function TableWithPerfReadout(
             onRenameCollection={editing.handleInlineRename}
             onNoteCountChange={setCollectionNoteCount}
           />
-        );
-      }
-      return (
-        <section className="screen-stack showcase-screen collection-screen collection-screen--view">
-          {content}
         </section>
       );
     }

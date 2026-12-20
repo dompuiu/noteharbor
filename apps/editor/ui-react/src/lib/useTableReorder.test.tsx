@@ -27,57 +27,83 @@ import { useTableReorder } from "./useTableReorder";
         makeNote({ display_order: 3, id: 3 }),
       ];
     },
-    setup = function setup(overrides: Record<string, unknown> = {}) {
-      const initial = notes();
-      {
-        const notesRef = { current: initial };
-        {
-          const notesCollectionIdRef = { current: 1 as number | undefined };
-          {
-            const focusedRowIdRef = { current: 1 as number | undefined };
-            {
-              const selectedIdsRef = { current: [] as number[] };
-              {
-                const options = {
-                  collectionId: 1 as number | undefined,
-                  focusRowByNoteId: vi.fn(),
-                  focusedRowIdRef,
-                  notes: initial,
-                  notesCollectionIdRef,
-                  notesRef,
-                  reorderRail: true,
-                  selectedIdsRef,
-                  setActionError: vi.fn(),
-                  setNotes: vi.fn(
-                    (next: Note[] | ((current: Note[]) => Note[])) => {
-                      if (typeof next === "function") {
-                        notesRef.current = next(notesRef.current);
-                      } else {
-                        notesRef.current = next;
-                      }
-                    },
-                  ),
-                  ...overrides,
-                };
-                {
-                  const { result, unmount } = renderHook(() =>
-                    useTableReorder(options as never),
-                  );
-                  return {
-                    focusedRowIdRef,
-                    notesCollectionIdRef,
-                    notesRef,
-                    options,
-                    result,
-                    selectedIdsRef,
-                    unmount,
-                  };
-                }
-              }
+    createPanelRefs = function createPanelRefs(initial: Note[]) {
+      return {
+        focusedRowIdRef: { current: 1 as number | undefined },
+        notesCollectionIdRef: { current: 1 as number | undefined },
+        notesRef: { current: initial },
+        selectedIdsRef: { current: [] as number[] },
+      };
+    },
+    createReorderOptions = function createReorderOptions(
+      initial: Note[],
+      overrides: Record<string, unknown>,
+    ) {
+      const {
+          focusedRowIdRef,
+          notesCollectionIdRef,
+          notesRef,
+          selectedIdsRef,
+        } = createPanelRefs(initial),
+        options = {
+          collectionId: 1 as number | undefined,
+          focusRowByNoteId: vi.fn(),
+          focusedRowIdRef,
+          notes: initial,
+          notesCollectionIdRef,
+          notesRef,
+          reorderRail: true,
+          selectedIdsRef,
+          setActionError: vi.fn(),
+          setNotes: vi.fn((next: Note[] | ((current: Note[]) => Note[])) => {
+            if (typeof next === "function") {
+              notesRef.current = next(notesRef.current);
+            } else {
+              notesRef.current = next;
             }
-          }
-        }
-      }
+          }),
+          ...overrides,
+        };
+
+      return {
+        focusedRowIdRef,
+        notesCollectionIdRef,
+        notesRef,
+        options,
+        selectedIdsRef,
+      };
+    },
+    setup = function setup(overrides: Record<string, unknown> = {}) {
+      const initial = notes(),
+        {
+          focusedRowIdRef,
+          notesCollectionIdRef,
+          notesRef,
+          options,
+          selectedIdsRef,
+        } = createReorderOptions(initial, overrides),
+        { result, unmount } = renderHook(() =>
+          useTableReorder(options as never),
+        );
+
+      return {
+        focusedRowIdRef,
+        notesCollectionIdRef,
+        notesRef,
+        options,
+        result,
+        selectedIdsRef,
+        unmount,
+      };
+    },
+    deferReorderResponse = function deferReorderResponse() {
+      let resolve!: (value: unknown) => void;
+      api.reorderNotes.mockReturnValueOnce(
+        new Promise((res) => {
+          resolve = res;
+        }),
+      );
+      return resolve;
     };
 
   beforeEach(() => {
@@ -145,13 +171,8 @@ import { useTableReorder } from "./useTableReorder";
     test("blocks selection and drag reorders while a save is in flight", async () => {
       expect.hasAssertions();
 
-      let resolve!: (value: unknown) => void;
-      api.reorderNotes.mockReturnValueOnce(
-        new Promise((res) => {
-          resolve = res;
-        }),
-      );
-      const { result, options } = setup();
+      const resolve = deferReorderResponse(),
+        { result, options } = setup();
 
       act(() => {
         result.current.handleRowReorder(1, 1);

@@ -1,5 +1,5 @@
+import type { CSSProperties, ReactNode } from "react";
 import { firstAvailableNoteImage, pickNoteImage } from "../lib/showcaseImages";
-import type { CSSProperties } from "react";
 import type { Note } from "../types/domain";
 
 let noteCaption = function noteCaption(note: Note): string {
@@ -17,6 +17,83 @@ let noteCaption = function noteCaption(note: Note): string {
       grade = String(note?.grade ?? "").trim();
 
     return [company, grade].filter(Boolean).join(" ");
+  },
+  previewPathFor = function previewPathFor(
+    note: Note,
+    image: ReturnType<typeof firstAvailableNoteImage>,
+  ): string {
+    if (image) {
+      return pickNoteImage(note, image.type, "full") || image.path;
+    }
+    return "";
+  },
+  pickerStatus = function pickerStatus(
+    added: boolean,
+    owned: boolean,
+  ): { status: string; statusTone: string } {
+    if (added) {
+      return { status: "Added", statusTone: "added" };
+    }
+    if (owned) {
+      return { status: "Owned", statusTone: "owned" };
+    }
+    return { status: "Seen", statusTone: "seen" };
+  },
+  rowClassNameFor = function rowClassNameFor(
+    catalogFinder: boolean,
+    added: boolean,
+  ): string {
+    let className = "showcase-note-row";
+    if (catalogFinder) {
+      className += " showcase-note-row--catalog";
+    }
+    if (added) {
+      className += " showcase-note-row--added";
+    }
+    return className;
+  },
+  rowTitleFor = function rowTitleFor(added: boolean): string | undefined {
+    if (added) {
+      return "Already in this Showcase";
+    }
+    return undefined;
+  },
+  thumbContentFor = function thumbContentFor(
+    image: ReturnType<typeof firstAvailableNoteImage>,
+  ): ReactNode {
+    if (image) {
+      return <img alt="" loading="lazy" src={image.path} />;
+    }
+    return <span className="showcase-note-row-thumb-empty">No image</span>;
+  },
+  previewContentFor = function previewContentFor({
+    previewOffsetY,
+    previewPath,
+    previewVisible,
+  }: {
+    previewOffsetY: number;
+    previewPath: string;
+    previewVisible: boolean;
+  }): ReactNode {
+    if (!previewPath) {
+      return undefined;
+    }
+    let className = "showcase-thumb-preview";
+    if (previewVisible) {
+      className += " is-visible";
+    }
+    return (
+      <span
+        className={className}
+        style={
+          {
+            "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
+          } as CSSProperties
+        }
+      >
+        {Boolean(previewVisible) && <img alt="" src={previewPath} />}
+      </span>
+    );
   };
 
 // One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
@@ -35,95 +112,21 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
   onToggle,
   registerThumb,
 }: ShowcaseNotePickerRowProps) {
-  const image = firstAvailableNoteImage(note);
-  let previewPath,
-    statusTone,
-    status,
-    grading,
-    resolvedClassName,
-    resolvedClassName2,
-    resolvedTitle,
-    content,
-    content2;
-  if (image) {
-    previewPath = pickNoteImage(note, image.type, "full") || image.path;
-  } else {
-    previewPath = "";
-  }
+  const image = firstAvailableNoteImage(note),
+    previewPath = previewPathFor(note, image),
+    { status, statusTone } = pickerStatus(added, note.owned),
+    grading = noteGrading(note),
+    rowClassName = rowClassNameFor(catalogFinder, added),
+    rowTitle = rowTitleFor(added),
+    content = thumbContentFor(image),
+    previewContent = previewContentFor({
+      previewOffsetY,
+      previewPath,
+      previewVisible,
+    });
 
-  if (added) {
-    statusTone = "added";
-  } else {
-    if (note.owned) {
-      statusTone = "owned";
-    } else {
-      statusTone = "seen";
-    }
-  }
-
-  if (added) {
-    status = "Added";
-  } else {
-    if (note.owned) {
-      status = "Owned";
-    } else {
-      status = "Seen";
-    }
-  }
-
-  grading = noteGrading(note);
-
-  if (catalogFinder) {
-    resolvedClassName = " showcase-note-row--catalog";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (added) {
-    resolvedClassName2 = " showcase-note-row--added";
-  } else {
-    resolvedClassName2 = "";
-  }
-
-  if (added) {
-    resolvedTitle = "Already in this Showcase";
-  } else {
-    resolvedTitle = undefined;
-  }
-
-  if (image) {
-    content = <img alt="" loading="lazy" src={image.path} />;
-  } else {
-    content = <span className="showcase-note-row-thumb-empty">No image</span>;
-  }
-
-  if (previewPath) {
-    let resolvedClassName3;
-    if (previewVisible) {
-      resolvedClassName3 = " is-visible";
-    } else {
-      resolvedClassName3 = "";
-    }
-    content2 = (
-      <span
-        className={`showcase-thumb-preview${resolvedClassName3}`}
-        style={
-          {
-            "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
-          } as CSSProperties
-        }
-      >
-        {Boolean(previewVisible) && <img alt="" src={previewPath} />}
-      </span>
-    );
-  } else {
-    content2 = undefined;
-  }
   return (
-    <label
-      className={`showcase-note-row${resolvedClassName}${resolvedClassName2}`}
-      title={resolvedTitle}
-    >
+    <label className={rowClassName} title={rowTitle}>
       <input
         aria-label={[
           noteCaption(note),
@@ -152,7 +155,7 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
         ref={registerThumb}
       >
         <span className="showcase-note-row-thumb-frame">{content}</span>
-        {content2}
+        {previewContent}
       </span>
       <span className="showcase-note-row-main">{noteCaption(note)}</span>
       <span className="showcase-note-row-catalog">
@@ -177,7 +180,6 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
     </label>
   );
 };
-
 interface ShowcaseNotePickerRowProps {
   added: boolean;
   catalogFinder: boolean;

@@ -30,6 +30,17 @@ interface HarnessProps {
   suggestions?: Category[];
 }
 
+let openCategorySuggestions = async function openCategorySuggestions(
+  user: ReturnType<typeof userEvent.setup>,
+  query: string,
+  keys = "{ArrowDown}",
+) {
+  const input = screen.getByRole("combobox", { name: "Category name" });
+  await user.type(input, query);
+  await user.keyboard(keys);
+  return input;
+};
+
 describe("ShowcaseNameField", () => {
   test("a plain field has no suggestion list", async () => {
     expect.hasAssertions();
@@ -54,9 +65,7 @@ describe("ShowcaseNameField", () => {
     render(<Harness suggestions={CATEGORIES} />);
 
     {
-      const input = screen.getByRole("combobox", { name: "Category name" });
-      await user.type(input, "v");
-      await user.keyboard("{ArrowDown}");
+      const input = await openCategorySuggestions(user, "v");
 
       expect(
         screen.getByRole("listbox", { name: "Category suggestions" }),
@@ -81,9 +90,7 @@ describe("ShowcaseNameField", () => {
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
     {
-      const input = screen.getByRole("combobox", { name: "Category name" });
-      await user.type(input, "v");
-      await user.keyboard("{ArrowDown}");
+      const input = await openCategorySuggestions(user, "v");
 
       await user.click(
         screen.getByRole("button", {
@@ -93,11 +100,11 @@ describe("ShowcaseNameField", () => {
 
       expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
       expect(input).toHaveValue("v");
-    }
 
-    expect(
-      screen.getByRole("listbox", { name: "Category suggestions" }),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("listbox", { name: "Category suggestions" }),
+      ).toBeInTheDocument();
+    }
   });
 
   test("Delete removes the highlighted unused suggestion", async () => {
@@ -132,9 +139,11 @@ describe("ShowcaseNameField", () => {
     );
 
     {
-      const input = screen.getByRole("combobox", { name: "Category name" });
-      await user.type(input, "s");
-      await user.keyboard("{ArrowDown}{Delete}");
+      const input = await openCategorySuggestions(
+        user,
+        "s",
+        "{ArrowDown}{Delete}",
+      );
 
       expect(
         screen.getByRole("option", { name: "Shared, placed in 2 showcases" }),

@@ -15,6 +15,20 @@ import { findNodeIdForNote } from "./showcaseTree";
 import { getShowcaseTree } from "./api";
 import { isEditableElement } from "./editableElement";
 
+let restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
+  sectionRef: RefObject<HTMLElement | null>,
+  nodeId: number,
+): void {
+  const cardSelector = showcaseCardSelector(nodeId);
+  let selector;
+  if (sectionRef.current?.querySelector(cardSelector)) {
+    selector = cardSelector;
+  } else {
+    selector = SHOWCASE_CARD_SELECTOR;
+  }
+  focusShowcaseControl(sectionRef, selector);
+};
+
 interface UseShowcaseNoteEditorOptions {
   nodes: ShowcaseNode[];
   sectionRef: RefObject<HTMLElement | null>;
@@ -188,17 +202,7 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
     }
 
     noteEditorReturnNodeIdRef.current = undefined;
-    {
-      const cardSelector = showcaseCardSelector(nodeId);
-      let selector;
-      if (sectionRef.current?.querySelector(cardSelector)) {
-        selector = cardSelector;
-      } else {
-        selector = SHOWCASE_CARD_SELECTOR;
-      }
-
-      focusShowcaseControl(sectionRef, selector);
-    }
+    restoreShowcaseCardFocus(sectionRef, nodeId);
   }, [editingNote, sectionRef]);
 
   // A `#edit/<noteId>` whose Note is not in this Showcase (deleted, or a stale

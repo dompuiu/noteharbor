@@ -24,6 +24,33 @@ const CLOSE_TIMER_WAIT_MS = 200,
   },
   popover = function popover() {
     return document.querySelector<HTMLElement>(".tag-popover");
+  },
+  moreButton = function moreButton() {
+    return screen.getByRole("button", { name: "2 more tags" });
+  },
+  renderTagsAndMore = function renderTagsAndMore() {
+    renderTagsCell();
+    return moreButton();
+  },
+  togglePopoverTriggers = function togglePopoverTriggers(more: HTMLElement) {
+    fireEvent.mouseEnter(more);
+    fireEvent.mouseDown(more);
+    fireEvent.click(more);
+  },
+  pressTab = function pressTab(element: HTMLElement) {
+    element.focus();
+    fireEvent.keyDown(element, { key: "Tab" });
+  },
+  mountAndUnmountPendingTimer = function mountAndUnmountPendingTimer() {
+    const second = renderTagsCell(),
+      secondMore = moreButton();
+
+    fireEvent.focus(secondMore);
+    fireEvent.mouseLeave(secondMore);
+
+    expect(vi.getTimerCount()).toBe(1);
+
+    second.unmount();
   };
 
 beforeEach(() => {
@@ -39,11 +66,9 @@ describe("TagsCell interactions", () => {
     expect.hasAssertions();
 
     renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
+    const more = moreButton();
 
-    fireEvent.mouseEnter(more);
-    fireEvent.mouseDown(more);
-    fireEvent.click(more);
+    togglePopoverTriggers(more);
 
     expect(document.querySelector(".tag-popover")).not.toBeNull();
 
@@ -57,8 +82,7 @@ describe("TagsCell interactions", () => {
   test("mouse re-enter on the popover cancels the close timer", () => {
     expect.hasAssertions();
 
-    renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
+    const more = renderTagsAndMore();
 
     fireEvent.focus(more);
     {
@@ -103,20 +127,18 @@ describe("TagsCell interactions", () => {
     expect.hasAssertions();
 
     renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
+    const more = moreButton();
 
     fireEvent.focus(more);
     {
       const first = screen.getByRole("button", { name: "proof" }),
         second = screen.getByRole("button", { name: "rare" });
 
-      first.focus();
-      fireEvent.keyDown(first, { key: "Tab" });
+      pressTab(first);
 
       expect(first).toHaveFocus();
 
-      second.focus();
-      fireEvent.keyDown(second, { key: "Tab" });
+      pressTab(second);
     }
 
     expect(more).toHaveFocus();
@@ -164,7 +186,7 @@ describe("TagsCell interactions", () => {
     expect.hasAssertions();
 
     const first = renderTagsCell(),
-      more = screen.getByRole("button", { name: "2 more tags" });
+      more = moreButton();
     fireEvent.mouseEnter(more);
 
     expect(vi.getTimerCount()).toBe(1);
@@ -173,16 +195,7 @@ describe("TagsCell interactions", () => {
 
     expect(vi.getTimerCount()).toBe(0);
 
-    {
-      const second = renderTagsCell(),
-        secondMore = screen.getByRole("button", { name: "2 more tags" });
-      fireEvent.focus(secondMore);
-      fireEvent.mouseLeave(secondMore);
-
-      expect(vi.getTimerCount()).toBe(1);
-
-      second.unmount();
-    }
+    mountAndUnmountPendingTimer();
 
     expect(vi.getTimerCount()).toBe(0);
   });

@@ -5,6 +5,7 @@ import {
   NoteUrlField,
 } from "./noteForm/NoteIdentityFields";
 import type { PositionMode, SaveIntent } from "../lib/noteForm";
+import type { ScrapeProgress, ScrapeSummary } from "../lib/noteScrape";
 import { useId, useRef } from "react";
 import { CollectionPositionFields } from "./CollectionPositionFields";
 import { ImagePopover } from "./Slideshow";
@@ -52,6 +53,75 @@ interface NoteEditFormProps {
   shortcutsDisabled?: boolean;
   totalNotesInView?: number;
 }
+
+let resolveWrapperClassName = function resolveWrapperClassName(
+    overlay: boolean,
+  ): string {
+    if (overlay) {
+      return "edit-note-overlay-content";
+    }
+    return "screen-stack note-editor-screen";
+  },
+  canNavigateTo = function canNavigateTo(
+    noteId: number | undefined,
+    saving: boolean,
+  ): boolean {
+    return Boolean(noteId) && !saving;
+  },
+  resolveCanScrapeUrl = function resolveCanScrapeUrl(
+    scraping: boolean,
+    url: string,
+  ): boolean {
+    return !scraping && Boolean(url.trim());
+  },
+  // Create mode titles the screen with the mode's own wording; edit mode
+  // Titles it with the note's denomination, falling back the same way the
+  // Slideshow does when the note has none.
+  resolveScreenTitle = function resolveScreenTitle(
+    isCreateMode: boolean,
+    denomination: string,
+  ): string {
+    if (isCreateMode) {
+      return "Add note";
+    }
+    return denomination.trim() || "Untitled note";
+  },
+  resolveScrapeSummaryText = function resolveScrapeSummaryText(
+    scrapeSummary: ScrapeSummary | undefined,
+    scrapedCount: number,
+    scrapeProgress: ScrapeProgress,
+  ): string {
+    if (scrapeSummary) {
+      return formatScrapeSummary({
+        ...scrapeSummary,
+        count: scrapedCount,
+        source: scrapeProgress.source,
+      });
+    }
+    return "";
+  },
+  resolveEmptyPositionMessage = function resolveEmptyPositionMessage(
+    destinationCollectionId: number | undefined,
+    selectedCollectionId: number | undefined,
+  ): string | undefined {
+    if (destinationCollectionId !== selectedCollectionId) {
+      return "This note will be the only one in the destination collection.";
+    }
+    return undefined;
+  },
+  loadingScreen = function loadingScreen(isCreateMode: boolean) {
+    let content;
+    if (isCreateMode) {
+      content = "Preparing form...";
+    } else {
+      content = "Loading note...";
+    }
+    return (
+      <section className="panel narrow-stack note-editor-screen">
+        <p>{content}</p>
+      </section>
+    );
+  };
 
 const NoteEditForm = function NoteEditForm({
   cancelLabel = "Cancel",
@@ -153,41 +223,17 @@ const NoteEditForm = function NoteEditForm({
       scrapedCount,
       scrapedFieldSource,
       scraping,
-    } = scrape;
-  let wrapperClassName,
-    canNavigatePrevious,
-    canNavigateNext,
-    canScrapeUrl,
-    screenTitle,
-    scrapeSummaryText,
-    resolvedEmptyPositionMessage;
-  if (overlay) {
-    wrapperClassName = "edit-note-overlay-content";
-  } else {
-    wrapperClassName = "screen-stack note-editor-screen";
-  }
-
-  canNavigatePrevious = Boolean(previousNoteId) && !saving;
-  canNavigateNext = Boolean(nextNoteId) && !saving;
-  canScrapeUrl = !scraping && Boolean(form.url.trim());
-  // Create mode titles the screen with the mode's own wording; edit mode
-  // Titles it with the note's denomination, falling back the same way the
-  // Slideshow does when the note has none.
-  if (isCreateMode) {
-    screenTitle = "Add note";
-  } else {
-    screenTitle = form.denomination.trim() || "Untitled note";
-  }
-
-  if (scrapeSummary) {
-    scrapeSummaryText = formatScrapeSummary({
-      ...scrapeSummary,
-      count: scrapedCount,
-      source: scrapeProgress.source,
-    });
-  } else {
-    scrapeSummaryText = "";
-  }
+    } = scrape,
+    wrapperClassName = resolveWrapperClassName(overlay),
+    canNavigatePrevious = canNavigateTo(previousNoteId, saving),
+    canNavigateNext = canNavigateTo(nextNoteId, saving),
+    canScrapeUrl = resolveCanScrapeUrl(scraping, form.url),
+    screenTitle = resolveScreenTitle(isCreateMode, form.denomination),
+    scrapeSummaryText = resolveScrapeSummaryText(
+      scrapeSummary,
+      scrapedCount,
+      scrapeProgress,
+    );
 
   useNoteEditorShortcuts({
     canNavigateNext,
@@ -210,25 +256,9 @@ const NoteEditForm = function NoteEditForm({
   });
 
   if (loading) {
-    let content;
-    if (isCreateMode) {
-      content = "Preparing form...";
-    } else {
-      content = "Loading note...";
-    }
-    return (
-      <section className="panel narrow-stack note-editor-screen">
-        <p>{content}</p>
-      </section>
-    );
+    return loadingScreen(isCreateMode);
   }
 
-  if (destinationCollectionId !== selectedCollectionId) {
-    resolvedEmptyPositionMessage =
-      "This note will be the only one in the destination collection.";
-  } else {
-    resolvedEmptyPositionMessage = undefined;
-  }
   return (
     <section className={wrapperClassName}>
       {Boolean(scrapeConflictOverlayOpen) && (
@@ -337,7 +367,10 @@ const NoteEditForm = function NoteEditForm({
           <CollectionPositionFields
             collections={collections}
             currentCollectionId={selectedCollectionId}
-            emptyPositionMessage={resolvedEmptyPositionMessage}
+            emptyPositionMessage={resolveEmptyPositionMessage(
+              destinationCollectionId,
+              selectedCollectionId,
+            )}
             onCollectionChange={handleDestinationCollectionChange}
             onPositionModeChange={handlePositionModeChange}
             onPositionReferenceChange={setPositionReferenceId}

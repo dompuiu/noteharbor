@@ -82,6 +82,141 @@ let createSlotFor = function createSlotFor(
     }
 
     return { next: undefined, previous: undefined };
+  },
+  discardPromptText = function discardPromptText(isCreate: boolean): {
+    body: string;
+    title: string;
+  } {
+    let titleValue, bodyValue;
+    if (isCreate) {
+      titleValue = "Discard new note?";
+    } else {
+      titleValue = "Discard changes?";
+    }
+
+    if (isCreate) {
+      bodyValue = "Your new note will be lost.";
+    } else {
+      bodyValue = "Your changes will be lost.";
+    }
+    return { body: bodyValue, title: titleValue };
+  },
+  mergeSavedNote = function mergeSavedNote(
+    updatedNote: Note,
+    current: Note[],
+  ): Note[] {
+    const noteExists = current.some((note) => note.id === updatedNote.id);
+    if (noteExists) {
+      return current.map((note) => {
+        if (note.id === updatedNote.id) {
+          return updatedNote;
+        }
+        return note;
+      });
+    }
+    return [...current, updatedNote];
+  },
+  applySavedNoteLists = function applySavedNoteLists(
+    input: SavedNoteListsInput,
+    context: SaveNoteContext,
+  ): void {
+    const { movedToCollection, reorderedNotes, toastMessage, updatedNote } =
+      input;
+    if (movedToCollection) {
+      context.setNotes((current) =>
+        dropNoteAndRenumber(current, updatedNote.id),
+      );
+      context.setSelectedIds((current) =>
+        current.filter((id) => id !== updatedNote.id),
+      );
+      context.showToast(toastMessage ?? `Moved to ${movedToCollection.name}.`);
+      return;
+    }
+    if (reorderedNotes) {
+      context.setNotes(reorderedNotes);
+      return;
+    }
+    context.setNotes((current) => mergeSavedNote(updatedNote, current));
+  },
+  navigateSavedOverlay = function navigateSavedOverlay(
+    noteId: number,
+    context: SaveNoteContext,
+  ): void {
+    if (context.slideshowRouteActive) {
+      context.navigateToTableRoute(
+        context.slideshowRoute(noteId, {
+          overlayEdit: true,
+          previewKind: context.currentRoute.previewKind,
+        }),
+        { replace: true },
+      );
+      return;
+    }
+    context.navigateToTableRoute({ kind: "edit", noteId }, { replace: true });
+  },
+  navigateSlideshowAfterSave = function navigateSlideshowAfterSave(
+    noteId: number,
+    context: SaveNoteContext,
+  ): void {
+    context.navigateToTableRoute(
+      context.slideshowRoute(noteId, {
+        previewKind: context.currentRoute.previewKind,
+      }),
+      { replace: true },
+    );
+  },
+  finishNoteSave = function finishNoteSave(
+    input: FinishedNoteSaveInput,
+    context: SaveNoteContext,
+  ): void {
+    const { intent, movedToCollection, updatedNote } = input;
+    if (intent === "stay" && !movedToCollection) {
+      navigateSavedOverlay(updatedNote.id, context);
+      return;
+    }
+    if (!movedToCollection && context.slideshowRouteActive) {
+      navigateSlideshowAfterSave(updatedNote.id, context);
+      return;
+    }
+    context.deferredRowFocusNoteIdRef.current = updatedNote.id;
+    context.navigateToTableRoute(emptyTableRoute(), { replace: true });
+  },
+  blurFocusedEditorField = function blurFocusedEditorField(
+    activeElement: Element | null,
+    overlay: HTMLElement | null,
+  ): boolean {
+    const fieldFocused =
+      isEditableElement(activeElement) && overlay?.contains(activeElement);
+    if (fieldFocused && activeElement instanceof HTMLElement) {
+      activeElement.blur();
+      return true;
+    }
+    return false;
+  },
+  handleEditorEscape = function handleEditorEscape(
+    event: KeyboardEvent,
+    context: EditorEscapeContext,
+  ): void {
+    if (event.key !== "Escape") {
+      return;
+    }
+    // While a confirmation is open, Escape belongs to the dialog.
+    if (context.confirmOpenRef.current) {
+      return;
+    }
+    const { activeElement } = document;
+    // The editor's Image popover is a layer above the editor and owns
+    // Escape while it is open, whoever holds focus: the press must close
+    // The preview rather than the draft underneath.
+    if (context.editorImagePreviewOpenRef.current) {
+      return;
+    }
+    if (
+      blurFocusedEditorField(activeElement, context.editorOverlayRef.current)
+    ) {
+      return;
+    }
+    context.guardEditorExit(() => context.closeEditorRef.current?.());
   };
 
 // The Note editor's navigation: which URL opens which note, the discard guard
@@ -270,24 +405,12 @@ export const useNoteEditorController = function useNoteEditorController({
           return;
         }
 
-        const isCreate = isCreateRoute(currentRoute);
-        let titleValue, bodyValue;
-        if (isCreate) {
-          titleValue = "Discard new note?";
-        } else {
-          titleValue = "Discard changes?";
-        }
-
-        if (isCreate) {
-          bodyValue = "Your new note will be lost.";
-        } else {
-          bodyValue = "Your changes will be lost.";
-        }
+        const { body, title } = discardPromptText(isCreateRoute(currentRoute));
         void requestConfirmation({
-          body: bodyValue,
+          body,
           cancelLabel: "Keep editing",
           confirmLabel: "Discard",
-          title: titleValue,
+          title,
         }).then((confirmed) => {
           if (confirmed) {
             action();
@@ -370,84 +493,37 @@ export const useNoteEditorController = function useNoteEditorController({
         }
       },
       handleSaveEditedNote = function handleSaveEditedNote(
-        updatedNote: Note,
-        reorderedNotes: Note[] | undefined,
-        movedToCollection: Collection | undefined,
-        intent: "return" | "stay" = "return",
-        toastMessage?: string,
+        ...args: [
+          updatedNote: Note,
+          reorderedNotes: Note[] | undefined,
+          movedToCollection: Collection | undefined,
+          intent?: "return" | "stay",
+          toastMessage?: string,
+        ]
       ) {
+        const [
+            updatedNote,
+            reorderedNotes,
+            movedToCollection,
+            intent = "return",
+            toastMessage,
+          ] = args,
+          saveContext: SaveNoteContext = {
+            currentRoute,
+            deferredRowFocusNoteIdRef,
+            navigateToTableRoute,
+            setNotes,
+            setSelectedIds,
+            showToast,
+            slideshowRoute,
+            slideshowRouteActive,
+          };
         editorDirtyRef.current = false;
-
-        if (movedToCollection) {
-          // The note now belongs to a different collection — it no longer
-          // Belongs in this view, so drop it instead of merging it in.
-          // Renumber like a delete: the backend closes the source gap the same
-          // Way, so the ID column must not keep stale values.
-          setNotes((current) => dropNoteAndRenumber(current, updatedNote.id));
-          setSelectedIds((current) =>
-            current.filter((id) => id !== updatedNote.id),
-          );
-          showToast(toastMessage ?? `Moved to ${movedToCollection.name}.`);
-        } else if (reorderedNotes) {
-          setNotes(reorderedNotes);
-        } else {
-          setNotes((current) => {
-            const noteExists = current.some(
-              (note) => note.id === updatedNote.id,
-            );
-
-            if (noteExists) {
-              return current.map((note) => {
-                if (note.id === updatedNote.id) {
-                  return updatedNote;
-                }
-                return note;
-              });
-            }
-
-            return [...current, updatedNote];
-          });
-        }
-
-        // Save and stay keeps the editor open on the saved Note: a create
-        // Switches into edit mode on the Note it just made, rather than clearing
-        // The form, so another Note is one "Add" away.
-        if (intent === "stay" && !movedToCollection) {
-          if (slideshowRouteActive) {
-            navigateToTableRoute(
-              slideshowRoute(updatedNote.id, {
-                overlayEdit: true,
-                previewKind: currentRoute.previewKind,
-              }),
-              { replace: true },
-            );
-          } else {
-            navigateToTableRoute(
-              { kind: "edit", noteId: updatedNote.id },
-              { replace: true },
-            );
-          }
-          return;
-        }
-
-        if (!movedToCollection && slideshowRouteActive) {
-          navigateToTableRoute(
-            slideshowRoute(updatedNote.id, {
-              previewKind: currentRoute.previewKind,
-            }),
-            { replace: true },
-          );
-          return;
-        }
-
-        // A saved note is the row to return to: a create appends it, an edit
-        // Replaces it in place (possibly at a new sort position). When the save
-        // Took the note out of this view — moved to another collection, or it
-        // Fell out of the filter — the request is dropped, unless it emptied the
-        // View, in which case the deferred focus falls back to the anchor.
-        deferredRowFocusNoteIdRef.current = updatedNote.id;
-
-        navigateToTableRoute(emptyTableRoute(), { replace: true });
+        applySavedNoteLists(
+          { movedToCollection, reorderedNotes, toastMessage, updatedNote },
+          saveContext,
+        );
+        finishNoteSave({ intent, movedToCollection, updatedNote }, saveContext);
       },
       // The editor's Delete removes the note it is showing. The landing is owned by
       // `handleDeleteNote`: it records the intended slide and lets the route-sync
@@ -498,38 +574,13 @@ export const useNoteEditorController = function useNoteEditorController({
 
     {
       const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key !== "Escape") {
-          return;
-        }
-
-        // While a confirmation is open, Escape belongs to the dialog.
-        if (confirmOpenRef.current) {
-          return;
-        }
-
-        // A focused field gets the first Escape: blurring it keeps the user in
-        // The editor, so closing the screen takes a second press.
-        const { activeElement } = document;
-
-        // The editor's Image popover is a layer above the editor and owns
-        // Escape while it is open, whoever holds focus: the press must close
-        // The preview rather than the draft underneath.
-        if (editorImagePreviewOpenRef.current) {
-          return;
-        }
-
-        {
-          const fieldFocused =
-            isEditableElement(activeElement) &&
-            editorOverlayRef.current?.contains(activeElement);
-
-          if (fieldFocused && activeElement instanceof HTMLElement) {
-            activeElement.blur();
-            return;
-          }
-        }
-
-        guardEditorExit(() => closeEditorRef.current?.());
+        handleEditorEscape(event, {
+          closeEditorRef,
+          confirmOpenRef,
+          editorImagePreviewOpenRef,
+          editorOverlayRef,
+          guardEditorExit,
+        });
       });
 
       useEffect(() => {
@@ -625,4 +676,42 @@ interface UseNoteEditorControllerOptions {
   ) => TableRouteInput;
   slideshowNotes: Note[];
   slideshowRouteActive: boolean;
+}
+
+interface SavedNoteListsInput {
+  movedToCollection: Collection | undefined;
+  reorderedNotes: Note[] | undefined;
+  toastMessage: string | undefined;
+  updatedNote: Note;
+}
+
+interface FinishedNoteSaveInput {
+  intent: "return" | "stay";
+  movedToCollection: Collection | undefined;
+  updatedNote: Note;
+}
+
+interface SaveNoteContext {
+  currentRoute: TableRoute;
+  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
+  navigateToTableRoute: (
+    route: TableRouteInput,
+    options?: { replace?: boolean },
+  ) => void;
+  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setSelectedIds: Dispatch<SetStateAction<number[]>>;
+  showToast: (message: ReactNode) => void;
+  slideshowRoute: (
+    noteId: number | undefined,
+    overrides?: Partial<TableRoute>,
+  ) => TableRouteInput;
+  slideshowRouteActive: boolean;
+}
+
+interface EditorEscapeContext {
+  closeEditorRef: RefObject<(() => void) | undefined>;
+  confirmOpenRef: RefObject<boolean>;
+  editorImagePreviewOpenRef: RefObject<boolean>;
+  editorOverlayRef: RefObject<HTMLElement | null>;
+  guardEditorExit: (action: () => void) => void;
 }

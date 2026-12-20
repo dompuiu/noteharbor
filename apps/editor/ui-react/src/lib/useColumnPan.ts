@@ -188,33 +188,42 @@ export const useColumnPan = function useColumnPan({
         event.preventDefault();
       }
     },
+    startColumnPan = function startColumnPan(
+      scroller: HTMLDivElement,
+      pan: ColumnPanState,
+      deltaX: number,
+    ): boolean {
+      if (pan.active) {
+        return true;
+      }
+
+      if (Math.abs(deltaX) < COLUMN_PAN_THRESHOLD_PX) {
+        return false;
+      }
+
+      pan.active = true;
+      scroller.classList.add("is-panning");
+
+      if (typeof scroller.setPointerCapture === "function") {
+        scroller.setPointerCapture(pan.pointerId);
+      }
+
+      window.getSelection()?.removeAllRanges();
+      return true;
+    },
     handleColumnPanPointerMove = function handleColumnPanPointerMove(
       event: ReactPointerEvent<HTMLDivElement>,
     ): void {
       const pan = columnPanRef.current,
-        scroller = scrollRef.current;
+        scroller = scrollRef.current,
+        deltaX = event.clientX - (pan?.startX ?? 0);
 
       if (!pan || !scroller || event.pointerId !== pan.pointerId) {
         return;
       }
 
-      {
-        const deltaX = event.clientX - pan.startX;
-
-        if (!pan.active) {
-          if (Math.abs(deltaX) < COLUMN_PAN_THRESHOLD_PX) {
-            return;
-          }
-
-          pan.active = true;
-          scroller.classList.add("is-panning");
-
-          if (typeof scroller.setPointerCapture === "function") {
-            scroller.setPointerCapture(event.pointerId);
-          }
-
-          window.getSelection()?.removeAllRanges();
-        }
+      if (!startColumnPan(scroller, pan, deltaX)) {
+        return;
       }
 
       event.preventDefault();

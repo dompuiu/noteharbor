@@ -4,6 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useListboxNavigation } from "./useListboxNavigation";
 
 const DEFAULT_OPTION_COUNT = 3,
+  STALE_HIGHLIGHT = 3,
   setup = function setup(initial: Setup = {}) {
     let state = {
         highlighted: initial.highlighted ?? 0,
@@ -78,6 +79,15 @@ interface Setup {
   closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
   homeEnd?: boolean;
 }
+
+let expectEnterIgnored = function expectEnterIgnored(
+  highlighted: number,
+): void {
+  const nav = setup({ highlighted });
+
+  expect(nav.press("Enter").handled).toBe(false);
+  expect(nav.onPick).not.toHaveBeenCalled();
+};
 
 describe("useListboxNavigation", () => {
   test("steps down and up through the options", () => {
@@ -201,19 +211,8 @@ describe("useListboxNavigation", () => {
     expect(nav.press("Enter").handled).toBe(true);
     expect(nav.onPick).toHaveBeenCalledWith(2);
 
-    {
-      const none = setup({ highlighted: -1 });
-
-      expect(none.press("Enter").handled).toBe(false);
-      expect(none.onPick).not.toHaveBeenCalled();
-    }
-
-    {
-      const stale = setup({ highlighted: 3 });
-
-      expect(stale.press("Enter").handled).toBe(false);
-      expect(stale.onPick).not.toHaveBeenCalled();
-    }
+    expectEnterIgnored(-1);
+    expectEnterIgnored(STALE_HIGHLIGHT);
   });
 
   test("dismisses an open list on Escape and closes on Tab", () => {

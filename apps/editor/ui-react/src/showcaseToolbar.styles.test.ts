@@ -9,16 +9,10 @@ import { styles } from "./test/stylesSource";
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
-const atRule = function atRule(
+const matchingBraceEnd = function matchingBraceEnd(
     source: string,
-    header: string,
+    start: number,
   ): string | undefined {
-    const start = source.indexOf(header);
-
-    if (start === -1) {
-      return undefined;
-    }
-
     let depth = 0;
 
     for (
@@ -38,6 +32,15 @@ const atRule = function atRule(
     }
 
     return undefined;
+  },
+  atRule = function atRule(source: string, header: string): string | undefined {
+    const start = source.indexOf(header);
+
+    if (start === -1) {
+      return undefined;
+    }
+
+    return matchingBraceEnd(source, start);
   },
   requireMatch = function requireMatch(
     source: string,
@@ -99,23 +102,19 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const progress = requireMatch(
-      styles,
-      /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
+      ),
+      meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
 
     expect(progress).not.toBeNull();
     expect(progress[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(progress[1]).toMatch(/min-width:\s*0/);
     expect(progress[1]).toMatch(/max-width:\s*100%/);
-
-    {
-      const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
-
-      expect(meter).not.toBeNull();
-      expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
-      expect(meter[1]).toMatch(/width:\s*120px/);
-      expect(meter[1]).toMatch(/min-width:\s*40px/);
-    }
+    expect(meter).not.toBeNull();
+    expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
+    expect(meter[1]).toMatch(/width:\s*120px/);
+    expect(meter[1]).toMatch(/min-width:\s*40px/);
   });
 
   test("each labeled control can stack its caption over its pill", () => {

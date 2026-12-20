@@ -4,7 +4,7 @@ import type {
   Note,
   ShowcaseNode,
 } from "../types/domain";
-import type { ComponentType, FormEvent } from "react";
+import type { ComponentType, FormEvent, ReactNode } from "react";
 import { useId, useRef, useState } from "react";
 import { ModalBackdrop } from "./ModalBackdrop";
 import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
@@ -70,13 +70,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
         await onAdd(trimmed);
         onClose?.();
       } catch (submitError) {
-        let value;
-        if (submitError instanceof Error) {
-          value = submitError.message;
-        } else {
-          value = "";
-        }
-        setError(value || "Could not add the grouping.");
+        setError(groupingSubmitErrorMessage(submitError));
         setBusy(false);
       }
     };
@@ -135,38 +129,17 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     useWindowShortcuts([focusTrap]);
 
     {
-      const parentLabel = parent?.name ?? "this Category or Grouping";
-      let afterLabel, content;
-      if (afterId == undefined) {
-        afterLabel = "at the end";
-      } else {
-        afterLabel = "after the chosen item";
-      }
-
-      if (mode === "notes") {
-        content = (
-          <ShowcaseNotePickerView
-            collections={collections}
-            embedded
-            node={parent}
-            onAdd={async (noteIds, allNotes) => {
-              await onAddNotes(noteIds, allNotes);
-              onClose();
-            }}
-            onClose={onClose}
-          />
-        );
-      } else if (mode === "catalog") {
-        content = (
-          <ShowcaseCatalogShellForm
-            onAdd={onAddShells}
-            onClose={onClose}
-            parentLabel={parentLabel}
-          />
-        );
-      } else {
-        content = <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />;
-      }
+      const parentLabel = parent?.name ?? "this Category or Grouping",
+        afterLabel = addDialogAfterLabel(afterId),
+        content = renderAddDialogContent({
+          collections,
+          mode,
+          onAddGrouping,
+          onAddNotes,
+          onAddShells,
+          onClose,
+          parent,
+        });
       return (
         <ModalBackdrop
           ariaLabelledBy={titleId}
@@ -248,6 +221,69 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
         </ModalBackdrop>
       );
     }
+  };
+
+let groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
+    submitError: unknown,
+  ): string {
+    if (submitError instanceof Error) {
+      return submitError.message || "Could not add the grouping.";
+    }
+    return "Could not add the grouping.";
+  },
+  addDialogAfterLabel = function addDialogAfterLabel(
+    afterId: number | undefined,
+  ): string {
+    if (afterId == undefined) {
+      return "at the end";
+    }
+    return "after the chosen item";
+  },
+  renderAddDialogContent = function renderAddDialogContent({
+    collections,
+    mode,
+    onAddGrouping,
+    onAddNotes,
+    onAddShells,
+    onClose,
+    parent,
+  }: {
+    collections: Collection[];
+    mode: string;
+    onAddGrouping: (name: string) => Promise<void> | void;
+    onAddNotes: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
+    onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
+    onClose: () => void;
+    parent: ShowcaseNode | undefined;
+  }): ReactNode {
+    if (mode === "notes") {
+      return (
+        <ShowcaseNotePickerView
+          collections={collections}
+          embedded
+          node={parent}
+          onAdd={async (noteIds, allNotes) => {
+            await onAddNotes(noteIds, allNotes);
+            onClose();
+          }}
+          onClose={onClose}
+        />
+      );
+    }
+
+    if (mode === "catalog") {
+      const parentLabel = parent?.name ?? "this Category or Grouping";
+
+      return (
+        <ShowcaseCatalogShellForm
+          onAdd={onAddShells}
+          onClose={onClose}
+          parentLabel={parentLabel}
+        />
+      );
+    }
+
+    return <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />;
   };
 
 export { ShowcaseAddDialog };

@@ -7,6 +7,79 @@ import { useNoteImages } from "./useNoteImages";
 const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!;
 
+interface NoteImagesHandle {
+  current: ReturnType<typeof useNoteImages>;
+}
+
+let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
+    result: NoteImagesHandle,
+  ): void {
+    expect(result.current.showImagePreview(0)).toBe(false);
+
+    act(() => result.current.moveImagePreview(1));
+  },
+  showLoadedNotePreview = function showLoadedNotePreview(
+    result: NoteImagesHandle,
+  ): void {
+    act(() =>
+      result.current.loadNote(
+        makeNote({
+          images: [
+            makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
+            makeImage({ localPath: "/b.jpg", type: "back", variant: "full" }),
+          ],
+        }),
+      ),
+    );
+
+    let shown = false;
+
+    act(() => {
+      shown = result.current.showImagePreview(0);
+    });
+
+    expect(shown).toBe(true);
+  },
+  renderTriggeredNoteImages = function renderTriggeredNoteImages(): {
+    result: NoteImagesHandle;
+    trigger: HTMLButtonElement;
+  } {
+    const trigger = document.createElement("button");
+
+    document.body.append(trigger);
+
+    let { result } = renderHook(() =>
+      useNoteImages({ denomination: "20 lei" }),
+    );
+
+    return { result, trigger };
+  },
+  expectInvalidImageIgnored = function expectInvalidImageIgnored(
+    result: NoteImagesHandle,
+  ): void {
+    const invalid = new File(["x"], "front.txt", { type: "text/plain" });
+
+    act(() => result.current.setSlotFile(frontThumb, invalid));
+
+    expect(result.current.pendingImages).toEqual({});
+  },
+  expectThumbnailUploadAndDelete = function expectThumbnailUploadAndDelete(
+    result: NoteImagesHandle,
+    file: File,
+  ): void {
+    act(() => result.current.setGeneratedThumbnail("front", true));
+    act(() => result.current.setSlotFile(frontThumb, file));
+
+    expect(result.current.generatedThumbnails.front).toBe(false);
+    expect(result.current.pendingImages.image_front_thumbnail).toBe(file);
+
+    act(() => result.current.setGeneratedThumbnail("front", true));
+    act(() => result.current.markSlotDeleted(frontThumb));
+
+    expect(result.current.generatedThumbnails.front).toBe(false);
+    expect(result.current.deletedSlots.image_front_thumbnail).toBe(true);
+  };
+
 beforeEach(() => {
   vi.stubGlobal("URL", {
     ...URL,
@@ -54,27 +127,8 @@ describe("useNoteImages previews", () => {
       useNoteImages({ denomination: "20 lei" }),
     );
 
-    expect(result.current.showImagePreview(0)).toBe(false);
-
-    act(() => result.current.moveImagePreview(1));
-
-    act(() =>
-      result.current.loadNote(
-        makeNote({
-          images: [
-            makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
-            makeImage({ localPath: "/b.jpg", type: "back", variant: "full" }),
-          ],
-        }),
-      ),
-    );
-    let shown = false;
-    act(() => {
-      shown = result.current.showImagePreview(0);
-    });
-
-    expect(shown).toBe(true);
-
+    expectInitialPreviewUnavailable(result);
+    showLoadedNotePreview(result);
     act(() => result.current.moveImagePreview(1));
 
     expect(result.current.imagePreviewKey).toBe("image_back_full");
@@ -91,34 +145,29 @@ describe("useNoteImages previews", () => {
   test("removing the previewed image clears the preview key", () => {
     expect.hasAssertions();
 
-    const trigger = document.createElement("button");
-    document.body.append(trigger);
-    {
-      const { result } = renderHook(() =>
-        useNoteImages({ denomination: "20 lei" }),
-      );
+    const { result, trigger } = renderTriggeredNoteImages();
 
-      act(() =>
-        result.current.loadNote(
-          makeNote({
-            images: [
-              makeImage({
-                localPath: "/f.jpg",
-                type: "front",
-                variant: "full",
-              }),
-            ],
-          }),
-        ),
-      );
-      act(() => result.current.openImagePreview(frontFull, trigger));
+    act(() =>
+      result.current.loadNote(
+        makeNote({
+          images: [
+            makeImage({
+              localPath: "/f.jpg",
+              type: "front",
+              variant: "full",
+            }),
+          ],
+        }),
+      ),
+    );
+    act(() => result.current.openImagePreview(frontFull, trigger));
 
-      expect(result.current.imagePreviewKey).toBe("image_front_full");
+    expect(result.current.imagePreviewKey).toBe("image_front_full");
 
-      act(() => result.current.markSlotDeleted(frontFull));
+    act(() => result.current.markSlotDeleted(frontFull));
 
-      expect(result.current.imagePreviewKey).toBeUndefined();
-    }
+    expect(result.current.imagePreviewKey).toBeUndefined();
+
     trigger.remove();
   });
 });
@@ -130,25 +179,10 @@ describe("useNoteImages slot edits", () => {
     const { result } = renderHook(() =>
         useNoteImages({ denomination: "20 lei" }),
       ),
-      file = new File(["x"], "front.png", { type: "image/png" }),
-      invalid = new File(["x"], "front.txt", { type: "text/plain" });
+      file = new File(["x"], "front.png", { type: "image/png" });
 
-    act(() => result.current.setSlotFile(frontThumb, invalid));
-
-    expect(result.current.pendingImages).toEqual({});
-
-    act(() => result.current.setGeneratedThumbnail("front", true));
-    act(() => result.current.setSlotFile(frontThumb, file));
-
-    expect(result.current.generatedThumbnails.front).toBe(false);
-    expect(result.current.pendingImages.image_front_thumbnail).toBe(file);
-
-    act(() => result.current.setGeneratedThumbnail("front", true));
-    act(() => result.current.markSlotDeleted(frontThumb));
-
-    expect(result.current.generatedThumbnails.front).toBe(false);
-    expect(result.current.deletedSlots.image_front_thumbnail).toBe(true);
-
+    expectInvalidImageIgnored(result);
+    expectThumbnailUploadAndDelete(result, file);
     act(() => result.current.undoSlotDelete(frontThumb));
 
     expect(result.current.deletedSlots.image_front_thumbnail).toBe(false);

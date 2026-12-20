@@ -49,6 +49,39 @@ import { useToastHost } from "./Toast";
 // `useSidebarController`; this component paints the head, the groups and the
 // Footer.
 
+let sidebarDockClassName = function sidebarDockClassName(
+    pinned: boolean,
+    open: boolean,
+  ): string {
+    const classes = ["sidebar-dock"];
+    if (pinned) {
+      classes.push("sidebar-dock--pinned");
+    }
+    if (open) {
+      classes.push("sidebar-dock--open");
+    }
+    return classes.join(" ");
+  },
+  sidebarPinClassName = function sidebarPinClassName(
+    pinned: boolean,
+    cursorOnPin: boolean,
+  ): string {
+    let className = "sidebar-pin";
+    if (pinned) {
+      className += " sidebar-pin--active";
+    }
+    if (cursorOnPin) {
+      className += " sidebar-pin--cursor";
+    }
+    return className;
+  },
+  sidebarPinTitle = function sidebarPinTitle(pinned: boolean): string {
+    if (pinned) {
+      return "Unpin sidebar";
+    }
+    return "Pin sidebar";
+  };
+
 interface SidebarProps {
   pageFocusRef?: RefObject<HTMLElement | null>;
 }
@@ -90,52 +123,14 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
       stopIndexByKey,
       togglePinned,
     } = controller;
-
-  let resolvedClassName,
-    resolvedClassName2,
-    resolvedClassName3,
-    resolvedClassName4,
-    resolvedTitle;
-  if (pinned) {
-    resolvedClassName = "sidebar-dock--pinned";
-  } else {
-    resolvedClassName = "";
-  }
-
-  if (cursorIndex != undefined || dragActive) {
-    resolvedClassName2 = "sidebar-dock--open";
-  } else {
-    resolvedClassName2 = "";
-  }
-
-  if (pinned) {
-    resolvedClassName3 = " sidebar-pin--active";
-  } else {
-    resolvedClassName3 = "";
-  }
-
-  if (cursorIndex === pinIndex) {
-    resolvedClassName4 = " sidebar-pin--cursor";
-  } else {
-    resolvedClassName4 = "";
-  }
-
-  if (pinned) {
-    resolvedTitle = "Unpin sidebar";
-  } else {
-    resolvedTitle = "Pin sidebar";
-  }
   return (
     <div
-      className={[
-        "sidebar-dock",
-        resolvedClassName,
+      className={sidebarDockClassName(
+        pinned,
         // The open layout is held for the whole drag so pointer-leave cannot
         // Hide the grips and drop targets mid-gesture.
-        resolvedClassName2,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+        cursorIndex != undefined || dragActive,
+      )}
     >
       <nav
         aria-label="Sections"
@@ -174,7 +169,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
           <button
             aria-label="Pin sidebar"
             aria-pressed={pinned}
-            className={`sidebar-pin${resolvedClassName3}${resolvedClassName4}`}
+            className={sidebarPinClassName(pinned, cursorIndex === pinIndex)}
             data-sidebar-index={pinIndex}
             onClick={() => {
               if (cursorIndex != undefined) {
@@ -186,7 +181,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
             ref={(node) => {
               linksRef.current[pinIndex] = node;
             }}
-            title={resolvedTitle}
+            title={sidebarPinTitle(pinned)}
             type="button"
           >
             <ItemIcon className="sidebar-pin-ic" icon="pin" />

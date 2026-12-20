@@ -67,6 +67,71 @@ const EXPORTED_SHOWCASE_ID = 10,
     );
 
     return props;
+  },
+  renderReadyImportScreen = async function renderReadyImportScreen() {
+    renderImportScreen();
+    await screen.findByText("Archive Import and Export");
+  },
+  confirmImport = async function confirmImport(user: UserEvent) {
+    await user.click(screen.getByRole("button", { name: "Import archive" }));
+    await user.click(screen.getByRole("button", { name: "Import" }));
+  },
+  confirmMergeImport = async function confirmMergeImport(user: UserEvent) {
+    await user.click(screen.getByRole("radio", { name: /merge/i }));
+    await user.click(screen.getByRole("button", { name: "Import archive" }));
+    await user.click(screen.getByRole("button", { name: "Import" }));
+  },
+  openImportAndCancel = async function openImportAndCancel(user: UserEvent) {
+    await user.click(screen.getByRole("button", { name: "Import archive" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+  },
+  seedSavedTableState = function seedSavedTableState() {
+    window.localStorage.setItem(
+      "noteharbor.notesTableState.1",
+      JSON.stringify({
+        sortDirection: "desc",
+        sortKey: "denomination",
+        visibleColumnKeys: ["id", "denomination"],
+      }),
+    );
+  },
+  seedSavedUiState = function seedSavedUiState() {
+    seedSavedTableState();
+    window.localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
+    window.localStorage.setItem("noteharbor.showcasePhotoSize", "large");
+  },
+  expectImportUiCleared = function expectImportUiCleared() {
+    expect(
+      window.localStorage.getItem("noteharbor.notesTableState.1"),
+    ).toBeNull();
+    expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
+      "/elsewhere",
+    );
+    expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
+      "large",
+    );
+  },
+  assertBlockedByExtras = async function assertBlockedByExtras(
+    user: UserEvent,
+  ) {
+    await user.click(screen.getByRole("checkbox", { name: "Extras" }));
+
+    expect(
+      await screen.findByText(/Showcase "Show Two" needs "Extras"/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download archive" }),
+    ).toBeDisabled();
+  },
+  assertShowTwoClearsBlock = async function assertShowTwoClearsBlock(
+    user: UserEvent,
+  ) {
+    await user.click(screen.getByRole("checkbox", { name: "Show Two" }));
+
+    expect(screen.queryByText(/needs "Extras"/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Download archive" }),
+    ).not.toBeDisabled();
   };
 
 beforeEach(() => {
@@ -134,27 +199,10 @@ describe("ImportScreen showcase export", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    renderImportScreen();
 
-    await screen.findByText("Archive Import and Export");
-
-    // Deselect "Extras": "Show Two" needs it, so the export blocks.
-    await user.click(screen.getByRole("checkbox", { name: "Extras" }));
-
-    expect(
-      await screen.findByText(/Showcase "Show Two" needs "Extras"/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Download archive" }),
-    ).toBeDisabled();
-
-    // Deselecting the showcase clears the block.
-    await user.click(screen.getByRole("checkbox", { name: "Show Two" }));
-
-    expect(screen.queryByText(/needs "Extras"/)).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Download archive" }),
-    ).not.toBeDisabled();
+    await renderReadyImportScreen();
+    await assertBlockedByExtras(user);
+    await assertShowTwoClearsBlock(user);
 
     // Re-selecting the showcase pulls the missing collection back in.
     await user.click(screen.getByRole("checkbox", { name: "Show Two" }));
@@ -258,6 +306,24 @@ describe("ImportScreen import mode", () => {
         input = requireElement(document.querySelector('input[type="file"]'));
       await user.upload(input, file);
       return file;
+    },
+    assertImportCallsApi = async function assertImportCallsApi(
+      user: UserEvent,
+      mode: "replace" | "merge",
+    ) {
+      const file = await chooseArchiveFile(user);
+
+      if (mode === "merge") {
+        await confirmMergeImport(user);
+      } else {
+        await confirmImport(user);
+      }
+
+      expect(importArchive).toHaveBeenCalledWith(
+        file,
+        expect.any(Function),
+        mode,
+      );
     };
 
   test("defaults to replacing all current data", async () => {
@@ -280,20 +346,8 @@ describe("ImportScreen import mode", () => {
       mode: "replace",
       success: true,
     });
-    renderImportScreen();
-
-    await screen.findByText("Archive Import and Export");
-    {
-      const file = await chooseArchiveFile(user);
-      await user.click(screen.getByRole("button", { name: "Import archive" }));
-      await user.click(screen.getByRole("button", { name: "Import" }));
-
-      expect(importArchive).toHaveBeenCalledWith(
-        file,
-        expect.any(Function),
-        "replace",
-      );
-    }
+    await renderReadyImportScreen();
+    await assertImportCallsApi(user, "replace");
 
     expect(assign).toHaveBeenCalledWith("/catalog/collections");
   });
@@ -307,29 +361,9 @@ describe("ImportScreen import mode", () => {
       mode: "merge",
       success: true,
     });
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        sortDirection: "desc",
-        sortKey: "denomination",
-        visibleColumnKeys: ["id", "denomination"],
-      }),
-    );
-    renderImportScreen();
-
-    await screen.findByText("Archive Import and Export");
-    {
-      const file = await chooseArchiveFile(user);
-      await user.click(screen.getByRole("radio", { name: /merge/i }));
-      await user.click(screen.getByRole("button", { name: "Import archive" }));
-      await user.click(screen.getByRole("button", { name: "Import" }));
-
-      expect(importArchive).toHaveBeenCalledWith(
-        file,
-        expect.any(Function),
-        "merge",
-      );
-    }
+    seedSavedTableState();
+    await renderReadyImportScreen();
+    await assertImportCallsApi(user, "merge");
 
     // Merge deletes and re-inserts the collections it matches by name, so
     // Their ids change too.
@@ -347,35 +381,16 @@ describe("ImportScreen import mode", () => {
       mode: "replace",
       success: true,
     });
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        sortDirection: "desc",
-        sortKey: "denomination",
-        visibleColumnKeys: ["id", "denomination"],
-      }),
-    );
-    window.localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
-    window.localStorage.setItem("noteharbor.showcasePhotoSize", "large");
+    seedSavedUiState();
 
-    renderImportScreen();
-
-    await screen.findByText("Archive Import and Export");
+    await renderReadyImportScreen();
     await chooseArchiveFile(user);
-    await user.click(screen.getByRole("button", { name: "Import archive" }));
-    await user.click(screen.getByRole("button", { name: "Import" }));
+    await confirmImport(user);
 
     // Import renumbers collections, so every id-keyed payload is meaningless
     // Afterwards and must not be applied to whatever lands on that id.
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).toBeNull();
-    expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
-      "/elsewhere",
-    );
-    expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
-      "large",
-    );
+    expectImportUiCleared();
+
     expect(assign).toHaveBeenCalledWith("/catalog/collections");
   });
 
@@ -388,21 +403,11 @@ describe("ImportScreen import mode", () => {
       mode: "replace",
       success: true,
     });
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        sortDirection: "desc",
-        sortKey: "denomination",
-        visibleColumnKeys: ["id", "denomination"],
-      }),
-    );
+    seedSavedTableState();
 
-    renderImportScreen();
-
-    await screen.findByText("Archive Import and Export");
+    await renderReadyImportScreen();
     await chooseArchiveFile(user);
-    await user.click(screen.getByRole("button", { name: "Import archive" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await openImportAndCancel(user);
 
     expect(importArchive).not.toHaveBeenCalled();
     expect(
@@ -418,21 +423,11 @@ describe("ImportScreen import mode", () => {
     vi.mocked(importArchive).mockRejectedValue(
       new Error("Archive is corrupt."),
     );
-    window.localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        sortDirection: "desc",
-        sortKey: "denomination",
-        visibleColumnKeys: ["id", "denomination"],
-      }),
-    );
+    seedSavedTableState();
 
-    renderImportScreen();
-
-    await screen.findByText("Archive Import and Export");
+    await renderReadyImportScreen();
     await chooseArchiveFile(user);
-    await user.click(screen.getByRole("button", { name: "Import archive" }));
-    await user.click(screen.getByRole("button", { name: "Import" }));
+    await confirmImport(user);
 
     expect(await screen.findByText("Archive is corrupt.")).toBeInTheDocument();
     expect(
