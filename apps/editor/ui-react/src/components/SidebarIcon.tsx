@@ -1,5 +1,5 @@
-import { iconSvg, railIdentity } from "../lib/sidebarModel";
 import type { IconName, SidebarItem } from "../lib/sidebarModel";
+import { iconSvg, railIdentity } from "../lib/sidebarModel";
 
 export const ItemIcon = function ItemIcon({
     className = "sidebar-ic",

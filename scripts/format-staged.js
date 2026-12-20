@@ -14,10 +14,10 @@
 // The working copy, including the unstaged edit, and `git add` would then
 // Swallow that edit into the commit. Stage the whole file or stash the edit
 // First.
-import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
+import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 
 const CHECK_STAGED = "--check-staged",
   args = process.argv.slice(2),

@@ -9,8 +9,8 @@ vi.mock("./notesTableState", () => ({
   clearAllTableStates: vi.fn(),
 }));
 
-import { importArchive } from "./api";
 import { clearAllTableStates } from "./notesTableState";
+import { importArchive } from "./api";
 import { useArchiveImport } from "./useArchiveImport";
 
 const zipFile = function zipFile(name = "archive.zip"): File {

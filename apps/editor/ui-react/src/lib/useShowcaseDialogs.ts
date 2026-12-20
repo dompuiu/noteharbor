@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
-import { findNodeById, showcaseCardSelector } from "./showcaseScreen";
 import type {
   AddMode,
   AddTarget,
   NameDialogBase,
   NameDialogState,
 } from "./showcaseScreen";
-import { isNoteNode } from "./showcaseTree";
 import type { Category, Showcase, ShowcaseNode } from "../types/domain";
+import { findNodeById, showcaseCardSelector } from "./showcaseScreen";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { isNoteNode } from "./showcaseTree";
 
 interface UseShowcaseDialogsOptions {
   categories: Category[];

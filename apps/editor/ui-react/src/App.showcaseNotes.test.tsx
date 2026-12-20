@@ -1,7 +1,7 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 
 // The merged Add dialog is one surface for notes and catalog shells. These tests
 // Drive the real shell with the web API mocked and check that picking notes
@@ -49,27 +49,27 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
+import type { Note, ShowcaseNode } from "./types/domain";
 import {
   createCatalogEntry,
   createShowcaseNode,
+  getAllNotes,
   getCategories,
   getCollections,
   getHealth,
-  getAllNotes,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import type { Note, ShowcaseNode } from "./types/domain";
 import {
   makeCollection,
   makeNote,
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const note = function note(overrides: Partial<Note>): Note {
     return makeNote({

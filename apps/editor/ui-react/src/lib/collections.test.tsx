@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useEffect } from "react";
 
 vi.mock("./api", () => ({
   createCollection: vi.fn(),
@@ -10,15 +10,15 @@ vi.mock("./api", () => ({
   reorderCollections: vi.fn(),
 }));
 
+import { CollectionsProvider, useCollections } from "./collections";
 import {
   createCollection,
   deleteCollection,
   getCollections,
   renameCollection,
 } from "./api";
-import { CollectionsProvider, useCollections } from "./collections";
-import { reportConnectionFailure } from "./connection";
 import { makeCollection } from "../test/fixtures";
+import { reportConnectionFailure } from "./connection";
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.

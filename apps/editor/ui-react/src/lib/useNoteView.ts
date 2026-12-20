@@ -1,5 +1,9 @@
-import { useDeferredValue, useMemo } from "react";
-import { applyNoteView } from "./noteView";
+import type {
+  FilterCondition,
+  Note,
+  SortDirection,
+  TableColumn,
+} from "../types/domain";
 import {
   columnsVisibleIn,
   defaultSortKey,
@@ -8,12 +12,8 @@ import {
   searchColumnsFor,
   tableColumns,
 } from "./tableColumns";
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import { useDeferredValue, useMemo } from "react";
+import { applyNoteView } from "./noteView";
 
 interface UseNoteViewOptions {
   conditions: FilterCondition[];

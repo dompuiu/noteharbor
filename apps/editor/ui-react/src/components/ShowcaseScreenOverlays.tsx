@@ -1,14 +1,14 @@
-import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
-import { NoteEditForm } from "./NoteEditForm";
-import { ShowcaseSiblingTray } from "./ShowcaseSiblingTray";
-import { ImagePopover, Slideshow } from "./Slideshow";
+import type { Collection, Note, ShowcaseNode } from "../types/domain";
 import type {
   EditingNote,
   PresentationNote,
   ShowcasePreviewItem,
 } from "../lib/showcaseScreen";
-import type { RefObject, ReactNode } from "react";
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
+import { ImagePopover, Slideshow } from "./Slideshow";
+import type { ReactNode, RefObject } from "react";
+import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
+import { NoteEditForm } from "./NoteEditForm";
+import { ShowcaseSiblingTray } from "./ShowcaseSiblingTray";
 
 interface ShowcaseScreenOverlaysProps {
   activePreviewItem: ShowcasePreviewItem | undefined;

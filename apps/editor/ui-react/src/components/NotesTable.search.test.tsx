@@ -1,11 +1,11 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { makeCollection, makeNote } from "../test/fixtures";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import type { Note } from "../types/domain";
 import { NotesTable } from "./NotesTable";
 import type { NotesTableProps } from "./NotesTable";
-import { makeCollection, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
+import userEvent from "@testing-library/user-event";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
@@ -107,8 +107,8 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes } from "../lib/api";
 import { chooseFilterField, filterFieldButton } from "../test/filterBar";
+import { getNotes } from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

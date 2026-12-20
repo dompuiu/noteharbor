@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Tag } from "../types/domain";
 import { createPortal } from "react-dom";
 import { tableTagClass } from "../lib/tagChipPlan";
-import type { Tag } from "../types/domain";
 
 // The popover's size and its hover delays. They size the box the position
 // Maths works against and pace opening so a pointer passing over the chip

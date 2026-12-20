@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ShowcaseCategoryTile } from "./ShowcaseCategoryTile";
+import userEvent from "@testing-library/user-event";
 
 describe("ShowcaseCategoryTile", () => {
   test("the closed card explains the shared category pool", () => {

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { StoredTableState } from "../types/domain";
 import {
   clearAllTableStates,
   clearLegacyTableState,
@@ -11,6 +10,7 @@ import {
   saveTableState,
   tableStateStorageKey,
 } from "./notesTableState";
+import type { StoredTableState } from "../types/domain";
 import { defaultSortKey } from "./tableColumns";
 
 const collectionId = 7,

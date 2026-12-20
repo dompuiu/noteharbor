@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Suspense, lazy } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 

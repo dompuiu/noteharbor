@@ -1,6 +1,6 @@
+import type { Collection } from "../../types/domain";
 import { Link } from "react-router-dom";
 import { NoteCounter } from "../NoteCounter";
-import type { Collection } from "../../types/domain";
 import type { SaveIntent } from "../../lib/noteForm";
 
 interface NoteEditorHeaderProps {

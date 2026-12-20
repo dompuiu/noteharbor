@@ -1,6 +1,3 @@
-import { describe, expect, test } from "vitest";
-import type { TableColumn } from "../types/domain";
-import { makeNote } from "../test/fixtures";
 import {
   defaultSortKey,
   filterColumnKeys,
@@ -17,10 +14,13 @@ import {
   sortableColumnKeys,
   stickyOffsets,
   stickyRightOffsets,
-  tableColumns,
   tableColumnWidths,
+  tableColumns,
   validSortKeys,
 } from "./tableColumns";
+import { describe, expect, test } from "vitest";
+import type { TableColumn } from "../types/domain";
+import { makeNote } from "../test/fixtures";
 
 const ACTIONS_COLUMN_WIDTH = 54,
   TABLE_WIDTH = 1600,

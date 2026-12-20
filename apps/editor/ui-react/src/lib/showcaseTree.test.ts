@@ -1,6 +1,3 @@
-import { describe, expect, test } from "vitest";
-import type { ShowcaseNode } from "../types/domain";
-import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
 import {
   appendChildren,
   appendPositionFor,
@@ -31,6 +28,9 @@ import {
   updateNodeTree,
   visibleChildNodes,
 } from "./showcaseTree";
+import { describe, expect, test } from "vitest";
+import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
+import type { ShowcaseNode } from "../types/domain";
 
 const NOTE_ID = 3,
   SEEN_NOTE_ID = 4,

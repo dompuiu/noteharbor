@@ -1,13 +1,13 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { UserEvent } from "@testing-library/user-event";
+import { makeCollection, makeNote } from "../test/fixtures";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import type { Note } from "../types/domain";
 import { NotesTable } from "./NotesTable";
 import type { NotesTableProps } from "./NotesTable";
+import type { UserEvent } from "@testing-library/user-event";
 import { chooseFilterField } from "../test/filterBar";
-import { makeCollection, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
+import userEvent from "@testing-library/user-event";
 
 // A configurable virtualizer: tests that need an off-screen match shrink the
 // Window, and every scroll request is recorded so the align contract is

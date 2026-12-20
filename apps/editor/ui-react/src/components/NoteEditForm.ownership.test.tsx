@@ -1,9 +1,9 @@
-import { MemoryRouter } from "react-router-dom";
-import type { ComponentProps } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { NoteEditForm } from "./NoteEditForm";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -28,8 +28,8 @@ import {
   reorderNotes,
   updateNote,
 } from "../lib/api";
-import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { makeNote } from "../test/fixtures";
 
 const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });

@@ -1,5 +1,5 @@
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import type { NamedRecord, NamedRecordsColumn } from "../lib/namedRecords";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 
 interface NamedRecordsAddRowProps<T extends NamedRecord> {
   canReorder: boolean;

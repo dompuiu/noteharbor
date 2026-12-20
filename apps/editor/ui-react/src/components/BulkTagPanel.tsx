@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
 import type { ComponentRef, RefObject } from "react";
 import { normalizeTag, tagKey } from "../lib/tags";
-import type { Note } from "../types/domain";
+import { useMemo, useRef, useState } from "react";
 import { BulkPanel } from "./BulkPanel";
+import type { Note } from "../types/domain";
 import { TagsField } from "./TagsField";
 
 interface TagUnionRow {

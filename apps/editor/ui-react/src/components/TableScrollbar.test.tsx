@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { RefObject } from "react";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
+import type { RefObject } from "react";
 import { TableScrollbar } from "./TableScrollbar";
 
 const DEFAULT_CLIENT_HEIGHT = 400,

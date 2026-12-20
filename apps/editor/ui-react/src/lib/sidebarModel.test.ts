@@ -1,4 +1,3 @@
-import { describe, expect, test } from "vitest";
 import {
   activeStopIndex,
   cursorStopsFor,
@@ -12,8 +11,9 @@ import {
   sidebarGroups,
   stopIndexForRow,
 } from "./sidebarModel";
-import type { SidebarItem } from "./sidebarModel";
+import { describe, expect, test } from "vitest";
 import { makeCollection, makeShowcase } from "../test/fixtures";
+import type { SidebarItem } from "./sidebarModel";
 
 const MISMATCHED_COLLECTION_ID = 3,
   ARCHIVE_COLLECTION_STOP_INDEX = 3,

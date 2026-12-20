@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
+import { createRef } from "react";
 import { useFocusTrap } from "./useFocusTrap";
 
 const panel = function panel() {

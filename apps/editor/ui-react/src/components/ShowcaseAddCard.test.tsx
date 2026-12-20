@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ShowcaseAddCard } from "./ShowcaseAddCard";
+import userEvent from "@testing-library/user-event";
 
 describe("ShowcaseAddCard", () => {
   test("names the things a card adds, not the screen's level", async () => {

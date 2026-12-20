@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { errorText } from "./showcaseScreen";
 import type { Showcase } from "../types/domain";
+import { errorText } from "./showcaseScreen";
 
 interface UseShowcaseNameFieldOptions {
   showcase: Showcase | undefined;

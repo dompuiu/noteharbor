@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type {
   getPreloadedImage,
   neighbouringImageSources,
@@ -6,7 +7,6 @@ import type {
   preloadImages,
   useImagePreload,
 } from "./imagePreload";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const NON_STRING_SOURCE = 42,
   PRELOAD_DELAY_MS = 200,

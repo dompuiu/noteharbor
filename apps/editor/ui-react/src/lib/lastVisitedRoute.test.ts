@@ -1,4 +1,3 @@
-import { beforeEach, describe, expect, test } from "vitest";
 import {
   LAST_VISITED_ROUTE_STORAGE_KEY,
   normalizeLastVisitedRoute,
@@ -6,6 +5,7 @@ import {
   routeFromLocation,
   writeStoredLastVisitedRoute,
 } from "./lastVisitedRoute";
+import { beforeEach, describe, expect, test } from "vitest";
 
 const OVERSIZED_ROUTE_LENGTH = 3000;
 

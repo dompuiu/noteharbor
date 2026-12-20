@@ -1,9 +1,9 @@
-import { useId } from "react";
 import type { ReactNode } from "react";
-import { firstAvailableNoteImage } from "../lib/showcaseImages";
-import { resolveGroupingCover } from "../lib/showcaseCovers";
-import { isCatalogEntry } from "../lib/showcaseTree";
 import type { ShowcaseNode } from "../types/domain";
+import { firstAvailableNoteImage } from "../lib/showcaseImages";
+import { isCatalogEntry } from "../lib/showcaseTree";
+import { resolveGroupingCover } from "../lib/showcaseCovers";
+import { useId } from "react";
 
 interface GroupingContents {
   notes: number;

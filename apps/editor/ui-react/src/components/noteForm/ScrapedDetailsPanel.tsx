@@ -1,5 +1,5 @@
-import { jsonObjectEntries } from "../../lib/noteForm";
 import type { JsonValue } from "../../types/domain";
+import { jsonObjectEntries } from "../../lib/noteForm";
 import { textValue } from "../../lib/text";
 
 interface ScrapedDetailsPanelProps {

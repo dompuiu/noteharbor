@@ -1,8 +1,8 @@
-import { StrictMode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { StrictMode } from "react";
+import userEvent from "@testing-library/user-event";
 
 // The routing tests assert where each path lands, not what the screens render,
 // So the screens are stubbed out. The collections mock drives the shell's
@@ -63,19 +63,19 @@ vi.mock("./components/NoteEditForm", () => ({
   },
 }));
 
-import { ShellContent } from "./App";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
 import {
   getCollections,
   getHealth,
   getShowcases,
   reorderCollections,
 } from "./lib/api";
-import { reportConnectionFailure } from "./lib/connection";
 import { CATALOG_ROUTES } from "./lib/routes";
-import { makeCollection } from "./test/fixtures";
 import type { CollectionsPayload } from "./types/api";
+import { CollectionsProvider } from "./lib/collections";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
+import { makeCollection } from "./test/fixtures";
+import { reportConnectionFailure } from "./lib/connection";
 
 const EDITED_NOTE_ID = 7,
   LocationProbe = function LocationProbe() {

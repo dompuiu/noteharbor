@@ -11,10 +11,10 @@
 // Gitignored apps/editor/ui-react/dist. That directory only exists after a UI
 // Build, so create a placeholder when it is missing. The Rust gate must not
 // Need the UI toolchain, and a real UI build replaces the placeholder.
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url)),
   WEB_DIST = join(ROOT, "apps/editor/ui-react/dist"),

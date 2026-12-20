@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { getPreloadedImage } from "./imagePreload";
 import { fileNameFromPath } from "./slideshowPreview";
+import { getPreloadedImage } from "./imagePreload";
 
 interface FailedImage {
   file: string;

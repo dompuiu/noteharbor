@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { useTableFind } from "./useTableFind";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
 import { dataColumns } from "./tableColumns";
+import { makeNote } from "../test/fixtures";
+import { useTableFind } from "./useTableFind";
 
 // The third row is the only one whose denomination contains "alpha".
 const ALPHABET_NOTE_ID = 3,

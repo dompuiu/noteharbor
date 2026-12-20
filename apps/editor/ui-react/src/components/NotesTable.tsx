@@ -1,3 +1,9 @@
+import type { ReactNode, RefObject } from "react";
+import {
+  conditionsFromRoute,
+  emptyTableRoute,
+  parseTableHash,
+} from "../lib/tableRoute";
 import {
   useCallback,
   useEffect,
@@ -7,29 +13,29 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode, RefObject } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { AddNoteButton } from "./AddNoteButton";
+import { NotesTableBody } from "./NotesTableBody";
+import type { NotesTableController } from "./NotesTableView";
+import { NotesTableLayers } from "./NotesTableLayers";
+import type { TableRoute } from "../lib/tableRoute";
+import type { ToastHandle } from "../types/ui";
+import { hideableColumns } from "../lib/tableColumns";
 import { isEmptyLibrary } from "../lib/libraryState";
 import { selectedRunFor } from "../lib/noteRuns";
-import { useNoteView } from "../lib/useNoteView";
-import { useTableRefs } from "../lib/useTableRefs";
-import { useTableFilters } from "../lib/useTableFilters";
-import {
-  conditionsFromRoute,
-  emptyTableRoute,
-  parseTableHash,
-} from "../lib/tableRoute";
-import type { TableRoute } from "../lib/tableRoute";
-import { hideableColumns } from "../lib/tableColumns";
 import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
 import { useCollectionRename } from "../lib/useCollectionRename";
+import { useConfirmation } from "./ConfirmDialog";
 import { useNoteEditorController } from "../lib/useNoteEditorController";
+import { useNoteView } from "../lib/useNoteView";
 import { useNotesTable } from "../lib/useNotesTable";
 import { useTableCommands } from "../lib/useTableCommands";
 import { useTableDragScroll } from "../lib/useTableDragScroll";
+import { useTableFilters } from "../lib/useTableFilters";
 import { useTableFocusGlue } from "../lib/useTableFocusGlue";
 import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
 import { useTableNotes } from "../lib/useTableNotes";
+import { useTableRefs } from "../lib/useTableRefs";
 import { useTableReorder } from "../lib/useTableReorder";
 import { useTableRowHandlers } from "../lib/useTableRowHandlers";
 import { useTableSelection } from "../lib/useTableSelection";
@@ -37,13 +43,7 @@ import { useTableShortcuts } from "../lib/useTableShortcuts";
 import { useTableSlideshow } from "../lib/useTableSlideshow";
 import { useTableViewState } from "../lib/useTableViewState";
 import { useThumbPreview } from "../lib/useThumbPreview";
-import { AddNoteButton } from "./AddNoteButton";
-import { useConfirmation } from "./ConfirmDialog";
-import { NotesTableBody } from "./NotesTableBody";
-import { NotesTableLayers } from "./NotesTableLayers";
-import type { NotesTableController } from "./NotesTableView";
 import { useToastHost } from "./Toast";
-import type { ToastHandle } from "../types/ui";
 
 import type { NotesTableProps } from "./NotesTable.types";
 

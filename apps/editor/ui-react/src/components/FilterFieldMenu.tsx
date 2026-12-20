@@ -1,5 +1,5 @@
-import { handleMenuNavigation } from "../lib/menuNavigation";
 import { AnchoredPopover } from "./AnchoredPopover";
+import { handleMenuNavigation } from "../lib/menuNavigation";
 
 interface FilterFieldOption {
   key: string;

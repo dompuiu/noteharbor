@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The showcase shell tests render the real sidebar and routes with the web API
 // Mocked. A showcase is one always-editable view now, so these tests cover the
@@ -48,26 +48,26 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
+import { CATALOG_ROUTES, SHOWCASE_ROUTES } from "./lib/routes";
 import {
   createShowcase,
   deleteShowcase,
   getCategories,
   getCollections,
   getHealth,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
   renameShowcase,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { CATALOG_ROUTES, SHOWCASE_ROUTES } from "./lib/routes";
 import {
   makeCollection,
   makeNote,
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const CREATED_SHOWCASE_ID = 9,
   LocationProbe = function LocationProbe() {

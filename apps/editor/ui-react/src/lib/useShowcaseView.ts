@@ -1,8 +1,3 @@
-import { useEffect, useRef } from "react";
-import type { RefObject } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { PERCENT_SCALE } from "./percent";
-import { SHOWCASE_ROUTES, showcaseNodeSearch } from "./routes";
 import {
   CARD_FILTERS,
   findNodeById,
@@ -10,12 +5,17 @@ import {
   showcaseMeterAria,
 } from "./showcaseScreen";
 import type { CardFilter, CardFilterOption } from "./showcaseScreen";
+import { SHOWCASE_ROUTES, showcaseNodeSearch } from "./routes";
 import {
   catalogCounts,
   filterCatalogTree,
   findNodeIdPath,
   findNodePath,
 } from "./showcaseTree";
+import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { PERCENT_SCALE } from "./percent";
+import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import { chooseLazy } from "./chooseLazy";
 

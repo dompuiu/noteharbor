@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import type { FilterCondition, FilterField } from "../types/domain";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { getTableColumn, tagsColumnKey } from "../lib/tableColumns";
 import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { TableFilterBar } from "./TableFilterBar";
 import { makeCondition } from "../lib/tableFilters";
-import { getTableColumn, tagsColumnKey } from "../lib/tableColumns";
-import type { FilterCondition, FilterField } from "../types/domain";
 
 const tagsField = tagsColumnKey as FilterField,
   searchColumns = [

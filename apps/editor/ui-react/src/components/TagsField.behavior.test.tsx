@@ -1,8 +1,8 @@
+import { HighlightMatch, TagsField } from "./TagsField";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
-import { HighlightMatch, TagsField } from "./TagsField";
+import { createRef } from "react";
 
 const MEASURED_HEIGHT = 42,
   SEARCH_DEBOUNCE_MS = 250;

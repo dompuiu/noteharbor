@@ -1,7 +1,7 @@
 import type { CSSProperties, RefObject } from "react";
+import type { Note } from "../types/domain";
 import { ShowcaseNotePickerRow } from "./ShowcaseNotePickerRow";
 import type { ShowcasePickerList } from "../lib/useShowcasePickerList";
-import type { Note } from "../types/domain";
 
 let PREVIEW_OVERLAY_Z_INDEX = 10;
 

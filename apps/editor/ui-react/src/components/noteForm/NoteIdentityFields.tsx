@@ -1,8 +1,8 @@
 import type { ChangeEventHandler, MouseEventHandler, RefObject } from "react";
 import {
-  fieldInputId,
   NOTE_FIELD_LABELS,
   NOTE_TEXT_FIELD_NAMES,
+  fieldInputId,
 } from "../../lib/noteForm";
 import type { NoteFormState, TextFieldName } from "../../lib/noteForm";
 import { FieldLabel } from "./FieldLabel";

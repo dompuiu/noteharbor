@@ -1,6 +1,6 @@
-import type { RefObject } from "react";
-import { NoteEditForm } from "./NoteEditForm";
 import type { Collection, Note } from "../types/domain";
+import { NoteEditForm } from "./NoteEditForm";
+import type { RefObject } from "react";
 
 interface NoteEditorOverlayProps {
   collectionId: number | undefined;

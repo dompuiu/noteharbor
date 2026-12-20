@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import { getTags, updateNotesOwned, updateNotesTags } from "./api";
-import { errorMessage } from "./errors";
-import { dropNotesAndRenumber } from "./noteRows";
-import type { Note } from "../types/domain";
+import { useEffect, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
+import type { Note } from "../types/domain";
 import { chooseLazy } from "./chooseLazy";
+import { dropNotesAndRenumber } from "./noteRows";
+import { errorMessage } from "./errors";
 
 interface ConfirmOptions {
   body?: string;

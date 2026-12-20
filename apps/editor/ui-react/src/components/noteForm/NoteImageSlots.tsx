@@ -1,15 +1,15 @@
-import { useRef } from "react";
-import type { ClipboardEvent } from "react";
-import { normalizePastedImageFile } from "../../lib/pastedImages";
 import {
   hasEffectiveImage,
   imageSlots,
   pickImage,
   slotOriginLabel,
 } from "../../lib/noteForm";
+import { ActionsMenu } from "../ActionsMenu";
+import type { ClipboardEvent } from "react";
 import type { ImageSlot } from "../../lib/noteForm";
 import type { NoteImagesController } from "../../lib/useNoteImages";
-import { ActionsMenu } from "../ActionsMenu";
+import { normalizePastedImageFile } from "../../lib/pastedImages";
+import { useRef } from "react";
 
 interface NoteImageSlotsProps {
   images: NoteImagesController;

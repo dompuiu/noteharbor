@@ -1,29 +1,29 @@
-import type { ReactNode, RefObject } from "react";
-import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
-import { BulkTagPanel } from "./BulkTagPanel";
-import { CollectionHeading } from "./CollectionHeading";
-import type { CollectionHeadingProps } from "./CollectionHeading";
-import { MoveNotesDialog } from "./MoveNotesDialog";
-import { NotesTableView } from "./NotesTableView";
-import type {
-  RowHandlers,
-  ConditionsUpdater,
-  NotesTableController,
-  DragState,
-} from "./NotesTableView";
-import { TableBulkBar } from "./TableBulkBar";
-import { TableEmptyContent } from "./TableEmptyContent";
-import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
-import { collectTagNames } from "../lib/tagNames";
-import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
-import { ToastHost } from "./Toast";
-import type { ToastHandle } from "../types/ui";
 import type {
   Collection,
   FilterCondition,
   Note,
   TableColumn,
 } from "../types/domain";
+import type {
+  ConditionsUpdater,
+  DragState,
+  NotesTableController,
+  RowHandlers,
+} from "./NotesTableView";
+import type { ReactNode, RefObject } from "react";
+import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
+import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
+import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
+import { BulkTagPanel } from "./BulkTagPanel";
+import { CollectionHeading } from "./CollectionHeading";
+import type { CollectionHeadingProps } from "./CollectionHeading";
+import { MoveNotesDialog } from "./MoveNotesDialog";
+import { NotesTableView } from "./NotesTableView";
+import { TableBulkBar } from "./TableBulkBar";
+import { TableEmptyContent } from "./TableEmptyContent";
+import type { ToastHandle } from "../types/ui";
+import { ToastHost } from "./Toast";
+import { collectTagNames } from "../lib/tagNames";
 
 interface BulkBarModel {
   barRef: RefObject<HTMLDivElement | null>;

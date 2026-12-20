@@ -1,9 +1,9 @@
-import { getAllNotes } from "./api";
+import type { Collection, Note } from "../types/domain";
+import type { ApiError } from "../types/api";
 import { allNotesListFields } from "./noteFields";
+import { getAllNotes } from "./api";
 import { reportConnectionFailure } from "./connection";
 import { useAsyncResource } from "./useAsyncResource";
-import type { ApiError } from "../types/api";
-import type { Collection, Note } from "../types/domain";
 
 interface UseAllNotesOptions {
   collections: Collection[];

@@ -1,8 +1,8 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("../lib/api", () => ({
   getAllNotes: vi.fn(),
@@ -60,9 +60,6 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import { getAllNotes } from "../lib/api";
-import { showcasePickerFields } from "../lib/noteFields";
 import {
   makeCollection,
   makeImage,
@@ -70,6 +67,9 @@ import {
   makeShowcaseNode,
 } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
+import { getAllNotes } from "../lib/api";
+import { showcasePickerFields } from "../lib/noteFields";
 
 {
   let note = function note(id: number, overrides: Partial<Note> = {}): Note {

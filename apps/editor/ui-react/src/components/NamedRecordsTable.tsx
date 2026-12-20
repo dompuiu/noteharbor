@@ -1,23 +1,23 @@
+import type {
+  FocusRequest,
+  NamedRecord,
+  NamedRecordsColumn,
+} from "../lib/namedRecords";
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
-import type { FocusEvent as ReactFocusEvent } from "react";
-import { useConfirmation } from "./ConfirmDialog";
 import {
   nextFocusIndex,
   pageRowCount,
   placeholderSide,
   showsEmptyRow,
 } from "../lib/namedRecords";
-import type {
-  FocusRequest,
-  NamedRecord,
-  NamedRecordsColumn,
-} from "../lib/namedRecords";
-import { handleNamedRecordsKey } from "../lib/namedRecordsKeys";
-import { useNamedRecordsDrag } from "../lib/useNamedRecordsDrag";
-import { useNamedRecordsEditing } from "../lib/useNamedRecordsEditing";
 import { NamedRecordRow } from "./NamedRecordRow";
 import { NamedRecordsAddRow } from "./NamedRecordsAddRow";
 import { NamedRecordsToolbar } from "./NamedRecordsToolbar";
+import type { FocusEvent as ReactFocusEvent } from "react";
+import { handleNamedRecordsKey } from "../lib/namedRecordsKeys";
+import { useConfirmation } from "./ConfirmDialog";
+import { useNamedRecordsDrag } from "../lib/useNamedRecordsDrag";
+import { useNamedRecordsEditing } from "../lib/useNamedRecordsEditing";
 
 interface NamedRecordsTableProps<T extends NamedRecord> {
   ariaLabel?: string;

@@ -1,13 +1,13 @@
-import { useRef, useState } from "react";
 import type { ComponentType, FormEvent } from "react";
 import {
   catalogEntryCaption,
   catalogEntryIdentity,
   normalizeCatalogEntry,
 } from "../lib/showcaseTree";
+import { useRef, useState } from "react";
+import type { CatalogEntry } from "../types/domain";
 import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
 import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
-import type { CatalogEntry } from "../types/domain";
 import { textValue } from "../lib/text";
 
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's

@@ -1,15 +1,15 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { SHOWCASE_ROUTES } from "./lib/routes";
 import type { Note, ShowcaseNode } from "./types/domain";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   makeCollection,
   makeNote,
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
@@ -48,7 +48,6 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
 import {
   getCategories,
   getCollections,
@@ -58,6 +57,7 @@ import {
   moveNode,
 } from "./lib/api";
 import { CollectionsProvider } from "./lib/collections";
+import { ShellContent } from "./App";
 import { ShowcasesProvider } from "./lib/showcases";
 
 const CATEGORY_NODE_ID = 10,

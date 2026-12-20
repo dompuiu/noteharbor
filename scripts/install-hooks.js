@@ -9,9 +9,9 @@
 // Kept in Node rather than `sh` so `pnpm install` works from PowerShell and
 // `cmd.exe`, where `sh` may not be on PATH. Git for Windows runs the hooks
 // Themselves with its own bundled shell.
-import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const repoRoot = resolve(import.meta.dirname, ".."),
   HOOK_FILE_MODE = 0o755;

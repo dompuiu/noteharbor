@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
 import { PERCENT_SCALE } from "../lib/percent";
+import type { RefObject } from "react";
 
 let SCROLLBAR_BOTTOM_GAP = 4,
   MIN_SCROLLBAR_TRACK_HEIGHT = 40,

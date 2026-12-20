@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, test } from "vitest";
 import {
   COLUMN_PAN_THRESHOLD_PX,
   COLUMN_SCROLL_STEP,
@@ -7,6 +6,7 @@ import {
   isColumnPanShadowVisible,
   isColumnPanTarget,
 } from "./tableColumnPan";
+import { afterEach, describe, expect, test } from "vitest";
 
 const TABLE_MAX_SCROLL = 1000,
   START_SCROLL_LEFT = 100,

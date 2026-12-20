@@ -1,3 +1,4 @@
+import type { ImageRecord, JsonValue, Note } from "../types/domain";
 import {
   createNote,
   getNotes,
@@ -6,7 +7,6 @@ import {
   updateNote,
 } from "./api";
 import type { NoteInput } from "../types/api";
-import type { ImageRecord, JsonValue, Note } from "../types/domain";
 
 export type PositionMode = "keep" | "start" | "end" | "before" | "after";
 export type ThumbSide = "front" | "back";

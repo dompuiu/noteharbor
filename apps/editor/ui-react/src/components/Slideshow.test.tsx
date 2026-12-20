@@ -1,4 +1,3 @@
-import type { ComponentProps } from "react";
 import {
   act,
   fireEvent,
@@ -7,12 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { makeImage, makeNote } from "../test/fixtures";
+import type { ComponentProps } from "react";
+import type { Note } from "../types/domain";
 import { Slideshow } from "./Slideshow";
 import { ToastProvider } from "./Toast";
-import { makeImage, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
+import userEvent from "@testing-library/user-event";
 
 const NATURAL_WIDTH = 2000,
   NATURAL_HEIGHT = 1000,

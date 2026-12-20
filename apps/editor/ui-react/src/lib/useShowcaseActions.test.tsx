@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
-import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   makeCatalogEntry,
@@ -9,6 +8,7 @@ import {
   makeShowcase,
   makeShowcaseNode,
 } from "../test/fixtures";
+import type { ReactNode } from "react";
 import type { ShowcaseNode } from "../types/domain";
 
 const {

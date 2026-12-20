@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   attachMenuBarToggle,
   createMenuBarToggle,
   getMenuBarToggleBridge,
   menuToggleSupportedOnPlatform,
 } from "./menuBar";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const keyEvent = function keyEvent(
     key: string,

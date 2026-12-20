@@ -1,8 +1,9 @@
+import App from "./App";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
 import { hydrateDesktopAllNotesTableState } from "./lib/allNotesColumns";
 import { hydrateDesktopTableStates } from "./lib/notesTableState";
+
 import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/showcase.css";

@@ -1,14 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type { Note, ShowcaseNode } from "../types/domain";
 import { describe, expect, test, vi } from "vitest";
-import { ShowcaseGroupingCard } from "./ShowcaseGroupingCard";
 import {
   makeCatalogEntry,
   makeImage,
   makeNote,
   makeShowcaseNode,
 } from "../test/fixtures";
-import type { Note, ShowcaseNode } from "../types/domain";
+import { render, screen, within } from "@testing-library/react";
+import { ShowcaseGroupingCard } from "./ShowcaseGroupingCard";
+import userEvent from "@testing-library/user-event";
 
 const DEFAULT_NOTE_ID = 100,
   FIRST_NOTE_NODE_ID = 11,

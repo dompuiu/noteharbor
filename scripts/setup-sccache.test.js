@@ -2,8 +2,11 @@
 //
 // Tests use a synthetic archive and temp binary path, so they never touch the
 // Network or the real user cache.
-import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import {
+  ensureSccache,
+  extractTarGzFile,
+  sccacheRelease,
+} from "./setup-sccache.js";
 import {
   existsSync,
   mkdtempSync,
@@ -12,15 +15,12 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { join } from "node:path";
 import { test } from "node:test";
-import { gzipSync } from "node:zlib";
-import {
-  ensureSccache,
-  extractTarGzFile,
-  sccacheRelease,
-} from "./setup-sccache.js";
+import { tmpdir } from "node:os";
 
 const TAR_BLOCK_SIZE = 512,
   TAR_NAME_LENGTH = 100,

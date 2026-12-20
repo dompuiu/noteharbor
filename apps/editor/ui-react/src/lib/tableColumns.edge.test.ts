@@ -1,11 +1,11 @@
-import { describe, expect, test } from "vitest";
-import { makeNote } from "../test/fixtures";
 import {
   columnSearchMatches,
   dataColumns,
   gradeTier,
   parseDenominationValue,
 } from "./tableColumns";
+import { describe, expect, test } from "vitest";
+import { makeNote } from "../test/fixtures";
 
 const LONG_DENOMINATION_DIGITS = 400;
 

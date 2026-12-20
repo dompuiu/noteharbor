@@ -1,3 +1,4 @@
+import type { FilterCondition, Note } from "./domain";
 import type {
   DragEvent as ReactDragEvent,
   FocusEvent as ReactFocusEvent,
@@ -5,7 +6,6 @@ import type {
   MouseEvent as ReactMouseEvent,
   TdHTMLAttributes,
 } from "react";
-import type { FilterCondition, Note } from "./domain";
 
 // The table view's shared shapes. They live here rather than beside the
 // Component so the lib hooks can use them without importing a component back

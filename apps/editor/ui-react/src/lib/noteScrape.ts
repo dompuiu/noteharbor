@@ -1,12 +1,12 @@
-import { errorMessage } from "./errors";
+import type { NoteFormState, TextFieldName } from "./noteForm";
+import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
+import type { JsonValue } from "../types/domain";
 import { NOTE_FIELD_LABELS } from "./noteForm";
+import { chooseLazy } from "./chooseLazy";
+import { errorMessage } from "./errors";
 import { extractCatalogNumberFromPmNote } from "./pmgCatalogNumber";
 import { extractPmgDescriptionFields } from "./pmgDescription";
-import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
-import type { NoteFormState, TextFieldName } from "./noteForm";
-import type { JsonValue } from "../types/domain";
 import { textValue } from "./text";
-import { chooseLazy } from "./chooseLazy";
 
 export type ConflictDecision = "keep" | "replace";
 export type ScrapeSummaryReason = "filled" | "match" | "kept";

@@ -1,6 +1,6 @@
-import { filterFieldLabel } from "../lib/tableFilters";
-import { NoteCounter } from "./NoteCounter";
 import type { FilterCondition, Note } from "../types/domain";
+import { NoteCounter } from "./NoteCounter";
+import { filterFieldLabel } from "../lib/tableFilters";
 
 interface SlideshowTopbarProps {
   collectionName: string;

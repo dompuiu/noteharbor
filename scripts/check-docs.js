@@ -8,10 +8,10 @@
 // Both unstaged; the hook never passes --fix, so a commit cannot rewrite the
 // Working tree.
 // `node scripts/check-docs.js <file>...` checks just those files on disk.
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
+import { join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const repoRoot = resolve(import.meta.dirname, ".."),
   args = process.argv.slice(2),

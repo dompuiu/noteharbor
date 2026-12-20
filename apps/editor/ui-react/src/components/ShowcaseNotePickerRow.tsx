@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import { firstAvailableNoteImage, pickNoteImage } from "../lib/showcaseImages";
+import type { CSSProperties } from "react";
 import type { Note } from "../types/domain";
 
 let noteCaption = function noteCaption(note: Note): string {

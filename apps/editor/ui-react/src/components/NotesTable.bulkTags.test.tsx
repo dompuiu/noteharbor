@@ -1,4 +1,4 @@
-import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -6,12 +6,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { UserEvent } from "@testing-library/user-event";
-import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote, makeTag } from "../test/fixtures";
+import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import type { UserEvent } from "@testing-library/user-event";
+import userEvent from "@testing-library/user-event";
 
 const ROW_HEIGHT = 43,
   TAG_ID_STRIDE = 10,

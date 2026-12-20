@@ -1,5 +1,5 @@
-import type { DragEvent as ReactDragEvent } from "react";
 import type { ExportArchiveResult } from "../types/api";
+import type { DragEvent as ReactDragEvent } from "react";
 
 let BYTES_PER_KILOBYTE = 1024,
   BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;

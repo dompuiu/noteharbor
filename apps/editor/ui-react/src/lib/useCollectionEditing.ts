@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, DEFAULT_DESTINATION } from "./routes";
-import { collectionDeleteConfirmation } from "./collectionActions";
-import { errorMessage } from "./errors";
+import type { ConfirmationOptions, ToastHandle } from "../types/ui";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { Collection } from "../types/domain";
-import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import type { CollectionsContextValue } from "./collections";
 import { chooseLazy } from "./chooseLazy";
+import { collectionDeleteConfirmation } from "./collectionActions";
+import { errorMessage } from "./errors";
+import { useNavigate } from "react-router-dom";
 
 interface UseCollectionEditingOptions {
   beginPendingCollection: () => void;

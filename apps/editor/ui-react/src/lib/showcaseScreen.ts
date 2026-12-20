@@ -1,10 +1,10 @@
-import type { RefObject } from "react";
+import type { Category, Note, ShowcaseNode } from "../types/domain";
 import {
   findNodeById as findNodeByIdRaw,
   showcaseNodeLabel,
 } from "./showcaseTree";
-import type { Category, Note, ShowcaseNode } from "../types/domain";
 import type { NoteInput } from "../types/api";
+import type { RefObject } from "react";
 
 // ── Local view-model types ────────────────────────────────────────────────
 // The Showcase screen owns these shapes; the shared tree helpers and the

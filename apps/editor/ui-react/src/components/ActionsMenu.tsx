@@ -1,7 +1,7 @@
 import { Fragment, forwardRef } from "react";
-import { handleMenuNavigation } from "../lib/menuNavigation";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { MenuIcon } from "./MenuIcon";
+import { handleMenuNavigation } from "../lib/menuNavigation";
 
 interface ActionsMenuItem {
   key: string;

@@ -1,5 +1,5 @@
-import type { StoredTableState, TableColumn } from "../types/domain";
 import type { NoteHarborDesktop, TableStateRecord } from "../types/desktop";
+import type { StoredTableState, TableColumn } from "../types/domain";
 
 // The column-preference rules both note tables share: which columns may be
 // Hidden, what a saved list normalizes to, and which one field column must

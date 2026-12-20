@@ -16,11 +16,11 @@
 // NOTE_HARBOR_SCCACHE_BIN override a pre-set CARGO_TARGET_DIR and SCCACHE_DIR,
 // The cached sccache binary path, and the platform defaults; README documents
 // The defaults.
-import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
 
 /**
  * @typedef {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform, home?: string }} CacheOptions

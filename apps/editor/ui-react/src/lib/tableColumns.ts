@@ -12,8 +12,8 @@
 // Weight: tableColumnWidths() shares the viewport leftover between the data
 // Columns in those proportions, so only the control columns are fixed.
 
-import { textValue } from "./text";
 import type { Note, TableColumn } from "../types/domain";
+import { textValue } from "./text";
 
 // ── Sort values ──────────────────────────────────────────────────────────
 // Filters and search read the printed text, but ordering must not: `1917`

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { describe, expect, test } from "vitest";
 import { STYLE_FILES, styles } from "./test/stylesSource";
+import { describe, expect, test } from "vitest";
+import path from "node:path";
+import { readFileSync } from "node:fs";
 
 // `jsdom` cannot resolve `:hover` from a stylesheet, so the hover rule is
 // Pinned here as a static contract over the source instead of a rendered

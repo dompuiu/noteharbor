@@ -1,6 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { DragEvent as ReactDragEvent, ReactNode, RefObject } from "react";
-import type { Note, TableColumn } from "../types/domain";
 import type {
   DragRowHandlers,
   DragState,
@@ -8,8 +5,11 @@ import type {
   NoteRowModel,
   RowHandlers,
 } from "../types/tableView";
-import { NoteRow } from "./NoteRow";
+import type { Note, TableColumn } from "../types/domain";
+import type { DragEvent as ReactDragEvent, ReactNode, RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DRAG_PREVIEW_OFFSET } from "../lib/dragPreview";
+import { NoteRow } from "./NoteRow";
 
 interface TableRowsProps {
   activeNoteId: number | undefined;

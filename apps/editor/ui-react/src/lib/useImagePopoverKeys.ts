@@ -1,8 +1,8 @@
+import { directionOf, hasModifierPressed } from "./keyboard";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { Direction } from "./keyboard";
 import type { RefObject } from "react";
 import { trapTabKey } from "./dialogFocus";
-import { directionOf, hasModifierPressed } from "./keyboard";
-import type { Direction } from "./keyboard";
 
 export interface ImagePopoverKeyOptions {
   keyHeldRef: RefObject<boolean>;

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { makeImage, makeNote } from "../test/fixtures";
 import {
   firstAvailableNoteImage,
   pickBackImage,
   pickNoteImage,
   versionedImagePath,
 } from "./showcaseImages";
+import { makeImage, makeNote } from "../test/fixtures";
 
 const note = makeNote({
   images: [

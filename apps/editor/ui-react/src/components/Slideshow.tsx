@@ -1,32 +1,32 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FilterCondition, Note } from "../types/domain";
 import { copyTextToClipboard, formatNoteAsTsvRow } from "../lib/noteClipboard";
 import {
-  neighbouringImageSources,
-  preloadImage,
-  useImagePreload,
-} from "../lib/imagePreload";
-import {
   findPreviewIndex,
-  getNoteAnnouncement,
   getNeighbourNote,
   getNeighbouringThumbs,
+  getNoteAnnouncement,
   getPreviewItems,
   getPreviewSequence,
   getSlideshowTitle,
   getWalkProgressCopy,
   resolveNoteCollectionName,
 } from "../lib/slideshowPreview";
-import type { PreviewItem } from "../lib/slideshowPreview";
+import {
+  neighbouringImageSources,
+  preloadImage,
+  useImagePreload,
+} from "../lib/imagePreload";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PERCENT_SCALE } from "../lib/percent";
-import { usePacedMove } from "../lib/usePacedMove";
-import { useSlideshowKeys } from "../lib/useSlideshowKeys";
+import type { PreviewItem } from "../lib/slideshowPreview";
 import { SlideImages } from "./SlideImages";
 import { SlideMeta } from "./SlideMeta";
 import { SlideshowPreview } from "./SlideshowPreview";
 import { SlideshowTopbar } from "./SlideshowTopbar";
 import { SlideshowTurn } from "./SlideshowTurn";
+import { usePacedMove } from "../lib/usePacedMove";
+import { useSlideshowKeys } from "../lib/useSlideshowKeys";
 import { useToastHost } from "./Toast";
-import type { FilterCondition, Note } from "../types/domain";
 
 interface SlideshowProps {
   collectionName?: string;

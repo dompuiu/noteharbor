@@ -1,9 +1,9 @@
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import type { NotesTable } from "./NotesTable";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
@@ -233,12 +233,12 @@ vi.mock("./NotesTable", () => ({
   },
 }));
 
+import { CATALOG_ROUTES } from "../lib/routes";
 import { CollectionScreen } from "./CollectionScreen";
+import { ToastProvider } from "./Toast";
+import { makeCollection } from "../test/fixtures";
 import { useCollections } from "../lib/collections";
 import { useConfirmation } from "./ConfirmDialog";
-import { ToastProvider } from "./Toast";
-import { CATALOG_ROUTES } from "../lib/routes";
-import { makeCollection } from "../test/fixtures";
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;

@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
-import type { RefObject } from "react";
 import { findNodeById, isDragState } from "./showcaseScreen";
+import { useCallback, useState } from "react";
 import type { DragState } from "./showcaseScreen";
-import { appendPositionFor } from "./showcaseTree";
+import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
+import { appendPositionFor } from "./showcaseTree";
 import { chooseLazy } from "./chooseLazy";
 
 interface UseShowcaseDndOptions {

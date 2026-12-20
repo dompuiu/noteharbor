@@ -2,9 +2,9 @@
 //
 // Oxfmt's API formats text with the options passed in; it does not discover
 // Configuration files or apply `ignorePatterns`, so both are handled here.
-import { readFileSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
 import ignore from "ignore";
+import { readFileSync } from "node:fs";
 
 const OXFMT_EXTENSIONS = new Set([
   ".js",

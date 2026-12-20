@@ -7,8 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -73,7 +73,7 @@ vi.mock("./components/NoteEditForm", () => ({
   ),
 }));
 
-import { ShellContent } from "./App";
+import type { CatalogEntry, Note, ShowcaseNode } from "./types/domain";
 import {
   createCatalogEntry,
   deleteNode,
@@ -81,17 +81,13 @@ import {
   getCategories,
   getCollections,
   getHealth,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
   replaceCatalogEntryWithNote,
   updateCatalogEntry,
   updateNode,
   updateNote,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import type { CatalogEntry, Note, ShowcaseNode } from "./types/domain";
 import {
   makeCatalogEntry,
   makeCollection,
@@ -101,6 +97,10 @@ import {
   makeShowcaseNode,
   makeTag,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,

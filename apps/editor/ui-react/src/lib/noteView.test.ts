@@ -1,6 +1,6 @@
+import { applyNoteView, sortNotesBySort } from "./noteView";
 import { describe, expect, test } from "vitest";
 import type { Note } from "../types/domain";
-import { applyNoteView, sortNotesBySort } from "./noteView";
 import { dataColumns } from "./tableColumns";
 import { makeCondition } from "./tableFilters";
 import { makeNote } from "../test/fixtures";

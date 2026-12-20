@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useImagePanZoom } from "./useImagePanZoom";
 
 const IMAGE_FIT_WIDTH = 500,

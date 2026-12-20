@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { loadSidebarPinned, saveSidebarPinned } from "./sidebarPin";
+import { useState } from "react";
 
 // The pin holds the rail open with neither hover nor focus, so it becomes part
 // Of the layout instead of an overlay. It survives reload through `localStorage`

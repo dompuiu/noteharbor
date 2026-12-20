@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { updateNotesTags } from "./api";
 import { textValue } from "./text";
+import { updateNotesTags } from "./api";
 
 const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,

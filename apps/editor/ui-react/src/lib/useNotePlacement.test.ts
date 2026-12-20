@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { deferred } from "../test/deferred";
 import { makeCollection, makeNote, makeTag } from "../test/fixtures";
+import { deferred } from "../test/deferred";
 
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
   () => ({

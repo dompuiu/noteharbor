@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+import { cleanup } from "@testing-library/react";
 
 // `jsdom` has no canvas. The table measures chip text through a 2D context, so
 // Give every test the same deterministic metric instead of letting `jsdom` log a

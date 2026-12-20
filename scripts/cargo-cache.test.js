@@ -2,11 +2,6 @@
 //
 // `pnpm test:scripts` runs this suite. The directory tests pass env, platform,
 // And home explicitly so they never read or write the real cache.
-import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { join, resolve } from "node:path";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import {
   cargoEnv,
   cleanWorkspaceMembers,
@@ -16,7 +11,12 @@ import {
   sccacheAvailable,
   sccacheEnv,
 } from "./cargo-cache.js";
+import { join, resolve } from "node:path";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { main } from "./cargo-gate.js";
+import { test } from "node:test";
 
 /**
  * @typedef {import("./cargo-cache.js").CacheOptions} CacheOptions

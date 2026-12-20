@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { clearAppData } from "./api";
-import { assignLocation } from "./navigation";
-import type { ConfirmationOptions } from "../types/ui";
 import { CATALOG_ROUTES } from "./routes";
+import type { ConfirmationOptions } from "../types/ui";
+import { assignLocation } from "./navigation";
+import { clearAppData } from "./api";
 import { errorMessage } from "./errors";
+import { useState } from "react";
 
 interface UseClearAppDataOptions {
   busyMessage: string;

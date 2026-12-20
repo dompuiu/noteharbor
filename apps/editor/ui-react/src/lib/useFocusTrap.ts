@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-import { trapTabKey } from "./dialogFocus";
 import type { WindowKeyHandler } from "./useWindowShortcuts";
+import { trapTabKey } from "./dialogFocus";
 
 interface UseFocusTrapOptions {
   enabled?: boolean;

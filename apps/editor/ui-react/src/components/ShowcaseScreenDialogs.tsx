@@ -1,16 +1,3 @@
-import { ShowcaseAddDialog } from "./ShowcaseAddDialog";
-import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
-import { ShowcaseDialog } from "./ShowcaseDialog";
-import { ShowcaseDuplicateDialog } from "./ShowcaseDuplicateDialog";
-import { ShowcaseMoveDialog } from "./ShowcaseMoveDialog";
-import { ShowcaseNameDialog } from "./ShowcaseNameDialog";
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import {
-  catalogEntryIdentity,
-  isCatalogEntry,
-  isNoteNode,
-} from "../lib/showcaseTree";
-import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
 import type { AddTarget, NameDialogState } from "../lib/showcaseScreen";
 import type {
   CatalogEntry,
@@ -20,6 +7,19 @@ import type {
   Showcase,
   ShowcaseNode,
 } from "../types/domain";
+import {
+  catalogEntryIdentity,
+  isCatalogEntry,
+  isNoteNode,
+} from "../lib/showcaseTree";
+import { ShowcaseAddDialog } from "./ShowcaseAddDialog";
+import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
+import { ShowcaseDialog } from "./ShowcaseDialog";
+import { ShowcaseDuplicateDialog } from "./ShowcaseDuplicateDialog";
+import { ShowcaseMoveDialog } from "./ShowcaseMoveDialog";
+import { ShowcaseNameDialog } from "./ShowcaseNameDialog";
+import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
+import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
 
 interface ShowcaseScreenDialogsProps {
   addTarget: AddTarget | undefined;

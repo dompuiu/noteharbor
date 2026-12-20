@@ -1,10 +1,10 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import userEvent from "@testing-library/user-event";
 
 const ROW_HEIGHT = 48,
   THIRD_NOTE_ID = 3,

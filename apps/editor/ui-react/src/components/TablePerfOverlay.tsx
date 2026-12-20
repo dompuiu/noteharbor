@@ -1,5 +1,5 @@
-import { Profiler, useEffect, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { Profiler, useEffect, useMemo, useRef } from "react";
 
 // The note rows add their id here while they render (see NoteRow.jsx), and the
 // Profiler callback drains the set after each commit. A dev-only global means

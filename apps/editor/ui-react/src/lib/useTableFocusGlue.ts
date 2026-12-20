@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useLayoutEffect } from "react";
-import type { RefObject } from "react";
 import type { FilterCondition, Note, SortDirection } from "../types/domain";
+import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 import type { PendingSlideshowLanding } from "./useTableSlideshow";
+import type { RefObject } from "react";
 
 interface FocusCursor {
   cancelPendingFocus: () => void;

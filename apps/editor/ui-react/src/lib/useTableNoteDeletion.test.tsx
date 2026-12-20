@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeImage, makeNote } from "../test/fixtures";
+import type { ReactNode } from "react";
 
 const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
   DEFERRED_ROW_FOCUS_NOTE_ID: 5,

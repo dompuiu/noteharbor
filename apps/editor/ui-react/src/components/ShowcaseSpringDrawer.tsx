@@ -1,5 +1,5 @@
-import type { DragEvent as ReactDragEvent } from "react";
 import { showcaseNodeLabel, showcaseNodeTypeLabel } from "../lib/showcaseTree";
+import type { DragEvent as ReactDragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
 
 type DrawerPlacement = "before" | "after" | "into";

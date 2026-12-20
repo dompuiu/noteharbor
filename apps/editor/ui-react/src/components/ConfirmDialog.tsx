@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import type { ConfirmationOptions } from "../types/ui";
+import type { ReactNode } from "react";
 
 // The app's own confirmation dialog, used for every destructive action and
 // For the Note editor's unsaved-changes prompt. It takes a title, an optional

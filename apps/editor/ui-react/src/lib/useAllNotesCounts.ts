@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import type { Collection, Note } from "../types/domain";
+import { useMemo } from "react";
 
 interface CollectionOption {
   label: string;

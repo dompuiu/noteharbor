@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -7,31 +6,32 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { AllNotesScreen } from "./components/AllNotesScreen";
-import { CollectionScreen } from "./components/CollectionScreen";
-import { ConnectionError } from "./components/ConnectionError";
-import { ImportScreen } from "./components/ImportScreen";
-import { NoteEditForm } from "./components/NoteEditForm";
-import { NoCollectionsPrompt } from "./components/NoCollectionsPrompt";
-import { ShowcaseScreen } from "./components/ShowcaseScreen";
-import { Sidebar } from "./components/Sidebar";
-import { ToastProvider } from "./components/Toast";
-import { getHealth } from "./lib/api";
-import { isDesktopRuntime } from "./lib/appMode";
-import { attachMenuBarToggle } from "./lib/menuBar";
-import { LastVisitedRouteSync } from "./lib/lastVisitedRoute";
-import { CollectionsProvider, useCollections } from "./lib/collections";
-import { isEmptyLibrary } from "./lib/libraryState";
-import { ShowcasesProvider, useShowcases } from "./lib/showcases";
 import {
   CATALOG_ROUTES,
   DEFAULT_DESTINATION,
   NEW_SHOWCASE_ID,
   SHOWCASE_ROUTES,
 } from "./lib/routes";
-import type { ConnectionReason } from "./types/api";
+import { CollectionsProvider, useCollections } from "./lib/collections";
+import { ShowcasesProvider, useShowcases } from "./lib/showcases";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AllNotesScreen } from "./components/AllNotesScreen";
 import type { Collection } from "./types/domain";
+import { CollectionScreen } from "./components/CollectionScreen";
+import { ConnectionError } from "./components/ConnectionError";
+import type { ConnectionReason } from "./types/api";
+import { ImportScreen } from "./components/ImportScreen";
+import { LastVisitedRouteSync } from "./lib/lastVisitedRoute";
+import { NoCollectionsPrompt } from "./components/NoCollectionsPrompt";
+import { NoteEditForm } from "./components/NoteEditForm";
+import { ShowcaseScreen } from "./components/ShowcaseScreen";
+import { Sidebar } from "./components/Sidebar";
+import { ToastProvider } from "./components/Toast";
+import { attachMenuBarToggle } from "./lib/menuBar";
 import { chooseLazy } from "./lib/chooseLazy";
+import { getHealth } from "./lib/api";
+import { isDesktopRuntime } from "./lib/appMode";
+import { isEmptyLibrary } from "./lib/libraryState";
 
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;

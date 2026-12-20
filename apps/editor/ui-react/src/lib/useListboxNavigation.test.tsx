@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useListboxNavigation } from "./useListboxNavigation";
 
 const DEFAULT_OPTION_COUNT = 3,

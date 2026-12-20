@@ -1,8 +1,8 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { NoteEditForm } from "./NoteEditForm";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),

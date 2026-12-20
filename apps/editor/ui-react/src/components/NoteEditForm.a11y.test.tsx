@@ -1,8 +1,8 @@
-import { MemoryRouter } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { NoteEditForm } from "./NoteEditForm";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -20,8 +20,8 @@ vi.mock("../lib/collections", () => ({
 }));
 
 import { getNote, getNotes, getTags, updateNote } from "../lib/api";
-import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { makeNote } from "../test/fixtures";
 
 const notePayload = function notePayload(): Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });

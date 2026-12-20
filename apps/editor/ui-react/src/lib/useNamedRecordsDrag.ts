@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import type { NamedRecord, NamedRecordDropTarget } from "./namedRecords";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
 import { dropPlacementAt, droppedOrder } from "./reorderIds";
-import type { DropPlacement } from "./reorderIds";
+import { useRef, useState } from "react";
 import { DRAG_PREVIEW_OFFSET } from "./dragPreview";
+import type { DropPlacement } from "./reorderIds";
 import { errorMessage } from "./errors";
-import type { NamedRecord, NamedRecordDropTarget } from "./namedRecords";
 
 interface UseNamedRecordsDragOptions<T extends NamedRecord> {
   canReorder: boolean;

@@ -7,8 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 
 // The sibling chip and Compare tray drive the real shell with the web API
 // Mocked, following the other Showcase app tests. The server owns the sibling
@@ -59,21 +59,17 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
+import type { Note, ShowcaseNode } from "./types/domain";
 import {
   getAllNotes,
   getCategories,
   getCollections,
   getHealth,
   getNoteSiblings,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
   updateNode,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import type { Note, ShowcaseNode } from "./types/domain";
 import {
   makeCollection,
   makeImage,
@@ -81,6 +77,10 @@ import {
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,

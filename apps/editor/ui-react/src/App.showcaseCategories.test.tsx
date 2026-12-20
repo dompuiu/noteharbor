@@ -1,7 +1,7 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 
 // The showcase category tests render the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -46,7 +46,6 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
 import {
   createCategory,
   createShowcaseNode,
@@ -56,14 +55,11 @@ import {
   getCategories,
   getCollections,
   getHealth,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
   reorderNodes,
   updateNode,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
 import {
   makeCategory,
   makeCollection,
@@ -71,6 +67,10 @@ import {
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const SUMMER_NODE = makeShowcaseNode({
     category_id: 1,

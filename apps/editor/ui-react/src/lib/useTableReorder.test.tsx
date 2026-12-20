@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { makeNote } from "../test/fixtures";
 
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
   vi.hoisted(() => ({

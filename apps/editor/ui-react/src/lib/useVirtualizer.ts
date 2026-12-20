@@ -1,12 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
-import { flushSync } from "react-dom";
 import {
   Virtualizer,
   elementScroll,
   observeElementOffset,
   observeElementRect,
 } from "@tanstack/react-virtual";
+import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
 import type { ReactVirtualizerOptions } from "@tanstack/react-virtual";
+import { flushSync } from "react-dom";
 
 let useIsomorphicLayoutEffect, virtualizerOptions;
 if (typeof document !== "undefined") {

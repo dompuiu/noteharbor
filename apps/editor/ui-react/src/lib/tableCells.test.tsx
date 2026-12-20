@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
-import { describe, expect, test } from "vitest";
 import { compileHighlightTerms, highlightTerms } from "./tableCells";
+import { describe, expect, test } from "vitest";
 
 type MarkElement = ReactElement<{ children?: ReactNode }>;
 

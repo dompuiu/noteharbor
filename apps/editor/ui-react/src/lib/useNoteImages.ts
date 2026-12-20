@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { imageSlots, pickImage, pickSlot } from "./noteForm";
-import type { ImageSlot, ThumbSide } from "./noteForm";
-import { versionedImagePath } from "./tableCells";
 import type { ImageRecord, Note } from "../types/domain";
+import type { ImageSlot, ThumbSide } from "./noteForm";
+import { imageSlots, pickImage, pickSlot } from "./noteForm";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { versionedImagePath } from "./tableCells";
 
 interface UseNoteImagesOptions {
   denomination: string;

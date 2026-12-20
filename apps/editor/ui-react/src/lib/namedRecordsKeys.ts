@@ -1,5 +1,5 @@
-import { isEditableElement } from "./editableElement";
 import type { NamedRecord } from "./namedRecords";
+import { isEditableElement } from "./editableElement";
 
 interface NamedRecordsKeyContext<T extends NamedRecord> {
   anchor: HTMLElement | undefined;

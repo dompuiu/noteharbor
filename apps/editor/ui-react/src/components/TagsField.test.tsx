@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
-import type { ComponentProps } from "react";
 import { HighlightMatch, TagsField } from "./TagsField";
+import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import userEvent from "@testing-library/user-event";
 
 const renderField = function renderField(
   props: Partial<ComponentProps<typeof TagsField>> = {},

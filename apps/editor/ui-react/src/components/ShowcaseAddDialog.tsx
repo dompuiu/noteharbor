@@ -1,16 +1,16 @@
-import { useId, useRef, useState } from "react";
-import type { ComponentType, FormEvent } from "react";
-import { useFocusTrap } from "../lib/useFocusTrap";
-import { useWindowShortcuts } from "../lib/useWindowShortcuts";
-import { ModalBackdrop } from "./ModalBackdrop";
-import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
 import type {
   CatalogEntry,
   Collection,
   Note,
   ShowcaseNode,
 } from "../types/domain";
+import type { ComponentType, FormEvent } from "react";
+import { useId, useRef, useState } from "react";
+import { ModalBackdrop } from "./ModalBackdrop";
+import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
+import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 
 interface GroupingNameFormProps {
   onAdd: (name: string) => Promise<void> | void;

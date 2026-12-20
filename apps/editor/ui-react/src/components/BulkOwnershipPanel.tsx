@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
-import type { RefObject } from "react";
-import type { Note } from "../types/domain";
 import { BulkPanel } from "./BulkPanel";
+import type { Note } from "../types/domain";
+import type { RefObject } from "react";
 
 // The bulk Ownership panel. It stages one state for the whole selection, so the
 // Bar carries a single action instead of a pair of buttons that both write the

@@ -1,10 +1,10 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import userEvent from "@testing-library/user-event";
 
 // Layout numbers shared by the hoisted virtualizer mock and the assertions.
 const {

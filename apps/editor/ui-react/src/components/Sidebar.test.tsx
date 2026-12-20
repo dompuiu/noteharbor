@@ -1,8 +1,8 @@
-import { createRef } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createCollection: vi.fn(),
@@ -16,6 +16,12 @@ vi.mock("../lib/api", () => ({
 }));
 
 import {
+  CATALOG_ROUTES,
+  DEFAULT_DESTINATION,
+  SHOWCASE_ROUTES,
+} from "../lib/routes";
+import { CollectionsProvider, useCollections } from "../lib/collections";
+import {
   createCollection,
   createShowcase,
   getCollections,
@@ -23,19 +29,13 @@ import {
   reorderCollections,
   reorderShowcases,
 } from "../lib/api";
-import { CollectionsProvider, useCollections } from "../lib/collections";
-import { sidebarPinStorageKey } from "../lib/sidebarPin";
-import { ShowcasesProvider } from "../lib/showcases";
 import { makeCollection, makeShowcase } from "../test/fixtures";
-import type { CollectionsPayload } from "../types/api";
 import { APP_VERSION } from "../lib/version";
+import type { CollectionsPayload } from "../types/api";
+import { ShowcasesProvider } from "../lib/showcases";
 import { Sidebar } from "./Sidebar";
 import { ToastProvider } from "./Toast";
-import {
-  CATALOG_ROUTES,
-  DEFAULT_DESTINATION,
-  SHOWCASE_ROUTES,
-} from "../lib/routes";
+import { sidebarPinStorageKey } from "../lib/sidebarPin";
 
 // The sidebar's destinations: one link per loaded collection, then
 // Import / Export, plus one link per loaded showcase. The `+ New collection`

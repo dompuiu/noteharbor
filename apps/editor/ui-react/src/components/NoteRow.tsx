@@ -1,6 +1,3 @@
-import { Fragment, memo, useCallback, useMemo, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import type { Note, TableColumn } from "../types/domain";
 import type {
   ActionsMenuHandle,
   DragRowHandlers,
@@ -8,10 +5,13 @@ import type {
   NoteRowModel,
   RowHandlers,
 } from "../types/tableView";
-import { TagsCell } from "./TagsCell";
-import { ActionsMenu } from "./ActionsMenu";
-import { highlightTerms } from "../lib/tableCells";
+import { Fragment, memo, useCallback, useMemo, useState } from "react";
+import type { Note, TableColumn } from "../types/domain";
 import { gradeTier, noteField } from "../lib/tableColumns";
+import { ActionsMenu } from "./ActionsMenu";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { TagsCell } from "./TagsCell";
+import { highlightTerms } from "../lib/tableCells";
 import { noteRowLabel } from "../lib/noteRowModel";
 import { textValue } from "../lib/text";
 

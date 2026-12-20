@@ -1,10 +1,10 @@
+import type { Collection, Note } from "../types/domain";
 import { useEffect, useRef, useState } from "react";
+import type { ApiError } from "../types/api";
 import type { RefObject } from "react";
+import { errorMessage } from "./errors";
 import { getNotes } from "./api";
 import { reportConnectionFailure } from "./connection";
-import { errorMessage } from "./errors";
-import type { ApiError } from "../types/api";
-import type { Collection, Note } from "../types/domain";
 
 interface UseTableNotesOptions {
   collectionId: number | undefined;

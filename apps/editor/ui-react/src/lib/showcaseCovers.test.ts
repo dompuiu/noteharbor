@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
 import type { Note, ShowcaseNode } from "../types/domain";
+import { describe, expect, test } from "vitest";
 import { makeNote, makeShowcaseNode } from "../test/fixtures";
 import { resolveGroupingCover } from "./showcaseCovers";
 

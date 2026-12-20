@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getNote } from "./api";
 import type { Note } from "../types/domain";
+import { getNote } from "./api";
 
 interface UseAllNotesSlideshowOptions {
   loading: boolean;

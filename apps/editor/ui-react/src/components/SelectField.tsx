@@ -1,18 +1,18 @@
-import { useId, useRef, useState } from "react";
 import type {
-  ChangeEvent,
   CSSProperties,
+  ChangeEvent,
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
-import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
-import { estimatedListHeight } from "../lib/floatingList";
-import { useFloatingList } from "../lib/useFloatingList";
-import { useListboxNavigation } from "../lib/useListboxNavigation";
+import { useId, useRef, useState } from "react";
 import { HighlightMatch } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 import { chooseLazy } from "../lib/chooseLazy";
+import { createPortal } from "react-dom";
+import { estimatedListHeight } from "../lib/floatingList";
+import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
+import { useFloatingList } from "../lib/useFloatingList";
+import { useListboxNavigation } from "../lib/useListboxNavigation";
 
 // The Editor's one select: the same combobox the "Add a tag" field draws —
 // One 36px box, hairline, surface, 10px radius, accent focus ring, accent

@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { RefObject } from "react";
-import { addTagCondition } from "./noteView";
-import { hasSlideshowContext } from "./tableRoute";
-import type { TableRoute } from "./tableRoute";
 import type { ConditionsUpdater } from "../types/tableView";
 import type { FilterCondition } from "../types/domain";
+import type { RefObject } from "react";
+import type { TableRoute } from "./tableRoute";
+import { addTagCondition } from "./noteView";
+import { hasSlideshowContext } from "./tableRoute";
 
 interface UseTableFiltersOptions {
   collectionId: number | undefined;

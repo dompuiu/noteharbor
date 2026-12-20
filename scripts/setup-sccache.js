@@ -8,8 +8,11 @@
 // The release is pinned by version and SHA-256 for each supported platform
 // And architecture. A failed download or unsupported platform logs a reason
 // And returns null so the gate keeps its shared target fallback.
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import {
+  cachedSccacheAvailable,
+  resolveSccacheBinary,
+  sccacheBinaryName,
+} from "./cargo-cache.js";
 import {
   chmodSync,
   mkdirSync,
@@ -18,14 +21,11 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 import { gunzipSync } from "node:zlib";
-import {
-  cachedSccacheAvailable,
-  resolveSccacheBinary,
-  sccacheBinaryName,
-} from "./cargo-cache.js";
+import { homedir } from "node:os";
+import { spawnSync } from "node:child_process";
 
 /**
  * @typedef {{ target: string, sha256: string }} ReleaseTarget

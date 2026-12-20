@@ -1,9 +1,9 @@
+import { SHOWCASE_CARD_SELECTOR, findNodeById } from "./showcaseScreen";
 import { useEffect, useEffectEvent } from "react";
 import type { RefObject } from "react";
-import { isEditableElement } from "./editableElement";
-import { findNodeById, SHOWCASE_CARD_SELECTOR } from "./showcaseScreen";
-import { findParentId } from "./showcaseTree";
 import type { ShowcaseNode } from "../types/domain";
+import { findParentId } from "./showcaseTree";
+import { isEditableElement } from "./editableElement";
 
 type CardShortcut =
   | "next"

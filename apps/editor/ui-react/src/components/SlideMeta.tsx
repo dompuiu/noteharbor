@@ -1,7 +1,7 @@
+import type { Note } from "../types/domain";
+import { ScrapedDetailsPanel } from "./ScrapedDetailsPanel";
 import { getNoteTitle } from "../lib/noteLabels";
 import { gradeTier } from "../lib/tableColumns";
-import { ScrapedDetailsPanel } from "./ScrapedDetailsPanel";
-import type { Note } from "../types/domain";
 
 // A missing value reads as the table's muted dash, so an absent field never
 // Looks like a different kind of thing in the room than it does in a row.

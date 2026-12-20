@@ -1,28 +1,10 @@
-import { useEffect, useRef } from "react";
-import type { RefObject } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  createCatalogEntry,
-  createShowcaseNode,
-  deleteNode,
-  getShowcaseTree,
-  duplicateNode,
-  moveNode,
-  reorderNodes,
-  replaceCatalogEntryWithNote,
-  updateCatalogEntry,
-  updateNode,
-  updateNote,
-} from "./api";
-import {
-  errorText,
-  findNodeById,
-  focusShowcaseControl,
-  noteOwnershipPayload,
-} from "./showcaseScreen";
-import type { ShowcaseDialogs } from "./useShowcaseDialogs";
-import type { CardFilter } from "./showcaseScreen";
-import type { ShowcaseTree } from "./useShowcaseTree";
+import type {
+  CatalogEntry,
+  Note,
+  Showcase,
+  ShowcaseNode,
+} from "../types/domain";
+import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
 import {
   appendPositionFor,
   findNodeIdForNote,
@@ -36,19 +18,37 @@ import {
   setNoteOwned,
   showcaseNodeLabel,
 } from "./showcaseTree";
-import { showcaseNodeSearch } from "./routes";
+import {
+  createCatalogEntry,
+  createShowcaseNode,
+  deleteNode,
+  duplicateNode,
+  getShowcaseTree,
+  moveNode,
+  reorderNodes,
+  replaceCatalogEntryWithNote,
+  updateCatalogEntry,
+  updateNode,
+  updateNote,
+} from "./api";
+import {
+  errorText,
+  findNodeById,
+  focusShowcaseControl,
+  noteOwnershipPayload,
+} from "./showcaseScreen";
 import {
   showcaseNoteDisplayParts,
   showcaseNoteTitleParts,
 } from "./showcaseNoteLabels";
+import { useEffect, useRef } from "react";
+import type { CardFilter } from "./showcaseScreen";
+import type { RefObject } from "react";
+import type { ShowcaseDialogs } from "./useShowcaseDialogs";
+import type { ShowcaseTree } from "./useShowcaseTree";
 import type { ToastHandle } from "../types/ui";
-import type {
-  CatalogEntry,
-  Note,
-  Showcase,
-  ShowcaseNode,
-} from "../types/domain";
-import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
+import { showcaseNodeSearch } from "./routes";
+import { useNavigate } from "react-router-dom";
 
 interface UseShowcaseActionsOptions {
   showcaseId: number;

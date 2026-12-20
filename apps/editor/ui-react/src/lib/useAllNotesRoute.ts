@@ -1,13 +1,13 @@
-import { useMemo } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { FilterCondition, SortDirection } from "../types/domain";
 import {
   addTagCondition,
   parseConditionsParam,
   serializeConditions,
 } from "./noteView";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { allNotesDefaultSortKey } from "./allNotesColumns";
+import { useMemo } from "react";
 import { validSortKeys } from "./tableColumns";
-import type { FilterCondition, SortDirection } from "../types/domain";
 
 interface SavedSort {
   sortKey: string | undefined;

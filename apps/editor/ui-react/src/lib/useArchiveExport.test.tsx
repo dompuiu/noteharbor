@@ -5,9 +5,9 @@ vi.mock("./api", () => ({
   exportArchive: vi.fn(),
 }));
 
+import { makeCollection, makeShowcase } from "../test/fixtures";
 import { exportArchive } from "./api";
 import { useArchiveExport } from "./useArchiveExport";
-import { makeCollection, makeShowcase } from "../test/fixtures";
 
 const SHOWCASE_ID = 10,
   RELOADED_COLLECTION_ID = 3,

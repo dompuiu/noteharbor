@@ -1,4 +1,3 @@
-import { describe, expect, test } from "vitest";
 import type { FilterCondition, FilterField } from "../types/domain";
 import {
   appendConditions,
@@ -7,6 +6,7 @@ import {
   makeCondition,
   parseFilterInput,
 } from "./tableFilters";
+import { describe, expect, test } from "vitest";
 
 const RANGE_END = 8,
   VALUE_CAP = 100,

@@ -6,7 +6,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { ReactNode } from "react";
 import {
   createShowcase as createShowcaseRequest,
   deleteShowcase as deleteShowcaseRequest,
@@ -14,6 +13,7 @@ import {
   renameShowcase as renameShowcaseRequest,
   reorderShowcases as reorderShowcasesRequest,
 } from "./api";
+import type { ReactNode } from "react";
 import type { Showcase } from "../types/domain";
 
 interface ShowcasesContextValue {

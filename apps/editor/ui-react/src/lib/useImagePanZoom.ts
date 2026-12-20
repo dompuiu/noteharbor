@@ -1,16 +1,14 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type {
+  ActualSizeState,
+  Offset,
+  Size,
+  ViewportPoint,
+} from "./imagePanZoomLayout";
 import type {
   CSSProperties,
   PointerEvent as ReactPointerEvent,
   RefObject,
 } from "react";
-import type { Direction } from "./keyboard";
 import {
   POPOVER_ZOOM_LEVELS,
   ZOOM_EPSILON,
@@ -29,12 +27,14 @@ import {
   sameSize,
   shouldShowThumb,
 } from "./imagePanZoomLayout";
-import type {
-  ActualSizeState,
-  Offset,
-  Size,
-  ViewportPoint,
-} from "./imagePanZoomLayout";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import type { Direction } from "./keyboard";
 
 let PAN_OVERFLOW_FRACTION = 0.05;
 

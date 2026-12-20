@@ -1,5 +1,5 @@
-import { getNeighbourLabel } from "../lib/noteLabels";
 import type { Note } from "../types/domain";
+import { getNeighbourLabel } from "../lib/noteLabels";
 
 interface SlideshowTurnProps {
   direction: "previous" | "next";

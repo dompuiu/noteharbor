@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID } from "../lib/routes";
+import { Link } from "react-router-dom";
 
 // An empty library, not an outage: there is nothing to show yet, and a note
 // Can't exist without a collection. So the two ways forward are the two ways

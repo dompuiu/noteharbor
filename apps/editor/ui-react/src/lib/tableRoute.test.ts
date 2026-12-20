@@ -1,4 +1,3 @@
-import { describe, expect, test } from "vitest";
 import {
   buildTableHash,
   conditionsFromRoute,
@@ -8,8 +7,9 @@ import {
   isEditNoteRoute,
   parseTableHash,
 } from "./tableRoute";
-import { makeCondition } from "./tableFilters";
+import { describe, expect, test } from "vitest";
 import { defaultSortKey } from "./tableColumns";
+import { makeCondition } from "./tableFilters";
 
 describe("parseTableHash", () => {
   test("an empty hash is the table route", () => {

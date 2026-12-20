@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { neighbouringImageSources, useImagePreload } from "./imagePreload";
+import type {
+  PresentationNote,
+  PreviewKind,
+  ShowcasePreviewItem,
+} from "./showcaseScreen";
 import {
   buildShowcasePreviewSearch,
   findShowcasePreviewIndex,
@@ -9,15 +10,14 @@ import {
   getShowcasePreviewItems,
   parseShowcasePreviewParam,
 } from "./showcasePreview";
-import type {
-  PresentationNote,
-  PreviewKind,
-  ShowcasePreviewItem,
-} from "./showcaseScreen";
-import { focusShowcaseControl, showcaseCardSelector } from "./showcaseScreen";
 import { catalogPresentationNotes, findNodeIdPath } from "./showcaseTree";
-import { showcaseNodeSearch } from "./routes";
+import { focusShowcaseControl, showcaseCardSelector } from "./showcaseScreen";
+import { neighbouringImageSources, useImagePreload } from "./imagePreload";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
+import { showcaseNodeSearch } from "./routes";
 
 interface UseShowcasePreviewOptions {
   loading: boolean;

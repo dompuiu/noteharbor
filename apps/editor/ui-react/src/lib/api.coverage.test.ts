@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeNoteInput } from "../test/fixtures";
-import { textValue } from "./text";
 import {
   clearAppData,
   createCategory,
@@ -29,11 +27,13 @@ import {
   replaceCatalogEntryWithNote,
   scrapePreview,
   updateCatalogEntry,
+  updateNode,
   updateNote,
   updateNotesOwned,
   updateNotesTags,
-  updateNode,
 } from "./api";
+import { makeNoteInput } from "../test/fixtures";
+import { textValue } from "./text";
 
 const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,

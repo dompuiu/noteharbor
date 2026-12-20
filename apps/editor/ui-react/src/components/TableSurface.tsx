@@ -1,4 +1,9 @@
-import { useId } from "react";
+import type {
+  DragState,
+  DropPlacement,
+  NoteRowModel,
+  RowHandlers,
+} from "../types/tableView";
 import type {
   HTMLAttributes,
   MouseEvent as ReactMouseEvent,
@@ -9,14 +14,9 @@ import type {
   UIEventHandler,
 } from "react";
 import type { Note, SortDirection, TableColumn } from "../types/domain";
-import type {
-  DragState,
-  DropPlacement,
-  NoteRowModel,
-  RowHandlers,
-} from "../types/tableView";
 import { TableRows } from "./TableRows";
 import { TableScrollbar } from "./TableScrollbar";
+import { useId } from "react";
 
 interface TableSurfaceProps {
   activeNoteId: number | undefined;

@@ -1,22 +1,22 @@
 import {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import type {
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent,
-  RefObject,
-} from "react";
-import {
   COLUMN_PAN_THRESHOLD_PX,
   clampColumnScrollLeft,
   columnPanScrollLeft,
   isColumnPanShadowVisible,
   isColumnPanTarget,
 } from "./tableColumnPan";
+import type {
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  RefObject,
+} from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useDependencyVersion } from "./useDependencyVersion";
 
 interface ColumnPanState {

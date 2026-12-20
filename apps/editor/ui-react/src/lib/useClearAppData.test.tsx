@@ -9,8 +9,8 @@ vi.mock("./navigation", () => ({
   assignLocation: vi.fn(),
 }));
 
-import { clearAppData } from "./api";
 import { assignLocation } from "./navigation";
+import { clearAppData } from "./api";
 import { useClearAppData } from "./useClearAppData";
 
 const options = function options(

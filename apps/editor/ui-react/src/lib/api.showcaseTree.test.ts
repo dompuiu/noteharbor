@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { textValue } from "./text";
 import {
   createCategory,
   createShowcaseNode,
@@ -10,6 +9,7 @@ import {
   reorderNodes,
   updateNode,
 } from "./api";
+import { textValue } from "./text";
 
 const HTTP_OK_STATUS = 200,
   HTTP_CREATED_STATUS = 201,

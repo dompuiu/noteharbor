@@ -1,17 +1,17 @@
-import { useId, useMemo, useRef, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import { getNoteSiblings } from "../lib/api";
+import type { Collection, Note, ShowcaseNode } from "../types/domain";
+import { collectionName, noteLabel } from "./ShowcaseTrayNoteCard";
 import {
   findShowcasePreviewIndex,
   getSiblingPreviewItems,
 } from "../lib/showcasePreview";
+import { useId, useMemo, useRef, useState } from "react";
+import { ImagePopover } from "./Slideshow";
+import { ModalBackdrop } from "./ModalBackdrop";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { ShowcaseSiblingTrayBody } from "./ShowcaseSiblingTrayBody";
+import { getNoteSiblings } from "../lib/api";
 import { useAsyncResource } from "../lib/useAsyncResource";
 import { useShowcaseSiblingTrayKeyboard } from "../lib/useShowcaseSiblingTrayKeyboard";
-import { ModalBackdrop } from "./ModalBackdrop";
-import { ImagePopover } from "./Slideshow";
-import { ShowcaseSiblingTrayBody } from "./ShowcaseSiblingTrayBody";
-import { collectionName, noteLabel } from "./ShowcaseTrayNoteCard";
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
 
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 

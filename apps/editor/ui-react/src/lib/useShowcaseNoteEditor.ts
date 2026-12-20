@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
-import type { RefObject } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { getShowcaseTree } from "./api";
-import { isEditableElement } from "./editableElement";
-import { findNodeIdForNote } from "./showcaseTree";
+import type { Collection, Note, ShowcaseNode } from "../types/domain";
 import {
+  SHOWCASE_CARD_SELECTOR,
   findNodeById,
   focusShowcaseControl,
-  SHOWCASE_CARD_SELECTOR,
   showcaseCardSelector,
 } from "./showcaseScreen";
-import type { EditingNote } from "./showcaseScreen";
 import { noteEditorHash, parseNoteEditorHash } from "./routes";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { EditingNote } from "./showcaseScreen";
+import type { RefObject } from "react";
 import type { ToastHandle } from "../types/ui";
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
+import { findNodeIdForNote } from "./showcaseTree";
+import { getShowcaseTree } from "./api";
+import { isEditableElement } from "./editableElement";
 
 interface UseShowcaseNoteEditorOptions {
   nodes: ShowcaseNode[];

@@ -3,13 +3,13 @@
 // Each case builds a small repo, runs the exported `main` with that root, and
 // Checks the working tree, the index, and the exit code. The commit hook does
 // Not run this suite, so `pnpm test:scripts` is the entry point.
+import { hasStagedTargets, main, run } from "./format-staged.js";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hasStagedTargets, main, run } from "./format-staged.js";
+import { tmpdir } from "node:os";
 
 /** @typedef {import("node:test").TestContext} TestContext */
 

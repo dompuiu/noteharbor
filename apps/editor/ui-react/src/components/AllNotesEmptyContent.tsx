@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
 import { CATALOG_ROUTES } from "../lib/routes";
+import { Link } from "react-router-dom";
 
 interface AllNotesEmptyContentProps {
   collectionName: string | undefined;

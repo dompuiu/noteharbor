@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import type { RefObject } from "react";
+import { useEffect } from "react";
 
 // Closes a floating option list when a mousedown lands outside both the field
 // And its portalled dropdown, while the list is open.

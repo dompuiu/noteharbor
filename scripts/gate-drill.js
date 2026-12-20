@@ -16,7 +16,7 @@
 //
 // The commit fails in most cases. After a drill commit, drop it yourself;
 // `reset` restores the original bytes either way.
-import { execFileSync } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
 import {
   existsSync,
   mkdirSync,
@@ -25,7 +25,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 
 /**
  * @typedef {{

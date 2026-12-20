@@ -1,5 +1,5 @@
-import type { TableColumn } from "../types/domain";
 import { AnchoredPopover } from "./AnchoredPopover";
+import type { TableColumn } from "../types/domain";
 
 interface ColumnChoicesProps {
   columns: TableColumn[];

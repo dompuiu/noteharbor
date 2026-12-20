@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { Category, ShowcaseNode } from "../types/domain";
+import {
+  appendChildren,
+  reorderNodeTree,
+  updateNodeTree,
+} from "./showcaseTree";
 import {
   deleteCategory,
   getCategories,
@@ -7,13 +11,9 @@ import {
   reorderNodes,
 } from "./api";
 import { errorText, findNodeById } from "./showcaseScreen";
-import {
-  appendChildren,
-  reorderNodeTree,
-  updateNodeTree,
-} from "./showcaseTree";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { ToastHandle } from "../types/ui";
-import type { Category, ShowcaseNode } from "../types/domain";
 
 interface UseShowcaseTreeOptions {
   showcaseId: number;

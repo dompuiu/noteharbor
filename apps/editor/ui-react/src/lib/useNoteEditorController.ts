@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { isEditableElement } from "./editableElement";
-import { dropNoteAndRenumber } from "./noteRows";
-import { emptyTableRoute, isCreateRoute, isEditNoteRoute } from "./tableRoute";
-import type { TableRoute, TableRouteInput } from "./tableRoute";
 import type { Collection, Note } from "../types/domain";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
+import type { TableRoute, TableRouteInput } from "./tableRoute";
+import { emptyTableRoute, isCreateRoute, isEditNoteRoute } from "./tableRoute";
+import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { chooseLazy } from "./chooseLazy";
+import { dropNoteAndRenumber } from "./noteRows";
+import { isEditableElement } from "./editableElement";
 
 interface ConfirmOptions {
   body?: string;

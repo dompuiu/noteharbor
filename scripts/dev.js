@@ -7,8 +7,8 @@
 // Hands it to Vite through `NOTE_HARBOR_API_PORT`. Vite keeps its own
 // Automatic port pick (5173, 5174, ...).
 
-import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { spawn } from "node:child_process";
 
 /**
  * @typedef {import("node:child_process").ChildProcess} ChildProcess

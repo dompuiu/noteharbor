@@ -39,8 +39,8 @@ vi.mock("./api", () => ({
   scrapeTimeoutMessage: "Autopopulate timed out.",
 }));
 
-import { useNoteScrape } from "./useNoteScrape";
 import type { NoteFormState } from "./noteForm";
+import { useNoteScrape } from "./useNoteScrape";
 
 {
   const setup = function setup(form: Partial<NoteFormState> = {}) {

@@ -1,4 +1,3 @@
-import type { NoteInput } from "../types/api";
 import type {
   CatalogEntry,
   Category,
@@ -10,6 +9,7 @@ import type {
   ShowcaseNode,
   Tag,
 } from "../types/domain";
+import type { NoteInput } from "../types/api";
 
 // Typed factories for test fixtures. Every field has a real default so a test
 // States only the values it cares about, and the object still matches the wire

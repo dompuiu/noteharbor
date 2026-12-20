@@ -1,5 +1,5 @@
-import type { RefObject } from "react";
 import type { Note } from "../types/domain";
+import type { RefObject } from "react";
 
 interface DeleteFocus {
   rowNoteId: number | undefined;

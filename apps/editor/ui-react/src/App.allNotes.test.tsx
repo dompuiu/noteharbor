@@ -7,8 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("./lib/api", () => ({
   deleteCategory: vi.fn(),
@@ -101,9 +101,9 @@ vi.mock("./components/NoteEditForm", () => ({
   ),
 }));
 
-import { ShellContent } from "./App";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
+import type { Collection, Note } from "./types/domain";
+import { chooseFilterField, filterFieldButton } from "./test/filterBar";
+import { chooseSelectOption, openSelect } from "./test/selectField";
 import {
   getAllNotes,
   getCollections,
@@ -112,12 +112,12 @@ import {
   getNotes,
   getShowcases,
 } from "./lib/api";
-import { allNotesListFields } from "./lib/noteFields";
 import { makeCollection, makeNote } from "./test/fixtures";
-import type { Collection, Note } from "./types/domain";
+import { CollectionsProvider } from "./lib/collections";
 import type { NotesPayload } from "./types/api";
-import { chooseFilterField, filterFieldButton } from "./test/filterBar";
-import { chooseSelectOption, openSelect } from "./test/selectField";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
+import { allNotesListFields } from "./lib/noteFields";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {

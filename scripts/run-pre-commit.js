@@ -6,10 +6,10 @@
 // With pnpm, and prints the manifest's failure message and hints on a failure.
 // It imports only Node builtins so a Rust-only commit does not need packages
 // From node_modules to start the runner.
-import { spawnSync } from "node:child_process";
+import { GATES, PATH_TOOLS } from "./gates.js";
 import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { GATES, PATH_TOOLS } from "./gates.js";
+import { spawnSync } from "node:child_process";
 
 /**
  * @typedef {import("./gates.js").Gate} Gate

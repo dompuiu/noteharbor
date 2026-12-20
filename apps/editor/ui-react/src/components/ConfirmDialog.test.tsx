@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ConfirmDialog } from "./ConfirmDialog";
+import userEvent from "@testing-library/user-event";
 
 const renderDialog = function renderDialog(props = {}) {
   const onCancel = vi.fn(),

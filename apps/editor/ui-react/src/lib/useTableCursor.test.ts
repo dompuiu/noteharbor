@@ -39,9 +39,9 @@ vi.mock("./useVirtualizer", () => ({
   }),
 }));
 
-import { useTableCursor } from "./useTableCursor";
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
+import { useTableCursor } from "./useTableCursor";
 
 describe("useTableCursor", () => {
   beforeEach(() => {

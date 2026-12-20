@@ -1,3 +1,16 @@
+import type {
+  ComponentType,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+  RefObject,
+} from "react";
+import type {
+  FilterCondition,
+  Note,
+  SortDirection,
+  TableColumn,
+} from "../types/domain";
 import {
   useEffect,
   useEffectEvent,
@@ -6,29 +19,16 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  ComponentType,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-  RefObject,
-} from "react";
+import { AddNoteButton } from "./AddNoteButton";
+import { COLUMN_SCROLL_STEP } from "../lib/tableColumnPan";
+import { NotesTableView } from "./NotesTableView";
+import { SelectField } from "./SelectField";
 import { allNotesDefaultSortKey } from "../lib/allNotesColumns";
+import { chooseLazy } from "../lib/chooseLazy";
+import { getTableColumn } from "../lib/tableColumns";
 import { isEditableElement } from "../lib/editableElement";
 import { resolveListboxMove } from "../lib/listboxMove";
 import { useNotesTable } from "../lib/useNotesTable";
-import { getTableColumn } from "../lib/tableColumns";
-import { COLUMN_SCROLL_STEP } from "../lib/tableColumnPan";
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
-import { AddNoteButton } from "./AddNoteButton";
-import { NotesTableView } from "./NotesTableView";
-import { SelectField } from "./SelectField";
-import { chooseLazy } from "../lib/chooseLazy";
 
 interface CollectionOption {
   label: string;

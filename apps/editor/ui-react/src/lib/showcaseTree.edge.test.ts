@@ -1,10 +1,10 @@
-import { describe, expect, test } from "vitest";
-import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
 import {
   containerNodes,
   showcaseNodeLabel,
   showcaseNodeTypeLabel,
 } from "./showcaseTree";
+import { describe, expect, test } from "vitest";
+import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
 
 describe("showcaseTree labels", () => {
   test("handles missing nodes and catalog entries", () => {

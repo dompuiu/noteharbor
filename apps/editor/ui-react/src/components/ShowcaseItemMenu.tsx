@@ -1,8 +1,8 @@
 import { AnchoredPopover } from "./AnchoredPopover";
-import { handleMenuNavigation } from "../lib/menuNavigation";
 import { MenuIcon } from "./MenuIcon";
-import { buildShowcaseItemActions } from "../lib/showcaseItemMenuActions";
 import type { ShowcaseItemMenuActionsInput } from "../lib/showcaseItemMenuActions";
+import { buildShowcaseItemActions } from "../lib/showcaseItemMenuActions";
+import { handleMenuNavigation } from "../lib/menuNavigation";
 
 // The per-item actions menu that replaces edit mode's icon row. Every card
 // Owns one; the items only depend on what the item is:

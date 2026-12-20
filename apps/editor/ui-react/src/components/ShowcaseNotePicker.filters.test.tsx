@@ -1,15 +1,13 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { UserEvent } from "@testing-library/user-event";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   getAllNotes: vi.fn(),
 }));
 
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import { getAllNotes } from "../lib/api";
 import { chooseFilterField, filterFieldButton } from "../test/filterBar";
 import {
   makeCollection,
@@ -18,6 +16,8 @@ import {
   makeTag,
 } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
+import { getAllNotes } from "../lib/api";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({

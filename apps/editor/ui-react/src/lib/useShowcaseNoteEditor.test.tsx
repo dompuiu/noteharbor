@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import type { Note, ShowcaseNode } from "../types/domain";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeNote, makeShowcaseNode } from "../test/fixtures";
-import type { Note, ShowcaseNode } from "../types/domain";
+import type { ReactNode } from "react";
 
 const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
   SHOWCASE_NODE_ID: 5,

@@ -1,4 +1,4 @@
-import { useInsertionEffect, useMemo, useRef } from "react";
+import type { ActionsMenuHandle, RowHandlers } from "../types/tableView";
 import type {
   Dispatch,
   FocusEvent as ReactFocusEvent,
@@ -7,7 +7,7 @@ import type {
   RefObject,
   SetStateAction,
 } from "react";
-import type { ActionsMenuHandle, RowHandlers } from "../types/tableView";
+import { useInsertionEffect, useMemo, useRef } from "react";
 import type { Note } from "../types/domain";
 
 interface UseTableRowHandlersOptions {

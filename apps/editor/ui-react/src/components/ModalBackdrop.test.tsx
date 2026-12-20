@@ -1,7 +1,7 @@
-import { createRef } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ModalBackdrop } from "./ModalBackdrop";
+import { createRef } from "react";
 
 const requireElement = function requireElement(
     value: Node | null | undefined,

@@ -7,8 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 
 // The read-only presentation tests drive the real shell (sidebar + routes) with
 // The web API mocked. The other screens are stubbed so the assertions land on
@@ -77,17 +77,14 @@ vi.mock("./components/NoteEditForm", () => ({
   ),
 }));
 
-import { ShellContent } from "./App";
+import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
 import {
   getCategories,
   getCollections,
   getHealth,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
 import {
   makeCollection,
   makeImage,
@@ -95,7 +92,10 @@ import {
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
-import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {

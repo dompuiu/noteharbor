@@ -1,5 +1,5 @@
-import { TableCard } from "./TableCard";
 import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
+import { TableCard } from "./TableCard";
 
 interface AllNotesLoadStateProps {
   error: string;

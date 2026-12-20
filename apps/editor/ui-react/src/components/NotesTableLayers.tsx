@@ -1,8 +1,8 @@
+import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { ReactNode, RefObject } from "react";
-import { createPortal } from "react-dom";
 import { NoteEditorOverlay } from "./NoteEditorOverlay";
 import { Slideshow } from "./Slideshow";
-import type { Collection, FilterCondition, Note } from "../types/domain";
+import { createPortal } from "react-dom";
 
 // The floating preview's classes never change; keeping them in one constant
 // Stops the line drifting past the file's 80-column wrap.

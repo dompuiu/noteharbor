@@ -1,12 +1,12 @@
-import { parseConditionsParam, serializeConditions } from "./noteView";
-import { noteEditorHash, parseNoteEditorHash } from "./routes";
-import { makeCondition, parseFilterInput } from "./tableFilters";
-import { slideshowFilterKeys, validSortKeys } from "./tableColumns";
 import type {
   FilterCondition,
   FilterField,
   SortDirection,
 } from "../types/domain";
+import { makeCondition, parseFilterInput } from "./tableFilters";
+import { noteEditorHash, parseNoteEditorHash } from "./routes";
+import { parseConditionsParam, serializeConditions } from "./noteView";
+import { slideshowFilterKeys, validSortKeys } from "./tableColumns";
 import { textValue } from "./text";
 
 // The Table screen's URL: what the hash names, and how a route becomes a hash

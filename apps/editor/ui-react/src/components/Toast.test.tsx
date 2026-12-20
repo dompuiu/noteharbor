@@ -1,15 +1,15 @@
-import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
-import type { ToastHandle } from "../types/ui";
-import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+  TOAST_DURATION_MS,
   Toast,
   ToastHost,
   ToastProvider,
   useToastHost,
-  TOAST_DURATION_MS,
 } from "./Toast";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import type { ToastHandle } from "../types/ui";
+import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
 
 const ONE_SECOND_MS = 1000;
 

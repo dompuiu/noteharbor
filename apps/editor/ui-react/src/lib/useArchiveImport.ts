@@ -1,14 +1,14 @@
-import { useRef, useState } from "react";
 import type {
   DragEvent as ReactDragEvent,
   FormEvent as ReactFormEvent,
 } from "react";
-import { importArchive } from "./api";
 import { getDroppedArchiveFile, isArchiveFile } from "./archiveFiles";
-import { clearAllTableStates } from "./notesTableState";
-import { errorMessage } from "./errors";
+import { useRef, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
 import type { UploadProgressEvent } from "../types/api";
+import { clearAllTableStates } from "./notesTableState";
+import { errorMessage } from "./errors";
+import { importArchive } from "./api";
 
 interface UseArchiveImportOptions {
   busyMessage: string;

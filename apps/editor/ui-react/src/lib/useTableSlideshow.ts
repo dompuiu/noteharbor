@@ -1,7 +1,9 @@
-import { useEffect, useEffectEvent, useMemo, useRef } from "react";
-import type { RefObject } from "react";
-import { applyNoteView } from "./noteView";
-import { dataColumns, defaultSortKey, validSortKeys } from "./tableColumns";
+import type { FilterCondition, Note, SortDirection } from "../types/domain";
+import type {
+  TableRoute,
+  TableRouteInput,
+  TableSlideshowContext,
+} from "./tableRoute";
 import {
   buildTableHash,
   conditionsFromRoute,
@@ -10,12 +12,10 @@ import {
   previewKinds,
   validPreviewKinds,
 } from "./tableRoute";
-import type {
-  TableRoute,
-  TableRouteInput,
-  TableSlideshowContext,
-} from "./tableRoute";
-import type { FilterCondition, Note, SortDirection } from "../types/domain";
+import { dataColumns, defaultSortKey, validSortKeys } from "./tableColumns";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
+import type { RefObject } from "react";
+import { applyNoteView } from "./noteView";
 
 type SlideshowRoute = TableRoute;
 

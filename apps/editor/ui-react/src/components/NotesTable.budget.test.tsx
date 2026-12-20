@@ -1,18 +1,18 @@
-import { MemoryRouter } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
-import { chooseFilterField } from "../test/filterBar";
+import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import {
   noteRowRenderCount,
   noteRowRenders,
   resetNoteRowRenders,
 } from "../test/noteRowRenderCounter";
-import { virtualizerStats } from "../test/windowedVirtualizer";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
 import type { ComponentType } from "react";
+import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import { chooseFilterField } from "../test/filterBar";
+import userEvent from "@testing-library/user-event";
+import { virtualizerStats } from "../test/windowedVirtualizer";
 
 // The shared budget harness: a windowed virtualizer (only the rows in the
 // Viewport render) and a per-commit note-row render counter. The counter wraps

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 
 const { version: appVersion } = JSON.parse(
     readFileSync(new URL("package.json", import.meta.url), "utf8"),

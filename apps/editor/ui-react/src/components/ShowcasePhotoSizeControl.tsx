@@ -1,6 +1,6 @@
-import { useId } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { PHOTO_SIZE_OPTIONS } from "../lib/photoSize";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useId } from "react";
 
 interface ShowcasePhotoSizeControlProps {
   onArrowDown?: () => void;

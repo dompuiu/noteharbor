@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser note photo size. It is a display preference only: it sets the

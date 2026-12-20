@@ -1,10 +1,10 @@
+import { ImagePopoverChrome, POPOVER_SIDES } from "./ImagePopoverChrome";
 import { useId, useLayoutEffect, useRef } from "react";
+import { ImagePopoverSurface } from "./ImagePopoverSurface";
+import { ModalBackdrop } from "./ModalBackdrop";
 import { useImagePanZoom } from "../lib/useImagePanZoom";
 import { useImagePopoverKeys } from "../lib/useImagePopoverKeys";
 import { usePopoverImage } from "../lib/usePopoverImage";
-import { ImagePopoverChrome, POPOVER_SIDES } from "./ImagePopoverChrome";
-import { ImagePopoverSurface } from "./ImagePopoverSurface";
-import { ModalBackdrop } from "./ModalBackdrop";
 
 interface ImagePopoverProps {
   alt: string;

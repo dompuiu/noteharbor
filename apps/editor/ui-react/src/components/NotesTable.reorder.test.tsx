@@ -1,4 +1,3 @@
-import { MemoryRouter } from "react-router-dom";
 import {
   act,
   fireEvent,
@@ -7,14 +6,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { MockInstance } from "vitest";
-import { NotesTable } from "./NotesTable";
-import { chooseFilterField } from "../test/filterBar";
 import { makeCollection, makeNote } from "../test/fixtures";
+import { MemoryRouter } from "react-router-dom";
+import type { MockInstance } from "vitest";
 import type { Note } from "../types/domain";
 import type { NotesPayload } from "../types/api";
+import { NotesTable } from "./NotesTable";
+import { chooseFilterField } from "../test/filterBar";
+import userEvent from "@testing-library/user-event";
 
 let getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
 

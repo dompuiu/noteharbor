@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
 import {
   loadAllNotesTableState,
   saveAllNotesTableState,
 } from "./allNotesColumns";
+import { useEffect, useState } from "react";
 import type { SortDirection } from "../types/domain";
 
 interface SavedSort {

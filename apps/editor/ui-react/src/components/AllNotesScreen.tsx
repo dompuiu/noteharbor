@@ -1,3 +1,18 @@
+import type {
+  Collection,
+  FilterCondition,
+  Note,
+  SortDirection,
+  TableColumn,
+} from "../types/domain";
+import {
+  allNotesColumns,
+  allNotesDefaultSortKey,
+  hideableAllNotesColumnKeys,
+  hideableAllNotesColumns,
+  lastVisibleAllNotesDataColumnKey,
+} from "../lib/allNotesColumns";
+import { columnsVisibleIn, searchColumnsFor } from "../lib/tableColumns";
 import {
   useCallback,
   useDeferredValue,
@@ -6,38 +21,23 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  allNotesColumns,
-  allNotesDefaultSortKey,
-  hideableAllNotesColumns,
-  hideableAllNotesColumnKeys,
-  lastVisibleAllNotesDataColumnKey,
-} from "../lib/allNotesColumns";
-import { useAllNotes } from "../lib/useAllNotes";
-import { previewKinds } from "../lib/tableRoute";
-import { useAllNotesRoute } from "../lib/useAllNotesRoute";
-import { useAllNotesTableState } from "../lib/useAllNotesTableState";
-import { useAllNotesSlideshow } from "../lib/useAllNotesSlideshow";
-import { useCollections } from "../lib/collections";
-import { isEditableElement } from "../lib/editableElement";
-import { applyNoteView } from "../lib/noteView";
-import { collectTagNames } from "../lib/tagNames";
-import { useAllNotesCounts } from "../lib/useAllNotesCounts";
-import { columnsVisibleIn, searchColumnsFor } from "../lib/tableColumns";
 import { AllNotesEmptyContent } from "./AllNotesEmptyContent";
 import { AllNotesLoadState } from "./AllNotesLoadState";
 import { AllNotesTable } from "./AllNotesTable";
-import { useConfirmation } from "./ConfirmDialog";
 import { NoteEditForm } from "./NoteEditForm";
 import { Slideshow } from "./Slideshow";
+import { applyNoteView } from "../lib/noteView";
+import { collectTagNames } from "../lib/tagNames";
+import { isEditableElement } from "../lib/editableElement";
+import { previewKinds } from "../lib/tableRoute";
+import { useAllNotes } from "../lib/useAllNotes";
+import { useAllNotesCounts } from "../lib/useAllNotesCounts";
+import { useAllNotesRoute } from "../lib/useAllNotesRoute";
+import { useAllNotesSlideshow } from "../lib/useAllNotesSlideshow";
+import { useAllNotesTableState } from "../lib/useAllNotesTableState";
+import { useCollections } from "../lib/collections";
+import { useConfirmation } from "./ConfirmDialog";
 import { useToastHost } from "./Toast";
-import type {
-  Collection,
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
 
 interface ViewInputs {
   collectionId: number | undefined;

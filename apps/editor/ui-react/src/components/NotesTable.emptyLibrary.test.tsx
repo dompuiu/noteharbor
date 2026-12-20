@@ -1,8 +1,8 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID } from "../lib/routes";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { NotesTable } from "./NotesTable";
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),

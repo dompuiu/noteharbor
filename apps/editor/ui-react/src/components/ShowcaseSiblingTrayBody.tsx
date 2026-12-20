@@ -1,7 +1,7 @@
+import type { Collection, Note } from "../types/domain";
+import type { NoteImage } from "./ShowcaseTrayNoteCard";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { TrayNoteCard } from "./ShowcaseTrayNoteCard";
-import type { NoteImage } from "./ShowcaseTrayNoteCard";
-import type { Collection, Note } from "../types/domain";
 
 interface ShowcaseSiblingTrayBodyProps {
   collections: Collection[];

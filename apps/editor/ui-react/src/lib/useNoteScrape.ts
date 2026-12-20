@@ -1,6 +1,3 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { isCdpUnreachableError, planScrapeResult } from "./noteScrape";
 import type {
   ConflictDecision,
   ScrapeConflict,
@@ -8,13 +5,16 @@ import type {
   ScrapeSummary,
   ScrapeSummaryReason,
 } from "./noteScrape";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { isCdpUnreachableError, planScrapeResult } from "./noteScrape";
 import { scrapePreview, scrapeTimeoutMessage } from "./api";
-import { getDesktopBridge } from "./desktopBridge";
-import { errorMessage } from "./errors";
-import { isDesktopRuntime } from "./appMode";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { JsonValue } from "../types/domain";
 import type { NoteFormState } from "./noteForm";
 import type { ScrapePreviewResult } from "../types/api";
-import type { JsonValue } from "../types/domain";
+import { errorMessage } from "./errors";
+import { getDesktopBridge } from "./desktopBridge";
+import { isDesktopRuntime } from "./appMode";
 
 let SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
   SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000,

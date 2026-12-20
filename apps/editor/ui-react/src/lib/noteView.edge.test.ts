@@ -1,5 +1,4 @@
-import { describe, expect, test } from "vitest";
-import { makeNote, makeTag } from "../test/fixtures";
+import type { FilterCondition, FilterField } from "../types/domain";
 import {
   addTagCondition,
   filterNotesByConditions,
@@ -7,8 +6,9 @@ import {
   sortNotesBySort,
 } from "./noteView";
 import { dataColumns, tagsColumnKey } from "./tableColumns";
+import { describe, expect, test } from "vitest";
+import { makeNote, makeTag } from "../test/fixtures";
 import { makeCondition } from "./tableFilters";
-import type { FilterCondition, FilterField } from "../types/domain";
 
 const tagsField = tagsColumnKey as FilterField;
 

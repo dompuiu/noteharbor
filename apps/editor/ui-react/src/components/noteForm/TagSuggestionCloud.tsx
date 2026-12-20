@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import { DEFAULT_SUGGESTION_LIMIT } from "../../lib/tagSuggestions";
+import { useMemo } from "react";
 
 interface TagSuggestionProps {
   limit?: number;

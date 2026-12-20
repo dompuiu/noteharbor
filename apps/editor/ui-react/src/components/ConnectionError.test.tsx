@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { ConnectionError } from "./ConnectionError";
+import userEvent from "@testing-library/user-event";
 
 const renderError = function renderError(props = {}) {
   const onRetry = vi.fn();

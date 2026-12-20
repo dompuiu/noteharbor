@@ -1,4 +1,4 @@
-import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -6,13 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
-import { chooseFilterField } from "../test/filterBar";
 import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import type { ConnectionReason } from "../types/api";
+import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import { chooseFilterField } from "../test/filterBar";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -105,8 +105,8 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getCollections, getNotes } from "../lib/api";
 import { CollectionsProvider, useCollections } from "../lib/collections";
+import { getCollections, getNotes } from "../lib/api";
 import { subscribeConnectionFailure } from "../lib/connection";
 
 class FakeResizeObserver {

@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { useNotesTable } from "../lib/useNotesTable";
 import type {
   ComponentRef,
   DragEventHandler,
@@ -7,10 +5,12 @@ import type {
   Ref,
   RefObject,
 } from "react";
-import {
-  computeFilterChipBudget,
-  filterChipUnits,
-} from "../lib/tableFilterChips";
+import type {
+  ConditionsUpdater,
+  DragState,
+  DropPlacement,
+  RowHandlers,
+} from "../types/tableView";
 import type {
   FilterCondition,
   FilterField,
@@ -18,6 +18,11 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
+import {
+  computeFilterChipBudget,
+  filterChipUnits,
+} from "../lib/tableFilterChips";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ColumnPicker } from "./ColumnPicker";
 import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
 import { TableCard } from "./TableCard";
@@ -25,12 +30,7 @@ import { TableFilterBar } from "./TableFilterBar";
 import { TableFindBar } from "./TableFindBar";
 import { TableOverflowMenu } from "./TableOverflowMenu";
 import { TableSurface } from "./TableSurface";
-import type {
-  ConditionsUpdater,
-  DragState,
-  DropPlacement,
-  RowHandlers,
-} from "../types/tableView";
+import type { useNotesTable } from "../lib/useNotesTable";
 
 export type {
   ConditionsUpdater,

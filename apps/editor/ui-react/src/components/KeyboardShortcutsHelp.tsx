@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { ModalBackdrop } from "./ModalBackdrop";
+import { useEffect } from "react";
 
 const shortcutGroups = [
     {

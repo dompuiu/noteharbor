@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { useVirtualizer } from "./useVirtualizer";
 import type { Note } from "../types/domain";
 import { shouldHandOffToFilters } from "./filterFocusMemory";
+import { useVirtualizer } from "./useVirtualizer";
 
 let DEFAULT_OVERSCAN = 4,
   DEFAULT_ROW_HEIGHT = 45;

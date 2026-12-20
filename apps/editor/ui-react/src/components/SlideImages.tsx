@@ -1,6 +1,6 @@
-import { fileNameFromPath } from "../lib/slideshowPreview";
 import type { PreviewItem } from "../lib/slideshowPreview";
 import { SlidePlate } from "./SlidePlate";
+import { fileNameFromPath } from "../lib/slideshowPreview";
 
 interface SlideImagesProps {
   failedSources: Set<string>;

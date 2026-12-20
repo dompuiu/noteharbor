@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useEffect } from "react";
 
 vi.mock("./api", () => ({
   createShowcase: vi.fn(),
@@ -10,6 +10,7 @@ vi.mock("./api", () => ({
   reorderShowcases: vi.fn(),
 }));
 
+import { ShowcasesProvider, useShowcases } from "./showcases";
 import {
   createShowcase,
   deleteShowcase,
@@ -17,7 +18,6 @@ import {
   renameShowcase,
   reorderShowcases,
 } from "./api";
-import { ShowcasesProvider, useShowcases } from "./showcases";
 import type { Showcase } from "../types/domain";
 import { makeShowcase } from "../test/fixtures";
 

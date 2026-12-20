@@ -1,26 +1,26 @@
-import { useId, useRef } from "react";
-import type { InputHTMLAttributes } from "react";
-import { handleNoteEditorTextContextMenu } from "../lib/desktopBridge";
-import { formatScrapeSummary } from "../lib/noteScrape";
-import { useNoteEditorShortcuts } from "../lib/useNoteEditorShortcuts";
-import { useNoteForm } from "../lib/useNoteForm";
-import type { PositionMode, SaveIntent } from "../lib/noteForm";
-import { CollectionPositionFields } from "./CollectionPositionFields";
-import { ImagePopover } from "./Slideshow";
-import { Toast } from "./Toast";
-import { NoteEditorHeader } from "./noteForm/NoteEditorHeader";
+import type { Collection, Note } from "../types/domain";
 import {
   NoteIdentityFields,
   NoteNotesField,
   NoteUrlField,
 } from "./noteForm/NoteIdentityFields";
+import type { PositionMode, SaveIntent } from "../lib/noteForm";
+import { useId, useRef } from "react";
+import { CollectionPositionFields } from "./CollectionPositionFields";
+import { ImagePopover } from "./Slideshow";
+import type { InputHTMLAttributes } from "react";
+import { NoteEditorHeader } from "./noteForm/NoteEditorHeader";
 import { NoteImageSlots } from "./noteForm/NoteImageSlots";
 import { NoteOwnershipField } from "./noteForm/NoteOwnershipField";
 import { NoteTagsSection } from "./noteForm/NoteTagsSection";
-import type { TagsFieldHandle } from "./noteForm/NoteTagsSection";
-import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
 import { ScrapeConflictOverlay } from "./noteForm/ScrapeConflictOverlay";
-import type { Collection, Note } from "../types/domain";
+import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
+import type { TagsFieldHandle } from "./noteForm/NoteTagsSection";
+import { Toast } from "./Toast";
+import { formatScrapeSummary } from "../lib/noteScrape";
+import { handleNoteEditorTextContextMenu } from "../lib/desktopBridge";
+import { useNoteEditorShortcuts } from "../lib/useNoteEditorShortcuts";
+import { useNoteForm } from "../lib/useNoteForm";
 
 interface NoteEditFormProps {
   cancelLabel?: string;

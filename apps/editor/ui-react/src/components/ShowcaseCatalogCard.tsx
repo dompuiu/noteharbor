@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import type { Note, OwnershipState, ShowcaseNode } from "../types/domain";
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
@@ -6,20 +6,20 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import { firstAvailableNoteImage, pickBackImage } from "../lib/showcaseImages";
-import {
-  formatShowcaseCatalogNumber,
-  showcaseNoteTitleParts,
-} from "../lib/showcaseNoteLabels";
 import {
   catalogEntryCaption,
   isCatalogEntry,
   nodeCatalogState,
 } from "../lib/showcaseTree";
-import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
+import { firstAvailableNoteImage, pickBackImage } from "../lib/showcaseImages";
+import {
+  formatShowcaseCatalogNumber,
+  showcaseNoteTitleParts,
+} from "../lib/showcaseNoteLabels";
+import { useId, useRef, useState } from "react";
 import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
+import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
 import { ShowcaseFlipControl } from "./ShowcaseFlipControl";
-import type { Note, OwnershipState, ShowcaseNode } from "../types/domain";
 import { textValue } from "../lib/text";
 
 interface CatalogCardImage {

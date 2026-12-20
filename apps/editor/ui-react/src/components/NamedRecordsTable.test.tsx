@@ -1,4 +1,3 @@
-import { useRef, useState } from "react";
 import {
   act,
   fireEvent,
@@ -7,9 +6,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { useRef, useState } from "react";
 import { NamedRecordsTable } from "./NamedRecordsTable";
+import userEvent from "@testing-library/user-event";
 
 interface NamedRecord {
   id: number;

@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
-import { collectionDeleteConfirmation } from "./collectionActions";
-import type { Collection } from "../types/domain";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
+import type { Collection } from "../types/domain";
+import { collectionDeleteConfirmation } from "./collectionActions";
 
 interface ConfirmOptions {
   body?: string;

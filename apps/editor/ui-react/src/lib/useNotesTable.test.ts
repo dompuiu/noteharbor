@@ -1,8 +1,8 @@
-import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { buildNoteRowModel as BuildNoteRowModelType } from "./noteRowModel";
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
+import { renderHook } from "@testing-library/react";
 
 const ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
@@ -49,8 +49,8 @@ vi.mock("./noteRowModel", async (importOriginal) => {
   return { ...actual, buildNoteRowModel: vi.fn(actual.buildNoteRowModel) };
 });
 
-import { buildNoteRowModel } from "./noteRowModel";
 import { dataColumns, tableColumns } from "./tableColumns";
+import { buildNoteRowModel } from "./noteRowModel";
 import { useNotesTable } from "./useNotesTable";
 
 class FakeResizeObserver {

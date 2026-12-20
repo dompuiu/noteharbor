@@ -1,3 +1,31 @@
+import type {
+  ButtonHTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import type {
+  FilterCondition,
+  FilterField,
+  TableColumn,
+} from "../types/domain";
+import { HighlightMatch, rankTagSuggestions } from "./TagsField";
+import {
+  commitConditions,
+  defaultFilterField,
+  filterFieldLabel,
+  filterPlaceholderFor,
+  maxRangeValues,
+  parseFilterInput,
+} from "../lib/tableFilters";
+import {
+  commitModeLabel,
+  loadFilterCommitMode,
+  otherCommitMode,
+  saveFilterCommitMode,
+} from "../lib/filterCommitMode";
+import {
+  computeFilterChipPlan,
+  filterChipUnits,
+} from "../lib/tableFilterChips";
 import {
   forwardRef,
   useEffect,
@@ -7,42 +35,14 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  ButtonHTMLAttributes,
-  KeyboardEvent as ReactKeyboardEvent,
-} from "react";
-import { createPortal } from "react-dom";
-import type {
-  FilterCondition,
-  FilterField,
-  TableColumn,
-} from "../types/domain";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { ChipRemoveButton } from "./ChipRemoveButton";
 import { FilterFieldMenu } from "./FilterFieldMenu";
-import { HighlightMatch, rankTagSuggestions } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
+import { chooseLazy } from "../lib/chooseLazy";
+import { createPortal } from "react-dom";
 import { tagsColumnKey } from "../lib/tableColumns";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
-import {
-  computeFilterChipPlan,
-  filterChipUnits,
-} from "../lib/tableFilterChips";
-import {
-  commitModeLabel,
-  loadFilterCommitMode,
-  otherCommitMode,
-  saveFilterCommitMode,
-} from "../lib/filterCommitMode";
-import {
-  commitConditions,
-  defaultFilterField,
-  filterFieldLabel,
-  filterPlaceholderFor,
-  maxRangeValues,
-  parseFilterInput,
-} from "../lib/tableFilters";
-import { chooseLazy } from "../lib/chooseLazy";
 
 // Column keys are arbitrary strings; the filter helpers index a field-label
 // Map, so a key is read as a filter field exactly as it was before strictness.

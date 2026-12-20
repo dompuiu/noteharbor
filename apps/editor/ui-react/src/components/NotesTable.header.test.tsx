@@ -1,12 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { makeCollection, makeNote } from "../test/fixtures";
+import { render, screen } from "@testing-library/react";
+import type { Note } from "../types/domain";
 import { NotesTable } from "./NotesTable";
 import type { NotesTableProps } from "./NotesTable";
 import { chooseFilterField } from "../test/filterBar";
-import { makeCollection, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
+import userEvent from "@testing-library/user-event";
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,

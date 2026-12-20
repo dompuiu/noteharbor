@@ -1,6 +1,6 @@
+import type { Showcase, ShowcaseNode } from "../types/domain";
 import { entryCountLabel, placesCategory } from "../lib/showcaseDuplicate";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
-import type { Showcase, ShowcaseNode } from "../types/domain";
 
 interface ShowcaseDuplicateChoicesProps {
   busy: boolean;

@@ -1,17 +1,17 @@
-import { useEffect, useId, useState } from "react";
-import type { FormEvent } from "react";
-import { getShowcaseTree } from "../lib/api";
-import { errorMessage } from "../lib/errors";
-import { placesCategory } from "../lib/showcaseDuplicate";
-import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
-import { containerNodes } from "../lib/showcaseTree";
-import { ShowcaseDialog } from "./ShowcaseDialog";
+import type { Showcase, ShowcaseNode } from "../types/domain";
 import {
   ShowcaseDuplicateChoices,
   ShowcaseDuplicateParents,
 } from "./ShowcaseDuplicateChoices";
-import type { Showcase, ShowcaseNode } from "../types/domain";
+import { useEffect, useId, useState } from "react";
+import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
+import type { FormEvent } from "react";
+import { ShowcaseDialog } from "./ShowcaseDialog";
 import { chooseLazy } from "../lib/chooseLazy";
+import { containerNodes } from "../lib/showcaseTree";
+import { errorMessage } from "../lib/errors";
+import { getShowcaseTree } from "../lib/api";
+import { placesCategory } from "../lib/showcaseDuplicate";
 
 interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;

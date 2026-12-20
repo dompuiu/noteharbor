@@ -1,4 +1,11 @@
 import {
+  createCollection,
+  deleteCollection,
+  getCollections,
+  renameCollection,
+  reorderCollections,
+} from "./api";
+import {
   createContext,
   useCallback,
   useContext,
@@ -7,17 +14,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode } from "react";
-import {
-  createCollection,
-  deleteCollection,
-  getCollections,
-  renameCollection,
-  reorderCollections,
-} from "./api";
-import type { ConnectionReason } from "../types/api";
-import type { Collection } from "../types/domain";
 import { isConnectionReason, subscribeConnectionFailure } from "./connection";
+import type { Collection } from "../types/domain";
+import type { ConnectionReason } from "../types/api";
+import type { ReactNode } from "react";
 
 interface PendingCollection {
   id: "new";

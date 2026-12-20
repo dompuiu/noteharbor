@@ -1,6 +1,4 @@
-import { describe, expect, test } from "vitest";
 import type { Note, ShowcaseNode } from "../types/domain";
-import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 import {
   buildShowcasePreviewSearch,
   collectShowcasePreviewNotes,
@@ -10,6 +8,8 @@ import {
   parseShowcasePreviewParam,
   showcasePreviewLabel,
 } from "./showcasePreview";
+import { describe, expect, test } from "vitest";
+import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 
 const ROOT_CATEGORY_ID = 10,
   SIBLING_CATEGORY_ID = 11,

@@ -1,3 +1,10 @@
+import type {
+  CSSProperties,
+  ForwardedRef,
+  InputHTMLAttributes,
+  ClipboardEvent as ReactClipboardEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   forwardRef,
   useEffect,
@@ -8,22 +15,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
-import type {
-  ClipboardEvent as ReactClipboardEvent,
-  CSSProperties,
-  ForwardedRef,
-  InputHTMLAttributes,
-  KeyboardEvent as ReactKeyboardEvent,
-} from "react";
 import { normalizeTag, splitTagInput, tagKey } from "../lib/tags";
-import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
-import { estimatedListHeight } from "../lib/floatingList";
+import { ChipRemoveButton } from "./ChipRemoveButton";
 import { DEFAULT_SUGGESTION_LIMIT } from "../lib/tagSuggestions";
+import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
+import { createPortal } from "react-dom";
+import { estimatedListHeight } from "../lib/floatingList";
+import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
 import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
-import { ChipRemoveButton } from "./ChipRemoveButton";
-import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
 let tagNavList = function tagNavList(
   filtered: string[],

@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, RefObject } from "react";
-import { TagsField } from "../TagsField";
 import { TagSuggestionCloud } from "./TagSuggestionCloud";
+import { TagsField } from "../TagsField";
 
 export interface TagsFieldHandle {
   add: (tag: string) => void;

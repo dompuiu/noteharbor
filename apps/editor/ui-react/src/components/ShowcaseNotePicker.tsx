@@ -1,23 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { getAllNotes } from "../lib/api";
-import { showcasePickerFields } from "../lib/noteFields";
-import { collectTagNames } from "../lib/tagNames";
-import {
-  applyPickerView,
-  defaultPickerSortKey,
-  pickerColumns,
-} from "../lib/showcasePickerView";
-import { useAsyncResource } from "../lib/useAsyncResource";
-import { useShowcasePickerList } from "../lib/useShowcasePickerList";
-import { useShowcasePickerModal } from "../lib/useShowcasePickerModal";
-import { useShowcasePickerSelection } from "../lib/useShowcasePickerSelection";
-import { ModalBackdrop } from "./ModalBackdrop";
-import { TableFilterBar } from "./TableFilterBar";
-import type { TableFilterBarHandle } from "./TableFilterBar";
-import { ShowcaseNotePickerActions } from "./ShowcaseNotePickerActions";
-import { ShowcaseNotePickerHeader } from "./ShowcaseNotePickerHeader";
-import { ShowcaseNotePickerList } from "./ShowcaseNotePickerList";
 import type {
   Collection,
   FilterCondition,
@@ -25,6 +7,24 @@ import type {
   ShowcaseNode,
   SortDirection,
 } from "../types/domain";
+import {
+  applyPickerView,
+  defaultPickerSortKey,
+  pickerColumns,
+} from "../lib/showcasePickerView";
+import { ModalBackdrop } from "./ModalBackdrop";
+import { ShowcaseNotePickerActions } from "./ShowcaseNotePickerActions";
+import { ShowcaseNotePickerHeader } from "./ShowcaseNotePickerHeader";
+import { ShowcaseNotePickerList } from "./ShowcaseNotePickerList";
+import { TableFilterBar } from "./TableFilterBar";
+import type { TableFilterBarHandle } from "./TableFilterBar";
+import { collectTagNames } from "../lib/tagNames";
+import { getAllNotes } from "../lib/api";
+import { showcasePickerFields } from "../lib/noteFields";
+import { useAsyncResource } from "../lib/useAsyncResource";
+import { useShowcasePickerList } from "../lib/useShowcasePickerList";
+import { useShowcasePickerModal } from "../lib/useShowcasePickerModal";
+import { useShowcasePickerSelection } from "../lib/useShowcasePickerSelection";
 
 // One picker surface for every "pick a library note" task: the Add dialog's
 // Notes tab, the standalone finder a catalog entry opens, and the Replace

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import type { TableColumn } from "../types/domain";
 import {
   defaultVisibleColumnKeysFor,
   keepsADataColumnIn,
@@ -8,6 +7,7 @@ import {
   readStoredTableState,
   writeStoredTableState,
 } from "./tableViewState";
+import type { TableColumn } from "../types/domain";
 
 const column = function column(
     overrides: Partial<TableColumn> & { key: string },

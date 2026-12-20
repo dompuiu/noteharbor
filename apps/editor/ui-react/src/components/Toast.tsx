@@ -1,3 +1,5 @@
+import type { ReactNode, Ref, RefObject } from "react";
+import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 import {
   createContext,
   useContext,
@@ -6,9 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode, Ref, RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 
 // A transient message lives for four seconds, then clears itself. The host
 // Owns both the message and the timer, so showing or dismissing a toast

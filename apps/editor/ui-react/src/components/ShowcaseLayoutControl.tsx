@@ -1,6 +1,6 @@
-import { useId } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CATALOG_LAYOUT_OPTIONS } from "../lib/catalogLayout";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useId } from "react";
 
 interface ShowcaseLayoutControlProps {
   onArrowDown?: () => void;

@@ -1,10 +1,10 @@
-import { useEffect } from "react";
+import type { Note } from "../types/domain";
 import type { RefObject } from "react";
 import { resolveListboxMove } from "./listboxMove";
 import { scrollIntoViewIfSupported } from "./scrollIntoView";
+import { useEffect } from "react";
 import { useFocusTrap } from "./useFocusTrap";
 import { useWindowShortcuts } from "./useWindowShortcuts";
-import type { Note } from "../types/domain";
 
 // The Compare tray's focus stops: every enabled control, and the arrow walk
 // Over the pinned photo and each selectable sibling. Disabled cards (already

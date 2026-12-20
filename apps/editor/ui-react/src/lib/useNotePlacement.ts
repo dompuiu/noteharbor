@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { getNotes, getTags } from "./api";
-import { errorMessage } from "./errors";
-import { isCollectionId, needsPositionReference } from "./noteForm";
-import type { PositionMode } from "./noteForm";
 import type { Collection, Note } from "../types/domain";
+import { getNotes, getTags } from "./api";
+import { isCollectionId, needsPositionReference } from "./noteForm";
+import { useEffect, useRef, useState } from "react";
+import type { PositionMode } from "./noteForm";
 import { chooseLazy } from "./chooseLazy";
+import { errorMessage } from "./errors";
 
 interface UseNotePlacementOptions {
   collections: Collection[];

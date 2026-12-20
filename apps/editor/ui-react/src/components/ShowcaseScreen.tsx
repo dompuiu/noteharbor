@@ -1,14 +1,22 @@
-import { useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useCollections } from "../lib/collections";
-import { isCatalogLayout, useCatalogLayout } from "../lib/catalogLayout";
-import { isPhotoSize, usePhotoSize } from "../lib/photoSize";
+import type { ActionMenuItem, CardFilter } from "../lib/showcaseScreen";
 import { DEFAULT_DESTINATION, SHOWCASE_ROUTES } from "../lib/routes";
 import { dragOutcomeLabel, errorText } from "../lib/showcaseScreen";
-import type { ActionMenuItem, CardFilter } from "../lib/showcaseScreen";
+import { isCatalogLayout, useCatalogLayout } from "../lib/catalogLayout";
+import { isPhotoSize, usePhotoSize } from "../lib/photoSize";
+import { useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ShowcaseCanvas } from "./ShowcaseCanvas";
+import { ShowcaseDragDock } from "./ShowcaseDragDock";
+import { ShowcaseFilterRail } from "./ShowcaseFilterRail";
+import type { ShowcaseNode } from "../types/domain";
+import { ShowcaseScreenDialogs } from "./ShowcaseScreenDialogs";
+import { ShowcaseScreenHeader } from "./ShowcaseScreenHeader";
+import { ShowcaseScreenOverlays } from "./ShowcaseScreenOverlays";
+import { ShowcaseStatus } from "./ShowcaseStatus";
 import { collectShowcaseNoteIds } from "../lib/showcaseTree";
-import { useShowcases } from "../lib/showcases";
+import { useCollections } from "../lib/collections";
+import { useConfirmation } from "./ConfirmDialog";
 import { useShowcaseActions } from "../lib/useShowcaseActions";
 import { useShowcaseDialogs } from "../lib/useShowcaseDialogs";
 import { useShowcaseDnd } from "../lib/useShowcaseDnd";
@@ -18,16 +26,8 @@ import { useShowcasePreview } from "../lib/useShowcasePreview";
 import { useShowcaseShortcuts } from "../lib/useShowcaseShortcuts";
 import { useShowcaseTree } from "../lib/useShowcaseTree";
 import { useShowcaseView } from "../lib/useShowcaseView";
-import { useConfirmation } from "./ConfirmDialog";
+import { useShowcases } from "../lib/showcases";
 import { useToastHost } from "./Toast";
-import { ShowcaseCanvas } from "./ShowcaseCanvas";
-import { ShowcaseDragDock } from "./ShowcaseDragDock";
-import { ShowcaseFilterRail } from "./ShowcaseFilterRail";
-import { ShowcaseScreenDialogs } from "./ShowcaseScreenDialogs";
-import { ShowcaseScreenHeader } from "./ShowcaseScreenHeader";
-import { ShowcaseScreenOverlays } from "./ShowcaseScreenOverlays";
-import { ShowcaseStatus } from "./ShowcaseStatus";
-import type { ShowcaseNode } from "../types/domain";
 
 // One showcase, one always-editable canvas. Adds, renames, removals, and drag
 // Reorders write immediately (with a toast when a write fails); there is no

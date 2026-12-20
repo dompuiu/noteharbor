@@ -1,16 +1,16 @@
 import type { SortDirection, VisibleTableState } from "../types/domain";
-import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
 import {
+  clearDesktopCollectionTableStates,
   defaultVisibleColumnKeysFor,
   keepsADataColumnIn,
   normalizeVisibleColumnKeysFor,
   readDesktopTableStates,
   readStoredTableState,
   removeDesktopTableState,
-  clearDesktopCollectionTableStates,
   writeDesktopTableState,
   writeStoredTableState,
 } from "./tableViewState";
+import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
 
 // Table *structure* is a per-collection preference: how the rows are ordered
 // And which columns are on screen. Filters, the search query and the selected

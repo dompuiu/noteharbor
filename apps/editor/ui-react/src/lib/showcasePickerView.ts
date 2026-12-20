@@ -4,12 +4,12 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import { getTableColumn } from "./tableColumns";
 import {
   filterNotesByConditions,
   noteOrderValue,
   sortNotesBySort,
 } from "./noteView";
+import { getTableColumn } from "./tableColumns";
 
 // The Showcase note picker's own column model: the Table's filterable fields
 // Plus the cross-collection scope the picker owns. Sharing the condition model

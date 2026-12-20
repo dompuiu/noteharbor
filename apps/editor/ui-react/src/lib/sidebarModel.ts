@@ -1,7 +1,7 @@
 import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
-import { showcaseCountLabel } from "./showcaseTree";
-import type { DropPlacement } from "./reorderIds";
 import type { Collection, Showcase } from "../types/domain";
+import type { DropPlacement } from "./reorderIds";
+import { showcaseCountLabel } from "./showcaseTree";
 
 // Per-destination icons, lifted from the settled layout-D prototype.
 const ICONS = {

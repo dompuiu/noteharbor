@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
+import type { SaveIntent } from "./noteForm";
 import { isEditableElement } from "./editableElement";
 import { useWindowShortcuts } from "./useWindowShortcuts";
-import type { SaveIntent } from "./noteForm";
 
 interface UseNoteEditorShortcutsOptions {
   canNavigateNext: boolean;

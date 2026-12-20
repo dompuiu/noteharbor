@@ -1,4 +1,3 @@
-import { MemoryRouter } from "react-router-dom";
 import {
   act,
   fireEvent,
@@ -7,9 +6,10 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import type { ScrapePreviewResult } from "../types/api";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -44,9 +44,9 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
   });
 
 import { getNote, getNotes, getTags, scrapePreview } from "../lib/api";
+import type { Note } from "../types/domain";
 import { NoteEditForm } from "./NoteEditForm";
 import { makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
 
 {
   let requireElement = function requireElement(

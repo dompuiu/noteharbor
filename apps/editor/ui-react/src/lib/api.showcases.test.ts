@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { textValue } from "./text";
 import {
   createCatalogEntry,
   createShowcase,
@@ -10,6 +9,7 @@ import {
   renameShowcase,
   reorderShowcases,
 } from "./api";
+import { textValue } from "./text";
 
 const HTTP_OK = 200,
   HTTP_CREATED = 201,

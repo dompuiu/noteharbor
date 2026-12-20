@@ -1,13 +1,13 @@
-import { useEffect, useEffectEvent } from "react";
+import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import {
-  isEditableElement,
   MODAL_SURFACE_SELECTOR,
   TABLE_RAIL_SELECTOR,
+  isEditableElement,
 } from "./editableElement";
-import { COLUMN_SCROLL_STEP } from "./tableColumnPan";
-import type { Collection, FilterCondition, Note } from "../types/domain";
+import { useEffect, useEffectEvent } from "react";
 import type { ActionsMenuHandle } from "../types/tableView";
+import { COLUMN_SCROLL_STEP } from "./tableColumnPan";
 
 // The window-level shortcut handler for the Table screen. It owns no state: the
 // Screen passes the current view, refs and handlers, and the module decides

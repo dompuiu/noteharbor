@@ -1,5 +1,4 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { deleteNote } from "./api";
 import { copyTextToClipboard, formatNoteAsTsvRow } from "./noteClipboard";
 import {
   deleteFocusAfterRemoval,
@@ -8,9 +7,10 @@ import {
   noteIdentityDetails,
   slideshowLandingNoteId,
 } from "./noteRows";
-import { noteThumbnailPath } from "./tableCells";
-import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
+import type { Note } from "../types/domain";
+import { deleteNote } from "./api";
+import { noteThumbnailPath } from "./tableCells";
 
 let LISTED_DELETE_PREVIEW_COUNT = 3;
 

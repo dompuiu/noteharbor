@@ -1,9 +1,9 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NoteEditForm } from "./NoteEditForm";
 import { chooseSelectOption } from "../test/selectField";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -32,8 +32,8 @@ import {
   getTags,
   reorderNotes,
 } from "../lib/api";
-import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import { makeNote } from "../test/fixtures";
 
 const requireElement = function requireElement<T extends Element>(
     value: T | null | undefined,

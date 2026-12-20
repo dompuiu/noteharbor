@@ -4,8 +4,8 @@ import {
   noteThumbnailPath,
   stickyCellAttributes,
 } from "./tableCells";
-import { tagsColumnKey } from "./tableColumns";
 import { computeVisibleTagPlan } from "./tagChipPlan";
+import { tagsColumnKey } from "./tableColumns";
 
 // A row's spoken identity. The denomination is the name a collector uses, but
 // A note scraped without one is still a note: the catalog number or the id

@@ -1,5 +1,5 @@
-import { useId } from "react";
 import type { RefObject } from "react";
+import { useId } from "react";
 
 // The Table screen's transient find bar. It floats over the current view so
 // Opening it never reflows the rows, and it only ever moves a cursor over the

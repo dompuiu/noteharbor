@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { reorderNotes as saveNotesOrder } from "./api";
 import {
   moveNotesRun,
   rowRunAt,
   selectedRunFor,
   withDisplayOrder,
 } from "./noteRuns";
-import type { NoteRun } from "./noteRuns";
-import type { Note } from "../types/domain";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
+import type { Note } from "../types/domain";
+import type { NoteRun } from "./noteRuns";
+import { reorderNotes as saveNotesOrder } from "./api";
 
 let REORDER_SAVE_DEBOUNCE_MS = 250,
   clearTimer = function clearTimer(timer: number | undefined): void {

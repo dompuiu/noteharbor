@@ -3,7 +3,6 @@ import type {
   TableColumn,
   VisibleTableState,
 } from "../types/domain";
-import { getTableColumn, validSortKeys } from "./tableColumns";
 import {
   defaultVisibleColumnKeysFor,
   lastVisibleDataColumnKeyIn,
@@ -13,6 +12,7 @@ import {
   writeDesktopTableState,
   writeStoredTableState,
 } from "./tableViewState";
+import { getTableColumn, validSortKeys } from "./tableColumns";
 
 // The All notes screen's read-only column model. It borrows every note
 // Column's label, kind, alignment, sorting, filtering and width metadata from

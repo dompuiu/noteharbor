@@ -1,11 +1,11 @@
-import { useId } from "react";
-import type { ChangeEvent as ReactChangeEvent } from "react";
-import { PositionPicker } from "./PositionPicker";
-import { SelectField } from "./SelectField";
 import type { Collection, Note } from "../types/domain";
+import type { PositionMode } from "../lib/noteForm";
+import { PositionPicker } from "./PositionPicker";
+import type { ChangeEvent as ReactChangeEvent } from "react";
+import { SelectField } from "./SelectField";
+import { useId } from "react";
 // eslint-disable-next-line unicorn/prefer-export-from -- needsPositionReference is used locally and re-exported
 import { needsPositionReference } from "../lib/noteForm";
-import type { PositionMode } from "../lib/noteForm";
 
 export type { PositionMode } from "../lib/noteForm";
 

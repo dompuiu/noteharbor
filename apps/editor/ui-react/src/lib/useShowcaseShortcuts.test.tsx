@@ -1,6 +1,6 @@
-import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { makeShowcaseNode } from "../test/fixtures";
+import { renderHook } from "@testing-library/react";
 import { useShowcaseShortcuts } from "./useShowcaseShortcuts";
 
 const CARD_HEIGHT = 40,

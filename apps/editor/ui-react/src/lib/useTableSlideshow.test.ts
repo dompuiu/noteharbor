@@ -1,10 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { makeNote } from "../test/fixtures";
-import { emptyTableRoute } from "./tableRoute";
-import { useTableSlideshow } from "./useTableSlideshow";
-import type { TableRoute } from "./tableRoute";
 import type { Note } from "../types/domain";
+import type { TableRoute } from "./tableRoute";
+import { emptyTableRoute } from "./tableRoute";
+import { makeNote } from "../test/fixtures";
+import { useTableSlideshow } from "./useTableSlideshow";
 
 const notes: Note[] = [
     makeNote({ display_order: 1, id: 1 }),

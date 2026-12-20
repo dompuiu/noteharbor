@@ -1,16 +1,16 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { getNotes, moveNotes } from "../lib/api";
-import { useFocusTrap } from "../lib/useFocusTrap";
-import { useWindowShortcuts } from "../lib/useWindowShortcuts";
-import { CATALOG_ROUTES } from "../lib/routes";
 import type { Collection, Note } from "../types/domain";
 import {
   CollectionPositionFields,
   needsPositionReference,
 } from "./CollectionPositionFields";
+import { getNotes, moveNotes } from "../lib/api";
+import { useEffect, useId, useRef, useState } from "react";
+import { CATALOG_ROUTES } from "../lib/routes";
 import type { PositionMode } from "./CollectionPositionFields";
 import { chooseLazy } from "../lib/chooseLazy";
+import { useFocusTrap } from "../lib/useFocusTrap";
+import { useNavigate } from "react-router-dom";
+import { useWindowShortcuts } from "../lib/useWindowShortcuts";
 
 interface MoveNotesDialogProps {
   collections: Collection[];

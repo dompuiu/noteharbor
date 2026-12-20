@@ -1,7 +1,7 @@
+import type { Category } from "../types/domain";
 import { MenuIcon } from "./MenuIcon";
 import { SelectField } from "./SelectField";
 import type { SelectOption } from "./SelectField";
-import type { Category } from "../types/domain";
 
 // The name field shared by the showcase's create and rename dialogs. It is the
 // App's one select in free-text mode: the same box and chevron, the pool ranked

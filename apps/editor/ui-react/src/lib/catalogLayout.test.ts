@@ -1,8 +1,8 @@
-import { describe, expect, test } from "vitest";
 import {
   DEFAULT_CATALOG_LAYOUT,
   normalizeCatalogLayout,
 } from "./catalogLayout";
+import { describe, expect, test } from "vitest";
 
 describe("the catalog layout preference", () => {
   test("defaults to the Library label and rejects unknown values", () => {

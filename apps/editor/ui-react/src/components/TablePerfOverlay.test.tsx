@@ -1,8 +1,8 @@
 import { StrictMode, memo, useState } from "react";
+import TablePerfOverlay, { PERF_ROWS_KEY } from "./TablePerfOverlay";
+import { afterEach, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
-import TablePerfOverlay, { PERF_ROWS_KEY } from "./TablePerfOverlay";
 
 const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     globalThis[PERF_ROWS_KEY]?.add(rowId);

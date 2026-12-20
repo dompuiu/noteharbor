@@ -1,18 +1,18 @@
-import { MemoryRouter } from "react-router-dom";
 import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { NotesTable } from "./NotesTable";
-import { ToastProvider } from "./Toast";
-import { chooseSelectOption } from "../test/selectField";
+import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 import {
   noteRowRenderCount,
   resetNoteRowRenders,
 } from "../test/noteRowRenderCounter";
-import { virtualizerStats } from "../test/windowedVirtualizer";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
-import type { Note } from "../types/domain";
 import type { ComponentType } from "react";
+import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import { ToastProvider } from "./Toast";
+import { chooseSelectOption } from "../test/selectField";
+import userEvent from "@testing-library/user-event";
+import { virtualizerStats } from "../test/windowedVirtualizer";
 
 // The move toast used to be table state, so showing or dismissing it re-rendered
 // The whole Table screen. It now owns its message and its timer, and this suite

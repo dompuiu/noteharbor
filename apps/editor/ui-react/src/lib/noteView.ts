@@ -12,9 +12,9 @@ import {
   defaultSortKey,
   getTableColumn,
   matchesSearchQuery,
+  noteField,
   tagsColumnKey,
   validSortKeys,
-  noteField,
 } from "./tableColumns";
 import { makeCondition } from "./tableFilters";
 import { matchesCatalogFamily } from "./catalogFamily";

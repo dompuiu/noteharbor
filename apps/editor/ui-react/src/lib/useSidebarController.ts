@@ -1,20 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
-import { ownsPrintableShortcut } from "./editableElement";
-import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
-import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
-import {
-  activeStopIndex,
-  cursorStopsFor,
-  isReorderableItem,
-  REORDER_FAILURE_MESSAGE,
-  rowTarget,
-  sameRow,
-  sidebarGroups,
-  stopIndexForRow,
-} from "./sidebarModel";
+import type { Collection, Showcase } from "../types/domain";
 import type {
   CursorItemStop,
   CursorStop,
@@ -24,13 +9,28 @@ import type {
   SidebarItem,
 } from "./sidebarModel";
 import {
+  REORDER_FAILURE_MESSAGE,
+  activeStopIndex,
+  cursorStopsFor,
+  isReorderableItem,
+  rowTarget,
+  sameRow,
+  sidebarGroups,
+  stopIndexForRow,
+} from "./sidebarModel";
+import type { DragEvent as ReactDragEvent, RefObject } from "react";
+import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
+import {
   shiftArrowDirection,
   shouldIgnoreSidebarKey,
   sidebarKeyCommand,
 } from "./sidebarKeys";
-import { useSidebarPin } from "./useSidebarPin";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { ToastHandle } from "../types/ui";
-import type { Collection, Showcase } from "../types/domain";
+import { ownsPrintableShortcut } from "./editableElement";
+import { useSidebarPin } from "./useSidebarPin";
 
 interface UseSidebarControllerOptions {
   beginPendingCollection: () => void;

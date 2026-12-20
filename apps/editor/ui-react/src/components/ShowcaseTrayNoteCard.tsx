@@ -1,7 +1,7 @@
+import type { Collection, Note } from "../types/domain";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { firstAvailableNoteImage } from "../lib/showcaseImages";
 import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
-import type { Collection, Note } from "../types/domain";
 import { textValue } from "../lib/text";
 
 export interface NoteImage {

@@ -1,6 +1,6 @@
+import { CATALOG_ROUTES } from "../lib/routes";
 import { Link } from "react-router-dom";
 import { NoCollectionsPrompt } from "./NoCollectionsPrompt";
-import { CATALOG_ROUTES } from "../lib/routes";
 
 interface TableEmptyContentProps {
   hasActiveFilters: boolean;

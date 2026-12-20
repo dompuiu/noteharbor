@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import type { RefObject } from "react";
-import { trapTabKey } from "./dialogFocus";
 import { directionOf, hasModifierPressed, isNativeControl } from "./keyboard";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Direction } from "./keyboard";
-import { isEditableElement } from "./editableElement";
-import type { PreviewItem } from "./slideshowPreview";
 import type { Note } from "../types/domain";
+import type { PreviewItem } from "./slideshowPreview";
+import type { RefObject } from "react";
+import { isEditableElement } from "./editableElement";
+import { trapTabKey } from "./dialogFocus";
 
 let escapeRule = function escapeRule(
     event: KeyboardEvent,

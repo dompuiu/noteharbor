@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The showcase grouping tests render the real shell (sidebar + routes) with the
 // Web API mocked. The drill, the grouping card, and the derived/manual cover are
@@ -47,7 +47,7 @@ vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: () => <div>Note editor screen</div>,
 }));
 
-import { ShellContent } from "./App";
+import type { Note, ShowcaseNode } from "./types/domain";
 import {
   createShowcaseNode,
   deleteNode,
@@ -55,14 +55,10 @@ import {
   getCategories,
   getCollections,
   getHealth,
-  getShowcases,
   getShowcaseTree,
+  getShowcases,
   updateNode,
 } from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShowcasesProvider } from "./lib/showcases";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import type { Note, ShowcaseNode } from "./types/domain";
 import {
   makeCollection,
   makeImage,
@@ -70,6 +66,10 @@ import {
   makeShowcase,
   makeShowcaseNode,
 } from "./test/fixtures";
+import { CollectionsProvider } from "./lib/collections";
+import { SHOWCASE_ROUTES } from "./lib/routes";
+import { ShellContent } from "./App";
+import { ShowcasesProvider } from "./lib/showcases";
 
 const TOP_NOTE_NODE_ID = 11,
   DEEP_NOTE_NODE_ID = 12,

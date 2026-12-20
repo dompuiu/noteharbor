@@ -1,6 +1,6 @@
+import type { Collection, Showcase } from "../types/domain";
 import { ExportGlyph } from "./ArchiveGlyphs";
 import type { useArchiveExport } from "../lib/useArchiveExport";
-import type { Collection, Showcase } from "../types/domain";
 
 type ArchiveExportController = ReturnType<typeof useArchiveExport>;
 

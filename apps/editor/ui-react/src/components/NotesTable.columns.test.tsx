@@ -1,11 +1,11 @@
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { makeCollection, makeNote } from "../test/fixtures";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
 import { NotesTable } from "./NotesTable";
 import { chooseFilterField } from "../test/filterBar";
-import { makeCollection, makeNote } from "../test/fixtures";
-import type { Note } from "../types/domain";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),

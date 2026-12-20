@@ -1,8 +1,8 @@
-import { createRef } from "react";
-import { MemoryRouter } from "react-router-dom";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { createRef } from "react";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createCollection: vi.fn(),
@@ -63,11 +63,11 @@ vi.mock("../lib/useVirtualizer", () => ({
 }));
 
 import { getCollections, getNotes, getShowcases } from "../lib/api";
-import { CollectionsProvider } from "../lib/collections";
-import { ShowcasesProvider } from "../lib/showcases";
-import { NotesTable } from "./NotesTable";
-import { Sidebar } from "./Sidebar";
 import { makeCollection, makeNote } from "../test/fixtures";
+import { CollectionsProvider } from "../lib/collections";
+import { NotesTable } from "./NotesTable";
+import { ShowcasesProvider } from "../lib/showcases";
+import { Sidebar } from "./Sidebar";
 
 class FakeResizeObserver {
   observe() {}

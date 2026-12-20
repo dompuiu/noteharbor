@@ -1,6 +1,6 @@
-import type { TableColumn } from "../types/domain";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { ColumnMenuBody } from "./ColumnPicker";
+import type { TableColumn } from "../types/domain";
 
 interface TableOverflowMenuProps {
   canResetView: boolean;

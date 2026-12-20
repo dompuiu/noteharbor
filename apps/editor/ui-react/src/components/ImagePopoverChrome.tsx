@@ -1,5 +1,5 @@
-import { NoteCounter } from "./NoteCounter";
 import type { ImagePanZoom } from "../lib/useImagePanZoom";
+import { NoteCounter } from "./NoteCounter";
 
 export const POPOVER_SIDES = [
     { kind: "front", label: "Front" },

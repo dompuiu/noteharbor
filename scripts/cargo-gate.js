@@ -11,9 +11,6 @@
 // Shared CARGO_TARGET_DIR and removes the workspace members before every run:
 // Cargo keys their artifacts by name and version, not by path, so a shared
 // Dir would otherwise reuse another worktree's test binaries.
-import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import {
   cachedSccacheAvailable,
   cargoEnv,
@@ -22,6 +19,9 @@ import {
   sccacheAvailable,
   sccacheEnv,
 } from "./cargo-cache.js";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 
 /**
  * @typedef {import("./cargo-cache.js").Spawn} Spawn

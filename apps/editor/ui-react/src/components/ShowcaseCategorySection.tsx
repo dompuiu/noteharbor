@@ -1,7 +1,7 @@
+import type { ShowcaseGridActionProps } from "../types/showcase";
 import { ShowcaseItemMenu } from "./ShowcaseItemMenu";
 import { ShowcaseItemsGrid } from "./ShowcaseItemsGrid";
 import type { ShowcaseNode } from "../types/domain";
-import type { ShowcaseGridActionProps } from "../types/showcase";
 
 // One top-level Category rendered always expanded: a section header plus the
 // Inline grid of its direct children. Groupings inside still drill (they nest);

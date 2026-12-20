@@ -1,3 +1,4 @@
+import type { Note, TableColumn } from "../types/domain";
 import {
   useCallback,
   useDeferredValue,
@@ -7,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Note, TableColumn } from "../types/domain";
 import { marksForNote } from "./noteView";
 import { matchesSearchQuery } from "./tableColumns";
 

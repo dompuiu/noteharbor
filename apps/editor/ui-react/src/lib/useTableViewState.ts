@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import type {
+  Collection,
+  FilterCondition,
+  SortDirection,
+} from "../types/domain";
 import type { Dispatch, SetStateAction } from "react";
 import {
   clearLegacyTableState,
@@ -15,12 +19,8 @@ import {
   tableColumns,
   validSortKeys,
 } from "./tableColumns";
+import { useEffect, useRef, useState } from "react";
 import type { TableRoute } from "./tableRoute";
-import type {
-  Collection,
-  FilterCondition,
-  SortDirection,
-} from "../types/domain";
 
 export interface TableView {
   sortKey: string | undefined;

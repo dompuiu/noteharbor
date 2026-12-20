@@ -1,4 +1,5 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -6,9 +7,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NoteEditForm } from "./NoteEditForm";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -27,8 +27,8 @@ vi.mock("../lib/collections", () => ({
 
 import { getNote, getNotes, getTags, updateNote } from "../lib/api";
 import { makeImage, makeNote } from "../test/fixtures";
-import { stubImageDecode } from "../test/imageDecode";
 import type { Note } from "../types/domain";
+import { stubImageDecode } from "../test/imageDecode";
 
 const SLOT_LABELS = [
     "Front full",

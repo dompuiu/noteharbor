@@ -1,15 +1,15 @@
 import type { ComponentProps, Ref } from "react";
-import { Link, useParams } from "react-router-dom";
 import { DEFAULT_DESTINATION, NEW_COLLECTION_ID } from "../lib/routes";
-import { collectionRouteNotFound } from "../lib/collectionRoute";
-import { useCollections } from "../lib/collections";
-import { useCollectionEditing } from "../lib/useCollectionEditing";
-import type { ToastHandle } from "../types/ui";
-import { useConfirmation } from "./ConfirmDialog";
+import { Link, useParams } from "react-router-dom";
 import { NotesTable } from "./NotesTable";
 import { TablePerfBoundary } from "./TablePerfBoundary";
-import { useToastHost } from "./Toast";
+import type { ToastHandle } from "../types/ui";
 import { chooseLazy } from "../lib/chooseLazy";
+import { collectionRouteNotFound } from "../lib/collectionRoute";
+import { useCollectionEditing } from "../lib/useCollectionEditing";
+import { useCollections } from "../lib/collections";
+import { useConfirmation } from "./ConfirmDialog";
+import { useToastHost } from "./Toast";
 
 // The table is the expensive part of this screen, so the opt-in dev readout
 // Wraps it here rather than inside NotesTable. With the flag off the boundary

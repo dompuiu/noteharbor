@@ -3,8 +3,8 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   RefObject,
 } from "react";
-import { ActionsMenu } from "./ActionsMenu";
 import type { ActionMenuItem } from "../lib/showcaseScreen";
+import { ActionsMenu } from "./ActionsMenu";
 import type { Showcase } from "../types/domain";
 
 interface ShowcaseScreenHeaderProps {

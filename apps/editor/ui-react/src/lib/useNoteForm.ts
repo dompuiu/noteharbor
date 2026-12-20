@@ -1,14 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { getNote, getNotes, getTags } from "./api";
-import { useCollections } from "./collections";
-import { errorMessage } from "./errors";
+import type { Collection, Note } from "../types/domain";
 import {
+  NOTE_TEXT_FIELD_NAMES,
   emptyNoteForm,
   isCollectionId,
   isTextFieldName,
-  NOTE_TEXT_FIELD_NAMES,
   noteToForm,
   saveNoteDraft,
   serializeEditorState,
@@ -21,17 +17,21 @@ import type {
   SaveIntent,
   TextFieldName,
 } from "./noteForm";
-import { useNoteImages } from "./useNoteImages";
-import { useNotePlacement } from "./useNotePlacement";
-import { useNoteScrape } from "./useNoteScrape";
 import {
   copyTextToClipboard,
   formatNoteAsTsvRow,
   parseNoteDetailsFromClipboardText,
   readTextFromClipboard,
 } from "./noteClipboard";
+import { getNote, getNotes, getTags } from "./api";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CATALOG_ROUTES } from "./routes";
-import type { Collection, Note } from "../types/domain";
+import { errorMessage } from "./errors";
+import { useCollections } from "./collections";
+import { useNavigate } from "react-router-dom";
+import { useNoteImages } from "./useNoteImages";
+import { useNotePlacement } from "./useNotePlacement";
+import { useNoteScrape } from "./useNoteScrape";
 
 type SaveSuccessHandler = (
   note: Note,

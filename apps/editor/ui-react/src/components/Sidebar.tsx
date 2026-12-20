@@ -1,12 +1,12 @@
-import { useLocation } from "react-router-dom";
+import { APP_VERSION } from "../lib/version";
+import { ItemIcon } from "./SidebarIcon";
 import type { RefObject } from "react";
+import { SidebarRow } from "./SidebarRow";
 import { useCollections } from "../lib/collections";
+import { useLocation } from "react-router-dom";
 import { useShowcases } from "../lib/showcases";
 import { useSidebarController } from "../lib/useSidebarController";
-import { APP_VERSION } from "../lib/version";
 import { useToastHost } from "./Toast";
-import { ItemIcon } from "./SidebarIcon";
-import { SidebarRow } from "./SidebarRow";
 
 // The Editor's persistent chrome. It renders on every route beside the main
 // Region: a 64px rail of destination icons that expands to 288px on hover or

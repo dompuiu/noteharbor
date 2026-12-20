@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import type { EditorState, NoteDraftImages } from "./noteForm";
 import {
   buildNotePayload,
   emptyNoteForm,
@@ -8,7 +8,6 @@ import {
   serializeEditorState,
   validateNoteDraft,
 } from "./noteForm";
-import type { EditorState, NoteDraftImages } from "./noteForm";
 import {
   createNote,
   getNotes,
@@ -16,6 +15,7 @@ import {
   reorderNotes,
   updateNote,
 } from "./api";
+import { describe, expect, test, vi } from "vitest";
 import { makeNote } from "../test/fixtures";
 
 vi.mock("./api", () => ({

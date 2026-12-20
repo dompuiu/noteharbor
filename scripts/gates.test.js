@@ -1,12 +1,12 @@
 // Keep the commit gate manifest honest: every script a gate runs exists in
 // `package.json`, and every leaf lint, test, or gate script is covered by a gate,
 // The pre-push hook, or a written exemption.
+import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
+import { CASES } from "./gate-drill.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-import { CASES } from "./gate-drill.js";
-import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
 
 const ROOT = resolve(import.meta.dirname, ".."),
   { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")),

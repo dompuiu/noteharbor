@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { Category } from "../types/domain";
 import { ShowcaseNameField } from "./ShowcaseNameField";
 import { makeCategory } from "../test/fixtures";
-import type { Category } from "../types/domain";
+import { useState } from "react";
+import userEvent from "@testing-library/user-event";
 
 const CATEGORIES: Category[] = [
     makeCategory({ id: 1, name: "Summer", showcase_count: 0 }),

@@ -18,8 +18,7 @@
 // Up. To pin a row lower on purpose, edit `ui-coverage-baseline.json` in the
 // Same commit that drops the row and say why in the commit message.
 
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { dirname, join, relative } from "node:path";
 import {
   existsSync,
   mkdirSync,
@@ -27,7 +26,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 /**

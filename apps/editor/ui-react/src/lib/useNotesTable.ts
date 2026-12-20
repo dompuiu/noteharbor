@@ -1,7 +1,4 @@
-import { useLayoutEffect, useMemo, useState } from "react";
 import type { FilterCondition, Note, TableColumn } from "../types/domain";
-import { buildNoteRowModel } from "./noteRowModel";
-import { marksForNote } from "./noteView";
 import { cellClass, stickyCellAttributes } from "./tableCells";
 import {
   firstPinnedEndKey,
@@ -10,6 +7,9 @@ import {
   stickyRightOffsets,
   tableColumnWidths,
 } from "./tableColumns";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { buildNoteRowModel } from "./noteRowModel";
+import { marksForNote } from "./noteView";
 import { useColumnPan } from "./useColumnPan";
 import { useDependencyVersion } from "./useDependencyVersion";
 import { useTableCursor } from "./useTableCursor";

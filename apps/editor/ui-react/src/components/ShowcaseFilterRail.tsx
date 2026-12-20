@@ -1,8 +1,8 @@
+import type { CardFilter, MeterAria } from "../lib/showcaseScreen";
+import { CARD_FILTERS } from "../lib/showcaseScreen";
+import type { CatalogCounts } from "../lib/showcaseTree";
 import { ShowcaseLayoutControl } from "./ShowcaseLayoutControl";
 import { ShowcasePhotoSizeControl } from "./ShowcasePhotoSizeControl";
-import { CARD_FILTERS } from "../lib/showcaseScreen";
-import type { CardFilter, MeterAria } from "../lib/showcaseScreen";
-import type { CatalogCounts } from "../lib/showcaseTree";
 
 interface ShowcaseFilterRailProps {
   cardFilter: CardFilter;

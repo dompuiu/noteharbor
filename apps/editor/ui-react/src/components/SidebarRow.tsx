@@ -1,16 +1,16 @@
-import type { DragEvent as ReactDragEvent } from "react";
-import { Link } from "react-router-dom";
+import { ItemIcon, RailMark } from "./SidebarIcon";
+import type { RowScope, SidebarItem } from "../lib/sidebarModel";
 import {
   dropPlacementFor,
   isItemActive,
   isReorderableItem,
   sameRow,
 } from "../lib/sidebarModel";
-import { dropPlacementAt } from "../lib/reorderIds";
-import type { RowScope, SidebarItem } from "../lib/sidebarModel";
-import type { useSidebarController } from "../lib/useSidebarController";
-import { ItemIcon, RailMark } from "./SidebarIcon";
+import { Link } from "react-router-dom";
+import type { DragEvent as ReactDragEvent } from "react";
 import { chooseLazy } from "../lib/chooseLazy";
+import { dropPlacementAt } from "../lib/reorderIds";
+import type { useSidebarController } from "../lib/useSidebarController";
 
 type SidebarController = ReturnType<typeof useSidebarController>;
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { noteThumbnailPath } from "../lib/tableCells";
 import type { Note } from "../types/domain";
+import { noteThumbnailPath } from "../lib/tableCells";
 
 interface PositionPickerProps {
   notes: Note[];

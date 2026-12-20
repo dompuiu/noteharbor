@@ -1,10 +1,10 @@
-import type { ComponentProps } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { UserEvent } from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { ImportScreen } from "./ImportScreen";
+import type { UserEvent } from "@testing-library/user-event";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   clearAppData: vi.fn(),
@@ -18,8 +18,8 @@ vi.mock("../lib/navigation", () => ({
 }));
 
 import { exportArchive, getOperationStatus, importArchive } from "../lib/api";
-import { assignLocation } from "../lib/navigation";
 import { makeCollection, makeShowcase } from "../test/fixtures";
+import { assignLocation } from "../lib/navigation";
 
 const EXPORTED_SHOWCASE_ID = 10,
   collections = [

@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
-import type { RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
+import type { RefObject } from "react";
+import { makeNote } from "../test/fixtures";
 
 const {
   virtual,

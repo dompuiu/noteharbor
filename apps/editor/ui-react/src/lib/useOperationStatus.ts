@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getOperationStatus } from "./api";
 import type { OperationStatus } from "../types/api";
+import { getOperationStatus } from "./api";
 
 let TRANSFER_POLL_INTERVAL_MS = 500,
   IDLE_POLL_INTERVAL_MS = 2000,

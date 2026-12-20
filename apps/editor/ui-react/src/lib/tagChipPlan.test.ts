@@ -1,5 +1,5 @@
-import type { Mock } from "vitest";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { Mock } from "vitest";
 import type { Tag } from "../types/domain";
 import { computeVisibleTagPlan } from "./tagChipPlan";
 import { makeTag } from "../test/fixtures";

@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef } from "react";
+import { ModalBackdrop } from "./ModalBackdrop";
 import type { ReactNode } from "react";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import { useWindowShortcuts } from "../lib/useWindowShortcuts";
-import { ModalBackdrop } from "./ModalBackdrop";
 
 interface ShowcaseDialogProps {
   children: ReactNode;

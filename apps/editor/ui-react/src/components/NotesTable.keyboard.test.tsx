@@ -7,13 +7,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import type { UserEvent } from "@testing-library/user-event";
-import { NotesTable } from "./NotesTable";
 import { makeCollection, makeImage, makeNote } from "../test/fixtures";
-import { stubImageDecode } from "../test/imageDecode";
 import type { Note } from "../types/domain";
+import { NotesTable } from "./NotesTable";
+import type { UserEvent } from "@testing-library/user-event";
+import { stubImageDecode } from "../test/imageDecode";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),

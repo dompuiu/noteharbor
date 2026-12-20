@@ -1,8 +1,8 @@
-import { useState } from "react";
+import type { Category } from "../types/domain";
 import type { FormEvent } from "react";
 import { ShowcaseDialog } from "./ShowcaseDialog";
 import { ShowcaseNameField } from "./ShowcaseNameField";
-import type { Category } from "../types/domain";
+import { useState } from "react";
 
 interface ShowcaseNameDialogProps {
   initialValue?: string;
