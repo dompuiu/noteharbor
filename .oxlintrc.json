@@ -126,7 +126,7 @@
     "import/group-exports": "error",
     // Exports sit at the end of each module, after its runtime code.
     "import/exports-last": "error",
-    "import/prefer-default-export": "off",
+    "import/prefer-default-export": "error",
     // vite.config.ts and test helpers import Node builtins on purpose.
     "import/no-nodejs-modules": "off",
     // Wrapper components pass props through with spreads deliberately.
@@ -782,6 +782,8 @@
       "rules": {
         // Scripts export helpers as named exports for node:test and gate tests.
         "import/no-named-export": "off",
+        // Scripts with one named export keep it for test imports.
+        "import/prefer-default-export": "off",
         // Ternaries stay allowed in Node scripts; no-ternary is a UI policy.
         "no-ternary": "off",
         // Node CLI scripts keep declarations; func-style targets editor UI.
