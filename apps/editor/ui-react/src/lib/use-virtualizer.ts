@@ -4,7 +4,7 @@ import {
   observeElementOffset,
   observeElementRect,
 } from "@tanstack/react-virtual";
-import { useEffect, useLayoutEffect, useMemo, useReducer } from "react";
+import { useEffect, useLayoutEffect, useReducer, useState } from "react";
 import type { ReactVirtualizerOptions } from "@tanstack/react-virtual";
 import { flushSync } from "react-dom";
 
@@ -53,12 +53,15 @@ const useVirtualizer = function useVirtualizer<
       (version: number) => version + 1,
       0,
     ),
-    instance = useMemo(
+    // One Virtualizer Instance lives for the hook's lifetime; setOptions below
+    // Applies each render's options without resetting its scroll state. Lazy
+    // State runs only on mount, so no setter is needed.
+    // eslint-disable-next-line react/hook-use-state -- lazy init only
+    [instance] = useState(
       () =>
         new Virtualizer<TScrollElement, TItemElement>(
           virtualizerOptions(options, rerender),
         ),
-      [],
     );
 
   instance.setOptions(virtualizerOptions(options, rerender));
