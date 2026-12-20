@@ -22,7 +22,13 @@ let arrowDirections: Record<string, Direction> = {
 export const directionOf = function directionOf(event: {
     key: string;
   }): Direction | undefined {
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    let key;
+    if (event.key.length === 1) {
+      key = event.key.toLowerCase();
+    } else {
+      key = event.key;
+    }
+
     return arrowDirections[key];
   },
   hasModifierPressed = function hasModifierPressed(event: {

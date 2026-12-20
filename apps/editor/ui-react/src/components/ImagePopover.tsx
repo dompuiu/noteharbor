@@ -112,14 +112,17 @@ const ImagePopover = function ImagePopover({
 
   {
     const sideLabel =
-        POPOVER_SIDES.find((option) => option.kind === side)?.label ?? null,
-      positionAnnouncement =
-        counterPosition && counterTotal
-          ? `image ${counterPosition} of ${counterTotal}`
-          : null;
+      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? null;
+    let positionAnnouncement, availability: string | null;
+    if (counterPosition && counterTotal) {
+      positionAnnouncement = `image ${counterPosition} of ${counterTotal}`;
+    } else {
+      positionAnnouncement = null;
+    }
+
     // A page with nothing to paint says so: the empty state is static content,
     // And the position alone would read as if a scan were there.
-    let availability: string | null = "no image";
+    availability = "no image";
 
     if (image.imageFailed) {
       availability = "image unavailable";

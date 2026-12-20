@@ -47,9 +47,12 @@ export const TableScrollbar = function TableScrollbar({
 
           if (max <= 1) {
             metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
-            setScroll((current) =>
-              current.visible ? { ...current, visible: false } : current,
-            );
+            setScroll((current) => {
+              if (current.visible) {
+                return { ...current, visible: false };
+              }
+              return current;
+            });
             return;
           }
 
@@ -64,9 +67,12 @@ export const TableScrollbar = function TableScrollbar({
 
             if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
               metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
-              setScroll((current) =>
-                current.visible ? { ...current, visible: false } : current,
-              );
+              setScroll((current) => {
+                if (current.visible) {
+                  return { ...current, visible: false };
+                }
+                return current;
+              });
               return;
             }
 
@@ -93,16 +99,19 @@ export const TableScrollbar = function TableScrollbar({
                   visible: true,
                 };
 
-                setScroll((current) =>
-                  current.visible === next.visible &&
-                  current.top === next.top &&
-                  current.bottom === next.bottom &&
-                  current.thumbHeight === next.thumbHeight &&
-                  current.thumbTop === next.thumbTop &&
-                  current.valueNow === next.valueNow
-                    ? current
-                    : next,
-                );
+                setScroll((current) => {
+                  if (
+                    current.visible === next.visible &&
+                    current.top === next.top &&
+                    current.bottom === next.bottom &&
+                    current.thumbHeight === next.thumbHeight &&
+                    current.thumbTop === next.thumbTop &&
+                    current.valueNow === next.valueNow
+                  ) {
+                    return current;
+                  }
+                  return next;
+                });
               }
             }
           }

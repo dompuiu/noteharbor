@@ -71,7 +71,10 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
   collectionErrorMessage = function collectionErrorMessage(
     error: unknown,
   ): string {
-    return error instanceof Error ? error.message : String(error);
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return String(error);
   },
   CollectionsProvider = function CollectionsProvider({
     children,
@@ -196,11 +199,12 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                         return [...current, updatedCollection];
                       }
 
-                      return current.map((collection) =>
-                        collection.id === updatedCollection.id
-                          ? { ...collection, ...updatedCollection }
-                          : collection,
-                      );
+                      return current.map((collection) => {
+                        if (collection.id === updatedCollection.id) {
+                          return { ...collection, ...updatedCollection };
+                        }
+                        return collection;
+                      });
                     });
                   },
                   [],
@@ -221,18 +225,24 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                     }
 
                     setCollections((current) => {
-                      const next = current.map((collection) =>
-                        collection.id !== collectionId ||
-                        collection.note_count === count
-                          ? collection
-                          : { ...collection, note_count: count },
-                      );
+                      const next = current.map((collection) => {
+                        if (
+                          collection.id !== collectionId ||
+                          collection.note_count === count
+                        ) {
+                          return collection;
+                        }
+                        return { ...collection, note_count: count };
+                      });
 
-                      return next.some(
-                        (collection, index) => collection !== current[index],
-                      )
-                        ? next
-                        : current;
+                      if (
+                        next.some(
+                          (collection, index) => collection !== current[index],
+                        )
+                      ) {
+                        return next;
+                      }
+                      return current;
                     });
                   },
                   [],

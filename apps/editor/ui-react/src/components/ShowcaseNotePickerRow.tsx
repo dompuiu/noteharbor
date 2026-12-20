@@ -35,18 +35,94 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
   onToggle,
   registerThumb,
 }: ShowcaseNotePickerRowProps) {
-  const image = firstAvailableNoteImage(note),
-    previewPath = image
-      ? pickNoteImage(note, image.type, "full") || image.path
-      : "",
-    statusTone = added ? "added" : note.owned ? "owned" : "seen",
-    status = added ? "Added" : note.owned ? "Owned" : "Seen",
-    grading = noteGrading(note);
+  const image = firstAvailableNoteImage(note);
+  let previewPath,
+    statusTone,
+    status,
+    grading,
+    resolvedClassName,
+    resolvedClassName2,
+    resolvedTitle,
+    content,
+    content2;
+  if (image) {
+    previewPath = pickNoteImage(note, image.type, "full") || image.path;
+  } else {
+    previewPath = "";
+  }
 
+  if (added) {
+    statusTone = "added";
+  } else {
+    if (note.owned) {
+      statusTone = "owned";
+    } else {
+      statusTone = "seen";
+    }
+  }
+
+  if (added) {
+    status = "Added";
+  } else {
+    if (note.owned) {
+      status = "Owned";
+    } else {
+      status = "Seen";
+    }
+  }
+
+  grading = noteGrading(note);
+
+  if (catalogFinder) {
+    resolvedClassName = " showcase-note-row--catalog";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (added) {
+    resolvedClassName2 = " showcase-note-row--added";
+  } else {
+    resolvedClassName2 = "";
+  }
+
+  if (added) {
+    resolvedTitle = "Already in this Showcase";
+  } else {
+    resolvedTitle = undefined;
+  }
+
+  if (image) {
+    content = <img alt="" loading="lazy" src={image.path} />;
+  } else {
+    content = <span className="showcase-note-row-thumb-empty">No image</span>;
+  }
+
+  if (previewPath) {
+    let resolvedClassName3;
+    if (previewVisible) {
+      resolvedClassName3 = " is-visible";
+    } else {
+      resolvedClassName3 = "";
+    }
+    content2 = (
+      <span
+        className={`showcase-thumb-preview${resolvedClassName3}`}
+        style={
+          {
+            "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
+          } as CSSProperties
+        }
+      >
+        {Boolean(previewVisible) && <img alt="" src={previewPath} />}
+      </span>
+    );
+  } else {
+    content2 = null;
+  }
   return (
     <label
-      className={`showcase-note-row${catalogFinder ? " showcase-note-row--catalog" : ""}${added ? " showcase-note-row--added" : ""}`}
-      title={added ? "Already in this Showcase" : undefined}
+      className={`showcase-note-row${resolvedClassName}${resolvedClassName2}`}
+      title={resolvedTitle}
     >
       <input
         aria-label={[
@@ -75,25 +151,8 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
         onMouseLeave={onHidePreview}
         ref={registerThumb}
       >
-        <span className="showcase-note-row-thumb-frame">
-          {image ? (
-            <img alt="" loading="lazy" src={image.path} />
-          ) : (
-            <span className="showcase-note-row-thumb-empty">No image</span>
-          )}
-        </span>
-        {previewPath ? (
-          <span
-            className={`showcase-thumb-preview${previewVisible ? " is-visible" : ""}`}
-            style={
-              {
-                "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
-              } as CSSProperties
-            }
-          >
-            {previewVisible ? <img alt="" src={previewPath} /> : null}
-          </span>
-        ) : null}
+        <span className="showcase-note-row-thumb-frame">{content}</span>
+        {content2}
       </span>
       <span className="showcase-note-row-main">{noteCaption(note)}</span>
       <span className="showcase-note-row-catalog">
@@ -108,13 +167,13 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
       >
         {note.collection_name || "—"}
       </span>
-      {catalogFinder ? (
+      {Boolean(catalogFinder) && (
         <span
           className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
         >
           {status}
         </span>
-      ) : null}
+      )}
     </label>
   );
 };

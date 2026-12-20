@@ -40,44 +40,63 @@ const ShowcaseCatalogWellView =
       [notes, setNotes] = useState(entry?.notes ?? ""),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
-      firstFieldRef = useRef<HTMLInputElement | null>(null),
-      catalogNumbers = editing
-        ? catalogs.trim()
-          ? [catalogs.trim()]
-          : []
-        : parseCatalogNumbers(catalogs),
-      entryCount = catalogNumbers.length,
-      preview = normalizeCatalogEntry({
-        catalog_number: catalogNumbers[0] ?? "",
-        denomination,
-        issue_date: issueDate,
-        notes,
-        source,
-      }),
-      previewIdentity = catalogEntryIdentity(preview),
-      canSubmit = entryCount > 0 && !busy;
+      firstFieldRef = useRef<HTMLInputElement | null>(null);
+    let catalogNumbers: string[],
+      entryCount,
+      preview,
+      previewIdentity,
+      canSubmit,
+      submit,
+      content,
+      resolvedAriaLabel,
+      content2,
+      content3,
+      content4;
+    if (editing) {
+      if (catalogs.trim()) {
+        catalogNumbers = [catalogs.trim()];
+      } else {
+        catalogNumbers = [];
+      }
+    } else {
+      catalogNumbers = parseCatalogNumbers(catalogs);
+    }
 
-    let submit = async function submit(event: FormEvent<HTMLFormElement>) {
+    entryCount = catalogNumbers.length;
+    preview = normalizeCatalogEntry({
+      catalog_number: catalogNumbers[0] ?? "",
+      denomination,
+      issue_date: issueDate,
+      notes,
+      source,
+    });
+    previewIdentity = catalogEntryIdentity(preview);
+    canSubmit = entryCount > 0 && !busy;
+
+    submit = async function submit(event: FormEvent<HTMLFormElement>) {
       event.preventDefault();
 
       if (!canSubmit) {
         return;
       }
 
-      const details = { denomination, issue_date: issueDate, notes, source },
-        entries = editing
-          ? [
-              normalizeCatalogEntry({
-                ...details,
-                catalog_number: catalogNumbers[0],
-              }),
-            ]
-          : catalogNumbers.map((catalogNumber) =>
-              normalizeCatalogEntry({
-                ...details,
-                catalog_number: catalogNumber,
-              }),
-            );
+      const details = { denomination, issue_date: issueDate, notes, source };
+      let entries;
+      if (editing) {
+        entries = [
+          normalizeCatalogEntry({
+            ...details,
+            catalog_number: catalogNumbers[0],
+          }),
+        ];
+      } else {
+        entries = catalogNumbers.map((catalogNumber) =>
+          normalizeCatalogEntry({
+            ...details,
+            catalog_number: catalogNumber,
+          }),
+        );
+      }
 
       setBusy(true);
       setError("");
@@ -86,33 +105,76 @@ const ShowcaseCatalogWellView =
         await onAdd?.(entries);
         onClose?.();
       } catch (submitError) {
-        setError(
-          (submitError instanceof Error ? submitError.message : "") ||
-            "Could not add the placeholders.",
-        );
+        let value;
+        if (submitError instanceof Error) {
+          value = submitError.message;
+        } else {
+          value = "";
+        }
+        setError(value || "Could not add the placeholders.");
         setBusy(false);
       }
     };
 
+    if (editing) {
+      content = "Catalog number";
+    } else {
+      content = "Catalog numbers";
+    }
+
+    if (editing) {
+      resolvedAriaLabel = "Catalog number";
+    } else {
+      resolvedAriaLabel = "Catalog numbers";
+    }
+
+    if (editing) {
+      content2 = "The catalog value this placeholder holds, for example 22a.";
+    } else {
+      content2 =
+        "One placeholder per catalog value, separated by commas: 22a, 22b, 22c.";
+    }
+
+    if (editing) {
+      content3 = `Updates ${previewIdentity}.`;
+    } else {
+      let text2;
+      if (entryCount === 1) {
+        text2 = "placeholder";
+      } else {
+        text2 = "placeholders";
+      }
+      content3 = `${entryCount} ${text2} will be added to ${parentLabel}.`;
+    }
+
+    if (editing) {
+      content4 = "Save details";
+    } else if (entryCount) {
+      let text3;
+      if (entryCount === 1) {
+        text3 = "placeholder";
+      } else {
+        text3 = "placeholders";
+      }
+      content4 = `Add ${entryCount} ${text3}`;
+    } else {
+      content4 = submitLabel;
+    }
     return (
       <form className="showcase-shell-form" onSubmit={submit}>
         <div className="showcase-shell-form-grid">
           <div className="showcase-entry-fields">
             <label className="field-block">
-              <span>{editing ? "Catalog number" : "Catalog numbers"}</span>
+              <span>{content}</span>
               <input
-                aria-label={editing ? "Catalog number" : "Catalog numbers"}
+                aria-label={resolvedAriaLabel}
                 autoFocus
                 onChange={(event) => setCatalogs(event.target.value)}
                 ref={firstFieldRef}
                 type="text"
                 value={catalogs}
               />
-              <small className="field-help">
-                {editing
-                  ? "The catalog value this placeholder holds, for example 22a."
-                  : "One placeholder per catalog value, separated by commas: 22a, 22b, 22c."}
-              </small>
+              <small className="field-help">{content2}</small>
             </label>
 
             <div className="showcase-entry-row">
@@ -185,37 +247,29 @@ const ShowcaseCatalogWellView =
               </span>
             </div>
             <p aria-live="polite" className="muted showcase-entry-count">
-              {editing
-                ? `Updates ${previewIdentity}.`
-                : `${entryCount} ${
-                    entryCount === 1 ? "placeholder" : "placeholders"
-                  } will be added to ${parentLabel}.`}
+              {content3}
             </p>
           </div>
         </div>
 
-        {error ? (
+        {Boolean(error) && (
           <p className="showcase-error" role="alert">
             {error}
           </p>
-        ) : null}
+        )}
 
         <div className="showcase-shell-form-actions">
-          {onClose ? (
+          {Boolean(onClose) && (
             <button className="button" onClick={onClose} type="button">
               Cancel
             </button>
-          ) : null}
+          )}
           <button
             className="button button-primary"
             disabled={!canSubmit}
             type="submit"
           >
-            {editing
-              ? "Save details"
-              : entryCount
-                ? `Add ${entryCount} ${entryCount === 1 ? "placeholder" : "placeholders"}`
-                : submitLabel}
+            {content4}
           </button>
         </div>
       </form>

@@ -234,29 +234,59 @@ const ShowcaseScreen = function ShowcaseScreen() {
         onSetCover: actions.handleSetCover,
         photoSize,
         reorderEnabled,
-      },
-      showcaseActionItems: ActionMenuItem[] = showcase
-        ? [
-            {
-              icon: "edit",
-              key: "rename",
-              label: "Rename",
-              onSelect: name.startRename,
-            },
-            {
-              danger: true,
-              disabled: deleting,
-              icon: "delete",
-              key: "delete",
-              label: "Delete showcase…",
-              onSelect: () => {
-                void handleDelete();
-              },
-              separated: true,
-            },
-          ]
-        : [];
+      };
+    let showcaseActionItems: ActionMenuItem[], content;
+    if (showcase) {
+      showcaseActionItems = [
+        {
+          icon: "edit",
+          key: "rename",
+          label: "Rename",
+          onSelect: name.startRename,
+        },
+        {
+          danger: true,
+          disabled: deleting,
+          icon: "delete",
+          key: "delete",
+          label: "Delete showcase…",
+          onSelect: () => {
+            void handleDelete();
+          },
+          separated: true,
+        },
+      ];
+    } else {
+      showcaseActionItems = [];
+    }
 
+    if (!loadError) {
+      let resolvedSlideshowTitle;
+      if (slideshowReady) {
+        resolvedSlideshowTitle = "Show the notes you own as a slideshow";
+      } else {
+        resolvedSlideshowTitle = "Add an owned note to start a slideshow";
+      }
+      content = (
+        <ShowcaseFilterRail
+          cardFilter={cardFilter}
+          catalogLayout={catalogLayout}
+          levelTotals={view.levelTotals}
+          meterAria={view.meterAria}
+          ownedPercent={view.ownedPercent}
+          photoSize={photoSize}
+          slideshowReady={slideshowReady}
+          slideshowTitle={resolvedSlideshowTitle}
+          onChangeCardFilter={setCardFilter}
+          onChangeCatalogLayout={handleCatalogLayoutChange}
+          onChangePhotoSize={handlePhotoSizeChange}
+          onFocusFirstCard={() => focusCardAt(0)}
+          onOpenPresentation={() => preview.openPresentation()}
+        />
+      );
+    } else {
+      content = null;
+    }
     return (
       <section className="screen-stack showcase-screen" ref={sectionRef}>
         <div className="screen-body" inert={editingNote != null}>
@@ -289,29 +319,9 @@ const ShowcaseScreen = function ShowcaseScreen() {
             onRetry={() => tree.setLoadAttempt((attempt) => attempt + 1)}
           />
 
-          {!loadError ? (
-            <ShowcaseFilterRail
-              cardFilter={cardFilter}
-              catalogLayout={catalogLayout}
-              levelTotals={view.levelTotals}
-              meterAria={view.meterAria}
-              ownedPercent={view.ownedPercent}
-              photoSize={photoSize}
-              slideshowReady={slideshowReady}
-              slideshowTitle={
-                slideshowReady
-                  ? "Show the notes you own as a slideshow"
-                  : "Add an owned note to start a slideshow"
-              }
-              onChangeCardFilter={setCardFilter}
-              onChangeCatalogLayout={handleCatalogLayoutChange}
-              onChangePhotoSize={handlePhotoSizeChange}
-              onFocusFirstCard={() => focusCardAt(0)}
-              onOpenPresentation={() => preview.openPresentation()}
-            />
-          ) : null}
+          {content}
 
-          {!loading && !loadError ? (
+          {!loading && !loadError && (
             <ShowcaseCanvas
               activeFilter={view.activeFilter}
               displayNode={view.displayNode}
@@ -329,16 +339,16 @@ const ShowcaseScreen = function ShowcaseScreen() {
               onMoveCategory={actions.handleMoveCategory}
               onRename={dialogs.openRename}
             />
-          ) : null}
+          )}
         </div>
 
-        {dnd.dragState ? (
+        {Boolean(dnd.dragState) && (
           <ShowcaseDragDock
             displayPath={view.displayPath}
             outcomeLabel={dragOutcomeLabel(dnd.dragState, nodes)}
             onDropAtLevel={dnd.handleDropAtLevel}
           />
-        ) : null}
+        )}
 
         <ShowcaseScreenDialogs
           addTarget={dialogs.addTarget}

@@ -34,14 +34,16 @@ export const AllNotesEmptyContent = function AllNotesEmptyContent({
     );
   }
 
+  let content;
+  if (collectionName) {
+    content = `No notes in ${collectionName} match every filter in this view.`;
+  } else {
+    content = "No note matches every filter in this view.";
+  }
   return (
     <div className="table-empty-state">
       <p className="table-empty-title">No notes match these filters.</p>
-      <p className="table-empty-hint">
-        {collectionName
-          ? `No notes in ${collectionName} match every filter in this view.`
-          : "No note matches every filter in this view."}
-      </p>
+      <p className="table-empty-hint">{content}</p>
       <button className="button" onClick={onClearFilters} type="button">
         Clear filters
       </button>

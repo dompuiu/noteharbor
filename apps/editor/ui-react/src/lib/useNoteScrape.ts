@@ -75,9 +75,10 @@ export const useNoteScrape = function useNoteScrape({
     scrapedFieldSource = function scrapedFieldSource(
       fieldName: string,
     ): string {
-      return scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)
-        ? scrapeProgress.source
-        : "";
+      if (scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)) {
+        return scrapeProgress.source;
+      }
+      return "";
     },
     // Every value a scrape writes is recorded with the value it replaced, so the
     // Summary can undo the whole scrape in one step. The field marks live in the
@@ -186,12 +187,24 @@ export const useNoteScrape = function useNoteScrape({
           const replacedCount = applyScrapedValues(selectedUpdates),
             count = scrapeProgress.count + replacedCount;
 
-          reportScrapeResult(count ? "filled" : "kept");
+          let value: ScrapeSummaryReason;
+          if (count) {
+            value = "filled";
+          } else {
+            value = "kept";
+          }
+          reportScrapeResult(value);
         }
         closeScrapeConflictOverlay();
       },
     handleCancelScrapeConflicts = function handleCancelScrapeConflicts(): void {
-      reportScrapeResult(scrapeProgress.count ? "filled" : "kept");
+      let value: ScrapeSummaryReason;
+      if (scrapeProgress.count) {
+        value = "filled";
+      } else {
+        value = "kept";
+      }
+      reportScrapeResult(value);
       closeScrapeConflictOverlay();
     },
     refreshScrapeBrowserAvailability =
@@ -373,7 +386,13 @@ export const useNoteScrape = function useNoteScrape({
 
       // A successful scrape always says what it did, even when every scraped
       // Value already matched: no fill is ever silent.
-      reportScrapeResult(autoFilledCount ? "filled" : "match");
+      let value: ScrapeSummaryReason;
+      if (autoFilledCount) {
+        value = "filled";
+      } else {
+        value = "match";
+      }
+      reportScrapeResult(value);
     },
     handleAutoPopulate = async function handleAutoPopulate(
       url: string,
@@ -398,7 +417,13 @@ export const useNoteScrape = function useNoteScrape({
       } catch (error) {
         const message = errorMessage(error) || "Scraping failed.",
           timedOut = /timed out|timeout .*exceeded/i.test(message);
-        showScrapeToast(timedOut ? scrapeTimeoutMessage : message);
+        let value;
+        if (timedOut) {
+          value = scrapeTimeoutMessage;
+        } else {
+          value = message;
+        }
+        showScrapeToast(value);
       }
       setScraping(false);
     },

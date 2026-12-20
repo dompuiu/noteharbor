@@ -69,31 +69,39 @@ export const ColumnMenuBody = function ColumnMenuBody({
           panel.querySelector('input[type="checkbox"]:not(:disabled)')
         }
         panelLabel="Visible columns"
-        renderTrigger={({ open, triggerProps }) => (
-          <button
-            {...triggerProps}
-            aria-label="Columns"
-            className={`button table-columns-toggle${open ? " table-columns-toggle--open" : ""}`}
-            title="Visible columns"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="15"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="1.8"
-              viewBox="0 0 24 24"
-              width="15"
+        renderTrigger={({ open, triggerProps }) => {
+          let resolvedClassName;
+          if (open) {
+            resolvedClassName = " table-columns-toggle--open";
+          } else {
+            resolvedClassName = "";
+          }
+          return (
+            <button
+              {...triggerProps}
+              aria-label="Columns"
+              className={`button table-columns-toggle${resolvedClassName}`}
+              title="Visible columns"
+              type="button"
             >
-              <rect height="16" rx="2" width="18" x="3" y="4" />
-              <path d="M9 4v16M15 4v16" />
-            </svg>
-            <span className="table-rail-button-label">Columns</span>
-          </button>
-        )}
+              <svg
+                aria-hidden="true"
+                fill="none"
+                focusable="false"
+                height="15"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+                width="15"
+              >
+                <rect height="16" rx="2" width="18" x="3" y="4" />
+                <path d="M9 4v16M15 4v16" />
+              </svg>
+              <span className="table-rail-button-label">Columns</span>
+            </button>
+          );
+        }}
       >
         <ColumnMenuBody
           columns={columns}

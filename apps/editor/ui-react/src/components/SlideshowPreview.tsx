@@ -53,16 +53,18 @@ export const SlideshowPreview = function SlideshowPreview({
   const noteId = note.id,
     availableSides = previewItems
       .filter((item) => item.src)
-      .map((item) => item.kind),
-    editPreview =
-      readOnly || !onEdit
-        ? undefined
-        : () => {
-            // The editor is the fix for a missing scan: leave the preview first
-            // So the editor is not a layer behind it.
-            onClose();
-            onEdit(noteId);
-          };
+      .map((item) => item.kind);
+  let editPreview;
+  if (readOnly || !onEdit) {
+    editPreview = undefined;
+  } else {
+    editPreview = () => {
+      // The editor is the fix for a missing scan: leave the preview first
+      // So the editor is not a layer behind it.
+      onClose();
+      onEdit(noteId);
+    };
+  }
 
   return (
     <ImagePopover
@@ -94,7 +96,15 @@ export const SlideshowPreview = function SlideshowPreview({
       onSelectSide={(kind) =>
         // The slideshow sequence keeps both slots for every note, so the other
         // Face is always one step away.
-        requestPreviewMove(() => onMovePreview?.(kind === "back" ? 1 : -1))
+        requestPreviewMove(() => {
+          let value;
+          if (kind === "back") {
+            value = 1;
+          } else {
+            value = -1;
+          }
+          return onMovePreview?.(value);
+        })
       }
       placeholderText={`No scraped ${previewItem.label.toLowerCase()} image exists for this note yet.`}
       side={previewKind}

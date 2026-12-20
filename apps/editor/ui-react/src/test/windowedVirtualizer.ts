@@ -114,10 +114,12 @@ const virtualizerStats: {
             // Stays frozen at its first result.
             if (!apiRef.current) {
               apiRef.current = {
-                getTotalSize: () =>
-                  stateRef.current
-                    ? stateRef.current.count * stateRef.current.rowHeight
-                    : 0,
+                getTotalSize: () => {
+                  if (stateRef.current) {
+                    return stateRef.current.count * stateRef.current.rowHeight;
+                  }
+                  return 0;
+                },
                 getVirtualItems: () => stateRef.current?.virtualItems ?? [],
                 measureElement: () => {
                   virtualizerStats.measureElementCalls += 1;

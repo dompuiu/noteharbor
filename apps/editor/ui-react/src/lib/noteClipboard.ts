@@ -65,10 +65,13 @@ const NOTE_CLIPBOARD_FIELD_NAMES = [
       text: unknown,
     ): Record<string, string | string[]> {
       const rawClipboardText = textValue(text ?? ""),
-        normalizedLineEndings = rawClipboardText.replaceAll(/\r\n?/g, "\n"),
-        clipboardText = normalizedLineEndings.endsWith("\n")
-          ? normalizedLineEndings.slice(0, -1)
-          : normalizedLineEndings;
+        normalizedLineEndings = rawClipboardText.replaceAll(/\r\n?/g, "\n");
+      let clipboardText;
+      if (normalizedLineEndings.endsWith("\n")) {
+        clipboardText = normalizedLineEndings.slice(0, -1);
+      } else {
+        clipboardText = normalizedLineEndings;
+      }
 
       if (!clipboardText || clipboardText.includes("\n")) {
         throw new Error(
@@ -94,8 +97,11 @@ const NOTE_CLIPBOARD_FIELD_NAMES = [
           ] of NOTE_CLIPBOARD_FIELD_NAMES.entries()) {
             const value = values[index] ?? "";
 
-            note[fieldName] =
-              fieldName === "tags" ? parseTags(value) : value.trim();
+            if (fieldName === "tags") {
+              note[fieldName] = parseTags(value);
+            } else {
+              note[fieldName] = value.trim();
+            }
           }
 
           return note;

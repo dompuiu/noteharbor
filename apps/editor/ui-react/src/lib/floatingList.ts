@@ -31,27 +31,32 @@ export const estimatedListHeight = function estimatedListHeight(
       spaceBelow = window.innerHeight - bottom - LIST_GAP - VIEWPORT_MARGIN,
       spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN,
       desired = Math.min(contentHeight, FLOATING_LIST_MAX_HEIGHT),
-      openUp = spaceBelow < desired && spaceAbove > spaceBelow,
-      maxHeight = Math.max(
-        0,
-        Math.min(FLOATING_LIST_MAX_HEIGHT, openUp ? spaceAbove : spaceBelow),
-      ),
-      left = Math.min(
-        Math.max(VIEWPORT_MARGIN, bounds.left),
-        Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
-      );
+      openUp = spaceBelow < desired && spaceAbove > spaceBelow;
+    let maxHeight, left, value;
 
-    return openUp
-      ? {
-          bottom: window.innerHeight - top + LIST_GAP,
-          left,
-          maxHeight,
-          width,
-        }
-      : {
-          left,
-          maxHeight,
-          top: bottom + LIST_GAP,
-          width,
-        };
+    if (openUp) {
+      value = spaceAbove;
+    } else {
+      value = spaceBelow;
+    }
+    maxHeight = Math.max(0, Math.min(FLOATING_LIST_MAX_HEIGHT, value));
+    left = Math.min(
+      Math.max(VIEWPORT_MARGIN, bounds.left),
+      Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
+    );
+
+    if (openUp) {
+      return {
+        bottom: window.innerHeight - top + LIST_GAP,
+        left,
+        maxHeight,
+        width,
+      };
+    }
+    return {
+      left,
+      maxHeight,
+      top: bottom + LIST_GAP,
+      width,
+    };
   };

@@ -46,39 +46,39 @@ export const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
       />
 
       <div className="showcase-tray-list">
-        {loading ? (
+        {Boolean(loading) && (
           <p className="showcase-tray-state">Loading siblings…</p>
-        ) : null}
-        {!loading && error ? (
+        )}
+        {Boolean(!loading && error) && (
           <div className="showcase-tray-error" role="alert">
             <p>{error}</p>
             <button className="button" onClick={onRetry} type="button">
               Try again
             </button>
           </div>
-        ) : null}
-        {!loading && !error && siblings.length === 0 ? (
+        )}
+        {!loading && !error && siblings.length === 0 && (
           <p className="showcase-tray-state">No siblings found.</p>
-        ) : null}
-        {!loading && !error
-          ? siblings.map((sibling) => {
-              const isHere = inShowcase.has(sibling.id);
+        )}
+        {!loading &&
+          !error &&
+          siblings.map((sibling) => {
+            const isHere = inShowcase.has(sibling.id);
 
-              return (
-                <TrayNoteCard
-                  collections={collections}
-                  inShowcase={isHere}
-                  key={sibling.id}
-                  note={sibling}
-                  onOpenPhoto={(trigger, image) =>
-                    onOpenSiblingPhoto(sibling, trigger, image)
-                  }
-                  onSelect={onSelect}
-                  selected={sibling.id === selectedId}
-                />
-              );
-            })
-          : null}
+            return (
+              <TrayNoteCard
+                collections={collections}
+                inShowcase={isHere}
+                key={sibling.id}
+                note={sibling}
+                onOpenPhoto={(trigger, image) =>
+                  onOpenSiblingPhoto(sibling, trigger, image)
+                }
+                onSelect={onSelect}
+                selected={sibling.id === selectedId}
+              />
+            );
+          })}
       </div>
     </div>
   );

@@ -40,6 +40,12 @@ const COPY = {
       headingRef.current?.focus();
     }, [reason]);
 
+    let content;
+    if (checking) {
+      content = "Checking…";
+    } else {
+      content = "Try again";
+    }
     return (
       <section className="screen-stack narrow-stack connection-error">
         <div className="panel">
@@ -63,10 +69,10 @@ const COPY = {
               onClick={onRetry}
               type="button"
             >
-              {checking ? "Checking…" : "Try again"}
+              {content}
             </button>
             <span className="connection-error-progress" role="status">
-              {checking ? "Checking the connection…" : ""}
+              {Boolean(checking) && "Checking the connection…"}
             </span>
           </div>
         </div>

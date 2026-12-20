@@ -38,13 +38,16 @@ const DEFAULT_INTERVAL_MS = 200,
             clearTimeout(settleTimerRef.current);
           }
 
-          settleTimerRef.current = setTimeout(
-            () => {
-              settleTimerRef.current = null;
-              setWalking(false);
-            },
-            continuous ? settleMs : discreteSettleMs,
-          );
+          let value;
+          if (continuous) {
+            value = settleMs;
+          } else {
+            value = discreteSettleMs;
+          }
+          settleTimerRef.current = setTimeout(() => {
+            settleTimerRef.current = null;
+            setWalking(false);
+          }, value);
         },
         [discreteSettleMs, settleMs],
       );

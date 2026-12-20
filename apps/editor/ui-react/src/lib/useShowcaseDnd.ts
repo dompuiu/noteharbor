@@ -4,6 +4,7 @@ import { findNodeById, isDragState } from "./showcaseScreen";
 import type { DragState } from "./showcaseScreen";
 import { appendPositionFor } from "./showcaseTree";
 import type { ShowcaseNode } from "../types/domain";
+import { chooseLazy } from "./chooseLazy";
 
 interface UseShowcaseDndOptions {
   nodesRef: RefObject<ShowcaseNode[]>;
@@ -24,7 +25,13 @@ export const useShowcaseDnd = function useShowcaseDnd({
   const [dragState, setDragState] = useState<DragState | null>(null);
   {
     const handleDragState = useCallback((next: unknown) => {
-      setDragState(isDragState(next) ? next : null);
+      let value;
+      if (isDragState(next)) {
+        value = next;
+      } else {
+        value = null;
+      }
+      setDragState(value);
     }, []);
 
     // The ancestor rail's drop: append to the chosen level, which is the only
@@ -34,9 +41,16 @@ export const useShowcaseDnd = function useShowcaseDnd({
         return;
       }
 
-      const level =
-          levelId == null ? null : findNodeById(nodesRef.current, levelId),
-        siblings = levelId == null ? nodesRef.current : (level?.children ?? []),
+      const level = chooseLazy(
+          levelId == null,
+          () => null,
+          () => findNodeById(nodesRef.current, levelId),
+        ),
+        siblings = chooseLazy(
+          levelId == null,
+          () => nodesRef.current,
+          () => level?.children ?? [],
+        ),
         position = appendPositionFor(siblings, dragState.sourceId),
         { sourceId } = dragState;
 

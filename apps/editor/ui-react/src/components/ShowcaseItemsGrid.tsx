@@ -116,10 +116,97 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
       ) {
         const index = items.findIndex((entry) => entry.id === node.id),
           label = showcaseNodeLabel(node),
-          isNote = isNoteNode(node),
-          ownershipNote = isNote ? node.note : null,
-          catalogState = ownershipNote != null ? nodeCatalogState(node) : null;
+          isNote = isNoteNode(node);
+        let ownershipNote,
+          catalogState,
+          resolvedOnEditNote,
+          resolvedOnMoveDown,
+          resolvedOnMoveOut,
+          resolvedOnMoveUp,
+          resolvedOnMoveInto,
+          resolvedOnDuplicate,
+          resolvedOnReplaceNote,
+          resolvedOnOpenSiblings,
+          resolvedOnToggleOwned,
+          resolvedOwned;
+        if (isNote) {
+          ownershipNote = node.note;
+        } else {
+          ownershipNote = null;
+        }
 
+        if (ownershipNote != null) {
+          catalogState = nodeCatalogState(node);
+        } else {
+          catalogState = null;
+        }
+
+        if (ownershipNote && onEditNote) {
+          resolvedOnEditNote = () => onEditNote(ownershipNote, node.id);
+        } else {
+          resolvedOnEditNote = undefined;
+        }
+
+        if (reorderEnabled) {
+          resolvedOnMoveDown = () => moveNode(node, 1);
+        } else {
+          resolvedOnMoveDown = undefined;
+        }
+
+        if (reorderEnabled && isGroupingParent && onMoveOut) {
+          resolvedOnMoveOut = () => onMoveOut(node);
+        } else {
+          resolvedOnMoveOut = undefined;
+        }
+
+        if (reorderEnabled) {
+          resolvedOnMoveUp = () => moveNode(node, -1);
+        } else {
+          resolvedOnMoveUp = undefined;
+        }
+
+        if (reorderEnabled && onMoveInto) {
+          resolvedOnMoveInto = () => onMoveInto(node);
+        } else {
+          resolvedOnMoveInto = undefined;
+        }
+
+        if (onDuplicate) {
+          resolvedOnDuplicate = () => onDuplicate(node);
+        } else {
+          resolvedOnDuplicate = undefined;
+        }
+
+        if (onReplaceNote) {
+          resolvedOnReplaceNote = () => onReplaceNote(node);
+        } else {
+          resolvedOnReplaceNote = undefined;
+        }
+
+        if (isNote && onOpenSiblings) {
+          resolvedOnOpenSiblings = () => onOpenSiblings(node);
+        } else {
+          resolvedOnOpenSiblings = undefined;
+        }
+
+        if (catalogState) {
+          resolvedOnToggleOwned = () =>
+            onOwnershipToggle?.(
+              ownershipNote,
+              catalogState !== "owned",
+              node.id,
+            );
+        } else {
+          resolvedOnToggleOwned = undefined;
+        }
+
+        if (catalogState === "owned") {
+          resolvedOwned = true;
+        } else if (catalogState === "seen") {
+          resolvedOwned = false;
+        } else {
+          resolvedOwned = null;
+        }
         return (
           <ShowcaseItemMenu
             canClearCover={isGrouping && node.cover_note_id != null}
@@ -136,51 +223,22 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             canMoveDown={index !== -1 && index < items.length - 1}
             canMoveUp={index > 0}
             onEditDetails={() => onEditShell(node)}
-            onEditNote={
-              ownershipNote && onEditNote
-                ? () => onEditNote(ownershipNote, node.id)
-                : undefined
-            }
-            onMoveDown={reorderEnabled ? () => moveNode(node, 1) : undefined}
-            onMoveOut={
-              reorderEnabled && isGroupingParent && onMoveOut
-                ? () => onMoveOut(node)
-                : undefined
-            }
-            onMoveUp={reorderEnabled ? () => moveNode(node, -1) : undefined}
-            onMoveInto={
-              reorderEnabled && onMoveInto ? () => onMoveInto(node) : undefined
-            }
+            onEditNote={resolvedOnEditNote}
+            onMoveDown={resolvedOnMoveDown}
+            onMoveOut={resolvedOnMoveOut}
+            onMoveUp={resolvedOnMoveUp}
+            onMoveInto={resolvedOnMoveInto}
             onOpen={() => onOpenGrouping(node)}
-            onDuplicate={onDuplicate ? () => onDuplicate(node) : undefined}
+            onDuplicate={resolvedOnDuplicate}
             onRemove={() => onRemove(node)}
             onRename={() => onRenameGrouping(node)}
             onReplaceShell={() => onOpenShell(node)}
-            onReplaceNote={
-              onReplaceNote ? () => onReplaceNote(node) : undefined
-            }
-            onOpenSiblings={
-              isNote && onOpenSiblings ? () => onOpenSiblings(node) : undefined
-            }
+            onReplaceNote={resolvedOnReplaceNote}
+            onOpenSiblings={resolvedOnOpenSiblings}
             siblingCount={node.sibling_count ?? 0}
             onSetCover={() => onSetCover(node)}
-            onToggleOwned={
-              catalogState
-                ? () =>
-                    onOwnershipToggle?.(
-                      ownershipNote,
-                      catalogState !== "owned",
-                      node.id,
-                    )
-                : undefined
-            }
-            owned={
-              catalogState === "owned"
-                ? true
-                : catalogState === "seen"
-                  ? false
-                  : null
-            }
+            onToggleOwned={resolvedOnToggleOwned}
+            owned={resolvedOwned}
             showCoverActions={!isGrouping && isGroupingParent}
           />
         );
@@ -190,6 +248,12 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
       <ShowcaseGrid catalogLayout={catalogLayout} size={photoSize}>
         {items.map((node) => {
           if (isCatalogEntry(node)) {
+            let resolvedReorder;
+            if (reorderEnabled) {
+              resolvedReorder = reorder;
+            } else {
+              resolvedReorder = null;
+            }
             return (
               <ShowcaseReorderableCell
                 embedded
@@ -197,7 +261,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
                 label={showcaseNodeLabel(node)}
                 menu={menuFor(node, { isShell: true })}
                 nodeId={node.id}
-                reorder={reorderEnabled ? reorder : null}
+                reorder={resolvedReorder}
               >
                 {({ grip, menu }) => (
                   <ShowcaseCatalogCard
@@ -215,6 +279,18 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
           }
 
           if (node.node_type === "grouping") {
+            let resolvedDrawer, resolvedReorder2;
+            if (reorderEnabled) {
+              resolvedDrawer = drawerFor(node);
+            } else {
+              resolvedDrawer = null;
+            }
+
+            if (reorderEnabled) {
+              resolvedReorder2 = reorder;
+            } else {
+              resolvedReorder2 = null;
+            }
             return (
               <ShowcaseReorderableCell
                 embedded
@@ -223,8 +299,8 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
                 menu={menuFor(node, { isGrouping: true })}
                 nodeId={node.id}
                 container
-                drawer={reorderEnabled ? drawerFor(node) : null}
-                reorder={reorderEnabled ? reorder : null}
+                drawer={resolvedDrawer}
+                reorder={resolvedReorder2}
                 springing={reorderEnabled && reorder.springId === node.id}
                 targetChildren={node.children}
               >
@@ -243,6 +319,12 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
           }
 
           if (node.node_type === "note") {
+            let resolvedReorder3;
+            if (reorderEnabled) {
+              resolvedReorder3 = reorder;
+            } else {
+              resolvedReorder3 = null;
+            }
             return (
               <ShowcaseReorderableCell
                 embedded
@@ -250,7 +332,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
                 label={showcaseNodeLabel(node)}
                 menu={menuFor(node)}
                 nodeId={node.id}
-                reorder={reorderEnabled ? reorder : null}
+                reorder={resolvedReorder3}
               >
                 {({ grip, menu }) => (
                   <ShowcaseCatalogCard

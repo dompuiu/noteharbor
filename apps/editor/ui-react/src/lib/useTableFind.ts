@@ -71,9 +71,20 @@ export const useTableFind = function useTableFind({
           matchesSearchQuery(note, condition.value, searchColumns),
         );
       }, [condition, queryActive, rows, searchColumns]),
-      currentPosition = matches.findIndex((note) => note.id === currentId),
-      currentIndex = matches.length > 0 ? Math.max(currentPosition, 0) : -1,
-      currentMatchId = currentIndex >= 0 ? matches[currentIndex].id : null;
+      currentPosition = matches.findIndex((note) => note.id === currentId);
+    let currentIndex, currentMatchId;
+    if (matches.length > 0) {
+      currentIndex = Math.max(currentPosition, 0);
+    } else {
+      currentIndex = -1;
+    }
+
+    if (currentIndex >= 0) {
+      currentMatchId = matches[currentIndex].id;
+    } else {
+      currentMatchId = null;
+    }
+
     // Keep the marks apart from the row models: an unmatchable row keeps its
     // Model and identity, so typing in find only repaints the marks that changed.
     {
@@ -191,7 +202,13 @@ export const useTableFind = function useTableFind({
               // F3 / Shift+F3 walk the matches without moving focus out of the input.
               if (event.key === "F3" && impl.isOpen) {
                 event.preventDefault();
-                impl.step(event.shiftKey ? -1 : 1);
+                let value;
+                if (event.shiftKey) {
+                  value = -1;
+                } else {
+                  value = 1;
+                }
+                impl.step(value);
                 return true;
               }
 
@@ -265,13 +282,18 @@ export const useTableFind = function useTableFind({
           }
 
           {
-            const status = queryActive
-              ? ` · Find ${
-                  matches.length > 0
-                    ? `${currentIndex + 1} of ${matches.length}`
-                    : "no matches"
-                }`
-              : "";
+            let status;
+            if (queryActive) {
+              let text;
+              if (matches.length > 0) {
+                text = `${currentIndex + 1} of ${matches.length}`;
+              } else {
+                text = "no matches";
+              }
+              status = ` · Find ${text}`;
+            } else {
+              status = "";
+            }
 
             return {
               barProps: {

@@ -89,11 +89,15 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       {
         const placement = dropPlacementAt(event, row);
 
-        setDropTarget((current) =>
-          current?.recordId === recordId && current.placement === placement
-            ? current
-            : { placement, recordId },
-        );
+        setDropTarget((current) => {
+          if (
+            current?.recordId === recordId &&
+            current.placement === placement
+          ) {
+            return current;
+          }
+          return { placement, recordId };
+        });
       }
     },
     // The placeholder is a sibling row in the tbody, so moving onto it (or a
@@ -112,9 +116,12 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
         return;
       }
 
-      setDropTarget((current) =>
-        current?.recordId === recordId ? null : current,
-      );
+      setDropTarget((current) => {
+        if (current?.recordId === recordId) {
+          return null;
+        }
+        return current;
+      });
     },
     // Commit a drop by handing the new id order to the caller. The row keeps
     // Its key and React moves the same DOM node (and its focus) to the new slot.
@@ -193,12 +200,13 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
     ) {
       event.preventDefault();
 
-      void reorderAt(
-        recordId,
-        dropTarget?.recordId === recordId
-          ? dropTarget.placement
-          : dropPlacementAt(event, event.currentTarget),
-      );
+      let value;
+      if (dropTarget?.recordId === recordId) {
+        value = dropTarget.placement;
+      } else {
+        value = dropPlacementAt(event, event.currentTarget);
+      }
+      void reorderAt(recordId, value);
     };
 
   return {

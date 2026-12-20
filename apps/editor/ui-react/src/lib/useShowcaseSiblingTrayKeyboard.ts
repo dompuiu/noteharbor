@@ -57,11 +57,13 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     }
 
     {
-      const { activeElement } = document,
-        currentIndex =
-          activeElement instanceof HTMLElement
-            ? stops.indexOf(activeElement)
-            : -1;
+      const { activeElement } = document;
+      let currentIndex;
+      if (activeElement instanceof HTMLElement) {
+        currentIndex = stops.indexOf(activeElement);
+      } else {
+        currentIndex = -1;
+      }
 
       if (currentIndex < 0) {
         // Enter hands focus to Replace note; an arrow brings it back to the pick
@@ -76,7 +78,13 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
           return;
         }
 
-        focusTrayStopAt(panel, offset > 0 ? 0 : stops.length - 1);
+        let value;
+        if (offset > 0) {
+          value = 0;
+        } else {
+          value = stops.length - 1;
+        }
+        focusTrayStopAt(panel, value);
         return;
       }
 
@@ -102,10 +110,13 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     if (move.type === "step") {
       moveTrayFocus(panel, move.delta);
     } else if (move.type === "edge") {
-      focusTrayStopAt(
-        panel,
-        move.edge === "start" ? 0 : trayStops(panel).length - 1,
-      );
+      let value;
+      if (move.edge === "start") {
+        value = 0;
+      } else {
+        value = trayStops(panel).length - 1;
+      }
+      focusTrayStopAt(panel, value);
     }
 
     return true;

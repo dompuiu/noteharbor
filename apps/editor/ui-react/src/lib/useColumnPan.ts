@@ -135,7 +135,13 @@ export const useColumnPan = function useColumnPan({
         return false;
       }
 
-      scrollColumnsTo(scroller, forward ? scroller.scrollWidth : 0);
+      let value;
+      if (forward) {
+        value = scroller.scrollWidth;
+      } else {
+        value = 0;
+      }
+      scrollColumnsTo(scroller, value);
       return true;
     },
     resetColumnScroll = function resetColumnScroll(): void {
@@ -293,9 +299,12 @@ export const useColumnPan = function useColumnPan({
     {
       const overflows = syncColumnScroll(scroller);
 
-      setColumnPanAvailable((current) =>
-        current === overflows ? current : overflows,
-      );
+      setColumnPanAvailable((current) => {
+        if (current === overflows) {
+          return current;
+        }
+        return overflows;
+      });
     }
     // `measureDeps` is the caller's list of width-changing values.
   }, [scrollRef, measureVersion]);

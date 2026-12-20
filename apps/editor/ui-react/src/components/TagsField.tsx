@@ -25,6 +25,17 @@ import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { ChipRemoveButton } from "./ChipRemoveButton";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
+let tagNavList = function tagNavList(
+  filtered: string[],
+  trimmed: string,
+  showCreate: boolean,
+): string[] {
+  if (showCreate) {
+    return [...filtered, `__create:${trimmed}`];
+  }
+  return filtered;
+};
+
 const rankTagSuggestions = function rankTagSuggestions(
     vocabulary: string[],
     selectedKeys: ReadonlySet<string>,
@@ -37,17 +48,27 @@ const rankTagSuggestions = function rankTagSuggestions(
         .filter(Boolean)
         .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
       starts: string[] = [],
-      contains: string[] = [],
-      matching = normalizedQuery
-        ? pool.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
-        : pool;
+      contains: string[] = [];
+    let matching;
+    if (normalizedQuery) {
+      matching = pool.filter((tag) =>
+        tag.toLowerCase().includes(normalizedQuery),
+      );
+    } else {
+      matching = pool;
+    }
+
     if (!normalizedQuery) {
       return matching.slice(0, limit);
     }
     for (const tag of matching) {
-      (tag.toLowerCase().startsWith(normalizedQuery) ? starts : contains).push(
-        tag,
-      );
+      let value;
+      if (tag.toLowerCase().startsWith(normalizedQuery)) {
+        value = starts;
+      } else {
+        value = contains;
+      }
+      value.push(tag);
     }
     starts.sort();
     contains.sort();
@@ -164,9 +185,7 @@ const rankTagSuggestions = function rankTagSuggestions(
             Boolean(trimmed) &&
             !selectedKeys.has(trimmed.toLowerCase()) &&
             !vocabularyKeys.has(trimmed.toLowerCase()),
-          navList = showCreate
-            ? [...filtered, `__create:${trimmed}`]
-            : filtered,
+          navList = tagNavList(filtered, trimmed, showCreate),
           position: CSSProperties | null = useFloatingList(
             isOpen,
             containerRef,
@@ -345,49 +364,184 @@ const rankTagSuggestions = function rankTagSuggestions(
                   commitRaw(input + text);
                   setIsOpen(false);
                 }
-              };
+              },
+              content,
+              content2,
+              resolvedAriaControls,
+              resolvedPlaceholder,
+              content3,
+              content5;
 
+            if (label) {
+              content = (
+                <label
+                  htmlFor={inputId}
+                  style={{
+                    display: "block",
+                    fontWeight: 700,
+                    marginBottom: 6,
+                  }}
+                >
+                  {label}
+                  {value.length > 0 &&
+                    maxTags != null &&
+                    ` · ${value.length}/${maxTags}`}
+                </label>
+              );
+            } else {
+              content = null;
+            }
+
+            if (value.length > 0) {
+              content2 = value.map((tag) => (
+                // Same chip as the table filter's, but the value is not an
+                // In-place editor here: the drawn cross is the only control.
+                <span className="tags-filter-chip table-filter-chip" key={tag}>
+                  <span className="table-filter-chip-value">{tag}</span>
+                  <ChipRemoveButton
+                    label={`Remove ${tag}`}
+                    onClick={() => removeTag(tag)}
+                    title={`Remove ${tag}`}
+                  />
+                </span>
+              ));
+            } else {
+              content2 = (
+                <span className="muted" style={{ fontSize: "0.78rem" }}>
+                  {emptyText}
+                </span>
+              );
+            }
+
+            if (isOpen) {
+              resolvedAriaControls = dropdownId;
+            } else {
+              resolvedAriaControls = undefined;
+            }
+
+            if (value.length > 0) {
+              resolvedPlaceholder = "";
+            } else {
+              resolvedPlaceholder = placeholder;
+            }
+
+            if (isOpen && position) {
+              let content4;
+              if (showCreate) {
+                let resolvedClassName2, resolvedRef2;
+                if (highlighted === filtered.length) {
+                  resolvedClassName2 = " is-highlighted";
+                } else {
+                  resolvedClassName2 = "";
+                }
+
+                if (highlighted === filtered.length) {
+                  resolvedRef2 = navigation.scrollOptionIntoView;
+                } else {
+                  resolvedRef2 = undefined;
+                }
+                content4 = (
+                  <button
+                    aria-selected={highlighted === filtered.length}
+                    className={`tags-filter-option tags-filter-option--create${resolvedClassName2}`}
+                    onClick={() => pick(`__create:${trimmed}`)}
+                    onMouseEnter={() => setHighlighted(filtered.length)}
+                    ref={resolvedRef2}
+                    role="option"
+                    type="button"
+                  >
+                    + Create “{trimmed}”
+                  </button>
+                );
+              } else {
+                content4 = null;
+              }
+              content3 = createPortal(
+                <div
+                  aria-label="Tag suggestions"
+                  className="tags-filter-dropdown"
+                  id={dropdownId}
+                  ref={dropdownRef}
+                  role="listbox"
+                  style={position}
+                >
+                  {filtered.map((tag) => {
+                    const index = navList.indexOf(tag),
+                      count = suggestionCounts?.[tagKey(tag)] ?? 0;
+                    let resolvedClassName, resolvedRef;
+                    if (index === highlighted) {
+                      resolvedClassName = " is-highlighted";
+                    } else {
+                      resolvedClassName = "";
+                    }
+
+                    if (index === highlighted) {
+                      resolvedRef = navigation.scrollOptionIntoView;
+                    } else {
+                      resolvedRef = undefined;
+                    }
+                    return (
+                      <button
+                        aria-selected={index === highlighted}
+                        className={`tags-filter-option${resolvedClassName}`}
+                        key={tag}
+                        onClick={() => pick(tag)}
+                        onMouseEnter={() => setHighlighted(index)}
+                        ref={resolvedRef}
+                        role="option"
+                        type="button"
+                      >
+                        <HighlightMatch text={tag} query={trimmed} />
+                        {Boolean(count > 0 && suggestionTotal) && (
+                          <span className="tags-filter-option-count">
+                            {count}/{suggestionTotal}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {content4}
+                  {filtered.length === 0 && !showCreate && (
+                    <div
+                      className="muted"
+                      style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+                    >
+                      No matches.
+                    </div>
+                  )}
+                </div>,
+                document.body,
+              );
+            } else {
+              content3 = null;
+            }
+
+            if (notice) {
+              let resolvedClassName3;
+              if (notice.kind === "duplicate") {
+                resolvedClassName3 = "warning-text";
+              } else {
+                resolvedClassName3 = "error-text";
+              }
+              content5 = (
+                <p
+                  aria-live="polite"
+                  className={resolvedClassName3}
+                  style={{ fontSize: "0.82rem", margin: "4px 0 0" }}
+                >
+                  {notice.text}
+                </p>
+              );
+            } else {
+              content5 = null;
+            }
             return (
               <div>
-                {label ? (
-                  <label
-                    htmlFor={inputId}
-                    style={{
-                      display: "block",
-                      fontWeight: 700,
-                      marginBottom: 6,
-                    }}
-                  >
-                    {label}
-                    {value.length > 0 && maxTags != null
-                      ? ` · ${value.length}/${maxTags}`
-                      : null}
-                  </label>
-                ) : null}
+                {content}
                 <div className="tags-filter-combobox" ref={containerRef}>
                   <div className="tags-filter-chips-scroll">
-                    {value.length > 0 ? (
-                      value.map((tag) => (
-                        // Same chip as the table filter's, but the value is not an
-                        // In-place editor here: the drawn cross is the only control.
-                        <span
-                          className="tags-filter-chip table-filter-chip"
-                          key={tag}
-                        >
-                          <span className="table-filter-chip-value">{tag}</span>
-                          <ChipRemoveButton
-                            label={`Remove ${tag}`}
-                            onClick={() => removeTag(tag)}
-                            title={`Remove ${tag}`}
-                          />
-                        </span>
-                      ))
-                    ) : (
-                      <span className="muted" style={{ fontSize: "0.78rem" }}>
-                        {emptyText}
-                      </span>
-                    )}
-                    {value.length > 0 && showClearAll ? (
+                    {content2}
+                    {Boolean(value.length > 0 && showClearAll) && (
                       <button
                         aria-label="Clear all tags"
                         className="table-filter-clear-all"
@@ -400,11 +554,11 @@ const rankTagSuggestions = function rankTagSuggestions(
                       >
                         Clear all
                       </button>
-                    ) : null}
+                    )}
                     <input
                       {...inputProps}
                       id={inputId}
-                      aria-controls={isOpen ? dropdownId : undefined}
+                      aria-controls={resolvedAriaControls}
                       aria-expanded={isOpen}
                       aria-label={label ?? ariaLabel}
                       autoComplete="off"
@@ -427,7 +581,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                       }}
                       onKeyDown={handleKeyDown}
                       onPaste={handlePaste}
-                      placeholder={value.length > 0 ? "" : placeholder}
+                      placeholder={resolvedPlaceholder}
                       ref={inputRef}
                       role="combobox"
                       value={input}
@@ -443,85 +597,8 @@ const rankTagSuggestions = function rankTagSuggestions(
                     }}
                   />
                 </div>
-                {isOpen && position
-                  ? createPortal(
-                      <div
-                        aria-label="Tag suggestions"
-                        className="tags-filter-dropdown"
-                        id={dropdownId}
-                        ref={dropdownRef}
-                        role="listbox"
-                        style={position}
-                      >
-                        {filtered.map((tag) => {
-                          const index = navList.indexOf(tag),
-                            count = suggestionCounts?.[tagKey(tag)] ?? 0;
-                          return (
-                            <button
-                              aria-selected={index === highlighted}
-                              className={`tags-filter-option${index === highlighted ? " is-highlighted" : ""}`}
-                              key={tag}
-                              onClick={() => pick(tag)}
-                              onMouseEnter={() => setHighlighted(index)}
-                              ref={
-                                index === highlighted
-                                  ? navigation.scrollOptionIntoView
-                                  : undefined
-                              }
-                              role="option"
-                              type="button"
-                            >
-                              <HighlightMatch text={tag} query={trimmed} />
-                              {count > 0 && suggestionTotal ? (
-                                <span className="tags-filter-option-count">
-                                  {count}/{suggestionTotal}
-                                </span>
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                        {showCreate ? (
-                          <button
-                            aria-selected={highlighted === filtered.length}
-                            className={`tags-filter-option tags-filter-option--create${highlighted === filtered.length ? " is-highlighted" : ""}`}
-                            onClick={() => pick(`__create:${trimmed}`)}
-                            onMouseEnter={() => setHighlighted(filtered.length)}
-                            ref={
-                              highlighted === filtered.length
-                                ? navigation.scrollOptionIntoView
-                                : undefined
-                            }
-                            role="option"
-                            type="button"
-                          >
-                            + Create “{trimmed}”
-                          </button>
-                        ) : null}
-                        {filtered.length === 0 && !showCreate ? (
-                          <div
-                            className="muted"
-                            style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-                          >
-                            No matches.
-                          </div>
-                        ) : null}
-                      </div>,
-                      document.body,
-                    )
-                  : null}
-                {notice ? (
-                  <p
-                    aria-live="polite"
-                    className={
-                      notice.kind === "duplicate"
-                        ? "warning-text"
-                        : "error-text"
-                    }
-                    style={{ fontSize: "0.82rem", margin: "4px 0 0" }}
-                  >
-                    {notice.text}
-                  </p>
-                ) : null}
+                {content3}
+                {content5}
               </div>
             );
           }

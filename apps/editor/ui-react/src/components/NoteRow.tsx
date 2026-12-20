@@ -168,7 +168,7 @@ export const NoteRow = memo(function NoteRow({
           {...cellAttributes(column)}
           onClick={(event) => event.stopPropagation()}
         >
-          {reorderRail ? (
+          {Boolean(reorderRail) && (
             <button
               aria-label={`Reorder ${noteLabel}`}
               className="drag-handle"
@@ -189,7 +189,7 @@ export const NoteRow = memo(function NoteRow({
                 <span />
               </span>
             </button>
-          ) : null}
+          )}
         </td>
       );
     },
@@ -218,8 +218,12 @@ export const NoteRow = memo(function NoteRow({
       );
     },
     renderOrderCell = function renderOrderCell(column: TableColumn) {
-      const orderTitle =
-        note.display_order == null ? undefined : String(note.display_order);
+      let orderTitle;
+      if (note.display_order == null) {
+        orderTitle = undefined;
+      } else {
+        orderTitle = String(note.display_order);
+      }
 
       return (
         <td {...cellAttributes(column)} title={orderTitle}>
@@ -228,35 +232,35 @@ export const NoteRow = memo(function NoteRow({
       );
     },
     renderThumbnailCell = function renderThumbnailCell(column: TableColumn) {
-      return (
-        <td {...cellAttributes(column)}>
-          {model.frontThumb && !thumbFailed ? (
-            <span
-              className="table-thumb-wrap"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                  handlers.onThumbLeave(note.id);
-                }
-              }}
-              onFocus={() => handlers.onThumbEnter(note.id)}
-              onMouseEnter={() => handlers.onThumbEnter(note.id)}
-              onMouseLeave={() => handlers.onThumbLeave(note.id)}
-              ref={thumbWrapRef}
-            >
-              <img
-                alt={`${noteLabel} front`}
-                className="table-thumb"
-                decoding="async"
-                loading="lazy"
-                onError={() => setFailedThumbSrc(model.frontThumb)}
-                src={model.frontThumb}
-              />
-            </span>
-          ) : (
-            <span className="muted">-</span>
-          )}
-        </td>
-      );
+      let content;
+      if (model.frontThumb && !thumbFailed) {
+        content = (
+          <span
+            className="table-thumb-wrap"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                handlers.onThumbLeave(note.id);
+              }
+            }}
+            onFocus={() => handlers.onThumbEnter(note.id)}
+            onMouseEnter={() => handlers.onThumbEnter(note.id)}
+            onMouseLeave={() => handlers.onThumbLeave(note.id)}
+            ref={thumbWrapRef}
+          >
+            <img
+              alt={`${noteLabel} front`}
+              className="table-thumb"
+              decoding="async"
+              loading="lazy"
+              onError={() => setFailedThumbSrc(model.frontThumb)}
+              src={model.frontThumb}
+            />
+          </span>
+        );
+      } else {
+        content = <span className="muted">-</span>;
+      }
+      return <td {...cellAttributes(column)}>{content}</td>;
     },
     renderDataCell = function renderDataCell(column: TableColumn) {
       // The cell clips to one line (see the stylesheet), so a long value cannot
@@ -314,34 +318,40 @@ export const NoteRow = memo(function NoteRow({
         // Open the page the note came from, not the slideshow. The row itself
         // And the row menu's Open item still reach the Note slideshow. A note
         // Without a source URL renders as plain text.
+        let content;
+        if (empty) {
+          content = <span className="muted">-</span>;
+        } else if (note.url) {
+          content = (
+            <a
+              draggable={false}
+              href={note.url}
+              onClick={(event) => event.stopPropagation()}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {highlightTerms(note.denomination, rowMarks.denomination)}
+            </a>
+          );
+        } else {
+          content = highlightTerms(note.denomination, rowMarks.denomination);
+        }
         return (
           <td {...cellAttributes(column)} title={title}>
-            {empty ? (
-              <span className="muted">-</span>
-            ) : note.url ? (
-              <a
-                draggable={false}
-                href={note.url}
-                onClick={(event) => event.stopPropagation()}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {highlightTerms(note.denomination, rowMarks.denomination)}
-              </a>
-            ) : (
-              highlightTerms(note.denomination, rowMarks.denomination)
-            )}
+            {content}
           </td>
         );
       }
 
+      let content2;
+      if (empty) {
+        content2 = <span className="muted">-</span>;
+      } else {
+        content2 = highlightTerms(value, rowMarks[column.key]);
+      }
       return (
         <td {...cellAttributes(column)} title={title}>
-          {empty ? (
-            <span className="muted">-</span>
-          ) : (
-            highlightTerms(value, rowMarks[column.key])
-          )}
+          {content2}
         </td>
       );
     },
@@ -464,21 +474,57 @@ export const NoteRow = memo(function NoteRow({
       }
     },
     rowClassName = function rowClassName() {
-      return [
-        "table-row-link",
-        zebra ? "table-row-link--zebra" : null,
-        isDragging ? "table-row-link--dragging" : null,
-        isSelected ? "table-row-link--selected" : null,
-        isActive ? "table-row-link--active" : null,
-        isFindCurrent ? "table-row-link--find-current" : null,
-      ]
+      let value, value2, value3, value4, value5;
+      if (zebra) {
+        value = "table-row-link--zebra";
+      } else {
+        value = null;
+      }
+
+      if (isDragging) {
+        value2 = "table-row-link--dragging";
+      } else {
+        value2 = null;
+      }
+
+      if (isSelected) {
+        value3 = "table-row-link--selected";
+      } else {
+        value3 = null;
+      }
+
+      if (isActive) {
+        value4 = "table-row-link--active";
+      } else {
+        value4 = null;
+      }
+
+      if (isFindCurrent) {
+        value5 = "table-row-link--find-current";
+      } else {
+        value5 = null;
+      }
+      return ["table-row-link", value, value2, value3, value4, value5]
         .filter(Boolean)
         .join(" ");
-    };
+    },
+    resolvedAriaCurrent: "true" | undefined,
+    resolvedAriaKeyshortcuts: string | undefined;
 
+  if (isFindCurrent) {
+    resolvedAriaCurrent = "true";
+  } else {
+    resolvedAriaCurrent = undefined;
+  }
+
+  if (reorderRail) {
+    resolvedAriaKeyshortcuts = "Alt+ArrowUp Alt+ArrowDown";
+  } else {
+    resolvedAriaKeyshortcuts = undefined;
+  }
   return (
     <>
-      {dropPlacement === "before" ? (
+      {dropPlacement === "before" && (
         <tr className="table-drop-placeholder-row" aria-hidden="true">
           <td
             className="table-drop-placeholder-cell"
@@ -487,12 +533,10 @@ export const NoteRow = memo(function NoteRow({
             <span className="table-drop-placeholder-line" />
           </td>
         </tr>
-      ) : null}
+      )}
       <tr
-        aria-current={isFindCurrent ? "true" : undefined}
-        aria-keyshortcuts={
-          reorderRail ? "Alt+ArrowUp Alt+ArrowDown" : undefined
-        }
+        aria-current={resolvedAriaCurrent}
+        aria-keyshortcuts={resolvedAriaKeyshortcuts}
         className={rowClassName()}
         data-index={index}
         onBlur={(event) => handlers.onRowBlur(note, event)}
@@ -510,11 +554,11 @@ export const NoteRow = memo(function NoteRow({
         {columns.map((column) => (
           <Fragment key={column.key}>{renderCell(column)}</Fragment>
         ))}
-        {showGutter ? (
+        {Boolean(showGutter) && (
           <td aria-hidden="true" className="table-gutter-cell" />
-        ) : null}
+        )}
       </tr>
-      {dropPlacement === "after" ? (
+      {dropPlacement === "after" && (
         <tr className="table-drop-placeholder-row" aria-hidden="true">
           <td
             className="table-drop-placeholder-cell"
@@ -523,7 +567,7 @@ export const NoteRow = memo(function NoteRow({
             <span className="table-drop-placeholder-line" />
           </td>
         </tr>
-      ) : null}
+      )}
     </>
   );
 });

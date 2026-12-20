@@ -22,17 +22,17 @@ export const ShowcaseStatus = function ShowcaseStatus({
         {announcement}
       </p>
 
-      {actionError ? (
+      {Boolean(actionError) && (
         <p className="showcase-error" role="alert">
           {actionError}
         </p>
-      ) : null}
+      )}
 
-      {loading ? (
+      {Boolean(loading) && (
         <p className="muted showcase-empty">Loading showcase…</p>
-      ) : null}
+      )}
 
-      {!loading && loadError ? (
+      {Boolean(!loading && loadError) && (
         <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
           <div className="showcase-load-error-copy" role="alert">
             <p className="showcase-empty-title">
@@ -53,7 +53,7 @@ export const ShowcaseStatus = function ShowcaseStatus({
             </button>
           </div>
         </div>
-      ) : null}
+      )}
     </>
   );
 };

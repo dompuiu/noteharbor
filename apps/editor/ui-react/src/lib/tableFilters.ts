@@ -30,9 +30,10 @@ const defaultFilterField: FilterField = "catalog_number",
   filterPlaceholderFor = function filterPlaceholderFor(
     field: FilterField,
   ): string {
-    return field === "all"
-      ? "Search every visible field…"
-      : `Filter ${filterFieldLabel(field).toLowerCase()}…`;
+    if (field === "all") {
+      return "Search every visible field…";
+    }
+    return `Filter ${filterFieldLabel(field).toLowerCase()}…`;
   },
   makeCondition = function makeCondition(
     field: FilterField,
@@ -45,7 +46,13 @@ const defaultFilterField: FilterField = "catalog_number",
   conditionIdentity = function conditionIdentity(
     condition: FilterCondition,
   ): string {
-    return `${condition.field}:${condition.negated ? "!" : ""}${condition.value.toLowerCase()}`;
+    let text;
+    if (condition.negated) {
+      text = "!";
+    } else {
+      text = "";
+    }
+    return `${condition.field}:${text}${condition.value.toLowerCase()}`;
   },
   // Returns the values a token expands to, or null when its range is too wide.
   expandRangeValue = function expandRangeValue(value: string): string[] | null {
@@ -74,10 +81,12 @@ const defaultFilterField: FilterField = "catalog_number",
 
         // One zero-padded side pads both, to the wider digit count.
         {
-          const width =
-            left[2].startsWith("0") || right[2].startsWith("0")
-              ? Math.max(left[2].length, right[2].length)
-              : 0;
+          let width;
+          if (left[2].startsWith("0") || right[2].startsWith("0")) {
+            width = Math.max(left[2].length, right[2].length);
+          } else {
+            width = 0;
+          }
 
           return Array.from(
             { length: count },
@@ -142,15 +151,27 @@ const defaultFilterField: FilterField = "catalog_number",
       }
 
       {
-        const negated = trimmed.startsWith("!"),
-          value = (negated ? trimmed.slice(1) : trimmed).trim();
+        const negated = trimmed.startsWith("!");
+        let value, value2;
+
+        if (negated) {
+          value2 = trimmed.slice(1);
+        } else {
+          value2 = trimmed;
+        }
+        value = value2.trim();
 
         if (!value) {
           continue;
         }
 
         {
-          const values = expandRanges ? expandRangeValue(value) : [value];
+          let values;
+          if (expandRanges) {
+            values = expandRangeValue(value);
+          } else {
+            values = [value];
+          }
 
           if (values === null) {
             return { conditions: [], tooWide: true };

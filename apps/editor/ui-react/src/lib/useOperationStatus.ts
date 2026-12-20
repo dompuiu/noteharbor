@@ -33,13 +33,18 @@ export const useOperationStatus = function useOperationStatus(
         } catch {
           // Keep the last known status; the next poll tries again.
         }
-      };
+      },
+      timer,
+      value;
 
     void loadStatus();
-    const timer = window.setInterval(
-      () => void loadStatus(),
-      isTransferring ? TRANSFER_POLL_INTERVAL_MS : IDLE_POLL_INTERVAL_MS,
-    );
+
+    if (isTransferring) {
+      value = TRANSFER_POLL_INTERVAL_MS;
+    } else {
+      value = IDLE_POLL_INTERVAL_MS;
+    }
+    timer = window.setInterval(() => void loadStatus(), value);
 
     return () => {
       active = false;

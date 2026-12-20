@@ -66,9 +66,10 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   // The shell's live connection state, surfaced the way App reads it.
   ConnectionProbe = function ConnectionProbe() {
     const { connectionLostReason } = useCollections();
-    return connectionLostReason ? (
-      <p>{`shell:${connectionLostReason}`}</p>
-    ) : null;
+    if (connectionLostReason) {
+      return <p>{`shell:${connectionLostReason}`}</p>;
+    }
+    return null;
   },
   renderTableInsideShell = function renderTableInsideShell() {
     return render(

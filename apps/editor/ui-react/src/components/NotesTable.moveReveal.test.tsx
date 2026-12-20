@@ -164,7 +164,13 @@ import { getNotes, moveNotes } from "../lib/api";
     };
 
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      const id = typeof collectionId === "number" ? collectionId : 0;
+      let id;
+      if (typeof collectionId === "number") {
+        id = collectionId;
+      } else {
+        id = 0;
+      }
+
       return {
         notes: [...(notesByCollection[id] ?? [])],
       };

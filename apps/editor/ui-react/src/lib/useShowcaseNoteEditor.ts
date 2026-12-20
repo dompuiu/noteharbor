@@ -74,9 +74,14 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       {
         const note = findNodeById(nodes, nodeId)?.note;
 
-        return note
-          ? { collectionId: note.collection_id, id: editingNoteId, nodeId }
-          : null;
+        if (note) {
+          return {
+            collectionId: note.collection_id,
+            id: editingNoteId,
+            nodeId,
+          };
+        }
+        return null;
       }
     }, [editingNoteId, nodes]);
 
@@ -84,7 +89,13 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       noteId: number | null,
       { replace = false }: { replace?: boolean } = {},
     ) {
-      const hash = noteId == null ? "" : noteEditorHash(noteId);
+      let hash;
+      if (noteId == null) {
+        hash = "";
+      } else {
+        hash = noteEditorHash(noteId);
+      }
+
       void navigate(
         {
           hash,
@@ -178,10 +189,14 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
 
     noteEditorReturnNodeIdRef.current = null;
     {
-      const cardSelector = showcaseCardSelector(nodeId),
-        selector = sectionRef.current?.querySelector(cardSelector)
-          ? cardSelector
-          : SHOWCASE_CARD_SELECTOR;
+      const cardSelector = showcaseCardSelector(nodeId);
+      let selector;
+      if (sectionRef.current?.querySelector(cardSelector)) {
+        selector = cardSelector;
+      } else {
+        selector = SHOWCASE_CARD_SELECTOR;
+      }
+
       focusShowcaseControl(sectionRef, selector);
     }
   }, [editingNote, sectionRef]);

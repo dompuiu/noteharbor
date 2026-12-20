@@ -31,15 +31,21 @@ export const SlidePlate = function SlidePlate({
   thumb,
 }: SlidePlateProps) {
   const [loadedFullSrc, setLoadedFullSrc] = useState<string | null>(null),
-    [failedFullSrc, setFailedFullSrc] = useState<string | null>(null),
-    fullSrc = src && src !== thumb ? src : null,
-    fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc,
-    fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc,
-    // The popover covers the room and a walk moves on quickly, so a full scan
-    // Still in flight behind either only competes with the plate the reader
-    // Opened. Once loaded, keep the layer so closing the preview returns to a
-    // Settled plate.
-    showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
+    [failedFullSrc, setFailedFullSrc] = useState<string | null>(null);
+  let fullSrc, fullLoaded, fullBroken, showFull, content;
+  if (src && src !== thumb) {
+    fullSrc = src;
+  } else {
+    fullSrc = null;
+  }
+
+  fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc;
+  fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc;
+  // The popover covers the room and a walk moves on quickly, so a full scan
+  // Still in flight behind either only competes with the plate the reader
+  // Opened. Once loaded, keep the layer so closing the preview returns to a
+  // Settled plate.
+  showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
 
   if (failed) {
     return (
@@ -50,6 +56,34 @@ export const SlidePlate = function SlidePlate({
     );
   }
 
+  if (showFull) {
+    let resolvedClassName;
+    if (fullLoaded) {
+      resolvedClassName = " slide-plate-full--loaded";
+    } else {
+      resolvedClassName = "";
+    }
+    content = (
+      <>
+        <img
+          alt=""
+          aria-hidden="true"
+          className={`slide-plate-full${resolvedClassName}`}
+          decoding="async"
+          fetchPriority="low"
+          key={fullSrc}
+          onError={() => setFailedFullSrc(fullSrc)}
+          onLoad={() => setLoadedFullSrc(fullSrc)}
+          src={fullSrc ?? undefined}
+        />
+        {!fullLoaded && (
+          <span aria-hidden="true" className="image-loading-spinner" />
+        )}
+      </>
+    );
+  } else {
+    content = null;
+  }
   return (
     <span className="slide-plate">
       <img
@@ -59,24 +93,7 @@ export const SlidePlate = function SlidePlate({
         onError={onError}
         src={thumb ?? undefined}
       />
-      {showFull ? (
-        <>
-          <img
-            alt=""
-            aria-hidden="true"
-            className={`slide-plate-full${fullLoaded ? " slide-plate-full--loaded" : ""}`}
-            decoding="async"
-            fetchPriority="low"
-            key={fullSrc}
-            onError={() => setFailedFullSrc(fullSrc)}
-            onLoad={() => setLoadedFullSrc(fullSrc)}
-            src={fullSrc ?? undefined}
-          />
-          {fullLoaded ? null : (
-            <span aria-hidden="true" className="image-loading-spinner" />
-          )}
-        </>
-      ) : null}
+      {content}
     </span>
   );
 };

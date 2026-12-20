@@ -85,11 +85,14 @@ export const useAsyncResource = function useAsyncResource<T>(
           setData(runtime.initial);
         }
 
-        setError(
-          runtime.suppressError?.(error_)
-            ? ""
-            : errorDetail(error_) || runtime.errorFallback || "Request failed.",
-        );
+        let value;
+        if (runtime.suppressError?.(error_)) {
+          value = "";
+        } else {
+          value =
+            errorDetail(error_) || runtime.errorFallback || "Request failed.";
+        }
+        setError(value);
       })
       .finally(() => {
         if (active) {

@@ -64,9 +64,21 @@ const ShowcaseFlipControl = function ShowcaseFlipControl({
     onToggle?.(false);
   };
 
+  let resolvedAriaLabel, resolvedTitle;
+  if (swapped) {
+    resolvedAriaLabel = "Show front";
+  } else {
+    resolvedAriaLabel = "Show back";
+  }
+
+  if (swapped) {
+    resolvedTitle = "Show front";
+  } else {
+    resolvedTitle = "Show back";
+  }
   return (
     <span
-      aria-label={swapped ? "Show front" : "Show back"}
+      aria-label={resolvedAriaLabel}
       className="showcase-card-flip"
       onClick={(event) => {
         event.preventDefault();
@@ -76,7 +88,7 @@ const ShowcaseFlipControl = function ShowcaseFlipControl({
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}
-      title={swapped ? "Show front" : "Show back"}
+      title={resolvedTitle}
     >
       <svg
         aria-hidden="true"

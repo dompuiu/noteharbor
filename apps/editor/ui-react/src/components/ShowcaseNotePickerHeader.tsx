@@ -32,25 +32,61 @@ export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
     label: string,
     className = "",
   ) {
-    const isSorted = sortKey === key,
-      state = !isSorted
-        ? ""
-        : sortDirection === "asc"
-          ? "ascending"
-          : "descending",
-      title = !isSorted
-        ? `Sort by ${label}`
-        : sortDirection === "asc"
-          ? `Sorted by ${label} ascending. Click for descending.`
-          : `Sorted by ${label} descending. Click for the default order.`;
+    const isSorted = sortKey === key;
+    let state,
+      title,
+      resolvedClassName,
+      resolvedAriaLabel,
+      resolvedClassName2,
+      resolvedClassName3;
+    if (!isSorted) {
+      state = "";
+    } else {
+      if (sortDirection === "asc") {
+        state = "ascending";
+      } else {
+        state = "descending";
+      }
+    }
 
+    if (!isSorted) {
+      title = `Sort by ${label}`;
+    } else {
+      if (sortDirection === "asc") {
+        title = `Sorted by ${label} ascending. Click for descending.`;
+      } else {
+        title = `Sorted by ${label} descending. Click for the default order.`;
+      }
+    }
+
+    if (className) {
+      resolvedClassName = ` ${className}`;
+    } else {
+      resolvedClassName = "";
+    }
+
+    if (state) {
+      resolvedAriaLabel = `, ${state}`;
+    } else {
+      resolvedAriaLabel = "";
+    }
+
+    if (isSorted) {
+      resolvedClassName2 = " showcase-picker-sort-button--active";
+    } else {
+      resolvedClassName2 = "";
+    }
+
+    if (isSorted && sortDirection === "desc") {
+      resolvedClassName3 = " showcase-picker-sort-button--desc";
+    } else {
+      resolvedClassName3 = "";
+    }
     return (
-      <div
-        className={`showcase-picker-header-cell${className ? ` ${className}` : ""}`}
-      >
+      <div className={`showcase-picker-header-cell${resolvedClassName}`}>
         <button
-          aria-label={`Sort by ${label}${state ? `, ${state}` : ""}`}
-          className={`showcase-picker-sort-button${isSorted ? " showcase-picker-sort-button--active" : ""}${isSorted && sortDirection === "desc" ? " showcase-picker-sort-button--desc" : ""}`}
+          aria-label={`Sort by ${label}${resolvedAriaLabel}`}
+          className={`showcase-picker-sort-button${resolvedClassName2}${resolvedClassName3}`}
           onClick={() => onToggleSort(key)}
           title={title}
           type="button"
@@ -76,29 +112,37 @@ export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
     );
   };
 
+  let resolvedClassName4, content;
+  if (catalogFinder) {
+    resolvedClassName4 = " showcase-picker-header--catalog";
+  } else {
+    resolvedClassName4 = "";
+  }
+
+  if (singleSelect) {
+    content = <span aria-hidden="true" />;
+  } else {
+    content = (
+      <input
+        aria-label="Select all visible notes"
+        checked={allVisibleSelected}
+        disabled={!selectableCount}
+        onChange={onToggleSelectAll}
+        ref={selectAllRef}
+        type="checkbox"
+      />
+    );
+  }
   return (
     <div
-      className={`showcase-picker-header${catalogFinder ? " showcase-picker-header--catalog" : ""}`}
+      className={`showcase-picker-header${resolvedClassName4}`}
       style={
         {
           "--showcase-picker-scrollbar": `${scrollbarWidth}px`,
         } as CSSProperties
       }
     >
-      <div className="showcase-picker-header-cell">
-        {singleSelect ? (
-          <span aria-hidden="true" />
-        ) : (
-          <input
-            aria-label="Select all visible notes"
-            checked={allVisibleSelected}
-            disabled={!selectableCount}
-            onChange={onToggleSelectAll}
-            ref={selectAllRef}
-            type="checkbox"
-          />
-        )}
-      </div>
+      <div className="showcase-picker-header-cell">{content}</div>
       <span aria-hidden="true" />
       {sortHeader("denomination", "Note")}
       {sortHeader("catalog_number", "Catalog")}
@@ -108,9 +152,9 @@ export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
         "Collection",
         "showcase-picker-header-collection",
       )}
-      {catalogFinder ? (
+      {Boolean(catalogFinder) && (
         <div className="showcase-picker-header-cell">Status</div>
-      ) : null}
+      )}
     </div>
   );
 };

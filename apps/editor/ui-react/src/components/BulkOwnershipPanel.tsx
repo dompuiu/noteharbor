@@ -29,27 +29,52 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
     [staged, setStaged] = useState<boolean | null>(null),
     selectedCount = notes.length,
     ownedCount = notes.filter((note) => note.owned).length,
-    unownedCount = selectedCount - ownedCount,
-    selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`,
-    canApply = !saving && staged != null,
+    unownedCount = selectedCount - ownedCount;
+  let selectedNoun,
+    canApply,
     options: {
       count: number;
       key: string;
       label: string;
       value: boolean;
-    }[] = [
-      { count: ownedCount, key: "owned", label: "Owned", value: true },
-      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-    ];
+    }[],
+    text,
+    resolvedAnnouncer,
+    resolvedPrimaryLabel;
 
+  if (selectedCount === 1) {
+    text = "";
+  } else {
+    text = "s";
+  }
+  selectedNoun = `${selectedCount} selected note${text}`;
+  canApply = !saving && staged != null;
+  options = [
+    { count: ownedCount, key: "owned", label: "Owned", value: true },
+    { count: unownedCount, key: "unowned", label: "Unowned", value: false },
+  ];
+
+  if (staged == null) {
+    resolvedAnnouncer = "";
+  } else {
+    let text2;
+    if (staged) {
+      text2 = "owned";
+    } else {
+      text2 = "unowned";
+    }
+    resolvedAnnouncer = `Selected notes will be marked ${text2}.`;
+  }
+
+  if (selectedCount === 1) {
+    resolvedPrimaryLabel = "";
+  } else {
+    resolvedPrimaryLabel = "s";
+  }
   return (
     <BulkPanel
       anchorRef={anchorRef}
-      announcer={
-        staged == null
-          ? ""
-          : `Selected notes will be marked ${staged ? "owned" : "unowned"}.`
-      }
+      announcer={resolvedAnnouncer}
       error={error}
       focusRef={firstOptionRef}
       id="bulk-ownership-panel"
@@ -60,7 +85,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
         }
       }}
       primaryDisabled={!canApply}
-      primaryLabel={`Apply to ${selectedCount} note${selectedCount === 1 ? "" : "s"}`}
+      primaryLabel={`Apply to ${selectedCount} note${resolvedPrimaryLabel}`}
       saving={saving}
       scope={`${selectedNoun} · set one state for all`}
       title="Ownership"
@@ -77,6 +102,18 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
         {options.map((option, index) => {
           const hintId = `${groupId}-${option.key}-hint`;
 
+          let resolvedRef, content;
+          if (index === 0) {
+            resolvedRef = firstOptionRef;
+          } else {
+            resolvedRef = undefined;
+          }
+
+          if (option.value) {
+            content = "owned";
+          } else {
+            content = "unowned";
+          }
           return (
             <label className="bulk-ownership-option" key={option.key}>
               <input
@@ -86,7 +123,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
                 disabled={saving}
                 name={groupId}
                 onChange={() => setStaged(option.value)}
-                ref={index === 0 ? firstOptionRef : undefined}
+                ref={resolvedRef}
                 type="radio"
               />
               <span className="bulk-ownership-option-copy">
@@ -94,8 +131,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
                   {option.label}
                 </span>
                 <span className="bulk-ownership-option-hint" id={hintId}>
-                  {option.count} of {selectedCount} currently{" "}
-                  {option.value ? "owned" : "unowned"}
+                  {option.count} of {selectedCount} currently {content}
                 </span>
               </span>
             </label>

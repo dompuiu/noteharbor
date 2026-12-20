@@ -8,18 +8,27 @@
 let normalizeFilterCommitMode = function normalizeFilterCommitMode(
   value: unknown,
 ): FilterCommitMode {
-  return value === "add" ? "add" : defaultFilterCommitMode;
+  if (value === "add") {
+    return "add";
+  }
+  return defaultFilterCommitMode;
 };
 
 export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
   defaultFilterCommitMode: FilterCommitMode = "replace",
   commitModeLabel = function commitModeLabel(mode: FilterCommitMode): string {
-    return mode === "add" ? "Add" : "Replace";
+    if (mode === "add") {
+      return "Add";
+    }
+    return "Replace";
   },
   otherCommitMode = function otherCommitMode(
     mode: FilterCommitMode,
   ): FilterCommitMode {
-    return mode === "add" ? "replace" : "add";
+    if (mode === "add") {
+      return "replace";
+    }
+    return "add";
   },
   // A missing, invalid or unreadable value resolves to the default: a broken
   // Preference must never keep the field from committing.

@@ -54,12 +54,16 @@ const tableTagClass = "tag table-tag",
     }
 
     {
-      const context = getTagTextMeasureContext(),
-        width = context
-          ? Math.ceil(context.measureText(text).width) +
-            horizontalPadding +
-            tagChipMeasureSafetyMargin
-          : text.length * tagChipFallbackCharWidth + horizontalPadding;
+      const context = getTagTextMeasureContext();
+      let width;
+      if (context) {
+        width =
+          Math.ceil(context.measureText(text).width) +
+          horizontalPadding +
+          tagChipMeasureSafetyMargin;
+      } else {
+        width = text.length * tagChipFallbackCharWidth + horizontalPadding;
+      }
 
       if (chipWidthCache.size >= measurementCacheLimit) {
         chipWidthCache.clear();
@@ -81,11 +85,14 @@ const tableTagClass = "tag table-tag",
       return { hiddenTags: [], visibleTags: tags };
     }
 
-    const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name)),
-      fullWidth = chipWidths.reduce(
-        (sum, width, index) => sum + width + (index > 0 ? tagListGap : 0),
-        0,
-      );
+    const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name));
+    let fullWidth = 0;
+    for (const [index, width] of chipWidths.entries()) {
+      fullWidth += width;
+      if (index > 0) {
+        fullWidth += tagListGap;
+      }
+    }
 
     if (fullWidth <= availableWidth) {
       return { hiddenTags: [], visibleTags: tags };

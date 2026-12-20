@@ -48,10 +48,14 @@ import type { NoteFormState } from "./noteForm";
     const formRef = { current: currentForm };
     {
       const setForm = vi.fn((updater: unknown) => {
-        currentForm =
-          typeof updater === "function"
-            ? (updater as (value: NoteFormState) => NoteFormState)(currentForm)
-            : (updater as NoteFormState);
+        if (typeof updater === "function") {
+          currentForm = (updater as (value: NoteFormState) => NoteFormState)(
+            currentForm,
+          );
+        } else {
+          currentForm = updater as NoteFormState;
+        }
+
         formRef.current = currentForm;
       });
       {

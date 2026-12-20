@@ -29,7 +29,10 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
   focusedRow = function focusedRow<T extends NamedRecord>(
     context: NamedRecordsKeyContext<T>,
   ): HTMLTableRowElement | null {
-    return context.focusedId == null ? null : context.rowFor(context.focusedId);
+    if (context.focusedId == null) {
+      return null;
+    }
+    return context.rowFor(context.focusedId);
   },
   // Row focus only moves for the plain keys: a held Shift rests the cursor
   // Where it is, matching the banknote table.
@@ -73,12 +76,16 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
-    const target =
-      event.key === "Home"
-        ? context.records[0]
-        : event.key === "End"
-          ? context.records.at(-1)
-          : null;
+    let target;
+    if (event.key === "Home") {
+      target = context.records[0];
+    } else {
+      if (event.key === "End") {
+        target = context.records.at(-1);
+      } else {
+        target = null;
+      }
+    }
 
     if (!target) {
       // Home and End still belong to the table when it has no rows, so the page

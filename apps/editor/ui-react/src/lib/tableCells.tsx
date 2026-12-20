@@ -48,13 +48,17 @@ let highlightPatternCacheLimit = 200,
     firstPinnedEndColumnKey: string | null,
   ): string {
     if (column.pin === "end") {
+      let value;
+      if (column.key === firstPinnedEndColumnKey) {
+        value = "table-sticky-end-right";
+      } else {
+        value = null;
+      }
       return [
         baseClassName,
         "table-sticky-cell",
         "table-sticky-cell--end",
-        column.key === firstPinnedEndColumnKey
-          ? "table-sticky-end-right"
-          : null,
+        value,
       ]
         .filter(Boolean)
         .join(" ");
@@ -64,11 +68,13 @@ let highlightPatternCacheLimit = 200,
       return baseClassName;
     }
 
-    return [
-      baseClassName,
-      "table-sticky-cell",
-      column.key === lastStickyColumnKey ? "table-sticky-end" : null,
-    ]
+    let value2;
+    if (column.key === lastStickyColumnKey) {
+      value2 = "table-sticky-end";
+    } else {
+      value2 = null;
+    }
+    return [baseClassName, "table-sticky-cell", value2]
       .filter(Boolean)
       .join(" ");
   },
@@ -123,17 +129,24 @@ let highlightPatternCacheLimit = 200,
 // Header and body cells build their classes from the same column model, so a
 // Compact column keeps one content box and one alignment in both places.
 export const cellClass = function cellClass(column: TableColumn): string {
-    return [
-      alignmentClass(column),
-      column.key ? `table-col-${column.key}` : null,
-      column.kind === "reorder" ? "drag-cell" : null,
-      column.kind === "order" ? "table-order-cell" : null,
-      column.kind === "thumbnail" ? "table-thumb-cell" : null,
-      column.kind === "actions" ? "table-actions-cell" : null,
-      column.isTags ? "tags-column" : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const classes = [alignmentClass(column)];
+
+    if (column.key) {
+      classes.push(`table-col-${column.key}`);
+    }
+    if (column.kind === "reorder") {
+      classes.push("drag-cell");
+    } else if (column.kind === "order") {
+      classes.push("table-order-cell");
+    } else if (column.kind === "thumbnail") {
+      classes.push("table-thumb-cell");
+    } else if (column.kind === "actions") {
+      classes.push("table-actions-cell");
+    }
+    if (column.isTags) {
+      classes.push("tags-column");
+    }
+    return classes.join(" ");
   },
   stickyCellAttributes = function stickyCellAttributes(
     column: TableColumn,
@@ -151,7 +164,10 @@ export const cellClass = function cellClass(column: TableColumn): string {
     },
   ): StickyCellAttributes {
     if (column.pin !== "end" && !column.sticky) {
-      return baseClassName ? { className: baseClassName } : {};
+      if (baseClassName) {
+        return { className: baseClassName };
+      }
+      return {};
     }
 
     return {
@@ -222,9 +238,12 @@ export const cellClass = function cellClass(column: TableColumn): string {
         return raw;
       }
 
-      return parts.map((part, index) =>
-        index % 2 === 1 ? <mark key={index}>{part}</mark> : part,
-      );
+      return parts.map((part, index) => {
+        if (index % 2 === 1) {
+          return <mark key={index}>{part}</mark>;
+        }
+        return part;
+      });
     }
   },
   versionedImagePath = function versionedImagePath(
@@ -235,10 +254,17 @@ export const cellClass = function cellClass(column: TableColumn): string {
       return null;
     }
 
-    const separator = path.includes("?") ? "&" : "?";
-    return version
-      ? `${path}${separator}v=${encodeURIComponent(version)}`
-      : path;
+    let separator;
+    if (path.includes("?")) {
+      separator = "&";
+    } else {
+      separator = "?";
+    }
+
+    if (version) {
+      return `${path}${separator}v=${encodeURIComponent(version)}`;
+    }
+    return path;
   },
   // The one derivation of a note's table picture. The row model carries it for
   // Every note in the painted list; the screens that can talk about a note

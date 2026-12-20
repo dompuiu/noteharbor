@@ -94,22 +94,30 @@ const ShowcaseItemMenu = function ShowcaseItemMenu({
     >
       {({ close }) => (
         <div className="showcase-item-menu-list">
-          {actions.map((action) => (
-            <button
-              className={`showcase-item-menu-item${action.danger ? " showcase-item-menu-item--danger" : ""}`}
-              disabled={action.disabled}
-              key={action.key}
-              onClick={() => {
-                close({ returnFocus: true });
-                action.run();
-              }}
-              role="menuitem"
-              type="button"
-            >
-              <MenuIcon name={action.icon} />
-              <span>{action.label}</span>
-            </button>
-          ))}
+          {actions.map((action) => {
+            let resolvedClassName;
+            if (action.danger) {
+              resolvedClassName = " showcase-item-menu-item--danger";
+            } else {
+              resolvedClassName = "";
+            }
+            return (
+              <button
+                className={`showcase-item-menu-item${resolvedClassName}`}
+                disabled={action.disabled}
+                key={action.key}
+                onClick={() => {
+                  close({ returnFocus: true });
+                  action.run();
+                }}
+                role="menuitem"
+                type="button"
+              >
+                <MenuIcon name={action.icon} />
+                <span>{action.label}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </AnchoredPopover>

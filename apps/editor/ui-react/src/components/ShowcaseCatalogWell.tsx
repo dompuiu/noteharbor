@@ -36,9 +36,9 @@ const ShowcaseCatalogWell = function ShowcaseCatalogWell({
           strokeLinecap="round"
         />
       </svg>
-      {identity ? (
+      {Boolean(identity) && (
         <span className="showcase-catalog-identity">{identity}</span>
-      ) : null}
+      )}
     </span>
   );
 };

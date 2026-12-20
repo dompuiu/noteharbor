@@ -5,14 +5,16 @@ import { useLocation } from "react-router-dom";
 // `import.meta.env.DEV` is folded to `false` by the production build, which
 // Lets the bundler drop this branch and the lazily imported chunk with it.
 // The readout therefore cannot ship in a production bundle even by accident.
-let TablePerfOverlay = import.meta.env.DEV
-    ? lazy(() => import("./TablePerfOverlay"))
-    : null,
-  perfReadoutRequested = function perfReadoutRequested(
-    search: string,
-  ): boolean {
-    return new URLSearchParams(search).has("perf");
-  };
+let TablePerfOverlay, perfReadoutRequested;
+if (import.meta.env.DEV) {
+  TablePerfOverlay = lazy(() => import("./TablePerfOverlay"));
+} else {
+  TablePerfOverlay = null;
+}
+
+perfReadoutRequested = function perfReadoutRequested(search: string): boolean {
+  return new URLSearchParams(search).has("perf");
+};
 
 // The Table screen is wrapped only when the developer asks for the readout
 // With `?perf`; otherwise this component hands the table straight through, so

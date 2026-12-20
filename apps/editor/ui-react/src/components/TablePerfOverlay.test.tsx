@@ -28,6 +28,12 @@ const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     const [tick, setTick] = useState(0),
       [extra, setExtra] = useState(0);
 
+    let content;
+    if (extra) {
+      content = "extra";
+    } else {
+      content = "idle";
+    }
     return (
       <>
         <button
@@ -39,7 +45,7 @@ const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
         >
           bump
         </button>
-        <span>{extra ? "extra" : "idle"}</span>
+        <span>{content}</span>
         <StableRow rowId={tick} />
       </>
     );

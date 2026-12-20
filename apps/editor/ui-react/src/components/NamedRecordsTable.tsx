@@ -122,8 +122,15 @@ const DropPlaceholder = function DropPlaceholder({
         setDraftName,
         setError,
       } = editing,
-      canReorder = Boolean(onReorder),
-      totalColumnCount = (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
+      canReorder = Boolean(onReorder);
+    let totalColumnCount, value;
+
+    if (canReorder) {
+      value = 1;
+    } else {
+      value = 0;
+    }
+    totalColumnCount = value + 2 + extraColumns.length + 1;
     {
       const drag = useNamedRecordsDrag({
         canReorder,
@@ -241,9 +248,16 @@ const DropPlaceholder = function DropPlaceholder({
               return;
             }
 
-            focusedIdRef.current =
-              focusedIdRef.current === record.id ? null : focusedIdRef.current;
-            setFocusedId((current) => (current === record.id ? null : current));
+            if (focusedIdRef.current === record.id) {
+              focusedIdRef.current = null;
+            }
+
+            setFocusedId((current) => {
+              if (current === record.id) {
+                return null;
+              }
+              return current;
+            });
 
             if (editingId === record.id) {
               cancelEdit();
@@ -298,9 +312,9 @@ const DropPlaceholder = function DropPlaceholder({
               <table className="named-records-table">
                 <thead>
                   <tr>
-                    {canReorder ? (
+                    {Boolean(canReorder) && (
                       <th className="named-records-drag-cell" />
-                    ) : null}
+                    )}
                     <th scope="col">Name</th>
                     {extraColumns.map((column) => (
                       <th
@@ -330,9 +344,9 @@ const DropPlaceholder = function DropPlaceholder({
 
                     return (
                       <Fragment key={record.id}>
-                        {side === "before" ? (
+                        {side === "before" && (
                           <DropPlaceholder columnCount={totalColumnCount} />
-                        ) : null}
+                        )}
                         <NamedRecordRow
                           canReorder={canReorder}
                           draftName={draftName}
@@ -391,14 +405,14 @@ const DropPlaceholder = function DropPlaceholder({
                             }
                           }}
                         />
-                        {side === "after" ? (
+                        {side === "after" && (
                           <DropPlaceholder columnCount={totalColumnCount} />
-                        ) : null}
+                        )}
                       </Fragment>
                     );
                   })}
 
-                  {isAdding ? (
+                  {Boolean(isAdding) && (
                     <NamedRecordsAddRow
                       canReorder={canReorder}
                       draftName={draftName}
@@ -411,13 +425,15 @@ const DropPlaceholder = function DropPlaceholder({
                       onSave={() => void commitAdd()}
                       saving={saving}
                     />
-                  ) : null}
+                  )}
 
-                  {showsEmptyRow({
-                    count: records.length,
-                    isAdding,
-                    loading,
-                  }) ? (
+                  {Boolean(
+                    showsEmptyRow({
+                      count: records.length,
+                      isAdding,
+                      loading,
+                    }),
+                  ) && (
                     <tr className="named-records-empty-row">
                       <td
                         className="named-records-empty-cell"
@@ -426,16 +442,16 @@ const DropPlaceholder = function DropPlaceholder({
                         {emptyText}
                       </td>
                     </tr>
-                  ) : null}
+                  )}
                 </tbody>
               </table>
             </div>
 
-            {error ? (
+            {Boolean(error) && (
               <p className="error-text" role="alert">
                 {error}
               </p>
-            ) : null}
+            )}
           </section>
         );
       }

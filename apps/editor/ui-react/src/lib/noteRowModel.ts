@@ -73,13 +73,17 @@ export const noteRowLabel = function noteRowLabel(note: Note): string {
     {
       const tagsColumn = columns.find((column) => column.isTags);
 
+      let tagPlanValue;
+      if (tagsColumn) {
+        tagPlanValue = computeVisibleTagPlan(note.tags, tagsAvailableWidth);
+      } else {
+        tagPlanValue = null;
+      }
       return {
         cells,
         frontThumb: noteThumbnailPath(note),
         marks: marks ?? {},
-        tagPlan: tagsColumn
-          ? computeVisibleTagPlan(note.tags, tagsAvailableWidth)
-          : null,
+        tagPlan: tagPlanValue,
       };
     }
   };

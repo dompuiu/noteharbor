@@ -109,9 +109,12 @@ beforeEach(() => {
     function mockedRect(this: HTMLElement) {
       // The scroller stands in for a wide window; the table's width follows it
       // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-      const width = this.classList.contains("table-scroll-x")
-        ? WIDE_SCROLLER_WIDTH
-        : DEFAULT_ELEMENT_WIDTH;
+      let width;
+      if (this.classList.contains("table-scroll-x")) {
+        width = WIDE_SCROLLER_WIDTH;
+      } else {
+        width = DEFAULT_ELEMENT_WIDTH;
+      }
 
       return {
         bottom: 600,

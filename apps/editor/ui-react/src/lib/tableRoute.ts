@@ -80,11 +80,15 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
       // A hand-written link can only carry a range past the cap by accident;
       // There is no field to keep the draft in, so keep its text as written
       // Rather than opening to no filter at all.
-      parsed.push(
-        ...(tooWide
-          ? parseFilterInput(field, raw, { expandRanges: false }).conditions
-          : conditions),
-      );
+      let value;
+      if (tooWide) {
+        value = parseFilterInput(field, raw, {
+          expandRanges: false,
+        }).conditions;
+      } else {
+        value = conditions;
+      }
+      parsed.push(...value);
     }
 
     if (route.slideshowQuery) {
@@ -97,9 +101,10 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     value: unknown,
   ): number | null {
     const parsedValue = Number.parseInt(textValue(value ?? ""), 10);
-    return Number.isInteger(parsedValue) && parsedValue > 0
-      ? parsedValue
-      : null;
+    if (Number.isInteger(parsedValue) && parsedValue > 0) {
+      return parsedValue;
+    }
+    return null;
   },
   parseSlideshowFilters = function parseSlideshowFilters(
     params: URLSearchParams,
@@ -122,13 +127,19 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
       }
     }
 
-    return hasFilterParam ? filters : null;
+    if (hasFilterParam) {
+      return filters;
+    }
+    return null;
   },
   parseSlideshowSortKey = function parseSlideshowSortKey(
     value: unknown,
   ): string | null {
     const normalized = textValue(value ?? "").trim();
-    return validSortKeys.has(normalized) ? normalized : null;
+    if (validSortKeys.has(normalized)) {
+      return normalized;
+    }
+    return null;
   },
   parseSlideshowSortDirection = function parseSlideshowSortDirection(
     value: unknown,
@@ -188,11 +199,23 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
         }
 
         {
-          const previewKind =
-            segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]
-              ? String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase()
-              : null;
+          let previewKind, slideshowConditionsValue;
+          if (
+            segments[2] === "preview" &&
+            segments[PREVIEW_KIND_SEGMENT_INDEX]
+          ) {
+            previewKind = String(
+              segments[PREVIEW_KIND_SEGMENT_INDEX],
+            ).toLowerCase();
+          } else {
+            previewKind = null;
+          }
 
+          if (params.has("fc")) {
+            slideshowConditionsValue = parseConditionsParam(params.get("fc"));
+          } else {
+            slideshowConditionsValue = null;
+          }
           return {
             ...emptyTableRoute(),
             kind: "slideshow",
@@ -203,9 +226,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
             slideshowCollectionId: parsePositiveInteger(
               params.get("collection"),
             ),
-            slideshowConditions: params.has("fc")
-              ? parseConditionsParam(params.get("fc"))
-              : null,
+            slideshowConditions: slideshowConditionsValue,
             slideshowFilters: parseSlideshowFilters(params),
             slideshowQuery: parseSlideshowQuery(params.get("q")),
             slideshowSortDirection: parseSlideshowSortDirection(
@@ -237,7 +258,13 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
 
       {
         const query = params.toString();
-        return `#new${query ? `?${query}` : ""}`;
+        let text;
+        if (query) {
+          text = `?${query}`;
+        } else {
+          text = "";
+        }
+        return `#new${text}`;
       }
     }
 
@@ -277,7 +304,13 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
 
       {
         const query = params.toString();
-        return `${path}${query ? `?${query}` : ""}`;
+        let text2;
+        if (query) {
+          text2 = `?${query}`;
+        } else {
+          text2 = "";
+        }
+        return `${path}${text2}`;
       }
     }
 

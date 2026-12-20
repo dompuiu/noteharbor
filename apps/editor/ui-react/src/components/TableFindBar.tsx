@@ -41,7 +41,13 @@ export const TableFindBar = function TableFindBar({
     ) {
       if (event.key === "Enter") {
         event.preventDefault();
-        onStep(event.shiftKey ? -1 : 1);
+        let value;
+        if (event.shiftKey) {
+          value = -1;
+        } else {
+          value = 1;
+        }
+        onStep(value);
         return;
       }
 
@@ -60,7 +66,11 @@ export const TableFindBar = function TableFindBar({
     } else if (matchCount > 0) {
       countText = `${currentIndex + 1} of ${matchCount}`;
     } else {
-      countText = filtersActive ? "No matches in this view" : "No notes match";
+      if (filtersActive) {
+        countText = "No matches in this view";
+      } else {
+        countText = "No notes match";
+      }
     }
   }
 
@@ -100,7 +110,7 @@ export const TableFindBar = function TableFindBar({
       <span className="table-find-count" id={countId}>
         {countText}
       </span>
-      {trimmedQuery && !pending && !matchCount && canSearchAll ? (
+      {Boolean(trimmedQuery && !pending && !matchCount && canSearchAll) && (
         <button
           className="table-find-all"
           onClick={onSearchAll}
@@ -109,7 +119,7 @@ export const TableFindBar = function TableFindBar({
         >
           Search all notes
         </button>
-      ) : null}
+      )}
       <span className="table-find-actions">
         <button
           aria-label="Previous match"

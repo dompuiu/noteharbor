@@ -49,42 +49,50 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
         }
         panelLabel={label}
         ref={ref}
-        renderTrigger={({ open, triggerProps }) => (
-          <button
-            {...triggerProps}
-            aria-keyshortcuts={shortcut}
-            aria-label={label}
-            className={`row-menu-btn${open ? " is-open" : ""}`}
-            // In the table, the trigger sits inside the row, whose click opens
-            // The note slideshow. The shell's toggle stays the open path; the
-            // Row just must not also see the press.
-            onClick={(event) => {
-              event.stopPropagation();
-              triggerProps.onClick(event);
-            }}
-            type="button"
-          >
-            <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-              <circle cx="5" cy="12" fill="currentColor" r="2" />
-              <circle cx="12" cy="12" fill="currentColor" r="2" />
-              <circle cx="19" cy="12" fill="currentColor" r="2" />
-            </svg>
-          </button>
-        )}
+        renderTrigger={({ open, triggerProps }) => {
+          let resolvedClassName;
+          if (open) {
+            resolvedClassName = " is-open";
+          } else {
+            resolvedClassName = "";
+          }
+          return (
+            <button
+              {...triggerProps}
+              aria-keyshortcuts={shortcut}
+              aria-label={label}
+              className={`row-menu-btn${resolvedClassName}`}
+              // In the table, the trigger sits inside the row, whose click opens
+              // The note slideshow. The shell's toggle stays the open path; the
+              // Row just must not also see the press.
+              onClick={(event) => {
+                event.stopPropagation();
+                triggerProps.onClick(event);
+              }}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                height="16"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <circle cx="5" cy="12" fill="currentColor" r="2" />
+                <circle cx="12" cy="12" fill="currentColor" r="2" />
+                <circle cx="19" cy="12" fill="currentColor" r="2" />
+              </svg>
+            </button>
+          );
+        }}
         revealOnOpen
         role="menu"
       >
         {({ close }) => (
           <>
-            {items.map((item) => (
-              <Fragment key={item.key}>
-                {item.separated ? (
-                  <div
-                    className="row-actions-menu-separator"
-                    role="separator"
-                  />
-                ) : null}
-                {item.href ? (
+            {items.map((item) => {
+              let content;
+              if (item.href) {
+                content = (
                   <a
                     className="row-actions-menu-item"
                     data-shortcut={item.shortcut}
@@ -100,9 +108,17 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
                     <MenuIcon name={item.icon} />
                     <span>{item.label}</span>
                   </a>
-                ) : (
+                );
+              } else {
+                let resolvedClassName;
+                if (item.danger) {
+                  resolvedClassName = " row-actions-menu-item--danger";
+                } else {
+                  resolvedClassName = "";
+                }
+                content = (
                   <button
-                    className={`row-actions-menu-item${item.danger ? " row-actions-menu-item--danger" : ""}`}
+                    className={`row-actions-menu-item${resolvedClassName}`}
                     data-shortcut={item.shortcut}
                     disabled={item.disabled}
                     onClick={(event) => {
@@ -119,9 +135,20 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
                     <MenuIcon name={item.icon} />
                     <span>{item.label}</span>
                   </button>
-                )}
-              </Fragment>
-            ))}
+                );
+              }
+              return (
+                <Fragment key={item.key}>
+                  {Boolean(item.separated) && (
+                    <div
+                      className="row-actions-menu-separator"
+                      role="separator"
+                    />
+                  )}
+                  {content}
+                </Fragment>
+              );
+            })}
           </>
         )}
       </AnchoredPopover>

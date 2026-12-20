@@ -62,7 +62,10 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
           savedValue.includes(key),
         );
 
-      return keepsADataColumnIn(columns, savedKeys) ? savedKeys : defaults;
+      if (keepsADataColumnIn(columns, savedKeys)) {
+        return savedKeys;
+      }
+      return defaults;
     }
   },
   // The one field column that must stay visible: once it is alone, its checkbox
@@ -80,7 +83,10 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
       )
       .map((column) => column.key);
 
-    return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
+    if (visibleDataKeys.length === 1) {
+      return visibleDataKeys[0];
+    }
+    return null;
   },
   // Reads a stored table record without interpreting it. The caller owns the
   // Record's shape (sort + columns, or columns alone).

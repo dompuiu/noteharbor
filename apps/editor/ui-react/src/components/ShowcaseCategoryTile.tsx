@@ -12,13 +12,19 @@ const ShowcaseCategoryTile = function ShowcaseCategoryTile({
   centered = false,
   onOpen,
 }: ShowcaseCategoryTileProps) {
+  let resolvedVariant: "centered" | "bar";
+  if (centered) {
+    resolvedVariant = "centered";
+  } else {
+    resolvedVariant = "bar";
+  }
   return (
     <ShowcaseGhostAdd
       ariaLabel="New category"
       hint="Reuse a category from the pool or type a new name"
       label="New category"
       onClick={onOpen}
-      variant={centered ? "centered" : "bar"}
+      variant={resolvedVariant}
     />
   );
 };

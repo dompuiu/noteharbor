@@ -129,15 +129,35 @@ export const TableSurface = function TableSurface({
   // The selection header cell is the select-all hit target; a click on the box
   // Itself lands on the input's own change.
   let handleSelectAllClick = function handleSelectAllClick(
-    event: ReactMouseEvent<HTMLTableCellElement>,
-  ) {
-    event.stopPropagation();
+      event: ReactMouseEvent<HTMLTableCellElement>,
+    ) {
+      event.stopPropagation();
 
-    if (event.target === event.currentTarget) {
-      toggleAllVisible();
-    }
-  };
+      if (event.target === event.currentTarget) {
+        toggleAllVisible();
+      }
+    },
+    resolvedRole,
+    resolvedClassName,
+    resolvedClassName2;
 
+  if (ariaLabel) {
+    resolvedRole = "region";
+  } else {
+    resolvedRole = undefined;
+  }
+
+  if (emptyView) {
+    resolvedClassName = " is-empty-view";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (bulkBarOpen) {
+    resolvedClassName2 = " has-bulk-bar";
+  } else {
+    resolvedClassName2 = "";
+  }
   return (
     <div className="table-viewport">
       {findBar}
@@ -145,14 +165,14 @@ export const TableSurface = function TableSurface({
         aria-label={ariaLabel}
         className="table-scroll-x"
         id={scrollId}
-        role={ariaLabel ? "region" : undefined}
+        role={resolvedRole}
         {...scrollHandlers}
         onScroll={onScroll}
         ref={scrollRef}
       >
         <div
-          className={`table-scroll-content${emptyView ? " is-empty-view" : ""}${
-            bulkBarOpen ? " has-bulk-bar" : ""
+          className={`table-scroll-content${resolvedClassName}${
+            resolvedClassName2
           }`}
         >
           <table aria-busy={ariaBusy || undefined}>
@@ -165,9 +185,9 @@ export const TableSurface = function TableSurface({
                   }}
                 />
               ))}
-              {showGutter ? (
+              {Boolean(showGutter) && (
                 <col style={{ width: `${gutterWidth}px` }} />
-              ) : null}
+              )}
             </colgroup>
             <thead>
               <tr>
@@ -207,35 +227,52 @@ export const TableSurface = function TableSurface({
                     // Assistive tech so the column is not anonymous.
                     const isActions = column.kind === "actions";
 
+                    let resolvedAriaLabel;
+                    if (isActions) {
+                      resolvedAriaLabel = column.label;
+                    } else {
+                      resolvedAriaLabel = undefined;
+                    }
                     return (
                       <th
-                        aria-label={isActions ? column.label : undefined}
+                        aria-label={resolvedAriaLabel}
                         key={column.key}
                         scope="col"
                         {...tableCellAttributes(column)}
                       >
-                        {isActions ? null : column.label}
+                        {!isActions && column.label}
                       </th>
                     );
                   }
 
                   const isSorted = sortKey === column.key;
 
+                  let resolvedAriaSort: "ascending" | "descending" | "none",
+                    resolvedClassName;
+                  if (isSorted) {
+                    if (sortDirection === "asc") {
+                      resolvedAriaSort = "ascending";
+                    } else {
+                      resolvedAriaSort = "descending";
+                    }
+                  } else {
+                    resolvedAriaSort = "none";
+                  }
+
+                  if (isSorted) {
+                    resolvedClassName = " sort-button--active";
+                  } else {
+                    resolvedClassName = "";
+                  }
                   return (
                     <th
-                      aria-sort={
-                        isSorted
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
+                      aria-sort={resolvedAriaSort}
                       key={column.key}
                       scope="col"
                       {...tableCellAttributes(column)}
                     >
                       <button
-                        className={`sort-button${isSorted ? " sort-button--active" : ""}`}
+                        className={`sort-button${resolvedClassName}`}
                         onClick={() => toggleSort(column.key)}
                         type="button"
                       >
@@ -262,13 +299,13 @@ export const TableSurface = function TableSurface({
                     </th>
                   );
                 })}
-                {showGutter ? (
+                {Boolean(showGutter) && (
                   <th
                     aria-hidden="true"
                     className="table-gutter-cell"
                     scope="col"
                   />
-                ) : null}
+                )}
               </tr>
             </thead>
             <TableRows

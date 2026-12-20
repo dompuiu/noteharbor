@@ -171,9 +171,17 @@ import { defaultTableState } from "../lib/notesTableState";
       note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
       note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
     ];
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
-      notes: collectionId === 2 ? [...targetNotes] : [...notesDb],
-    }));
+    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      let notesValue;
+      if (collectionId === 2) {
+        notesValue = [...targetNotes];
+      } else {
+        notesValue = [...notesDb];
+      }
+      return {
+        notes: notesValue,
+      };
+    });
     vi.mocked(moveNotes).mockImplementation(async (ids) => ({
       notes: ids.map((id) => ({
         ...noteById(notesDb, id),

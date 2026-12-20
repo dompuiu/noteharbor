@@ -56,7 +56,10 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     zoomScale: number,
     fitScale: number,
   ): number {
-    return zoomed ? zoomScale : fitScale;
+    if (zoomed) {
+      return zoomScale;
+    }
+    return fitScale;
   },
   getScaledSize = function getScaledSize(
     naturalSize: Size,
@@ -251,13 +254,16 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
         // Zooms past it; then it returns to actual size instead of sitting dead.
         inert = atFit && !zoomed;
 
+      let titleValue;
+      if (inert || pressed) {
+        titleValue = "The image already shows one image pixel per screen pixel";
+      } else {
+        titleValue = "Show the image at one image pixel per screen pixel";
+      }
       return {
         inert,
         pressed,
-        title:
-          inert || pressed
-            ? "The image already shows one image pixel per screen pixel"
-            : "Show the image at one image pixel per screen pixel",
+        title: titleValue,
       };
     }
   };

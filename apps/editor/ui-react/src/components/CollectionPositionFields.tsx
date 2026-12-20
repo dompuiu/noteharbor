@@ -75,17 +75,73 @@ const CollectionPositionFields = function CollectionPositionFields({
     collectionOptions: SelectFieldOption[] = collections.map((collection) => ({
       label: collection.name,
       value: collection.id,
-    })),
-    positionOptions: SelectFieldOption[] = [
-      ...(showKeepPosition
-        ? [{ label: "Keep current position", value: "keep" }]
-        : []),
-      { label: "Start of collection", value: "start" },
-      { label: "End of collection", value: "end" },
-      { label: "Before a note...", value: "before" },
-      { label: "After a note...", value: "after" },
-    ];
+    }));
+  let positionOptions: SelectFieldOption[],
+    value2: SelectFieldOption[],
+    content;
 
+  if (showKeepPosition) {
+    value2 = [{ label: "Keep current position", value: "keep" }];
+  } else {
+    value2 = [];
+  }
+  positionOptions = [
+    ...value2,
+    { label: "Start of collection", value: "start" },
+    { label: "End of collection", value: "end" },
+    { label: "Before a note...", value: "before" },
+    { label: "After a note...", value: "after" },
+  ];
+
+  if (!hasCollection) {
+    content = (
+      <p className="muted field-block full-span">
+        Select a collection to set the note’s position and save.
+      </p>
+    );
+  } else if (positionLoading) {
+    content = <p className="muted field-block full-span">Loading notes…</p>;
+  } else if (positionError) {
+    content = (
+      <p className="error-text field-block full-span">{positionError}</p>
+    );
+  } else if (positionNotes.length > 0) {
+    content = (
+      <div className="field-block full-span">
+        <span>Position in collection</span>
+        <SelectField
+          ariaLabel="Position in collection"
+          listboxLabel={undefined}
+          onChange={(value) => {
+            if (typeof value === "string") {
+              onPositionModeChange(value as PositionMode);
+            }
+          }}
+          options={positionOptions}
+          value={positionMode}
+        />
+        {Boolean(positionNeedsReference && positionReferenceId === null) && (
+          <p className="error-text">
+            Select a reference note from the list below.
+          </p>
+        )}
+        {Boolean(positionNeedsReference) && (
+          <PositionPicker
+            key={positionMode}
+            notes={positionNotes}
+            onSelect={(id) => onPositionReferenceChange(id)}
+            selectedId={positionReferenceId}
+          />
+        )}
+      </div>
+    );
+  } else if (emptyPositionMessage) {
+    content = (
+      <p className="muted field-block full-span">{emptyPositionMessage}</p>
+    );
+  } else {
+    content = null;
+  }
   return (
     <>
       <div className="field-block full-span">
@@ -103,45 +159,7 @@ const CollectionPositionFields = function CollectionPositionFields({
           value={selectedCollectionId ?? ""}
         />
       </div>
-      {!hasCollection ? (
-        <p className="muted field-block full-span">
-          Select a collection to set the note’s position and save.
-        </p>
-      ) : positionLoading ? (
-        <p className="muted field-block full-span">Loading notes…</p>
-      ) : positionError ? (
-        <p className="error-text field-block full-span">{positionError}</p>
-      ) : positionNotes.length > 0 ? (
-        <div className="field-block full-span">
-          <span>Position in collection</span>
-          <SelectField
-            ariaLabel="Position in collection"
-            listboxLabel={undefined}
-            onChange={(value) => {
-              if (typeof value === "string") {
-                onPositionModeChange(value as PositionMode);
-              }
-            }}
-            options={positionOptions}
-            value={positionMode}
-          />
-          {positionNeedsReference && positionReferenceId === null ? (
-            <p className="error-text">
-              Select a reference note from the list below.
-            </p>
-          ) : null}
-          {positionNeedsReference ? (
-            <PositionPicker
-              key={positionMode}
-              notes={positionNotes}
-              onSelect={(id) => onPositionReferenceChange(id)}
-              selectedId={positionReferenceId}
-            />
-          ) : null}
-        </div>
-      ) : emptyPositionMessage ? (
-        <p className="muted field-block full-span">{emptyPositionMessage}</p>
-      ) : null}
+      {content}
       <label className="field-checkbox full-span" htmlFor={checkboxId}>
         <input
           checked={showCollectionAfter}

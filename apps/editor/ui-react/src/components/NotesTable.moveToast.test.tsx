@@ -111,7 +111,13 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       </MemoryRouter>
     );
 
-    return render(shellHost ? <ToastProvider>{table}</ToastProvider> : table);
+    let value;
+    if (shellHost) {
+      value = <ToastProvider>{table}</ToastProvider>;
+    } else {
+      value = table;
+    }
+    return render(value);
   },
   scrollerFor = function scrollerFor(container: HTMLElement): Element {
     return requireElement(

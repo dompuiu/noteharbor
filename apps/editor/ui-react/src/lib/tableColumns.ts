@@ -124,12 +124,17 @@ const addThousandsSeparators = function addThousandsSeparators(
       }
 
       {
-        const unit = match[2].trim().toLowerCase(),
-          perLeu = unit.startsWith("ban")
-            ? 1
-            : unit.startsWith("leu") || unit.startsWith("lei")
-              ? BANI_PER_LEU
-              : 1;
+        const unit = match[2].trim().toLowerCase();
+        let perLeu;
+        if (unit.startsWith("ban")) {
+          perLeu = 1;
+        } else {
+          if (unit.startsWith("leu") || unit.startsWith("lei")) {
+            perLeu = BANI_PER_LEU;
+          } else {
+            perLeu = 1;
+          }
+        }
 
         return amount * perLeu;
       }
@@ -150,7 +155,10 @@ const addThousandsSeparators = function addThousandsSeparators(
     {
       const numeric = Number.parseFloat(match[1]);
 
-      return Number.isFinite(numeric) ? numeric : null;
+      if (Number.isFinite(numeric)) {
+        return numeric;
+      }
+      return null;
     }
   },
   // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
@@ -168,7 +176,10 @@ const addThousandsSeparators = function addThousandsSeparators(
       return "unc";
     }
 
-    return numeric >= CHOICE_GRADE_MIN ? "choice" : "circulated";
+    if (numeric >= CHOICE_GRADE_MIN) {
+      return "choice";
+    }
+    return "circulated";
   },
   getTableColumn = function getTableColumn(key: string): TableColumn | null {
     return byKey.get(key) ?? null;
@@ -288,12 +299,17 @@ const addThousandsSeparators = function addThousandsSeparators(
     let remaining = available;
 
     flexibleColumns.forEach((column, index) => {
-      const isLast = index === flexibleColumns.length - 1,
-        width = isLast
-          ? remaining
-          : weightTotal > 0
-            ? (available * (column.width ?? 0)) / weightTotal
-            : available / flexibleColumns.length;
+      const isLast = index === flexibleColumns.length - 1;
+      let width;
+      if (isLast) {
+        width = remaining;
+      } else {
+        if (weightTotal > 0) {
+          width = (available * (column.width ?? 0)) / weightTotal;
+        } else {
+          width = available / flexibleColumns.length;
+        }
+      }
 
       widths[column.key] = Math.max(0, width);
       remaining -= width;

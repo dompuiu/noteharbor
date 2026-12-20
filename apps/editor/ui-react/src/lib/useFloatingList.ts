@@ -41,5 +41,8 @@ export const useFloatingList = function useFloatingList(
     };
   }, [anchorRef, contentHeight, isOpen]);
 
-  return isOpen ? position : null;
+  if (isOpen) {
+    return position;
+  }
+  return null;
 };

@@ -8,6 +8,7 @@ import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
 import type { Collection } from "../types/domain";
 import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import type { CollectionsContextValue } from "./collections";
+import { chooseLazy } from "./chooseLazy";
 
 interface UseCollectionEditingOptions {
   beginPendingCollection: () => void;
@@ -52,9 +53,12 @@ export const useCollectionEditing = function useCollectionEditing({
 }: UseCollectionEditingOptions) {
   const navigate = useNavigate(),
     nameFieldRef = useRef<HTMLInputElement>(null),
-    currentName = isNew
-      ? (pendingCollection?.name ?? "Collection")
-      : (collection?.name ?? "Collection"),
+    nameSource = chooseLazy(
+      isNew,
+      () => pendingCollection,
+      () => collection,
+    ),
+    currentName = nameSource?.name ?? "Collection",
     [nameDraft, setNameDraft] = useState(currentName),
     [nameError, setNameError] = useState(""),
     [saveError, setSaveError] = useState(""),
@@ -151,11 +155,13 @@ export const useCollectionEditing = function useCollectionEditing({
 
         const lastCollection = collections.at(-1) ?? null;
 
-        void navigate(
-          lastCollection
-            ? CATALOG_ROUTES.collection(lastCollection.id)
-            : DEFAULT_DESTINATION,
-        );
+        let value;
+        if (lastCollection) {
+          value = CATALOG_ROUTES.collection(lastCollection.id);
+        } else {
+          value = DEFAULT_DESTINATION;
+        }
+        void navigate(value);
         return;
       }
 
@@ -181,124 +187,142 @@ export const useCollectionEditing = function useCollectionEditing({
     };
 
   {
-    const nameDirty =
-        editMode && !isNew && collection
-          ? nameDraft.trim() !== "" && nameDraft.trim() !== collection.name
-          : false,
-      // A draft collection is itself unsaved, so Save stays enabled whenever the
-      // Name is non-empty — even with nothing else changed.
-      dirty = editMode && (isNew ? nameDraft.trim() !== "" : nameDirty);
+    let nameDirty,
+      dirty,
+      value2,
+      handleSave,
+      requireCollection,
+      landAfterDelete,
+      handleInlineRename,
+      handleInlineDelete,
+      handleDelete;
+    if (editMode && !isNew && collection) {
+      nameDirty =
+        nameDraft.trim() !== "" && nameDraft.trim() !== collection.name;
+    } else {
+      nameDirty = false;
+    }
 
-    let handleSave = async function handleSave() {
-        if (
-          (!editMode && !isNew) ||
-          saving ||
-          loadingCollections ||
-          confirmOpen
-        ) {
-          return;
-        }
+    // A draft collection is itself unsaved, so Save stays enabled whenever the
+    // Name is non-empty — even with nothing else changed.
 
-        const trimmedName = nameDraft.trim();
+    if (isNew) {
+      value2 = nameDraft.trim() !== "";
+    } else {
+      value2 = nameDirty;
+    }
+    dirty = editMode && value2;
 
-        if (!trimmedName) {
-          setNameError("A collection name is required.");
-          return;
-        }
+    handleSave = async function handleSave() {
+      if (
+        (!editMode && !isNew) ||
+        saving ||
+        loadingCollections ||
+        confirmOpen
+      ) {
+        return;
+      }
 
-        setSaving(true);
-        setSaveError("");
-        setNameError("");
+      const trimmedName = nameDraft.trim();
 
-        try {
-          if (isNew) {
-            // Deferred creation: the POST happens here, not on `+ New collection`.
-            // An untouched "Collection" name omits the name so the server picks a
-            // Unique default instead of hitting the duplicate-name error.
-            const created = await createCollection(
-                trimmedName.toLowerCase() === "collection"
-                  ? undefined
-                  : trimmedName,
-              ),
-              createdId = created.id as number | null | undefined;
+      if (!trimmedName) {
+        setNameError("A collection name is required.");
+        return;
+      }
 
-            if (createdId == null) {
-              setSaveError("Could not save the collection.");
-              setSaving(false);
-              return;
-            }
+      setSaving(true);
+      setSaveError("");
+      setNameError("");
 
-            // `createCollection` clears the pending draft; land on the real view.
-            void navigate(CATALOG_ROUTES.collection(created.id));
+      try {
+        if (isNew) {
+          // Deferred creation: the POST happens here, not on `+ New collection`.
+          // An untouched "Collection" name omits the name so the server picks a
+          // Unique default instead of hitting the duplicate-name error.
+          let created, createdId, value;
+
+          if (trimmedName.toLowerCase() === "collection") {
+            value = undefined;
+          } else {
+            value = trimmedName;
+          }
+          created = await createCollection(value);
+          createdId = created.id as number | null | undefined;
+
+          if (createdId == null) {
+            setSaveError("Could not save the collection.");
             setSaving(false);
             return;
           }
 
-          if (collection && trimmedName !== collection.name) {
-            await renameCollection(collection.id, trimmedName);
-          }
-
-          void navigate(CATALOG_ROUTES.collection(collectionId));
-        } catch (error: unknown) {
-          setSaveError(errorMessage(error) || "Could not save the collection.");
-        }
-        setSaving(false);
-      },
-      requireCollection = function requireCollection(): Collection {
-        if (!collection) {
-          throw new Error("That collection no longer exists.");
+          // `createCollection` clears the pending draft; land on the real view.
+          void navigate(CATALOG_ROUTES.collection(created.id));
+          setSaving(false);
+          return;
         }
 
-        return collection;
-      },
-      // After a delete the screen lands on the neighbour the server picked, or on
-      // Home when the last collection went away.
-      landAfterDelete = function landAfterDelete(
-        nextCollectionId: number | null,
-      ): void {
-        void navigate(
-          nextCollectionId != null
-            ? CATALOG_ROUTES.collection(nextCollectionId)
-            : DEFAULT_DESTINATION,
-        );
-      },
-      // View mode edits the collection in place: the table's header owns the
-      // Rename field and its menu owns the delete confirmation, so these just
-      // Apply the change and let a failure surface back in that header.
-      handleInlineRename = async function handleInlineRename(name: string) {
-        await renameCollection(requireCollection().id, name);
-      },
-      handleInlineDelete = async function handleInlineDelete() {
-        const { nextCollectionId } = await deleteCollection(
-          requireCollection().id,
-        );
+        if (collection && trimmedName !== collection.name) {
+          await renameCollection(collection.id, trimmedName);
+        }
+
+        void navigate(CATALOG_ROUTES.collection(collectionId));
+      } catch (error: unknown) {
+        setSaveError(errorMessage(error) || "Could not save the collection.");
+      }
+      setSaving(false);
+    };
+    requireCollection = function requireCollection(): Collection {
+      if (!collection) {
+        throw new Error("That collection no longer exists.");
+      }
+
+      return collection;
+    };
+    landAfterDelete = function landAfterDelete(
+      nextCollectionId: number | null,
+    ): void {
+      let value;
+      if (nextCollectionId != null) {
+        value = CATALOG_ROUTES.collection(nextCollectionId);
+      } else {
+        value = DEFAULT_DESTINATION;
+      }
+      void navigate(value);
+    };
+    handleInlineRename = async function handleInlineRename(name: string) {
+      await renameCollection(requireCollection().id, name);
+    };
+    handleInlineDelete = async function handleInlineDelete() {
+      const { nextCollectionId } = await deleteCollection(
+        requireCollection().id,
+      );
+
+      landAfterDelete(nextCollectionId);
+    };
+    handleDelete = async function handleDelete() {
+      if (!collection || deleting) {
+        return;
+      }
+
+      const confirmed = await confirm(
+        collectionDeleteConfirmation(collection.name),
+      );
+
+      if (!confirmed) {
+        return;
+      }
+
+      setDeleting(true);
+
+      try {
+        const { nextCollectionId } = await deleteCollection(collection.id);
 
         landAfterDelete(nextCollectionId);
-      },
-      handleDelete = async function handleDelete() {
-        if (!collection || deleting) {
-          return;
-        }
-
-        const confirmed = await confirm(
-          collectionDeleteConfirmation(collection.name),
-        );
-
-        if (!confirmed) {
-          return;
-        }
-
-        setDeleting(true);
-
-        try {
-          const { nextCollectionId } = await deleteCollection(collection.id);
-
-          landAfterDelete(nextCollectionId);
-        } catch (error: unknown) {
-          setNameError(errorMessage(error));
-          setDeleting(false);
-        }
-      };
+      } catch (error: unknown) {
+        setNameError(errorMessage(error));
+        setDeleting(false);
+      }
+    };
 
     return {
       changeName,

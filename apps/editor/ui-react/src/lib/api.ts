@@ -95,11 +95,14 @@ const HTTP_OK = 200,
         if (imageFieldNames.has(key)) {
           if (isFileValue(value)) {
             const fallbackName = `${key}.png`,
-              file: Blob = value,
-              name =
-                "name" in value && typeof value.name === "string"
-                  ? value.name
-                  : "";
+              file: Blob = value;
+            let name;
+            if ("name" in value && typeof value.name === "string") {
+              name = value.name;
+            } else {
+              name = "";
+            }
+
             formData.append(key, file, name || fallbackName);
           }
           return;
@@ -109,7 +112,13 @@ const HTTP_OK = 200,
           imageDeleteFieldNames.has(key) ||
           generatedThumbnailFieldNames.has(key)
         ) {
-          formData.append(key, value ? "true" : "false");
+          let value2;
+          if (value) {
+            value2 = "true";
+          } else {
+            value2 = "false";
+          }
+          formData.append(key, value2);
           return;
         }
 
@@ -131,7 +140,10 @@ const HTTP_OK = 200,
   // A 503 is the database-aware health signal (/api/health and the DB error
   // Handler); anything else the server answered is reported generically.
   reasonForStatus = function reasonForStatus(status: number): ConnectionReason {
-    return status === HTTP_SERVICE_UNAVAILABLE ? "database" : "generic";
+    if (status === HTTP_SERVICE_UNAVAILABLE) {
+      return "database";
+    }
+    return "generic";
   },
   // A failed request carries why it failed so the shell can show the right
   // Connection message; the message itself falls back to the generic copy.
@@ -160,7 +172,13 @@ const HTTP_OK = 200,
   ): Promise<Response> {
     try {
       // Keep a plain GET a one-argument fetch call, the shape the API tests read.
-      return await (options === undefined ? fetch(url) : fetch(url, options));
+      let value;
+      if (options === undefined) {
+        value = fetch(url);
+      } else {
+        value = fetch(url, options);
+      }
+      return await value;
     } catch (error) {
       if (isAbortError(error)) {
         throw error;
@@ -187,9 +205,10 @@ const HTTP_OK = 200,
   ): Record<string, unknown> {
     try {
       const payload: unknown = JSON.parse(responseText);
-      return payload && typeof payload === "object"
-        ? (payload as Record<string, unknown>)
-        : {};
+      if (payload && typeof payload === "object") {
+        return payload as Record<string, unknown>;
+      }
+      return {};
     } catch {
       return {};
     }
@@ -265,9 +284,10 @@ const HTTP_OK = 200,
     });
   },
   notesBasePath = function notesBasePath(collectionId?: number | null): string {
-    return Number.isInteger(collectionId)
-      ? `/api/collections/${collectionId}/notes`
-      : "/api/notes";
+    if (Number.isInteger(collectionId)) {
+      return `/api/collections/${collectionId}/notes`;
+    }
+    return "/api/notes";
   },
   // A projected list asks for just the fields a screen paints. The server builds
   // Its SELECT from this list, so an omitted field is never read or transferred.
@@ -276,12 +296,16 @@ const HTTP_OK = 200,
 
     // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
     // Encoding and matches the server's `fields=a,b` parsing exactly.
-    return names.length > 0 ? `?fields=${names.join(",")}` : "";
+    if (names.length > 0) {
+      return `?fields=${names.join(",")}`;
+    }
+    return "";
   },
   tagsBasePath = function tagsBasePath(collectionId?: number | null): string {
-    return Number.isInteger(collectionId)
-      ? `/api/collections/${collectionId}/tags`
-      : "/api/tags";
+    if (Number.isInteger(collectionId)) {
+      return `/api/collections/${collectionId}/tags`;
+    }
+    return "/api/tags";
   },
   getCollections =
     async function getCollections(): Promise<CollectionsPayload> {
@@ -307,15 +331,23 @@ const HTTP_OK = 200,
     const payload = (await response.json().catch(() => ({}))) as {
       ok?: unknown;
     };
-    return payload.ok === true
-      ? { connected: true }
-      : { connected: false, reason: "generic" };
+    if (payload.ok === true) {
+      return { connected: true };
+    }
+    return { connected: false, reason: "generic" };
   },
   createCollection = async function createCollection(
     name?: string,
   ): Promise<CollectionPayload> {
-    const response = await request("/api/collections", {
-      body: JSON.stringify(name ? { name } : {}),
+    let response, bodyValue;
+
+    if (name) {
+      bodyValue = { name };
+    } else {
+      bodyValue = {};
+    }
+    response = await request("/api/collections", {
+      body: JSON.stringify(bodyValue),
       headers,
       method: "POST",
     });
@@ -554,8 +586,13 @@ const HTTP_OK = 200,
       }
 
       {
-        const query = searchParams.toString(),
-          url = query ? `/api/archive/import?${query}` : "/api/archive/import";
+        const query = searchParams.toString();
+        let url;
+        if (query) {
+          url = `/api/archive/import?${query}`;
+        } else {
+          url = "/api/archive/import";
+        }
 
         return postFormDataWithUploadProgress(url, formData, onProgress);
       }
@@ -673,8 +710,15 @@ const HTTP_OK = 200,
   createShowcase = async function createShowcase(
     name?: string,
   ): Promise<ShowcasePayload> {
-    const response = await request("/api/showcases", {
-      body: JSON.stringify(name ? { name } : {}),
+    let response, bodyValue;
+
+    if (name) {
+      bodyValue = { name };
+    } else {
+      bodyValue = {};
+    }
+    response = await request("/api/showcases", {
+      body: JSON.stringify(bodyValue),
       headers,
       method: "POST",
     });
@@ -743,10 +787,12 @@ const HTTP_OK = 200,
     showcaseId: number,
     parentId?: number | null,
   ): Promise<ShowcaseNodePayload> {
-    const payload =
-      parentId == null
-        ? { showcase_id: showcaseId }
-        : { parent_id: parentId, showcase_id: showcaseId };
+    let payload: { parent_id?: number; showcase_id: number };
+    if (parentId == null) {
+      payload = { showcase_id: showcaseId };
+    } else {
+      payload = { parent_id: parentId, showcase_id: showcaseId };
+    }
     {
       const response = await request(`/api/nodes/${id}/duplicate`, {
         body: JSON.stringify(payload),
@@ -877,18 +923,26 @@ const HTTP_OK = 200,
     url: string,
     { timeoutMs }: { timeoutMs?: number } = {},
   ): Promise<ScrapePreviewResult> {
-    const requestedTimeoutMs = timeoutMs ?? 0,
-      clampedTimeoutMs =
-        Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
-          ? Math.min(requestedTimeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS)
-          : null,
-      controller = new AbortController(),
-      abortTimer = clampedTimeoutMs
-        ? setTimeout(
-            () => controller.abort(),
-            clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
-          )
-        : null;
+    const requestedTimeoutMs = timeoutMs ?? 0;
+    let clampedTimeoutMs, controller, abortTimer;
+    if (Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0) {
+      clampedTimeoutMs = Math.min(
+        requestedTimeoutMs,
+        SCRAPE_NAVIGATION_TIMEOUT_MAX_MS,
+      );
+    } else {
+      clampedTimeoutMs = null;
+    }
+
+    controller = new AbortController();
+    if (clampedTimeoutMs) {
+      abortTimer = setTimeout(
+        () => controller.abort(),
+        clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
+      );
+    } else {
+      abortTimer = null;
+    }
 
     try {
       const response = await request("/api/scrape/preview", {

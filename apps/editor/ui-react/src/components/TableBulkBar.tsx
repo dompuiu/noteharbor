@@ -60,10 +60,17 @@ export const TableBulkBar = function TableBulkBar({
     busy = working || ownershipSaving,
     moveReasonId = useId(),
     moveUpReasonId = `${moveReasonId}-up`,
-    moveDownReasonId = `${moveReasonId}-down`,
-    selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`;
+    moveDownReasonId = `${moveReasonId}-down`;
+  let selectedNoun, text, moveReason;
 
-  let moveReason = function moveReason(
+  if (selectedCount === 1) {
+    text = "";
+  } else {
+    text = "s";
+  }
+  selectedNoun = `${selectedCount} selected note${text}`;
+
+  moveReason = function moveReason(
     direction: "up" | "down",
     canMove: boolean,
   ): string | null {
@@ -75,9 +82,16 @@ export const TableBulkBar = function TableBulkBar({
       return "Saving manual order…";
     }
 
-    return canMove
-      ? null
-      : `The selection is already at the ${direction === "up" ? "top" : "bottom"}`;
+    if (canMove) {
+      return null;
+    }
+    let text;
+    if (direction === "up") {
+      text = "top";
+    } else {
+      text = "bottom";
+    }
+    return `The selection is already at the ${text}`;
   };
 
   {
@@ -146,8 +160,143 @@ export const TableBulkBar = function TableBulkBar({
             onLeaveForward();
           }
         }
-      };
+      },
+      content,
+      resolvedAriaControls,
+      resolvedAriaControls2,
+      content2;
 
+    if (canReorder) {
+      let resolvedAriaDescribedby,
+        resolvedOnClick,
+        resolvedTabIndex,
+        resolvedAriaDescribedby2,
+        resolvedOnClick2,
+        resolvedTabIndex2;
+      if (moveUpReason) {
+        resolvedAriaDescribedby = moveUpReasonId;
+      } else {
+        resolvedAriaDescribedby = undefined;
+      }
+
+      if (moveUpDisabled) {
+        resolvedOnClick = undefined;
+      } else {
+        resolvedOnClick = onMoveSelectionUp;
+      }
+
+      if (moveUpDisabled) {
+        resolvedTabIndex = -1;
+      } else {
+        resolvedTabIndex = undefined;
+      }
+
+      if (moveDownReason) {
+        resolvedAriaDescribedby2 = moveDownReasonId;
+      } else {
+        resolvedAriaDescribedby2 = undefined;
+      }
+
+      if (moveDownDisabled) {
+        resolvedOnClick2 = undefined;
+      } else {
+        resolvedOnClick2 = onMoveSelectionDown;
+      }
+
+      if (moveDownDisabled) {
+        resolvedTabIndex2 = -1;
+      } else {
+        resolvedTabIndex2 = undefined;
+      }
+      content = (
+        <>
+          <button
+            aria-describedby={resolvedAriaDescribedby}
+            aria-disabled={moveUpDisabled || undefined}
+            aria-label={`Move ${selectedNoun} up`}
+            className="table-bulk-bar-move"
+            onClick={resolvedOnClick}
+            tabIndex={resolvedTabIndex}
+            title={moveUpReason ?? `Move ${selectedNoun} up`}
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              height="13"
+              viewBox="0 0 24 24"
+              width="13"
+            >
+              <path
+                d="M12 19V5m0 0-6 6m6-6 6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
+          {Boolean(moveUpReason) && (
+            <span className="table-bulk-bar-note" id={moveUpReasonId}>
+              {moveUpReason}
+            </span>
+          )}
+          <button
+            aria-describedby={resolvedAriaDescribedby2}
+            aria-disabled={moveDownDisabled || undefined}
+            aria-label={`Move ${selectedNoun} down`}
+            className="table-bulk-bar-move"
+            onClick={resolvedOnClick2}
+            tabIndex={resolvedTabIndex2}
+            title={moveDownReason ?? `Move ${selectedNoun} down`}
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              height="13"
+              viewBox="0 0 24 24"
+              width="13"
+            >
+              <path
+                d="M12 5v14m0 0-6-6m6 6 6-6"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
+          {Boolean(moveDownReason) && (
+            <span className="table-bulk-bar-note" id={moveDownReasonId}>
+              {moveDownReason}
+            </span>
+          )}
+        </>
+      );
+    } else {
+      content = null;
+    }
+
+    if (tagsOpen) {
+      resolvedAriaControls = "bulk-tag-panel";
+    } else {
+      resolvedAriaControls = undefined;
+    }
+
+    if (ownershipOpen) {
+      resolvedAriaControls2 = "bulk-ownership-panel";
+    } else {
+      resolvedAriaControls2 = undefined;
+    }
+
+    if (working) {
+      content2 = "Working...";
+    } else {
+      content2 = "Delete";
+    }
     return (
       <div
         aria-busy={busy || undefined}
@@ -159,81 +308,14 @@ export const TableBulkBar = function TableBulkBar({
       >
         <span className="table-bulk-bar-count">{selectedCount} selected</span>
         <span aria-hidden="true" className="table-bulk-bar-separator" />
-        {canReorder ? (
-          <>
-            <button
-              aria-describedby={moveUpReason ? moveUpReasonId : undefined}
-              aria-disabled={moveUpDisabled || undefined}
-              aria-label={`Move ${selectedNoun} up`}
-              className="table-bulk-bar-move"
-              onClick={moveUpDisabled ? undefined : onMoveSelectionUp}
-              tabIndex={moveUpDisabled ? -1 : undefined}
-              title={moveUpReason ?? `Move ${selectedNoun} up`}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                height="13"
-                viewBox="0 0 24 24"
-                width="13"
-              >
-                <path
-                  d="M12 19V5m0 0-6 6m6-6 6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-            {moveUpReason ? (
-              <span className="table-bulk-bar-note" id={moveUpReasonId}>
-                {moveUpReason}
-              </span>
-            ) : null}
-            <button
-              aria-describedby={moveDownReason ? moveDownReasonId : undefined}
-              aria-disabled={moveDownDisabled || undefined}
-              aria-label={`Move ${selectedNoun} down`}
-              className="table-bulk-bar-move"
-              onClick={moveDownDisabled ? undefined : onMoveSelectionDown}
-              tabIndex={moveDownDisabled ? -1 : undefined}
-              title={moveDownReason ?? `Move ${selectedNoun} down`}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                height="13"
-                viewBox="0 0 24 24"
-                width="13"
-              >
-                <path
-                  d="M12 5v14m0 0-6-6m6 6 6-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-            {moveDownReason ? (
-              <span className="table-bulk-bar-note" id={moveDownReasonId}>
-                {moveDownReason}
-              </span>
-            ) : null}
-          </>
-        ) : null}
-        {canMove ? (
+        {content}
+        {Boolean(canMove) && (
           <button disabled={busy} onClick={onMove} type="button">
             Move to…
           </button>
-        ) : null}
+        )}
         <button
-          aria-controls={tagsOpen ? "bulk-tag-panel" : undefined}
+          aria-controls={resolvedAriaControls}
           aria-expanded={tagsOpen}
           aria-haspopup="dialog"
           className="table-bulk-bar-tags"
@@ -245,7 +327,7 @@ export const TableBulkBar = function TableBulkBar({
           Tags…
         </button>
         <button
-          aria-controls={ownershipOpen ? "bulk-ownership-panel" : undefined}
+          aria-controls={resolvedAriaControls2}
           aria-expanded={ownershipOpen}
           aria-haspopup="dialog"
           className="table-bulk-bar-ownership"
@@ -262,7 +344,7 @@ export const TableBulkBar = function TableBulkBar({
           onClick={handleDelete}
           type="button"
         >
-          {working ? "Working..." : "Delete"}
+          {content2}
         </button>
         <button
           aria-label="Clear selection"

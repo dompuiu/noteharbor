@@ -43,6 +43,70 @@ export const ImagePopoverSurface = function ImagePopoverSurface({
       toggleZoom,
     } = panZoom;
 
+  let content;
+  if (hasImage) {
+    content = (
+      <>
+        {displayedSrc && (
+          <img
+            alt={alt}
+            className="image-popover-full"
+            decoding="sync"
+            onDoubleClick={toggleZoom}
+            onDragStart={(event) => event.preventDefault()}
+            onError={() => failImage(displayedSrc || src)}
+            onLoad={measureImage}
+            onPointerCancel={onImagePointerUp}
+            onPointerDown={onImagePointerDown}
+            onPointerMove={onImagePointerMove}
+            onPointerUp={onImagePointerUp}
+            ref={imageRef}
+            src={displayedSrc}
+            style={imageStyle}
+          />
+        )}
+        {Boolean(showThumb) && (
+          <img
+            alt=""
+            aria-hidden="true"
+            className="image-popover-thumb"
+            onError={() => failImage(thumb)}
+            src={thumb ?? undefined}
+          />
+        )}
+      </>
+    );
+  } else {
+    let content2;
+    if (image.imageFailed) {
+      content2 = (
+        <>
+          <p className="eyebrow">Image unavailable</p>
+          <p>This image file could not be loaded.</p>
+          {Boolean(fileName) && (
+            <p className="image-popover-empty-file">{fileName}</p>
+          )}
+        </>
+      );
+    } else {
+      content2 = (
+        <>
+          <p className="eyebrow">No preview</p>
+          <p>{placeholderText}</p>
+        </>
+      );
+    }
+    content = (
+      <div className="image-popover-empty-state">
+        {content2}
+        {Boolean(onEdit) && (
+          <button className="icon-link" onClick={onEdit} type="button">
+            Edit note
+          </button>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="image-popover-stage">
       <button
@@ -60,64 +124,12 @@ export const ImagePopoverSurface = function ImagePopoverSurface({
         ref={imageWrapRef}
         style={imageWrapStyle}
       >
-        {hasImage ? (
-          <>
-            {displayedSrc ? (
-              <img
-                alt={alt}
-                className="image-popover-full"
-                decoding="sync"
-                onDoubleClick={toggleZoom}
-                onDragStart={(event) => event.preventDefault()}
-                onError={() => failImage(displayedSrc || src)}
-                onLoad={measureImage}
-                onPointerCancel={onImagePointerUp}
-                onPointerDown={onImagePointerDown}
-                onPointerMove={onImagePointerMove}
-                onPointerUp={onImagePointerUp}
-                ref={imageRef}
-                src={displayedSrc}
-                style={imageStyle}
-              />
-            ) : null}
-            {showThumb ? (
-              <img
-                alt=""
-                aria-hidden="true"
-                className="image-popover-thumb"
-                onError={() => failImage(thumb)}
-                src={thumb ?? undefined}
-              />
-            ) : null}
-          </>
-        ) : (
-          <div className="image-popover-empty-state">
-            {image.imageFailed ? (
-              <>
-                <p className="eyebrow">Image unavailable</p>
-                <p>This image file could not be loaded.</p>
-                {fileName ? (
-                  <p className="image-popover-empty-file">{fileName}</p>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <p className="eyebrow">No preview</p>
-                <p>{placeholderText}</p>
-              </>
-            )}
-            {onEdit ? (
-              <button className="icon-link" onClick={onEdit} type="button">
-                Edit note
-              </button>
-            ) : null}
-          </div>
-        )}
+        {content}
       </div>
 
-      {hasImage && !fullLoaded ? (
+      {Boolean(hasImage && !fullLoaded) && (
         <span aria-hidden="true" className="image-loading-spinner" />
-      ) : null}
+      )}
 
       <button
         aria-label="Show next image"

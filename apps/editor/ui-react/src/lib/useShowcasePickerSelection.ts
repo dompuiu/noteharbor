@@ -46,7 +46,10 @@ export const useShowcasePickerSelection = function useShowcasePickerSelection({
 
       setSelectedIds((current) => {
         if (singleSelect) {
-          return current.has(noteId) ? new Set() : new Set([noteId]);
+          if (current.has(noteId)) {
+            return new Set();
+          }
+          return new Set([noteId]);
         }
 
         const next = new Set(current);

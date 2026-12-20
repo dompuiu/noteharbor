@@ -24,24 +24,26 @@ export const ImportStatusLines = function ImportStatusLines({
 }: ImportStatusLinesProps) {
   return (
     <>
-      {loadingCollections ? (
+      {Boolean(loadingCollections) && (
         <p className="import-status-line">Loading collections…</p>
-      ) : null}
-      {collectionsError ? (
+      )}
+      {Boolean(collectionsError) && (
         <p className="error-text">{collectionsError}</p>
-      ) : null}
-      {loadingShowcases ? (
+      )}
+      {Boolean(loadingShowcases) && (
         <p className="import-status-line">Loading showcases…</p>
-      ) : null}
-      {showcasesError ? <p className="error-text">{showcasesError}</p> : null}
-      {isBusy && !isTransferring ? (
+      )}
+      {Boolean(showcasesError) && (
+        <p className="error-text">{showcasesError}</p>
+      )}
+      {Boolean(isBusy && !isTransferring) && (
         <p className="warning-text">{busyMessage}</p>
-      ) : null}
-      {error ? (
+      )}
+      {Boolean(error) && (
         <p className="error-text" role="alert">
           {error}
         </p>
-      ) : null}
+      )}
     </>
   );
 };

@@ -23,7 +23,10 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
   normalizeCatalogLayout = function normalizeCatalogLayout(
     value: unknown,
   ): CatalogLayout {
-    return isCatalogLayout(value) ? value : DEFAULT_CATALOG_LAYOUT;
+    if (isCatalogLayout(value)) {
+      return value;
+    }
+    return DEFAULT_CATALOG_LAYOUT;
   },
   readStoredCatalogLayout = function readStoredCatalogLayout(): CatalogLayout {
     if (typeof window === "undefined") {

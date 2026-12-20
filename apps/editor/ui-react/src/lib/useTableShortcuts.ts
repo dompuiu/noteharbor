@@ -244,17 +244,24 @@ export const useTableShortcuts = function useTableShortcuts(
 
           if (event.key === "PageDown" || event.key === "PageUp") {
             event.preventDefault();
-            pageTable(
-              event.key === "PageDown" ? 1 : -1,
-              armSelectionTabForRowMove,
-            );
+            let value;
+            if (event.key === "PageDown") {
+              value = 1;
+            } else {
+              value = -1;
+            }
+            pageTable(value, armSelectionTabForRowMove);
             return true;
           }
 
           if (event.key === "Home" || event.key === "End") {
             event.preventDefault();
-            const note =
-              event.key === "Home" ? orderedNotes.at(0) : orderedNotes.at(-1);
+            let note;
+            if (event.key === "Home") {
+              note = orderedNotes.at(0);
+            } else {
+              note = orderedNotes.at(-1);
+            }
 
             if (note) {
               focusRowByNoteId(note.id, {
@@ -297,11 +304,15 @@ export const useTableShortcuts = function useTableShortcuts(
           // Focus memory a mouse click leaves) the cursor survives and the next
           // Escape drops it; without one (select-all, then Tab) the anchor is the
           // Only sensible place left.
-          const cursorId =
+          let cursorId;
+          if (
             activeNoteId != null &&
             orderedNotes.some((note) => note.id === activeNoteId)
-              ? activeNoteId
-              : null;
+          ) {
+            cursorId = activeNoteId;
+          } else {
+            cursorId = null;
+          }
 
           if (cursorId != null) {
             focusRowByNoteId(cursorId);
@@ -363,10 +374,12 @@ export const useTableShortcuts = function useTableShortcuts(
             // Clicked checkbox still holds focus. Remember that row so the next
             // Arrow press can paint it once the user is back on the keyboard.
             {
-              const mouseOnlyResumeId =
-                activeNoteId == null
-                  ? (selectedIdsRef.current.at(-1) ?? null)
-                  : null;
+              let mouseOnlyResumeId;
+              if (activeNoteId == null) {
+                mouseOnlyResumeId = selectedIdsRef.current.at(-1) ?? null;
+              } else {
+                mouseOnlyResumeId = null;
+              }
 
               event.preventDefault();
               clearSelection();
@@ -405,8 +418,16 @@ export const useTableShortcuts = function useTableShortcuts(
           // Run). It sits above the column jump because both are modified arrows
           // That must be read before the modifier guard below swallows them. A
           // Menu, popover or modal surface owns the keys while it is open.
-          const reorderDirection =
-            event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
+          let reorderDirection;
+          if (event.key === "ArrowUp") {
+            reorderDirection = -1;
+          } else {
+            if (event.key === "ArrowDown") {
+              reorderDirection = 1;
+            } else {
+              reorderDirection = null;
+            }
+          }
 
           if (
             !tableKeysActive ||
@@ -558,9 +579,12 @@ export const useTableShortcuts = function useTableShortcuts(
             return false;
           }
 
-          const delta = direction.pointsToStart
-            ? -COLUMN_SCROLL_STEP
-            : COLUMN_SCROLL_STEP;
+          let delta;
+          if (direction.pointsToStart) {
+            delta = -COLUMN_SCROLL_STEP;
+          } else {
+            delta = COLUMN_SCROLL_STEP;
+          }
 
           if (panColumnsBy(delta)) {
             event.preventDefault();
@@ -856,9 +880,12 @@ export const useTableShortcuts = function useTableShortcuts(
           event: KeyboardEvent,
           context: KeyContext,
         ): void {
-          const focusedRowElement = focusedRowIdRef.current
-              ? rowElementMapRef.current.get(focusedRowIdRef.current)
-              : null,
+          const focusedRowId = focusedRowIdRef.current,
+            focusedRowElement =
+              (focusedRowId != null &&
+                focusedRowId !== 0 &&
+                rowElementMapRef.current.get(focusedRowId)) ||
+              null,
             { activeElement } = document,
             // A row checkbox is a nested control with no text of its own. Treat it
             // Like the row for the single-key shortcuts, while Space keeps toggling

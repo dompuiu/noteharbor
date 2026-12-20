@@ -45,8 +45,12 @@ let initialTableView = function initialTableView(
 ): TableView {
   // No saved structure exists for the unsaved-collection draft route, so it
   // Opens on the defaults exactly as a fresh collection would.
-  const savedState =
-    collectionId == null ? defaultTableState() : loadTableState(collectionId);
+  let savedState;
+  if (collectionId == null) {
+    savedState = defaultTableState();
+  } else {
+    savedState = loadTableState(collectionId);
+  }
 
   if (route.kind !== "slideshow") {
     return savedState;
@@ -56,16 +60,22 @@ let initialTableView = function initialTableView(
     const routeSortKey = route.slideshowSortKey,
       routeSortDirection = route.slideshowSortDirection;
 
+    let sortKeyValue, sortDirectionValue;
+    if (routeSortKey && validSortKeys.has(routeSortKey)) {
+      sortKeyValue = routeSortKey;
+    } else {
+      sortKeyValue = savedState.sortKey;
+    }
+
+    if (routeSortDirection === "asc" || routeSortDirection === "desc") {
+      sortDirectionValue = routeSortDirection;
+    } else {
+      sortDirectionValue = savedState.sortDirection;
+    }
     return {
       ...savedState,
-      sortDirection:
-        routeSortDirection === "asc" || routeSortDirection === "desc"
-          ? routeSortDirection
-          : savedState.sortDirection,
-      sortKey:
-        routeSortKey && validSortKeys.has(routeSortKey)
-          ? routeSortKey
-          : savedState.sortKey,
+      sortDirection: sortDirectionValue,
+      sortKey: sortKeyValue,
     };
   }
 };
@@ -96,9 +106,13 @@ export const useTableViewState = function useTableViewState({
 
   if (tableViewCollectionId !== collectionId) {
     setTableViewCollectionId(collectionId);
-    setTableView(
-      collectionId == null ? defaultTableState() : loadTableState(collectionId),
-    );
+    let value;
+    if (collectionId == null) {
+      value = defaultTableState();
+    } else {
+      value = loadTableState(collectionId);
+    }
+    setTableView(value);
   }
 
   {
@@ -198,14 +212,19 @@ export const useTableViewState = function useTableViewState({
         }));
       },
       toggleSort = function toggleSort(key: string) {
-        setTableView((current) => ({
-          ...current,
-          sortDirection:
-            current.sortKey === key && current.sortDirection === "asc"
-              ? "desc"
-              : "asc",
-          sortKey: key,
-        }));
+        setTableView((current) => {
+          let sortDirectionValue: SortDirection;
+          if (current.sortKey === key && current.sortDirection === "asc") {
+            sortDirectionValue = "desc";
+          } else {
+            sortDirectionValue = "asc";
+          }
+          return {
+            ...current,
+            sortDirection: sortDirectionValue,
+            sortKey: key,
+          };
+        });
       },
       // Columns are structure, not view state: Reset view restores the default
       // Order but leaves the collector's column choice alone.

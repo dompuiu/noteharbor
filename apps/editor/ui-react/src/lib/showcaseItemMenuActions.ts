@@ -45,201 +45,222 @@ export interface ShowcaseItemMenuActionsInput {
 // Replacement note. Each line is one capability; a missing callback means the
 // Action does not exist.
 let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
-    return [
-      input.owned != null && input.onToggleOwned
-        ? {
-            icon: input.owned ? "check-circle" : "circle",
-            key: "ownership",
-            label: input.owned
-              ? "Mark this note as not owned"
-              : "Mark this note owned",
-            run: input.onToggleOwned,
-          }
-        : null,
-      input.onEditNote
-        ? {
-            icon: "edit",
-            key: "edit-note",
-            label: "Edit note…",
-            run: input.onEditNote,
-          }
-        : null,
-      (input.siblingCount ?? 0) > 0 && input.onOpenSiblings
-        ? {
-            icon: "siblings",
-            key: "siblings",
-            label: `Siblings (${input.siblingCount})…`,
-            run: input.onOpenSiblings,
-          }
-        : null,
-      input.isNote && input.onReplaceNote
-        ? {
-            icon: "replace",
-            key: "replace-note",
-            label: "Replace with a note…",
-            run: input.onReplaceNote,
-          }
-        : null,
-    ];
+    const actions: ShowcaseMenuItemAction[] = [];
+
+    if (input.owned != null && input.onToggleOwned) {
+      let label = "Mark this note owned",
+        icon = "circle";
+      if (input.owned) {
+        label = "Mark this note as not owned";
+        icon = "check-circle";
+      }
+      actions.push({
+        icon,
+        key: "ownership",
+        label,
+        run: input.onToggleOwned,
+      });
+    }
+
+    if (input.onEditNote) {
+      actions.push({
+        icon: "edit",
+        key: "edit-note",
+        label: "Edit note…",
+        run: input.onEditNote,
+      });
+    }
+
+    if ((input.siblingCount ?? 0) > 0 && input.onOpenSiblings) {
+      actions.push({
+        icon: "siblings",
+        key: "siblings",
+        label: `Siblings (${input.siblingCount})…`,
+        run: input.onOpenSiblings,
+      });
+    }
+
+    if (input.isNote && input.onReplaceNote) {
+      actions.push({
+        icon: "replace",
+        key: "replace-note",
+        label: "Replace with a note…",
+        run: input.onReplaceNote,
+      });
+    }
+    return actions;
   },
   // The three "add after" entries, shared by every card.
   addActions = function addActions(input: ShowcaseItemMenuActionsInput) {
-    return [
-      input.onAddNote
-        ? {
-            icon: "note-add",
-            key: "note",
-            label: "Add note after",
-            run: input.onAddNote,
-          }
-        : null,
-      input.onAddCatalogShell
-        ? {
-            icon: "shell-add",
-            key: "shell",
-            label: "Add placeholder after",
-            run: input.onAddCatalogShell,
-          }
-        : null,
-      input.onAddGrouping
-        ? {
-            icon: "group-add",
-            key: "grouping",
-            label: "Add grouping after",
-            run: input.onAddGrouping,
-          }
-        : null,
-    ];
+    const actions: ShowcaseMenuItemAction[] = [];
+
+    if (input.onAddNote) {
+      actions.push({
+        icon: "note-add",
+        key: "note",
+        label: "Add note after",
+        run: input.onAddNote,
+      });
+    }
+
+    if (input.onAddCatalogShell) {
+      actions.push({
+        icon: "shell-add",
+        key: "shell",
+        label: "Add placeholder after",
+        run: input.onAddCatalogShell,
+      });
+    }
+
+    if (input.onAddGrouping) {
+      actions.push({
+        icon: "group-add",
+        key: "grouping",
+        label: "Add grouping after",
+        run: input.onAddGrouping,
+      });
+    }
+    return actions;
   },
   // Opening, renaming, replacing a shell and duplicating a container.
   containerActions = function containerActions(
     input: ShowcaseItemMenuActionsInput,
   ) {
-    return [
-      input.isGrouping && input.onOpen
-        ? {
-            icon: "open",
-            key: "open",
-            label: "Open grouping",
-            run: input.onOpen,
-          }
-        : null,
-      input.isGrouping && input.onRename
-        ? {
-            icon: "edit",
-            key: "rename",
-            label: "Rename grouping…",
-            run: input.onRename,
-          }
-        : input.isCategory && input.onRename
-          ? {
-              icon: "edit",
-              key: "rename",
-              label: "Rename category…",
-              run: input.onRename,
-            }
-          : null,
-      input.isShell && input.onReplaceShell
-        ? {
-            icon: "replace",
-            key: "replace",
-            label: "Replace with a note…",
-            run: input.onReplaceShell,
-          }
-        : null,
-      input.isShell && input.onEditDetails
-        ? {
-            icon: "details",
-            key: "details",
-            label: "Edit details…",
-            run: input.onEditDetails,
-          }
-        : null,
-      (input.isCategory || input.isGrouping) && input.onDuplicate
-        ? {
-            disabled: !input.canDuplicate,
-            icon: "copy",
-            key: "duplicate",
-            label: "Duplicate to showcase…",
-            run: input.onDuplicate,
-          }
-        : null,
-    ];
+    const actions: ShowcaseMenuItemAction[] = [];
+
+    if (input.isGrouping && input.onOpen) {
+      actions.push({
+        icon: "open",
+        key: "open",
+        label: "Open grouping",
+        run: input.onOpen,
+      });
+    }
+
+    if ((input.isGrouping || input.isCategory) && input.onRename) {
+      let label = "Rename category…";
+      if (input.isGrouping) {
+        label = "Rename grouping…";
+      }
+      actions.push({
+        icon: "edit",
+        key: "rename",
+        label,
+        run: input.onRename,
+      });
+    }
+
+    if (input.isShell && input.onReplaceShell) {
+      actions.push({
+        icon: "replace",
+        key: "replace",
+        label: "Replace with a note…",
+        run: input.onReplaceShell,
+      });
+    }
+
+    if (input.isShell && input.onEditDetails) {
+      actions.push({
+        icon: "details",
+        key: "details",
+        label: "Edit details…",
+        run: input.onEditDetails,
+      });
+    }
+
+    if ((input.isCategory || input.isGrouping) && input.onDuplicate) {
+      actions.push({
+        disabled: !input.canDuplicate,
+        icon: "copy",
+        key: "duplicate",
+        label: "Duplicate to showcase…",
+        run: input.onDuplicate,
+      });
+    }
+    return actions;
   },
   // The sibling order and the one-level step out.
   moveActions = function moveActions(input: ShowcaseItemMenuActionsInput) {
-    return [
-      input.onMoveUp
-        ? {
-            disabled: !input.canMoveUp,
-            icon: "arrow-up",
-            key: "move-up",
-            label: "Move up",
-            run: input.onMoveUp,
-          }
-        : null,
-      input.onMoveDown
-        ? {
-            disabled: !input.canMoveDown,
-            icon: "arrow-down",
-            key: "move-down",
-            label: "Move down",
-            run: input.onMoveDown,
-          }
-        : null,
-      input.onMoveOut
-        ? {
-            icon: "source",
-            key: "move-out",
-            label: "Move out one level",
-            run: input.onMoveOut,
-          }
-        : null,
-      input.onMoveInto
-        ? {
-            icon: "move",
-            key: "move-into",
-            label: "Move into…",
-            run: input.onMoveInto,
-          }
-        : null,
-    ];
+    const actions: ShowcaseMenuItemAction[] = [];
+
+    if (input.onMoveUp) {
+      actions.push({
+        disabled: !input.canMoveUp,
+        icon: "arrow-up",
+        key: "move-up",
+        label: "Move up",
+        run: input.onMoveUp,
+      });
+    }
+
+    if (input.onMoveDown) {
+      actions.push({
+        disabled: !input.canMoveDown,
+        icon: "arrow-down",
+        key: "move-down",
+        label: "Move down",
+        run: input.onMoveDown,
+      });
+    }
+
+    if (input.onMoveOut) {
+      actions.push({
+        icon: "source",
+        key: "move-out",
+        label: "Move out one level",
+        run: input.onMoveOut,
+      });
+    }
+
+    if (input.onMoveInto) {
+      actions.push({
+        icon: "move",
+        key: "move-into",
+        label: "Move into…",
+        run: input.onMoveInto,
+      });
+    }
+    return actions;
   },
   coverActions = function coverActions(input: ShowcaseItemMenuActionsInput) {
-    return [
-      input.showCoverActions && input.canSetCover && input.onSetCover
-        ? {
-            icon: "cover",
-            key: "cover",
-            label: "Make this the cover",
-            run: input.onSetCover,
-          }
-        : null,
-      input.canClearCover && input.onClearCover
-        ? {
-            icon: "clear-cover",
-            key: "clear-cover",
-            label: "Clear the cover",
-            run: input.onClearCover,
-          }
-        : null,
-    ];
+    const actions: ShowcaseMenuItemAction[] = [];
+
+    if (input.showCoverActions && input.canSetCover && input.onSetCover) {
+      actions.push({
+        icon: "cover",
+        key: "cover",
+        label: "Make this the cover",
+        run: input.onSetCover,
+      });
+    }
+
+    if (input.canClearCover && input.onClearCover) {
+      actions.push({
+        icon: "clear-cover",
+        key: "clear-cover",
+        label: "Clear the cover",
+        run: input.onClearCover,
+      });
+    }
+    return actions;
   },
   removeAction = function removeAction(input: ShowcaseItemMenuActionsInput) {
     if (!input.onRemove) {
       return [];
     }
 
+    let label = "Remove from showcase…";
+    if (input.isGrouping) {
+      label = "Remove grouping…";
+    } else if (input.isCategory) {
+      label = "Remove category…";
+    }
     return [
       {
         danger: true,
         icon: "delete",
         key: "remove",
-        label: input.isGrouping
-          ? "Remove grouping…"
-          : input.isCategory
-            ? "Remove category…"
-            : "Remove from showcase…",
+        label,
         run: input.onRemove,
       },
     ];
@@ -250,7 +271,7 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
 export const buildShowcaseItemActions = function buildShowcaseItemActions(
   props: ShowcaseItemMenuActionsInput,
 ): ShowcaseMenuItemAction[] {
-  const candidates: (ShowcaseMenuItemAction | null)[] = [
+  return [
     ...noteActions(props),
     ...addActions(props),
     ...containerActions(props),
@@ -258,8 +279,4 @@ export const buildShowcaseItemActions = function buildShowcaseItemActions(
     ...coverActions(props),
     ...removeAction(props),
   ];
-
-  return candidates.filter(
-    (action): action is ShowcaseMenuItemAction => action != null,
-  );
 };

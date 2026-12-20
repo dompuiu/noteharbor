@@ -208,7 +208,10 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
 
     {
       const text = params.toString();
-      return text ? `?${text}` : "";
+      if (text) {
+        return `?${text}`;
+      }
+      return "";
     }
   },
   // The drilled level containing the preview node: the deepest grouping
@@ -245,7 +248,10 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
     note: Note | null | undefined,
   ): string {
     const parts = showcaseNoteDisplayParts(note);
-    return parts.length > 0 ? parts.join(", ") : "Untitled note";
+    if (parts.length > 0) {
+      return parts.join(", ");
+    }
+    return "Untitled note";
   };
 
 export {

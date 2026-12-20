@@ -65,9 +65,15 @@ const ROW_HEIGHT = 43,
     count: number,
   ): Promise<void> {
     await user.click(within(panel).getByRole("radio", { name: label }));
+    let nameText;
+    if (count === 1) {
+      nameText = "";
+    } else {
+      nameText = "s";
+    }
     await user.click(
       within(panel).getByRole("button", {
-        name: `Apply to ${count} note${count === 1 ? "" : "s"}`,
+        name: `Apply to ${count} note${nameText}`,
       }),
     );
   };
@@ -124,9 +130,12 @@ beforeEach(() => {
   vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
   vi.mocked(updateNotesOwned).mockImplementation(
     async (collectionId: number, ids: number[], owned: boolean) => {
-      notesDb = notesDb.map((entry) =>
-        ids.includes(entry.id) ? { ...entry, owned } : entry,
-      );
+      notesDb = notesDb.map((entry) => {
+        if (ids.includes(entry.id)) {
+          return { ...entry, owned };
+        }
+        return entry;
+      });
 
       return {
         notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),

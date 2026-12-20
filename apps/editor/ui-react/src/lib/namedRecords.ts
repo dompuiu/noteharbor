@@ -48,12 +48,19 @@ export const nextFocusIndex = function nextFocusIndex(
       return -1;
     }
 
-    const currentIndex = recordIds.indexOf(focusedId ?? -1),
-      baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0,
-      nextIndex = Math.min(
-        Math.max(baseIndex + offset, 0),
-        recordIds.length - 1,
-      );
+    const currentIndex = recordIds.indexOf(focusedId ?? -1);
+    let baseIndex, nextIndex;
+    if (currentIndex !== -1) {
+      baseIndex = currentIndex;
+    } else {
+      if (offset > 0) {
+        baseIndex = -1;
+      } else {
+        baseIndex = 0;
+      }
+    }
+
+    nextIndex = Math.min(Math.max(baseIndex + offset, 0), recordIds.length - 1);
 
     return nextIndex;
   },
@@ -68,16 +75,20 @@ export const nextFocusIndex = function nextFocusIndex(
           ?.offsetHeight || DEFAULT_ROW_HEIGHT,
       viewport = (wrap?.clientHeight ?? 0) - headerHeight;
 
-    return viewport > 0
-      ? Math.max(1, Math.floor(viewport / rowHeight))
-      : PAGE_FALLBACK_ROWS;
+    if (viewport > 0) {
+      return Math.max(1, Math.floor(viewport / rowHeight));
+    }
+    return PAGE_FALLBACK_ROWS;
   },
   // Which side of a row shows the drop line, or null when no drag hovers it.
   placeholderSide = function placeholderSide(
     dropTarget: NamedRecordDropTarget | null,
     recordId: number,
   ): DropPlacement | null {
-    return dropTarget?.recordId === recordId ? dropTarget.placement : null;
+    if (dropTarget?.recordId === recordId) {
+      return dropTarget.placement;
+    }
+    return null;
   },
   // The table shows its empty line only when it has nothing to show at all: not
   // Loading, not adding, and no records.

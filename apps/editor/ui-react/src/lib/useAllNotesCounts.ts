@@ -13,10 +13,22 @@ interface UseAllNotesCountsOptions {
 }
 
 let noteCountLabel = function noteCountLabel(count: number): string {
-    return `${count} ${count === 1 ? "note" : "notes"}`;
+    let text;
+    if (count === 1) {
+      text = "note";
+    } else {
+      text = "notes";
+    }
+    return `${count} ${text}`;
   },
   collectionCountLabel = function collectionCountLabel(count: number): string {
-    return `${count} ${count === 1 ? "collection" : "collections"}`;
+    let text;
+    if (count === 1) {
+      text = "collection";
+    } else {
+      text = "collections";
+    }
+    return `${count} ${text}`;
   };
 
 // The counts above the card and the collection picker's options, both derived
@@ -55,17 +67,22 @@ export const useAllNotesCounts = function useAllNotesCounts({
       [collections, countsByCollection, totalCount],
     );
 
+    let scopeTextValue;
+    if (collectionCount === 1) {
+      scopeTextValue = "in 1 collection";
+    } else {
+      scopeTextValue = `across ${collectionCountLabel(collectionCount)}`;
+    }
     return {
       collectionCount,
       collectionOptions,
-      countText: (hasActiveFilters: boolean) =>
-        hasActiveFilters
-          ? `${shownCount} of ${noteCountLabel(totalCount)}`
-          : noteCountLabel(totalCount),
-      scopeText:
-        collectionCount === 1
-          ? "in 1 collection"
-          : `across ${collectionCountLabel(collectionCount)}`,
+      countText: (hasActiveFilters: boolean) => {
+        if (hasActiveFilters) {
+          return `${shownCount} of ${noteCountLabel(totalCount)}`;
+        }
+        return noteCountLabel(totalCount);
+      },
+      scopeText: scopeTextValue,
       totalCount,
     };
   }

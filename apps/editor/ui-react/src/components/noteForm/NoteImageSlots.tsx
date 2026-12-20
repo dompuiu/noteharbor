@@ -48,7 +48,10 @@ let getPastedImageFile = function getPastedImageFile(
       return "New image ready";
     }
 
-    return hasExistingImage ? slotOriginLabel(origin) : "";
+    if (hasExistingImage) {
+      return slotOriginLabel(origin);
+    }
+    return "";
   },
   NoteImageSlotCard = function NoteImageSlotCard({
     images,
@@ -87,44 +90,91 @@ let getPastedImageFile = function getPastedImageFile(
         hasPendingImage,
         isDeleted,
         origin: currentImage?.origin,
-      }),
-      slotActions = [
-        {
-          disabled: !hasPendingFile,
-          icon: "",
-          key: "clear",
-          label: `Clear new file for ${slotName}`,
-          onSelect: () => images.clearSlotFile(slot),
-        },
-        ...(scrapedImageUrl && !hasPendingFile
-          ? [
-              {
-                icon: "",
-                key: "discard-scraped",
-                label: `Discard scraped file for ${slotName}`,
-                onSelect: () => images.clearScrapedImage(slot.key),
-              },
-            ]
-          : []),
-        {
-          danger: true,
-          disabled: !hasExistingImage && !hasPendingImage,
-          icon: "",
-          key: "delete",
-          label: `Delete ${slotName}`,
-          onSelect: () => images.markSlotDeleted(slot),
-          separated: true,
-        },
-        {
-          disabled: !isDeleted,
-          icon: "",
-          key: "undo",
-          label: `Undo delete of ${slotName}`,
-          onSelect: () => images.undoSlotDelete(slot),
-        },
-      ],
-      hasSlotAction = slotActions.some((item) => !item.disabled);
+      });
+    let slotActions: {
+        key: string;
+        icon: string;
+        label: string;
+        disabled?: boolean;
+        danger?: boolean;
+        separated?: boolean;
+        onSelect: () => void;
+      }[],
+      hasSlotAction,
+      value: {
+        key: string;
+        icon: string;
+        label: string;
+        onSelect: () => void;
+      }[],
+      resolvedClassName,
+      content;
 
+    if (scrapedImageUrl && !hasPendingFile) {
+      value = [
+        {
+          icon: "",
+          key: "discard-scraped",
+          label: `Discard scraped file for ${slotName}`,
+          onSelect: () => images.clearScrapedImage(slot.key),
+        },
+      ];
+    } else {
+      value = [];
+    }
+    slotActions = [
+      {
+        disabled: !hasPendingFile,
+        icon: "",
+        key: "clear",
+        label: `Clear new file for ${slotName}`,
+        onSelect: () => images.clearSlotFile(slot),
+      },
+      ...value,
+      {
+        danger: true,
+        disabled: !hasExistingImage && !hasPendingImage,
+        icon: "",
+        key: "delete",
+        label: `Delete ${slotName}`,
+        onSelect: () => images.markSlotDeleted(slot),
+        separated: true,
+      },
+      {
+        disabled: !isDeleted,
+        icon: "",
+        key: "undo",
+        label: `Undo delete of ${slotName}`,
+        onSelect: () => images.undoSlotDelete(slot),
+      },
+    ];
+    hasSlotAction = slotActions.some((item) => !item.disabled);
+
+    if (isPasteTarget) {
+      resolvedClassName = " image-dropzone--active";
+    } else {
+      resolvedClassName = "";
+    }
+
+    if (previewSrc) {
+      content = (
+        <img
+          alt={`${slotName} preview`}
+          className="image-dropzone-preview"
+          src={previewSrc}
+        />
+      );
+    } else {
+      let content2;
+      if (isDeleted) {
+        content2 = "Image will be removed";
+      } else if (isPasteTarget) {
+        content2 = "Press Ctrl/Cmd+V to paste, or click again to choose a file";
+      } else {
+        content2 = "Choose, drop, or paste an image";
+      }
+      content = <div className="image-dropzone-empty">{content2}</div>;
+    }
     return (
       <div
         aria-labelledby={headerId}
@@ -134,8 +184,8 @@ let getPastedImageFile = function getPastedImageFile(
         <div className="image-slot-header">
           <strong id={headerId}>{slotName}</strong>
           <div className="image-slot-header-meta">
-            {metaText ? <p className="image-slot-meta">{metaText}</p> : null}
-            {slot.variant === "full" && previewSrc ? (
+            {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
+            {Boolean(slot.variant === "full" && previewSrc) && (
               <button
                 aria-haspopup="dialog"
                 aria-label={`View ${slotName}`}
@@ -148,10 +198,10 @@ let getPastedImageFile = function getPastedImageFile(
               >
                 View
               </button>
-            ) : null}
-            {hasSlotAction ? (
+            )}
+            {Boolean(hasSlotAction) && (
               <ActionsMenu items={slotActions} label={`${slotName} actions`} />
-            ) : null}
+            )}
           </div>
         </div>
         {/* The dropzone is the slot's one action: choosing a file, dropping
@@ -160,11 +210,14 @@ let getPastedImageFile = function getPastedImageFile(
           opens the picker. */}
         <button
           aria-label={`Choose or drop ${slotName}`}
-          className={`image-dropzone${isPasteTarget ? " image-dropzone--active" : ""}`}
+          className={`image-dropzone${resolvedClassName}`}
           onBlur={() =>
-            images.setActivePasteSlot((current) =>
-              current === slot.key ? null : current,
-            )
+            images.setActivePasteSlot((current) => {
+              if (current === slot.key) {
+                return null;
+              }
+              return current;
+            })
           }
           onClick={(event) => {
             // `detail` is 0 for keyboard and assistive activation, which opens
@@ -204,23 +257,9 @@ let getPastedImageFile = function getPastedImageFile(
           }}
           type="button"
         >
-          {previewSrc ? (
-            <img
-              alt={`${slotName} preview`}
-              className="image-dropzone-preview"
-              src={previewSrc}
-            />
-          ) : (
-            <div className="image-dropzone-empty">
-              {isDeleted
-                ? "Image will be removed"
-                : isPasteTarget
-                  ? "Press Ctrl/Cmd+V to paste, or click again to choose a file"
-                  : "Choose, drop, or paste an image"}
-            </div>
-          )}
+          {content}
         </button>
-        {showGenerateOption ? (
+        {Boolean(showGenerateOption) && (
           <label className="image-generate-toggle">
             <input
               aria-describedby={headerId}
@@ -232,7 +271,7 @@ let getPastedImageFile = function getPastedImageFile(
             />
             <span>Generate thumbnail</span>
           </label>
-        ) : null}
+        )}
         <input
           accept="image/*"
           className="image-slot-input"

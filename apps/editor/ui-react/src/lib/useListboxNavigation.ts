@@ -7,6 +7,13 @@ import { scrollIntoViewIfSupported } from "./scrollIntoView";
 
 type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
+let arrowStep = function arrowStep(key: string): -1 | 1 {
+  if (key === "ArrowDown") {
+    return 1;
+  }
+  return -1;
+};
+
 interface UseListboxNavigationOptions {
   // Number of options the open list paints.
   optionCount: number;
@@ -60,7 +67,10 @@ export const useListboxNavigation = function useListboxNavigation({
 
       setHighlighted((current) => {
         if (current < 0) {
-          return step > 0 ? 0 : optionCount - 1;
+          if (step > 0) {
+            return 0;
+          }
+          return optionCount - 1;
         }
 
         return (current + step + optionCount) % optionCount;
@@ -79,14 +89,14 @@ export const useListboxNavigation = function useListboxNavigation({
           onOpen?.(event.key);
 
           if (closedArrow === "openAndMove") {
-            move(event.key === "ArrowDown" ? 1 : -1);
+            move(arrowStep(event.key));
           }
 
           return true;
         }
 
         event.preventDefault();
-        move(event.key === "ArrowDown" ? 1 : -1);
+        move(arrowStep(event.key));
         return true;
       }
 
@@ -98,7 +108,13 @@ export const useListboxNavigation = function useListboxNavigation({
         event.preventDefault();
 
         if (optionCount) {
-          setHighlighted(event.key === "Home" ? 0 : optionCount - 1);
+          let value3;
+          if (event.key === "Home") {
+            value3 = 0;
+          } else {
+            value3 = optionCount - 1;
+          }
+          setHighlighted(value3);
         }
 
         return true;

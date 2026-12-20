@@ -84,13 +84,20 @@ let cardShortcut = function cardShortcut(
         rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1,
       tops = [...new Set(rects.map((rect) => Math.round(rect.top)))].sort(
         (left, right) => left - right,
-      ),
-      pitch = tops.length > 1 ? tops[1] - tops[0] : rects[0].height,
-      viewport = window.innerHeight || 0,
-      rowsPerPage =
-        pitch > 0 && viewport > 0
-          ? Math.max(1, Math.floor(viewport / pitch))
-          : 1;
+      );
+    let pitch, viewport, rowsPerPage;
+    if (tops.length > 1) {
+      pitch = tops[1] - tops[0];
+    } else {
+      pitch = rects[0].height;
+    }
+
+    viewport = window.innerHeight || 0;
+    if (pitch > 0 && viewport > 0) {
+      rowsPerPage = Math.max(1, Math.floor(viewport / pitch));
+    } else {
+      rowsPerPage = 1;
+    }
 
     return Math.max(1, rowsPerPage * columns);
   };
@@ -154,13 +161,25 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
       }
 
       {
-        const current = focusedCard(),
-          currentIndex = current ? cards.indexOf(current) : -1,
-          baseIndex = currentIndex >= 0 ? currentIndex : offset > 0 ? -1 : 0,
-          nextIndex = Math.min(
-            Math.max(baseIndex + offset, 0),
-            cards.length - 1,
-          );
+        const current = focusedCard();
+        let currentIndex, baseIndex, nextIndex;
+        if (current) {
+          currentIndex = cards.indexOf(current);
+        } else {
+          currentIndex = -1;
+        }
+
+        if (currentIndex >= 0) {
+          baseIndex = currentIndex;
+        } else {
+          if (offset > 0) {
+            baseIndex = -1;
+          } else {
+            baseIndex = 0;
+          }
+        }
+
+        nextIndex = Math.min(Math.max(baseIndex + offset, 0), cards.length - 1);
 
         cards[nextIndex]?.focus();
       }
@@ -173,25 +192,45 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
       }
 
       {
-        const current = focusedCard(),
-          currentIndex = current ? cards.indexOf(current) : -1,
-          baseIndex = Math.max(currentIndex, 0);
+        const current = focusedCard();
+        let currentIndex, baseIndex;
+        if (current) {
+          currentIndex = cards.indexOf(current);
+        } else {
+          currentIndex = -1;
+        }
+
+        baseIndex = Math.max(currentIndex, 0);
 
         focusCardAt(baseIndex + direction * pageStep(cards));
       }
     },
     addAfterFocusedCard = function addAfterFocusedCard(): boolean {
-      const card = focusedCard(),
-        nodeId =
-          card?.dataset.showcaseNodeId != null
-            ? Number(card.dataset.showcaseNodeId)
-            : null,
-        node = Number.isInteger(nodeId)
-          ? findNodeById(nodesRef.current, nodeId)
-          : null,
-        parentId = node ? findParentId(nodesRef.current, node.id) : null,
-        parent =
-          parentId == null ? null : findNodeById(nodesRef.current, parentId);
+      const card = focusedCard();
+      let nodeId, node, parentId, parent;
+      if (card?.dataset.showcaseNodeId != null) {
+        nodeId = Number(card.dataset.showcaseNodeId);
+      } else {
+        nodeId = null;
+      }
+
+      if (Number.isInteger(nodeId)) {
+        node = findNodeById(nodesRef.current, nodeId);
+      } else {
+        node = null;
+      }
+
+      if (node) {
+        parentId = findParentId(nodesRef.current, node.id);
+      } else {
+        parentId = null;
+      }
+
+      if (parentId == null) {
+        parent = null;
+      } else {
+        parent = findNodeById(nodesRef.current, parentId);
+      }
 
       if (node && parent) {
         onAddAfter(parent, node);

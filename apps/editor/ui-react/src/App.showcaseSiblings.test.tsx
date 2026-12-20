@@ -112,6 +112,12 @@ const requireElement = function requireElement<E extends Element>(
     position = 1,
     siblingCount: number | null = null,
   ): ShowcaseNode {
+    let value;
+    if (siblingCount == null) {
+      value = {};
+    } else {
+      value = { sibling_count: siblingCount };
+    }
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -119,7 +125,7 @@ const requireElement = function requireElement<E extends Element>(
       note_id: theNote.id,
       parent_node_id: 10,
       position,
-      ...(siblingCount == null ? {} : { sibling_count: siblingCount }),
+      ...value,
     });
   },
   categoryNode = function categoryNode(

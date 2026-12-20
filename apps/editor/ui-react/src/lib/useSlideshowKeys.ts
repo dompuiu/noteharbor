@@ -69,7 +69,12 @@ let escapeRule = function escapeRule(
       return false;
     }
 
-    const targetIndex = event.key === "Home" ? 0 : options.notesLength - 1;
+    let targetIndex;
+    if (event.key === "Home") {
+      targetIndex = 0;
+    } else {
+      targetIndex = options.notesLength - 1;
+    }
 
     if (targetIndex === options.currentIndex) {
       return true;
@@ -93,8 +98,14 @@ let escapeRule = function escapeRule(
 
     if (screen && screen.scrollHeight > screen.clientHeight + 1) {
       event.preventDefault();
+      let topValue;
+      if (direction === "down") {
+        topValue = KEY_SCROLL_STEP;
+      } else {
+        topValue = -KEY_SCROLL_STEP;
+      }
       screen.scrollBy({
-        top: direction === "down" ? KEY_SCROLL_STEP : -KEY_SCROLL_STEP,
+        top: topValue,
       });
     }
 

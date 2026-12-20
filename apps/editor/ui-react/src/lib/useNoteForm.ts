@@ -52,6 +52,15 @@ interface UseNoteFormOptions {
   selectedCollectionId: number | null;
 }
 
+let collectionCancelHref = function collectionCancelHref(
+  selectedCollectionId: number | null,
+): string {
+  if (isCollectionId(selectedCollectionId)) {
+    return CATALOG_ROUTES.collection(selectedCollectionId);
+  }
+  return CATALOG_ROUTES.collections;
+};
+
 export const useNoteForm = function useNoteForm({
   initialPositionMode,
   initialPositionReferenceId,
@@ -66,9 +75,7 @@ export const useNoteForm = function useNoteForm({
     { collections, setCollectionNoteCount } = useCollections(),
     isCreateMode = !noteId,
     sourceCollectionSelected = isCollectionId(selectedCollectionId),
-    cancelHref = isCollectionId(selectedCollectionId)
-      ? CATALOG_ROUTES.collection(selectedCollectionId)
-      : CATALOG_ROUTES.collections,
+    cancelHref = collectionCancelHref(selectedCollectionId),
     [form, setForm] = useState<NoteFormState>(emptyNoteForm),
     [suggestions, setSuggestions] = useState<string[]>([]),
     [tagCloudQuery, setTagCloudQuery] = useState(""),
@@ -123,7 +130,13 @@ export const useNoteForm = function useNoteForm({
       [baselineLoading, setBaselineLoading] = useState(loading);
     if (baselineLoading !== loading) {
       setBaselineLoading(loading);
-      setBaselineSignature(loading ? null : currentSignature);
+      let value2;
+      if (loading) {
+        value2 = null;
+      } else {
+        value2 = currentSignature;
+      }
+      setBaselineSignature(value2);
     }
     {
       const dirty =
@@ -193,21 +206,36 @@ export const useNoteForm = function useNoteForm({
           });
 
         useEffect(() => {
-          let active = true;
+          let active = true,
+            tagsPromise,
+            notesPromise,
+            dataPromise;
 
-          const tagsPromise = sourceCollectionSelected
-              ? getTags(selectedCollectionId)
-              : Promise.resolve({ tags: [] }),
-            notesPromise = sourceCollectionSelected
-              ? getNotes(selectedCollectionId)
-              : Promise.resolve({ notes: [] }),
-            dataPromise = noteId
-              ? Promise.all([
-                  getNote(Number(noteId), selectedCollectionId),
-                  tagsPromise,
-                  notesPromise,
-                ])
-              : Promise.all([Promise.resolve(null), tagsPromise, notesPromise]);
+          if (sourceCollectionSelected) {
+            tagsPromise = getTags(selectedCollectionId);
+          } else {
+            tagsPromise = Promise.resolve({ tags: [] });
+          }
+
+          if (sourceCollectionSelected) {
+            notesPromise = getNotes(selectedCollectionId);
+          } else {
+            notesPromise = Promise.resolve({ notes: [] });
+          }
+
+          if (noteId) {
+            dataPromise = Promise.all([
+              getNote(Number(noteId), selectedCollectionId),
+              tagsPromise,
+              notesPromise,
+            ]);
+          } else {
+            dataPromise = Promise.all([
+              Promise.resolve(null),
+              tagsPromise,
+              notesPromise,
+            ]);
+          }
 
           dataPromise
             .then(([notePayload, tagsPayload, notesPayload]) => {
@@ -278,37 +306,41 @@ export const useNoteForm = function useNoteForm({
         },
         handleCopyNoteDetails =
           async function handleCopyNoteDetails(): Promise<void> {
-            const formData = formElementRef.current
-                ? new FormData(formElementRef.current)
-                : null,
-              fieldValue = (name: string, fallback = ""): string => {
-                if (!formData) {
-                  return fallback;
-                }
+            let formData, fieldValue, clipboardValue;
+            if (formElementRef.current) {
+              formData = new FormData(formElementRef.current);
+            } else {
+              formData = null;
+            }
 
-                const value = formData.get(name);
-                return typeof value === "string" ? value : fallback;
-              },
-              // `noteClipboard` is typed against a full Note, but this row is the draft
-              // Form's field subset (the helper reads only those fields).
-              clipboardValue = formatNoteAsTsvRow({
-                catalog_number: fieldValue(
-                  "catalog_number",
-                  form.catalog_number,
-                ),
-                denomination: fieldValue("denomination", form.denomination),
-                grade: fieldValue("grade", form.grade),
-                grading_company: fieldValue(
-                  "grading_company",
-                  form.grading_company,
-                ),
-                issue_date: fieldValue("issue_date", form.issue_date),
-                notes: fieldValue("notes", form.notes),
-                serial: fieldValue("serial", form.serial),
-                tags: form.tags,
-                url: fieldValue("url", form.url),
-                watermark: fieldValue("watermark", form.watermark),
-              } as unknown as Note);
+            fieldValue = (name: string, fallback = ""): string => {
+              if (!formData) {
+                return fallback;
+              }
+
+              const value = formData.get(name);
+              if (typeof value === "string") {
+                return value;
+              }
+              return fallback;
+            };
+            // `noteClipboard` is typed against a full Note, but this row is the draft
+            // Form's field subset (the helper reads only those fields).
+            clipboardValue = formatNoteAsTsvRow({
+              catalog_number: fieldValue("catalog_number", form.catalog_number),
+              denomination: fieldValue("denomination", form.denomination),
+              grade: fieldValue("grade", form.grade),
+              grading_company: fieldValue(
+                "grading_company",
+                form.grading_company,
+              ),
+              issue_date: fieldValue("issue_date", form.issue_date),
+              notes: fieldValue("notes", form.notes),
+              serial: fieldValue("serial", form.serial),
+              tags: form.tags,
+              url: fieldValue("url", form.url),
+              watermark: fieldValue("watermark", form.watermark),
+            } as unknown as Note);
 
             try {
               await copyTextToClipboard(clipboardValue);
@@ -325,15 +357,22 @@ export const useNoteForm = function useNoteForm({
                   parseNoteDetailsFromClipboardText(clipboardValue),
                 textValue = (name: TextFieldName): string => {
                   const value = pastedDetails[name];
-                  return Array.isArray(value)
-                    ? value.join(", ")
-                    : String(value);
+                  if (Array.isArray(value)) {
+                    return value.join(", ");
+                  }
+                  return String(value);
                 },
-                pastedTags = pastedDetails.tags,
-                tags = Array.isArray(pastedTags) ? pastedTags : [],
-                pastedFields = Object.fromEntries(
-                  NOTE_TEXT_FIELD_NAMES.map((name) => [name, textValue(name)]),
-                );
+                pastedTags = pastedDetails.tags;
+              let tags: string[], pastedFields;
+              if (Array.isArray(pastedTags)) {
+                tags = pastedTags;
+              } else {
+                tags = [];
+              }
+
+              pastedFields = Object.fromEntries(
+                NOTE_TEXT_FIELD_NAMES.map((name) => [name, textValue(name)]),
+              );
 
               setForm((current) => ({
                 ...current,
@@ -539,11 +578,13 @@ export const useNoteForm = function useNoteForm({
               return;
             }
 
-            void navigate(
-              isCollectionId(selectedCollectionId)
-                ? CATALOG_ROUTES.collection(selectedCollectionId)
-                : CATALOG_ROUTES.collections,
-            );
+            let value;
+            if (isCollectionId(selectedCollectionId)) {
+              value = CATALOG_ROUTES.collection(selectedCollectionId);
+            } else {
+              value = CATALOG_ROUTES.collections;
+            }
+            void navigate(value);
           } catch (saveError) {
             setError(errorMessage(saveError));
           }

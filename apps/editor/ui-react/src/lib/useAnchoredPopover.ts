@@ -113,9 +113,14 @@ export const useAnchoredPopover = function useAnchoredPopover({
   // Menu measures and positions itself against it.
   {
     const openPopover = useCallback(() => {
-        revealScrollTargetsRef.current = revealOnOpen
-          ? moveAnchorIntoView(buttonRef.current)
-          : new Set<EventTarget>();
+        if (revealOnOpen) {
+          revealScrollTargetsRef.current = moveAnchorIntoView(
+            buttonRef.current,
+          );
+        } else {
+          revealScrollTargetsRef.current = new Set<EventTarget>();
+        }
+
         setOpen(true);
       }, [revealOnOpen]),
       [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
@@ -201,29 +206,38 @@ export const useAnchoredPopover = function useAnchoredPopover({
         }
 
         {
-          const desiredLeft =
-              align === "end"
-                ? buttonRect.right - menuRect.width
-                : buttonRect.left,
-            left = Math.min(
-              Math.max(viewportMargin, desiredLeft),
-              Math.max(
-                viewportMargin,
-                window.innerWidth - menuRect.width - viewportMargin,
-              ),
-            );
+          let desiredLeft, left;
+          if (align === "end") {
+            desiredLeft = buttonRect.right - menuRect.width;
+          } else {
+            desiredLeft = buttonRect.left;
+          }
+
+          left = Math.min(
+            Math.max(viewportMargin, desiredLeft),
+            Math.max(
+              viewportMargin,
+              window.innerWidth - menuRect.width - viewportMargin,
+            ),
+          );
 
           setPosition({ left, top });
         }
       }
     }, [align, open]);
 
+    let positionValue;
+    if (open) {
+      positionValue = position;
+    } else {
+      positionValue = null;
+    }
     return {
       buttonRef,
       menuRef,
       open,
       openPopover,
-      position: open ? position : null,
+      position: positionValue,
       setOpen,
     };
   }

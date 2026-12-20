@@ -55,13 +55,19 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return file;
     }
 
-    const createImageBitmapFn =
-      dependencies.createImageBitmap ??
-      (typeof window !== "undefined" ? window.createImageBitmap : undefined) ??
-      (typeof globalThis !== "undefined"
-        ? // eslint-disable-next-line unicorn-js/no-unnecessary-global-this -- guard keeps missing browser APIs safe
-          globalThis.createImageBitmap
-        : undefined);
+    let createImageBitmapFn = dependencies.createImageBitmap;
+
+    if (createImageBitmapFn == null && typeof window !== "undefined") {
+      createImageBitmapFn = window.createImageBitmap;
+    }
+
+    if (
+      createImageBitmapFn == null &&
+      typeof createImageBitmap !== "undefined"
+    ) {
+      createImageBitmapFn = createImageBitmap;
+    }
+
     if (typeof createImageBitmapFn !== "function") {
       return file;
     }

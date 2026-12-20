@@ -25,12 +25,14 @@ export const useAllNotes = function useAllNotes({
     reload,
     reloadToken,
   } = useAsyncResource<Note[]>(
-    () =>
-      collections.length > 0
-        ? getAllNotes(collections, allNotesListFields).then(
-            (payload) => payload.notes,
-          )
-        : null,
+    () => {
+      if (collections.length > 0) {
+        return getAllNotes(collections, allNotesListFields).then(
+          (payload) => payload.notes,
+        );
+      }
+      return null;
+    },
     [collections],
     {
       errorFallback: "Request failed.",

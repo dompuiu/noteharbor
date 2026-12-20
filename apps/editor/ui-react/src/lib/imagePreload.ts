@@ -35,9 +35,10 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
     thumbnail: new Map(),
   },
   cacheFor = function cacheFor(kind: CacheKind): Map<string, HTMLImageElement> {
-    return kind === "thumbnail"
-      ? preloadedImages.thumbnail
-      : preloadedImages.full;
+    if (kind === "thumbnail") {
+      return preloadedImages.thumbnail;
+    }
+    return preloadedImages.full;
   },
   rememberImage = function rememberImage(
     src: string,
@@ -74,9 +75,15 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       return null;
     }
 
-    const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
-      images = cacheFor(kind),
-      cached = images.get(src);
+    let kind: CacheKind, images, cached;
+    if (cache === "thumbnail") {
+      kind = "thumbnail";
+    } else {
+      kind = "full";
+    }
+
+    images = cacheFor(kind);
+    cached = images.get(src);
 
     if (cached) {
       rememberImage(src, cached, kind);
@@ -130,9 +137,15 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       return null;
     }
 
-    const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
-      images = cacheFor(kind),
-      image = images.get(src);
+    let kind: CacheKind, images, image;
+    if (cache === "thumbnail") {
+      kind = "thumbnail";
+    } else {
+      kind = "full";
+    }
+
+    images = cacheFor(kind);
+    image = images.get(src);
 
     if (image) {
       rememberImage(src, image, kind);

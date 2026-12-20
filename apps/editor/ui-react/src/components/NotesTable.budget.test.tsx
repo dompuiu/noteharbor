@@ -341,10 +341,18 @@ describe("NotesTable render budget", () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({
-      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => ({
-        ...item,
-        grading_company: index % 2 === 0 ? "PMG" : "PCGS",
-      })),
+      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
+        let gradingCompanyValue;
+        if (index % 2 === 0) {
+          gradingCompanyValue = "PMG";
+        } else {
+          gradingCompanyValue = "PCGS";
+        }
+        return {
+          ...item,
+          grading_company: gradingCompanyValue,
+        };
+      }),
     });
     const { container } = renderTable();
 
@@ -590,20 +598,21 @@ describe("NotesTable render budget", () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({
-      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) =>
-        index === 0
-          ? {
-              ...item,
-              images: [
-                makeImage({
-                  localPath: "/images/front-thumb.png",
-                  type: "front",
-                  variant: "thumbnail",
-                }),
-              ],
-            }
-          : item,
-      ),
+      notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
+        if (index === 0) {
+          return {
+            ...item,
+            images: [
+              makeImage({
+                localPath: "/images/front-thumb.png",
+                type: "front",
+                variant: "thumbnail",
+              }),
+            ],
+          };
+        }
+        return item;
+      }),
     });
     const { container } = renderTable();
 

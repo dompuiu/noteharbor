@@ -27,6 +27,26 @@ let ExportSelectionList = function ExportSelectionList({
   selectedIds,
   help,
 }: ExportSelectionListProps) {
+  let content;
+  if (items.length > 0) {
+    content = items.map((item) => {
+      const id = Number(item.id);
+
+      return (
+        <label className="export-collection-option" key={item.id}>
+          <input
+            checked={selectedIds.includes(id)}
+            disabled={disabled}
+            onChange={(event) => onToggle(id, event.target.checked)}
+            type="checkbox"
+          />
+          <span>{item.name}</span>
+        </label>
+      );
+    });
+  } else {
+    content = <p className="import-empty">{emptyText}</p>;
+  }
   return (
     <div className="field-block">
       <span>
@@ -36,27 +56,9 @@ let ExportSelectionList = function ExportSelectionList({
         </span>
       </span>
       <div className="export-collection-list" role="group" aria-label={label}>
-        {items.length > 0 ? (
-          items.map((item) => {
-            const id = Number(item.id);
-
-            return (
-              <label className="export-collection-option" key={item.id}>
-                <input
-                  checked={selectedIds.includes(id)}
-                  disabled={disabled}
-                  onChange={(event) => onToggle(id, event.target.checked)}
-                  type="checkbox"
-                />
-                <span>{item.name}</span>
-              </label>
-            );
-          })
-        ) : (
-          <p className="import-empty">{emptyText}</p>
-        )}
+        {content}
       </div>
-      {help ? <p className="field-help">{help}</p> : null}
+      {Boolean(help) && <p className="field-help">{help}</p>}
     </div>
   );
 };
@@ -132,9 +134,9 @@ export const ExportArchivePanel = function ExportArchivePanel({
         </ul>
       </div>
 
-      {isExportBlocked ? (
+      {Boolean(isExportBlocked) && (
         <p className="error-text">{blockedExportMessage}</p>
-      ) : null}
+      )}
 
       <div className="import-card-footer">
         <p className="import-summary" aria-live="polite">

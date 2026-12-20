@@ -20,7 +20,10 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     return typeof value === "string" && photoSizeValues.has(value);
   },
   normalizePhotoSize = function normalizePhotoSize(value: unknown): PhotoSize {
-    return isPhotoSize(value) ? value : DEFAULT_PHOTO_SIZE;
+    if (isPhotoSize(value)) {
+      return value;
+    }
+    return DEFAULT_PHOTO_SIZE;
   },
   readStoredPhotoSize = function readStoredPhotoSize(): PhotoSize {
     if (typeof window === "undefined") {

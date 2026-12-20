@@ -72,13 +72,15 @@ export const useThumbPreview = function useThumbPreview({
               ),
             );
 
-          setThumbPreviewState((current) =>
-            current && current.noteId === previewNoteId
-              ? current.top === top && current.left === left
-                ? current
-                : { ...current, left, top }
-              : current,
-          );
+          setThumbPreviewState((current) => {
+            if (current && current.noteId === previewNoteId) {
+              if (current.top === top && current.left === left) {
+                return current;
+              }
+              return { ...current, left, top };
+            }
+            return current;
+          });
         }
       };
 
@@ -99,9 +101,12 @@ export const useThumbPreview = function useThumbPreview({
       setThumbPreviewState({ left: null, noteId, top: null });
     },
     hideThumbPreview = function hideThumbPreview(noteId: number) {
-      setThumbPreviewState((current) =>
-        current?.noteId === noteId ? null : current,
-      );
+      setThumbPreviewState((current) => {
+        if (current?.noteId === noteId) {
+          return null;
+        }
+        return current;
+      });
     };
 
   return {

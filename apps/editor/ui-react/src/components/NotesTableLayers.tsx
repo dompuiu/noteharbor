@@ -58,26 +58,26 @@ export const NotesTableLayers = function NotesTableLayers({
     <>
       {confirmDialog}
 
-      {thumbPreview?.top != null && thumbPreview.left != null
-        ? createPortal(
-            <span
-              className={floatingThumbClass}
-              style={{
-                left: thumbPreview.left,
-                top: thumbPreview.top,
-              }}
-            >
-              <img
-                alt=""
-                onError={onThumbPreviewError}
-                src={frontThumb ?? undefined}
-              />
-            </span>,
-            document.body,
-          )
-        : null}
+      {thumbPreview?.top != null &&
+        thumbPreview.left != null &&
+        createPortal(
+          <span
+            className={floatingThumbClass}
+            style={{
+              left: thumbPreview.left,
+              top: thumbPreview.top,
+            }}
+          >
+            <img
+              alt=""
+              onError={onThumbPreviewError}
+              src={frontThumb ?? undefined}
+            />
+          </span>,
+          document.body,
+        )}
 
-      {slideshowOpen ? (
+      {Boolean(slideshowOpen) && (
         <Slideshow
           collectionName={collection?.name}
           currentIndex={slideshowIndex}
@@ -98,9 +98,9 @@ export const NotesTableLayers = function NotesTableLayers({
           onPreviewStart={() => jumpPreview("start")}
           previewKind={currentPreviewKind}
         />
-      ) : null}
+      )}
 
-      {editorOverlayOpen ? (
+      {Boolean(editorOverlayOpen) && (
         <NoteEditorOverlay
           collectionId={collectionId}
           currentNotePosition={currentEditingNotePosition}
@@ -123,7 +123,7 @@ export const NotesTableLayers = function NotesTableLayers({
           shortcutsDisabled={shortcutsDisabled}
           totalNotesInView={totalNotesInEditorList}
         />
-      ) : null}
+      )}
     </>
   );
 };

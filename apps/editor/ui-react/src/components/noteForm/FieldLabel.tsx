@@ -18,7 +18,7 @@ export const FieldLabel = function FieldLabel({
   return (
     <div className="field-label-row">
       <label htmlFor={htmlFor}>{label}</label>
-      {scrapedFrom ? (
+      {Boolean(scrapedFrom) && (
         <span
           className="field-source-badge"
           id={sourceId}
@@ -29,7 +29,7 @@ export const FieldLabel = function FieldLabel({
             Scraped from {scrapedFrom}
           </span>
         </span>
-      ) : null}
+      )}
       {children}
     </div>
   );

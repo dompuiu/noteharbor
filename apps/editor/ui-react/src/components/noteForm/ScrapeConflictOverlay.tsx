@@ -7,6 +7,23 @@ interface ScrapeConflictOverlayProps {
 export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
   scrape,
 }: ScrapeConflictOverlayProps) {
+  let content;
+  if (scrape.scrapeProgress.count) {
+    let content2;
+    if (scrape.scrapeProgress.count === 1) {
+      content2 = " was";
+    } else {
+      content2 = "s were";
+    }
+    content = (
+      <p className="muted">
+        {scrape.scrapeProgress.count} empty field
+        {content2} filled automatically.
+      </p>
+    );
+  } else {
+    content = null;
+  }
   return (
     <section className="edit-note-overlay scrape-conflict-overlay">
       <div className="edit-note-overlay-frame">
@@ -18,16 +35,9 @@ export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
                 <h1>Review scraped conflicts</h1>
                 <p>
                   {scrape.scrapeConflicts.length} conflicting field
-                  {scrape.scrapeConflicts.length === 1 ? "" : "s"} need a
-                  decision.
+                  {scrape.scrapeConflicts.length !== 1 && "s"} need a decision.
                 </p>
-                {scrape.scrapeProgress.count ? (
-                  <p className="muted">
-                    {scrape.scrapeProgress.count} empty field
-                    {scrape.scrapeProgress.count === 1 ? " was" : "s were"}{" "}
-                    filled automatically.
-                  </p>
-                ) : null}
+                {content}
               </div>
               <div className="inline-actions">
                 <button

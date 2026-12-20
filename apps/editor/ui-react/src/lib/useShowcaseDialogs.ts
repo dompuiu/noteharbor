@@ -89,17 +89,34 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
 
     let openRename = function openRename(node: ShowcaseNode) {
         const isCategory = node.node_type === "category";
+        let titleText, subtitleValue, suggestionsLabelValue;
+        if (isCategory) {
+          titleText = "category";
+        } else {
+          titleText = "grouping";
+        }
+
+        if (isCategory) {
+          subtitleValue =
+            "Pick a category from the pool or type a new name. Only this showcase changes.";
+        } else {
+          subtitleValue = "The new name is saved immediately.";
+        }
+
+        if (isCategory) {
+          suggestionsLabelValue = "Category suggestions";
+        } else {
+          suggestionsLabelValue = undefined;
+        }
         setNameDialog({
           initialValue: node.name ?? "",
           kind: "rename",
           label: "Name",
           node,
           submitLabel: "Save name",
-          subtitle: isCategory
-            ? "Pick a category from the pool or type a new name. Only this showcase changes."
-            : "The new name is saved immediately.",
-          suggestionsLabel: isCategory ? "Category suggestions" : undefined,
-          title: `Rename ${isCategory ? "category" : "grouping"}`,
+          subtitle: subtitleValue,
+          suggestionsLabel: suggestionsLabelValue,
+          title: `Rename ${titleText}`,
         });
       },
       openDuplicate = function openDuplicate(node: ShowcaseNode) {
@@ -192,20 +209,19 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
       }, [sectionRef, siblingTrayNodeId]);
 
       {
-        const replaceNode =
-            replaceNodeId == null ? null : findNodeById(nodes, replaceNodeId),
-          siblingTrayNode =
-            siblingTrayNodeId == null
-              ? null
-              : findNodeById(nodes, siblingTrayNodeId),
-          editShellNode =
-            editShellId == null ? null : findNodeById(nodes, editShellId),
-          moveTargetNode =
-            moveTargetId == null ? null : findNodeById(nodes, moveTargetId),
-          duplicateSourceNode =
-            duplicateSourceId == null
-              ? null
-              : findNodeById(nodes, duplicateSourceId),
+        const maybeFindNode = function maybeFindNode(
+            id: number | null,
+          ): ShowcaseNode | null {
+            if (id == null) {
+              return null;
+            }
+            return findNodeById(nodes, id);
+          },
+          replaceNode = maybeFindNode(replaceNodeId),
+          siblingTrayNode = maybeFindNode(siblingTrayNodeId),
+          editShellNode = maybeFindNode(editShellId),
+          moveTargetNode = maybeFindNode(moveTargetId),
+          duplicateSourceNode = maybeFindNode(duplicateSourceId),
           otherShowcases = useMemo(
             () => showcases.filter((entry) => entry.id !== showcaseId),
             [showcaseId, showcases],
@@ -224,15 +240,22 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
             (category) =>
               !placedCategoryIds.has(category.id) &&
               !placedCategoryNames.has(String(category.name).toLowerCase()),
-          ),
-          // A category name field is a pool picker, whether it creates or renames; a
-          // Grouping name field has no pool. Read live so the delete action updates it.
-          nameDialogSuggestions = !nameDialog
-            ? []
-            : nameDialog.kind === "add-category" ||
-                nameDialog.node.node_type === "category"
-              ? availableCategories
-              : (nameDialog.suggestions ?? []);
+          );
+        // A category name field is a pool picker, whether it creates or renames; a
+        // Grouping name field has no pool. Read live so the delete action updates it.
+        let nameDialogSuggestions: Category[];
+        if (!nameDialog) {
+          nameDialogSuggestions = [];
+        } else {
+          if (
+            nameDialog.kind === "add-category" ||
+            nameDialog.node.node_type === "category"
+          ) {
+            nameDialogSuggestions = availableCategories;
+          } else {
+            nameDialogSuggestions = nameDialog.suggestions ?? [];
+          }
+        }
 
         return {
           addAfter,

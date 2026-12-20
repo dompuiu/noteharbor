@@ -32,9 +32,25 @@ const COLUMN_SCROLL_STEP = 200,
     delta: number,
     max: number,
   ): number {
-    const start = Number.isFinite(current) ? current : 0,
-      limit = Number.isFinite(max) && max > 0 ? max : 0,
-      moved = start + (Number.isFinite(delta) ? delta : 0);
+    let start, limit, moved, value;
+    if (Number.isFinite(current)) {
+      start = current;
+    } else {
+      start = 0;
+    }
+
+    if (Number.isFinite(max) && max > 0) {
+      limit = max;
+    } else {
+      limit = 0;
+    }
+
+    if (Number.isFinite(delta)) {
+      value = delta;
+    } else {
+      value = 0;
+    }
+    moved = start + value;
     return Math.min(Math.max(moved, 0), limit);
   },
   // Where a drag lands: dragging the pointer right (positive dx) pulls the

@@ -79,10 +79,15 @@ export const usePopoverImage = function usePopoverImage({
       }
 
       {
-        const probe =
-          warmed && (warmed.complete || typeof warmed.decode === "function")
-            ? warmed
-            : new Image();
+        let probe;
+        if (
+          warmed &&
+          (warmed.complete || typeof warmed.decode === "function")
+        ) {
+          probe = warmed;
+        } else {
+          probe = new Image();
+        }
 
         probe.fetchPriority = "high";
 
@@ -144,12 +149,18 @@ export const usePopoverImage = function usePopoverImage({
       }
 
       move();
-    };
+    },
+    fileNameValue;
 
+  if (imageFailed) {
+    fileNameValue = failedImage.file;
+  } else {
+    fileNameValue = "";
+  }
   return {
     displayedSrc,
     failImage,
-    fileName: imageFailed ? failedImage.file : "",
+    fileName: fileNameValue,
     fullLoaded,
     hasImage,
     hasSource,

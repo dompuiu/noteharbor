@@ -21,18 +21,19 @@ describe("getAllNotes", () => {
   test("fans out per collection and flattens in sidebar order with collection context", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(async (url: string) =>
-      url === "/api/collections/2/notes"
-        ? jsonResponse(HTTP_OK_STATUS, {
-            notes: [{ catalog_number: "P-22a", id: 3 }],
-          })
-        : jsonResponse(HTTP_OK_STATUS, {
-            notes: [
-              { catalog_number: "Fr. 2300", id: 1 },
-              { catalog_number: "Fr. 500", id: 2 },
-            ],
-          }),
-    );
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/collections/2/notes") {
+        return jsonResponse(HTTP_OK_STATUS, {
+          notes: [{ catalog_number: "P-22a", id: 3 }],
+        });
+      }
+      return jsonResponse(HTTP_OK_STATUS, {
+        notes: [
+          { catalog_number: "Fr. 2300", id: 1 },
+          { catalog_number: "Fr. 500", id: 2 },
+        ],
+      });
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     {
@@ -80,11 +81,14 @@ describe("getAllNotes", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string) =>
-        url === "/api/collections/2/notes"
-          ? jsonResponse(HTTP_INTERNAL_SERVER_ERROR_STATUS, { error: "boom" })
-          : jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 1 }] }),
-      ),
+      vi.fn(async (url: string) => {
+        if (url === "/api/collections/2/notes") {
+          return jsonResponse(HTTP_INTERNAL_SERVER_ERROR_STATUS, {
+            error: "boom",
+          });
+        }
+        return jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 1 }] });
+      }),
     );
 
     await expect(

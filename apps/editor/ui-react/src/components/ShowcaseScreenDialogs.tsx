@@ -83,9 +83,40 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
   onReplaceNode,
   onSubmitName,
 }: ShowcaseScreenDialogsProps) {
+  let content;
+  if (replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode))) {
+    let resolvedExcludeNoteIds, nameValue;
+    if (isNoteNode(replaceNode) && replaceNode.note_id != null) {
+      resolvedExcludeNoteIds = [replaceNode.note_id];
+    } else {
+      resolvedExcludeNoteIds = undefined;
+    }
+
+    if (isCatalogEntry(replaceNode)) {
+      nameValue = catalogEntryIdentity(replaceNode.entry);
+    } else {
+      nameValue =
+        showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
+    }
+    content = (
+      <ShowcaseNotePicker
+        collections={collections}
+        excludeNoteIds={resolvedExcludeNoteIds}
+        node={{
+          ...replaceNode,
+          name: nameValue,
+        }}
+        onAdd={onReplaceNode}
+        onClose={onCloseReplace}
+        singleSelect
+      />
+    );
+  } else {
+    content = null;
+  }
   return (
     <>
-      {addTarget ? (
+      {addTarget && (
         <ShowcaseAddDialog
           afterId={addTarget.afterId}
           collections={collections}
@@ -96,40 +127,20 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
           onClose={onCloseAdd}
           parent={addTarget.parent}
         />
-      ) : null}
+      )}
 
-      {replaceNode &&
-      (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) ? (
-        <ShowcaseNotePicker
-          collections={collections}
-          excludeNoteIds={
-            isNoteNode(replaceNode) && replaceNode.note_id != null
-              ? [replaceNode.note_id]
-              : undefined
-          }
-          node={{
-            ...replaceNode,
-            name: isCatalogEntry(replaceNode)
-              ? catalogEntryIdentity(replaceNode.entry)
-              : showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") ||
-                "note",
-          }}
-          onAdd={onReplaceNode}
-          onClose={onCloseReplace}
-          singleSelect
-        />
-      ) : null}
+      {content}
 
-      {duplicateSourceNode ? (
+      {duplicateSourceNode && (
         <ShowcaseDuplicateDialog
           source={duplicateSourceNode}
           onClose={onCloseDuplicate}
           onDuplicate={onDuplicate}
           showcases={otherShowcases}
         />
-      ) : null}
+      )}
 
-      {nameDialog ? (
+      {nameDialog && (
         <ShowcaseNameDialog
           initialValue={nameDialog.initialValue}
           label={nameDialog.label}
@@ -142,18 +153,18 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
           suggestionsLabel={nameDialog.suggestionsLabel}
           title={nameDialog.title}
         />
-      ) : null}
+      )}
 
-      {moveTargetNode ? (
+      {moveTargetNode && (
         <ShowcaseMoveDialog
           nodes={nodes}
           onClose={onCloseMove}
           onMove={onMove}
           source={moveTargetNode}
         />
-      ) : null}
+      )}
 
-      {editShellNode && isCatalogEntry(editShellNode) ? (
+      {editShellNode && isCatalogEntry(editShellNode) && (
         <ShowcaseDialog
           className="showcase-shell-dialog"
           onClose={onCloseEditShell}
@@ -167,7 +178,7 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
             submitLabel="Save details"
           />
         </ShowcaseDialog>
-      ) : null}
+      )}
     </>
   );
 };

@@ -13,6 +13,7 @@ import { ExportArchivePanel } from "./ExportArchivePanel";
 import { ImportArchivePanel } from "./ImportArchivePanel";
 import { ImportStatusLines } from "./ImportStatusLines";
 import type { Collection, Showcase } from "../types/domain";
+import { chooseLazy } from "../lib/chooseLazy";
 
 interface ImportScreenProps {
   collections: Collection[];
@@ -48,9 +49,12 @@ const ImportScreen = function ImportScreen({
       isTransferring = submittingArchive || exportingArchive,
       operationStatus = useOperationStatus(isTransferring),
       { isBusy } = operationStatus,
-      busyMessage = isBusy
-        ? `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`
-        : "",
+      busyMessage = chooseLazy(
+        isBusy,
+        () =>
+          `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`,
+        () => "",
+      ),
       clearResult = () => setArchiveResult(null),
       importTransfer = useArchiveImport({
         busyMessage,
@@ -129,14 +133,38 @@ const ImportScreen = function ImportScreen({
     ]);
 
     {
-      const scrollFadeClass = canScrollUp
-        ? canScrollDown
-          ? " import-panel-scroll--fade-both"
-          : " import-panel-scroll--fade-top"
-        : canScrollDown
-          ? " import-panel-scroll--fade-bottom"
-          : "";
+      let scrollFadeClass, content, content2, content3;
+      if (canScrollUp) {
+        if (canScrollDown) {
+          scrollFadeClass = " import-panel-scroll--fade-both";
+        } else {
+          scrollFadeClass = " import-panel-scroll--fade-top";
+        }
+      } else {
+        if (canScrollDown) {
+          scrollFadeClass = " import-panel-scroll--fade-bottom";
+        } else {
+          scrollFadeClass = "";
+        }
+      }
 
+      if (loadingCollections) {
+        content = "—";
+      } else {
+        content = collections.length;
+      }
+
+      if (loadingShowcases) {
+        content2 = "—";
+      } else {
+        content2 = showcases.length;
+      }
+
+      if (clearingData) {
+        content3 = "Deleting data...";
+      } else {
+        content3 = "Delete current data";
+      }
       return (
         <section className="screen-stack narrow-stack import-screen">
           {confirmDialog}
@@ -159,11 +187,11 @@ const ImportScreen = function ImportScreen({
                 <dl className="import-facts" aria-label="Current catalog">
                   <div className="import-fact">
                     <dt>Collections</dt>
-                    <dd>{loadingCollections ? "—" : collections.length}</dd>
+                    <dd>{content}</dd>
                   </div>
                   <div className="import-fact">
                     <dt>Showcases</dt>
-                    <dd>{loadingShowcases ? "—" : showcases.length}</dd>
+                    <dd>{content2}</dd>
                   </div>
                   <div className="import-fact">
                     <dt>Archive</dt>
@@ -193,12 +221,12 @@ const ImportScreen = function ImportScreen({
                 />
               </div>
 
-              {archiveResult?.exported ? (
+              {archiveResult?.exported && (
                 <ArchiveResultCard
                   result={archiveResult}
                   collectionCount={collections.length}
                 />
-              ) : null}
+              )}
 
               <section className="import-danger-card">
                 <div className="import-danger-copy">
@@ -215,12 +243,12 @@ const ImportScreen = function ImportScreen({
                   onClick={clearData}
                   type="button"
                 >
-                  {clearingData ? "Deleting data..." : "Delete current data"}
+                  {content3}
                 </button>
               </section>
             </div>
           </div>
-          {isTransferring ? (
+          {Boolean(isTransferring) && (
             <TransferProgressOverlay
               archiveName={importTransfer.archiveSource?.name ?? ""}
               uploadProgress={importTransfer.archiveUploadProgress}
@@ -231,7 +259,7 @@ const ImportScreen = function ImportScreen({
               }
               showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
             />
-          ) : null}
+          )}
         </section>
       );
     }
@@ -248,19 +276,20 @@ const ImportScreen = function ImportScreen({
         <div className="import-result-copy">
           <h2>Your archive is ready</h2>
           <p className="import-result-file">{result.exported}</p>
-          {result.path ? (
+          {Boolean(result.path) && (
             <p className="import-result-meta">Saved to {result.path}</p>
-          ) : null}
+          )}
           <p className="import-result-meta">
             Collections included: {result.selectedCount ?? collectionCount} ·
             Showcases included: {result.selectedShowcaseCount ?? 0}
           </p>
-          {result.omittedShowcases?.length ? (
-            <p className="warning-text">
-              Omitted showcases (they use notes outside the selection):{" "}
-              {result.omittedShowcases.join(", ")}
-            </p>
-          ) : null}
+          {result.omittedShowcases != null &&
+            result.omittedShowcases.length > 0 && (
+              <p className="warning-text">
+                Omitted showcases (they use notes outside the selection):{" "}
+                {result.omittedShowcases.join(", ")}
+              </p>
+            )}
         </div>
       </section>
     );
@@ -280,51 +309,65 @@ const ImportScreen = function ImportScreen({
       uploadProgress?.phase === "uploading" &&
       Number.isInteger(uploadProgress.percent);
 
+    let resolvedAriaLabel, content, content2;
+    if (importing) {
+      resolvedAriaLabel = "Importing archive";
+    } else {
+      resolvedAriaLabel = "Preparing archive export";
+    }
+
+    if (importing) {
+      content = "Importing archive...";
+    } else {
+      content = "Preparing export...";
+    }
+
+    if (uploading) {
+      content2 = (
+        <div className="import-progress-meter">
+          <progress
+            value={uploadProgress.percent ?? 0}
+            max="100"
+            aria-label="Upload progress"
+          />
+          <span className="muted">{uploadProgress.percent}% uploaded</span>
+        </div>
+      );
+    } else {
+      let content3;
+      if (exporting) {
+        content3 = "Packing the selected records...";
+      } else if (uploadProgress?.phase === "processing") {
+        content3 = "Upload complete. Processing on server...";
+      } else {
+        content3 = "Working...";
+      }
+      content2 = <p className="muted import-progress-detail">{content3}</p>;
+    }
     return (
       <div
         className="import-progress-overlay"
         role="alertdialog"
         aria-modal="true"
         aria-live="polite"
-        aria-label={
-          importing ? "Importing archive" : "Preparing archive export"
-        }
+        aria-label={resolvedAriaLabel}
       >
         <div className="import-progress-card">
           <span
             className="scrape-spinner import-progress-spinner"
             aria-hidden="true"
           />
-          <p className="import-progress-title">
-            {importing ? "Importing archive..." : "Preparing export..."}
-          </p>
-          {importing && archiveName ? (
+          <p className="import-progress-title">{content}</p>
+          {Boolean(importing && archiveName) && (
             <p className="muted import-progress-detail">{archiveName}</p>
-          ) : null}
-          {exporting ? (
+          )}
+          {Boolean(exporting) && (
             <p className="muted import-progress-detail">
               {collectionCount} collection(s), {showcaseCount} showcase(s)
               selected
             </p>
-          ) : null}
-          {uploading ? (
-            <div className="import-progress-meter">
-              <progress
-                value={uploadProgress.percent ?? 0}
-                max="100"
-                aria-label="Upload progress"
-              />
-              <span className="muted">{uploadProgress.percent}% uploaded</span>
-            </div>
-          ) : (
-            <p className="muted import-progress-detail">
-              {exporting
-                ? "Packing the selected records..."
-                : uploadProgress?.phase === "processing"
-                  ? "Upload complete. Processing on server..."
-                  : "Working..."}
-            </p>
           )}
+          {content2}
         </div>
       </div>
     );

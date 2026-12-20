@@ -56,58 +56,66 @@ export const ShowcaseCanvas = function ShowcaseCanvas({
     );
   }
 
+  let content;
+  if (filterEmpty) {
+    content = (
+      <div className="showcase-empty-box showcase-empty-box--quiet">
+        <p className="showcase-empty-title">{activeFilter.emptyTitle}</p>
+        <p className="showcase-empty-text muted">{activeFilter.emptyText}</p>
+        <div className="showcase-empty-actions">
+          <button className="button" onClick={onShowAllCards} type="button">
+            Show all cards
+          </button>
+        </div>
+      </div>
+    );
+  } else if (isRootExpanded) {
+    content = (
+      <>
+        {filteredDisplayChildren.map((node) => {
+          if (node.node_type !== "category") {
+            return null;
+          }
+
+          const rootIndex = nodes.findIndex((entry) => entry.id === node.id);
+
+          return (
+            <ShowcaseCategorySection
+              canMoveDown={rootIndex !== -1 && rootIndex < nodes.length - 1}
+              canMoveUp={rootIndex > 0}
+              category={node}
+              key={node.id}
+              {...gridProps}
+              onMoveDown={(target: ShowcaseNode) => onMoveCategory(target, 1)}
+              onMoveUp={(target: ShowcaseNode) => onMoveCategory(target, -1)}
+              onRemove={gridProps.onRemove}
+              onRename={onRename}
+            />
+          );
+        })}
+        <ShowcaseCategoryTile onOpen={onOpenAddCategory} />
+      </>
+    );
+  } else {
+    content = (
+      <ShowcaseItemsGrid
+        items={filteredDisplayChildren}
+        parent={displayNode}
+        {...gridProps}
+      />
+    );
+  }
   return (
     <>
-      {displayNode ? (
+      {displayNode && (
         <ShowcaseBreadcrumb
           showcaseName={showcaseName}
           onNavigate={onNavigate}
           path={displayPath}
         />
-      ) : null}
-
-      {filterEmpty ? (
-        <div className="showcase-empty-box showcase-empty-box--quiet">
-          <p className="showcase-empty-title">{activeFilter.emptyTitle}</p>
-          <p className="showcase-empty-text muted">{activeFilter.emptyText}</p>
-          <div className="showcase-empty-actions">
-            <button className="button" onClick={onShowAllCards} type="button">
-              Show all cards
-            </button>
-          </div>
-        </div>
-      ) : isRootExpanded ? (
-        <>
-          {filteredDisplayChildren.map((node) => {
-            if (node.node_type !== "category") {
-              return null;
-            }
-
-            const rootIndex = nodes.findIndex((entry) => entry.id === node.id);
-
-            return (
-              <ShowcaseCategorySection
-                canMoveDown={rootIndex !== -1 && rootIndex < nodes.length - 1}
-                canMoveUp={rootIndex > 0}
-                category={node}
-                key={node.id}
-                {...gridProps}
-                onMoveDown={(target: ShowcaseNode) => onMoveCategory(target, 1)}
-                onMoveUp={(target: ShowcaseNode) => onMoveCategory(target, -1)}
-                onRemove={gridProps.onRemove}
-                onRename={onRename}
-              />
-            );
-          })}
-          <ShowcaseCategoryTile onOpen={onOpenAddCategory} />
-        </>
-      ) : (
-        <ShowcaseItemsGrid
-          items={filteredDisplayChildren}
-          parent={displayNode}
-          {...gridProps}
-        />
       )}
+
+      {content}
     </>
   );
 };

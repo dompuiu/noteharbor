@@ -62,12 +62,17 @@ const clampPosition = function clampPosition(
       [draft, setDraft] = useState(""),
       inputRef = useRef<HTMLInputElement>(null),
       editable = typeof onJump === "function" && total > 0,
-      showArrowControls = showArrows && total > 0,
-      currentPosition = addMode
-        ? "?"
-        : position == null
-          ? "-"
-          : String(position);
+      showArrowControls = showArrows && total > 0;
+    let currentPosition, beginEdit, commitJump, handleInputKeyDown;
+    if (addMode) {
+      currentPosition = "?";
+    } else {
+      if (position == null) {
+        currentPosition = "-";
+      } else {
+        currentPosition = String(position);
+      }
+    }
 
     useEffect(() => {
       if (!editing) {
@@ -77,92 +82,137 @@ const clampPosition = function clampPosition(
       inputRef.current?.focus();
     }, [editing]);
 
-    let beginEdit = function beginEdit() {
-        if (!editable || editing) {
-          return;
-        }
+    beginEdit = function beginEdit() {
+      if (!editable || editing) {
+        return;
+      }
 
-        setDraft("");
-        setEditing(true);
-      },
-      commitJump = function commitJump() {
-        const parsedValue = Number.parseInt(draft, 10);
+      setDraft("");
+      setEditing(true);
+    };
+    commitJump = function commitJump() {
+      const parsedValue = Number.parseInt(draft, 10);
+      setEditing(false);
+
+      if (!Number.isFinite(parsedValue)) {
+        return;
+      }
+
+      onJump?.(clampPosition(parsedValue, total));
+    };
+    handleInputKeyDown = function handleInputKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commitJump();
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setEditing(false);
+        return;
+      }
 
-        if (!Number.isFinite(parsedValue)) {
-          return;
-        }
-
-        onJump?.(clampPosition(parsedValue, total));
-      },
-      handleInputKeyDown = function handleInputKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+      // While the number has focus the arrows move the caret instead of
+      // Navigating; keep the key away from the screen-level handlers.
+      if (
+        event.key.startsWith("Arrow") ||
+        event.key === "Home" ||
+        event.key === "End"
       ) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          commitJump();
-          return;
-        }
-
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          setEditing(false);
-          return;
-        }
-
-        // While the number has focus the arrows move the caret instead of
-        // Navigating; keep the key away from the screen-level handlers.
-        if (
-          event.key.startsWith("Arrow") ||
-          event.key === "Home" ||
-          event.key === "End"
-        ) {
-          event.stopPropagation();
-        }
-      };
+        event.stopPropagation();
+      }
+    };
 
     {
-      const rootClassName =
-          variant === "dark"
-            ? "counter-pill note-counter note-counter--dark"
-            : `note-nav-group note-counter${addMode ? " note-counter--add" : ""}`,
-        valueClassName = [
-          variant === "light" ? "note-nav-counter" : null,
-          "note-counter-value",
-          addMode ? "note-counter-value--add" : null,
-        ]
-          .filter(Boolean)
-          .join(" "),
-        // The number alone is the editable value; the total stays beside it so a
-        // Textbox never exposes "3 / 12" as its value. A positional caller (the
-        // Image popover's page counter) asks for a spinbutton instead, so assistive
-        // Tech hears a position rather than an anonymous text field.
-        spinbuttonProps =
-          valueRole === "spinbutton"
-            ? {
-                "aria-valuemax": total,
-                "aria-valuemin": 1,
-                "aria-valuenow": position ?? 1,
-                "aria-valuetext": `${position ?? 1} of ${total}`,
-              }
-            : null,
-        editableProps =
-          editable && !editing
-            ? {
-                "aria-label": jumpLabel,
-                ...spinbuttonProps,
-                className: "note-counter-value--editable",
-                onClick: beginEdit,
-                onFocus: beginEdit,
-                role: valueRole,
-                tabIndex: 0,
-              }
-            : null;
+      let rootClassName,
+        valueClassName,
+        spinbuttonProps,
+        editableProps,
+        value2,
+        value3,
+        content;
+      if (variant === "dark") {
+        rootClassName = "counter-pill note-counter note-counter--dark";
+      } else {
+        let text;
+        if (addMode) {
+          text = " note-counter--add";
+        } else {
+          text = "";
+        }
+        rootClassName = `note-nav-group note-counter${text}`;
+      }
 
+      if (variant === "light") {
+        value2 = "note-nav-counter";
+      } else {
+        value2 = null;
+      }
+
+      if (addMode) {
+        value3 = "note-counter-value--add";
+      } else {
+        value3 = null;
+      }
+      valueClassName = [value2, "note-counter-value", value3]
+        .filter(Boolean)
+        .join(" ");
+      // The number alone is the editable value; the total stays beside it so a
+      // Textbox never exposes "3 / 12" as its value. A positional caller (the
+      // Image popover's page counter) asks for a spinbutton instead, so assistive
+      // Tech hears a position rather than an anonymous text field.
+      if (valueRole === "spinbutton") {
+        spinbuttonProps = {
+          "aria-valuemax": total,
+          "aria-valuemin": 1,
+          "aria-valuenow": position ?? 1,
+          "aria-valuetext": `${position ?? 1} of ${total}`,
+        };
+      } else {
+        spinbuttonProps = null;
+      }
+
+      if (editable && !editing) {
+        editableProps = {
+          "aria-label": jumpLabel,
+          ...spinbuttonProps,
+          className: "note-counter-value--editable",
+          onClick: beginEdit,
+          onFocus: beginEdit,
+          role: valueRole,
+          tabIndex: 0,
+        };
+      } else {
+        editableProps = null;
+      }
+
+      if (editing) {
+        content = (
+          <input
+            aria-label={jumpLabel}
+            className="note-counter-input"
+            data-note-counter-input="true"
+            inputMode="numeric"
+            onBlur={() => setEditing(false)}
+            onChange={(event) =>
+              setDraft(event.target.value.replaceAll(/\D/g, ""))
+            }
+            onKeyDown={handleInputKeyDown}
+            placeholder={currentPosition}
+            ref={inputRef}
+            value={draft}
+          />
+        );
+      } else {
+        content = currentPosition;
+      }
       return (
         <div className={rootClassName}>
-          {showArrowControls ? (
+          {Boolean(showArrowControls) && (
             <button
               aria-label={previousLabel}
               className="icon-link note-nav-arrow"
@@ -185,34 +235,15 @@ const clampPosition = function clampPosition(
                 />
               </svg>
             </button>
-          ) : null}
+          )}
           <span className={valueClassName} title={counterTitle}>
-            {countNoun ? (
+            {Boolean(countNoun) && (
               <span className="note-counter-label">{countNoun}</span>
-            ) : null}
-            <span {...editableProps}>
-              {editing ? (
-                <input
-                  aria-label={jumpLabel}
-                  className="note-counter-input"
-                  data-note-counter-input="true"
-                  inputMode="numeric"
-                  onBlur={() => setEditing(false)}
-                  onChange={(event) =>
-                    setDraft(event.target.value.replaceAll(/\D/g, ""))
-                  }
-                  onKeyDown={handleInputKeyDown}
-                  placeholder={currentPosition}
-                  ref={inputRef}
-                  value={draft}
-                />
-              ) : (
-                currentPosition
-              )}
-            </span>
+            )}
+            <span {...editableProps}>{content}</span>
             {`${separator}${total}`}
           </span>
-          {showArrowControls ? (
+          {Boolean(showArrowControls) && (
             <button
               aria-label={nextLabel}
               className="icon-link note-nav-arrow"
@@ -235,7 +266,7 @@ const clampPosition = function clampPosition(
                 />
               </svg>
             </button>
-          ) : null}
+          )}
         </div>
       );
     }

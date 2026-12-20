@@ -1,4 +1,4 @@
-import type { VisibleTableState } from "../types/domain";
+import type { SortDirection, VisibleTableState } from "../types/domain";
 import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
 import {
   defaultVisibleColumnKeysFor,
@@ -126,13 +126,24 @@ export const tableStateStorageKey = function tableStateStorageKey(
       return defaultTableState();
     }
 
+    let sortKeyValue, sortDirectionValue: SortDirection;
+    if (
+      typeof parsedValue.sortKey === "string" &&
+      validSortKeys.has(parsedValue.sortKey)
+    ) {
+      sortKeyValue = parsedValue.sortKey;
+    } else {
+      sortKeyValue = defaultSortKey;
+    }
+
+    if (parsedValue.sortDirection === "desc") {
+      sortDirectionValue = "desc";
+    } else {
+      sortDirectionValue = "asc";
+    }
     return {
-      sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
-      sortKey:
-        typeof parsedValue.sortKey === "string" &&
-        validSortKeys.has(parsedValue.sortKey)
-          ? parsedValue.sortKey
-          : defaultSortKey,
+      sortDirection: sortDirectionValue,
+      sortKey: sortKeyValue,
       visibleColumnKeys: normalizeVisibleColumnKeys(
         parsedValue.visibleColumnKeys,
       ),

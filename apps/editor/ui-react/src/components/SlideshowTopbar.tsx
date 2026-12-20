@@ -37,22 +37,38 @@ export const SlideshowTopbar = function SlideshowTopbar({
   readOnly,
   walkingCopy,
 }: SlideshowTopbarProps) {
+  let content;
+  if (perNoteCollection) {
+    content = noteCollectionName;
+  } else {
+    content = collectionName;
+  }
   return (
     <header className="slideshow-topbar">
       <div className="slideshow-heading">
         <p className="eyebrow">{walkingCopy}</p>
         <div className="slideshow-set">
-          <p className="slideshow-collection-name">
-            {perNoteCollection ? noteCollectionName : collectionName}
-          </p>
+          <p className="slideshow-collection-name">{content}</p>
           {filterConditions.map((condition) => {
-            const fieldLabel = filterFieldLabel(condition.field),
-              value = `${condition.negated ? "not " : ""}${condition.value}`;
+            const fieldLabel = filterFieldLabel(condition.field);
+            let value, text, resolvedClassName;
 
+            if (condition.negated) {
+              text = "not ";
+            } else {
+              text = "";
+            }
+            value = `${text}${condition.value}`;
+
+            if (condition.negated) {
+              resolvedClassName = " table-filter-chip--negated";
+            } else {
+              resolvedClassName = "";
+            }
             return (
               <span
                 className={`table-filter-chip slideshow-filter-chip${
-                  condition.negated ? " table-filter-chip--negated" : ""
+                  resolvedClassName
                 }`}
                 key={condition.id}
                 title={`Filter ${fieldLabel} ${value}`}
@@ -96,7 +112,7 @@ export const SlideshowTopbar = function SlideshowTopbar({
         >
           Copy fields
         </button>
-        {readOnly || !onAdd ? null : (
+        {!(readOnly || !onAdd) && (
           <button
             aria-label="Add before this note"
             className="button"
@@ -107,7 +123,7 @@ export const SlideshowTopbar = function SlideshowTopbar({
             Add before
           </button>
         )}
-        {readOnly || !onEdit ? null : (
+        {!(readOnly || !onEdit) && (
           <button
             aria-label="Edit note"
             className="button button-primary"

@@ -82,9 +82,10 @@ const ICONS = {
   // One reorderable row, named by the provider's own id, in the shape both the
   // Parked focus and the failure hand-back use.
   rowTarget = function rowTarget(item: SidebarItem): RowTarget {
-    return item.showcaseId != null
-      ? { id: item.showcaseId, scope: "showcase" }
-      : { id: item.collectionId ?? "", scope: "collection" };
+    if (item.showcaseId != null) {
+      return { id: item.showcaseId, scope: "showcase" };
+    }
+    return { id: item.collectionId ?? "", scope: "collection" };
   },
   sameRow = function sameRow(
     target: RowTarget | null | undefined,
@@ -267,20 +268,25 @@ const ICONS = {
         isItemActive(stop.item, pathname),
     );
 
-    return index === -1 ? 0 : index;
+    if (index === -1) {
+      return 0;
+    }
+    return index;
   },
   stopIndexForRow = function stopIndexForRow(
     stops: CursorStop[],
     scope: RowScope,
     rowId: number | string | undefined,
   ): number {
-    return stops.findIndex(
-      (stop) =>
-        stop.kind === "item" &&
-        (scope === "showcase"
-          ? stop.item.showcaseId === rowId
-          : stop.item.collectionId === rowId),
-    );
+    return stops.findIndex((stop) => {
+      if (stop.kind !== "item") {
+        return false;
+      }
+      if (scope === "showcase") {
+        return stop.item.showcaseId === rowId;
+      }
+      return stop.item.collectionId === rowId;
+    });
   },
   // The edge marker a row shows while a drag hovers it, or null.
   dropPlacementFor = function dropPlacementFor(
@@ -288,7 +294,10 @@ const ICONS = {
     scope: RowScope,
     id: number | string,
   ): DropPlacement | null {
-    return target && sameRow(target, scope, id) ? target.placement : null;
+    if (target && sameRow(target, scope, id)) {
+      return target.placement;
+    }
+    return null;
   };
 export { REORDER_FAILURE_MESSAGE };
 

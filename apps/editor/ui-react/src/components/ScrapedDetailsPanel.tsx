@@ -34,7 +34,10 @@ let scrapedDetailCuration = [
     note: Note | null | undefined,
   ): string {
     const company = String(note?.grading_company ?? "").trim();
-    return company ? `${company} scrape` : "Scraped details";
+    if (company) {
+      return `${company} scrape`;
+    }
+    return "Scraped details";
   },
   getScrapedDetailSections = function getScrapedDetailSections(
     entries: [string, JsonValue][],
@@ -100,8 +103,13 @@ let scrapedDetailCuration = [
 
     {
       const record = scrapedData as unknown as Record<string, JsonValue>,
-        nested = record.details,
-        details = nested && typeof nested === "object" ? nested : record;
+        nested = record.details;
+      let details;
+      if (nested && typeof nested === "object") {
+        details = nested;
+      } else {
+        details = record;
+      }
 
       return Object.entries(details).filter(([key, value]) => {
         if (key === "images" || key === "details") {
@@ -132,59 +140,89 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
     return null;
   }
 
-  return (
-    <div className="scraped-details-panel">
-      <p className="eyebrow">{getScrapePanelTitle(note)}</p>
-      {curatedScrapedDetails.length > 0 ? (
-        <div className="scraped-details-grid scraped-details-grid--curated">
-          {curatedScrapedDetails.map(([label, value]) => {
-            const isComment = label === "Comment";
+  let content, content2;
+  if (curatedScrapedDetails.length > 0) {
+    content = (
+      <div className="scraped-details-grid scraped-details-grid--curated">
+        {curatedScrapedDetails.map(([label, value]) => {
+          const isComment = label === "Comment";
 
+          let resolvedClassName, resolvedTitle;
+          if (isComment) {
+            resolvedClassName = "scraped-detail-comment";
+          } else {
+            resolvedClassName = undefined;
+          }
+
+          if (isComment) {
+            resolvedTitle = textValue(value);
+          } else {
+            resolvedTitle = undefined;
+          }
+          return (
+            <p className={resolvedClassName} key={label} title={resolvedTitle}>
+              <strong>{label}:</strong> {textValue(value)}
+            </p>
+          );
+        })}
+      </div>
+    );
+  } else {
+    content = null;
+  }
+
+  if (moreScrapedDetails.length > 0) {
+    content2 = (
+      <details className="scraped-details-more">
+        <summary>Scraped details · {moreScrapedDetails.length}</summary>
+        <div className="scraped-details-grid">
+          {moreScrapedDetails.map(([key, value]) => {
+            const isSource = key === "source_url";
+
+            let resolvedClassName, content, content2;
+            if (isSource) {
+              resolvedClassName = "scraped-detail-source";
+            } else {
+              resolvedClassName = undefined;
+            }
+
+            if (isSource) {
+              content = "Source";
+            } else {
+              content = formatScrapedLabel(key);
+            }
+
+            if (isSource && isHttpUrl(value)) {
+              content2 = (
+                <a
+                  href={textValue(value)}
+                  rel="noreferrer"
+                  target="_blank"
+                  title={textValue(value)}
+                >
+                  {getSourceHost(value)}
+                </a>
+              );
+            } else {
+              content2 = textValue(value);
+            }
             return (
-              <p
-                className={isComment ? "scraped-detail-comment" : undefined}
-                key={label}
-                title={isComment ? textValue(value) : undefined}
-              >
-                <strong>{label}:</strong> {textValue(value)}
+              <p className={resolvedClassName} key={key}>
+                <strong>{content}:</strong> {content2}
               </p>
             );
           })}
         </div>
-      ) : null}
-      {moreScrapedDetails.length > 0 ? (
-        <details className="scraped-details-more">
-          <summary>Scraped details · {moreScrapedDetails.length}</summary>
-          <div className="scraped-details-grid">
-            {moreScrapedDetails.map(([key, value]) => {
-              const isSource = key === "source_url";
-
-              return (
-                <p
-                  className={isSource ? "scraped-detail-source" : undefined}
-                  key={key}
-                >
-                  <strong>
-                    {isSource ? "Source" : formatScrapedLabel(key)}:
-                  </strong>{" "}
-                  {isSource && isHttpUrl(value) ? (
-                    <a
-                      href={textValue(value)}
-                      rel="noreferrer"
-                      target="_blank"
-                      title={textValue(value)}
-                    >
-                      {getSourceHost(value)}
-                    </a>
-                  ) : (
-                    textValue(value)
-                  )}
-                </p>
-              );
-            })}
-          </div>
-        </details>
-      ) : null}
+      </details>
+    );
+  } else {
+    content2 = null;
+  }
+  return (
+    <div className="scraped-details-panel">
+      <p className="eyebrow">{getScrapePanelTitle(note)}</p>
+      {content}
+      {content2}
     </div>
   );
 };

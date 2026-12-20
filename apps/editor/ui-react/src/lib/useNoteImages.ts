@@ -92,23 +92,54 @@ export const useNoteImages = function useNoteImages({
             ),
             thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail");
 
+          let altText, thumbValue;
+          if (slot.type === "front") {
+            altText = "Front";
+          } else {
+            altText = "Back";
+          }
+
+          if (pendingFull) {
+            thumbValue = "";
+          } else {
+            thumbValue = slotPreviewSrc(thumbSlot);
+          }
           return {
-            alt: `${previewNoteLabel}, ${slot.type === "front" ? "Front" : "Back"}`,
+            alt: `${previewNoteLabel}, ${altText}`,
             key: slot.key,
             src,
             // A pending upload has no stored thumbnail yet; painting the note's
             // Old one while the new file loads would show a different scan.
-            thumb: (pendingFull ? "" : slotPreviewSrc(thumbSlot)) || src,
+            thumb: thumbValue || src,
             type: slot.type,
           };
         })
         .filter((item) => item.src),
       imagePreviewIndex = imagePreviewItems.findIndex(
         (item) => item.key === imagePreviewKey,
-      ),
-      imagePreviewItem =
-        imagePreviewIndex !== -1 ? imagePreviewItems[imagePreviewIndex] : null,
-      canPageImagePreview = imagePreviewItems.length > 1;
+      );
+    let imagePreviewItem,
+      canPageImagePreview,
+      clearScrapedImage,
+      openImagePreview,
+      showImagePreview,
+      moveImagePreview,
+      selectImagePreviewSide,
+      closeImagePreview,
+      setSlotFile,
+      clearSlotFile,
+      markSlotDeleted,
+      undoSlotDelete,
+      setGeneratedThumbnail,
+      loadNote,
+      reset;
+    if (imagePreviewIndex !== -1) {
+      imagePreviewItem = imagePreviewItems[imagePreviewIndex];
+    } else {
+      imagePreviewItem = null;
+    }
+
+    canPageImagePreview = imagePreviewItems.length > 1;
 
     // A slot edit can remove the image the popover was showing; the key then
     // Names no page. The layer is gone, so its guard on the editor's shortcuts
@@ -135,131 +166,125 @@ export const useNoteImages = function useNoteImages({
       trigger.focus();
     }, [imagePreviewKey]);
 
-    let clearScrapedImage = function clearScrapedImage(slotKey: string): void {
-        setPendingScrapedImages((current) => {
-          if (!current[slotKey]) {
-            return current;
-          }
-          const next = { ...current };
-          delete next[slotKey];
-          return next;
-        });
-      },
-      // The Image popover only reads the slots, so opening it never touches the
-      // Draft; its trigger is kept so closing can hand focus back.
-      openImagePreview = function openImagePreview(
-        slot: ImageSlot,
-        trigger: HTMLButtonElement,
-      ): void {
-        imagePreviewTriggerRef.current = trigger;
-        setImagePreviewKey(slot.key);
-      },
-      // The popover speaks in one-based positions ("image 2 of 2"); the items
-      // Array is zero-based, and this is the single place the two meet.
-      showImagePreview = function showImagePreview(
-        itemPosition: number,
-      ): boolean {
-        const item = imagePreviewItems.at(itemPosition);
-
-        if (!item) {
-          return false;
+    clearScrapedImage = function clearScrapedImage(slotKey: string): void {
+      setPendingScrapedImages((current) => {
+        if (!current[slotKey]) {
+          return current;
         }
+        const next = { ...current };
+        delete next[slotKey];
+        return next;
+      });
+    };
+    openImagePreview = function openImagePreview(
+      slot: ImageSlot,
+      trigger: HTMLButtonElement,
+    ): void {
+      imagePreviewTriggerRef.current = trigger;
+      setImagePreviewKey(slot.key);
+    };
+    showImagePreview = function showImagePreview(
+      itemPosition: number,
+    ): boolean {
+      const item = imagePreviewItems.at(itemPosition);
 
+      if (!item) {
+        return false;
+      }
+
+      setImagePreviewKey(item.key);
+      return true;
+    };
+    moveImagePreview = function moveImagePreview(offset: number): void {
+      if (imagePreviewItems.length === 0) {
+        return;
+      }
+
+      const next =
+        imagePreviewItems[
+          (imagePreviewIndex + offset + imagePreviewItems.length) %
+            imagePreviewItems.length
+        ];
+
+      setImagePreviewKey(next.key);
+    };
+    selectImagePreviewSide = function selectImagePreviewSide(
+      type: string,
+    ): void {
+      const item = imagePreviewItems.find(
+        (candidate) => candidate.type === type,
+      );
+
+      if (item) {
         setImagePreviewKey(item.key);
-        return true;
-      },
-      // Paging wraps, so the two scans keep both arrows live; a note with one
-      // Scan disables them, exactly like a slideshow with one note.
-      moveImagePreview = function moveImagePreview(offset: number): void {
-        if (imagePreviewItems.length === 0) {
-          return;
-        }
+      }
+    };
+    closeImagePreview = function closeImagePreview(): void {
+      setImagePreviewKey(null);
+    };
+    setSlotFile = function setSlotFile(
+      slot: ImageSlot,
+      file: File | null | undefined,
+    ): void {
+      if (!file || !file.type.startsWith("image/")) {
+        return;
+      }
 
-        const next =
-          imagePreviewItems[
-            (imagePreviewIndex + offset + imagePreviewItems.length) %
-              imagePreviewItems.length
-          ];
-
-        setImagePreviewKey(next.key);
-      },
-      selectImagePreviewSide = function selectImagePreviewSide(
-        type: string,
-      ): void {
-        const item = imagePreviewItems.find(
-          (candidate) => candidate.type === type,
-        );
-
-        if (item) {
-          setImagePreviewKey(item.key);
-        }
-      },
-      closeImagePreview = function closeImagePreview(): void {
-        setImagePreviewKey(null);
-      },
-      setSlotFile = function setSlotFile(
-        slot: ImageSlot,
-        file: File | null | undefined,
-      ): void {
-        if (!file || !file.type.startsWith("image/")) {
-          return;
-        }
-
-        setPendingImages((current) => ({ ...current, [slot.key]: file }));
-        setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
-        clearScrapedImage(slot.key);
-        if (slot.variant === "thumbnail") {
-          setGeneratedThumbnails((current) => ({
-            ...current,
-            [slot.type]: false,
-          }));
-        }
-        setActivePasteSlot(slot.key);
-      },
-      clearSlotFile = function clearSlotFile(slot: ImageSlot): void {
-        setPendingImages((current) => {
-          const nextImages = { ...current };
-          delete nextImages[slot.key];
-          return nextImages;
-        });
-      },
-      markSlotDeleted = function markSlotDeleted(slot: ImageSlot): void {
-        clearSlotFile(slot);
-        clearScrapedImage(slot.key);
-        setDeletedSlots((current) => ({ ...current, [slot.key]: true }));
-        if (slot.variant === "thumbnail") {
-          setGeneratedThumbnails((current) => ({
-            ...current,
-            [slot.type]: false,
-          }));
-        }
-      },
-      undoSlotDelete = function undoSlotDelete(slot: ImageSlot): void {
-        setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
-      },
-      setGeneratedThumbnail = function setGeneratedThumbnail(
-        type: ThumbSide,
-        checked: boolean,
-      ): void {
+      setPendingImages((current) => ({ ...current, [slot.key]: file }));
+      setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
+      clearScrapedImage(slot.key);
+      if (slot.variant === "thumbnail") {
         setGeneratedThumbnails((current) => ({
           ...current,
-          [type]: checked,
+          [slot.type]: false,
         }));
-      },
-      loadNote = function loadNote(note: Note): void {
-        setCurrentImages(note.images);
-        setNoteVersion(note.updated_at ?? "");
-      },
-      reset = function reset(): void {
-        setCurrentImages([]);
-        setNoteVersion("");
-        setPendingImages({});
-        setDeletedSlots({});
-        setGeneratedThumbnails(emptyGeneratedThumbnails());
-        setActivePasteSlot(null);
-        setImagePreviewKey(null);
-        setPendingScrapedImages({});
-      };
+      }
+      setActivePasteSlot(slot.key);
+    };
+    clearSlotFile = function clearSlotFile(slot: ImageSlot): void {
+      setPendingImages((current) => {
+        const nextImages = { ...current };
+        delete nextImages[slot.key];
+        return nextImages;
+      });
+    };
+    markSlotDeleted = function markSlotDeleted(slot: ImageSlot): void {
+      clearSlotFile(slot);
+      clearScrapedImage(slot.key);
+      setDeletedSlots((current) => ({ ...current, [slot.key]: true }));
+      if (slot.variant === "thumbnail") {
+        setGeneratedThumbnails((current) => ({
+          ...current,
+          [slot.type]: false,
+        }));
+      }
+    };
+    undoSlotDelete = function undoSlotDelete(slot: ImageSlot): void {
+      setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
+    };
+    setGeneratedThumbnail = function setGeneratedThumbnail(
+      type: ThumbSide,
+      checked: boolean,
+    ): void {
+      setGeneratedThumbnails((current) => ({
+        ...current,
+        [type]: checked,
+      }));
+    };
+    loadNote = function loadNote(note: Note): void {
+      setCurrentImages(note.images);
+      setNoteVersion(note.updated_at ?? "");
+    };
+    reset = function reset(): void {
+      setCurrentImages([]);
+      setNoteVersion("");
+      setPendingImages({});
+      setDeletedSlots({});
+      setGeneratedThumbnails(emptyGeneratedThumbnails());
+      setActivePasteSlot(null);
+      setImagePreviewKey(null);
+      setPendingScrapedImages({});
+    };
 
     return {
       activePasteSlot,

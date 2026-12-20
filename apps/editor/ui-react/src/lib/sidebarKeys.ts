@@ -7,7 +7,10 @@ let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
 export const shiftArrowDirection = function shiftArrowDirection(
     event: KeyboardEvent,
   ): number | null {
-    return event.shiftKey ? (SHIFT_ARROW_DIRECTIONS[event.key] ?? null) : null;
+    if (event.shiftKey) {
+      return SHIFT_ARROW_DIRECTIONS[event.key] ?? null;
+    }
+    return null;
   },
   // Shift is part of Shift+Tab and the Shift+↑/↓ row jump, which the rail
   // Handles; every other shifted key is left to the browser.
@@ -36,7 +39,10 @@ export const shiftArrowDirection = function shiftArrowDirection(
       // Bar, buttons, links. Text-entry controls keep it for typing, and modal
       // Surfaces (dialogs, the Note editor, the Note slideshow) own their keys
       // Until dismissed. That check belongs to the caller, which can see focus.
-      return event.key === "b" ? "open" : "none";
+      if (event.key === "b") {
+        return "open";
+      }
+      return "none";
     }
 
     // Tab only takes over once the cursor is active ("b" opened the rail);

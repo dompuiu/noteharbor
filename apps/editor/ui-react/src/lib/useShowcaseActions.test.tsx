@@ -131,14 +131,18 @@ import { useShowcaseActions } from "./useShowcaseActions";
                 {
                   const section = document.createElement("section");
                   {
-                    const options = {
+                    let options, displayNodeValue;
+
+                    if (overrides.displayNode === undefined) {
+                      displayNodeValue = nodes[1];
+                    } else {
+                      displayNodeValue = overrides.displayNode;
+                    }
+                    options = {
                       cardFilter: "all" as const,
                       confirm,
                       dialogs,
-                      displayNode:
-                        overrides.displayNode === undefined
-                          ? nodes[1]
-                          : overrides.displayNode,
+                      displayNode: displayNodeValue,
                       loading: false,
                       refreshShowcases,
                       sectionRef: { current: section },

@@ -74,8 +74,14 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return null;
     }
     {
-      const pathEnd = raw.search(/[?#]/),
-        pathname = pathEnd === -1 ? raw : raw.slice(0, pathEnd);
+      const pathEnd = raw.search(/[?#]/);
+      let pathname;
+      if (pathEnd === -1) {
+        pathname = raw;
+      } else {
+        pathname = raw.slice(0, pathEnd);
+      }
+
       if (pathname.split("/").includes("new")) {
         return null;
       }

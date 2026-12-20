@@ -114,7 +114,13 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         const created = await onCreate(name);
         setIsAdding(false);
         setDraftName("");
-        requestFocus(created?.id != null ? { id: created.id } : { add: true });
+        let value;
+        if (created?.id != null) {
+          value = { id: created.id };
+        } else {
+          value = { add: true };
+        }
+        requestFocus(value);
       } catch (createError: unknown) {
         setError(errorMessage(createError));
       }
@@ -140,7 +146,13 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
 
         try {
           await onDelete(record.id);
-          requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
+          let value;
+          if (neighbour) {
+            value = { id: neighbour.id };
+          } else {
+            value = { anchor: true };
+          }
+          requestFocus(value);
         } catch (deleteError: unknown) {
           setError(errorMessage(deleteError));
         }

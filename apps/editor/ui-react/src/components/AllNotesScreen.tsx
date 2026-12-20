@@ -155,10 +155,9 @@ export const AllNotesScreen = function AllNotesScreen() {
         canResetView = hasActiveFilters || sortKey != null,
         lastVisibleDataColumnKey =
           lastVisibleAllNotesDataColumnKey(visibleColumnKeys),
-        slideshowIndex =
-          slideshowNoteId == null
-            ? -1
-            : visibleNotes.findIndex((note) => note.id === slideshowNoteId),
+        slideshowIndex = visibleNotes.findIndex(
+          (note) => slideshowNoteId != null && note.id === slideshowNoteId,
+        ),
         // A collections refresh replaces the rows the detail cache was filled from,
         // So the cache key covers both the reload counter and the collection set.
         collectionsKey = collections.map((entry) => entry.id).join(","),
@@ -350,8 +349,61 @@ export const AllNotesScreen = function AllNotesScreen() {
               }
 
               reload();
-            };
+            },
+            content;
 
+          if (displayError || loading) {
+            content = (
+              <AllNotesLoadState
+                error={displayError}
+                loading={loading}
+                onRetry={handleRetry}
+              />
+            );
+          } else {
+            content = (
+              <AllNotesTable
+                allNotes={notes}
+                canResetView={canResetView}
+                collectionCount={collectionCount}
+                collectionOptions={collectionOptions}
+                columns={visibleColumns}
+                conditions={conditions}
+                paintedConditions={deferredConditions}
+                emptyContent={
+                  <AllNotesEmptyContent
+                    collectionName={selectedCollection?.name ?? null}
+                    emptyLibrary={emptyLibrary}
+                    onClearFilters={route.handleClearFilters}
+                  />
+                }
+                hasActiveFilters={hasActiveFilters}
+                hideableColumns={hideableAllNotesColumns}
+                notes={visibleNotes}
+                rowsPending={rowsPending}
+                onAddNote={handleAddNote}
+                onApplyTagFilter={route.handleApplyTagFilter}
+                onClearFilters={route.handleClearFilters}
+                onCollectionChange={route.handleCollectionChange}
+                onConditionsChange={route.handleConditionsChange}
+                onOpenNote={handleOpenNote}
+                onResetView={route.handleResetView}
+                onSearchAll={route.handleClearFilters}
+                onSort={route.handleSort}
+                onToggleColumn={handleToggleColumn}
+                searchColumns={searchColumns}
+                selectedCollectionId={selectedCollectionId}
+                showToolbar={collectionCount > 0}
+                slideshowActive={slideshowActive}
+                sortDirection={sortDirection}
+                sortKey={sortKey}
+                tagNames={tagNames}
+                totalCount={totalCount}
+                visibleColumnKeys={visibleColumnKeys}
+                lastVisibleDataColumnKey={lastVisibleDataColumnKey}
+              />
+            );
+          }
           return (
             <section className="screen-stack all-notes-screen">
               <div
@@ -361,63 +413,16 @@ export const AllNotesScreen = function AllNotesScreen() {
                 <div className="panel-heading panel-heading--compact">
                   <div className="panel-heading-copy">
                     <h1>All notes</h1>
-                    {displayError ? null : (
+                    {!displayError && (
                       <p className="muted all-notes-subtitle">{subtitle}</p>
                     )}
                   </div>
                 </div>
 
-                {displayError || loading ? (
-                  <AllNotesLoadState
-                    error={displayError}
-                    loading={loading}
-                    onRetry={handleRetry}
-                  />
-                ) : (
-                  <AllNotesTable
-                    allNotes={notes}
-                    canResetView={canResetView}
-                    collectionCount={collectionCount}
-                    collectionOptions={collectionOptions}
-                    columns={visibleColumns}
-                    conditions={conditions}
-                    paintedConditions={deferredConditions}
-                    emptyContent={
-                      <AllNotesEmptyContent
-                        collectionName={selectedCollection?.name ?? null}
-                        emptyLibrary={emptyLibrary}
-                        onClearFilters={route.handleClearFilters}
-                      />
-                    }
-                    hasActiveFilters={hasActiveFilters}
-                    hideableColumns={hideableAllNotesColumns}
-                    notes={visibleNotes}
-                    rowsPending={rowsPending}
-                    onAddNote={handleAddNote}
-                    onApplyTagFilter={route.handleApplyTagFilter}
-                    onClearFilters={route.handleClearFilters}
-                    onCollectionChange={route.handleCollectionChange}
-                    onConditionsChange={route.handleConditionsChange}
-                    onOpenNote={handleOpenNote}
-                    onResetView={route.handleResetView}
-                    onSearchAll={route.handleClearFilters}
-                    onSort={route.handleSort}
-                    onToggleColumn={handleToggleColumn}
-                    searchColumns={searchColumns}
-                    selectedCollectionId={selectedCollectionId}
-                    showToolbar={collectionCount > 0}
-                    slideshowActive={slideshowActive}
-                    sortDirection={sortDirection}
-                    sortKey={sortKey}
-                    tagNames={tagNames}
-                    totalCount={totalCount}
-                    visibleColumnKeys={visibleColumnKeys}
-                    lastVisibleDataColumnKey={lastVisibleDataColumnKey}
-                  />
-                )}
+                {content}
               </div>
 
-              {creatingNote ? (
+              {Boolean(creatingNote) && (
                 <section className="edit-note-overlay">
                   <div className="edit-note-overlay-frame">
                     <NoteEditForm
@@ -434,9 +439,9 @@ export const AllNotesScreen = function AllNotesScreen() {
                     />
                   </div>
                 </section>
-              ) : null}
+              )}
 
-              {editingNote ? (
+              {editingNote && (
                 <section className="edit-note-overlay">
                   <div className="edit-note-overlay-frame">
                     <NoteEditForm
@@ -455,9 +460,9 @@ export const AllNotesScreen = function AllNotesScreen() {
                     />
                   </div>
                 </section>
-              ) : null}
+              )}
 
-              {slideshowOpen ? (
+              {Boolean(slideshowOpen) && (
                 <Slideshow
                   collectionName="All notes"
                   currentIndex={slideshowIndex}
@@ -487,7 +492,7 @@ export const AllNotesScreen = function AllNotesScreen() {
                   }
                   previewKind={previewKind}
                 />
-              ) : null}
+              )}
 
               {confirmDialog}
             </section>

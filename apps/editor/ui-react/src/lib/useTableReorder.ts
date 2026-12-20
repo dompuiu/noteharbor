@@ -153,16 +153,18 @@ export const useTableReorder = function useTableReorder({
       const position =
         committedNotes.findIndex((note) => note.id === positionNoteId) + 1;
 
-      setReorderUndo(
-        offerUndo && position > 0 && positionNoteId != null
-          ? {
-              committedIds: committedNotes.map((note) => note.id),
-              noteId: positionNoteId,
-              position,
-              previousNotes,
-            }
-          : null,
-      );
+      let value;
+      if (offerUndo && position > 0 && positionNoteId != null) {
+        value = {
+          committedIds: committedNotes.map((note) => note.id),
+          noteId: positionNoteId,
+          position,
+          previousNotes,
+        };
+      } else {
+        value = null;
+      }
+      setReorderUndo(value);
 
       if (position > 0) {
         announceReorder(
@@ -406,7 +408,11 @@ export const useTableReorder = function useTableReorder({
           cursorIndex = currentNotes.findIndex((note) => note.id === cursorId),
           cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
 
-        focusNoteId = cursorInRun ? cursorId : currentNotes[run.start].id;
+        if (cursorInRun) {
+          focusNoteId = cursorId;
+        } else {
+          focusNoteId = currentNotes[run.start].id;
+        }
       } else {
         // No selection: the focused row is the unit.
         const cursorId = focusedRowIdRef.current,
@@ -471,7 +477,14 @@ export const useTableReorder = function useTableReorder({
       }
 
       {
-        const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
+        let rawInsertIndex, value;
+
+        if (placement === "after") {
+          value = 1;
+        } else {
+          value = 0;
+        }
+        rawInsertIndex = targetIndex + value;
 
         if (
           (placement === "before" && startIndex === targetIndex) ||
@@ -489,8 +502,13 @@ export const useTableReorder = function useTableReorder({
           }
 
           {
-            const insertIndex =
-              startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+            let insertIndex;
+            if (startIndex < rawInsertIndex) {
+              insertIndex = rawInsertIndex - 1;
+            } else {
+              insertIndex = rawInsertIndex;
+            }
+
             nextNotes.splice(insertIndex, 0, movedNote);
           }
 

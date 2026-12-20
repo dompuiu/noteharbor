@@ -26,7 +26,14 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
     }
 
     {
-      const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
+      let rawInsertIndex, value;
+
+      if (placement === "after") {
+        value = 1;
+      } else {
+        value = 0;
+      }
+      rawInsertIndex = targetIndex + value;
 
       // Dropping on your own top or bottom edge is a no-op the pointer cannot see
       // Any other way.
@@ -39,9 +46,13 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
 
       {
         const next = [...records],
-          [moved] = next.splice(startIndex, 1),
-          insertIndex =
-            startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+          [moved] = next.splice(startIndex, 1);
+        let insertIndex;
+        if (startIndex < rawInsertIndex) {
+          insertIndex = rawInsertIndex - 1;
+        } else {
+          insertIndex = rawInsertIndex;
+        }
 
         next.splice(insertIndex, 0, moved);
 
@@ -69,11 +80,16 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
     }
 
     {
-      const targetIndex = jump
-        ? direction < 0
-          ? 0
-          : records.length - 1
-        : index + direction;
+      let targetIndex;
+      if (jump) {
+        if (direction < 0) {
+          targetIndex = 0;
+        } else {
+          targetIndex = records.length - 1;
+        }
+      } else {
+        targetIndex = index + direction;
+      }
 
       if (
         targetIndex === index ||
@@ -101,5 +117,8 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
   ): DropPlacement {
     const bounds = element.getBoundingClientRect();
 
-    return event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+    if (event.clientY < bounds.top + bounds.height / 2) {
+      return "before";
+    }
+    return "after";
   };

@@ -84,9 +84,12 @@ let chipTextMeasureContexts = new Map<
     }
 
     {
-      const width = context
-        ? Math.ceil(context.measureText(text).width)
-        : Math.ceil(text.length * fallbackCharWidth);
+      let width;
+      if (context) {
+        width = Math.ceil(context.measureText(text).width);
+      } else {
+        width = Math.ceil(text.length * fallbackCharWidth);
+      }
 
       if (chipWidthCache.size >= measurementCacheLimit) {
         chipWidthCache.clear();
@@ -110,7 +113,14 @@ let chipTextMeasureContexts = new Map<
     );
   },
   chipWidth = function chipWidth(unit: FilterChipUnit): number {
-    const value = `${unit.condition.negated ? "!" : ""}${unit.condition.value}`;
+    let value, text;
+
+    if (unit.condition.negated) {
+      text = "!";
+    } else {
+      text = "";
+    }
+    value = `${text}${unit.condition.value}`;
 
     return measureValue(value) + chipChromeWidth;
   },
@@ -205,11 +215,14 @@ export const filterChipUnits = function filterChipUnits(
     }
 
     const widths = units.map(unitWidth),
-      budget = availableWidth - clearAllReserve - lineSafety,
-      fullWidth = widths.reduce(
-        (sum, width, index) => sum + width + (index > 0 ? unitGap : 0),
-        0,
-      );
+      budget = availableWidth - clearAllReserve - lineSafety;
+    let fullWidth = 0;
+    for (const [index, width] of widths.entries()) {
+      fullWidth += width;
+      if (index > 0) {
+        fullWidth += unitGap;
+      }
+    }
 
     if (fullWidth <= budget) {
       return { hiddenCount: 0, visibleCount: units.length };

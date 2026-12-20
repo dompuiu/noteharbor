@@ -16,12 +16,22 @@ let NoteValue = function NoteValue({
 };
 
 export const SlideMeta = function SlideMeta({ note }: { note: Note }) {
+  let content;
+  if (note.grade) {
+    content = (
+      <span className={`slide-grade slide-grade--${gradeTier(note.grade)}`}>
+        {note.grade}
+      </span>
+    );
+  } else {
+    content = <span className="muted">-</span>;
+  }
   return (
     <div className="slide-meta">
       <div>
-        {note.grading_company ? (
+        {Boolean(note.grading_company) && (
           <p className="eyebrow">{note.grading_company}</p>
-        ) : null}
+        )}
         <h1>{getNoteTitle(note)}</h1>
         <p className="slide-issue">
           <NoteValue value={note.issue_date} />
@@ -32,16 +42,7 @@ export const SlideMeta = function SlideMeta({ note }: { note: Note }) {
           <strong>Catalog:</strong> <NoteValue value={note.catalog_number} />
         </p>
         <p>
-          <strong>Grade:</strong>{" "}
-          {note.grade ? (
-            <span
-              className={`slide-grade slide-grade--${gradeTier(note.grade)}`}
-            >
-              {note.grade}
-            </span>
-          ) : (
-            <span className="muted">-</span>
-          )}
+          <strong>Grade:</strong> {content}
         </p>
         <p>
           <strong>Serial:</strong> <NoteValue value={note.serial} />
@@ -51,9 +52,9 @@ export const SlideMeta = function SlideMeta({ note }: { note: Note }) {
         </p>
       </div>
       <ScrapedDetailsPanel note={note} />
-      {String(note.notes ?? "").trim() ? (
+      {Boolean(String(note.notes ?? "").trim()) && (
         <p className="slide-notes">{note.notes}</p>
-      ) : null}
+      )}
       <div className="tag-list">
         {note.tags.map((tag) => (
           <span className="tag" key={tag.id || tag.name}>

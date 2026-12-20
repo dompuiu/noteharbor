@@ -1735,9 +1735,12 @@ const {
         actionsWidth: number,
       ): void {
         rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
-          const width = this.classList.contains("table-rail-actions")
-            ? actionsWidth
-            : railWidth;
+          let width;
+          if (this.classList.contains("table-rail-actions")) {
+            width = actionsWidth;
+          } else {
+            width = railWidth;
+          }
 
           return {
             bottom: 600,

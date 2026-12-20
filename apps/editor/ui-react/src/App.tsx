@@ -31,6 +31,7 @@ import {
 } from "./lib/routes";
 import type { ConnectionReason } from "./types/api";
 import type { Collection } from "./types/domain";
+import { chooseLazy } from "./lib/chooseLazy";
 
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
@@ -125,14 +126,17 @@ const NoteEditorDestination = function NoteEditorDestination({
   ShowcaseEditRedirect = function ShowcaseEditRedirect() {
     const { id = "" } = useParams(),
       location = useLocation();
+    let pathnameValue;
+    if (id === NEW_SHOWCASE_ID) {
+      pathnameValue = SHOWCASE_ROUTES.showcases;
+    } else {
+      pathnameValue = SHOWCASE_ROUTES.showcase(id);
+    }
     return (
       <Navigate
         replace
         to={{
-          pathname:
-            id === NEW_SHOWCASE_ID
-              ? SHOWCASE_ROUTES.showcases
-              : SHOWCASE_ROUTES.showcase(id),
+          pathname: pathnameValue,
           search: location.search,
         }}
       />
@@ -163,9 +167,11 @@ const NoteEditorDestination = function NoteEditorDestination({
       // A pinned retry reason is the most recent check, so it wins over the reason
       // Recorded by the collections load; a connection failure reported after boot
       // Fills in when the load itself succeeded.
-      loadReason = collectionsError
-        ? (collectionsErrorReason ?? "generic")
-        : null,
+      loadReason = chooseLazy(
+        collectionsError,
+        () => collectionsErrorReason ?? "generic",
+        () => null,
+      ),
       disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
       // Route changes and regaining focus are the two cheap moments to ask
       // /api/health whether the server is still there; neither polls it. The ref
@@ -245,6 +251,81 @@ const NoteEditorDestination = function NoteEditorDestination({
           noteEditorCollection =
             (collections[0] as Collection | undefined) ?? null;
 
+        let content;
+        if (disconnectedReason) {
+          content = (
+            <ConnectionError
+              checking={checkingConnection}
+              onRetry={handleRetry}
+              reason={disconnectedReason}
+            />
+          );
+        } else {
+          content = (
+            <Routes>
+              <Route
+                element={<AllNotesScreen />}
+                path={CATALOG_ROUTES.allNotes}
+              />
+              <Route
+                element={<CollectionScreen key="collection-view" mode="view" />}
+                path={CATALOG_ROUTES.collection(":id")}
+              />
+              <Route
+                element={<CollectionScreen key="collection-edit" mode="edit" />}
+                path={CATALOG_ROUTES.collectionEdit(":id")}
+              />
+              <Route
+                element={<CollectionHomeRedirect />}
+                path={CATALOG_ROUTES.collections}
+              />
+              {/* Retired with the sidebar collections: old bookmarks land on
+                the collections home, which resolves to the first collection. */}
+              <Route
+                element={<Navigate replace to={DEFAULT_DESTINATION} />}
+                path="/catalog/banknotes"
+              />
+              <Route
+                element={
+                  <ImportScreen
+                    collections={collections}
+                    collectionsError={collectionsError}
+                    loadingCollections={loadingCollections}
+                    showcases={showcases}
+                    showcasesError={showcasesError}
+                    loadingShowcases={loadingShowcases}
+                  />
+                }
+                path={CATALOG_ROUTES.importExport}
+              />
+              <Route
+                element={
+                  <NoteEditorDestination
+                    emptyLibrary={showEmptyLibrary}
+                    selectedCollectionId={noteEditorCollection?.id ?? null}
+                  />
+                }
+                path={CATALOG_ROUTES.noteEdit(":id")}
+              />
+              <Route
+                element={<ShowcaseScreen />}
+                path={SHOWCASE_ROUTES.showcase(":id")}
+              />
+              <Route
+                element={<ShowcaseEditRedirect />}
+                path={SHOWCASE_ROUTES.showcaseEdit(":id")}
+              />
+              <Route
+                element={<LegacyShowcaseRedirect />}
+                path="/portfolio/showcases/:id"
+              />
+              <Route
+                element={<Navigate replace to={DEFAULT_DESTINATION} />}
+                path="*"
+              />
+            </Routes>
+          );
+        }
         return (
           <ToastProvider>
             <div className="app-shell">
@@ -258,82 +339,7 @@ const NoteEditorDestination = function NoteEditorDestination({
                     ref={pageFocusRef}
                     tabIndex={-1}
                   />
-                  {disconnectedReason ? (
-                    <ConnectionError
-                      checking={checkingConnection}
-                      onRetry={handleRetry}
-                      reason={disconnectedReason}
-                    />
-                  ) : (
-                    <Routes>
-                      <Route
-                        element={<AllNotesScreen />}
-                        path={CATALOG_ROUTES.allNotes}
-                      />
-                      <Route
-                        element={
-                          <CollectionScreen key="collection-view" mode="view" />
-                        }
-                        path={CATALOG_ROUTES.collection(":id")}
-                      />
-                      <Route
-                        element={
-                          <CollectionScreen key="collection-edit" mode="edit" />
-                        }
-                        path={CATALOG_ROUTES.collectionEdit(":id")}
-                      />
-                      <Route
-                        element={<CollectionHomeRedirect />}
-                        path={CATALOG_ROUTES.collections}
-                      />
-                      {/* Retired with the sidebar collections: old bookmarks land on
-                the collections home, which resolves to the first collection. */}
-                      <Route
-                        element={<Navigate replace to={DEFAULT_DESTINATION} />}
-                        path="/catalog/banknotes"
-                      />
-                      <Route
-                        element={
-                          <ImportScreen
-                            collections={collections}
-                            collectionsError={collectionsError}
-                            loadingCollections={loadingCollections}
-                            showcases={showcases}
-                            showcasesError={showcasesError}
-                            loadingShowcases={loadingShowcases}
-                          />
-                        }
-                        path={CATALOG_ROUTES.importExport}
-                      />
-                      <Route
-                        element={
-                          <NoteEditorDestination
-                            emptyLibrary={showEmptyLibrary}
-                            selectedCollectionId={
-                              noteEditorCollection?.id ?? null
-                            }
-                          />
-                        }
-                        path={CATALOG_ROUTES.noteEdit(":id")}
-                      />
-                      <Route
-                        element={<ShowcaseScreen />}
-                        path={SHOWCASE_ROUTES.showcase(":id")}
-                      />
-                      <Route
-                        element={<ShowcaseEditRedirect />}
-                        path={SHOWCASE_ROUTES.showcaseEdit(":id")}
-                      />
-                      <Route
-                        element={<LegacyShowcaseRedirect />}
-                        path="/portfolio/showcases/:id"
-                      />
-                      <Route
-                        element={<Navigate replace to={DEFAULT_DESTINATION} />}
-                        path="*"
-                      />
-                    </Routes>
-                  )}
+                  {content}
                 </main>
               </div>
             </div>

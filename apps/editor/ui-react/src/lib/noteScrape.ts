@@ -6,6 +6,7 @@ import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
 import type { NoteFormState, TextFieldName } from "./noteForm";
 import type { JsonValue } from "../types/domain";
 import { textValue } from "./text";
+import { chooseLazy } from "./chooseLazy";
 
 export type ConflictDecision = "keep" | "replace";
 export type ScrapeSummaryReason = "filled" | "match" | "kept";
@@ -37,7 +38,13 @@ let normalizePcgsGrade = function normalizePcgsGrade(
         scrapedData.opq === true;
 
     if (displayGrade) {
-      return [displayGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+      let value;
+      if (hasPpq) {
+        value = "PPQ";
+      } else {
+        value = null;
+      }
+      return [displayGrade, value].filter(Boolean).join(" ");
     }
 
     if (!explicitGrade) {
@@ -50,7 +57,13 @@ let normalizePcgsGrade = function normalizePcgsGrade(
         return explicitGrade;
       }
 
-      return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+      let value2;
+      if (hasPpq) {
+        value2 = "PPQ";
+      } else {
+        value2 = null;
+      }
+      return [numericGrade, value2].filter(Boolean).join(" ");
     }
   },
   extractWatermarkFromPmSignaturesVignettes =
@@ -74,7 +87,13 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     company: ReturnType<typeof inferGradingCompany>;
     data: Record<string, unknown>;
   }): unknown {
-    const pcgsGrade = company === "PCGS" ? normalizePcgsGrade(data) : null;
+    let pcgsGrade;
+    if (company === "PCGS") {
+      pcgsGrade = normalizePcgsGrade(data);
+    } else {
+      pcgsGrade = null;
+    }
+
     if (pcgsGrade) {
       return pcgsGrade;
     }
@@ -212,14 +231,17 @@ export const inferGradingCompany = function inferGradingCompany(
     url: string,
   ): Record<string, unknown> {
     const updates: Record<string, unknown> = {},
-      company = inferGradingCompany(url),
-      pmgDescriptionFields =
-        company === "PMG"
-          ? extractPmgDescriptionFields(
-              scrapedData.note_description ?? scrapedData.description,
-            )
-          : {},
-      grade = pickGrade({ company, data: scrapedData });
+      company = inferGradingCompany(url);
+    let pmgDescriptionFields, grade;
+    if (company === "PMG") {
+      pmgDescriptionFields = extractPmgDescriptionFields(
+        scrapedData.note_description ?? scrapedData.description,
+      );
+    } else {
+      pmgDescriptionFields = {};
+    }
+
+    grade = pickGrade({ company, data: scrapedData });
     if (grade) {
       updates.grade = grade;
     }
@@ -353,10 +375,11 @@ export const inferGradingCompany = function inferGradingCompany(
       pageFieldNames = Object.keys(mappedUpdates).filter(
         (fieldName) => fieldName !== "grading_company",
       ),
-      details =
-        Object.keys(result.scraped_data).length > 0
-          ? (result.scraped_data as JsonValue)
-          : null,
+      details = chooseLazy(
+        Object.keys(result.scraped_data).length > 0,
+        () => result.scraped_data as JsonValue,
+        () => null,
+      ),
       source = inferGradingCompany(url) || urlHostname(url) || "the page",
       { autoFillUpdates, conflicts } = resolveScrapeUpdates(
         currentForm,
@@ -383,12 +406,19 @@ export const inferGradingCompany = function inferGradingCompany(
     source: string;
   }): string {
     if (count) {
-      return `Filled ${count} ${count === 1 ? "field" : "fields"} from ${source}.`;
+      let text;
+      if (count === 1) {
+        text = "field";
+      } else {
+        text = "fields";
+      }
+      return `Filled ${count} ${text} from ${source}.`;
     }
 
-    return reason === "kept"
-      ? "No fields changed; the current values were kept."
-      : `No fields changed; the note already matches ${source}.`;
+    if (reason === "kept") {
+      return "No fields changed; the current values were kept.";
+    }
+    return `No fields changed; the note already matches ${source}.`;
   },
   isCdpUnreachableError = function isCdpUnreachableError(
     error: unknown,

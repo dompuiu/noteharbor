@@ -43,8 +43,12 @@ const DEFAULT_OPTION_COUNT = 3,
           onTab,
           optionCount: state.optionCount,
           setHighlighted: (next) => {
-            state.highlighted =
-              typeof next === "function" ? next(state.highlighted) : next;
+            if (typeof next === "function") {
+              state.highlighted = next(state.highlighted);
+            } else {
+              state.highlighted = next;
+            }
+
             hook.rerender();
           },
         }),

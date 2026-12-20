@@ -29,8 +29,14 @@ let SLIDE_PREVIEW_WIDTH = 1600,
       return null;
     }
 
-    const separator = path.includes("?") ? "&" : "?",
-      params = [];
+    let separator, params;
+    if (path.includes("?")) {
+      separator = "&";
+    } else {
+      separator = "?";
+    }
+
+    params = [];
 
     if (version) {
       params.push(`v=${encodeURIComponent(version)}`);
@@ -40,7 +46,10 @@ let SLIDE_PREVIEW_WIDTH = 1600,
       params.push(`w=${width}`);
     }
 
-    return params.length > 0 ? `${path}${separator}${params.join("&")}` : path;
+    if (params.length > 0) {
+      return `${path}${separator}${params.join("&")}`;
+    }
+    return path;
   },
   pickImage = function pickImage(
     note: Note,
@@ -145,11 +154,13 @@ export const fileNameFromPath = function fileNameFromPath(
     }
 
     {
-      const collectionId = note?.collection_id,
-        mappedName =
-          collectionId == null
-            ? ""
-            : String(collectionNames?.[collectionId] ?? "").trim();
+      const collectionId = note?.collection_id;
+      let mappedName;
+      if (collectionId == null) {
+        mappedName = "";
+      } else {
+        mappedName = String(collectionNames?.[collectionId] ?? "").trim();
+      }
 
       if (mappedName) {
         return mappedName;
@@ -241,8 +252,17 @@ export const fileNameFromPath = function fileNameFromPath(
   getSlideshowTitle = function getSlideshowTitle(
     note: Note | null | undefined,
   ): string {
-    return note ? getNoteTitle(note) : "Note slideshow";
+    if (note) {
+      return getNoteTitle(note);
+    }
+    return "Note slideshow";
   },
   getWalkProgressCopy = function getWalkProgressCopy(total: number): string {
-    return `Collection · walking ${total} ${total === 1 ? "note" : "notes"}`;
+    let text;
+    if (total === 1) {
+      text = "note";
+    } else {
+      text = "notes";
+    }
+    return `Collection · walking ${total} ${text}`;
   };

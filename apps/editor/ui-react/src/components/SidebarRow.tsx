@@ -10,6 +10,7 @@ import { dropPlacementAt } from "../lib/reorderIds";
 import type { RowScope, SidebarItem } from "../lib/sidebarModel";
 import type { useSidebarController } from "../lib/useSidebarController";
 import { ItemIcon, RailMark } from "./SidebarIcon";
+import { chooseLazy } from "../lib/chooseLazy";
 
 type SidebarController = ReturnType<typeof useSidebarController>;
 
@@ -34,11 +35,31 @@ let linkClass = function linkClass(
     cursorIndex: number | null,
     stopIndex: number,
   ): string {
-    return `sidebar-link${active ? " sidebar-link--active" : ""}${
-      cursorIndex === stopIndex ? " sidebar-link--cursor" : ""
-    }${item.type === "action" ? " sidebar-link--action" : ""}${
-      item.pending ? " sidebar-link--pending" : ""
-    }`;
+    let text, text2, text3, text4;
+    if (active) {
+      text = " sidebar-link--active";
+    } else {
+      text = "";
+    }
+
+    if (cursorIndex === stopIndex) {
+      text2 = " sidebar-link--cursor";
+    } else {
+      text2 = "";
+    }
+
+    if (item.type === "action") {
+      text3 = " sidebar-link--action";
+    } else {
+      text3 = "";
+    }
+
+    if (item.pending) {
+      text4 = " sidebar-link--pending";
+    } else {
+      text4 = "";
+    }
+    return `sidebar-link${text}${text2}${text3}${text4}`;
   },
   registerLink = function registerLink(
     controller: SidebarController,
@@ -91,18 +112,35 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         startDrag,
         updateDropTarget,
       } = controller,
-      scope: RowScope = item.showcaseId != null ? "showcase" : "collection",
+      scope: RowScope = chooseLazy(
+        item.showcaseId != null,
+        () => "showcase",
+        () => "collection",
+      ),
       rowId = item.showcaseId ?? item.collectionId ?? "",
       dropPlacement = dropPlacementFor(dropTarget, scope, rowId),
       isDragging = sameRow(draggedRow, scope, rowId),
-      { canMoveDown, canMoveUp } = moveBounds(item),
-      rowClassName = `sidebar-row${
-        dropPlacement ? ` sidebar-row--drop-${dropPlacement}` : ""
-      }${isDragging ? " sidebar-row--dragging" : ""}`;
+      { canMoveDown, canMoveUp } = moveBounds(item);
+    let rowClassName,
+      text,
+      text2,
+      handleDrop,
+      resolvedAriaCurrent: "page" | undefined;
 
-    let handleDrop = function handleDrop(
-      event: ReactDragEvent<HTMLDivElement>,
-    ) {
+    if (dropPlacement) {
+      text = ` sidebar-row--drop-${dropPlacement}`;
+    } else {
+      text = "";
+    }
+
+    if (isDragging) {
+      text2 = " sidebar-row--dragging";
+    } else {
+      text2 = "";
+    }
+    rowClassName = `sidebar-row${text}${text2}`;
+
+    handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
       event.preventDefault();
 
       void dropRow(
@@ -112,6 +150,11 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
       );
     };
 
+    if (active) {
+      resolvedAriaCurrent = "page";
+    } else {
+      resolvedAriaCurrent = undefined;
+    }
     return (
       <div
         className={rowClassName}
@@ -136,7 +179,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         title="Drag to reorder"
       >
         <Link
-          aria-current={active ? "page" : undefined}
+          aria-current={resolvedAriaCurrent}
           aria-label={item.label}
           className={className}
           data-sidebar-index={stopIndex}
@@ -188,9 +231,15 @@ shift for reordering. */
     item,
     stopIndex,
   }: SidebarRowShapeProps) {
+    let resolvedAriaCurrent: "page" | undefined;
+    if (active) {
+      resolvedAriaCurrent = "page";
+    } else {
+      resolvedAriaCurrent = undefined;
+    }
     return (
       <Link
-        aria-current={active ? "page" : undefined}
+        aria-current={resolvedAriaCurrent}
         aria-label={item.ariaLabel ?? item.label}
         className={className}
         data-sidebar-index={stopIndex}
@@ -202,11 +251,11 @@ shift for reordering. */
       >
         <ItemIcon icon={item.icon} />
         <span className="sidebar-link-label">{item.label}</span>
-        {item.pending ? (
+        {Boolean(item.pending) && (
           <span aria-hidden="true" className="sidebar-link-pending">
             Unsaved
           </span>
-        ) : null}
+        )}
         <RailMark item={item} />
       </Link>
     );

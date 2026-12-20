@@ -36,9 +36,12 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       });
       scroller.scrollTop = 0;
       {
-        const querySelector = vi.fn((selector: string) =>
-          selector === "thead" ? header : null,
-        );
+        const querySelector = vi.fn((selector: string) => {
+          if (selector === "thead") {
+            return header;
+          }
+          return null;
+        });
         scroller.querySelector =
           querySelector as unknown as typeof scroller.querySelector;
       }

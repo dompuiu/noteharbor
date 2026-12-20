@@ -134,7 +134,13 @@ export const useNoteEditorShortcuts = function useNoteEditorShortcuts({
           return;
         }
 
-        saveRequestRef.current(event.shiftKey ? "return" : "stay");
+        let value: SaveIntent;
+        if (event.shiftKey) {
+          value = "return";
+        } else {
+          value = "stay";
+        }
+        saveRequestRef.current(value);
         return;
       }
 

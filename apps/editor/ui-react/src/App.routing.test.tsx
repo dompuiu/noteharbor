@@ -45,14 +45,22 @@ vi.mock("./components/NoteEditForm", () => ({
   }: {
     noteId?: number | null;
     selectedCollectionId?: number | null;
-  }) => (
-    <div
-      data-note-id={noteId === null ? "new" : String(noteId)}
-      data-selected-collection-id={String(selectedCollectionId)}
-    >
-      Note editor screen
-    </div>
-  ),
+  }) => {
+    let resolvedDataNoteId;
+    if (noteId === null) {
+      resolvedDataNoteId = "new";
+    } else {
+      resolvedDataNoteId = String(noteId);
+    }
+    return (
+      <div
+        data-note-id={resolvedDataNoteId}
+        data-selected-collection-id={String(selectedCollectionId)}
+      >
+        Note editor screen
+      </div>
+    );
+  },
 }));
 
 import { ShellContent } from "./App";

@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { ShowcaseNotePickerRow } from "./ShowcaseNotePickerRow";
 import type { ShowcasePickerList } from "../lib/useShowcasePickerList";
 import type { Note } from "../types/domain";
@@ -28,13 +28,19 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
     const isAdded = addedIds.has(note.id),
       previewOpen = list.thumbPreview?.noteId === note.id;
 
+    let resolvedPreviewOffsetY;
+    if (previewOpen) {
+      resolvedPreviewOffsetY = list.thumbPreview?.offsetY ?? 0;
+    } else {
+      resolvedPreviewOffsetY = 0;
+    }
     return (
       <ShowcaseNotePickerRow
         added={isAdded}
         catalogFinder={catalogFinder}
         key={note.id}
         note={note}
-        previewOffsetY={previewOpen ? (list.thumbPreview?.offsetY ?? 0) : 0}
+        previewOffsetY={resolvedPreviewOffsetY}
         previewVisible={previewOpen}
         selected={selectedIds.has(note.id)}
         onBlur={() => onHidePreview(note.id)}
@@ -47,6 +53,94 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
     );
   };
 
+  let content, content3;
+  if (!loading && !loadError && visible.length === 0) {
+    let content2;
+    if (availableCount === 0 && notesCount > 0) {
+      content2 = "Every note is already on this entry.";
+    } else {
+      content2 = "No notes match.";
+    }
+    content = <p className="muted showcase-picker-empty">{content2}</p>;
+  } else {
+    content = null;
+  }
+
+  if (!loading && !loadError && visible.length > 0) {
+    if (list.useVirtualList) {
+      content3 = (
+        <div
+          className="showcase-picker-virtual"
+          style={{ height: `${list.totalSize}px` }}
+        >
+          {list.virtualRows.map((virtualRow) => {
+            const note = visible.at(virtualRow.index);
+
+            if (!note) {
+              return null;
+            }
+
+            // Each virtual row is translated, which creates its own
+            // Stacking context: without a lift, a later sibling row
+            // Paints above this row's preview bubble. Raise the row
+            // Carrying the open preview so the bubble stays on top.
+            {
+              const isPreviewOpen = list.thumbPreview?.noteId === note.id;
+
+              let zIndexValue;
+              if (isPreviewOpen) {
+                zIndexValue = PREVIEW_OVERLAY_Z_INDEX;
+              } else {
+                zIndexValue = undefined;
+              }
+              return (
+                <div
+                  className="showcase-picker-virtual-row"
+                  data-index={virtualRow.index}
+                  key={note.id}
+                  ref={(element) => {
+                    if (element) {
+                      list.rowVirtualizer.measureElement(element);
+                    }
+
+                    list.registerRowElement(note.id, element);
+                  }}
+                  style={{
+                    transform: `translateY(${virtualRow.start}px)`,
+                    zIndex: zIndexValue,
+                  }}
+                >
+                  {row(note)}
+                </div>
+              );
+            }
+          })}
+        </div>
+      );
+    } else {
+      content3 = visible.map((note) => {
+        const isPreviewOpen = list.thumbPreview?.noteId === note.id;
+
+        let resolvedStyle: CSSProperties | undefined;
+        if (isPreviewOpen) {
+          resolvedStyle = { position: "relative", zIndex: 10 };
+        } else {
+          resolvedStyle = undefined;
+        }
+        return (
+          <div
+            key={note.id}
+            ref={(element) => list.registerRowElement(note.id, element)}
+            style={resolvedStyle}
+          >
+            {row(note)}
+          </div>
+        );
+      });
+    }
+  } else {
+    content3 = null;
+  }
   return (
     <div
       className="showcase-picker-list"
@@ -60,89 +154,19 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
       onKeyDown={list.handleListKeyDown}
       ref={listRef}
     >
-      {loading ? (
+      {Boolean(loading) && (
         <p className="muted showcase-picker-empty">Loading notes…</p>
-      ) : null}
+      )}
 
-      {!loading && loadError ? (
+      {Boolean(!loading && loadError) && (
         <p className="showcase-error" role="alert">
           {loadError}
         </p>
-      ) : null}
+      )}
 
-      {!loading && !loadError && visible.length === 0 ? (
-        <p className="muted showcase-picker-empty">
-          {availableCount === 0 && notesCount > 0
-            ? "Every note is already on this entry."
-            : "No notes match."}
-        </p>
-      ) : null}
+      {content}
 
-      {!loading && !loadError && visible.length > 0 ? (
-        list.useVirtualList ? (
-          <div
-            className="showcase-picker-virtual"
-            style={{ height: `${list.totalSize}px` }}
-          >
-            {list.virtualRows.map((virtualRow) => {
-              const note = visible.at(virtualRow.index);
-
-              if (!note) {
-                return null;
-              }
-
-              // Each virtual row is translated, which creates its own
-              // Stacking context: without a lift, a later sibling row
-              // Paints above this row's preview bubble. Raise the row
-              // Carrying the open preview so the bubble stays on top.
-              {
-                const isPreviewOpen = list.thumbPreview?.noteId === note.id;
-
-                return (
-                  <div
-                    className="showcase-picker-virtual-row"
-                    data-index={virtualRow.index}
-                    key={note.id}
-                    ref={(element) => {
-                      if (element) {
-                        list.rowVirtualizer.measureElement(element);
-                      }
-
-                      list.registerRowElement(note.id, element);
-                    }}
-                    style={{
-                      transform: `translateY(${virtualRow.start}px)`,
-                      zIndex: isPreviewOpen
-                        ? PREVIEW_OVERLAY_Z_INDEX
-                        : undefined,
-                    }}
-                  >
-                    {row(note)}
-                  </div>
-                );
-              }
-            })}
-          </div>
-        ) : (
-          visible.map((note) => {
-            const isPreviewOpen = list.thumbPreview?.noteId === note.id;
-
-            return (
-              <div
-                key={note.id}
-                ref={(element) => list.registerRowElement(note.id, element)}
-                style={
-                  isPreviewOpen
-                    ? { position: "relative", zIndex: 10 }
-                    : undefined
-                }
-              >
-                {row(note)}
-              </div>
-            );
-          })
-        )
-      ) : null}
+      {content3}
     </div>
   );
 };

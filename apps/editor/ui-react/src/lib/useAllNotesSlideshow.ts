@@ -136,7 +136,10 @@ export const useAllNotesSlideshow = function useAllNotesSlideshow({
         return visibleNotes.map((note) => {
           const detail = noteDetails.get(note.id);
 
-          return detail ? { ...note, ...detail } : note;
+          if (detail) {
+            return { ...note, ...detail };
+          }
+          return note;
         });
       }, [noteDetails, visibleNotes]),
       // The room only exists once the note resolves in the visible list. The page

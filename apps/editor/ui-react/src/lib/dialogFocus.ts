@@ -69,7 +69,13 @@ export const trapTabKey = function trapTabKey(
       }
 
       event.preventDefault();
-      (wrapBackward ? last : first).focus({ preventScroll: true });
+      let value;
+      if (wrapBackward) {
+        value = last;
+      } else {
+        value = first;
+      }
+      value.focus({ preventScroll: true });
     }
   }
   return true;

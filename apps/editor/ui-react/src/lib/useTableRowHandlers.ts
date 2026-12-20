@@ -85,9 +85,16 @@ export const useTableRowHandlers = function useTableRowHandlers({
         !toSidebar &&
         !event.currentTarget.contains(event.relatedTarget)
       ) {
-        focusedRowIdRef.current =
-          focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
-        setActiveNoteId((current) => (current === note.id ? null : current));
+        if (focusedRowIdRef.current === note.id) {
+          focusedRowIdRef.current = null;
+        }
+
+        setActiveNoteId((current) => {
+          if (current === note.id) {
+            return null;
+          }
+          return current;
+        });
       }
     },
     handleRowClick = function handleRowClick(

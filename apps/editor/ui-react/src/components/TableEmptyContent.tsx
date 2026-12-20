@@ -36,11 +36,11 @@ export const TableEmptyContent = function TableEmptyContent({
       <div className="table-empty-state">
         <p className="table-empty-title">No notes match the active filters.</p>
         <div className="table-empty-actions">
-          {hasActiveFilters ? (
+          {Boolean(hasActiveFilters) && (
             <button className="button" onClick={onClearFilters} type="button">
               Clear filters
             </button>
-          ) : null}
+          )}
         </div>
         <p className="table-empty-hint">
           A chip filters one field. Same field values are ORed; different fields
@@ -57,7 +57,7 @@ export const TableEmptyContent = function TableEmptyContent({
   return (
     <div className="table-empty-state">
       <p className="table-empty-title">No notes in this collection yet.</p>
-      {!(isCollectionEditing || isNewCollection) ? (
+      {!(isCollectionEditing || isNewCollection) && (
         <div className="table-empty-actions">
           <button
             className="button button-primary"
@@ -70,7 +70,7 @@ export const TableEmptyContent = function TableEmptyContent({
             Import / Export
           </Link>
         </div>
-      ) : null}
+      )}
       <p className="table-empty-hint">
         A new note lands at the end of the collection’s order.
       </p>

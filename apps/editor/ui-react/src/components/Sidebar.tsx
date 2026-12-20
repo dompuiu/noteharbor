@@ -91,14 +91,48 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
       togglePinned,
     } = controller;
 
+  let resolvedClassName,
+    resolvedClassName2,
+    resolvedClassName3,
+    resolvedClassName4,
+    resolvedTitle;
+  if (pinned) {
+    resolvedClassName = "sidebar-dock--pinned";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (cursorIndex !== null || dragActive) {
+    resolvedClassName2 = "sidebar-dock--open";
+  } else {
+    resolvedClassName2 = "";
+  }
+
+  if (pinned) {
+    resolvedClassName3 = " sidebar-pin--active";
+  } else {
+    resolvedClassName3 = "";
+  }
+
+  if (cursorIndex === pinIndex) {
+    resolvedClassName4 = " sidebar-pin--cursor";
+  } else {
+    resolvedClassName4 = "";
+  }
+
+  if (pinned) {
+    resolvedTitle = "Unpin sidebar";
+  } else {
+    resolvedTitle = "Pin sidebar";
+  }
   return (
     <div
       className={[
         "sidebar-dock",
-        pinned ? "sidebar-dock--pinned" : "",
+        resolvedClassName,
         // The open layout is held for the whole drag so pointer-leave cannot
         // Hide the grips and drop targets mid-gesture.
-        cursorIndex !== null || dragActive ? "sidebar-dock--open" : "",
+        resolvedClassName2,
       ]
         .filter(Boolean)
         .join(" ")}
@@ -113,12 +147,15 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
           // Mouse click can arrive without one — fall back to the newly
           // Focused element, which is already current. A drag survives
           // Blur: only drop, Escape, or a click-away ends it.
-          const next =
-              event.relatedTarget instanceof Node
-                ? event.relatedTarget
-                : document.activeElement,
-            focusLeft =
-              !(next instanceof Node) || !event.currentTarget.contains(next);
+          let next, focusLeft;
+          if (event.relatedTarget instanceof Node) {
+            next = event.relatedTarget;
+          } else {
+            next = document.activeElement;
+          }
+
+          focusLeft =
+            !(next instanceof Node) || !event.currentTarget.contains(next);
 
           if (cursorIndex !== null && focusLeft) {
             setCursorIndex(null);
@@ -137,9 +174,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
           <button
             aria-label="Pin sidebar"
             aria-pressed={pinned}
-            className={`sidebar-pin${pinned ? " sidebar-pin--active" : ""}${
-              cursorIndex === pinIndex ? " sidebar-pin--cursor" : ""
-            }`}
+            className={`sidebar-pin${resolvedClassName3}${resolvedClassName4}`}
             data-sidebar-index={pinIndex}
             onClick={() => {
               if (cursorIndex !== null) {
@@ -151,7 +186,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
             ref={(node) => {
               linksRef.current[pinIndex] = node;
             }}
-            title={pinned ? "Unpin sidebar" : "Pin sidebar"}
+            title={resolvedTitle}
             type="button"
           >
             <ItemIcon className="sidebar-pin-ic" icon="pin" />

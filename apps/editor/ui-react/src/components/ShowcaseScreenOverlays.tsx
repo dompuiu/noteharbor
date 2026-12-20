@@ -91,7 +91,7 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
 }: ShowcaseScreenOverlaysProps) {
   return (
     <>
-      {presentIndex != null && presentationNotes[presentIndex] ? (
+      {presentIndex != null && presentationNotes[presentIndex] && (
         <Slideshow
           collectionName={showcaseName}
           collectionNames={collectionNames}
@@ -102,9 +102,9 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
           onJump={(position: number) => onSetPresentIndex(position - 1)}
           readOnly
         />
-      ) : null}
+      )}
 
-      {editingNote ? (
+      {editingNote && (
         <section className="edit-note-overlay" ref={noteEditorOverlayRef}>
           <div className="edit-note-overlay-frame">
             <NoteEditForm
@@ -120,26 +120,28 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
             />
           </div>
         </section>
-      ) : null}
+      )}
 
-      {showShortcutsHelp ? (
+      {Boolean(showShortcutsHelp) && (
         <KeyboardShortcutsHelp onClose={() => onShowShortcutsHelp(false)} />
-      ) : null}
+      )}
 
-      {siblingTrayNode?.node_type === "note" && siblingTrayNode.note ? (
-        <ShowcaseSiblingTray
-          collections={collections ?? []}
-          inShowcaseNoteIds={showcaseNoteIds}
-          node={siblingTrayNode}
-          onBrowseAll={onBrowseAllSiblings}
-          onClose={onCloseSiblingTray}
-          onOpenCurrentImage={onOpenCurrentImage}
-          onReplace={onReplaceSibling}
-          previewOpen={previewOpen}
-        />
-      ) : null}
+      {siblingTrayNode != null &&
+        siblingTrayNode.node_type === "note" &&
+        siblingTrayNode.note && (
+          <ShowcaseSiblingTray
+            collections={collections ?? []}
+            inShowcaseNoteIds={showcaseNoteIds}
+            node={siblingTrayNode}
+            onBrowseAll={onBrowseAllSiblings}
+            onClose={onCloseSiblingTray}
+            onOpenCurrentImage={onOpenCurrentImage}
+            onReplace={onReplaceSibling}
+            previewOpen={previewOpen}
+          />
+        )}
 
-      {previewOpen && activePreviewItem ? (
+      {previewOpen && activePreviewItem && (
         <ImagePopover
           alt={activePreviewItem.alt}
           availableSides={previewItems
@@ -168,7 +170,7 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
           src={activePreviewItem.src}
           thumb={activePreviewItem.thumb}
         />
-      ) : null}
+      )}
 
       {confirmDialog}
     </>

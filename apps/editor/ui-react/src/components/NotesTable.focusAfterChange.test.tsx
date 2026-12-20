@@ -158,11 +158,19 @@ beforeEach(() => {
     y: 0,
   });
 
-  vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
-    // The destination collection (2) is empty, so the move form does not
-    // Demand a reference note to position against.
-    notes: collectionId === 2 ? [] : notesDb.map((entry) => ({ ...entry })),
-  }));
+  vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+    let notesValue: Note[];
+    if (collectionId === 2) {
+      notesValue = [];
+    } else {
+      notesValue = notesDb.map((entry) => ({ ...entry }));
+    }
+    return {
+      // The destination collection (2) is empty, so the move form does not
+      // Demand a reference note to position against.
+      notes: notesValue,
+    };
+  });
   vi.mocked(getNote).mockImplementation(async (id) => ({
     note: { ...noteById(id) },
   }));
@@ -183,7 +191,12 @@ beforeEach(() => {
       ...payload,
       tags: payload.tags.map((name) => makeTag({ name })),
     };
-    notesDb = notesDb.map((entry) => (entry.id === id ? updated : entry));
+    notesDb = notesDb.map((entry) => {
+      if (entry.id === id) {
+        return updated;
+      }
+      return entry;
+    });
     return { note: updated };
   });
   vi.mocked(reorderNotes).mockImplementation(async (order) => {

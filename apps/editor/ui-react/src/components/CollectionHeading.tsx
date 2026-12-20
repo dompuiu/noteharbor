@@ -29,6 +29,12 @@ let CollectionCommitPair = function CollectionCommitPair({
     saveDisabled: boolean;
     saving: boolean;
   }) {
+    let content;
+    if (saving) {
+      content = "Saving…";
+    } else {
+      content = "Save";
+    }
     return (
       <>
         <button
@@ -37,7 +43,7 @@ let CollectionCommitPair = function CollectionCommitPair({
           title="Save (Enter)"
           type="submit"
         >
-          {saving ? "Saving…" : "Save"}
+          {content}
         </button>
         <button
           className="button"
@@ -141,16 +147,26 @@ let CollectionCommitPair = function CollectionCommitPair({
     setCollectionRenameDraft,
     submitCollectionRename,
   }: CollectionHeadingProps) {
+    let resolvedAriaDescribedby, resolvedAriaInvalid;
+    if (collectionActionError) {
+      resolvedAriaDescribedby = collectionRenameErrorId;
+    } else {
+      resolvedAriaDescribedby = undefined;
+    }
+
+    if (collectionActionError) {
+      resolvedAriaInvalid = true;
+    } else {
+      resolvedAriaInvalid = undefined;
+    }
     return (
       <form
         className="collection-rename-form"
         onSubmit={submitCollectionRename}
       >
         <input
-          aria-describedby={
-            collectionActionError ? collectionRenameErrorId : undefined
-          }
-          aria-invalid={collectionActionError ? true : undefined}
+          aria-describedby={resolvedAriaDescribedby}
+          aria-invalid={resolvedAriaInvalid}
           aria-label="Collection name"
           className="showcase-name-field"
           disabled={savingCollectionRename}
@@ -182,55 +198,66 @@ let CollectionCommitPair = function CollectionCommitPair({
     onRenameCollection,
     startCollectionRename,
   }: CollectionHeadingProps) {
-    const collectionActionItems: ActionMenuItem[] = [
-      onRenameCollection
-        ? {
-            icon: "edit",
-            key: "rename",
-            label: "Rename",
-            onSelect: startCollectionRename,
-          }
-        : null,
-      onDeleteCollection
-        ? {
-            danger: true,
-            icon: "delete",
-            key: "delete",
-            label: "Delete collection…",
-            onSelect: () => void handleDeleteCollectionAction(),
-            separated: Boolean(onRenameCollection),
-          }
-        : null,
-    ].filter((item): item is NonNullable<typeof item> => item != null);
+    let collectionActionItems: ActionMenuItem[], value, value2, content;
 
+    if (onRenameCollection) {
+      value = {
+        icon: "edit",
+        key: "rename",
+        label: "Rename",
+        onSelect: startCollectionRename,
+      };
+    } else {
+      value = null;
+    }
+
+    if (onDeleteCollection) {
+      value2 = {
+        danger: true,
+        icon: "delete",
+        key: "delete",
+        label: "Delete collection…",
+        onSelect: () => void handleDeleteCollectionAction(),
+        separated: Boolean(onRenameCollection),
+      };
+    } else {
+      value2 = null;
+    }
+    collectionActionItems = [value, value2].filter(
+      (item): item is NonNullable<typeof item> => item != null,
+    );
+
+    if (collection && onRenameCollection && !isNewCollection) {
+      content = (
+        <h1 aria-label={collection.name}>
+          <button
+            aria-label={`Rename collection: ${collection.name}`}
+            className="collection-title-button"
+            onClick={startCollectionRename}
+            ref={collectionTitleButtonRef}
+            title="Rename collection (e)"
+            type="button"
+          >
+            {collection.name}
+          </button>
+        </h1>
+      );
+    } else {
+      content = <h1>{collection?.name ?? "Notes"}</h1>;
+    }
     return (
       <div className="collection-title-row">
-        {collection && onRenameCollection && !isNewCollection ? (
-          // The heading keeps the plain collection name; the button inside it
-          // Owns the rename action and its fuller label.
-          <h1 aria-label={collection.name}>
-            <button
-              aria-label={`Rename collection: ${collection.name}`}
-              className="collection-title-button"
-              onClick={startCollectionRename}
-              ref={collectionTitleButtonRef}
-              title="Rename collection (e)"
-              type="button"
-            >
-              {collection.name}
-            </button>
-          </h1>
-        ) : (
-          <h1>{collection?.name ?? "Notes"}</h1>
-        )}
-        {collection &&
-        !isNewCollection &&
-        (onRenameCollection || onDeleteCollection) ? (
+        {content}
+        {Boolean(
+          collection &&
+          !isNewCollection &&
+          (onRenameCollection || onDeleteCollection),
+        ) && (
           <ActionsMenu
             items={collectionActionItems}
             label="Collection actions"
           />
-        ) : null}
+        )}
       </div>
     );
   };
@@ -241,27 +268,34 @@ export const CollectionHeading = function CollectionHeading(
   props: CollectionHeadingProps,
 ) {
   const {
-      collectionActionError,
-      collectionEditDialog,
-      collectionEditError,
-      collectionRenameErrorId,
-      deletingCollectionEdit,
-      isCollectionEditing,
-      newCollectionError,
-      onDeleteCollectionEdit,
-      renamingCollection,
-      showingNewCollectionForm,
-    } = props,
-    heading = isCollectionEditing ? (
-      <CollectionEditForm {...props} />
-    ) : showingNewCollectionForm ? (
-      <NewCollectionForm {...props} />
-    ) : renamingCollection ? (
-      <RenameCollectionForm {...props} />
-    ) : (
-      <CollectionTitleRow {...props} />
-    ),
-    headingActions = isCollectionEditing ? (
+    collectionActionError,
+    collectionEditDialog,
+    collectionEditError,
+    collectionRenameErrorId,
+    deletingCollectionEdit,
+    isCollectionEditing,
+    newCollectionError,
+    onDeleteCollectionEdit,
+    renamingCollection,
+    showingNewCollectionForm,
+  } = props;
+  let heading, headingActions, headingErrorText, headingNotice;
+  if (isCollectionEditing) {
+    heading = <CollectionEditForm {...props} />;
+  } else {
+    if (showingNewCollectionForm) {
+      heading = <NewCollectionForm {...props} />;
+    } else {
+      if (renamingCollection) {
+        heading = <RenameCollectionForm {...props} />;
+      } else {
+        heading = <CollectionTitleRow {...props} />;
+      }
+    }
+  }
+
+  if (isCollectionEditing) {
+    headingActions = (
       <div className="inline-actions">
         <button
           className="button button-danger"
@@ -272,32 +306,51 @@ export const CollectionHeading = function CollectionHeading(
           Delete collection
         </button>
       </div>
-    ) : null,
-    // The error a collection form owns, computed once: only one of the three
-    // Drafts can be open, and the line under the heading is absent when there is
-    // Nothing to say.
-    headingErrorText = showingNewCollectionForm
-      ? newCollectionError
-      : isCollectionEditing
-        ? collectionEditError
-        : collectionActionError,
-    headingNotice =
-      (isCollectionEditing && collectionEditDialog) || headingErrorText ? (
-        <>
-          {isCollectionEditing && collectionEditDialog
-            ? collectionEditDialog
-            : null}
-          {headingErrorText ? (
-            <p
-              className="error-text"
-              id={renamingCollection ? collectionRenameErrorId : undefined}
-              role="alert"
-            >
-              {headingErrorText}
-            </p>
-          ) : null}
-        </>
-      ) : null;
+    );
+  } else {
+    headingActions = null;
+  }
+
+  // The error a collection form owns, computed once: only one of the three
+  // Drafts can be open, and the line under the heading is absent when there is
+  // Nothing to say.
+  if (showingNewCollectionForm) {
+    headingErrorText = newCollectionError;
+  } else {
+    if (isCollectionEditing) {
+      headingErrorText = collectionEditError;
+    } else {
+      headingErrorText = collectionActionError;
+    }
+  }
+
+  if ((isCollectionEditing && collectionEditDialog) || headingErrorText) {
+    let content;
+    if (headingErrorText) {
+      let resolvedId;
+      if (renamingCollection) {
+        resolvedId = collectionRenameErrorId;
+      } else {
+        resolvedId = undefined;
+      }
+      content = (
+        <p className="error-text" id={resolvedId} role="alert">
+          {headingErrorText}
+        </p>
+      );
+    } else {
+      content = null;
+    }
+    headingNotice = (
+      <>
+        {Boolean(isCollectionEditing && collectionEditDialog) &&
+          collectionEditDialog}
+        {content}
+      </>
+    );
+  } else {
+    headingNotice = null;
+  }
 
   return (
     <div className="panel-heading panel-heading--compact">

@@ -65,9 +65,147 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
   record,
   registerRow,
 }: NamedRecordRowProps<T>) {
+  let resolvedClassName,
+    resolvedClassName2,
+    resolvedClassName3,
+    content,
+    resolvedAriaLabel,
+    resolvedClassName4,
+    content2,
+    content3;
+  if (isFocused) {
+    resolvedClassName = " named-record-row--focused";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (isEditing) {
+    resolvedClassName2 = " named-record-row--editing";
+  } else {
+    resolvedClassName2 = "";
+  }
+
+  if (isDragging) {
+    resolvedClassName3 = " named-record-row--dragging";
+  } else {
+    resolvedClassName3 = "";
+  }
+
+  if (isEditing) {
+    content = (
+      <input
+        aria-label={`Rename ${record.name}`}
+        className="named-records-name-input"
+        disabled={isBusy}
+        onKeyDown={onEditKeyDown}
+        onChange={(event) => onDraftNameChange(event.target.value)}
+        value={draftName}
+      />
+    );
+  } else {
+    content = record.name;
+  }
+
+  if (record.isDefault) {
+    resolvedAriaLabel = `${record.name} is the default`;
+  } else {
+    resolvedAriaLabel = `Mark ${record.name} as default`;
+  }
+
+  if (record.isDefault) {
+    resolvedClassName4 = " named-record-star--on";
+  } else {
+    resolvedClassName4 = "";
+  }
+
+  if (record.isDefault) {
+    content2 = "★";
+  } else {
+    content2 = "☆";
+  }
+
+  if (isEditing) {
+    content3 = (
+      <div className="inline-actions">
+        <button
+          className="button button-primary"
+          disabled={isBusy}
+          onClick={onCommitEdit}
+          type="button"
+        >
+          Save
+        </button>
+        <button
+          className="button"
+          disabled={isBusy}
+          onClick={onCancelEdit}
+          type="button"
+        >
+          Cancel
+        </button>
+      </div>
+    );
+  } else {
+    content3 = (
+      <div className="inline-actions">
+        <button
+          aria-label={`Rename ${record.name}`}
+          className="icon-link"
+          data-shortcut="e"
+          disabled={isBusy}
+          onClick={onBeginEdit}
+          type="button"
+        >
+          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+            <path
+              d="M4 20h4l10-10-4-4L4 16v4z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <path
+              d="M12 6l4 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+          </svg>
+        </button>
+        <button
+          aria-label={`Delete ${record.name}`}
+          className="icon-link"
+          data-shortcut="d"
+          disabled={isBusy}
+          onClick={onDelete}
+          type="button"
+        >
+          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+            <path
+              d="M5 7h14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <path
+              d="M9 7V5h6v2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <path
+              d="M8 7l1 12h6l1-12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+          </svg>
+        </button>
+      </div>
+    );
+  }
   return (
     <tr
-      className={`named-record-row${isFocused ? " named-record-row--focused" : ""}${isEditing ? " named-record-row--editing" : ""}${isDragging ? " named-record-row--dragging" : ""}`}
+      className={`named-record-row${resolvedClassName}${resolvedClassName2}${resolvedClassName3}`}
       onBlur={onRowBlur}
       onDragLeave={onDragLeave}
       onDragOver={onDragOver}
@@ -79,7 +217,7 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
       ref={registerRow}
       tabIndex={0}
     >
-      {canReorder ? (
+      {Boolean(canReorder) && (
         <td className="named-records-drag-cell">
           <button
             aria-label={`Reorder ${record.name}`}
@@ -101,21 +239,8 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
             </span>
           </button>
         </td>
-      ) : null}
-      <td className="named-records-name-cell">
-        {isEditing ? (
-          <input
-            aria-label={`Rename ${record.name}`}
-            className="named-records-name-input"
-            disabled={isBusy}
-            onKeyDown={onEditKeyDown}
-            onChange={(event) => onDraftNameChange(event.target.value)}
-            value={draftName}
-          />
-        ) : (
-          record.name
-        )}
-      </td>
+      )}
+      <td className="named-records-name-cell">{content}</td>
       {extraColumns.map((column) => (
         <td className={column.className} key={column.key}>
           {column.render(record)}
@@ -123,107 +248,17 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
       ))}
       <td className="named-records-default-cell">
         <button
-          aria-label={
-            record.isDefault
-              ? `${record.name} is the default`
-              : `Mark ${record.name} as default`
-          }
+          aria-label={resolvedAriaLabel}
           aria-pressed={record.isDefault}
-          className={`named-record-star${record.isDefault ? " named-record-star--on" : ""}`}
+          className={`named-record-star${resolvedClassName4}`}
           disabled={record.isDefault || isBusy}
           onClick={onSetDefault}
           type="button"
         >
-          {record.isDefault ? "★" : "☆"}
+          {content2}
         </button>
       </td>
-      <td className="named-records-actions-cell">
-        {isEditing ? (
-          <div className="inline-actions">
-            <button
-              className="button button-primary"
-              disabled={isBusy}
-              onClick={onCommitEdit}
-              type="button"
-            >
-              Save
-            </button>
-            <button
-              className="button"
-              disabled={isBusy}
-              onClick={onCancelEdit}
-              type="button"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <div className="inline-actions">
-            <button
-              aria-label={`Rename ${record.name}`}
-              className="icon-link"
-              data-shortcut="e"
-              disabled={isBusy}
-              onClick={onBeginEdit}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <path
-                  d="M4 20h4l10-10-4-4L4 16v4z"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M12 6l4 4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-            <button
-              aria-label={`Delete ${record.name}`}
-              className="icon-link"
-              data-shortcut="d"
-              disabled={isBusy}
-              onClick={onDelete}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <path
-                  d="M5 7h14"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M9 7V5h6v2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M8 7l1 12h6l1-12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-          </div>
-        )}
-      </td>
+      <td className="named-records-actions-cell">{content3}</td>
     </tr>
   );
 };

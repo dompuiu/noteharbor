@@ -10,6 +10,7 @@ import {
   needsPositionReference,
 } from "./CollectionPositionFields";
 import type { PositionMode } from "./CollectionPositionFields";
+import { chooseLazy } from "../lib/chooseLazy";
 
 interface MoveNotesDialogProps {
   collections: Collection[];
@@ -21,7 +22,10 @@ interface MoveNotesDialogProps {
 }
 
 const errorMessage = function errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return String(error);
   },
   // The Table screen's one way of moving notes to another collection: the bulk
   // Bar and a row's actions menu both open it. It always calls the scoped bulk
@@ -69,12 +73,19 @@ const errorMessage = function errorMessage(error: unknown): string {
       sameCollection = destinationCollectionId === currentCollectionId,
       positionInvalid =
         needsPositionReference(positionMode) && positionReferenceId === null,
-      title =
-        noteIds.length === 1 ? "Move note" : `Move ${noteIds.length} notes`,
+      title = chooseLazy(
+        noteIds.length === 1,
+        () => "Move note",
+        () => `Move ${noteIds.length} notes`,
+      ),
       // The position picker names notes in the destination, so a collection change
       // Loads that collection's list. The source collection needs none: choosing
       // It is the no-op the dialog closes on.
-      requestKey = `${destinationCollectionId ?? "none"}:${sameCollection ? "same" : "other"}:${noteIds.join(",")}`,
+      requestKey = `${destinationCollectionId ?? "none"}:${chooseLazy(
+        sameCollection,
+        () => "same",
+        () => "other",
+      )}:${noteIds.join(",")}`,
       [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(
         null,
       );
@@ -168,11 +179,13 @@ const errorMessage = function errorMessage(error: unknown): string {
             },
           );
 
-          const collectionName = targetCollection?.name ?? "the collection",
-            message =
-              noteIds.length === 1
-                ? `Moved to ${collectionName}.`
-                : `Moved ${noteIds.length} notes to ${collectionName}.`;
+          const collectionName = targetCollection?.name ?? "the collection";
+          let message;
+          if (noteIds.length === 1) {
+            message = `Moved to ${collectionName}.`;
+          } else {
+            message = `Moved ${noteIds.length} notes to ${collectionName}.`;
+          }
 
           // The badge counts a move on both sides: this table drops the rows (its
           // Own list reports that), while the destination's badge only learns about
@@ -194,8 +207,23 @@ const errorMessage = function errorMessage(error: unknown): string {
           setError(errorMessage(moveError));
         }
         setSaving(false);
-      };
+      },
+      resolvedEmptyPositionMessage,
+      content;
 
+    if (noteIds.length === 1) {
+      resolvedEmptyPositionMessage =
+        "This note will be the only one in the destination collection.";
+    } else {
+      resolvedEmptyPositionMessage =
+        "These notes will be the only ones in the destination collection.";
+    }
+
+    if (saving) {
+      content = "Moving...";
+    } else {
+      content = "Move";
+    }
     return (
       <div className="confirm-dialog-overlay" role="presentation">
         <div
@@ -218,11 +246,7 @@ const errorMessage = function errorMessage(error: unknown): string {
             <CollectionPositionFields
               collections={collections}
               currentCollectionId={currentCollectionId}
-              emptyPositionMessage={
-                noteIds.length === 1
-                  ? "This note will be the only one in the destination collection."
-                  : "These notes will be the only ones in the destination collection."
-              }
+              emptyPositionMessage={resolvedEmptyPositionMessage}
               onCollectionChange={handleCollectionChange}
               onPositionModeChange={(mode) => {
                 setPositionMode(mode);
@@ -237,7 +261,7 @@ const errorMessage = function errorMessage(error: unknown): string {
               showAfterAction="moving"
               showCollectionAfter={showCollectionAfter}
             />
-            {error ? <p className="error-text">{error}</p> : null}
+            {Boolean(error) && <p className="error-text">{error}</p>}
             <div className="confirm-dialog-actions">
               <button
                 className="button"
@@ -253,7 +277,7 @@ const errorMessage = function errorMessage(error: unknown): string {
                 disabled={saving || positionInvalid}
                 type="submit"
               >
-                {saving ? "Moving..." : "Move"}
+                {content}
               </button>
             </div>
           </form>

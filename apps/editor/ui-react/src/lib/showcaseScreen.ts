@@ -137,7 +137,10 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     nodes: ShowcaseNode[],
     nodeId: number | null | undefined,
   ): ShowcaseNode | null {
-    return nodeId == null ? null : findNodeByIdRaw(nodes, nodeId);
+    if (nodeId == null) {
+      return null;
+    }
+    return findNodeByIdRaw(nodes, nodeId);
   },
   // The grid's drag snapshot is handed over as `unknown`; accept only the shape
   // The canvas reads.
@@ -152,7 +155,10 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // A caught value is `unknown` in strict mode; the API rejects with an Error,
   // So read its message and otherwise fall back to the caller's copy.
   errorText = function errorText(error: unknown, fallback: string): string {
-    return error instanceof Error && error.message ? error.message : fallback;
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    return fallback;
   },
   // Focus a control inside the showcase canvas on the next frame. Closers and
   // State flips remount the trigger, so the lookup waits for the committed DOM.
@@ -204,8 +210,14 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
         return `Into “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.parentId))}” · end`;
       }
 
+      let text;
+      if (state.drawerTarget.placement === "after") {
+        text = "after";
+      } else {
+        text = "before";
+      }
       return `Inside “${showcaseNodeLabel(group)}” · ${
-        state.drawerTarget.placement === "after" ? "after" : "before"
+        text
       } “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.childId))}”`;
     }
 
@@ -218,8 +230,14 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     }
 
     if (state.target) {
+      let text2;
+      if (state.target.placement === "after") {
+        text2 = "After";
+      } else {
+        text2 = "Before";
+      }
       return `${
-        state.target.placement === "after" ? "After" : "Before"
+        text2
       } “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}”`;
     }
 
@@ -250,6 +268,12 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     note: Note,
     owned: boolean,
   ): NoteInput {
+    let tagsValue: Note["tags"];
+    if (Array.isArray(note.tags)) {
+      tagsValue = note.tags;
+    } else {
+      tagsValue = [];
+    }
     return {
       catalog_number: note.catalog_number ?? "",
       denomination: note.denomination ?? "",
@@ -260,8 +284,13 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       owned,
       scraped_data: note.scraped_data ?? null,
       serial: note.serial ?? "",
-      tags: (Array.isArray(note.tags) ? note.tags : [])
-        .map((tag) => (typeof tag === "string" ? tag : tag.name))
+      tags: tagsValue
+        .map((tag) => {
+          if (typeof tag === "string") {
+            return tag;
+          }
+          return tag.name;
+        })
         .filter(Boolean),
       url: note.url ?? "",
       watermark: note.watermark ?? "",

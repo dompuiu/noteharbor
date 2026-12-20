@@ -128,10 +128,16 @@ const TOP_NOTE_NODE_ID = 11,
     children?: ShowcaseNode[];
     coverNote?: Note | null;
   }): ShowcaseNode {
+    let coverNoteIdValue;
+    if (coverNote) {
+      coverNoteIdValue = coverNote.id;
+    } else {
+      coverNoteIdValue = null;
+    }
     return makeShowcaseNode({
       children,
       cover_note: coverNote,
-      cover_note_id: coverNote ? coverNote.id : null,
+      cover_note_id: coverNoteIdValue,
       id,
       name,
       node_type: "grouping",
@@ -761,11 +767,12 @@ describe("duplicating a grouping into another showcase", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) =>
-      id === 1
-        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
-        : Promise.resolve({ nodes: [winterTree()], showcase_id: 2 }),
-    );
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+    });
     vi.mocked(duplicateNode).mockResolvedValue({
       node: groupingNode({ id: 90, name: "Sub" }),
     });
@@ -833,11 +840,12 @@ describe("duplicating a grouping into another showcase", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) =>
-      id === 1
-        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
-        : Promise.resolve({ nodes: [], showcase_id: 2 }),
-    );
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+      return Promise.resolve({ nodes: [], showcase_id: 2 });
+    });
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
@@ -908,11 +916,12 @@ describe("duplicating a grouping into another showcase", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) =>
-      id === 1
-        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
-        : Promise.resolve({ nodes: [winterTree()], showcase_id: 2 }),
-    );
+    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+      if (id === 1) {
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+      }
+      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+    });
     vi.mocked(duplicateNode).mockRejectedValue(
       new Error("The destination parent is not in the target showcase."),
     );

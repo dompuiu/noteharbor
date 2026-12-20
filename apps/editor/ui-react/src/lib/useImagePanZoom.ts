@@ -89,15 +89,21 @@ export const useImagePanZoom = function useImagePanZoom({
       minX = Math.min(0, size.width - scaledWidth),
       minY = Math.min(0, size.height - scaledHeight);
 
+    let xValue, yValue;
+    if (scaledWidth <= size.width) {
+      xValue = (size.width - scaledWidth) / 2;
+    } else {
+      xValue = Math.min(0, Math.max(minX, nextOffset.x));
+    }
+
+    if (scaledHeight <= size.height) {
+      yValue = (size.height - scaledHeight) / 2;
+    } else {
+      yValue = Math.min(0, Math.max(minY, nextOffset.y));
+    }
     return {
-      x:
-        scaledWidth <= size.width
-          ? (size.width - scaledWidth) / 2
-          : Math.min(0, Math.max(minX, nextOffset.x)),
-      y:
-        scaledHeight <= size.height
-          ? (size.height - scaledHeight) / 2
-          : Math.min(0, Math.max(minY, nextOffset.y)),
+      x: xValue,
+      y: yValue,
     };
   };
 
@@ -108,8 +114,13 @@ export const useImagePanZoom = function useImagePanZoom({
       scaledSize = getScaledSize(naturalSize, zoomScale),
       overflowX = getOverflow(scaledSize.width, viewportSize.width),
       overflowY = getOverflow(scaledSize.height, viewportSize.height),
-      pannable = isPannable(zoomed, overflowX, overflowY),
-      effectiveOffset = zoomScale ? clampOffset(offset) : offset;
+      pannable = isPannable(zoomed, overflowX, overflowY);
+    let effectiveOffset;
+    if (zoomScale) {
+      effectiveOffset = clampOffset(offset);
+    } else {
+      effectiveOffset = offset;
+    }
 
     useLayoutEffect(() => {
       offsetRef.current = effectiveOffset;
@@ -174,15 +185,19 @@ export const useImagePanZoom = function useImagePanZoom({
 
           if (imageRect.width && imageRect.height) {
             const fitted = {
-                height: imageRect.height,
-                width: imageRect.width,
-              },
-              // A face whose fit is larger than the retained zoom would leave the
-              // Plate below its own fit. The zoom view is never smaller than the fit,
-              // So clamp the retained scale up to this face's fit rather than dropping
-              // The zoom: the front/back switch keeps it.
-              faceFitScale =
-                natural.width > 0 ? fitted.width / natural.width : 0;
+              height: imageRect.height,
+              width: imageRect.width,
+            };
+            // A face whose fit is larger than the retained zoom would leave the
+            // Plate below its own fit. The zoom view is never smaller than the fit,
+            // So clamp the retained scale up to this face's fit rather than dropping
+            // The zoom: the front/back switch keeps it.
+            let faceFitScale;
+            if (natural.width > 0) {
+              faceFitScale = fitted.width / natural.width;
+            } else {
+              faceFitScale = 0;
+            }
 
             if (
               zoomedNow &&
@@ -192,9 +207,12 @@ export const useImagePanZoom = function useImagePanZoom({
               setZoomScale(faceFitScale);
             }
 
-            setFitSize((current) =>
-              sameSize(current, fitted) ? current : fitted,
-            );
+            setFitSize((current) => {
+              if (sameSize(current, fitted)) {
+                return current;
+              }
+              return fitted;
+            });
           }
         },
         measureImage = function measureImage(): void {
@@ -209,23 +227,32 @@ export const useImagePanZoom = function useImagePanZoom({
               height: image.naturalHeight || 0,
               width: image.naturalWidth || 0,
             };
-            setNaturalSize((current) =>
-              sameSize(current, natural) ? current : natural,
-            );
+            setNaturalSize((current) => {
+              if (sameSize(current, natural)) {
+                return current;
+              }
+              return natural;
+            });
             measureFitBox(image, natural);
           }
         },
         wrapRect = function wrapRect(): DOMRect | null {
           const rect = imageWrapRef.current?.getBoundingClientRect();
 
-          return rect?.width && rect.height ? rect : null;
+          if (rect?.width && rect.height) {
+            return rect;
+          }
+          return null;
         },
         syncViewportSize = function syncViewportSize(
           nextViewportSize: Size,
         ): void {
-          setViewportSize((current) =>
-            sameSize(current, nextViewportSize) ? current : nextViewportSize,
-          );
+          setViewportSize((current) => {
+            if (sameSize(current, nextViewportSize)) {
+              return current;
+            }
+            return nextViewportSize;
+          });
         },
         measureViewport = function measureViewport(): void {
           const imageWrapRect = wrapRect();
@@ -256,9 +283,10 @@ export const useImagePanZoom = function useImagePanZoom({
         liveViewportSize = function liveViewportSize(): Size {
           const imageWrapRect = wrapRect();
 
-          return imageWrapRect
-            ? { height: imageWrapRect.height, width: imageWrapRect.width }
-            : viewportSize;
+          if (imageWrapRect) {
+            return { height: imageWrapRect.height, width: imageWrapRect.width };
+          }
+          return viewportSize;
         },
         resetZoom = function resetZoom(): void {
           setZoomScale(0);
@@ -269,8 +297,13 @@ export const useImagePanZoom = function useImagePanZoom({
         getNextZoomScale = function getNextZoomScale(
           direction: number,
         ): number {
-          const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level),
-            currentScale = zoomed ? zoomScale : fitScale;
+          const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level);
+          let currentScale;
+          if (zoomed) {
+            currentScale = zoomScale;
+          } else {
+            currentScale = fitScale;
+          }
 
           if (direction > 0) {
             return (
@@ -466,7 +499,13 @@ export const useImagePanZoom = function useImagePanZoom({
             return;
           }
 
-          changeZoom(event.deltaY < 0 ? 1 : -1, anchorInViewport(event));
+          let value;
+          if (event.deltaY < 0) {
+            value = 1;
+          } else {
+            value = -1;
+          }
+          changeZoom(value, anchorInViewport(event));
         });
 
         // React delegates `wheel` through a passive root listener, where

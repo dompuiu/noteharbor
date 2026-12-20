@@ -131,90 +131,102 @@ export const useArchiveExport = function useArchiveExport({
 
         return `Showcase "${showcase.name}" needs ${missing.join(", ")}`;
       }),
-      isExportBlocked = blockedMessages.length > 0,
-      blockedExportMessage = isExportBlocked
-        ? `${blockedMessages.join("; ")}. Select the missing collections or deselect the showcase.`
-        : "";
+      isExportBlocked = blockedMessages.length > 0;
+    let blockedExportMessage,
+      handleCollectionToggle,
+      handleShowcaseToggle,
+      runExport;
+    if (isExportBlocked) {
+      blockedExportMessage = `${blockedMessages.join("; ")}. Select the missing collections or deselect the showcase.`;
+    } else {
+      blockedExportMessage = "";
+    }
 
-    let handleCollectionToggle = function handleCollectionToggle(
-        collectionId: number,
-        checked: boolean,
-      ) {
-        setSelectedExportCollectionIds((current) => {
-          if (checked) {
-            return current.includes(collectionId)
-              ? current
-              : [...current, collectionId];
+    handleCollectionToggle = function handleCollectionToggle(
+      collectionId: number,
+      checked: boolean,
+    ) {
+      setSelectedExportCollectionIds((current) => {
+        if (checked) {
+          if (current.includes(collectionId)) {
+            return current;
           }
-
-          return current.filter((id) => id !== collectionId);
-        });
-      },
-      handleShowcaseToggle = function handleShowcaseToggle(
-        showcaseId: number,
-        checked: boolean,
-      ) {
-        if (!checked) {
-          setSelectedExportShowcaseIds((current) =>
-            current.filter((id) => id !== showcaseId),
-          );
-          return;
+          return [...current, collectionId];
         }
 
+        return current.filter((id) => id !== collectionId);
+      });
+    };
+    handleShowcaseToggle = function handleShowcaseToggle(
+      showcaseId: number,
+      checked: boolean,
+    ) {
+      if (!checked) {
         setSelectedExportShowcaseIds((current) =>
-          current.includes(showcaseId) ? current : [...current, showcaseId],
+          current.filter((id) => id !== showcaseId),
+        );
+        return;
+      }
+
+      setSelectedExportShowcaseIds((current) => {
+        if (current.includes(showcaseId)) {
+          return current;
+        }
+        return [...current, showcaseId];
+      });
+
+      // A showcase only works with its collections in the archive, so selecting
+      // It pulls those collections into the export.
+      const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
+
+      if (required.length > 0) {
+        setSelectedExportCollectionIds((current) => {
+          const missing = required.filter((id) => !current.includes(id));
+
+          if (missing.length > 0) {
+            return [...current, ...missing];
+          }
+          return current;
+        });
+      }
+    };
+    runExport = async function runExport() {
+      if (isBusy) {
+        setError(busyMessage);
+        return;
+      }
+
+      if (isExportBlocked) {
+        setError(blockedExportMessage);
+        return;
+      }
+
+      setExportingArchive(true);
+      setError("");
+      onClearResult();
+
+      try {
+        const payload = await exportArchive(
+          selectedExportCollectionIds,
+          selectedExportShowcaseIds,
         );
 
-        // A showcase only works with its collections in the archive, so selecting
-        // It pulls those collections into the export.
-        const required =
-          requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
-
-        if (required.length > 0) {
-          setSelectedExportCollectionIds((current) => {
-            const missing = required.filter((id) => !current.includes(id));
-
-            return missing.length > 0 ? [...current, ...missing] : current;
+        // A null payload means the desktop shell's save dialog was dismissed:
+        // There is no file to report and nothing to explain.
+        if (payload) {
+          onExported({
+            exported: payload.filename,
+            omittedShowcases: payload.omittedShowcases,
+            path: exportedPath(payload),
+            selectedCount: selectedExportCollectionIds.length,
+            selectedShowcaseCount: selectedExportShowcaseIds.length,
           });
         }
-      },
-      runExport = async function runExport() {
-        if (isBusy) {
-          setError(busyMessage);
-          return;
-        }
-
-        if (isExportBlocked) {
-          setError(blockedExportMessage);
-          return;
-        }
-
-        setExportingArchive(true);
-        setError("");
-        onClearResult();
-
-        try {
-          const payload = await exportArchive(
-            selectedExportCollectionIds,
-            selectedExportShowcaseIds,
-          );
-
-          // A null payload means the desktop shell's save dialog was dismissed:
-          // There is no file to report and nothing to explain.
-          if (payload) {
-            onExported({
-              exported: payload.filename,
-              omittedShowcases: payload.omittedShowcases,
-              path: exportedPath(payload),
-              selectedCount: selectedExportCollectionIds.length,
-              selectedShowcaseCount: selectedExportShowcaseIds.length,
-            });
-          }
-        } catch (exportError: unknown) {
-          setError(errorMessage(exportError));
-        }
-        setExportingArchive(false);
-      };
+      } catch (exportError: unknown) {
+        setError(errorMessage(exportError));
+      }
+      setExportingArchive(false);
+    };
 
     return {
       blockedExportMessage,

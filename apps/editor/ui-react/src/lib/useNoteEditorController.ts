@@ -5,6 +5,7 @@ import { dropNoteAndRenumber } from "./noteRows";
 import { emptyTableRoute, isCreateRoute, isEditNoteRoute } from "./tableRoute";
 import type { TableRoute, TableRouteInput } from "./tableRoute";
 import type { Collection, Note } from "../types/domain";
+import { chooseLazy } from "./chooseLazy";
 
 interface ConfirmOptions {
   body?: string;
@@ -29,7 +30,22 @@ let createSlotFor = function createSlotFor(
       return list.length;
     }
 
-    return mode === "after" ? referenceIndex + 1 : referenceIndex;
+    if (mode === "after") {
+      return referenceIndex + 1;
+    }
+    return referenceIndex;
+  },
+  createPositionModeFor = function createPositionModeFor(
+    createAfterId: number | null,
+    createPositionReferenceId: number | null,
+  ): "after" | "before" | "end" {
+    if (createAfterId) {
+      return "after";
+    }
+    if (createPositionReferenceId) {
+      return "before";
+    }
+    return "end";
   },
   // The note at `index` in the editor's list, wrapping around the ends (only the
   // Note editor wraps; the Table screen keeps its clamps).
@@ -93,51 +109,67 @@ export const useNoteEditorController = function useNoteEditorController({
   slideshowRouteActive,
 }: UseNoteEditorControllerOptions) {
   const creatingNote = isCreateRoute(currentRoute),
-    editingNoteId = isEditNoteRoute(currentRoute) ? currentRoute.noteId : null,
+    editingNoteId = chooseLazy(
+      isEditNoteRoute(currentRoute),
+      () => currentRoute.noteId,
+      () => null,
+    ),
     // The editor is a modal overlay: while it is open, the table and the
     // Slideshow behind it must not be reachable, so a stray Tab cannot click
     // "Edit note", the toolbar, or a row and discard unsaved work silently.
     editorOverlayOpen = Boolean(editingNoteId || creatingNote),
-    createAfterId =
+    createAfterId = chooseLazy(
       creatingNote &&
-      currentRoute.afterId &&
-      notes.some((note) => note.id === currentRoute.afterId)
-        ? currentRoute.afterId
-        : null,
-    createBeforeId =
+        currentRoute.afterId &&
+        notes.some((note) => note.id === currentRoute.afterId),
+      () => currentRoute.afterId,
+      () => null,
+    ),
+    createBeforeId = chooseLazy(
       creatingNote &&
-      currentRoute.beforeId &&
-      notes.some((note) => note.id === currentRoute.beforeId)
-        ? currentRoute.beforeId
-        : null,
-    createOverlayReferenceId =
+        currentRoute.beforeId &&
+        notes.some((note) => note.id === currentRoute.beforeId),
+      () => currentRoute.beforeId,
+      () => null,
+    ),
+    createOverlayReferenceId = chooseLazy(
       creatingNote &&
-      currentRoute.overlayCreate &&
-      slideshowNotes.some((note) => note.id === currentRoute.noteId)
-        ? currentRoute.noteId
-        : null,
+        currentRoute.overlayCreate &&
+        slideshowNotes.some((note) => note.id === currentRoute.noteId),
+      () => currentRoute.noteId,
+      () => null,
+    ),
     createPositionReferenceId =
       createAfterId ?? createBeforeId ?? createOverlayReferenceId,
-    createPositionMode: "after" | "before" | "end" = createAfterId
-      ? "after"
-      : createPositionReferenceId
-        ? "before"
-        : "end",
+    createPositionMode: "after" | "before" | "end" = createPositionModeFor(
+      createAfterId,
+      createPositionReferenceId,
+    ),
     // The Note editor counts and navigates within the list it was opened from:
     // The slideshow's frozen list when opened over it, the current table view
     // Otherwise. This is what makes "5" mean the same thing in both places.
-    editorList =
-      slideshowRouteActive && slideshowNotes.length > 0
-        ? slideshowNotes
-        : orderedNotes,
-    editingNoteIndex = editingNoteId
-      ? editorList.findIndex((note) => note.id === editingNoteId)
-      : -1,
+    editorList = chooseLazy(
+      slideshowRouteActive && slideshowNotes.length > 0,
+      () => slideshowNotes,
+      () => orderedNotes,
+    ),
+    editingNoteIndex = chooseLazy(
+      editingNoteId,
+      () => editorList.findIndex((note) => note.id === editingNoteId),
+      () => -1,
+    ),
     // Where the incoming Note will sit: before or after the reference Note, or
     // At the end of the list.
-    createSlotIndex = creatingNote
-      ? createSlotFor(editorList, createPositionReferenceId, createPositionMode)
-      : -1,
+    createSlotIndex = chooseLazy(
+      creatingNote,
+      () =>
+        createSlotFor(
+          editorList,
+          createPositionReferenceId,
+          createPositionMode,
+        ),
+      () => -1,
+    ),
     // The arrows and typed jumps move relative to that slot, wrapping around the
     // Ends exactly as edit mode does.
     editorNavigation = editorNeighbours(
@@ -147,8 +179,11 @@ export const useNoteEditorController = function useNoteEditorController({
     ),
     previousEditingNoteId = editorNavigation.previous,
     nextEditingNoteId = editorNavigation.next,
-    currentEditingNotePosition =
-      editingNoteIndex >= 0 ? editingNoteIndex + 1 : null,
+    currentEditingNotePosition = chooseLazy(
+      editingNoteIndex >= 0,
+      () => editingNoteIndex + 1,
+      () => null,
+    ),
     totalNotesInEditorList = editorList.length,
     editorDirtyRef = useRef<boolean>(false),
     // Whether the Note editor's Image popover is the layer holding Escape.
@@ -236,13 +271,23 @@ export const useNoteEditorController = function useNoteEditorController({
         }
 
         const isCreate = isCreateRoute(currentRoute);
+        let titleValue, bodyValue;
+        if (isCreate) {
+          titleValue = "Discard new note?";
+        } else {
+          titleValue = "Discard changes?";
+        }
+
+        if (isCreate) {
+          bodyValue = "Your new note will be lost.";
+        } else {
+          bodyValue = "Your changes will be lost.";
+        }
         void requestConfirmation({
-          body: isCreate
-            ? "Your new note will be lost."
-            : "Your changes will be lost.",
+          body: bodyValue,
           cancelLabel: "Keep editing",
           confirmLabel: "Discard",
-          title: isCreate ? "Discard new note?" : "Discard changes?",
+          title: titleValue,
         }).then((confirmed) => {
           if (confirmed) {
             action();
@@ -352,9 +397,12 @@ export const useNoteEditorController = function useNoteEditorController({
             );
 
             if (noteExists) {
-              return current.map((note) =>
-                note.id === updatedNote.id ? updatedNote : note,
-              );
+              return current.map((note) => {
+                if (note.id === updatedNote.id) {
+                  return updatedNote;
+                }
+                return note;
+              });
             }
 
             return [...current, updatedNote];

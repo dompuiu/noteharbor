@@ -48,6 +48,21 @@ const INITIAL_CREATED_RECORD_ID = 100,
     const [records, setRecords] = useState(initialRecords),
       nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
+    let resolvedOnReorder:
+      | ((ids: number[]) => void | Promise<void>)
+      | undefined;
+    if (onReorder) {
+      resolvedOnReorder = async (ids: number[]) => {
+        await onReorder(ids);
+        setRecords((current) =>
+          ids
+            .map((id) => current.find((record) => record.id === id))
+            .filter((record): record is NamedRecord => record !== undefined),
+        );
+      };
+    } else {
+      resolvedOnReorder = undefined;
+    }
     return (
       <NamedRecordsTable
         ariaLabel="Collections"
@@ -64,20 +79,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
           await onDelete(id);
           setRecords((current) => current.filter((record) => record.id !== id));
         }}
-        onReorder={
-          onReorder
-            ? async (ids) => {
-                await onReorder(ids);
-                setRecords((current) =>
-                  ids
-                    .map((id) => current.find((record) => record.id === id))
-                    .filter(
-                      (record): record is NamedRecord => record !== undefined,
-                    ),
-                );
-              }
-            : undefined
-        }
+        onReorder={resolvedOnReorder}
         onSetDefault={async (id) => {
           await onSetDefault(id);
           setRecords((current) =>
@@ -90,9 +92,12 @@ const INITIAL_CREATED_RECORD_ID = 100,
         onUpdate={async (id, name) => {
           await onUpdate(id, name);
           setRecords((current) =>
-            current.map((record) =>
-              record.id === id ? { ...record, name } : record,
-            ),
+            current.map((record) => {
+              if (record.id === id) {
+                return { ...record, name };
+              }
+              return record;
+            }),
           );
         }}
       />

@@ -27,9 +27,13 @@ export const handleMenuNavigation = function handleMenuNavigation(
   }
 
   {
-    const activeItem = items.find((item) => item === document.activeElement),
-      currentIndex = activeItem ? items.indexOf(activeItem) : -1;
-    let target: number;
+    const activeItem = items.find((item) => item === document.activeElement);
+    let currentIndex, target: number;
+    if (activeItem) {
+      currentIndex = items.indexOf(activeItem);
+    } else {
+      currentIndex = -1;
+    }
 
     switch (event.key) {
       case "ArrowDown": {

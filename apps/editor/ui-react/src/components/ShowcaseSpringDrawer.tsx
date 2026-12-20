@@ -68,21 +68,123 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
   onDropRow,
   parentId,
 }: ShowcaseSpringDrawerProps) {
-  const empty = items.length === 0,
+  const empty = items.length === 0;
+  let emptyTarget, surfaceTarget, resolvedClassName, content;
+  if (!empty || !drawerTarget) {
+    emptyTarget = false;
+  } else {
     emptyTarget =
-      !empty || !drawerTarget
-        ? false
-        : drawerTarget.parentId === parentId &&
-          drawerTarget.placement === "into",
-    surfaceTarget =
-      !empty &&
-      drawerTarget?.childId == null &&
-      drawerTarget?.parentId === parentId &&
-      drawerTarget.placement === "into";
+      drawerTarget.parentId === parentId && drawerTarget.placement === "into";
+  }
 
+  surfaceTarget =
+    !empty &&
+    drawerTarget?.childId == null &&
+    drawerTarget?.parentId === parentId &&
+    drawerTarget.placement === "into";
+
+  if (surfaceTarget) {
+    resolvedClassName = " showcase-spring-drawer--target";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (empty) {
+    let resolvedClassName2;
+    if (emptyTarget) {
+      resolvedClassName2 = " showcase-spring-empty--target";
+    } else {
+      resolvedClassName2 = "";
+    }
+    content = (
+      <p className={`showcase-spring-empty${resolvedClassName2}`}>
+        Empty — release to move the card inside
+      </p>
+    );
+  } else {
+    content = (
+      <ul className="showcase-spring-list">
+        {items.map((node) => {
+          let placement, resolvedClassName, resolvedClassName2, content;
+          if (
+            drawerTarget?.childId === node.id &&
+            drawerTarget.parentId === parentId
+          ) {
+            placement = drawerTarget.placement;
+          } else {
+            placement = null;
+          }
+
+          if (placement) {
+            resolvedClassName = ` showcase-spring-row--drop-${placement}`;
+          } else {
+            resolvedClassName = "";
+          }
+
+          if (node.id === draggedId) {
+            resolvedClassName2 = " showcase-spring-row--source";
+          } else {
+            resolvedClassName2 = "";
+          }
+
+          if (node.node_type === "grouping") {
+            let resolvedClassName3;
+            if (
+              drawerTarget?.parentId === node.id &&
+              drawerTarget.placement === "into"
+            ) {
+              resolvedClassName3 = " showcase-spring-into--target";
+            } else {
+              resolvedClassName3 = "";
+            }
+            content = (
+              <span
+                className={`showcase-spring-into${resolvedClassName3}`}
+                onDragOver={(event) => onDragOverInto?.(event, node.id)}
+                onDrop={(event) =>
+                  onDropInto?.(event, node.id, {
+                    children: node.children,
+                  })
+                }
+              >
+                Into
+              </span>
+            );
+          } else {
+            content = null;
+          }
+          return (
+            <li
+              className={`showcase-spring-row${resolvedClassName}${
+                resolvedClassName2
+              }`}
+              key={node.id}
+              onDragOver={(event) =>
+                onDragOverRow?.(event, node.id, {
+                  children: items,
+                  parentId,
+                })
+              }
+              onDrop={(event) =>
+                onDropRow?.(event, node.id, { children: items, parentId })
+              }
+            >
+              <span className="showcase-spring-row-label">
+                {showcaseNodeLabel(node)}
+              </span>
+              {content}
+              <span className="showcase-spring-row-type">
+                {showcaseNodeTypeLabel(node)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
   return (
     <div
-      className={`showcase-spring-drawer${surfaceTarget ? " showcase-spring-drawer--target" : ""}`}
+      className={`showcase-spring-drawer${resolvedClassName}`}
       data-showcase-spring={parentId}
       onDragOver={(event) => onDragOverSurface?.(event, { children: items })}
       onDrop={(event) => onDropSurface?.(event, { children: items })}
@@ -91,65 +193,7 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
         <span>Inside</span>
         <span className="showcase-spring-name">{label}</span>
       </p>
-      {empty ? (
-        <p
-          className={`showcase-spring-empty${emptyTarget ? " showcase-spring-empty--target" : ""}`}
-        >
-          Empty — release to move the card inside
-        </p>
-      ) : (
-        <ul className="showcase-spring-list">
-          {items.map((node) => {
-            const placement =
-              drawerTarget?.childId === node.id &&
-              drawerTarget.parentId === parentId
-                ? drawerTarget.placement
-                : null;
-            return (
-              <li
-                className={`showcase-spring-row${placement ? ` showcase-spring-row--drop-${placement}` : ""}${
-                  node.id === draggedId ? " showcase-spring-row--source" : ""
-                }`}
-                key={node.id}
-                onDragOver={(event) =>
-                  onDragOverRow?.(event, node.id, {
-                    children: items,
-                    parentId,
-                  })
-                }
-                onDrop={(event) =>
-                  onDropRow?.(event, node.id, { children: items, parentId })
-                }
-              >
-                <span className="showcase-spring-row-label">
-                  {showcaseNodeLabel(node)}
-                </span>
-                {node.node_type === "grouping" ? (
-                  <span
-                    className={`showcase-spring-into${
-                      drawerTarget?.parentId === node.id &&
-                      drawerTarget.placement === "into"
-                        ? " showcase-spring-into--target"
-                        : ""
-                    }`}
-                    onDragOver={(event) => onDragOverInto?.(event, node.id)}
-                    onDrop={(event) =>
-                      onDropInto?.(event, node.id, {
-                        children: node.children,
-                      })
-                    }
-                  >
-                    Into
-                  </span>
-                ) : null}
-                <span className="showcase-spring-row-type">
-                  {showcaseNodeTypeLabel(node)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {content}
     </div>
   );
 };

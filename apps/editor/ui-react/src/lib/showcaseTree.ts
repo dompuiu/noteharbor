@@ -133,7 +133,10 @@ const findNodePath = function findNodePath(
       return "Placeholder";
     }
 
-    return node.node_type === "grouping" ? "Grouping" : "Category";
+    if (node.node_type === "grouping") {
+      return "Grouping";
+    }
+    return "Category";
   },
   // The parent id of a node, or null for a top-level node (and for an id that is
   // Not in this tree). Insert-after and remove focus both need it.
@@ -198,7 +201,10 @@ const findNodePath = function findNodePath(
       return node;
     });
 
-    return next.some((node, index) => node !== nodes[index]) ? next : nodes;
+    if (next.some((node, index) => node !== nodes[index])) {
+      return next;
+    }
+    return nodes;
   },
   removeNodeTree = function removeNodeTree(
     nodes: ShowcaseNode[],
@@ -220,10 +226,13 @@ const findNodePath = function findNodePath(
       return [node];
     });
 
-    return next.length === nodes.length &&
+    if (
+      next.length === nodes.length &&
       next.every((node, index) => node === nodes[index])
-      ? nodes
-      : next;
+    ) {
+      return nodes;
+    }
+    return next;
   },
   // Apply a batch of just-added children under their parent, anywhere in the tree,
   // From the server's rows — no full refetch.
@@ -420,7 +429,10 @@ const findNodePath = function findNodePath(
   showcaseNoteState = function showcaseNoteState(
     node: ShowcaseNode | null | undefined,
   ): OwnershipState {
-    return node?.note?.owned ? "owned" : "seen";
+    if (node?.note?.owned) {
+      return "owned";
+    }
+    return "seen";
   },
   // The card state for a node, or null for containers (categories, groupings).
   nodeCatalogState = function nodeCatalogState(
@@ -560,8 +572,15 @@ const findNodePath = function findNodePath(
     const catalog = formatShowcaseCatalogNumber(entry?.catalog_number),
       denomination = String(entry?.denomination ?? "").trim(),
       issueDate = String(entry?.issue_date ?? "").trim(),
-      identity = catalogEntryIdentity(entry),
-      details = [catalog ? denomination : "", issueDate].filter(Boolean);
+      identity = catalogEntryIdentity(entry);
+    let details, value;
+
+    if (catalog) {
+      value = denomination;
+    } else {
+      value = "";
+    }
+    details = [value, issueDate].filter(Boolean);
 
     return [identity, ...details].join(", ");
   },
@@ -626,7 +645,10 @@ const findNodePath = function findNodePath(
         return updated;
       });
 
-    return next.some((node, index) => node !== list[index]) ? next : list;
+    if (next.some((node, index) => node !== list[index])) {
+      return next;
+    }
+    return list;
   },
   // The Note's owned flag as the tree currently holds it. An ownership write
   // Reads this, not the render-time Note, so a second write (Undo) reverts from
@@ -670,19 +692,26 @@ const findNodePath = function findNodePath(
 
     const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
     if (catalogEntryCount > 0) {
-      const owned = Number.isFinite(showcase.owned_count)
-          ? Number(showcase.owned_count)
-          : 0,
-        total = Number.isFinite(showcase.entry_count)
-          ? Number(showcase.entry_count)
-          : 0;
+      let owned, total;
+      if (Number.isFinite(showcase.owned_count)) {
+        owned = Number(showcase.owned_count);
+      } else {
+        owned = 0;
+      }
+
+      if (Number.isFinite(showcase.entry_count)) {
+        total = Number(showcase.entry_count);
+      } else {
+        total = 0;
+      }
 
       return `${owned} / ${total}`;
     }
 
-    return Number.isFinite(showcase.note_count)
-      ? String(showcase.note_count)
-      : null;
+    if (Number.isFinite(showcase.note_count)) {
+      return String(showcase.note_count);
+    }
+    return null;
   };
 
 // ── Catalog state ─────────────────────────────────────────────────────────

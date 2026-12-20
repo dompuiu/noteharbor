@@ -66,7 +66,7 @@ const RouteChanger = function RouteChanger() {
       <MemoryRouter>
         <div onKeyDown={onOuterKeyDown}>
           <button type="button">Outside</button>
-          {routeChanger ? <RouteChanger /> : null}
+          {Boolean(routeChanger) && <RouteChanger />}
           <AnchoredPopover
             align={align}
             className="test-panel"
@@ -75,11 +75,23 @@ const RouteChanger = function RouteChanger() {
             onKeyDown={onKeyDown}
             panelLabel="Test panel"
             ref={popoverRef}
-            renderTrigger={({ open, triggerProps }) => (
-              <button {...triggerProps} className="test-trigger" type="button">
-                {open ? "Opened" : "Open"}
-              </button>
-            )}
+            renderTrigger={({ open, triggerProps }) => {
+              let content;
+              if (open) {
+                content = "Opened";
+              } else {
+                content = "Open";
+              }
+              return (
+                <button
+                  {...triggerProps}
+                  className="test-trigger"
+                  type="button"
+                >
+                  {content}
+                </button>
+              );
+            }}
             revealOnOpen={revealOnOpen}
             role={role}
           >
@@ -120,7 +132,10 @@ const RouteChanger = function RouteChanger() {
     return vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function mockedRect(this: HTMLElement) {
-        return this.classList.contains("test-panel") ? panel : anchor;
+        if (this.classList.contains("test-panel")) {
+          return panel;
+        }
+        return anchor;
       });
   },
   trigger = function trigger() {

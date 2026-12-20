@@ -5,6 +5,7 @@ import { errorMessage } from "./errors";
 import { dropNotesAndRenumber } from "./noteRows";
 import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
+import { chooseLazy } from "./chooseLazy";
 
 interface ConfirmOptions {
   body?: string;
@@ -79,10 +80,11 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
   }
 
   {
-    const tagFetchKey =
-        tagsOpen && collectionId != null && Number.isInteger(collectionId)
-          ? `${collectionId}`
-          : null,
+    const tagFetchKey = chooseLazy(
+        tagsOpen && collectionId != null && Number.isInteger(collectionId),
+        () => `${collectionId}`,
+        () => null,
+      ),
       [previousTagFetchKey, setPreviousTagFetchKey] = useState<string | null>(
         null,
       );
@@ -233,9 +235,13 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
 
       setTagsOpen(false);
       setTagsSaving(false);
-      showToast(
-        `Tags updated on ${noteIds.length} note${noteIds.length === 1 ? "" : "s"}`,
-      );
+      let text;
+      if (noteIds.length === 1) {
+        text = "";
+      } else {
+        text = "s";
+      }
+      showToast(`Tags updated on ${noteIds.length} note${text}`);
       requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
     },
     applyOwnership = async function applyOwnership(owned: boolean) {
@@ -273,9 +279,19 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
 
       setOwnershipOpen(false);
       setOwnershipSaving(false);
-      showToast(
-        `Marked ${noteIds.length} note${noteIds.length === 1 ? "" : "s"} as ${owned ? "owned" : "unowned"}`,
-      );
+      let text, text2;
+      if (noteIds.length === 1) {
+        text = "";
+      } else {
+        text = "s";
+      }
+
+      if (owned) {
+        text2 = "owned";
+      } else {
+        text2 = "unowned";
+      }
+      showToast(`Marked ${noteIds.length} note${text} as ${text2}`);
       requestAnimationFrame(() => bulkOwnershipButtonRef.current?.focus());
     },
     handleClearAllTags = async function handleClearAllTags(tagNames: string[]) {
@@ -286,12 +302,19 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       // The dialog is modal but the selection that opened it is not frozen:
       // Abort if it changed underneath, rather than wiping Tags from rows the
       // Collector no longer has selected.
-      const expectedIds = selectedNotes.map((note) => note.id).join(","),
-        confirmed = await requestConfirmation({
-          body: "Every selected note loses every tag.",
-          confirmLabel: "Remove all tags",
-          title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
-        });
+      const expectedIds = selectedNotes.map((note) => note.id).join(",");
+      let confirmed, titleText;
+
+      if (selectedNotes.length === 1) {
+        titleText = "";
+      } else {
+        titleText = "s";
+      }
+      confirmed = await requestConfirmation({
+        body: "Every selected note loses every tag.",
+        confirmLabel: "Remove all tags",
+        title: `Remove all tags from ${selectedNotes.length} note${titleText}?`,
+      });
 
       if (confirmed && selectedIdsRef.current.join(",") === expectedIds) {
         await applyTags({ add: [], remove: tagNames });

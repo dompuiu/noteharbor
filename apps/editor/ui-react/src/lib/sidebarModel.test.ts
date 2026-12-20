@@ -213,9 +213,12 @@ describe("cursorStopsFor", () => {
 
     expect(stops[0].kind).toBe("pin");
     expect(
-      stops
-        .slice(1)
-        .map((stop) => (stop.kind === "item" ? stop.item.key : stop.key)),
+      stops.slice(1).map((stop) => {
+        if (stop.kind === "item") {
+          return stop.item.key;
+        }
+        return stop.key;
+      }),
     ).toEqual([
       "all-notes",
       "collection-1",

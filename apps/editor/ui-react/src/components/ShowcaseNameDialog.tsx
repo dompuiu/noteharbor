@@ -52,10 +52,13 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
         await onSubmit(trimmed);
         onClose?.();
       } catch (submitError) {
-        setError(
-          (submitError instanceof Error ? submitError.message : "") ||
-            "Could not save the name.",
-        );
+        let value;
+        if (submitError instanceof Error) {
+          value = submitError.message;
+        } else {
+          value = "";
+        }
+        setError(value || "Could not save the name.");
         setBusy(false);
       }
     },
@@ -70,14 +73,30 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
       try {
         await onDeleteSuggestion(suggestion);
       } catch (deleteError) {
-        setError(
-          (deleteError instanceof Error ? deleteError.message : "") ||
-            "Could not delete the category.",
-        );
+        let value;
+        if (deleteError instanceof Error) {
+          value = deleteError.message;
+        } else {
+          value = "";
+        }
+        setError(value || "Could not delete the category.");
       }
       setDeletingId(null);
-    };
+    },
+    resolvedOnDelete,
+    content;
 
+  if (onDeleteSuggestion) {
+    resolvedOnDelete = removeSuggestion;
+  } else {
+    resolvedOnDelete = undefined;
+  }
+
+  if (busy) {
+    content = "Saving…";
+  } else {
+    content = submitLabel;
+  }
   return (
     <ShowcaseDialog onClose={onClose} subtitle={subtitle} title={title}>
       <form className="showcase-name-dialog" onSubmit={submit}>
@@ -85,17 +104,17 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
           deletingSuggestionId={deletingId}
           label={label}
           onChange={setValue}
-          onDelete={onDeleteSuggestion ? removeSuggestion : undefined}
+          onDelete={resolvedOnDelete}
           suggestions={suggestions}
           suggestionsLabel={suggestionsLabel}
           value={value}
         />
 
-        {error ? (
+        {Boolean(error) && (
           <p className="showcase-error" role="alert">
             {error}
           </p>
-        ) : null}
+        )}
 
         <div className="showcase-shell-form-actions">
           <button className="button" onClick={onClose} type="button">
@@ -106,7 +125,7 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
             disabled={!trimmed || busy}
             type="submit"
           >
-            {busy ? "Saving…" : submitLabel}
+            {content}
           </button>
         </div>
       </form>

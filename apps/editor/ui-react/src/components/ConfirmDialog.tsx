@@ -71,10 +71,16 @@ const ConfirmDialog = function ConfirmDialog({
       const titleId = useId(),
         bodyId = `${titleId}-body`;
 
+      let resolvedAriaDescribedby;
+      if (body) {
+        resolvedAriaDescribedby = bodyId;
+      } else {
+        resolvedAriaDescribedby = undefined;
+      }
       return (
         <div className="confirm-dialog-overlay" role="presentation">
           <div
-            aria-describedby={body ? bodyId : undefined}
+            aria-describedby={resolvedAriaDescribedby}
             aria-labelledby={titleId}
             aria-modal="true"
             className="confirm-dialog"
@@ -83,16 +89,16 @@ const ConfirmDialog = function ConfirmDialog({
             <h2 className="confirm-dialog-title" id={titleId}>
               {title}
             </h2>
-            {body ? (
+            {Boolean(body) && (
               <p className="confirm-dialog-body" id={bodyId}>
                 {body}
               </p>
-            ) : null}
+            )}
             {/* Extra detail for a destructive request that names a thing rather
             than a count: the thumbnail, the serial, the rows about to go. */}
-            {children ? (
+            {Boolean(children) && (
               <div className="confirm-dialog-detail">{children}</div>
-            ) : null}
+            )}
             <div className="confirm-dialog-actions">
               <button
                 className="button"
@@ -131,10 +137,12 @@ const ConfirmDialog = function ConfirmDialog({
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.
             const previousRequest = requestRef.current;
-            restoreFocusRef.current =
-              document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
+            if (document.activeElement instanceof HTMLElement) {
+              restoreFocusRef.current = document.activeElement;
+            } else {
+              restoreFocusRef.current = null;
+            }
+
             requestRef.current = { options, resolve };
             setRequest(requestRef.current);
             previousRequest?.resolve(false);
@@ -157,15 +165,21 @@ const ConfirmDialog = function ConfirmDialog({
           current?.resolve(result);
         }, []);
 
-        return {
-          confirm,
-          dialog: request ? (
+        let dialogValue;
+        if (request) {
+          dialogValue = (
             <ConfirmDialog
               {...request.options}
               onCancel={() => settle(false)}
               onConfirm={() => settle(true)}
             />
-          ) : null,
+          );
+        } else {
+          dialogValue = null;
+        }
+        return {
+          confirm,
+          dialog: dialogValue,
           isOpen: Boolean(request),
         };
       }

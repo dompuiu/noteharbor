@@ -26,9 +26,15 @@ export const FilterFieldMenu = function FilterFieldMenu({
 }: FilterFieldMenuProps) {
   const current = options.find((option) => option.key === value);
 
+  let resolvedClassName;
+  if (popoverClassName) {
+    resolvedClassName = ` ${popoverClassName}`;
+  } else {
+    resolvedClassName = "";
+  }
   return (
     <AnchoredPopover
-      className={`table-filter-menu${popoverClassName ? ` ${popoverClassName}` : ""}`}
+      className={`table-filter-menu${resolvedClassName}`}
       // Land keyboard focus on the checked field, so arrows move from the
       // Current choice rather than the top of the list.
       initialFocus={(panel) =>
@@ -38,30 +44,38 @@ export const FilterFieldMenu = function FilterFieldMenu({
       onKeyDown={(event, panel) =>
         handleMenuNavigation(event.nativeEvent, panel, '[role="menuitemradio"]')
       }
-      renderTrigger={({ open, triggerProps }) => (
-        <button
-          {...triggerProps}
-          aria-label={`Filter field: ${current?.label ?? "All fields"}`}
-          className={`table-filter-field${open ? " table-filter-field--open" : ""}`}
-          type="button"
-        >
-          <span className="table-filter-field-label">
-            {current?.label ?? "All fields"}
-          </span>
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2.4"
-            viewBox="0 0 24 24"
+      renderTrigger={({ open, triggerProps }) => {
+        let resolvedClassName;
+        if (open) {
+          resolvedClassName = " table-filter-field--open";
+        } else {
+          resolvedClassName = "";
+        }
+        return (
+          <button
+            {...triggerProps}
+            aria-label={`Filter field: ${current?.label ?? "All fields"}`}
+            className={`table-filter-field${resolvedClassName}`}
+            type="button"
           >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-      )}
+            <span className="table-filter-field-label">
+              {current?.label ?? "All fields"}
+            </span>
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.4"
+              viewBox="0 0 24 24"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        );
+      }}
       role="menu"
     >
       {({ close }) => (

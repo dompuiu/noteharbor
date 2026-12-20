@@ -35,7 +35,10 @@ export const CATALOG_ROUTES = {
   showcaseNodeSearch = function showcaseNodeSearch(
     nodeId: number | string | null | undefined,
   ): string {
-    return nodeId == null ? "" : `?node=${nodeId}`;
+    if (nodeId == null) {
+      return "";
+    }
+    return `?node=${nodeId}`;
   },
   // The Note editor opens over the screen it was launched from, named in the
   // Hash so a reload comes back into it: `#edit/<noteId>`. The Table screen and
@@ -50,7 +53,16 @@ export const CATALOG_ROUTES = {
     const [path] = textValue(hash ?? "")
         .replace(/^#/, "")
         .split("?"),
-      match = /^edit\/(\d+)$/.exec(path),
-      noteId = match ? Number(match[1]) : 0;
-    return Number.isSafeInteger(noteId) && noteId > 0 ? noteId : null;
+      match = /^edit\/(\d+)$/.exec(path);
+    let noteId;
+    if (match) {
+      noteId = Number(match[1]);
+    } else {
+      noteId = 0;
+    }
+
+    if (Number.isSafeInteger(noteId) && noteId > 0) {
+      return noteId;
+    }
+    return null;
   };

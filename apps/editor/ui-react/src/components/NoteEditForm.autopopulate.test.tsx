@@ -174,11 +174,12 @@ import type { Note } from "../types/domain";
       vi.useFakeTimers();
       {
         const startedAt = Date.now();
-        bridge.getScrapeBrowserStatus.mockImplementation(async () =>
-          Date.now() - startedAt >= BROWSER_READY_DELAY_MS
-            ? availableStatus
-            : unavailableStatus,
-        );
+        bridge.getScrapeBrowserStatus.mockImplementation(async () => {
+          if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
+            return availableStatus;
+          }
+          return unavailableStatus;
+        });
       }
       bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
 

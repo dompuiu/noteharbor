@@ -53,7 +53,10 @@ export const useTableSelection = function useTableSelection({
 
         // Keep the same array when nothing was pruned: a refetch must not look
         // Like a user selection change (and must not re-render the table).
-        return next.length === current.length ? current : next;
+        if (next.length === current.length) {
+          return current;
+        }
+        return next;
       });
     }
   }
@@ -81,11 +84,12 @@ export const useTableSelection = function useTableSelection({
 
       let toggleNote = function toggleNote(noteId: number) {
           userSelectionChangeRef.current = true;
-          setSelectedIds((current) =>
-            current.includes(noteId)
-              ? current.filter((id) => id !== noteId)
-              : [...current, noteId],
-          );
+          setSelectedIds((current) => {
+            if (current.includes(noteId)) {
+              return current.filter((id) => id !== noteId);
+            }
+            return [...current, noteId];
+          });
         },
         toggleAllVisible = function toggleAllVisible() {
           userSelectionChangeRef.current = true;

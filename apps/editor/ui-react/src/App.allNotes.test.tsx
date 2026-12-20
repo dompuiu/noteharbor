@@ -120,12 +120,18 @@ const required = function required<T>(value: T | null): T {
     collection: Collection,
     overrides: Partial<Note> = {},
   ): Note {
+    let collectionOrderValue;
+    if (collection.id === 1) {
+      collectionOrderValue = 1;
+    } else {
+      collectionOrderValue = 2;
+    }
     return makeNote({
       catalog_number: `Cat ${id}`,
       collection: collection.name,
       collection_id: collection.id,
       collection_name: collection.name,
-      collection_order: collection.id === 1 ? 1 : 2,
+      collection_order: collectionOrderValue,
       denomination: `NOTE-${id}`,
       display_order: id,
       grade: "",

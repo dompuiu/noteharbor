@@ -9,6 +9,7 @@ import { useConfirmation } from "./ConfirmDialog";
 import { NotesTable } from "./NotesTable";
 import { TablePerfBoundary } from "./TablePerfBoundary";
 import { useToastHost } from "./Toast";
+import { chooseLazy } from "../lib/chooseLazy";
 
 // The table is the expensive part of this screen, so the opt-in dev readout
 // Wraps it here rather than inside NotesTable. With the flag off the boundary
@@ -68,9 +69,11 @@ const TableWithPerfReadout = function TableWithPerfReadout(
       // Save POSTs it, Cancel discards it.
       isNew = id === NEW_COLLECTION_ID,
       collectionId = Number(id),
-      collection = isNew
-        ? null
-        : (collections.find((entry) => entry.id === collectionId) ?? null),
+      collection = chooseLazy(
+        isNew,
+        () => null,
+        () => collections.find((entry) => entry.id === collectionId) ?? null,
+      ),
       editMode = mode === "edit",
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
       toastHost: Ref<ToastHandle> | null = useToastHost(),
@@ -130,22 +133,26 @@ const TableWithPerfReadout = function TableWithPerfReadout(
     // The inline collection rename next to its title; the table already shows
     // The loading and error states.
     if (!editMode) {
+      let content;
+      if (notFound) {
+        content = <CollectionNotFoundPanel />;
+      } else {
+        content = (
+          <TableWithPerfReadout
+            collection={collection}
+            collectionId={collectionId}
+            collections={collections}
+            collectionsError={collectionsError}
+            loadingCollections={loadingCollections}
+            onDeleteCollection={editing.handleInlineDelete}
+            onRenameCollection={editing.handleInlineRename}
+            onNoteCountChange={setCollectionNoteCount}
+          />
+        );
+      }
       return (
         <section className="screen-stack showcase-screen collection-screen collection-screen--view">
-          {notFound ? (
-            <CollectionNotFoundPanel />
-          ) : (
-            <TableWithPerfReadout
-              collection={collection}
-              collectionId={collectionId}
-              collections={collections}
-              collectionsError={collectionsError}
-              loadingCollections={loadingCollections}
-              onDeleteCollection={editing.handleInlineDelete}
-              onRenameCollection={editing.handleInlineRename}
-              onNoteCountChange={setCollectionNoteCount}
-            />
-          )}
+          {content}
         </section>
       );
     }

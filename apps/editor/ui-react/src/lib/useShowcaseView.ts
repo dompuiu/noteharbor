@@ -17,6 +17,7 @@ import {
   findNodePath,
 } from "./showcaseTree";
 import type { ShowcaseNode } from "../types/domain";
+import { chooseLazy } from "./chooseLazy";
 
 interface UseShowcaseViewOptions {
   nodes: ShowcaseNode[];
@@ -43,20 +44,30 @@ export const useShowcaseView = function useShowcaseView({
   const location = useLocation(),
     navigate = useNavigate(),
     entryNode = new URLSearchParams(location.search).get("node"),
-    urlDrillIds: number[] = entryNode
-      ? findNodeIdPath(nodes, Number(entryNode))
-      : [],
+    urlDrillIds: number[] = chooseLazy(
+      entryNode,
+      () => findNodeIdPath(nodes, Number(entryNode)),
+      () => [],
+    ),
     currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds),
     currentNode: ShowcaseNode | null = currentPath.at(-1) ?? null,
-    displayNode = currentNode?.node_type === "category" ? null : currentNode,
-    displayPath: ShowcaseNode[] = displayNode ? currentPath : [],
-    displayChildren: ShowcaseNode[] = displayNode
-      ? displayNode.children
-      : nodes,
+    displayNode = chooseLazy(
+      currentNode?.node_type === "category",
+      () => null,
+      () => currentNode,
+    ),
+    displayPath: ShowcaseNode[] = chooseLazy(
+      displayNode,
+      () => currentPath,
+      () => [],
+    ),
+    displayChildren: ShowcaseNode[] = displayNode?.children ?? nodes,
     filterActive = cardFilter !== "all",
-    filteredDisplayChildren: ShowcaseNode[] = filterActive
-      ? filterCatalogTree(displayChildren, cardFilter)
-      : displayChildren,
+    filteredDisplayChildren: ShowcaseNode[] = chooseLazy(
+      filterActive,
+      () => filterCatalogTree(displayChildren, cardFilter),
+      () => displayChildren,
+    ),
     isRootExpanded = displayNode == null,
     // An empty Showcase already has its own invitation; a filter on it must not
     // Stack a second empty box on top.
@@ -75,9 +86,11 @@ export const useShowcaseView = function useShowcaseView({
     // The chips and the meter describe the level on screen, never the whole
     // Showcase: drilled into a Grouping, "All 3" has to agree with the three
     // Cards beneath it. At the root the two readings are the same.
-    announcedCount = filterActive
-      ? catalogCounts(filteredDisplayChildren).total
-      : levelTotals.total,
+    announcedCount = chooseLazy(
+      filterActive,
+      () => catalogCounts(filteredDisplayChildren).total,
+      () => levelTotals.total,
+    ),
     // Card to refocus after a drill or a level jump.
     restoreFocusNodeIdRef = useRef<number | null>(null),
     drillKey = urlDrillIds.join("/");
@@ -92,12 +105,28 @@ export const useShowcaseView = function useShowcaseView({
     },
     navigateTo = function navigateTo(targetIndex: number) {
       restoreFocusNodeIdRef.current = displayNode?.id ?? null;
-      const rawTargetId =
-          targetIndex < 0 ? null : (urlDrillIds[targetIndex] ?? null),
-        target = rawTargetId == null ? null : findNodeById(nodes, rawTargetId),
-        targetId = target?.node_type === "category" ? null : rawTargetId;
+      let rawTargetId, target, targetId;
+      if (targetIndex < 0) {
+        rawTargetId = null;
+      } else {
+        rawTargetId = urlDrillIds[targetIndex] ?? null;
+      }
+
+      if (rawTargetId == null) {
+        target = null;
+      } else {
+        target = findNodeById(nodes, rawTargetId);
+      }
+
+      if (target?.node_type === "category") {
+        targetId = null;
+      } else {
+        targetId = rawTargetId;
+      }
+
       void navigate({ search: showcaseNodeSearch(targetId) });
-    };
+    },
+    ownedPercentValue;
 
   // The hub-owned `new` draft route is retired: a showcase row exists before
   // Its view opens, so a non-numeric id can only be a stale bookmark.
@@ -119,11 +148,17 @@ export const useShowcaseView = function useShowcaseView({
       params.delete("node");
       {
         const text = params.toString();
+        let searchValue;
+        if (text) {
+          searchValue = `?${text}`;
+        } else {
+          searchValue = "";
+        }
         void navigate(
           {
             hash: location.hash,
             pathname: location.pathname,
-            search: text ? `?${text}` : "",
+            search: searchValue,
           },
           { replace: true },
         );
@@ -144,14 +179,26 @@ export const useShowcaseView = function useShowcaseView({
       return;
     }
 
-    const name = displayNode ? displayNode.name : showcaseName,
-      noun = announcedCount === 1 ? "card" : "cards",
-      // A filter change re-announces on purpose: the count is the answer to the
-      // Filter, so the live region names the filter it counted.
-      filterSuffix =
-        cardFilter !== "all"
-          ? `, ${activeFilter.label.toLowerCase()} filter`
-          : "";
+    let name, noun, filterSuffix;
+    if (displayNode) {
+      name = displayNode.name;
+    } else {
+      name = showcaseName;
+    }
+
+    if (announcedCount === 1) {
+      noun = "card";
+    } else {
+      noun = "cards";
+    }
+
+    // A filter change re-announces on purpose: the count is the answer to the
+    // Filter, so the live region names the filter it counted.
+    if (cardFilter !== "all") {
+      filterSuffix = `, ${activeFilter.label.toLowerCase()} filter`;
+    } else {
+      filterSuffix = "";
+    }
 
     setAnnouncement(`${name}, ${announcedCount} ${noun}${filterSuffix}`);
   }, [
@@ -186,6 +233,13 @@ export const useShowcaseView = function useShowcaseView({
     }
   }, [drillKey, loading, sectionRef]);
 
+  if (levelTotals.total) {
+    ownedPercentValue = Math.round(
+      (levelTotals.owned / levelTotals.total) * PERCENT_SCALE,
+    );
+  } else {
+    ownedPercentValue = 0;
+  }
   return {
     activeFilter,
     announcedCount,
@@ -199,9 +253,7 @@ export const useShowcaseView = function useShowcaseView({
     meterAria,
     navigateTo,
     openNode,
-    ownedPercent: levelTotals.total
-      ? Math.round((levelTotals.owned / levelTotals.total) * PERCENT_SCALE)
-      : 0,
+    ownedPercent: ownedPercentValue,
     urlDrillIds,
   };
 };

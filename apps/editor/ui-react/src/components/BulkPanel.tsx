@@ -22,21 +22,35 @@ let panelGap = 6,
         width,
         window.innerWidth - viewportMargin * 2,
       ),
-      barBox = anchor?.getBoundingClientRect() ?? null,
-      centre = barBox ? barBox.left + barBox.width / 2 : window.innerWidth / 2,
-      left = Math.min(
-        Math.max(viewportMargin, centre - clampedWidth / 2),
-        Math.max(
-          viewportMargin,
-          window.innerWidth - clampedWidth - viewportMargin,
-        ),
+      barBox = anchor?.getBoundingClientRect() ?? null;
+    let centre, left, bottom, available;
+    if (barBox) {
+      centre = barBox.left + barBox.width / 2;
+    } else {
+      centre = window.innerWidth / 2;
+    }
+
+    left = Math.min(
+      Math.max(viewportMargin, centre - clampedWidth / 2),
+      Math.max(
+        viewportMargin,
+        window.innerWidth - clampedWidth - viewportMargin,
       ),
-      bottom = barBox
-        ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
-        : defaultPanelBottom,
-      available = barBox
-        ? barBox.top - panelGap - viewportMargin
-        : window.innerHeight - bottom - viewportMargin;
+    );
+    if (barBox) {
+      bottom = Math.max(
+        viewportMargin,
+        window.innerHeight - barBox.top + panelGap,
+      );
+    } else {
+      bottom = defaultPanelBottom;
+    }
+
+    if (barBox) {
+      available = barBox.top - panelGap - viewportMargin;
+    } else {
+      available = window.innerHeight - bottom - viewportMargin;
+    }
 
     return {
       bottom,
@@ -101,44 +115,50 @@ export const BulkPanel = function BulkPanel({
   }, [error]);
 
   let handleKeyDown = function handleKeyDown(
-    event: React.KeyboardEvent<HTMLDivElement>,
-  ) {
-    if (event.key === "Escape") {
-      if (saving) {
+      event: React.KeyboardEvent<HTMLDivElement>,
+    ) {
+      if (event.key === "Escape") {
+        if (saving) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
         return;
       }
 
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      return;
-    }
+      if (event.key !== "Tab") {
+        return;
+      }
 
-    if (event.key !== "Tab") {
-      return;
-    }
+      const items = [
+          ...(panelRef.current?.querySelectorAll<HTMLElement>(
+            "button:not([disabled]), input:not([disabled])",
+          ) ?? []),
+        ],
+        first = items.at(0),
+        last = items.at(-1);
 
-    const items = [
-        ...(panelRef.current?.querySelectorAll<HTMLElement>(
-          "button:not([disabled]), input:not([disabled])",
-        ) ?? []),
-      ],
-      first = items.at(0),
-      last = items.at(-1);
+      if (!first || !last) {
+        return;
+      }
 
-    if (!first || !last) {
-      return;
-    }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+    content;
 
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
+  if (saving) {
+    content = "Applying…";
+  } else {
+    content = primaryLabel;
+  }
   return createPortal(
     <div
       aria-labelledby={titleId}
@@ -195,11 +215,11 @@ export const BulkPanel = function BulkPanel({
         {announcer}
       </span>
 
-      {error ? (
+      {Boolean(error) && (
         <p className="error-text bulk-panel-error" role="alert">
           {error}
         </p>
-      ) : null}
+      )}
 
       <div className="bulk-panel-footer">
         {secondary}
@@ -218,7 +238,7 @@ export const BulkPanel = function BulkPanel({
           onClick={onPrimary}
           type="button"
         >
-          {saving ? "Applying…" : primaryLabel}
+          {content}
         </button>
       </div>
     </div>,

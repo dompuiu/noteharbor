@@ -16,20 +16,35 @@ export const SlideshowTurn = function SlideshowTurn({
   note,
   onTurn,
 }: SlideshowTurnProps) {
-  const next = direction === "next",
-    directionLabel = next ? "Next" : "Previous",
-    name = note ? getNeighbourLabel(note) : edgeCopy;
+  const next = direction === "next";
+  let directionLabel, name, resolvedTitle;
+  if (next) {
+    directionLabel = "Next";
+  } else {
+    directionLabel = "Previous";
+  }
 
+  if (note) {
+    name = getNeighbourLabel(note);
+  } else {
+    name = edgeCopy;
+  }
+
+  if (next) {
+    resolvedTitle = "→";
+  } else {
+    resolvedTitle = "←";
+  }
   return (
     <button
       aria-label={`${directionLabel} note: ${name}`}
       className={`button slideshow-turn slideshow-turn--${direction}`}
       disabled={!note}
       onClick={onTurn}
-      title={`${directionLabel} note (${next ? "→" : "←"})`}
+      title={`${directionLabel} note (${resolvedTitle})`}
       type="button"
     >
-      {next ? null : (
+      {!next && (
         <span aria-hidden="true" className="slideshow-turn-arrow">
           &larr;
         </span>
@@ -38,11 +53,11 @@ export const SlideshowTurn = function SlideshowTurn({
         <span className="slideshow-turn-direction">{directionLabel}</span>
         <span className="slideshow-turn-name">{name}</span>
       </span>
-      {next ? (
+      {Boolean(next) && (
         <span aria-hidden="true" className="slideshow-turn-arrow">
           &rarr;
         </span>
-      ) : null}
+      )}
     </button>
   );
 };

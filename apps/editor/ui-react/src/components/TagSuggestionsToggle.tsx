@@ -19,14 +19,32 @@ export const TagSuggestionsToggle = function TagSuggestionsToggle({
   onClick,
   strokeWidth = 2,
 }: TagSuggestionsToggleProps) {
+  let resolvedAriaControls, resolvedClassName, resolvedClassName2;
+  if (expanded) {
+    resolvedAriaControls = controlsId;
+  } else {
+    resolvedAriaControls = undefined;
+  }
+
+  if (expanded) {
+    resolvedClassName = " is-open";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (className) {
+    resolvedClassName2 = ` ${className}`;
+  } else {
+    resolvedClassName2 = "";
+  }
   return (
     <button
-      aria-controls={expanded ? controlsId : undefined}
+      aria-controls={resolvedAriaControls}
       aria-expanded={expanded}
       aria-haspopup="listbox"
       aria-label={label}
-      className={`tag-suggestions-toggle${expanded ? " is-open" : ""}${
-        className ? ` ${className}` : ""
+      className={`tag-suggestions-toggle${resolvedClassName}${
+        resolvedClassName2
       }`}
       onClick={onClick}
       onMouseDown={(event) => event.preventDefault()}

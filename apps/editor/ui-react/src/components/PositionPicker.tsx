@@ -57,6 +57,56 @@ const PositionPicker = function PositionPicker({
     hasAutoScrolledRef.current = true;
   }, [selectedId]);
 
+  let content;
+  if (filteredNotes.length === 0) {
+    content = <p className="muted position-picker-empty">No notes match.</p>;
+  } else {
+    content = filteredNotes.map((note) => {
+      const thumb: string | null = noteThumbnailPath(note),
+        isSelected = note.id === selectedId;
+      let resolvedClassName, resolvedRef, content;
+      if (isSelected) {
+        resolvedClassName = " is-selected";
+      } else {
+        resolvedClassName = "";
+      }
+
+      if (isSelected) {
+        resolvedRef = selectedButtonRef;
+      } else {
+        resolvedRef = null;
+      }
+
+      if (thumb) {
+        content = <img alt="" src={thumb} />;
+      } else {
+        content = <span aria-hidden="true">—</span>;
+      }
+      return (
+        <button
+          className={`position-picker-item${resolvedClassName}`}
+          key={note.id}
+          onClick={() => onSelect(note.id)}
+          ref={resolvedRef}
+          type="button"
+        >
+          <div className="position-picker-thumb">{content}</div>
+          <div className="position-picker-label">
+            <span className="position-picker-title">
+              {note.denomination || (
+                <span className="muted">No denomination</span>
+              )}
+            </span>
+            <span className="position-picker-subtitle">
+              {[note.catalog_number, note.grade]
+                .filter(Boolean)
+                .join(" · ") || <span className="muted">—</span>}
+            </span>
+          </div>
+        </button>
+      );
+    });
+  }
   return (
     <div className="position-picker">
       <input
@@ -68,43 +118,7 @@ const PositionPicker = function PositionPicker({
         value={filter}
       />
       <div className="position-picker-list" ref={listRef}>
-        {filteredNotes.length === 0 ? (
-          <p className="muted position-picker-empty">No notes match.</p>
-        ) : (
-          filteredNotes.map((note) => {
-            const thumb: string | null = noteThumbnailPath(note),
-              isSelected = note.id === selectedId;
-            return (
-              <button
-                className={`position-picker-item${isSelected ? " is-selected" : ""}`}
-                key={note.id}
-                onClick={() => onSelect(note.id)}
-                ref={isSelected ? selectedButtonRef : null}
-                type="button"
-              >
-                <div className="position-picker-thumb">
-                  {thumb ? (
-                    <img alt="" src={thumb} />
-                  ) : (
-                    <span aria-hidden="true">—</span>
-                  )}
-                </div>
-                <div className="position-picker-label">
-                  <span className="position-picker-title">
-                    {note.denomination || (
-                      <span className="muted">No denomination</span>
-                    )}
-                  </span>
-                  <span className="position-picker-subtitle">
-                    {[note.catalog_number, note.grade]
-                      .filter(Boolean)
-                      .join(" · ") || <span className="muted">—</span>}
-                  </span>
-                </div>
-              </button>
-            );
-          })
-        )}
+        {content}
       </div>
     </div>
   );

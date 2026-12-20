@@ -95,10 +95,16 @@ beforeEach(() => {
   });
   vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
   vi.mocked(getNotes).mockResolvedValue({
-    notes: [1, 2].map((id) =>
-      makeNote({
+    notes: [1, 2].map((id) => {
+      let denominationValue;
+      if (id === 1) {
+        denominationValue = "AAAA";
+      } else {
+        denominationValue = "BBBB";
+      }
+      return makeNote({
         catalog_number: "",
-        denomination: id === 1 ? "AAAA" : "BBBB",
+        denomination: denominationValue,
         display_order: id,
         grade: "",
         grading_company: "",
@@ -108,8 +114,8 @@ beforeEach(() => {
         serial: "",
         tags: [],
         url: null,
-      }),
-    ),
+      });
+    }),
   });
 });
 

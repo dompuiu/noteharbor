@@ -436,14 +436,17 @@ describe("NotesTable search", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(getNotes).mockImplementation((collectionId) =>
-      Promise.resolve({
-        notes:
-          collectionId === 1
-            ? collectionOneNotes
-            : [note(FOURTH_NOTE_ID, { denomination: "DDDD" })],
-      }),
-    );
+    vi.mocked(getNotes).mockImplementation((collectionId) => {
+      let notesValue;
+      if (collectionId === 1) {
+        notesValue = collectionOneNotes;
+      } else {
+        notesValue = [note(FOURTH_NOTE_ID, { denomination: "DDDD" })];
+      }
+      return Promise.resolve({
+        notes: notesValue,
+      });
+    });
 
     {
       const { rerender, unmount } = render(

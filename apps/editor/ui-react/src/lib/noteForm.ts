@@ -24,18 +24,7 @@ const NOTE_FIELD_LABELS = {
     url: "URL",
     watermark: "Watermark",
   } as const,
-  // Display and paste order; NOTE_FIELD_LABELS stays sorted for sort-keys.
-  NOTE_TEXT_FIELD_NAMES: TextFieldName[] = [
-    "denomination",
-    "issue_date",
-    "catalog_number",
-    "grading_company",
-    "grade",
-    "watermark",
-    "serial",
-    "url",
-    "notes",
-  ],
+  NOTE_TEXT_FIELD_NAMES = Object.keys(NOTE_FIELD_LABELS) as TextFieldName[],
   TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES),
   emptyNoteForm: NoteFormState = {
     catalog_number: "",
@@ -175,7 +164,10 @@ const NOTE_FIELD_LABELS = {
       return "Generated";
     }
 
-    return origin === "uploaded" ? "Uploaded" : "";
+    if (origin === "uploaded") {
+      return "Uploaded";
+    }
+    return "";
   },
   // Everything that makes the form "changed": the text fields and tags plus
   // The parts that are not in `form` (images, scrape results, position, and the
@@ -284,16 +276,23 @@ const NOTE_FIELD_LABELS = {
     } else if (positionMode === "end") {
       nextOrder = [...withoutSaved, savedNoteId];
     } else {
-      const referenceIndex =
-        positionReferenceId == null
-          ? -1
-          : withoutSaved.indexOf(positionReferenceId);
+      let referenceIndex;
+      if (positionReferenceId == null) {
+        referenceIndex = -1;
+      } else {
+        referenceIndex = withoutSaved.indexOf(positionReferenceId);
+      }
 
       if (referenceIndex === -1) {
         nextOrder = [...withoutSaved, savedNoteId];
       } else {
-        const insertAt =
-          positionMode === "before" ? referenceIndex : referenceIndex + 1;
+        let insertAt;
+        if (positionMode === "before") {
+          insertAt = referenceIndex;
+        } else {
+          insertAt = referenceIndex + 1;
+        }
+
         nextOrder = [
           ...withoutSaved.slice(0, insertAt),
           savedNoteId,
@@ -321,10 +320,13 @@ const NOTE_FIELD_LABELS = {
     selectedCollectionId,
     targetCollectionId,
   }: SaveNoteDraftInput): Promise<SaveNoteDraftResult> {
-    const payload = buildNotePayload(draft),
-      saved = isCreateMode
-        ? await createNote(payload, targetCollectionId)
-        : await updateNote(Number(noteId), payload, selectedCollectionId);
+    const payload = buildNotePayload(draft);
+    let saved;
+    if (isCreateMode) {
+      saved = await createNote(payload, targetCollectionId);
+    } else {
+      saved = await updateNote(Number(noteId), payload, selectedCollectionId);
+    }
 
     if (!isCreateMode && movingToDifferentCollection) {
       if (selectedCollectionId === null || destinationCollectionId === null) {

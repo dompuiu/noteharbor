@@ -26,14 +26,19 @@ interface ShowcaseNameFieldProps {
 }
 
 const showcaseUsage = function showcaseUsage(suggestion: Category) {
-    return `${suggestion.showcase_count} ${
-      suggestion.showcase_count === 1 ? "showcase" : "showcases"
-    }`;
+    let text;
+    if (suggestion.showcase_count === 1) {
+      text = "showcase";
+    } else {
+      text = "showcases";
+    }
+    return `${suggestion.showcase_count} ${text}`;
   },
   suggestionLabel = function suggestionLabel(suggestion: Category) {
-    return suggestion.showcase_count > 0
-      ? `${suggestion.name}, placed in ${showcaseUsage(suggestion)}`
-      : suggestion.name;
+    if (suggestion.showcase_count > 0) {
+      return `${suggestion.name}, placed in ${showcaseUsage(suggestion)}`;
+    }
+    return suggestion.name;
   },
   ShowcaseNameField = function ShowcaseNameField({
     deletingSuggestionId = null,
@@ -116,8 +121,21 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
         }
 
         return null;
-      };
+      },
+      resolvedOnDeleteOption,
+      resolvedRenderOptionAction;
 
+    if (onDelete) {
+      resolvedOnDeleteOption = deleteSuggestion;
+    } else {
+      resolvedOnDeleteOption = undefined;
+    }
+
+    if (onDelete) {
+      resolvedRenderOptionAction = renderOptionAction;
+    } else {
+      resolvedRenderOptionAction = undefined;
+    }
     return (
       <div className="field-block">
         <span>{label}</span>
@@ -127,9 +145,9 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
           freeText
           listboxLabel={suggestionsLabel}
           onChange={(value) => onChange(String(value))}
-          onDeleteOption={onDelete ? deleteSuggestion : undefined}
+          onDeleteOption={resolvedOnDeleteOption}
           options={options}
-          renderOptionAction={onDelete ? renderOptionAction : undefined}
+          renderOptionAction={resolvedRenderOptionAction}
           value={value}
         />
       </div>

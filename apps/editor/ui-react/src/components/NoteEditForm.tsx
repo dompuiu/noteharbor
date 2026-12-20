@@ -22,6 +22,7 @@ import type { TagsFieldHandle } from "./noteForm/NoteTagsSection";
 import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
 import { ScrapeConflictOverlay } from "./noteForm/ScrapeConflictOverlay";
 import type { Collection, Note } from "../types/domain";
+import { chooseLazy } from "../lib/chooseLazy";
 
 interface NoteEditFormProps {
   cancelLabel?: string;
@@ -87,8 +88,11 @@ const NoteEditForm = function NoteEditForm({
     // Route). Using `??` here would mistake the collection id in
     // /catalog/collections/:id/view for a note id and open the first note for
     // Edit instead of a blank form.
-    noteId: number | string | null =
-      noteIdProp !== undefined ? noteIdProp : (routeNoteId ?? null),
+    noteId: number | string | null = chooseLazy<number | string | null>(
+      noteIdProp !== undefined,
+      () => noteIdProp ?? null,
+      () => routeNoteId ?? null,
+    ),
     editor = useNoteForm({
       initialPositionMode,
       initialPositionReferenceId,
@@ -163,26 +167,41 @@ const NoteEditForm = function NoteEditForm({
       scrapedCount,
       scrapedFieldSource,
       scraping,
-    } = scrape,
-    wrapperClassName = overlay
-      ? "edit-note-overlay-content"
-      : "screen-stack note-editor-screen",
-    canNavigatePrevious = Boolean(previousNoteId) && !saving,
-    canNavigateNext = Boolean(nextNoteId) && !saving,
-    canScrapeUrl = !scraping && Boolean(form.url.trim()),
-    // Create mode titles the screen with the mode's own wording; edit mode
-    // Titles it with the note's denomination, falling back the same way the
-    // Slideshow does when the note has none.
-    screenTitle = isCreateMode
-      ? "Add note"
-      : form.denomination.trim() || "Untitled note",
-    scrapeSummaryText = scrapeSummary
-      ? formatScrapeSummary({
-          ...scrapeSummary,
-          count: scrapedCount,
-          source: scrapeProgress.source,
-        })
-      : "";
+    } = scrape;
+  let wrapperClassName,
+    canNavigatePrevious,
+    canNavigateNext,
+    canScrapeUrl,
+    screenTitle,
+    scrapeSummaryText,
+    resolvedEmptyPositionMessage;
+  if (overlay) {
+    wrapperClassName = "edit-note-overlay-content";
+  } else {
+    wrapperClassName = "screen-stack note-editor-screen";
+  }
+
+  canNavigatePrevious = Boolean(previousNoteId) && !saving;
+  canNavigateNext = Boolean(nextNoteId) && !saving;
+  canScrapeUrl = !scraping && Boolean(form.url.trim());
+  // Create mode titles the screen with the mode's own wording; edit mode
+  // Titles it with the note's denomination, falling back the same way the
+  // Slideshow does when the note has none.
+  if (isCreateMode) {
+    screenTitle = "Add note";
+  } else {
+    screenTitle = form.denomination.trim() || "Untitled note";
+  }
+
+  if (scrapeSummary) {
+    scrapeSummaryText = formatScrapeSummary({
+      ...scrapeSummary,
+      count: scrapedCount,
+      source: scrapeProgress.source,
+    });
+  } else {
+    scrapeSummaryText = "";
+  }
 
   useNoteEditorShortcuts({
     canNavigateNext,
@@ -205,18 +224,30 @@ const NoteEditForm = function NoteEditForm({
   });
 
   if (loading) {
+    let content;
+    if (isCreateMode) {
+      content = "Preparing form...";
+    } else {
+      content = "Loading note...";
+    }
     return (
       <section className="panel narrow-stack note-editor-screen">
-        <p>{isCreateMode ? "Preparing form..." : "Loading note..."}</p>
+        <p>{content}</p>
       </section>
     );
   }
 
+  if (destinationCollectionId !== selectedCollectionId) {
+    resolvedEmptyPositionMessage =
+      "This note will be the only one in the destination collection.";
+  } else {
+    resolvedEmptyPositionMessage = null;
+  }
   return (
     <section className={wrapperClassName}>
-      {scrapeConflictOverlayOpen ? (
+      {Boolean(scrapeConflictOverlayOpen) && (
         <ScrapeConflictOverlay scrape={scrape} />
-      ) : null}
+      )}
 
       <div className="panel">
         <NoteEditorHeader
@@ -243,11 +274,11 @@ const NoteEditForm = function NoteEditForm({
           totalNotesInView={totalNotesInView}
         />
 
-        {error ? (
+        {Boolean(error) && (
           <p className="error-text" role="alert">
             {error}
           </p>
-        ) : null}
+        )}
         {/* Mounted even while empty so the region exists before a save
             reports into it. It is a bare live region rather than a status
             role so it never competes with the toast host's status. */}
@@ -258,7 +289,7 @@ const NoteEditForm = function NoteEditForm({
         >
           {saveAnnouncement}
         </p>
-        {scrapeToast ? <Toast tone="danger">{scrapeToast}</Toast> : null}
+        {Boolean(scrapeToast) && <Toast tone="danger">{scrapeToast}</Toast>}
 
         <form
           aria-busy={saving || undefined}
@@ -320,11 +351,7 @@ const NoteEditForm = function NoteEditForm({
           <CollectionPositionFields
             collections={collections}
             currentCollectionId={selectedCollectionId}
-            emptyPositionMessage={
-              destinationCollectionId !== selectedCollectionId
-                ? "This note will be the only one in the destination collection."
-                : null
-            }
+            emptyPositionMessage={resolvedEmptyPositionMessage}
             onCollectionChange={handleDestinationCollectionChange}
             onPositionModeChange={handlePositionModeChange}
             onPositionReferenceChange={setPositionReferenceId}
@@ -345,7 +372,7 @@ const NoteEditForm = function NoteEditForm({
 
         {/* Destructive, and it stays away from the save path: at the foot of
             the record, under a hairline, named for what it removes. */}
-        {!isCreateMode && onDelete ? (
+        {Boolean(!isCreateMode && onDelete) && (
           <div className="note-editor-danger-zone">
             <button
               className="button button-danger-soft"
@@ -357,12 +384,12 @@ const NoteEditForm = function NoteEditForm({
               Delete note
             </button>
           </div>
-        ) : null}
+        )}
       </div>
 
       {/* The enlarged scan is a layer above the draft: read-only, and it
           closes back onto the card that opened it. */}
-      {imagePreviewItem ? (
+      {imagePreviewItem && (
         <ImagePopover
           alt={imagePreviewItem.alt}
           availableSides={imagePreviewItems.map((item) => item.type)}
@@ -384,7 +411,7 @@ const NoteEditForm = function NoteEditForm({
           src={imagePreviewItem.src}
           thumb={imagePreviewItem.thumb}
         />
-      ) : null}
+      )}
     </section>
   );
 };

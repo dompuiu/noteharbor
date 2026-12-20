@@ -70,10 +70,13 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
         await onAdd(trimmed);
         onClose?.();
       } catch (submitError) {
-        setError(
-          (submitError instanceof Error ? submitError.message : "") ||
-            "Could not add the grouping.",
-        );
+        let value;
+        if (submitError instanceof Error) {
+          value = submitError.message;
+        } else {
+          value = "";
+        }
+        setError(value || "Could not add the grouping.");
         setBusy(false);
       }
     };
@@ -91,11 +94,11 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
           <small className="field-help">For example, Kingdom.</small>
         </label>
 
-        {error ? (
+        {Boolean(error) && (
           <p className="showcase-error" role="alert">
             {error}
           </p>
-        ) : null}
+        )}
 
         <div className="showcase-shell-form-actions">
           <button className="button" onClick={onClose} type="button">
@@ -132,9 +135,38 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     useWindowShortcuts([focusTrap]);
 
     {
-      const parentLabel = parent?.name ?? "this Category or Grouping",
-        afterLabel = afterId == null ? "at the end" : "after the chosen item";
+      const parentLabel = parent?.name ?? "this Category or Grouping";
+      let afterLabel, content;
+      if (afterId == null) {
+        afterLabel = "at the end";
+      } else {
+        afterLabel = "after the chosen item";
+      }
 
+      if (mode === "notes") {
+        content = (
+          <ShowcaseNotePickerView
+            collections={collections}
+            embedded
+            node={parent}
+            onAdd={async (noteIds, allNotes) => {
+              await onAddNotes(noteIds, allNotes);
+              onClose();
+            }}
+            onClose={onClose}
+          />
+        );
+      } else if (mode === "catalog") {
+        content = (
+          <ShowcaseCatalogShellForm
+            onAdd={onAddShells}
+            onClose={onClose}
+            parentLabel={parentLabel}
+          />
+        );
+      } else {
+        content = <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />;
+      }
       return (
         <ModalBackdrop
           ariaLabelledBy={titleId}
@@ -211,26 +243,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
           </div>
 
           <div className="showcase-add-body" role="tabpanel">
-            {mode === "notes" ? (
-              <ShowcaseNotePickerView
-                collections={collections}
-                embedded
-                node={parent}
-                onAdd={async (noteIds, allNotes) => {
-                  await onAddNotes(noteIds, allNotes);
-                  onClose();
-                }}
-                onClose={onClose}
-              />
-            ) : mode === "catalog" ? (
-              <ShowcaseCatalogShellForm
-                onAdd={onAddShells}
-                onClose={onClose}
-                parentLabel={parentLabel}
-              />
-            ) : (
-              <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />
-            )}
+            {content}
           </div>
         </ModalBackdrop>
       );

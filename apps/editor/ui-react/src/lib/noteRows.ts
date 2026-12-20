@@ -17,12 +17,13 @@ export const noteDisplayName = function noteDisplayName(
   noteIdentityDetails = function noteIdentityDetails(
     note: Note | null | undefined,
   ): string {
-    return [
-      note?.grading_company,
-      note?.grade,
-      note?.serial ? `serial ${note.serial}` : null,
-      note?.issue_date,
-    ]
+    let value;
+    if (note?.serial) {
+      value = `serial ${note.serial}`;
+    } else {
+      value = null;
+    }
+    return [note?.grading_company, note?.grade, value, note?.issue_date]
       .map((part) => String(part ?? "").trim())
       .filter(Boolean)
       .join(" · ");
@@ -42,12 +43,16 @@ export const noteDisplayName = function noteDisplayName(
       remaining = noteList.filter((note) => !removed.has(note.id)),
       firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
 
+    let rowNoteIdValue;
+    if (firstRemovedIndex === -1 || remaining.length === 0) {
+      rowNoteIdValue = null;
+    } else {
+      rowNoteIdValue =
+        remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id;
+    }
     return {
       emptiesView: noteList.length > 0 && remaining.length === 0,
-      rowNoteId:
-        firstRemovedIndex === -1 || remaining.length === 0
-          ? null
-          : remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id,
+      rowNoteId: rowNoteIdValue,
     };
   },
   // Where the slideshow lands after the note with `removedId` leaves its list:
@@ -119,9 +124,10 @@ export const noteDisplayName = function noteDisplayName(
             (removedOrder) => removedOrder < displayOrder,
           ).length;
 
-          return shift
-            ? { ...note, display_order: displayOrder - shift }
-            : note;
+          if (shift) {
+            return { ...note, display_order: displayOrder - shift };
+          }
+          return note;
         }
       });
     }

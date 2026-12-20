@@ -214,52 +214,117 @@ export const NotesTableBody = function NotesTableBody({
   table,
 }: NotesTableBodyProps) {
   const loadingNotes = container.loading || container.loadingCollections,
-    cardBody = tableCardBodyFor(container, loadingNotes),
-    cardClassName = loadingNotes
-      ? "table-loading"
-      : container.loadError
-        ? "table-load-error"
-        : "",
-    tagNames = collectTagNames(container.notes),
-    sortLabel =
-      (table.sortKey ? getTableColumn(table.sortKey)?.label : null) ?? "#",
-    sortWord = table.sortDirection === "asc" ? "ascending" : "descending",
-    emptyView = table.rowsCount === 0 && table.rows.length === 0,
-    canResetView =
-      container.hasActiveFilters ||
-      table.sortKey !== defaultSortKey ||
-      table.sortDirection !== "asc" ||
-      table.selectedIdSet.size > 0,
-    // The empty view is the one body row the card still owns: it is not a note
-    // And it only exists while the list is empty.
-    emptyContent =
-      table.rowsCount === 0 ? (
-        <TableEmptyContent
-          hasActiveFilters={container.hasActiveFilters}
-          isCollectionEditing={container.isCollectionEditing}
-          isNewCollection={container.isNewCollection}
-          noCollections={container.noCollections}
-          notesCount={container.notesCount}
-          onClearFilters={container.onClearFilters}
-          onCreateNote={container.onCreateNote}
-        />
-      ) : null;
+    cardBody = tableCardBodyFor(container, loadingNotes);
+  let cardClassName,
+    tagNames,
+    sortLabel,
+    sortWord,
+    emptyView,
+    canResetView,
+    emptyContent,
+    value,
+    resolvedBulkBar,
+    resolvedFooterSummary;
+  if (loadingNotes) {
+    cardClassName = "table-loading";
+  } else {
+    if (container.loadError) {
+      cardClassName = "table-load-error";
+    } else {
+      cardClassName = "";
+    }
+  }
 
+  tagNames = collectTagNames(container.notes);
+
+  if (table.sortKey) {
+    value = getTableColumn(table.sortKey)?.label;
+  } else {
+    value = null;
+  }
+  sortLabel = value ?? "#";
+  if (table.sortDirection === "asc") {
+    sortWord = "ascending";
+  } else {
+    sortWord = "descending";
+  }
+
+  emptyView = table.rowsCount === 0 && table.rows.length === 0;
+  canResetView =
+    container.hasActiveFilters ||
+    table.sortKey !== defaultSortKey ||
+    table.sortDirection !== "asc" ||
+    table.selectedIdSet.size > 0;
+  // The empty view is the one body row the card still owns: it is not a note
+  // And it only exists while the list is empty.
+  if (table.rowsCount === 0) {
+    emptyContent = (
+      <TableEmptyContent
+        hasActiveFilters={container.hasActiveFilters}
+        isCollectionEditing={container.isCollectionEditing}
+        isNewCollection={container.isNewCollection}
+        noCollections={container.noCollections}
+        notesCount={container.notesCount}
+        onClearFilters={container.onClearFilters}
+        onCreateNote={container.onCreateNote}
+      />
+    );
+  } else {
+    emptyContent = null;
+  }
+
+  if (bulk.selectedCount) {
+    resolvedBulkBar = (
+      <TableBulkBar
+        barRef={bulk.barRef}
+        canMove={bulk.canMove}
+        canMoveSelectionDown={bulk.canMoveSelectionDown}
+        canMoveSelectionUp={bulk.canMoveSelectionUp}
+        canReorder={bulk.canReorder}
+        onClear={bulk.onClear}
+        onDelete={bulk.onDelete}
+        onMove={bulk.onMove}
+        onMoveSelectionDown={bulk.onMoveSelectionDown}
+        onMoveSelectionUp={bulk.onMoveSelectionUp}
+        onOwnership={bulk.onOwnership}
+        onTags={bulk.onTags}
+        onLeaveBackward={bulk.onLeaveBackward}
+        onLeaveForward={bulk.onLeaveForward}
+        ownershipButtonRef={panels.ownershipButtonRef}
+        ownershipOpen={bulk.ownershipOpen}
+        ownershipSaving={bulk.ownershipSaving}
+        saving={bulk.reorderLoading}
+        selectedCount={bulk.selectedCount}
+        selectionContiguous={bulk.selectionContiguous}
+        tagsButtonRef={panels.tagsButtonRef}
+        tagsOpen={bulk.tagsOpen}
+        tagsSaving={bulk.tagsSaving}
+      />
+    );
+  } else {
+    resolvedBulkBar = null;
+  }
+
+  if (container.notesCount === 1) {
+    resolvedFooterSummary = "note";
+  } else {
+    resolvedFooterSummary = "notes";
+  }
   return (
     <div className="screen-body" inert={inert}>
-      {collectionsError ? (
+      {Boolean(collectionsError) && (
         <p className="error-text" role="alert">
           {collectionsError}
         </p>
-      ) : null}
-      {actionError ? (
+      )}
+      {Boolean(actionError) && (
         <p className="error-text" role="alert">
           {actionError}
         </p>
-      ) : null}
-      {showLocalToastHost ? <ToastHost toastRef={localToastRef} /> : null}
+      )}
+      {Boolean(showLocalToastHost) && <ToastHost toastRef={localToastRef} />}
 
-      {move && move.currentCollectionId != null ? (
+      {move && move.currentCollectionId != null && (
         <MoveNotesDialog
           collections={move.collections}
           currentCollectionId={move.currentCollectionId}
@@ -268,9 +333,9 @@ export const NotesTableBody = function NotesTableBody({
           onMoved={move.onMoved}
           onStayed={move.onStayed}
         />
-      ) : null}
+      )}
 
-      {panels.ownershipOpen && panels.selectedNotes.length > 0 ? (
+      {Boolean(panels.ownershipOpen && panels.selectedNotes.length > 0) && (
         <BulkOwnershipPanel
           anchorRef={panels.bulkBarRef}
           error={panels.ownershipError}
@@ -279,9 +344,9 @@ export const NotesTableBody = function NotesTableBody({
           onClose={panels.onCloseOwnership}
           saving={panels.ownershipSaving}
         />
-      ) : null}
+      )}
 
-      {panels.tagsOpen && panels.selectedNotes.length > 0 ? (
+      {Boolean(panels.tagsOpen && panels.selectedNotes.length > 0) && (
         <BulkTagPanel
           anchorRef={panels.bulkBarRef}
           error={panels.tagsError}
@@ -294,42 +359,14 @@ export const NotesTableBody = function NotesTableBody({
           vocabularyError={panels.tagVocabularyError}
           vocabularyLoading={panels.tagVocabularyLoading}
         />
-      ) : null}
+      )}
 
       <CollectionHeading {...heading} />
 
       <NotesTableView
         body={cardBody}
         cardClassName={cardClassName}
-        bulkBar={
-          bulk.selectedCount ? (
-            <TableBulkBar
-              barRef={bulk.barRef}
-              canMove={bulk.canMove}
-              canMoveSelectionDown={bulk.canMoveSelectionDown}
-              canMoveSelectionUp={bulk.canMoveSelectionUp}
-              canReorder={bulk.canReorder}
-              onClear={bulk.onClear}
-              onDelete={bulk.onDelete}
-              onMove={bulk.onMove}
-              onMoveSelectionDown={bulk.onMoveSelectionDown}
-              onMoveSelectionUp={bulk.onMoveSelectionUp}
-              onOwnership={bulk.onOwnership}
-              onTags={bulk.onTags}
-              onLeaveBackward={bulk.onLeaveBackward}
-              onLeaveForward={bulk.onLeaveForward}
-              ownershipButtonRef={panels.ownershipButtonRef}
-              ownershipOpen={bulk.ownershipOpen}
-              ownershipSaving={bulk.ownershipSaving}
-              saving={bulk.reorderLoading}
-              selectedCount={bulk.selectedCount}
-              selectionContiguous={bulk.selectionContiguous}
-              tagsButtonRef={panels.tagsButtonRef}
-              tagsOpen={bulk.tagsOpen}
-              tagsSaving={bulk.tagsSaving}
-            />
-          ) : null
-        }
+        bulkBar={resolvedBulkBar}
         canResetView={canResetView}
         columns={table.columns}
         emptyContent={emptyContent}
@@ -352,12 +389,10 @@ export const NotesTableBody = function NotesTableBody({
         footerSummary={
           <>
             Showing {table.rows.length} of {container.notesCount}{" "}
-            {container.notesCount === 1 ? "note" : "notes"} · sorted by{" "}
-            {sortLabel} {sortWord}
+            {resolvedFooterSummary} · sorted by {sortLabel} {sortWord}
             {table.findStatus}
-            {table.selectedIdSet.size > 0
-              ? ` · ${table.selectedIdSet.size} selected`
-              : ""}
+            {table.selectedIdSet.size > 0 &&
+              ` · ${table.selectedIdSet.size} selected`}
           </>
         }
         footerStatus={table.footerStatus}

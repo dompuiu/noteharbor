@@ -170,16 +170,20 @@ beforeEach(() => {
     showcase_id: 1,
   });
   vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
-    notes: collections.flatMap((collection) =>
-      (collection.id === 1 ? [NOTE_A, NOTE_B, NOTE_C] : [NOTE_D, NOTE_E]).map(
-        (entry) => ({
-          ...entry,
-          collection_id: collection.id,
-          collection_name: collection.name,
-          collection_order: collection.id,
-        }),
-      ),
-    ),
+    notes: collections.flatMap((collection) => {
+      let value;
+      if (collection.id === 1) {
+        value = [NOTE_A, NOTE_B, NOTE_C];
+      } else {
+        value = [NOTE_D, NOTE_E];
+      }
+      return value.map((entry) => ({
+        ...entry,
+        collection_id: collection.id,
+        collection_name: collection.name,
+        collection_order: collection.id,
+      }));
+    }),
   }));
   vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
 });

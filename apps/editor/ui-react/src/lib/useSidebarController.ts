@@ -146,7 +146,13 @@ export const useSidebarController = function useSidebarController({
       }: { restoreFocus?: boolean } = {}): void {
         setCursorIndex(null);
 
-        const returnFocus = restoreFocus ? returnFocusRef.current : null;
+        let returnFocus;
+        if (restoreFocus) {
+          returnFocus = returnFocusRef.current;
+        } else {
+          returnFocus = null;
+        }
+
         returnFocusRef.current = null;
 
         if (returnFocus?.isConnected) {
@@ -176,12 +182,15 @@ export const useSidebarController = function useSidebarController({
       },
       openCursor = function openCursor() {
         const active = document.activeElement;
-        returnFocusRef.current =
+        if (
           active instanceof HTMLElement &&
           active !== document.body &&
           !navRef.current?.contains(active)
-            ? active
-            : null;
+        ) {
+          returnFocusRef.current = active;
+        } else {
+          returnFocusRef.current = null;
+        }
 
         navRef.current?.focus({ preventScroll: true });
 
@@ -280,11 +289,12 @@ export const useSidebarController = function useSidebarController({
 
         const placement = dropPlacementAt(event, event.currentTarget);
 
-        setDropTarget((current) =>
-          sameRow(current, scope, id) && current?.placement === placement
-            ? current
-            : { id, placement, scope },
-        );
+        setDropTarget((current) => {
+          if (sameRow(current, scope, id) && current?.placement === placement) {
+            return current;
+          }
+          return { id, placement, scope };
+        });
       },
       // Moving the pointer out of a row clears only that row's marker; the
       // Placeholder under the pointer must not unmount mid-drag.
@@ -292,9 +302,12 @@ export const useSidebarController = function useSidebarController({
         scope: RowScope,
         id: number | string,
       ): void {
-        setDropTarget((current) =>
-          sameRow(current, scope, id) ? null : current,
-        );
+        setDropTarget((current) => {
+          if (sameRow(current, scope, id)) {
+            return null;
+          }
+          return current;
+        });
       },
       // One request at a time: a second order built from the same list would
       // Otherwise overwrite the first in flight. Answers true when the server
@@ -321,12 +334,18 @@ export const useSidebarController = function useSidebarController({
         return landed;
       },
       listFor = function listFor(scope: RowScope): { id: number }[] {
-        return scope === "showcase" ? showcases : collections;
+        if (scope === "showcase") {
+          return showcases;
+        }
+        return collections;
       },
       reorderFor = function reorderFor(
         scope: RowScope,
       ): (ids: number[]) => Promise<unknown> {
-        return scope === "showcase" ? reorderShowcases : reorderCollections;
+        if (scope === "showcase") {
+          return reorderShowcases;
+        }
+        return reorderCollections;
       },
       // Commit a drop by handing the new id order to the provider. The sidebar
       // Never reorders its own copy; the provider applies the server's order, so a
@@ -422,7 +441,10 @@ export const useSidebarController = function useSidebarController({
           if (cursorIndex != null) {
             const stop = cursorStops.at(cursorIndex);
 
-            return stop?.kind === "item" ? stop : null;
+            if (stop?.kind === "item") {
+              return stop;
+            }
+            return null;
           }
 
           const active = document.activeElement;
@@ -436,12 +458,25 @@ export const useSidebarController = function useSidebarController({
 
           {
             const link = active
-                .closest(".sidebar-row")
-                ?.querySelector<HTMLElement>(".sidebar-link"),
-              index = link ? Number(link.dataset.sidebarIndex) : Number.NaN,
-              stop = Number.isInteger(index) ? cursorStops[index] : null;
+              .closest(".sidebar-row")
+              ?.querySelector<HTMLElement>(".sidebar-link");
+            let index, stop;
+            if (link) {
+              index = Number(link.dataset.sidebarIndex);
+            } else {
+              index = Number.NaN;
+            }
 
-            return stop?.kind === "item" ? stop : null;
+            if (Number.isInteger(index)) {
+              stop = cursorStops[index];
+            } else {
+              stop = null;
+            }
+
+            if (stop?.kind === "item") {
+              return stop;
+            }
+            return null;
           }
         },
       handleEscape = function handleEscape(
@@ -496,10 +531,19 @@ export const useSidebarController = function useSidebarController({
         }
 
         {
-          const step = command === "next" ? 1 : -1;
-          setCursorIndex((current) =>
-            current === null ? 0 : (current + step + count) % count,
-          );
+          let step;
+          if (command === "next") {
+            step = 1;
+          } else {
+            step = -1;
+          }
+
+          setCursorIndex((current) => {
+            if (current === null) {
+              return 0;
+            }
+            return (current + step + count) % count;
+          });
         }
       },
       activateCursorStop = function activateCursorStop(): void {

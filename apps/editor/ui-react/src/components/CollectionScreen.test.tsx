@@ -112,90 +112,108 @@ vi.mock("./NotesTable", () => ({
     onRenameCollection,
     onDeleteCollection,
     onNoteCountChange,
-  }: NotesTableProps) =>
-    isNewCollection ? (
-      <div data-testid="notes-table" data-new-collection="true">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSaveNewCollection?.();
-          }}
-        >
+  }: NotesTableProps) => {
+    if (isNewCollection) {
+      return (
+        <div data-testid="notes-table" data-new-collection="true">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSaveNewCollection?.();
+            }}
+          >
+            <input
+              aria-label="Collection name"
+              onChange={(event) =>
+                onNewCollectionNameChange?.(event.target.value)
+              }
+              value={newCollectionName ?? ""}
+            />
+            <button
+              aria-label="Save"
+              disabled={savingNewCollection}
+              onClick={() => onSaveNewCollection?.()}
+              type="button"
+            >
+              Save
+            </button>
+            <button
+              aria-label="Cancel"
+              onClick={() => onCancelNewCollection?.()}
+              type="button"
+            >
+              Cancel
+            </button>
+          </form>
+          {Boolean(newCollectionError) && (
+            <p role="alert">{newCollectionError}</p>
+          )}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>No notes are stored yet.</td>
+              </tr>
+            </tbody>
+          </table>
+          <button aria-label="Add note" disabled type="button">
+            Add note
+          </button>
+        </div>
+      );
+    }
+    if (isCollectionEditing) {
+      let content;
+      if (savingCollectionEdit) {
+        content = "Saving…";
+      } else {
+        content = "Save";
+      }
+      return (
+        <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
           <input
             aria-label="Collection name"
+            onBlur={() => onCollectionEditNameBlur?.()}
             onChange={(event) =>
-              onNewCollectionNameChange?.(event.target.value)
+              onCollectionEditNameChange?.(event.target.value)
             }
-            value={newCollectionName ?? ""}
+            onKeyDown={(event) => onCollectionEditNameKeyDown?.(event)}
+            ref={collectionEditFieldRef}
+            value={collectionEditName ?? ""}
           />
+          {Boolean(collectionEditError) && (
+            <p role="alert">{collectionEditError}</p>
+          )}
           <button
-            aria-label="Save"
-            disabled={savingNewCollection}
-            onClick={() => onSaveNewCollection?.()}
+            disabled={deletingCollectionEdit}
+            onClick={() => onDeleteCollectionEdit?.()}
             type="button"
           >
-            Save
+            Delete collection
           </button>
           <button
-            aria-label="Cancel"
-            onClick={() => onCancelNewCollection?.()}
+            disabled={savingCollectionEdit}
+            onClick={() => onCancelCollectionEdit?.()}
             type="button"
           >
             Cancel
           </button>
-        </form>
-        {newCollectionError ? <p role="alert">{newCollectionError}</p> : null}
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>No notes are stored yet.</td>
-            </tr>
-          </tbody>
-        </table>
-        <button aria-label="Add note" disabled type="button">
-          Add note
-        </button>
-      </div>
-    ) : isCollectionEditing ? (
-      <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
-        <input
-          aria-label="Collection name"
-          onBlur={() => onCollectionEditNameBlur?.()}
-          onChange={(event) => onCollectionEditNameChange?.(event.target.value)}
-          onKeyDown={(event) => onCollectionEditNameKeyDown?.(event)}
-          ref={collectionEditFieldRef}
-          value={collectionEditName ?? ""}
-        />
-        {collectionEditError ? <p role="alert">{collectionEditError}</p> : null}
-        <button
-          disabled={deletingCollectionEdit}
-          onClick={() => onDeleteCollectionEdit?.()}
-          type="button"
-        >
-          Delete collection
-        </button>
-        <button
-          disabled={savingCollectionEdit}
-          onClick={() => onCancelCollectionEdit?.()}
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          disabled={!canSaveCollectionEdit || savingCollectionEdit}
-          onClick={() => onSaveCollectionEdit?.()}
-          type="button"
-        >
-          {savingCollectionEdit ? "Saving…" : "Save"}
-        </button>
-        Banknotes table
-      </div>
-    ) : (
+          <button
+            disabled={!canSaveCollectionEdit || savingCollectionEdit}
+            onClick={() => onSaveCollectionEdit?.()}
+            type="button"
+          >
+            {content}
+          </button>
+          Banknotes table
+        </div>
+      );
+    }
+    return (
       <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
         Banknotes table
         <button onClick={() => onRenameCollection?.("Renamed")} type="button">
@@ -211,7 +229,8 @@ vi.mock("./NotesTable", () => ({
           Mock note count
         </button>
       </div>
-    ),
+    );
+  },
 }));
 
 import { CollectionScreen } from "./CollectionScreen";

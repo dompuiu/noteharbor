@@ -30,7 +30,10 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
         .trim();
 
       if (compact) {
-        return bare ? `P${bare}` : "";
+        if (bare) {
+          return `P${bare}`;
+        }
+        return "";
       }
 
       return `Pick ${bare}`.trim();

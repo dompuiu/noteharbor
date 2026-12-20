@@ -1,4 +1,8 @@
-import type { TableColumn, VisibleTableState } from "../types/domain";
+import type {
+  SortDirection,
+  TableColumn,
+  VisibleTableState,
+} from "../types/domain";
 import { getTableColumn, validSortKeys } from "./tableColumns";
 import {
   defaultVisibleColumnKeysFor,
@@ -123,8 +127,14 @@ const noteColumn = (
           parsedValue.visibleColumnKeys,
         );
 
+        let sortDirectionValue: SortDirection;
+        if (parsedValue.sortDirection === "desc") {
+          sortDirectionValue = "desc";
+        } else {
+          sortDirectionValue = "asc";
+        }
         return {
-          sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
+          sortDirection: sortDirectionValue,
           sortKey: normalizeAllNotesSortKey(
             parsedValue.sortKey,
             visibleColumnKeys,
@@ -136,8 +146,15 @@ const noteColumn = (
   saveAllNotesTableState = function saveAllNotesTableState(
     tableState: VisibleTableState,
   ): void {
-    const storedState = {
-      sortDirection: tableState.sortDirection === "desc" ? "desc" : "asc",
+    let storedState, sortDirectionValue: SortDirection;
+
+    if (tableState.sortDirection === "desc") {
+      sortDirectionValue = "desc";
+    } else {
+      sortDirectionValue = "asc";
+    }
+    storedState = {
+      sortDirection: sortDirectionValue,
       sortKey: tableState.sortKey,
       visibleColumnKeys: normalizeVisibleColumnKeys(
         tableState.visibleColumnKeys,

@@ -55,6 +55,12 @@ const ModalBackdrop = function ModalBackdrop({
     onClose?.();
   };
 
+  let resolvedAriaModal;
+  if (ariaModal) {
+    resolvedAriaModal = "true";
+  } else {
+    resolvedAriaModal = undefined;
+  }
   return (
     <div
       className={backdropClassName}
@@ -65,7 +71,7 @@ const ModalBackdrop = function ModalBackdrop({
         aria-describedby={ariaDescribedBy}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        aria-modal={ariaModal ? "true" : undefined}
+        aria-modal={resolvedAriaModal}
         className={panelClassName}
         ref={panelRef}
         role="dialog"

@@ -46,7 +46,12 @@ export const useShowcasePickerList = function useShowcasePickerList({
 
       {
         const width = Math.max(0, list.offsetWidth - list.clientWidth);
-        setScrollbarWidth((current) => (current === width ? current : width));
+        setScrollbarWidth((current) => {
+          if (current === width) {
+            return current;
+          }
+          return width;
+        });
       }
     };
 
@@ -73,9 +78,12 @@ export const useShowcasePickerList = function useShowcasePickerList({
       setThumbPreview({ noteId, offsetY: 0 });
     },
     hideThumbPreview = function hideThumbPreview(noteId: number): void {
-      setThumbPreview((current) =>
-        current?.noteId === noteId ? null : current,
-      );
+      setThumbPreview((current) => {
+        if (current?.noteId === noteId) {
+          return null;
+        }
+        return current;
+      });
     },
     setActiveRow = function setActiveRow(noteId: number | null): void {
       activeNoteIdRef.current = noteId;
@@ -216,9 +224,23 @@ export const useShowcasePickerList = function useShowcasePickerList({
       }
 
       {
-        const baseIndex =
-            currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0,
-          nextIndex = selectableIndex(baseIndex + offset, offset > 0 ? 1 : -1);
+        let baseIndex, nextIndex, value;
+        if (currentIndex !== -1) {
+          baseIndex = currentIndex;
+        } else {
+          if (offset > 0) {
+            baseIndex = -1;
+          } else {
+            baseIndex = 0;
+          }
+        }
+
+        if (offset > 0) {
+          value = 1;
+        } else {
+          value = -1;
+        }
+        nextIndex = selectableIndex(baseIndex + offset, value);
 
         if (nextIndex >= 0) {
           focusRow(visible[nextIndex].id);
@@ -240,15 +262,26 @@ export const useShowcasePickerList = function useShowcasePickerList({
         ),
         currentIndex = visible.findIndex(
           (note) => note.id === activeNoteIdRef.current,
-        ),
-        baseIndex = currentIndex !== -1 ? currentIndex : 0,
-        nextIndex = selectableIndex(
-          Math.min(
-            Math.max(baseIndex + direction * pageSize, 0),
-            visible.length - 1,
-          ),
-          direction > 0 ? 1 : -1,
         );
+      let baseIndex, nextIndex, value;
+      if (currentIndex !== -1) {
+        baseIndex = currentIndex;
+      } else {
+        baseIndex = 0;
+      }
+
+      if (direction > 0) {
+        value = 1;
+      } else {
+        value = -1;
+      }
+      nextIndex = selectableIndex(
+        Math.min(
+          Math.max(baseIndex + direction * pageSize, 0),
+          visible.length - 1,
+        ),
+        value,
+      );
 
       if (nextIndex >= 0) {
         focusRow(visible[nextIndex].id);
@@ -261,7 +294,13 @@ export const useShowcasePickerList = function useShowcasePickerList({
         return;
       }
 
-      focusRow(selectable[last ? selectable.length - 1 : 0].id);
+      let value;
+      if (last) {
+        value = selectable.length - 1;
+      } else {
+        value = 0;
+      }
+      focusRow(selectable[value].id);
     },
     // One key handler for the whole list: rows hold the checkbox, so every
     // Navigation key arrives here by bubbling.
@@ -343,13 +382,15 @@ export const useShowcasePickerList = function useShowcasePickerList({
           clampedTop = Math.min(Math.max(desiredTop, minTop), maxTop),
           offsetY = Math.round(clampedTop - desiredTop);
 
-        setThumbPreview((current) =>
-          current && current.noteId === preview.noteId
-            ? current.offsetY === offsetY
-              ? current
-              : { ...current, offsetY }
-            : current,
-        );
+        setThumbPreview((current) => {
+          if (current && current.noteId === preview.noteId) {
+            if (current.offsetY === offsetY) {
+              return current;
+            }
+            return { ...current, offsetY };
+          }
+          return current;
+        });
       }
     };
 

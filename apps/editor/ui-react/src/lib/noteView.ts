@@ -56,12 +56,24 @@ let rowSortCollator = new Intl.Collator(undefined, {
     }
 
     {
-      const negated = normalized.startsWith("!"),
-        rawParsedValue = negated ? normalized.slice(1).trim() : normalized,
-        value = normalizeValue
-          ? normalizeValue(rawParsedValue)
-          : rawParsedValue;
-      return value ? { negated, value } : { negated: false, value: "" };
+      const negated = normalized.startsWith("!");
+      let rawParsedValue, value;
+      if (negated) {
+        rawParsedValue = normalized.slice(1).trim();
+      } else {
+        rawParsedValue = normalized;
+      }
+
+      if (normalizeValue) {
+        value = normalizeValue(rawParsedValue);
+      } else {
+        value = rawParsedValue;
+      }
+
+      if (value) {
+        return { negated, value };
+      }
+      return { negated: false, value: "" };
     }
   },
   parseScalarFilters = function parseScalarFilters(
@@ -97,13 +109,16 @@ let rowSortCollator = new Intl.Collator(undefined, {
     filterValue: string,
     matchMode: MatchMode = "includes",
   ): boolean {
-    return matchMode === "catalogPrefix"
-      ? matchesCatalogFilterValue(noteValue, filterValue)
-      : matchMode === "catalogFamily"
-        ? matchesCatalogFamily(noteValue, filterValue)
-        : matchMode === "startsWith"
-          ? noteValue.startsWith(filterValue)
-          : noteValue.includes(filterValue);
+    if (matchMode === "catalogPrefix") {
+      return matchesCatalogFilterValue(noteValue, filterValue);
+    }
+    if (matchMode === "catalogFamily") {
+      return matchesCatalogFamily(noteValue, filterValue);
+    }
+    if (matchMode === "startsWith") {
+      return noteValue.startsWith(filterValue);
+    }
+    return noteValue.includes(filterValue);
   },
   // A screen may own a column set the shared table model does not know (the
   // Showcase note picker adds its cross-collection scope). A caller that passes
@@ -131,12 +146,18 @@ let rowSortCollator = new Intl.Collator(undefined, {
       normalizeFilterValue?: ((value: string) => string) | null;
     } = {},
   ): boolean {
-    const normalizedNoteValue = String(noteValue).toLowerCase(),
-      filters = options.multiple
-        ? parseScalarFilters(rawFilterValue, options.normalizeFilterValue)
-        : [
-            parseFilterValue(rawFilterValue, options.normalizeFilterValue),
-          ].filter(({ value }) => value);
+    const normalizedNoteValue = String(noteValue).toLowerCase();
+    let filters;
+    if (options.multiple) {
+      filters = parseScalarFilters(
+        rawFilterValue,
+        options.normalizeFilterValue,
+      );
+    } else {
+      filters = [
+        parseFilterValue(rawFilterValue, options.normalizeFilterValue),
+      ].filter(({ value }) => value);
+    }
 
     if (filters.length === 0) {
       return true;
@@ -179,7 +200,10 @@ let rowSortCollator = new Intl.Collator(undefined, {
         const hasMatch = noteTagNames.some((tagName) =>
           tagName.startsWith(value),
         );
-        return negated ? !hasMatch : hasMatch;
+        if (negated) {
+          return !hasMatch;
+        }
+        return hasMatch;
       });
     }
   },
@@ -235,18 +259,25 @@ let rowSortCollator = new Intl.Collator(undefined, {
   ): Note[] {
     return [...noteList].sort((left, right) => {
       const leftCollection = Number(left.collection_order),
-        rightCollection = Number(right.collection_order),
-        leftOrder = Number.isFinite(leftCollection)
-          ? leftCollection
-          : Number.MAX_SAFE_INTEGER,
-        rightOrder = Number.isFinite(rightCollection)
-          ? rightCollection
-          : Number.MAX_SAFE_INTEGER;
+        rightCollection = Number(right.collection_order);
+      let leftOrder, rightOrder;
+      if (Number.isFinite(leftCollection)) {
+        leftOrder = leftCollection;
+      } else {
+        leftOrder = Number.MAX_SAFE_INTEGER;
+      }
+
+      if (Number.isFinite(rightCollection)) {
+        rightOrder = rightCollection;
+      } else {
+        rightOrder = Number.MAX_SAFE_INTEGER;
+      }
 
       if (leftOrder !== rightOrder) {
-        return direction === "desc"
-          ? rightOrder - leftOrder
-          : leftOrder - rightOrder;
+        if (direction === "desc") {
+          return rightOrder - leftOrder;
+        }
+        return leftOrder - rightOrder;
       }
 
       return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
@@ -257,10 +288,15 @@ export const serializeConditions = function serializeConditions(
     conditions: readonly FilterCondition[] | null | undefined,
   ): string {
     return (conditions ?? [])
-      .map(
-        (condition) =>
-          `${encodeURIComponent(condition.field)}:${condition.negated ? "!" : ""}${encodeURIComponent(condition.value)}`,
-      )
+      .map((condition) => {
+        let text;
+        if (condition.negated) {
+          text = "!";
+        } else {
+          text = "";
+        }
+        return `${encodeURIComponent(condition.field)}:${text}${encodeURIComponent(condition.value)}`;
+      })
       .join(";");
   },
   parseConditionsParam = function parseConditionsParam(
@@ -303,7 +339,10 @@ export const serializeConditions = function serializeConditions(
   },
   noteOrderValue = function noteOrderValue(note: Note): number {
     const value = Number(note.display_order);
-    return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    return Number.MAX_SAFE_INTEGER;
   },
   filterNotesByConditions = function filterNotesByConditions(
     noteList: Note[],
@@ -408,19 +447,32 @@ export const serializeConditions = function serializeConditions(
     { columns = null }: { columns?: readonly TableColumn[] | null } = {},
   ): Note[] {
     const getColumn = makeColumnLookup(columns),
-      candidate = getColumn(key),
-      sortable =
-        candidate &&
-        candidate.sortable !== false &&
-        (columns ? true : validSortKeys.has(key)),
-      sortKey = sortable ? key : defaultSortKey,
-      sortDirection: SortDirection = direction === "desc" ? "desc" : "asc";
+      candidate = getColumn(key);
+    let sortable = candidate != null && candidate.sortable !== false,
+      sortKey = defaultSortKey,
+      sortDirection: SortDirection;
+
+    if (sortable && !columns) {
+      sortable = validSortKeys.has(key);
+    }
+    if (sortable) {
+      sortKey = key;
+    }
+
+    if (direction === "desc") {
+      sortDirection = "desc";
+    } else {
+      sortDirection = "asc";
+    }
 
     if (sortKey === defaultSortKey) {
       return [...noteList].sort((left, right) => {
         const orderResult = noteOrderValue(left) - noteOrderValue(right),
           result = orderResult || left.id - right.id;
-        return sortDirection === "asc" ? result : -result;
+        if (sortDirection === "asc") {
+          return result;
+        }
+        return -result;
       });
     }
 
@@ -431,11 +483,19 @@ export const serializeConditions = function serializeConditions(
         // A column that can be read declares its own comparable value. Read both
         // Once per note: a comparator would run the column's parser O(n log n)
         // Times instead of n.
-        decorated = noteList.map((note) => ({
-          note,
-          text: valueToString(note, sortKey, getColumn).toLowerCase(),
-          value: sortValue ? sortValue(note) : null,
-        }));
+        decorated = noteList.map((note) => {
+          let valueValue;
+          if (sortValue) {
+            valueValue = sortValue(note);
+          } else {
+            valueValue = null;
+          }
+          return {
+            note,
+            text: valueToString(note, sortKey, getColumn).toLowerCase(),
+            value: valueValue,
+          };
+        });
 
       decorated.sort((left, right) => {
         const leftValue = left.value,
@@ -454,20 +514,32 @@ export const serializeConditions = function serializeConditions(
             // Both unreadable: fall back to the printed text, in the same
             // Direction, so a column of free-form values still reverses.
             const result = rowSortCollator.compare(left.text, right.text);
-            return sortDirection === "asc" ? result : -result;
+            if (sortDirection === "asc") {
+              return result;
+            }
+            return -result;
           }
 
           // An unreadable value is an absence, not a smallest value: it sits at
           // The end in both directions instead of leading "sorted by date".
-          return leftMissing ? 1 : -1;
+          if (leftMissing) {
+            return 1;
+          }
+          return -1;
         }
 
         {
-          const result =
-            leftValue === rightValue
-              ? rowSortCollator.compare(left.text, right.text)
-              : leftValue - rightValue;
-          return sortDirection === "asc" ? result : -result;
+          let result;
+          if (leftValue === rightValue) {
+            result = rowSortCollator.compare(left.text, right.text);
+          } else {
+            result = leftValue - rightValue;
+          }
+
+          if (sortDirection === "asc") {
+            return result;
+          }
+          return -result;
         }
       });
 
@@ -496,11 +568,14 @@ export const serializeConditions = function serializeConditions(
       sortKey?: string | null;
     } = {},
   ): Note[] {
-    const scoped =
-        collectionId == null
-          ? noteList
-          : noteList.filter((note) => note.collection_id === collectionId),
-      filtered = filterNotesByConditions(scoped, conditions, searchColumns);
+    let scoped, filtered;
+    if (collectionId == null) {
+      scoped = noteList;
+    } else {
+      scoped = noteList.filter((note) => note.collection_id === collectionId);
+    }
+
+    filtered = filterNotesByConditions(scoped, conditions, searchColumns);
 
     if (
       collectionSortKey != null &&
@@ -518,9 +593,14 @@ export const serializeConditions = function serializeConditions(
     tagName: string,
     { replace = false }: { replace?: boolean } = {},
   ): FilterCondition[] {
-    const others = replace
-      ? conditions.filter((condition) => condition.field !== tagsColumnKey)
-      : conditions;
+    let others;
+    if (replace) {
+      others = conditions.filter(
+        (condition) => condition.field !== tagsColumnKey,
+      );
+    } else {
+      others = conditions;
+    }
 
     if (
       others.some(

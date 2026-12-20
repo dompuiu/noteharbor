@@ -80,13 +80,12 @@ const NotesTable = function NotesTable({
   canSaveCollectionEdit = false,
   collectionEditDialog = null,
 }: NotesTableProps) {
-  const initialRoute = useMemo<TableRoute>(
-      () =>
-        typeof window === "undefined"
-          ? emptyTableRoute()
-          : parseTableHash(window.location.hash),
-      [],
-    ),
+  const initialRoute = useMemo<TableRoute>(() => {
+      if (typeof window === "undefined") {
+        return emptyTableRoute();
+      }
+      return parseTableHash(window.location.hash);
+    }, []),
     {
       bulkBarRef,
       deferredAnchorFocusRef,
@@ -196,8 +195,11 @@ const NotesTable = function NotesTable({
         }
 
         const highlightedIds = handoffState.highlightNoteIds ?? [];
-        pendingHighlightNoteIdsRef.current =
-          highlightedIds.length > 0 ? highlightedIds : null;
+        if (highlightedIds.length > 0) {
+          pendingHighlightNoteIdsRef.current = highlightedIds;
+        } else {
+          pendingHighlightNoteIdsRef.current = null;
+        }
 
         resetSort();
 
@@ -558,11 +560,12 @@ const NotesTable = function NotesTable({
               // The bulk bar and Alt+Up/Down share one unit: the whole selection when it
               // Is contiguous, nothing when it has gaps. The run stays computed while an
               // Order save is in flight so the bar's arrows never unmount under focus.
-              selectionReorderRun = useMemo(
-                () =>
-                  reorderRail ? selectedRunFor(notes, selectedIdSet) : null,
-                [notes, reorderRail, selectedIdSet],
-              ),
+              selectionReorderRun = useMemo(() => {
+                if (reorderRail) {
+                  return selectedRunFor(notes, selectedIdSet);
+                }
+                return null;
+              }, [notes, reorderRail, selectedIdSet]),
               { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
                 applyTagFilter,
                 focusedRowIdRef,
@@ -682,6 +685,84 @@ const NotesTable = function NotesTable({
                 tableShellRef,
               });
 
+              let resolvedFrontThumb,
+                resolvedMove,
+                footerHintValue,
+                footerStatusValue,
+                railStartValue;
+              if (thumbPreviewState) {
+                resolvedFrontThumb = rowModelsByNoteId.get(
+                  thumbPreviewState.noteId,
+                )?.frontThumb;
+              } else {
+                resolvedFrontThumb = null;
+              }
+
+              if (moveRequest && collectionId != null) {
+                resolvedMove = {
+                  collections,
+                  currentCollectionId: collectionId,
+                  noteIds: moveRequest.noteIds,
+                  onClose: () => setMoveRequest(null),
+                  onMoved: (destinationId: number, movedCount: number) => {
+                    // Both sides of the move: this table drops the rows and the
+                    // Destination gains them, whether the move stays here or
+                    // Opens the destination's table next.
+                    onNoteCountChange?.(
+                      collectionId,
+                      Math.max(0, notes.length - movedCount),
+                    );
+                    bumpCollectionNoteCount(destinationId, movedCount);
+                  },
+                  onStayed: handleMoveStayed,
+                };
+              } else {
+                resolvedMove = null;
+              }
+
+              if (reorderHint) {
+                footerHintValue = (
+                  <span className="table-footer-segment">{reorderHint}</span>
+                );
+              } else {
+                footerHintValue = null;
+              }
+
+              if (reorderLoading) {
+                footerStatusValue = (
+                  <span className="table-footer-status">
+                    Saving manual order...
+                  </span>
+                );
+              } else if (reorderUndoAvailable && reorderUndo) {
+                footerStatusValue = (
+                  <span className="table-footer-status">
+                    Moved to position {reorderUndo.position}
+                    <span aria-hidden="true"> · </span>
+                    <button
+                      className="table-footer-undo"
+                      onClick={handleUndoReorder}
+                      title="Restore the order from before the last move"
+                      type="button"
+                    >
+                      Undo
+                    </button>
+                  </span>
+                );
+              } else {
+                footerStatusValue = null;
+              }
+
+              if (!isCollectionEditing && !showingNewCollectionForm) {
+                railStartValue = (
+                  <AddNoteButton
+                    disabled={noCollections || isNewCollection}
+                    onClick={openCreateNote}
+                  />
+                );
+              } else {
+                railStartValue = null;
+              }
               return (
                 <section className="screen-stack" ref={tableScreenRef}>
                   <NotesTableLayers
@@ -699,12 +780,7 @@ const NotesTable = function NotesTable({
                     editorOverlayRef={editorOverlayRef}
                     editingNoteId={editingNoteId}
                     filterConditions={slideshowFilterConditions}
-                    frontThumb={
-                      thumbPreviewState
-                        ? rowModelsByNoteId.get(thumbPreviewState.noteId)
-                            ?.frontThumb
-                        : null
-                    }
+                    frontThumb={resolvedFrontThumb}
                     handleAddBeforeEditingNote={handleAddBeforeEditingNote}
                     handleDeleteEditingNote={handleDeleteEditingNote}
                     handleEditorDirtyChange={handleEditorDirtyChange}
@@ -842,30 +918,7 @@ const NotesTable = function NotesTable({
                     }}
                     inert={editorOverlayOpen || slideshowOpen}
                     localToastRef={localToastRef}
-                    move={
-                      moveRequest && collectionId != null
-                        ? {
-                            collections,
-                            currentCollectionId: collectionId,
-                            noteIds: moveRequest.noteIds,
-                            onClose: () => setMoveRequest(null),
-                            onMoved: (destinationId, movedCount) => {
-                              // Both sides of the move: this table drops the rows and the
-                              // Destination gains them, whether the move stays here or
-                              // Opens the destination's table next.
-                              onNoteCountChange?.(
-                                collectionId,
-                                Math.max(0, notes.length - movedCount),
-                              );
-                              bumpCollectionNoteCount(
-                                destinationId,
-                                movedCount,
-                              );
-                            },
-                            onStayed: handleMoveStayed,
-                          }
-                        : null
-                    }
+                    move={resolvedMove}
                     panels={{
                       bulkBarRef,
                       onApplyOwnership: applyOwnership,
@@ -897,29 +950,8 @@ const NotesTable = function NotesTable({
                       filterBarRef,
                       findStatus: find.status,
                       focusAnchorRef: tableFocusAnchorRef,
-                      footerHint: reorderHint ? (
-                        <span className="table-footer-segment">
-                          {reorderHint}
-                        </span>
-                      ) : null,
-                      footerStatus: reorderLoading ? (
-                        <span className="table-footer-status">
-                          Saving manual order...
-                        </span>
-                      ) : reorderUndoAvailable && reorderUndo ? (
-                        <span className="table-footer-status">
-                          Moved to position {reorderUndo.position}
-                          <span aria-hidden="true"> · </span>
-                          <button
-                            className="table-footer-undo"
-                            onClick={handleUndoReorder}
-                            title="Restore the order from before the last move"
-                            type="button"
-                          >
-                            Undo
-                          </button>
-                        </span>
-                      ) : null,
+                      footerHint: footerHintValue,
+                      footerStatus: footerStatusValue,
                       hideableColumns,
                       lastVisibleDataColumnKey,
                       loading,
@@ -929,13 +961,7 @@ const NotesTable = function NotesTable({
                       onReorder: handleReorder,
                       onResetView: resetTableState,
                       onToggleColumn: toggleColumnVisibility,
-                      railStart:
-                        !isCollectionEditing && !showingNewCollectionForm ? (
-                          <AddNoteButton
-                            disabled={noCollections || isNewCollection}
-                            onClick={openCreateNote}
-                          />
-                        ) : null,
+                      railStart: railStartValue,
                       reorderAnnouncement,
                       reorderRail,
                       rows: deferredOrderedNotes,

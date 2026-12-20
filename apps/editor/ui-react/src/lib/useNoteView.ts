@@ -54,7 +54,10 @@ export const useNoteView = function useNoteView({
         .filter((column) => visibleColumnKeys.includes(column.key))
         .map((column) => column.key);
 
-      return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
+      if (visibleDataKeys.length === 1) {
+        return visibleDataKeys[0];
+      }
+      return null;
     }, [visibleColumnKeys]);
   {
     const orderedNotes = useMemo(
@@ -94,9 +97,10 @@ export const useNoteView = function useNoteView({
             const isGone = (note: Note) =>
               removedIds.has(note.id) && !liveNoteIds.has(note.id);
 
-            return deferredView.notes.some(isGone)
-              ? deferredView.notes.filter((note) => !isGone(note))
-              : deferredView.notes;
+            if (deferredView.notes.some(isGone)) {
+              return deferredView.notes.filter((note) => !isGone(note));
+            }
+            return deferredView.notes;
           }, [deferredView.notes, liveNoteIds, removedIds]),
           deferredConditions = deferredView.conditions,
           rowsPending = deferredView !== paintedView,
@@ -111,15 +115,21 @@ export const useNoteView = function useNoteView({
           // When the view has no manual order to show, it names what is in the way
           // Instead of pointing at handles that are not there. An empty view has
           // Nothing to reorder, so it names nothing at all, whatever the sort.
-          sortLabel = getTableColumn(defaultSortKey)?.label ?? "#",
-          reorderHint =
-            deferredOrderedNotes.length === 0
-              ? null
-              : reorderRail
-                ? "Drag the handle or press Alt+Up/Down to reorder"
-                : deferredConditions.length > 0
-                  ? "Clear filters to reorder"
-                  : `Sort by ${sortLabel} ascending to reorder`;
+          sortLabel = getTableColumn(defaultSortKey)?.label ?? "#";
+        let reorderHint;
+        if (deferredOrderedNotes.length === 0) {
+          reorderHint = null;
+        } else {
+          if (reorderRail) {
+            reorderHint = "Drag the handle or press Alt+Up/Down to reorder";
+          } else {
+            if (deferredConditions.length > 0) {
+              reorderHint = "Clear filters to reorder";
+            } else {
+              reorderHint = `Sort by ${sortLabel} ascending to reorder`;
+            }
+          }
+        }
 
         return {
           deferredConditions,

@@ -27,7 +27,10 @@ const extractCatalogNumberFromPmNote = function extractCatalogNumberFromPmNote(
   {
     const compact = normalized.replaceAll(/[\s_-]+/g, ""),
       match = /(\d+[A-Za-z]*)/.exec(compact);
-    return match ? match[1] : null;
+    if (match) {
+      return match[1];
+    }
+    return null;
   }
 };
 

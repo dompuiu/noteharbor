@@ -22,10 +22,17 @@ const IMAGE_SLOTS: [string, string][] = [
       return "";
     }
 
-    const separator = path.includes("?") ? "&" : "?";
-    return version
-      ? `${path}${separator}v=${encodeURIComponent(textValue(version))}`
-      : path;
+    let separator;
+    if (path.includes("?")) {
+      separator = "&";
+    } else {
+      separator = "?";
+    }
+
+    if (version) {
+      return `${path}${separator}v=${encodeURIComponent(textValue(version))}`;
+    }
+    return path;
   },
   pickNoteImage = function pickNoteImage(
     note: Note | null | undefined,

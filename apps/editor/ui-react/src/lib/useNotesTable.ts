@@ -59,15 +59,19 @@ let minTableWidth = 1200,
           }
 
           {
-            const model = buildNoteRowModel({
+            let model, marksValue;
+
+            if (conditions.length > 0) {
+              marksValue = marksForNote(note, conditions, searchColumns);
+            } else {
+              marksValue = null;
+            }
+            model = buildNoteRowModel({
               columnWidths,
               columns,
               firstPinnedEndColumnKey,
               lastStickyColumnKey,
-              marks:
-                conditions.length > 0
-                  ? marksForNote(note, conditions, searchColumns)
-                  : null,
+              marks: marksValue,
               note,
               stickyLeftByColumn,
               stickyRightByColumn,
@@ -116,15 +120,19 @@ export const useNotesTable = function useNotesTable({
       rows,
       searchColumns,
     }),
-    columnWidths = useMemo(
-      () =>
-        tableColumnWidths(
-          columns,
-          Math.max(tableWidth ?? minTableWidth, minTableWidth),
-          vScrollVisible ? tableGutterWidth : 0,
-        ),
-      [columns, tableWidth, vScrollVisible],
-    ),
+    columnWidths = useMemo(() => {
+      let value;
+      if (vScrollVisible) {
+        value = tableGutterWidth;
+      } else {
+        value = 0;
+      }
+      return tableColumnWidths(
+        columns,
+        Math.max(tableWidth ?? minTableWidth, minTableWidth),
+        value,
+      );
+    }, [columns, tableWidth, vScrollVisible]),
     lastStickyColumnKey = useMemo(() => lastStickyKey(columns), [columns]),
     firstPinnedEndColumnKey = useMemo(
       () => firstPinnedEndKey(columns),
@@ -139,7 +147,7 @@ export const useNotesTable = function useNotesTable({
         () => stickyRightOffsets(columns, columnWidths),
         [columnWidths, columns],
       ),
-      totalColumnCount = columns.length + (vScrollVisible ? 1 : 0),
+      totalColumnCount = columns.length + Number(vScrollVisible),
       columnPan = useColumnPan({
         measureDeps: [tableWidth, columnWidths, rows.length, vScrollVisible],
         onPanEnd,
@@ -159,9 +167,12 @@ export const useNotesTable = function useNotesTable({
       {
         const measure = (): void => {
           const nextWidth = scroller.getBoundingClientRect().width;
-          setTableWidth((current) =>
-            current === nextWidth ? current : nextWidth,
-          );
+          setTableWidth((current) => {
+            if (current === nextWidth) {
+              return current;
+            }
+            return nextWidth;
+          });
         };
 
         measure();

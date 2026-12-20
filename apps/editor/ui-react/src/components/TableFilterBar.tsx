@@ -42,6 +42,7 @@ import {
   maxRangeValues,
   parseFilterInput,
 } from "../lib/tableFilters";
+import { chooseLazy } from "../lib/chooseLazy";
 
 // Column keys are arbitrary strings; the filter helpers index a field-label
 // Map, so a key is read as a filter field exactly as it was before strictness.
@@ -170,10 +171,15 @@ const asFilterField = function asFilterField(value: string): FilterField {
               event.stopPropagation();
               closeTagSuggestions();
             },
-            onOpen: (key) =>
-              openTagSuggestions(
-                key === "ArrowDown" && tagMatches.length > 0 ? 0 : -1,
-              ),
+            onOpen: (key) => {
+              let value;
+              if (key === "ArrowDown" && tagMatches.length > 0) {
+                value = 0;
+              } else {
+                value = -1;
+              }
+              return openTagSuggestions(value);
+            },
             onPick: (index) => pickTagSuggestion(tagMatches[index]),
             optionCount: tagMatches.length,
             setHighlighted: setTagSuggestionIndex,
@@ -185,9 +191,11 @@ const asFilterField = function asFilterField(value: string): FilterField {
             filterField === tagsColumnKey &&
             tagSuggestionOpen &&
             Boolean(tagSuggestionPosition),
-          visibleTagSuggestionPosition = tagListVisible
-            ? tagSuggestionPosition
-            : null,
+          visibleTagSuggestionPosition = chooseLazy(
+            tagListVisible,
+            () => tagSuggestionPosition,
+            () => null,
+          ),
           // The chips are one line. Each unit is one connector (or field label) plus
           // Its chip, in table order. The Table screen hands the list down so the row
           // It plans and the row it paints are the same list; a caller without a rail
@@ -316,9 +324,13 @@ const asFilterField = function asFilterField(value: string): FilterField {
               condition: FilterCondition,
             ) {
               setEditingConditionId(condition.id);
-              setConditionDraft(
-                `${condition.negated ? "!" : ""}${condition.value}`,
-              );
+              let text;
+              if (condition.negated) {
+                text = "!";
+              } else {
+                text = "";
+              }
+              setConditionDraft(`${text}${condition.value}`);
             },
             cancelConditionEdit = function cancelConditionEdit() {
               setEditingConditionId(null);
@@ -335,18 +347,26 @@ const asFilterField = function asFilterField(value: string): FilterField {
               setConditionDraft("");
 
               onConditionsChange((current) => {
-                const negated = raw.startsWith("!"),
-                  value = (negated ? raw.slice(1) : raw).trim();
+                const negated = raw.startsWith("!");
+                let value, value2;
+
+                if (negated) {
+                  value2 = raw.slice(1);
+                } else {
+                  value2 = raw;
+                }
+                value = value2.trim();
 
                 if (!value) {
                   return current.filter((condition) => condition.id !== id);
                 }
 
-                return current.map((condition) =>
-                  condition.id === id
-                    ? { ...condition, negated, value }
-                    : condition,
-                );
+                return current.map((condition) => {
+                  if (condition.id === id) {
+                    return { ...condition, negated, value };
+                  }
+                  return condition;
+                });
               });
             },
             handOffToRows = function handOffToRows(
@@ -467,76 +487,313 @@ const asFilterField = function asFilterField(value: string): FilterField {
             // Travels with the chip, so the popover's list still reads as groups and a
             // Chip is never separated from the word that introduces it.
             let renderChipUnit = function renderChipUnit({
-              condition,
-              field,
-              groupIndex,
-              index,
-            }: FilterChipUnit) {
-              return (
-                <span className="table-filter-unit" key={condition.id}>
-                  {groupIndex > 0 && index === 0 ? (
-                    <span className="table-filter-and">and</span>
-                  ) : null}
-                  {index > 0 ? (
-                    <span className="table-filter-or">or</span>
-                  ) : (
+                condition,
+                field,
+                groupIndex,
+                index,
+              }: FilterChipUnit) {
+                let content, resolvedClassName, content2;
+                if (index > 0) {
+                  content = <span className="table-filter-or">or</span>;
+                } else {
+                  content = (
                     <span className="table-filter-facet-label">
                       {filterFieldLabel(field)}
                     </span>
-                  )}
-                  <span
-                    className={`table-filter-chip${condition.negated ? " table-filter-chip--negated" : ""}`}
-                  >
-                    {editingConditionId === condition.id ? (
-                      <input
-                        aria-label={`Edit ${filterFieldLabel(field)} filter`}
-                        autoFocus
-                        className="table-filter-chip-input"
-                        id={`${filterInputId}-value`}
-                        name="filter value"
-                        onBlur={commitConditionEdit}
-                        onChange={(event) =>
-                          setConditionDraft(event.target.value)
+                  );
+                }
+
+                if (condition.negated) {
+                  resolvedClassName = " table-filter-chip--negated";
+                } else {
+                  resolvedClassName = "";
+                }
+
+                if (editingConditionId === condition.id) {
+                  content2 = (
+                    <input
+                      aria-label={`Edit ${filterFieldLabel(field)} filter`}
+                      autoFocus
+                      className="table-filter-chip-input"
+                      id={`${filterInputId}-value`}
+                      name="filter value"
+                      onBlur={commitConditionEdit}
+                      onChange={(event) =>
+                        setConditionDraft(event.target.value)
+                      }
+                      onFocus={(event) => event.currentTarget.select()}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          commitConditionEdit();
+                        } else if (event.key === "Escape") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          cancelConditionEdit();
                         }
-                        onFocus={(event) => event.currentTarget.select()}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                            commitConditionEdit();
-                          } else if (event.key === "Escape") {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            cancelConditionEdit();
-                          }
-                        }}
-                        value={conditionDraft}
-                      />
-                    ) : (
-                      <>
-                        {/* The chip clips a long value, so its tooltip carries the whole
+                      }}
+                      value={conditionDraft}
+                    />
+                  );
+                } else {
+                  let resolvedLabel;
+                  if (condition.negated) {
+                    resolvedLabel = "not ";
+                  } else {
+                    resolvedLabel = "";
+                  }
+                  content2 = (
+                    <>
+                      {/* The chip clips a long value, so its tooltip carries the whole
                   of it — and still says the chip is a control, which a bare
                   value does not. */}
-                        <button
-                          aria-label={`Edit ${filterFieldLabel(field)} filter ${condition.value}`}
-                          className="table-filter-chip-value"
-                          onClick={() => startConditionEdit(condition)}
-                          title={`Edit ${filterFieldLabel(field)} filter: ${condition.value}`}
-                          type="button"
-                        >
-                          {condition.negated ? "!" : ""}
-                          {condition.value}
-                        </button>
-                        <ChipRemoveButton
-                          label={`Remove ${filterFieldLabel(field)} ${condition.negated ? "not " : ""}${condition.value}`}
-                          onClick={() => removeCondition(condition.id)}
-                        />
-                      </>
+                      <button
+                        aria-label={`Edit ${filterFieldLabel(field)} filter ${condition.value}`}
+                        className="table-filter-chip-value"
+                        onClick={() => startConditionEdit(condition)}
+                        title={`Edit ${filterFieldLabel(field)} filter: ${condition.value}`}
+                        type="button"
+                      >
+                        {Boolean(condition.negated) && "!"}
+                        {condition.value}
+                      </button>
+                      <ChipRemoveButton
+                        label={`Remove ${filterFieldLabel(field)} ${resolvedLabel}${condition.value}`}
+                        onClick={() => removeCondition(condition.id)}
+                      />
+                    </>
+                  );
+                }
+                return (
+                  <span className="table-filter-unit" key={condition.id}>
+                    {groupIndex > 0 && index === 0 && (
+                      <span className="table-filter-and">and</span>
                     )}
+                    {content}
+                    <span className={`table-filter-chip${resolvedClassName}`}>
+                      {content2}
+                    </span>
                   </span>
+                );
+              },
+              resolvedAriaAutocomplete: "list" | undefined,
+              resolvedAriaControls: string | undefined,
+              resolvedOnBlur: (() => void) | undefined,
+              content3,
+              content4,
+              content5,
+              content7;
+
+            if (filterField === tagsColumnKey) {
+              resolvedAriaAutocomplete = "list";
+            } else {
+              resolvedAriaAutocomplete = undefined;
+            }
+
+            if (tagListVisible) {
+              resolvedAriaControls = "table-filter-tag-suggestions";
+            } else {
+              resolvedAriaControls = undefined;
+            }
+
+            if (filterField === tagsColumnKey) {
+              resolvedOnBlur = () => closeTagSuggestions();
+            } else {
+              resolvedOnBlur = undefined;
+            }
+
+            if (rangeRefused) {
+              content3 = (
+                <span className="table-filter-note" role="status">
+                  Up to {maxRangeValues} values per range
                 </span>
               );
-            };
+            } else if (filterDraft.trim()) {
+              content3 = (
+                <span className="table-filter-enter">
+                  <kbd className="table-search-hint">⏎</kbd> {commitMode}
+                  <span aria-hidden="true">·</span>
+                  <button aria-label={flipButtonName} {...modeButtonProps}>
+                    flip
+                  </button>
+                  <kbd className="table-search-hint">⇧⏎</kbd>
+                </span>
+              );
+            } else {
+              content3 = (
+                <>
+                  <button aria-label={modeButtonName} {...modeButtonProps}>
+                    <svg
+                      aria-hidden="true"
+                      className="table-filter-mode-icon"
+                      fill="none"
+                      focusable="false"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.6"
+                      viewBox="0 0 12 12"
+                    >
+                      <path d="M1 4h8.5L7.5 2M11 8H2.5L4.5 10" />
+                    </svg>
+                    {commitMode}
+                  </button>
+                  <kbd className="table-search-hint">/</kbd>
+                </>
+              );
+            }
 
+            if (tagListVisible) {
+              let resolvedClassName2;
+              if (popoverClassName) {
+                resolvedClassName2 = ` ${popoverClassName}`;
+              } else {
+                resolvedClassName2 = "";
+              }
+              content4 = createPortal(
+                <div
+                  aria-label="Tag suggestions"
+                  className={`tags-filter-dropdown${resolvedClassName2}`}
+                  id="table-filter-tag-suggestions"
+                  ref={tagSuggestionListRef}
+                  role="listbox"
+                  style={{
+                    left: visibleTagSuggestionPosition?.left,
+                    top: visibleTagSuggestionPosition?.top,
+                    width: visibleTagSuggestionPosition?.width,
+                  }}
+                >
+                  {tagMatches.map((tag, index) => {
+                    let resolvedClassName, resolvedRef;
+                    if (index === tagSuggestionIndex) {
+                      resolvedClassName = " is-highlighted";
+                    } else {
+                      resolvedClassName = "";
+                    }
+
+                    if (index === tagSuggestionIndex) {
+                      resolvedRef = tagNavigation.scrollOptionIntoView;
+                    } else {
+                      resolvedRef = undefined;
+                    }
+                    return (
+                      <button
+                        aria-selected={index === tagSuggestionIndex}
+                        className={`tags-filter-option${resolvedClassName}`}
+                        key={tag}
+                        onClick={() => pickTagSuggestion(tag)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onMouseEnter={() => setTagSuggestionIndex(index)}
+                        ref={resolvedRef}
+                        role="option"
+                        type="button"
+                      >
+                        <HighlightMatch text={tag} query={trimmedTagDraft} />
+                      </button>
+                    );
+                  })}
+                  {tagMatches.length === 0 && (
+                    <div
+                      className="muted"
+                      style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+                    >
+                      No matching tags.
+                    </div>
+                  )}
+                </div>,
+                document.body,
+              );
+            } else {
+              content4 = null;
+            }
+
+            if (chipUnits.length > 0) {
+              content5 = null;
+            } else {
+              let content6;
+              if (commitMode === "add") {
+                content6 = (
+                  <span>
+                    Pick a field, type, press <kbd>⏎</kbd>. Same field ORs,
+                    different fields AND.
+                  </span>
+                );
+              } else {
+                content6 = <span>New values replace every filter</span>;
+              }
+              content5 = <p className="table-filter-hint">{content6}</p>;
+            }
+
+            if (chipUnits.length > 0) {
+              let content8;
+              if (hiddenChipUnits.length > 0) {
+                let resolvedClassName3;
+                if (popoverClassName) {
+                  resolvedClassName3 = ` ${popoverClassName}`;
+                } else {
+                  resolvedClassName3 = "";
+                }
+                content8 = (
+                  <AnchoredPopover
+                    className={`table-filter-chips--popover${resolvedClassName3}`}
+                    initialFocus={(panel) =>
+                      panel.querySelector("button:not([disabled])")
+                    }
+                    panelLabel="More filters"
+                    renderTrigger={({ open, triggerProps }) => {
+                      let resolvedAriaLabel, resolvedClassName, resolvedTitle;
+                      if (hiddenChipUnits.length === 1) {
+                        resolvedAriaLabel = "";
+                      } else {
+                        resolvedAriaLabel = "s";
+                      }
+
+                      if (open) {
+                        resolvedClassName = " table-filter-more--open";
+                      } else {
+                        resolvedClassName = "";
+                      }
+
+                      if (hiddenChipUnits.length === 1) {
+                        resolvedTitle = "";
+                      } else {
+                        resolvedTitle = "s";
+                      }
+                      return (
+                        <button
+                          {...triggerProps}
+                          aria-label={`+${hiddenChipUnits.length} more filter${resolvedAriaLabel}`}
+                          className={`table-filter-more${resolvedClassName}`}
+                          title={`Show the other ${hiddenChipUnits.length} filter${resolvedTitle}`}
+                          type="button"
+                        >
+                          +{hiddenChipUnits.length}
+                        </button>
+                      );
+                    }}
+                  >
+                    {hiddenChipUnits.map(renderChipUnit)}
+                  </AnchoredPopover>
+                );
+              } else {
+                content8 = null;
+              }
+              content7 = (
+                <div className="table-filter-chips">
+                  {visibleChipUnits.map(renderChipUnit)}
+                  {content8}
+                  <button
+                    className="table-filter-clear-all"
+                    onClick={clearAllFilters}
+                    type="button"
+                  >
+                    Clear all
+                  </button>
+                </div>
+              );
+            } else {
+              content7 = null;
+            }
             return (
               <>
                 <div
@@ -573,24 +830,14 @@ const asFilterField = function asFilterField(value: string): FilterField {
                   />
                   <span aria-hidden="true" className="table-search-divider" />
                   <input
-                    aria-autocomplete={
-                      filterField === tagsColumnKey ? "list" : undefined
-                    }
-                    aria-controls={
-                      tagListVisible
-                        ? "table-filter-tag-suggestions"
-                        : undefined
-                    }
+                    aria-autocomplete={resolvedAriaAutocomplete}
+                    aria-controls={resolvedAriaControls}
                     aria-label={`Filter ${filterFieldLabel(filterField)}`}
                     autoComplete="off"
                     className="table-search-input"
                     id={filterInputId}
                     name="filter"
-                    onBlur={
-                      filterField === tagsColumnKey
-                        ? () => closeTagSuggestions()
-                        : undefined
-                    }
+                    onBlur={resolvedOnBlur}
                     onChange={(event) => {
                       setFilterDraft(event.target.value);
                       setRangeRefused(false);
@@ -605,9 +852,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
                     type="search"
                     value={filterDraft}
                   />
-                  {filterField === tagsColumnKey ? (
-                    // The list opens on demand: this chevron sits before the shortcut
-                    // And says "press Down to see the suggestions".
+                  {filterField === tagsColumnKey && (
                     <TagSuggestionsToggle
                       className="table-filter-tags-toggle"
                       controlsId="table-filter-tag-suggestions"
@@ -622,47 +867,8 @@ const asFilterField = function asFilterField(value: string): FilterField {
                       }}
                       strokeWidth={2.4}
                     />
-                  ) : null}
-                  {rangeRefused ? (
-                    // The refusal takes the commit hint's slot and height, so a rejected
-                    // Range says why without moving the table.
-                    <span className="table-filter-note" role="status">
-                      Up to {maxRangeValues} values per range
-                    </span>
-                  ) : filterDraft.trim() ? (
-                    // While typing the hint names the commit and the latch together: the
-                    // Mode word stays plain and `flip` is the button.
-                    <span className="table-filter-enter">
-                      <kbd className="table-search-hint">⏎</kbd> {commitMode}
-                      <span aria-hidden="true">·</span>
-                      <button aria-label={flipButtonName} {...modeButtonProps}>
-                        flip
-                      </button>
-                      <kbd className="table-search-hint">⇧⏎</kbd>
-                    </span>
-                  ) : (
-                    // At rest the mode reads before the `/` keycap, so the field states
-                    // What ⏎ will do before anything is typed.
-                    <>
-                      <button aria-label={modeButtonName} {...modeButtonProps}>
-                        <svg
-                          aria-hidden="true"
-                          className="table-filter-mode-icon"
-                          fill="none"
-                          focusable="false"
-                          stroke="currentColor"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="1.6"
-                          viewBox="0 0 12 12"
-                        >
-                          <path d="M1 4h8.5L7.5 2M11 8H2.5L4.5 10" />
-                        </svg>
-                        {commitMode}
-                      </button>
-                      <kbd className="table-search-hint">/</kbd>
-                    </>
                   )}
+                  {content3}
                 </div>
                 {/* A mode flip moves focus back to the input, so the change needs its
           own polite announcement: the page never re-reads the button. */}
@@ -673,102 +879,9 @@ const asFilterField = function asFilterField(value: string): FilterField {
                 >
                   {modeAnnouncement}
                 </p>
-                {tagListVisible
-                  ? createPortal(
-                      <div
-                        aria-label="Tag suggestions"
-                        className={`tags-filter-dropdown${popoverClassName ? ` ${popoverClassName}` : ""}`}
-                        id="table-filter-tag-suggestions"
-                        ref={tagSuggestionListRef}
-                        role="listbox"
-                        style={{
-                          left: visibleTagSuggestionPosition?.left,
-                          top: visibleTagSuggestionPosition?.top,
-                          width: visibleTagSuggestionPosition?.width,
-                        }}
-                      >
-                        {tagMatches.map((tag, index) => (
-                          <button
-                            aria-selected={index === tagSuggestionIndex}
-                            className={`tags-filter-option${index === tagSuggestionIndex ? " is-highlighted" : ""}`}
-                            key={tag}
-                            onClick={() => pickTagSuggestion(tag)}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onMouseEnter={() => setTagSuggestionIndex(index)}
-                            ref={
-                              index === tagSuggestionIndex
-                                ? tagNavigation.scrollOptionIntoView
-                                : undefined
-                            }
-                            role="option"
-                            type="button"
-                          >
-                            <HighlightMatch
-                              text={tag}
-                              query={trimmedTagDraft}
-                            />
-                          </button>
-                        ))}
-                        {tagMatches.length === 0 ? (
-                          <div
-                            className="muted"
-                            style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-                          >
-                            No matching tags.
-                          </div>
-                        ) : null}
-                      </div>,
-                      document.body,
-                    )
-                  : null}
-                {chipUnits.length > 0 ? null : (
-                  // The idle rail teaches the commit model in the slot the chips will
-                  // Take: Replace clears every chip, Add ORs the same field.
-                  <p className="table-filter-hint">
-                    {commitMode === "add" ? (
-                      <span>
-                        Pick a field, type, press <kbd>⏎</kbd>. Same field ORs,
-                        different fields AND.
-                      </span>
-                    ) : (
-                      <span>New values replace every filter</span>
-                    )}
-                  </p>
-                )}
-                {chipUnits.length > 0 ? (
-                  <div className="table-filter-chips">
-                    {visibleChipUnits.map(renderChipUnit)}
-                    {hiddenChipUnits.length > 0 ? (
-                      <AnchoredPopover
-                        className={`table-filter-chips--popover${popoverClassName ? ` ${popoverClassName}` : ""}`}
-                        initialFocus={(panel) =>
-                          panel.querySelector("button:not([disabled])")
-                        }
-                        panelLabel="More filters"
-                        renderTrigger={({ open, triggerProps }) => (
-                          <button
-                            {...triggerProps}
-                            aria-label={`+${hiddenChipUnits.length} more filter${hiddenChipUnits.length === 1 ? "" : "s"}`}
-                            className={`table-filter-more${open ? " table-filter-more--open" : ""}`}
-                            title={`Show the other ${hiddenChipUnits.length} filter${hiddenChipUnits.length === 1 ? "" : "s"}`}
-                            type="button"
-                          >
-                            +{hiddenChipUnits.length}
-                          </button>
-                        )}
-                      >
-                        {hiddenChipUnits.map(renderChipUnit)}
-                      </AnchoredPopover>
-                    ) : null}
-                    <button
-                      className="table-filter-clear-all"
-                      onClick={clearAllFilters}
-                      type="button"
-                    >
-                      Clear all
-                    </button>
-                  </div>
-                ) : null}
+                {content4}
+                {content5}
+                {content7}
               </>
             );
           }

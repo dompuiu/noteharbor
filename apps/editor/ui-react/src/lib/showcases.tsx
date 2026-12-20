@@ -40,7 +40,10 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
     );
   },
   showcaseErrorMessage = function showcaseErrorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return String(error);
   },
   // The workspace's showcases, shared by the sidebar (the showcase list) and the
   // Showcase screens. It follows the collections provider: load once on mount,
@@ -117,11 +120,12 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
                   }
 
                   setShowcases((current) =>
-                    current.map((showcase) =>
-                      showcase.id === updatedShowcase.id
-                        ? { ...showcase, ...updatedShowcase }
-                        : showcase,
-                    ),
+                    current.map((showcase) => {
+                      if (showcase.id === updatedShowcase.id) {
+                        return { ...showcase, ...updatedShowcase };
+                      }
+                      return showcase;
+                    }),
                   );
                 },
                 [],

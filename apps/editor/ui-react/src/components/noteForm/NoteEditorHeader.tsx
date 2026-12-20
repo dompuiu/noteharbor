@@ -52,57 +52,108 @@ export const NoteEditorHeader = function NoteEditorHeader({
 }: NoteEditorHeaderProps) {
   const closeDisabled = saving || positionInvalid || !hasTargetCollection;
 
+  let content, content3, content4, content5;
+  if (showCounter || (!isCreateMode && onAddBefore)) {
+    let content2;
+    if (showCounter) {
+      let resolvedCounterTitle;
+      if (isCreateMode) {
+        resolvedCounterTitle = "A new note will be inserted here";
+      } else {
+        resolvedCounterTitle = "Current note in table view";
+      }
+      content2 = (
+        <NoteCounter
+          addMode={isCreateMode}
+          canGoNext={canNavigateNext}
+          canGoPrevious={canNavigatePrevious}
+          counterTitle={resolvedCounterTitle}
+          jumpLabel="Current note position"
+          onJump={(position) => {
+            if (position != null) {
+              onJumpToPosition?.(position);
+            }
+          }}
+          onNext={onNavigateNext}
+          onPrevious={onNavigatePrevious}
+          position={currentNotePosition}
+          total={totalNotesInView}
+        />
+      );
+    } else {
+      content2 = null;
+    }
+    content = (
+      <div className="note-editor-position">
+        {content2}
+        {Boolean(!isCreateMode && onAddBefore) && (
+          <button
+            className="button"
+            data-shortcut="Ctrl+A"
+            disabled={saving}
+            onClick={onAddBefore}
+            type="button"
+          >
+            Add before
+          </button>
+        )}
+      </div>
+    );
+  } else {
+    content = null;
+  }
+
+  if (onCancel) {
+    content3 = (
+      <button
+        className="button"
+        data-shortcut="Esc"
+        onClick={onCancel}
+        type="button"
+      >
+        {cancelLabel}
+      </button>
+    );
+  } else {
+    content3 = (
+      <Link className="button" title={cancelLabel} to={cancelHref}>
+        {cancelLabel}
+      </Link>
+    );
+  }
+
+  if (isCreateMode) {
+    content4 = "Add & close";
+  } else {
+    content4 = "Save & close";
+  }
+
+  if (saving) {
+    if (isCreateMode) {
+      content5 = "Adding...";
+    } else {
+      content5 = "Saving...";
+    }
+  } else if (isCreateMode) {
+    content5 = "Add";
+  } else {
+    content5 = "Save";
+  }
   return (
     <div className="panel-heading note-editor-heading">
       <div className="panel-heading-copy">
         <div className="note-editor-title">
-          {captionCollection ? (
+          {captionCollection && (
             <p className="eyebrow collection-eyebrow">
               {captionCollection.name}
             </p>
-          ) : null}
+          )}
           <h1>{screenTitle}</h1>
         </div>
         {/* Position context, with the one command that acts on it; the
             save path keeps the action side to itself. The Showcase overlay
             has no table sequence, so it hides the counter. */}
-        {showCounter || (!isCreateMode && onAddBefore) ? (
-          <div className="note-editor-position">
-            {showCounter ? (
-              <NoteCounter
-                addMode={isCreateMode}
-                canGoNext={canNavigateNext}
-                canGoPrevious={canNavigatePrevious}
-                counterTitle={
-                  isCreateMode
-                    ? "A new note will be inserted here"
-                    : "Current note in table view"
-                }
-                jumpLabel="Current note position"
-                onJump={(position) => {
-                  if (position != null) {
-                    onJumpToPosition?.(position);
-                  }
-                }}
-                onNext={onNavigateNext}
-                onPrevious={onNavigatePrevious}
-                position={currentNotePosition}
-                total={totalNotesInView}
-              />
-            ) : null}
-            {!isCreateMode && onAddBefore ? (
-              <button
-                className="button"
-                data-shortcut="Ctrl+A"
-                disabled={saving}
-                onClick={onAddBefore}
-                type="button"
-              >
-                Add before
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        {content}
       </div>
       <div className="inline-actions">
         <button
@@ -179,20 +230,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
             />
           </svg>
         </button>
-        {onCancel ? (
-          <button
-            className="button"
-            data-shortcut="Esc"
-            onClick={onCancel}
-            type="button"
-          >
-            {cancelLabel}
-          </button>
-        ) : (
-          <Link className="button" title={cancelLabel} to={cancelHref}>
-            {cancelLabel}
-          </Link>
-        )}
+        {content3}
         <button
           className="button"
           data-shortcut="Ctrl+Shift+S"
@@ -201,7 +239,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
           disabled={closeDisabled}
           type="submit"
         >
-          {isCreateMode ? "Add & close" : "Save & close"}
+          {content4}
         </button>
         <button
           className="button button-primary"
@@ -211,13 +249,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
           disabled={closeDisabled}
           type="submit"
         >
-          {saving
-            ? isCreateMode
-              ? "Adding..."
-              : "Saving..."
-            : isCreateMode
-              ? "Add"
-              : "Save"}
+          {content5}
         </button>
       </div>
     </div>

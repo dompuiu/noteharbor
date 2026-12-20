@@ -48,17 +48,27 @@ const destinationRows = function destinationRows(
             wrongLevel = source.node_type === "category",
             disabled = isSelf || isInside || wrongLevel;
 
+          let kindValue, whyValue;
+          if (node.node_type === "category") {
+            kindValue = "Category";
+          } else {
+            kindValue = "Grouping";
+          }
+
+          if (isSelf) {
+            whyValue = "cannot move into itself";
+          } else if (isInside) {
+            whyValue = "inside this item";
+          } else {
+            whyValue = "";
+          }
           rows.push({
             depth,
             disabled,
             id: node.id,
-            kind: node.node_type === "category" ? "Category" : "Grouping",
+            kind: kindValue,
             name: node.name,
-            why: isSelf
-              ? "cannot move into itself"
-              : isInside
-                ? "inside this item"
-                : "",
+            why: whyValue,
           });
           walk(node.children, depth + 1);
         }
@@ -66,18 +76,28 @@ const destinationRows = function destinationRows(
 
     walk(nodes, 0);
 
-    return rows.map((row) =>
-      row.id == null
-        ? {
-            ...row,
-            disabled: source.node_type === "category" ? false : true,
-            why:
-              source.node_type === "category"
-                ? ""
-                : "needs a category or grouping",
-          }
-        : row,
-    );
+    return rows.map((row) => {
+      if (row.id == null) {
+        let disabledValue, whyValue;
+        if (source.node_type === "category") {
+          disabledValue = false;
+        } else {
+          disabledValue = true;
+        }
+
+        if (source.node_type === "category") {
+          whyValue = "";
+        } else {
+          whyValue = "needs a category or grouping";
+        }
+        return {
+          ...row,
+          disabled: disabledValue,
+          why: whyValue,
+        };
+      }
+      return row;
+    });
   },
   // The keyboard and single-pointer path for nesting. It lists every container
   // In the tree, disables the destinations the server would refuse, and appends
@@ -95,13 +115,15 @@ const destinationRows = function destinationRows(
       currentParent = findParentId(nodes, source.id),
       selected =
         rows.find((row) => row.id === currentParent && !row.disabled) ??
-        rows.find((row) => !row.disabled),
-      note =
-        source.node_type === "category"
-          ? "A category placement stays at the top level."
-          : "The card appends to the end of the chosen level.";
+        rows.find((row) => !row.disabled);
+    let note, handleSubmit, resolvedOnClose, content;
+    if (source.node_type === "category") {
+      note = "A category placement stays at the top level.";
+    } else {
+      note = "The card appends to the end of the chosen level.";
+    }
 
-    let handleSubmit = async function handleSubmit(
+    handleSubmit = async function handleSubmit(
       event: FormEvent<HTMLFormElement>,
     ) {
       event.preventDefault();
@@ -111,12 +133,23 @@ const destinationRows = function destinationRows(
       }
 
       const data = new FormData(event.currentTarget),
-        raw = data.get("showcase-move-destination"),
-        parentId = raw === "" || raw == null ? null : Number(raw),
-        parent = parentId == null ? null : findNodeById(nodes, parentId),
-        position = (parent?.children ?? []).filter(
-          (child) => child.id !== source.id,
-        ).length;
+        raw = data.get("showcase-move-destination");
+      let parentId, parent, position;
+      if (raw === "" || raw == null) {
+        parentId = null;
+      } else {
+        parentId = Number(raw);
+      }
+
+      if (parentId == null) {
+        parent = null;
+      } else {
+        parent = findNodeById(nodes, parentId);
+      }
+
+      position = (parent?.children ?? []).filter(
+        (child) => child.id !== source.id,
+      ).length;
 
       setSaving(true);
       setError("");
@@ -134,9 +167,20 @@ const destinationRows = function destinationRows(
       setError("Could not move the item. The card stayed where it was.");
     };
 
+    if (saving) {
+      resolvedOnClose = () => {};
+    } else {
+      resolvedOnClose = onClose;
+    }
+
+    if (saving) {
+      content = "Moving…";
+    } else {
+      content = "Move";
+    }
     return (
       <ShowcaseDialog
-        onClose={saving ? () => {} : onClose}
+        onClose={resolvedOnClose}
         subtitle={note}
         title={`Move “${showcaseNodeLabel(source)}” into…`}
       >
@@ -146,34 +190,44 @@ const destinationRows = function destinationRows(
             className="showcase-move-list"
             role="radiogroup"
           >
-            {rows.map((row) => (
-              <label
-                className={`showcase-move-option${row.disabled ? " showcase-move-option--disabled" : ""}`}
-                key={row.id ?? "root"}
-                style={{ "--showcase-move-depth": row.depth } as CSSProperties}
-              >
-                <input
-                  autoFocus={row.id === selected?.id}
-                  defaultChecked={row.id === selected?.id}
-                  disabled={row.disabled}
-                  name="showcase-move-destination"
-                  type="radio"
-                  value={row.id ?? ""}
-                />
-                <span className="showcase-move-name">{row.name}</span>
-                {row.why ? (
-                  <span className="showcase-move-why">{row.why}</span>
-                ) : null}
-                <span className="showcase-move-kind">{row.kind}</span>
-              </label>
-            ))}
+            {rows.map((row) => {
+              let resolvedClassName;
+              if (row.disabled) {
+                resolvedClassName = " showcase-move-option--disabled";
+              } else {
+                resolvedClassName = "";
+              }
+              return (
+                <label
+                  className={`showcase-move-option${resolvedClassName}`}
+                  key={row.id ?? "root"}
+                  style={
+                    { "--showcase-move-depth": row.depth } as CSSProperties
+                  }
+                >
+                  <input
+                    autoFocus={row.id === selected?.id}
+                    defaultChecked={row.id === selected?.id}
+                    disabled={row.disabled}
+                    name="showcase-move-destination"
+                    type="radio"
+                    value={row.id ?? ""}
+                  />
+                  <span className="showcase-move-name">{row.name}</span>
+                  {Boolean(row.why) && (
+                    <span className="showcase-move-why">{row.why}</span>
+                  )}
+                  <span className="showcase-move-kind">{row.kind}</span>
+                </label>
+              );
+            })}
           </div>
 
-          {error ? (
+          {Boolean(error) && (
             <p className="showcase-move-error" role="alert">
               {error}
             </p>
-          ) : null}
+          )}
 
           <div className="showcase-move-actions">
             <button
@@ -189,7 +243,7 @@ const destinationRows = function destinationRows(
               disabled={saving || !selected}
               type="submit"
             >
-              {saving ? "Moving…" : "Move"}
+              {content}
             </button>
           </div>
         </form>

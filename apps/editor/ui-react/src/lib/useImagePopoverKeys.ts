@@ -129,10 +129,12 @@ let panRule = function panRule(
 
     // A jump across notes resets through the noteKey effect; a jump to the same
     // Note's other face keeps the zoom like paging does.
-    const moved =
-      event.key === "Home"
-        ? options.onPreviewStart?.()
-        : options.onPreviewEnd?.();
+    let moved;
+    if (event.key === "Home") {
+      moved = options.onPreviewStart?.();
+    } else {
+      moved = options.onPreviewEnd?.();
+    }
 
     if (moved) {
       event.preventDefault();

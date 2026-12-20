@@ -34,11 +34,17 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
               !isGrouping && placesCategory(showcase, source.category_id),
             reasonId = `${headingId}-placed-${showcase.id}`;
 
+          let resolvedAriaDescribedby;
+          if (placed) {
+            resolvedAriaDescribedby = reasonId;
+          } else {
+            resolvedAriaDescribedby = undefined;
+          }
           return (
             <div className="showcase-manager-row" key={showcase.id}>
               <label className="showcase-manager-choice">
                 <input
-                  aria-describedby={placed ? reasonId : undefined}
+                  aria-describedby={resolvedAriaDescribedby}
                   autoFocus={selectedId === showcase.id}
                   checked={selectedId === showcase.id}
                   disabled={placed || busy}
@@ -52,11 +58,11 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
                   {entryCountLabel(showcase)}
                 </span>
               </label>
-              {placed ? (
+              {Boolean(placed) && (
                 <span className="muted" id={reasonId}>
                   Already in this showcase
                 </span>
-              ) : null}
+              )}
             </div>
           );
         })}
@@ -80,13 +86,13 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
           {`Copy into ${selectedShowcaseName ?? "the chosen showcase"}`}
         </p>
 
-        {tree.status === "loading" ? (
+        {tree.status === "loading" && (
           <p className="muted" role="status">
             Loading showcase contents…
           </p>
-        ) : null}
+        )}
 
-        {tree.status === "failed" ? (
+        {tree.status === "failed" && (
           <div className="showcase-duplicate-load-error">
             <p className="showcase-error" role="alert">
               {tree.error}
@@ -100,15 +106,15 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
               Try again
             </button>
           </div>
-        ) : null}
+        )}
 
-        {tree.status === "ready" && tree.choices.length === 0 ? (
+        {tree.status === "ready" && tree.choices.length === 0 && (
           <p className="muted">
             This showcase has no category or grouping to hold the copy.
           </p>
-        ) : null}
+        )}
 
-        {tree.status === "ready" && tree.choices.length > 0 ? (
+        {tree.status === "ready" && tree.choices.length > 0 && (
           <div
             aria-labelledby={headingId}
             className="showcase-manager-list"
@@ -132,7 +138,7 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
               </div>
             ))}
           </div>
-        ) : null}
+        )}
       </div>
     );
   };

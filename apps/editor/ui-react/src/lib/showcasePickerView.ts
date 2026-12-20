@@ -56,10 +56,12 @@ const PICKER_COLUMN_BASE: TableColumn = {
   },
   pickerColumns: readonly TableColumn[] = [
     pickerColumn("collection_name", "Collection", {
-      sortValue: (note) =>
-        Number.isFinite(Number(note.collection_order))
-          ? Number(note.collection_order)
-          : null,
+      sortValue: (note) => {
+        if (Number.isFinite(Number(note.collection_order))) {
+          return Number(note.collection_order);
+        }
+        return null;
+      },
     }),
     // The picker keeps the catalog-family rule it has always used: 22 matches
     // 22a but never 220, and a letters-only base is a prefix (M, M1, MA).
@@ -82,13 +84,19 @@ const PICKER_COLUMN_BASE: TableColumn = {
     right: Note,
   ): number {
     const leftCollection = Number(left.collection_order),
-      rightCollection = Number(right.collection_order),
-      leftOrder = Number.isFinite(leftCollection)
-        ? leftCollection
-        : Number.MAX_SAFE_INTEGER,
-      rightOrder = Number.isFinite(rightCollection)
-        ? rightCollection
-        : Number.MAX_SAFE_INTEGER;
+      rightCollection = Number(right.collection_order);
+    let leftOrder, rightOrder;
+    if (Number.isFinite(leftCollection)) {
+      leftOrder = leftCollection;
+    } else {
+      leftOrder = Number.MAX_SAFE_INTEGER;
+    }
+
+    if (Number.isFinite(rightCollection)) {
+      rightOrder = rightCollection;
+    } else {
+      rightOrder = Number.MAX_SAFE_INTEGER;
+    }
 
     if (leftOrder !== rightOrder) {
       return leftOrder - rightOrder;

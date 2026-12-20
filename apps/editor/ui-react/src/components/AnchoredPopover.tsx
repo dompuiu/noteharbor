@@ -225,14 +225,51 @@ export const AnchoredPopover = forwardRef<
       }
 
       setOpen(false);
-    };
+    },
+    ariaControlsValue,
+    content;
 
+  if (open) {
+    ariaControlsValue = panelId;
+  } else {
+    ariaControlsValue = undefined;
+  }
+
+  if (open) {
+    let content2;
+    if (typeof children === "function") {
+      content2 = children({ close: (options) => closePanel(options) });
+    } else {
+      content2 = children;
+    }
+    content = createPortal(
+      <div
+        aria-label={panelLabel}
+        className={className}
+        id={panelId}
+        onBlur={handlePanelBlur}
+        onKeyDown={handlePanelKeyDown}
+        ref={menuRef}
+        role={role}
+        style={{
+          left: position?.left ?? 0,
+          top: position?.top ?? 0,
+        }}
+        tabIndex={-1}
+      >
+        {content2}
+      </div>,
+      document.body,
+    );
+  } else {
+    content = null;
+  }
   return (
     <>
       {renderTrigger({
         open,
         triggerProps: {
-          "aria-controls": open ? panelId : undefined,
+          "aria-controls": ariaControlsValue,
           "aria-expanded": open,
           "aria-haspopup": role,
           id: triggerId,
@@ -242,29 +279,7 @@ export const AnchoredPopover = forwardRef<
           ref: buttonRef,
         },
       })}
-      {open
-        ? createPortal(
-            <div
-              aria-label={panelLabel}
-              className={className}
-              id={panelId}
-              onBlur={handlePanelBlur}
-              onKeyDown={handlePanelKeyDown}
-              ref={menuRef}
-              role={role}
-              style={{
-                left: position?.left ?? 0,
-                top: position?.top ?? 0,
-              }}
-              tabIndex={-1}
-            >
-              {typeof children === "function"
-                ? children({ close: (options) => closePanel(options) })
-                : children}
-            </div>,
-            document.body,
-          )
-        : null}
+      {content}
     </>
   );
 });

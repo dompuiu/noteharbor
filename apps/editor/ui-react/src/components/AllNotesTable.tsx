@@ -28,6 +28,7 @@ import type {
 import { AddNoteButton } from "./AddNoteButton";
 import { NotesTableView } from "./NotesTableView";
 import { SelectField } from "./SelectField";
+import { chooseLazy } from "../lib/chooseLazy";
 
 interface CollectionOption {
   label: string;
@@ -152,10 +153,22 @@ let TypedNotesTableView =
   TypedAddNoteButton =
     AddNoteButton as unknown as ComponentType<AddNoteButtonProps>,
   noteCountLabel = function noteCountLabel(count: number): string {
-    return `${count} ${count === 1 ? "note" : "notes"}`;
+    let text;
+    if (count === 1) {
+      text = "note";
+    } else {
+      text = "notes";
+    }
+    return `${count} ${text}`;
   },
   collectionCountLabel = function collectionCountLabel(count: number): string {
-    return `${count} ${count === 1 ? "collection" : "collections"}`;
+    let text;
+    if (count === 1) {
+      text = "collection";
+    } else {
+      text = "collections";
+    }
+    return `${count} ${text}`;
   },
   isInteractiveTarget = function isInteractiveTarget(
     target: EventTarget | null,
@@ -226,13 +239,15 @@ export const AllNotesTable = function AllNotesTable({
       searchColumns,
     }),
     { cursor, find } = table,
-    effectiveSortKey = sortKey ?? allNotesDefaultSortKey,
-    sortLabel =
-      effectiveSortKey === allNotesDefaultSortKey
-        ? "Collection"
-        : (getTableColumn(effectiveSortKey)?.label ?? "#");
+    effectiveSortKey = sortKey ?? allNotesDefaultSortKey;
+  let sortLabel, openNote;
+  if (effectiveSortKey === allNotesDefaultSortKey) {
+    sortLabel = "Collection";
+  } else {
+    sortLabel = getTableColumn(effectiveSortKey)?.label ?? "#";
+  }
 
-  let openNote = function openNote(note: Note): void {
+  openNote = function openNote(note: Note): void {
     cursor.markActiveNote(note.id);
     onOpenNote(note);
   };
@@ -512,9 +527,19 @@ export const AllNotesTable = function AllNotesTable({
     ]);
 
     {
-      const sortStatus = sortKey
-          ? ` · sorted by ${sortLabel} ${sortDirection === "asc" ? "ascending" : "descending"}`
-          : "",
+      const sortStatus = chooseLazy(
+          sortKey,
+          () => {
+            let text;
+            if (sortDirection === "asc") {
+              text = "ascending";
+            } else {
+              text = "descending";
+            }
+            return ` · sorted by ${sortLabel} ${text}`;
+          },
+          () => "",
+        ),
         summary = `Showing ${notes.length} of ${noteCountLabel(totalCount)} across ${collectionCountLabel(collectionCount)}${sortStatus}${find.status}`,
         selectedIdSet = useMemo<Set<number>>(() => new Set(), []),
         collectionPicker = (

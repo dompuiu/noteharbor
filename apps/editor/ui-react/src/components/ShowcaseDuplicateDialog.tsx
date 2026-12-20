@@ -11,6 +11,7 @@ import {
   ShowcaseDuplicateParents,
 } from "./ShowcaseDuplicateChoices";
 import type { Showcase, ShowcaseNode } from "../types/domain";
+import { chooseLazy } from "../lib/chooseLazy";
 
 interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;
@@ -49,7 +50,11 @@ const initialShowcaseId = function initialShowcaseId(
     const headingId = useId(),
       parentHeadingId = useId(),
       isGrouping = source.node_type === "grouping",
-      noun = isGrouping ? "grouping" : "category",
+      noun = chooseLazy(
+        isGrouping,
+        () => "grouping",
+        () => "category",
+      ),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
       [selectedId, setSelectedId] = useState<number | null>(() =>
@@ -62,8 +67,11 @@ const initialShowcaseId = function initialShowcaseId(
         status: "loading",
       }),
       [retryCount, setRetryCount] = useState(0),
-      treeQueryKey =
-        isGrouping && selectedId != null ? `${selectedId}:${retryCount}` : null,
+      treeQueryKey = chooseLazy(
+        isGrouping && selectedId != null,
+        () => `${selectedId}:${retryCount}`,
+        () => null,
+      ),
       [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<string | null>(
         null,
       );
@@ -124,13 +132,22 @@ const initialShowcaseId = function initialShowcaseId(
       setError("");
 
       try {
-        await onDuplicate(selectedId, isGrouping ? parentId : undefined);
+        let value;
+        if (isGrouping) {
+          value = parentId;
+        } else {
+          value = undefined;
+        }
+        await onDuplicate(selectedId, value);
         onClose?.();
       } catch (submitError) {
-        setError(
-          (submitError instanceof Error ? submitError.message : "") ||
-            `Could not duplicate the ${noun}.`,
-        );
+        let value2;
+        if (submitError instanceof Error) {
+          value2 = submitError.message;
+        } else {
+          value2 = "";
+        }
+        setError(value2 || `Could not duplicate the ${noun}.`);
         setBusy(false);
       }
     };
@@ -144,9 +161,21 @@ const initialShowcaseId = function initialShowcaseId(
           (showcase) => showcase.id === selectedId,
         )?.name;
 
+      let resolvedOnClose, content;
+      if (busy) {
+        resolvedOnClose = undefined;
+      } else {
+        resolvedOnClose = onClose;
+      }
+
+      if (busy) {
+        content = "Duplicating…";
+      } else {
+        content = "Duplicate";
+      }
       return (
         <ShowcaseDialog
-          onClose={busy ? undefined : onClose}
+          onClose={resolvedOnClose}
           subtitle={`Copies the ${noun} and everything inside it. The copy is independent.`}
           title={`Duplicate “${source.name ?? `this ${noun}`}”`}
         >
@@ -168,7 +197,7 @@ const initialShowcaseId = function initialShowcaseId(
               }}
             />
 
-            {isGrouping ? (
+            {Boolean(isGrouping) && (
               <ShowcaseDuplicateParents
                 busy={busy}
                 headingId={parentHeadingId}
@@ -181,13 +210,13 @@ const initialShowcaseId = function initialShowcaseId(
                   setParentId(choiceId);
                 }}
               />
-            ) : null}
+            )}
 
-            {error ? (
+            {Boolean(error) && (
               <p className="showcase-error" role="alert">
                 {error}
               </p>
-            ) : null}
+            )}
 
             <div className="showcase-shell-form-actions">
               <button
@@ -203,7 +232,7 @@ const initialShowcaseId = function initialShowcaseId(
                 disabled={!canSubmit}
                 type="submit"
               >
-                {busy ? "Duplicating…" : "Duplicate"}
+                {content}
               </button>
             </div>
           </form>

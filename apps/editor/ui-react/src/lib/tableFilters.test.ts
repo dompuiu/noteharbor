@@ -15,9 +15,15 @@ const RANGE_END = 8,
     raw: unknown,
     options?: Parameters<typeof parseFilterInput>[2],
   ): string[] {
-    return parseFilterInput(field, raw, options).conditions.map(
-      (condition) => `${condition.negated ? "!" : ""}${condition.value}`,
-    );
+    return parseFilterInput(field, raw, options).conditions.map((condition) => {
+      let text;
+      if (condition.negated) {
+        text = "!";
+      } else {
+        text = "";
+      }
+      return `${text}${condition.value}`;
+    });
   },
   seq = function seq(prefix: string, from: number, to: number): string[] {
     return Array.from(

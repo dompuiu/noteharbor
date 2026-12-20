@@ -32,11 +32,38 @@ export const TableCard = function TableCard({
 }: TableCardProps) {
   const hasRail = Boolean(railControls || railActions);
 
+  let resolvedClassName, content;
+  if (cardClassName) {
+    resolvedClassName = ` ${cardClassName}`;
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (hasRail) {
+    let resolvedClassName2;
+    if (chipsOwnLine) {
+      resolvedClassName2 = " table-rail--chips-own-line";
+    } else {
+      resolvedClassName2 = "";
+    }
+    content = (
+      <div className={`table-rail${resolvedClassName2}`}>
+        {railControls}
+        {Boolean(railActions) && (
+          <div className="table-rail-actions" ref={railActionsRef}>
+            {railActions}
+          </div>
+        )}
+      </div>
+    );
+  } else {
+    content = null;
+  }
   return (
     <>
       {shortcuts}
       <div
-        className={`table-shell${cardClassName ? ` ${cardClassName}` : ""}`}
+        className={`table-shell${resolvedClassName}`}
         onDragOver={onDragOver}
         ref={shellRef}
       >
@@ -46,18 +73,7 @@ export const TableCard = function TableCard({
           ref={focusAnchorRef as Ref<HTMLSpanElement>}
           tabIndex={-1}
         />
-        {hasRail ? (
-          <div
-            className={`table-rail${chipsOwnLine ? " table-rail--chips-own-line" : ""}`}
-          >
-            {railControls}
-            {railActions ? (
-              <div className="table-rail-actions" ref={railActionsRef}>
-                {railActions}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {content}
         {children}
       </div>
     </>

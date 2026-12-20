@@ -121,21 +121,40 @@ export const useShowcaseTree = function useShowcaseTree({
           return;
         }
 
-        const createdIds = created.map((node) => node.id),
-          parent =
-            parentId == null ? null : findNodeById(nodesRef.current, parentId),
-          siblings =
-            parentId == null ? nodesRef.current : (parent?.children ?? []),
-          existingIds = siblings
-            .map((node) => node.id)
-            .filter((nodeId) => !createdIds.includes(nodeId)),
-          anchor = afterId == null ? -1 : existingIds.indexOf(afterId),
-          insertAt = anchor < 0 ? existingIds.length : anchor + 1,
-          desired = [
-            ...existingIds.slice(0, insertAt),
-            ...createdIds,
-            ...existingIds.slice(insertAt),
-          ];
+        const createdIds = created.map((node) => node.id);
+        let parent, siblings, existingIds, anchor, insertAt, desired;
+        if (parentId == null) {
+          parent = null;
+        } else {
+          parent = findNodeById(nodesRef.current, parentId);
+        }
+
+        if (parentId == null) {
+          siblings = nodesRef.current;
+        } else {
+          siblings = parent?.children ?? [];
+        }
+
+        existingIds = siblings
+          .map((node) => node.id)
+          .filter((nodeId) => !createdIds.includes(nodeId));
+        if (afterId == null) {
+          anchor = -1;
+        } else {
+          anchor = existingIds.indexOf(afterId);
+        }
+
+        if (anchor < 0) {
+          insertAt = existingIds.length;
+        } else {
+          insertAt = anchor + 1;
+        }
+
+        desired = [
+          ...existingIds.slice(0, insertAt),
+          ...createdIds,
+          ...existingIds.slice(insertAt),
+        ];
 
         if (afterId != null) {
           try {
@@ -156,10 +175,12 @@ export const useShowcaseTree = function useShowcaseTree({
         }
 
         setNodes((current) => {
-          let next =
-            parentId == null
-              ? current
-              : appendChildren(current, parentId, created);
+          let next;
+          if (parentId == null) {
+            next = current;
+          } else {
+            next = appendChildren(current, parentId, created);
+          }
 
           if (next === current) {
             // The parent vanished during the request; fall back to the root.

@@ -94,8 +94,13 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     target: Window,
     { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
   ): () => void {
-    const resolvedBridge =
-      bridge !== undefined ? bridge : getMenuBarToggleBridge();
+    let resolvedBridge;
+    if (bridge !== undefined) {
+      resolvedBridge = bridge;
+    } else {
+      resolvedBridge = getMenuBarToggleBridge();
+    }
+
     if (!resolvedBridge) {
       return () => {};
     }

@@ -214,7 +214,12 @@ beforeEach(() => {
           url: payload.url,
           watermark: payload.watermark,
         });
-      notesDb = notesDb.map((entry) => (entry.id === id ? updated : entry));
+      notesDb = notesDb.map((entry) => {
+        if (entry.id === id) {
+          return updated;
+        }
+        return entry;
+      });
       return { note: updated };
     },
   );

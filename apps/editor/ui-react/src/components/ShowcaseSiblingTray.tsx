@@ -49,10 +49,22 @@ const traySubtitle = function traySubtitle({
       return "Could not load the siblings.";
     }
 
+    let text, value;
+    if (siblings.length === 1) {
+      text = "sibling";
+    } else {
+      text = "siblings";
+    }
+
+    if (alreadyHere) {
+      value = `${alreadyHere} already in this showcase`;
+    } else {
+      value = null;
+    }
     return [
-      `${siblings.length} ${siblings.length === 1 ? "sibling" : "siblings"}`,
+      `${siblings.length} ${text}`,
       `${available.length} available`,
-      alreadyHere ? `${alreadyHere} already in this showcase` : null,
+      value,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -90,7 +102,12 @@ const traySubtitle = function traySubtitle({
         error,
         reload: reloadSiblings,
       } = useAsyncResource<Note[]>(
-        () => (noteId == null ? null : getNoteSiblings(noteId)),
+        () => {
+          if (noteId == null) {
+            return null;
+          }
+          return getNoteSiblings(noteId);
+        },
         [noteId],
         {
           clearOnError: true,
@@ -102,9 +119,13 @@ const traySubtitle = function traySubtitle({
       previewItems = useMemo(
         (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
         [siblings],
-      ),
-      previewItem =
-        previewIndex == null ? null : (previewItems[previewIndex] ?? null);
+      );
+    let previewItem, selectSibling;
+    if (previewIndex == null) {
+      previewItem = null;
+    } else {
+      previewItem = previewItems[previewIndex] ?? null;
+    }
 
     useShowcaseSiblingTrayKeyboard({
       loading,
@@ -115,7 +136,7 @@ const traySubtitle = function traySubtitle({
       siblings,
     });
 
-    let selectSibling = function selectSibling(
+    selectSibling = function selectSibling(
       sibling: Note,
       event: ReactMouseEvent<HTMLButtonElement>,
     ) {
@@ -170,11 +191,14 @@ const traySubtitle = function traySubtitle({
           requestAnimationFrame(() => previewReturnRef.current?.focus());
         },
         stepPreview = function stepPreview(offset: number) {
-          setPreviewIndex((current) =>
-            current == null
-              ? current
-              : (current + offset + previewItems.length) % previewItems.length,
-          );
+          setPreviewIndex((current) => {
+            if (current == null) {
+              return current;
+            }
+            return (
+              (current + offset + previewItems.length) % previewItems.length
+            );
+          });
         },
         jumpPreview = function jumpPreview(position: number) {
           if (previewItems[position - 1]) {
@@ -205,8 +229,14 @@ const traySubtitle = function traySubtitle({
           await runReplace().finally(() => {
             setReplacing(false);
           });
-        };
+        },
+        content;
 
+      if (replacing) {
+        content = "Replacing…";
+      } else {
+        content = "Replace note";
+      }
       return (
         <ModalBackdrop
           ariaLabelledBy={titleId}
@@ -259,13 +289,15 @@ const traySubtitle = function traySubtitle({
             selectedId={selectedId}
             siblings={siblings}
             onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
-            onOpenSiblingPhoto={(sibling, trigger, image) =>
-              openPreview(
-                sibling,
-                image?.type === "back" ? "back" : "front",
-                trigger,
-              )
-            }
+            onOpenSiblingPhoto={(sibling, trigger, image) => {
+              let value: "back" | "front";
+              if (image?.type === "back") {
+                value = "back";
+              } else {
+                value = "front";
+              }
+              return openPreview(sibling, value, trigger);
+            }}
             onRetry={reloadSiblings}
             onSelect={selectSibling}
           />
@@ -289,12 +321,12 @@ const traySubtitle = function traySubtitle({
                 ref={replaceButtonRef}
                 type="button"
               >
-                {replacing ? "Replacing…" : "Replace note"}
+                {content}
               </button>
             </div>
           </footer>
 
-          {previewItem ? (
+          {previewItem && (
             <ImagePopover
               alt={previewItem.alt}
               availableSides={previewItems
@@ -320,7 +352,7 @@ const traySubtitle = function traySubtitle({
               src={previewItem.src}
               thumb={previewItem.thumb}
             />
-          ) : null}
+          )}
         </ModalBackdrop>
       );
     }

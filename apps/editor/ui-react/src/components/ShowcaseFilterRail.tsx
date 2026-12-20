@@ -46,10 +46,12 @@ export const ShowcaseFilterRail = function ShowcaseFilterRail({
         role="group"
       >
         {CARD_FILTERS.map((filter) => {
-          const count =
-            filter.value === "all"
-              ? levelTotals.total
-              : levelTotals[filter.value];
+          let count;
+          if (filter.value === "all") {
+            count = levelTotals.total;
+          } else {
+            count = levelTotals[filter.value];
+          }
 
           return (
             <button
@@ -89,14 +91,14 @@ export const ShowcaseFilterRail = function ShowcaseFilterRail({
         <span aria-hidden="true" className="showcase-progress-pct">
           {`${ownedPercent}%`}
         </span>
-        {levelTotals.complete ? (
+        {Boolean(levelTotals.complete) && (
           <span className="showcase-complete-chip">
             <span aria-hidden="true" className="showcase-complete-mark">
               ✓
             </span>
             Complete
           </span>
-        ) : null}
+        )}
       </span>
       <div className="showcase-filter-actions">
         <ShowcaseLayoutControl

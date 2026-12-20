@@ -32,7 +32,7 @@ export const NamedRecordsAddRow = function NamedRecordsAddRow<
 }: NamedRecordsAddRowProps<T>) {
   return (
     <tr className="named-record-row named-record-row--editing">
-      {canReorder ? <td className="named-records-drag-cell" /> : null}
+      {Boolean(canReorder) && <td className="named-records-drag-cell" />}
       <td className="named-records-name-cell">
         <input
           aria-label={`New ${itemLabel} name`}

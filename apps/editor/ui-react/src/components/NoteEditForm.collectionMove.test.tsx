@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NoteEditForm } from "./NoteEditForm";
 import { chooseSelectOption } from "../test/selectField";
 import { makeNote } from "../test/fixtures";
+import type { Note } from "../types/domain";
 
 const {
   setCollectionNoteCount,
@@ -91,9 +92,17 @@ import {
     vi.clearAllMocks();
     window.localStorage.clear();
     vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
-      notes: collectionId === 1 ? [{ ...noteOne }] : [],
-    }));
+    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      let notesValue: Note[];
+      if (collectionId === 1) {
+        notesValue = [{ ...noteOne }];
+      } else {
+        notesValue = [];
+      }
+      return {
+        notes: notesValue,
+      };
+    });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
     vi.mocked(createNote).mockImplementation(

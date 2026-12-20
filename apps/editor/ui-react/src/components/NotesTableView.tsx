@@ -94,14 +94,19 @@ export const NotesTableView = function NotesTableView({
     // Field's line or have to take one of their own. It changes with the
     // Container query (words, icons, the one menu), so it is measured.
     railActionsRef = useRef<HTMLDivElement | null>(null),
-    [railActionsWidth, setRailActionsWidth] = useState<number | null>(null),
-    emptyRow = emptyView ? (
+    [railActionsWidth, setRailActionsWidth] = useState<number | null>(null);
+  let emptyRow;
+  if (emptyView) {
+    emptyRow = (
       <tr className="table-empty-row">
         <td className="table-empty-cell" colSpan={table.totalColumnCount}>
           <div className="table-empty-frame">{emptyContent}</div>
         </td>
       </tr>
-    ) : null;
+    );
+  } else {
+    emptyRow = null;
+  }
 
   useEffect(() => {
     const node = railActionsRef.current;
@@ -113,9 +118,12 @@ export const NotesTableView = function NotesTableView({
     {
       const measure = () => {
         const nextWidth = node.getBoundingClientRect().width;
-        setRailActionsWidth((current) =>
-          current === nextWidth ? current : nextWidth,
-        );
+        setRailActionsWidth((current) => {
+          if (current === nextWidth) {
+            return current;
+          }
+          return nextWidth;
+        });
       };
 
       measure();
@@ -141,6 +149,156 @@ export const NotesTableView = function NotesTableView({
         units: chipUnits,
       });
 
+    let resolvedRailActions,
+      resolvedRailControls,
+      resolvedShortcuts,
+      resolvedFindBar,
+      content;
+    if (railChrome) {
+      resolvedRailActions = (
+        <>
+          {railStart}
+          <button
+            aria-label="Find in this view"
+            className="button table-find-toggle"
+            data-shortcut="Ctrl+F"
+            onClick={find.open}
+            title="Find in this view (Ctrl/Cmd+F)"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="15"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.9"
+              viewBox="0 0 24 24"
+              width="15"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <span className="table-find-toggle-label">Find</span>
+          </button>
+          {Boolean(canResetView) && (
+            <button
+              aria-label="Reset view"
+              className="button table-reset-toggle"
+              onClick={onResetView}
+              title={resetTitle}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                focusable="false"
+                height="15"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.8"
+                viewBox="0 0 24 24"
+                width="15"
+              >
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span className="table-rail-button-label">Reset view</span>
+            </button>
+          )}
+          <ColumnPicker
+            columns={hideableColumns}
+            disabledColumnKey={lastVisibleDataColumnKey}
+            onToggle={onToggleColumn}
+            visibleColumnKeys={visibleColumnKeys}
+          />
+          {Boolean(compactRail) && (
+            <TableOverflowMenu
+              canResetView={canResetView}
+              columns={hideableColumns}
+              disabledColumnKey={lastVisibleDataColumnKey}
+              onResetView={onResetView}
+              onToggleColumn={onToggleColumn}
+              resetTitle={resetTitle}
+              visibleColumnKeys={visibleColumnKeys}
+            />
+          )}
+        </>
+      );
+    } else {
+      resolvedRailActions = null;
+    }
+
+    if (railChrome) {
+      resolvedRailControls = (
+        <TableFilterBar
+          availableWidth={chipLayout.availableWidth}
+          chipUnits={chipUnits}
+          conditions={filterBar.conditions}
+          defaultField={filterBar.defaultField}
+          hasRows={filterBar.hasRows ?? rows.length > 0}
+          onConditionsChange={filterBar.onConditionsChange}
+          onFirstRow={filterBar.onFirstRow ?? cursor.focusFirstRow}
+          ref={filterBarRef}
+          searchColumns={filterBar.searchColumns}
+          tagNames={filterBar.tagNames}
+        />
+      );
+    } else {
+      resolvedRailControls = null;
+    }
+
+    if (showShortcutsHelp) {
+      resolvedShortcuts = <KeyboardShortcutsHelp onClose={onCloseShortcuts} />;
+    } else {
+      resolvedShortcuts = null;
+    }
+
+    if (find.isOpen) {
+      resolvedFindBar = <TableFindBar {...find.barProps} />;
+    } else {
+      resolvedFindBar = null;
+    }
+
+    if (body) {
+      content = null;
+    } else {
+      content = (
+        <div className="table-footer-hint">
+          {footerAnnouncer}
+          <span
+            aria-atomic="true"
+            aria-live="polite"
+            className="table-footer-summary"
+          >
+            {footerSummary}
+          </span>
+          <span className="table-footer-right">
+            {footerStatus}
+            <span className="table-footer-keys">
+              {footerHint}
+              {rows.length > 0 && (
+                <span className="table-footer-segment">
+                  <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
+                </span>
+              )}
+              {Boolean(columnPan.columnPanAvailable) && (
+                <span className="table-footer-segment">
+                  <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pan
+                </span>
+              )}
+              {Boolean(showToolbarShortcuts) && (
+                <span className="table-footer-segment">
+                  <kbd>?</kbd> shortcuts
+                </span>
+              )}
+            </span>
+          </span>
+        </div>
+      );
+    }
     return (
       <>
         <TableCard
@@ -148,103 +306,11 @@ export const NotesTableView = function NotesTableView({
           chipsOwnLine={chipLayout.ownLine}
           focusAnchorRef={focusAnchorRef}
           onDragOver={onDragOver}
-          railActions={
-            railChrome ? (
-              <>
-                {railStart}
-                <button
-                  aria-label="Find in this view"
-                  className="button table-find-toggle"
-                  data-shortcut="Ctrl+F"
-                  onClick={find.open}
-                  title="Find in this view (Ctrl/Cmd+F)"
-                  type="button"
-                >
-                  <svg
-                    aria-hidden="true"
-                    fill="none"
-                    focusable="false"
-                    height="15"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeWidth="1.9"
-                    viewBox="0 0 24 24"
-                    width="15"
-                  >
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
-                  <span className="table-find-toggle-label">Find</span>
-                </button>
-                {canResetView ? (
-                  <button
-                    aria-label="Reset view"
-                    className="button table-reset-toggle"
-                    onClick={onResetView}
-                    title={resetTitle}
-                    type="button"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      fill="none"
-                      focusable="false"
-                      height="15"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.8"
-                      viewBox="0 0 24 24"
-                      width="15"
-                    >
-                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                      <path d="M3 3v5h5" />
-                    </svg>
-                    <span className="table-rail-button-label">Reset view</span>
-                  </button>
-                ) : null}
-                <ColumnPicker
-                  columns={hideableColumns}
-                  disabledColumnKey={lastVisibleDataColumnKey}
-                  onToggle={onToggleColumn}
-                  visibleColumnKeys={visibleColumnKeys}
-                />
-                {compactRail ? (
-                  <TableOverflowMenu
-                    canResetView={canResetView}
-                    columns={hideableColumns}
-                    disabledColumnKey={lastVisibleDataColumnKey}
-                    onResetView={onResetView}
-                    onToggleColumn={onToggleColumn}
-                    resetTitle={resetTitle}
-                    visibleColumnKeys={visibleColumnKeys}
-                  />
-                ) : null}
-              </>
-            ) : null
-          }
+          railActions={resolvedRailActions}
           railActionsRef={railActionsRef}
-          railControls={
-            railChrome ? (
-              <TableFilterBar
-                availableWidth={chipLayout.availableWidth}
-                chipUnits={chipUnits}
-                conditions={filterBar.conditions}
-                defaultField={filterBar.defaultField}
-                hasRows={filterBar.hasRows ?? rows.length > 0}
-                onConditionsChange={filterBar.onConditionsChange}
-                onFirstRow={filterBar.onFirstRow ?? cursor.focusFirstRow}
-                ref={filterBarRef}
-                searchColumns={filterBar.searchColumns}
-                tagNames={filterBar.tagNames}
-              />
-            ) : null
-          }
+          railControls={resolvedRailControls}
           shellRef={shellRef}
-          shortcuts={
-            showShortcutsHelp ? (
-              <KeyboardShortcutsHelp onClose={onCloseShortcuts} />
-            ) : null
-          }
+          shortcuts={resolvedShortcuts}
         >
           {body ?? (
             <>
@@ -264,9 +330,7 @@ export const NotesTableView = function NotesTableView({
                 }
                 emptyContent={emptyRow}
                 emptyView={emptyView}
-                findBar={
-                  find.isOpen ? <TableFindBar {...find.barProps} /> : null
-                }
+                findBar={resolvedFindBar}
                 findCurrentNoteId={find.currentMatchId}
                 findMarksByNoteId={find.marksByNoteId}
                 gutterWidth={tableGutterWidth}
@@ -308,39 +372,7 @@ export const NotesTableView = function NotesTableView({
             </>
           )}
         </TableCard>
-        {body ? null : (
-          <div className="table-footer-hint">
-            {footerAnnouncer}
-            <span
-              aria-atomic="true"
-              aria-live="polite"
-              className="table-footer-summary"
-            >
-              {footerSummary}
-            </span>
-            <span className="table-footer-right">
-              {footerStatus}
-              <span className="table-footer-keys">
-                {footerHint}
-                {rows.length > 0 ? (
-                  <span className="table-footer-segment">
-                    <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
-                  </span>
-                ) : null}
-                {columnPan.columnPanAvailable ? (
-                  <span className="table-footer-segment">
-                    <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pan
-                  </span>
-                ) : null}
-                {showToolbarShortcuts ? (
-                  <span className="table-footer-segment">
-                    <kbd>?</kbd> shortcuts
-                  </span>
-                ) : null}
-              </span>
-            </span>
-          </div>
-        )}
+        {content}
       </>
     );
   }

@@ -23,36 +23,51 @@ export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
   visibleCount,
   onAdd,
 }: ShowcaseNotePickerActionsProps) {
-  const count =
-    visibleCount === availableCount
-      ? `${availableCount} notes`
-      : `${visibleCount} of ${availableCount} notes`;
+  let count, content, resolvedClassName, content2;
+  if (visibleCount === availableCount) {
+    count = `${availableCount} notes`;
+  } else {
+    count = `${visibleCount} of ${availableCount} notes`;
+  }
 
+  if (ready) {
+    content = (
+      <p
+        className="muted showcase-picker-count"
+        title="The selection carries across filter changes, so you can pick notes from several collections."
+      >
+        {count}
+        {Boolean(selectedCount) && ` · ${selectedCount} selected`}
+      </p>
+    );
+  } else {
+    content = <span />;
+  }
+
+  if (singleSelect || embedded) {
+    resolvedClassName = " button-primary";
+  } else {
+    resolvedClassName = "";
+  }
+
+  if (singleSelect) {
+    content2 = "Use selected note";
+  } else {
+    content2 = `Add selected (${selectedCount})`;
+  }
   return (
     <div className="showcase-picker-actions">
-      {ready ? (
-        <p
-          className="muted showcase-picker-count"
-          title="The selection carries across filter changes, so you can pick notes from several collections."
-        >
-          {count}
-          {selectedCount ? ` · ${selectedCount} selected` : ""}
-        </p>
-      ) : (
-        <span />
-      )}
+      {content}
       <div className="showcase-picker-action-buttons">
         <button
-          className={`button${singleSelect || embedded ? " button-primary" : ""}`}
+          className={`button${resolvedClassName}`}
           disabled={!selectedCount || busy}
           onClick={() => onAdd(false)}
           type="button"
         >
-          {singleSelect
-            ? "Use selected note"
-            : `Add selected (${selectedCount})`}
+          {content2}
         </button>
-        {embedded || singleSelect ? null : (
+        {!(embedded || singleSelect) && (
           <button
             className="button button-primary"
             disabled={!selectedCount || busy}
@@ -64,11 +79,11 @@ export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
         )}
       </div>
 
-      {addError ? (
+      {Boolean(addError) && (
         <p className="showcase-error" role="alert">
           {addError}
         </p>
-      ) : null}
+      )}
     </div>
   );
 };

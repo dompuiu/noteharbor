@@ -37,21 +37,27 @@ const ShowcaseDialog = function ShowcaseDialog({
     }
   }, []);
 
+  let resolvedPanelClassName;
+  if (className) {
+    resolvedPanelClassName = ` ${className}`;
+  } else {
+    resolvedPanelClassName = "";
+  }
   return (
     <ModalBackdrop
       ariaLabelledBy={titleId}
       backdropClassName="showcase-manager-backdrop"
       onClose={onClose}
-      panelClassName={`showcase-manager showcase-dialog${className ? ` ${className}` : ""}`}
+      panelClassName={`showcase-manager showcase-dialog${resolvedPanelClassName}`}
       panelRef={panelRef}
     >
       <div className="showcase-manager-head">
         <h2 className="showcase-manager-title" id={titleId}>
           {title}
         </h2>
-        {subtitle ? (
+        {Boolean(subtitle) && (
           <p className="showcase-manager-subtitle">{subtitle}</p>
-        ) : null}
+        )}
       </div>
       {children}
     </ModalBackdrop>

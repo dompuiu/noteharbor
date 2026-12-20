@@ -33,35 +33,43 @@ export const TableOverflowMenu = function TableOverflowMenu({
         panel.querySelector("button, input:not(:disabled)")
       }
       panelLabel="View options"
-      renderTrigger={({ open, triggerProps }) => (
-        <button
-          {...triggerProps}
-          aria-label="View options"
-          className={`button table-overflow-toggle${open ? " table-columns-toggle--open" : ""}`}
-          title="View options"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="15"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            width="15"
+      renderTrigger={({ open, triggerProps }) => {
+        let resolvedClassName;
+        if (open) {
+          resolvedClassName = " table-columns-toggle--open";
+        } else {
+          resolvedClassName = "";
+        }
+        return (
+          <button
+            {...triggerProps}
+            aria-label="View options"
+            className={`button table-overflow-toggle${resolvedClassName}`}
+            title="View options"
+            type="button"
           >
-            <circle cx="5" cy="12" r="1.4" />
-            <circle cx="12" cy="12" r="1.4" />
-            <circle cx="19" cy="12" r="1.4" />
-          </svg>
-        </button>
-      )}
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="15"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+              width="15"
+            >
+              <circle cx="5" cy="12" r="1.4" />
+              <circle cx="12" cy="12" r="1.4" />
+              <circle cx="19" cy="12" r="1.4" />
+            </svg>
+          </button>
+        );
+      }}
     >
       {({ close }) => (
         <>
-          {canResetView ? (
+          {Boolean(canResetView) && (
             <button
               className="table-overflow-reset"
               onClick={() => {
@@ -73,7 +81,7 @@ export const TableOverflowMenu = function TableOverflowMenu({
             >
               Reset view
             </button>
-          ) : null}
+          )}
           <ColumnMenuBody
             columns={columns}
             disabledColumnKey={disabledColumnKey}

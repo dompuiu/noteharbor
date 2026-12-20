@@ -26,13 +26,24 @@ const ShowcaseGrid = function ShowcaseGrid({
   className = "",
   size = "small",
 }: ShowcaseGridProps) {
-  const layout = catalogLayout ? normalizeCatalogLayout(catalogLayout) : null,
-    minWidth = minWidthForPhotoSize(size),
-    style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
+  let layout, minWidth, style, resolvedClassName;
+  if (catalogLayout) {
+    layout = normalizeCatalogLayout(catalogLayout);
+  } else {
+    layout = null;
+  }
 
+  minWidth = minWidthForPhotoSize(size);
+  style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
+
+  if (className) {
+    resolvedClassName = ` ${className}`;
+  } else {
+    resolvedClassName = "";
+  }
   return (
     <div
-      className={`showcase-grid${className ? ` ${className}` : ""}`}
+      className={`showcase-grid${resolvedClassName}`}
       data-catalog-layout={layout ?? undefined}
       data-photo-size={normalizePhotoSize(size)}
       data-testid="showcase-grid"

@@ -32,6 +32,12 @@ const TOAST_DURATION_MS = 4000,
     tone = "success",
     children,
   }: ToastProps) {
+    let resolvedRole;
+    if (tone === "danger") {
+      resolvedRole = "alert";
+    } else {
+      resolvedRole = "status";
+    }
     return createPortal(
       <div
         className={`toast toast--${tone}`}
@@ -39,11 +45,11 @@ const TOAST_DURATION_MS = 4000,
         onFocus={onFocus}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
-        role={tone === "danger" ? "alert" : "status"}
+        role={resolvedRole}
       >
         <span aria-hidden="true" className="toast-mark" />
         <span className="toast-message">{children}</span>
-        {action ? (
+        {action && (
           <button
             className="toast-action"
             onClick={action.onClick}
@@ -51,7 +57,7 @@ const TOAST_DURATION_MS = 4000,
           >
             {action.label}
           </button>
-        ) : null}
+        )}
       </div>,
       document.body,
     );
@@ -92,17 +98,21 @@ const TOAST_DURATION_MS = 4000,
           action: ToastAction | null = null,
         ) {
           clearTimer();
+          let actionValue;
+          if (action) {
+            actionValue = {
+              label: action.label,
+              onClick: () => {
+                clearTimer();
+                setToast(null);
+                action.onClick();
+              },
+            };
+          } else {
+            actionValue = null;
+          }
           setToast({
-            action: action
-              ? {
-                  label: action.label,
-                  onClick: () => {
-                    clearTimer();
-                    setToast(null);
-                    action.onClick();
-                  },
-                }
-              : null,
+            action: actionValue,
             message,
             tone,
           });

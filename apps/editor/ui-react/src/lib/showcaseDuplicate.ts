@@ -22,8 +22,17 @@ export const placesCategory = function placesCategory(
     return categoryId != null && showcase.category_ids.includes(categoryId);
   },
   entryCountLabel = function entryCountLabel(showcase: Showcase) {
-    const count = Number.isInteger(showcase.entry_count)
-      ? showcase.entry_count
-      : 0;
-    return `${count} ${count === 1 ? "entry" : "entries"}`;
+    let count, text;
+    if (Number.isInteger(showcase.entry_count)) {
+      count = showcase.entry_count;
+    } else {
+      count = 0;
+    }
+
+    if (count === 1) {
+      text = "entry";
+    } else {
+      text = "entries";
+    }
+    return `${count} ${text}`;
   };

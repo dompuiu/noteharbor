@@ -85,16 +85,28 @@ export const useArchiveImport = function useArchiveImport({
         return;
       }
 
-      const isReplace = importMode === "replace",
-        confirmed = await requestConfirmation({
-          body: isReplace
-            ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
-            : "Collections missing from the archive stay untouched. Continue?",
-          confirmLabel: "Import",
-          title: isReplace
-            ? "Importing an archive will replace ALL current data."
-            : "Importing an archive will replace collections that exist in the archive (by name).",
-        });
+      const isReplace = importMode === "replace";
+      let confirmed, titleValue, bodyValue;
+
+      if (isReplace) {
+        titleValue = "Importing an archive will replace ALL current data.";
+      } else {
+        titleValue =
+          "Importing an archive will replace collections that exist in the archive (by name).";
+      }
+
+      if (isReplace) {
+        bodyValue =
+          "Collections, showcases, and pictures missing from the archive will be deleted. Continue?";
+      } else {
+        bodyValue =
+          "Collections missing from the archive stay untouched. Continue?";
+      }
+      confirmed = await requestConfirmation({
+        body: bodyValue,
+        confirmLabel: "Import",
+        title: titleValue,
+      });
 
       if (!confirmed) {
         return;

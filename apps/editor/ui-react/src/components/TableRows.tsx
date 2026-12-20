@@ -118,12 +118,15 @@ export const TableRows = function TableRows({
           }
 
           {
-            const bounds = row.getBoundingClientRect(),
-              placement =
-                event.clientY < bounds.top + bounds.height / 2
-                  ? "before"
-                  : "after",
-              current = dragStateRef.current.dropTarget;
+            const bounds = row.getBoundingClientRect();
+            let placement: DropPlacement, current;
+            if (event.clientY < bounds.top + bounds.height / 2) {
+              placement = "before";
+            } else {
+              placement = "after";
+            }
+
+            current = dragStateRef.current.dropTarget;
 
             if (current?.noteId === noteId && current.placement === placement) {
               return;
@@ -235,15 +238,21 @@ export const TableRows = function TableRows({
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
           event.preventDefault();
-          const { dropTarget } = dragStateRef.current,
-            nextPlacement =
-              dropTarget?.noteId === note.id
-                ? dropTarget.placement
-                : event.clientY <
-                    event.currentTarget.getBoundingClientRect().top +
-                      event.currentTarget.getBoundingClientRect().height / 2
-                  ? "before"
-                  : "after";
+          const { dropTarget } = dragStateRef.current;
+          let nextPlacement: DropPlacement;
+          if (dropTarget?.noteId === note.id) {
+            nextPlacement = dropTarget.placement;
+          } else {
+            if (
+              event.clientY <
+              event.currentTarget.getBoundingClientRect().top +
+                event.currentTarget.getBoundingClientRect().height / 2
+            ) {
+              nextPlacement = "before";
+            } else {
+              nextPlacement = "after";
+            }
+          }
 
           reorderOver(note.id, nextPlacement);
         },
@@ -302,14 +311,14 @@ export const TableRows = function TableRows({
 
       return (
         <tbody {...dragHandlers.body}>
-          {topSpacerHeight ? (
+          {Boolean(topSpacerHeight) && (
             <tr aria-hidden="true" className="table-spacer-row">
               <td
                 colSpan={totalColumnCount}
                 style={{ height: topSpacerHeight }}
               />
             </tr>
-          ) : null}
+          )}
           {emptyContent}
           {virtualRows.map((virtualRow) => {
             const note = notes[virtualRow.index],
@@ -320,10 +329,12 @@ export const TableRows = function TableRows({
             }
 
             {
-              const dropPlacement =
-                drag.dropTarget && drag.dropTarget.noteId === note.id
-                  ? drag.dropTarget.placement
-                  : null;
+              let dropPlacement;
+              if (drag.dropTarget && drag.dropTarget.noteId === note.id) {
+                dropPlacement = drag.dropTarget.placement;
+              } else {
+                dropPlacement = null;
+              }
 
               return (
                 <NoteRow
@@ -350,14 +361,14 @@ export const TableRows = function TableRows({
               );
             }
           })}
-          {bottomSpacerHeight ? (
+          {Boolean(bottomSpacerHeight) && (
             <tr aria-hidden="true" className="table-spacer-row">
               <td
                 colSpan={totalColumnCount}
                 style={{ height: bottomSpacerHeight }}
               />
             </tr>
-          ) : null}
+          )}
         </tbody>
       );
     }

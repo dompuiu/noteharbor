@@ -12,6 +12,7 @@ import { useFloatingList } from "../lib/useFloatingList";
 import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { HighlightMatch } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
+import { chooseLazy } from "../lib/chooseLazy";
 
 // The Editor's one select: the same combobox the "Add a tag" field draws —
 // One 36px box, hairline, surface, 10px radius, accent focus ring, accent
@@ -82,7 +83,11 @@ export const SelectField = function SelectField({
     listboxId = useId(),
     optionId = (index: number) => `${listboxId}-option-${index}`,
     filtered = matches(options, filter),
-    displayValue = freeText ? String(value ?? "") : input,
+    displayValue = chooseLazy(
+      freeText,
+      () => String(value ?? ""),
+      () => input,
+    ),
     position: CSSProperties | null = useFloatingList(
       isOpen,
       containerRef,
@@ -156,7 +161,13 @@ export const SelectField = function SelectField({
       setInput(next);
       setFilter(next);
       setIsOpen(true);
-      setHighlighted(nextMatches.length > 0 ? 0 : -1);
+      let value2;
+      if (nextMatches.length > 0) {
+        value2 = 0;
+      } else {
+        value2 = -1;
+      }
+      setHighlighted(value2);
     };
 
   {
@@ -178,55 +189,159 @@ export const SelectField = function SelectField({
     });
 
     let handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLInputElement>,
-    ) {
-      if (!freeText && !isOpen && event.key === "Enter") {
-        event.preventDefault();
-        openList();
-        return;
-      }
-
-      if (navigation.handleKeyDown(event)) {
-        return;
-      }
-
-      if (event.key === "Delete" && freeText && isOpen && highlighted >= 0) {
-        const target = filtered.at(highlighted);
-
-        if (target && onDeleteOption) {
+        event: ReactKeyboardEvent<HTMLInputElement>,
+      ) {
+        if (!freeText && !isOpen && event.key === "Enter") {
           event.preventDefault();
-          setHighlighted(-1);
-          onDeleteOption(target);
-        }
-        return;
-      }
-
-      if (event.key === "Enter") {
-        if (isOpen && filtered.length === 1) {
-          event.preventDefault();
-          choose(filtered[0]);
+          openList();
           return;
         }
 
-        if (!freeText) {
-          event.preventDefault();
+        if (navigation.handleKeyDown(event)) {
+          return;
         }
-        // A free-text field falls through so Enter submits the surrounding form
-        // When no suggestion is highlighted.
-      }
-    };
 
-    return (
-      <div
-        className={`select-wrap${wrapperClassName ? ` ${wrapperClassName}` : ""}`}
-        ref={containerRef}
-      >
-        <input
-          aria-activedescendant={
-            isOpen && highlighted >= 0 ? optionId(highlighted) : undefined
+        if (event.key === "Delete" && freeText && isOpen && highlighted >= 0) {
+          const target = filtered.at(highlighted);
+
+          if (target && onDeleteOption) {
+            event.preventDefault();
+            setHighlighted(-1);
+            onDeleteOption(target);
           }
+          return;
+        }
+
+        if (event.key === "Enter") {
+          if (isOpen && filtered.length === 1) {
+            event.preventDefault();
+            choose(filtered[0]);
+            return;
+          }
+
+          if (!freeText) {
+            event.preventDefault();
+          }
+          // A free-text field falls through so Enter submits the surrounding form
+          // When no suggestion is highlighted.
+        }
+      },
+      resolvedClassName,
+      resolvedAriaActivedescendant,
+      resolvedAriaControls,
+      resolvedPlaceholder,
+      content;
+
+    if (wrapperClassName) {
+      resolvedClassName = ` ${wrapperClassName}`;
+    } else {
+      resolvedClassName = "";
+    }
+
+    if (isOpen && highlighted >= 0) {
+      resolvedAriaActivedescendant = optionId(highlighted);
+    } else {
+      resolvedAriaActivedescendant = undefined;
+    }
+
+    if (isOpen) {
+      resolvedAriaControls = listboxId;
+    } else {
+      resolvedAriaControls = undefined;
+    }
+
+    if (selectedLabel) {
+      resolvedPlaceholder = undefined;
+    } else {
+      resolvedPlaceholder = placeholder;
+    }
+
+    if (isOpen && position) {
+      content = createPortal(
+        <div
+          aria-label={listboxLabel ?? `${ariaLabel} options`}
+          className="tags-filter-dropdown select-dropdown"
+          id={listboxId}
+          ref={dropdownRef}
+          role="listbox"
+          style={{ position: "fixed", ...position }}
+        >
+          {filtered.map((option, index) => {
+            const selected = String(option.value) === String(value ?? ""),
+              key = `${String(option.value)}-${index}`,
+              action = renderOptionAction?.(option, index);
+            let row, resolvedClassName, resolvedClassName2, resolvedRef;
+
+            if (index === highlighted) {
+              resolvedClassName = " is-highlighted";
+            } else {
+              resolvedClassName = "";
+            }
+
+            if (selected) {
+              resolvedClassName2 = " is-selected";
+            } else {
+              resolvedClassName2 = "";
+            }
+
+            if (index === highlighted) {
+              resolvedRef = navigation.scrollOptionIntoView;
+            } else {
+              resolvedRef = undefined;
+            }
+            row = (
+              <button
+                aria-label={option.ariaLabel ?? option.label}
+                aria-selected={selected}
+                className={`tags-filter-option${resolvedClassName}${resolvedClassName2}`}
+                id={optionId(index)}
+                key={key}
+                onClick={() => choose(option)}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setHighlighted(index)}
+                ref={resolvedRef}
+                role="option"
+                tabIndex={-1}
+                type="button"
+              >
+                <HighlightMatch text={option.label} query={filter} />
+              </button>
+            );
+
+            if (action) {
+              return (
+                <div
+                  className="select-option-row"
+                  key={key}
+                  role="presentation"
+                >
+                  {row}
+                  {action}
+                </div>
+              );
+            }
+            return row;
+          })}
+          {filtered.length === 0 && (
+            <div
+              className="muted"
+              style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+            >
+              No matches.
+            </div>
+          )}
+        </div>,
+        document.body,
+      );
+    } else {
+      content = null;
+    }
+    return (
+      <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>
+        <input
+          aria-activedescendant={resolvedAriaActivedescendant}
           aria-autocomplete="list"
-          aria-controls={isOpen ? listboxId : undefined}
+          aria-controls={resolvedAriaControls}
           aria-expanded={isOpen}
           aria-label={ariaLabel}
           autoComplete="off"
@@ -249,7 +364,7 @@ export const SelectField = function SelectField({
           }}
           onFocus={(event) => event.target.select()}
           onKeyDown={handleKeyDown}
-          placeholder={selectedLabel ? undefined : placeholder}
+          placeholder={resolvedPlaceholder}
           ref={inputRef}
           role="combobox"
           spellCheck={false}
@@ -268,68 +383,7 @@ export const SelectField = function SelectField({
             }
           }}
         />
-        {isOpen && position
-          ? createPortal(
-              <div
-                aria-label={listboxLabel ?? `${ariaLabel} options`}
-                className="tags-filter-dropdown select-dropdown"
-                id={listboxId}
-                ref={dropdownRef}
-                role="listbox"
-                style={{ position: "fixed", ...position }}
-              >
-                {filtered.map((option, index) => {
-                  const selected = String(option.value) === String(value ?? ""),
-                    key = `${String(option.value)}-${index}`,
-                    action = renderOptionAction?.(option, index),
-                    row = (
-                      <button
-                        aria-label={option.ariaLabel ?? option.label}
-                        aria-selected={selected}
-                        className={`tags-filter-option${index === highlighted ? " is-highlighted" : ""}${selected ? " is-selected" : ""}`}
-                        id={optionId(index)}
-                        key={key}
-                        onClick={() => choose(option)}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onMouseEnter={() => setHighlighted(index)}
-                        ref={
-                          index === highlighted
-                            ? navigation.scrollOptionIntoView
-                            : undefined
-                        }
-                        role="option"
-                        tabIndex={-1}
-                        type="button"
-                      >
-                        <HighlightMatch text={option.label} query={filter} />
-                      </button>
-                    );
-
-                  return action ? (
-                    <div
-                      className="select-option-row"
-                      key={key}
-                      role="presentation"
-                    >
-                      {row}
-                      {action}
-                    </div>
-                  ) : (
-                    row
-                  );
-                })}
-                {filtered.length === 0 ? (
-                  <div
-                    className="muted"
-                    style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-                  >
-                    No matches.
-                  </div>
-                ) : null}
-              </div>,
-              document.body,
-            )
-          : null}
+        {content}
       </div>
     );
   }

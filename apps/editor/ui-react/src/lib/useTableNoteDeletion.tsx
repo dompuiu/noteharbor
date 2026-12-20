@@ -53,34 +53,44 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
             0,
             LISTED_DELETE_PREVIEW_COUNT,
           ),
-          remainingCount = selectedNotesToDelete.length - listedNotes.length,
-          confirmed = await requestConfirmation({
-            body: "This cannot be undone.",
-            children:
-              listedNotes.length > 0 ? (
-                <div className="confirm-note-list">
-                  <ul>
-                    {listedNotes.map((note) => (
-                      <li key={note.id}>
-                        <span className="confirm-note-name">
-                          {noteDisplayName(note)}
-                        </span>
-                        <span className="confirm-note-sub">
-                          {noteIdentityDetails(note)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {remainingCount > 0 ? (
-                    <p className="confirm-note-more">
-                      and {remainingCount} more
-                    </p>
-                  ) : null}
-                </div>
-              ) : null,
-            confirmLabel: "Delete",
-            title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
-          });
+          remainingCount = selectedNotesToDelete.length - listedNotes.length;
+        let confirmed, titleText, childrenValue;
+
+        if (selectedIds.length === 1) {
+          titleText = "";
+        } else {
+          titleText = "s";
+        }
+
+        if (listedNotes.length > 0) {
+          childrenValue = (
+            <div className="confirm-note-list">
+              <ul>
+                {listedNotes.map((note) => (
+                  <li key={note.id}>
+                    <span className="confirm-note-name">
+                      {noteDisplayName(note)}
+                    </span>
+                    <span className="confirm-note-sub">
+                      {noteIdentityDetails(note)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {remainingCount > 0 && (
+                <p className="confirm-note-more">and {remainingCount} more</p>
+              )}
+            </div>
+          );
+        } else {
+          childrenValue = null;
+        }
+        confirmed = await requestConfirmation({
+          body: "This cannot be undone.",
+          children: childrenValue,
+          confirmLabel: "Delete",
+          title: `Delete ${selectedIds.length} selected note${titleText}?`,
+        });
 
         if (!confirmed) {
           return;
@@ -116,41 +126,63 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
     ): Promise<boolean> {
       const note =
-          notes.find((entry) => entry.id === noteId) ??
-          slideshowNotes.find((entry) => entry.id === noteId) ??
-          null,
-        // The row model carries this for every note in the painted list, but a
-        // Delete opened from the slideshow can name a note a filter has hidden
-        // From the table, so the confirmation asks the shared derivation.
-        thumbnail = note ? noteThumbnailPath(note) : null,
-        details = note ? noteIdentityDetails(note) : "",
-        confirmed = await requestConfirmation({
-          body: "This cannot be undone.",
-          // The title names the note; this shows it, so a collector confirms the
-          // Object rather than a word three other rows also answer to.
-          children: note ? (
-            <div className="confirm-note">
-              {thumbnail ? (
-                <img
-                  alt=""
-                  className="confirm-note-thumb"
-                  // The note's picture is a convenience in a confirmation; a
-                  // Missing file should leave the identity text alone rather than
-                  // A broken-image glyph.
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                  src={thumbnail}
-                />
-              ) : null}
-              <span className="confirm-note-meta">
-                {details || "No grade, serial or date recorded."}
-              </span>
-            </div>
-          ) : null,
-          confirmLabel: "Delete",
-          title: `Delete ${note ? noteDisplayName(note) : `note ${noteId}`}?`,
-        });
+        notes.find((entry) => entry.id === noteId) ??
+        slideshowNotes.find((entry) => entry.id === noteId) ??
+        null;
+      // The row model carries this for every note in the painted list, but a
+      // Delete opened from the slideshow can name a note a filter has hidden
+      // From the table, so the confirmation asks the shared derivation.
+      let thumbnail, details, confirmed, titleText, childrenValue;
+      if (note) {
+        thumbnail = noteThumbnailPath(note);
+      } else {
+        thumbnail = null;
+      }
+
+      if (note) {
+        details = noteIdentityDetails(note);
+      } else {
+        details = "";
+      }
+
+      if (note) {
+        titleText = noteDisplayName(note);
+      } else {
+        titleText = `note ${noteId}`;
+      }
+
+      if (note) {
+        childrenValue = (
+          <div className="confirm-note">
+            {thumbnail && (
+              <img
+                alt=""
+                className="confirm-note-thumb"
+                // The note's picture is a convenience in a confirmation; a
+                // Missing file should leave the identity text alone rather than
+                // A broken-image glyph.
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+                src={thumbnail}
+              />
+            )}
+            <span className="confirm-note-meta">
+              {details || "No grade, serial or date recorded."}
+            </span>
+          </div>
+        );
+      } else {
+        childrenValue = null;
+      }
+      confirmed = await requestConfirmation({
+        body: "This cannot be undone.",
+        // The title names the note; this shows it, so a collector confirms the
+        // Object rather than a word three other rows also answer to.
+        children: childrenValue,
+        confirmLabel: "Delete",
+        title: `Delete ${titleText}?`,
+      });
 
       if (!confirmed) {
         return false;
@@ -163,12 +195,18 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       // Row when the deleted note was last); for the slideshow, the note that
       // Takes its place.
       {
-        const removal = fromSlideshow
-            ? null
-            : deleteFocusAfterRemoval(orderedNotes, [noteId]),
-          slideshowLanding = fromSlideshow
-            ? slideshowLandingNoteId(slideshowNotes, noteId)
-            : undefined;
+        let removal, slideshowLanding;
+        if (fromSlideshow) {
+          removal = null;
+        } else {
+          removal = deleteFocusAfterRemoval(orderedNotes, [noteId]);
+        }
+
+        if (fromSlideshow) {
+          slideshowLanding = slideshowLandingNoteId(slideshowNotes, noteId);
+        } else {
+          slideshowLanding = undefined;
+        }
 
         try {
           await deleteNote(noteId, collectionId);

@@ -52,6 +52,13 @@ interface SlideshowProps {
   readOnly?: boolean;
 }
 
+let itemAt = function itemAt<T>(items: readonly T[], index: number): T | null {
+  if (index >= 0) {
+    return items[index];
+  }
+  return null;
+};
+
 const Slideshow = function Slideshow({
   collectionName = "Notes",
   collectionNames = null,
@@ -89,9 +96,12 @@ const Slideshow = function Slideshow({
     );
   {
     const markPlateFailed = useCallback((source: string) => {
-        setFailedPlateSources((current) =>
-          current.has(source) ? current : new Set(current).add(source),
-        );
+        setFailedPlateSources((current) => {
+          if (current.has(source)) {
+            return current;
+          }
+          return new Set(current).add(source);
+        });
       }, []),
       shellToastRef = useToastHost(),
       // The thumbnail the popover was opened from, so closing it returns the
@@ -111,13 +121,12 @@ const Slideshow = function Slideshow({
       } = usePacedMove(),
       // The open note's two faces, used by the slide plates, the popover, and the
       // Keyboard hand-off. One derivation per note change.
-      previewItems = useMemo(
-        () =>
-          notes.length > 0
-            ? getPreviewItems(note, { includeMissingSides: true })
-            : [],
-        [note, notes.length],
-      ),
+      previewItems = useMemo(() => {
+        if (notes.length > 0) {
+          return getPreviewItems(note, { includeMissingSides: true });
+        }
+        return [];
+      }, [note, notes.length]),
       // The flattened image sequence the popover pages through. One memo drives
       // The counters and the neighbour prefetches instead of recomputing the walk
       // Per render.
@@ -126,7 +135,7 @@ const Slideshow = function Slideshow({
         [notes, previewKind],
       ),
       previewIndex = findPreviewIndex(previewSequence, note, previewKind),
-      previewItem = previewIndex >= 0 ? previewSequence[previewIndex] : null,
+      previewItem = itemAt(previewSequence, previewIndex),
       // The next/previous slides are what a held arrow key reaches for. Preload
       // Their 500px thumbnails at idle: cheap enough that a walk is instant, and
       // The visible slide never waits behind them.
@@ -226,7 +235,13 @@ const Slideshow = function Slideshow({
         }
 
         {
-          const trigger = wasPreview ? previewTriggerRef.current : null;
+          let trigger;
+          if (wasPreview) {
+            trigger = previewTriggerRef.current;
+          } else {
+            trigger = null;
+          }
+
           previewTriggerRef.current = null;
 
           if (trigger?.isConnected) {
@@ -264,19 +279,27 @@ const Slideshow = function Slideshow({
     }
 
     {
-      const totalPreviewCount = previewSequence.length,
-        previewSequenceIndex = previewItem ? previewIndex + 1 : 0,
-        noteAnnouncement = getNoteAnnouncement(
-          note,
-          currentIndex,
-          notes.length,
-        ),
-        // The walk does not wrap, so an edge has no neighbour to name: the turn is
-        // Inert and says the set ends there.
-        previousNote = getNeighbourNote(notes, currentIndex, -1),
-        nextNote = getNeighbourNote(notes, currentIndex, 1),
-        progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE,
-        walkingCopy = getWalkProgressCopy(notes.length);
+      const totalPreviewCount = previewSequence.length;
+      let previewSequenceIndex,
+        noteAnnouncement,
+        previousNote,
+        nextNote,
+        progressPercent,
+        walkingCopy,
+        resolvedAriaModal: "true" | undefined;
+      if (previewItem) {
+        previewSequenceIndex = previewIndex + 1;
+      } else {
+        previewSequenceIndex = 0;
+      }
+
+      noteAnnouncement = getNoteAnnouncement(note, currentIndex, notes.length);
+      // The walk does not wrap, so an edge has no neighbour to name: the turn is
+      // Inert and says the set ends there.
+      previousNote = getNeighbourNote(notes, currentIndex, -1);
+      nextNote = getNeighbourNote(notes, currentIndex, 1);
+      progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE;
+      walkingCopy = getWalkProgressCopy(notes.length);
 
       // While an editor overlay is open the slideshow is a backdrop: it keeps
       // Rendering, but `inert` takes its controls out of the tab order and stops
@@ -284,10 +307,16 @@ const Slideshow = function Slideshow({
       // Slideshow or typing a counter jump) while the editor holds unsaved work.
       // The section is the room's dialog; the panel steps aside (but the nested
       // Image popover does not) while a plate is enlarged.
+
+      if (previewItem) {
+        resolvedAriaModal = undefined;
+      } else {
+        resolvedAriaModal = "true";
+      }
       return (
         <section
           aria-label={getSlideshowTitle(note)}
-          aria-modal={previewItem ? undefined : "true"}
+          aria-modal={resolvedAriaModal}
           className="slideshow-screen slideshow-screen--overlay"
           inert={keyboardDisabled}
           ref={screenRef}

@@ -18,9 +18,15 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
         .filter(Boolean)
         .join(" ");
 
+    let resolvedAriaDescribedby;
+    if (hint) {
+      resolvedAriaDescribedby = hintId;
+    } else {
+      resolvedAriaDescribedby = undefined;
+    }
     return (
       <button
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={resolvedAriaDescribedby}
         aria-label={ariaLabel}
         className={className}
         onClick={onClick}
@@ -31,11 +37,11 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
         </span>
         <span className="showcase-ghost-add-copy">
           <span className="showcase-ghost-add-label">{label}</span>
-          {hint ? (
+          {Boolean(hint) && (
             <span className="showcase-ghost-add-sub" id={hintId}>
               {hint}
             </span>
-          ) : null}
+          )}
         </span>
       </button>
     );
