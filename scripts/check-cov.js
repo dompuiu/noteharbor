@@ -36,6 +36,14 @@ import {
   resolveTargetDir,
 } from "./cargo-cache.js";
 
+/**
+ * @typedef {{ count: number, covered: number }} LineCounts
+ * @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile
+ * @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | null }} CoverageRow
+ * @typedef {{ suffix: string, reason: string }} Exemption
+ * @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure
+ */
+
 const PACKAGE = "editor_server_rust",
   OVERALL_FLOOR = 95,
   MODULES = [
@@ -88,6 +96,10 @@ const PACKAGE = "editor_server_rust",
   ],
   mode = process.argv[2];
 
+/**
+ * @param {string} [targetDir]
+ * @returns {NodeJS.ProcessEnv}
+ */
 function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
   const env = cargoEnv(process.env, targetDir);
   // An exported cargo-llvm-cov target dir would send artifacts outside the one
@@ -96,6 +108,11 @@ function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
   return env;
 }
 
+/**
+ * @param {string[]} args
+ * @param {import("node:child_process").StdioOptions} [stdio]
+ * @returns {string}
+ */
 function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
   return execFileSync("cargo", args, {
     encoding: "utf8",
@@ -104,26 +121,52 @@ function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
   });
 }
 
+/**
+ * @param {LineCounts} lines
+ * @returns {number}
+ */
 function linePercent(lines) {
   return lines.count === 0 ? 0 : (lines.covered / lines.count) * PERCENT_SCALE;
 }
 
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 function round1(value) {
   return Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE;
 }
 
+/**
+ * @param {string} filename
+ * @returns {string}
+ */
 function normalizePath(filename) {
   return filename.replaceAll("\\", "/");
 }
 
+/**
+ * @param {CoverageFile} file
+ * @returns {boolean}
+ */
 function isExempt(file) {
   return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
 }
 
+/**
+ * @param {CoverageFile} file
+ * @param {string} suffix
+ * @returns {boolean}
+ */
 function hasSuffix(file, suffix) {
   return normalizePath(file.filename).endsWith(suffix);
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @param {string} [path]
+ * @returns {LineCounts}
+ */
 function sumLines(files, path) {
   const lines = { count: 0, covered: 0 };
   for (const file of files) {
@@ -139,6 +182,10 @@ function sumLines(files, path) {
   return lines;
 }
 
+/**
+ * @param {CoverageFile} file
+ * @returns {number}
+ */
 function fileLineCount(file) {
   try {
     return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
@@ -147,6 +194,10 @@ function fileLineCount(file) {
   }
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @returns {FileFailure[]}
+ */
 function perFileFailures(files) {
   return files
     .filter((file) => !isExempt(file))
@@ -159,6 +210,10 @@ function perFileFailures(files) {
     .filter((file) => file.percent < PER_FILE_FLOOR);
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @returns {Exemption[]}
+ */
 function missingExemptions(files) {
   return EXEMPTIONS.filter(
     ({ suffix }) => !files.some((file) => hasSuffix(file, suffix)),
@@ -167,6 +222,9 @@ function missingExemptions(files) {
 
 // The stamp answers one question: did the last green run measure this tree?
 // Hash the working tree, not the index, because that is what llvm-cov read.
+/**
+ * @returns {string}
+ */
 function treeKey() {
   const list = execFileSync(
       "git",
@@ -196,6 +254,9 @@ function treeKey() {
   return hash.digest("hex");
 }
 
+/**
+ * @returns {Record<string, number>}
+ */
 function readBaseline() {
   if (!existsSync(BASELINE_PATH)) {
     return {};
@@ -203,7 +264,11 @@ function readBaseline() {
   return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 }
 
+/**
+ * @param {CoverageRow[]} rows
+ */
 function writeBaseline(rows) {
+  /** @type {Record<string, number>} */
   const next = {};
   for (const row of rows) {
     next[row.name] = round1(Math.max(row.percent, row.baseline ?? 0));
@@ -211,8 +276,14 @@ function writeBaseline(rows) {
   writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`);
 }
 
+/**
+ * @param {CoverageRow[]} rows
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
 function report(rows, files) {
   let failed = 0;
+  /** @type {Array<CoverageRow & { drop: number }>} */
   const ratchetFailures = [];
   console.log(`Rust line coverage (${PACKAGE})`);
   for (const row of rows) {
@@ -230,11 +301,12 @@ function report(rows, files) {
           row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
         delta =
           row.baseline === null ? null : round1(row.percent - row.baseline),
+        change = /** @type {number} */ (delta),
         baseline =
           row.baseline === null
             ? "no baseline"
             : `baseline ${row.baseline.toFixed(1)}%  ` +
-              `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`,
+              `(${change > 0 ? "+" : ""}${change.toFixed(1)} vs baseline)`,
         metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
         requirement = `floor ${row.floor}%  ${baseline}`,
         status = floorOk && ratchetOk ? "ok" : "FAIL";
@@ -248,7 +320,7 @@ function report(rows, files) {
       console.log(
         `${row.name} ${row.percent.toFixed(1)}% is ` +
           `${row.drop.toFixed(2)} points below ` +
-          `baseline ${row.baseline.toFixed(1)}%`,
+          `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
       );
     }
   }
@@ -306,7 +378,9 @@ function run() {
     throw error;
   }
 
-  const files = JSON.parse(reportJson).data[0].files.filter((file) =>
+  /** @type {{ data: Array<{ files: CoverageFile[] }> }} */
+  const parsed = JSON.parse(reportJson),
+    files = parsed.data[0].files.filter((file) =>
       normalizePath(file.filename).includes("/server-rust/"),
     ),
     baseline = readBaseline(),
@@ -377,7 +451,9 @@ function status() {
     process.exitCode = 1;
     return;
   }
-  const stamp = JSON.parse(readFileSync(STAMP_PATH, "utf8"));
+  const stamp =
+    /** @type {{ key: string, rows: Record<string, number>, at: string }} */
+    (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
   if (stamp.key !== treeKey()) {
     console.error(
       "coverage: stamp is stale. Rust files changed since the last green " +

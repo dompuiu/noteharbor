@@ -10,24 +10,38 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
+/**
+ * @typedef {import("node:child_process").ChildProcess} ChildProcess
+ * @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions
+ */
+
 const isWindows = process.platform === "win32",
   // Only forward PORT when the caller pinned one; otherwise the server uses its
   // default (3002) and is free to fall back to an ephemeral port when busy.
   pinnedPort = process.env.PORT?.trim() || null,
   FORCED_KILL_TIMEOUT_MS = 2000,
   EXIT_POLL_INTERVAL_MS = 100,
+  /** @type {Set<ChildProcess>} */
   children = new Set(),
   server = start("cargo", ["run", "-p", "editor_server_rust"], {
     env: pinnedPort ? { PORT: pinnedPort } : {},
     stdio: ["ignore", "pipe", "pipe"],
   }),
-  lines = createInterface({ input: server.stdout }),
+  lines = createInterface({
+    input: /** @type {import("node:stream").Readable} */ (server.stdout),
+  }),
   // A pane closing sends SIGHUP to the shell's process group; without a listener
   // Node would exit immediately and leave the detached children running.
   signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
 let shuttingDown = false,
-  apiPort = null;
+  apiPort = /** @type {string | null} */ (null);
 
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {StartOptions} [options]
+ * @returns {ChildProcess}
+ */
 function start(command, args, { env = {}, stdio = "inherit" } = {}) {
   const child = spawn(command, args, {
     env: { ...process.env, ...env },
@@ -42,18 +56,24 @@ function start(command, args, { env = {}, stdio = "inherit" } = {}) {
   return child;
 }
 
+/**
+ * @param {ChildProcess | null | undefined} child
+ * @param {NodeJS.Signals} [signal]
+ * @returns {void}
+ */
 function killTree(child, signal = "SIGTERM") {
   if (!child || child.exitCode !== null || child.signalCode !== null) {
     return;
   }
+  const pid = /** @type {number} */ (child.pid);
   if (isWindows) {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
       stdio: "ignore",
     });
     return;
   }
   try {
-    process.kill(-child.pid, signal);
+    process.kill(-pid, signal);
   } catch {
     try {
       child.kill(signal);
@@ -63,6 +83,10 @@ function killTree(child, signal = "SIGTERM") {
   }
 }
 
+/**
+ * @param {number} code
+ * @returns {void}
+ */
 function shutdown(code) {
   if (shuttingDown) {
     return;
@@ -97,7 +121,9 @@ function shutdown(code) {
   }
 }
 
-server.stderr.pipe(process.stderr);
+/** @type {import("node:stream").Readable} */ (server.stderr).pipe(
+  process.stderr,
+);
 
 lines.on("line", (line) => {
   console.log(line);

@@ -16,6 +16,10 @@ import { join, resolve } from "node:path";
 const repoRoot = resolve(import.meta.dirname, ".."),
   HOOK_FILE_MODE = 0o755;
 
+/**
+ * @param {string[]} args
+ * @returns {string}
+ */
 function git(args) {
   return execFileSync("git", args, {
     cwd: repoRoot,

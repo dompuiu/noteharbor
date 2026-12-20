@@ -23,11 +23,26 @@ import {
   sccacheEnv,
 } from "./cargo-cache.js";
 
+/**
+ * @typedef {import("./cargo-cache.js").Spawn} Spawn
+ * @typedef {{
+ *   env?: NodeJS.ProcessEnv,
+ *   spawn?: Spawn,
+ *   members?: string[] | null,
+ *   install?: ((env: NodeJS.ProcessEnv) => string | null) | null,
+ * }} MainOptions
+ */
+
 const SETUP_SCRIPT = fileURLToPath(
     new URL("setup-sccache.js", import.meta.url),
   ),
-  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "",
+  defaultSpawn = /** @type {Spawn} */ (spawnSync);
 
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {string | null}
+ */
 function runSetupSccache(env) {
   const result = spawnSync(process.execPath, [SETUP_SCRIPT], {
     env,
@@ -39,6 +54,12 @@ function runSetupSccache(env) {
   return resolveSccacheBinary({ env });
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {Spawn} spawn
+ * @param {((env: NodeJS.ProcessEnv) => string | null) | null | undefined} install
+ * @returns {string | null}
+ */
 function findSccache(env, spawn, install) {
   if (env.NOTE_HARBOR_SCCACHE_BIN) {
     const configured = resolveSccacheBinary({ env });
@@ -61,7 +82,9 @@ function findSccache(env, spawn, install) {
   try {
     installed = install(env);
   } catch (error) {
-    console.error(`cargo-gate: sccache setup failed: ${error.message}`);
+    console.error(
+      `cargo-gate: sccache setup failed: ${/** @type {Error} */ (error).message}`,
+    );
     return null;
   }
   if (!installed) {
@@ -70,11 +93,16 @@ function findSccache(env, spawn, install) {
   return sccacheAvailable(env, spawn, installed) ? installed : null;
 }
 
+/**
+ * @param {string[]} args
+ * @param {MainOptions} [options]
+ * @returns {number}
+ */
 export function main(
   args,
   {
     env = process.env,
-    spawn = spawnSync,
+    spawn = defaultSpawn,
     members,
     install = runSetupSccache,
   } = {},

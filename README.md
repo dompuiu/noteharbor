@@ -81,6 +81,7 @@ pnpm lint:editor:ui:arch
 pnpm lint:editor:ui:dead
 pnpm lint:viewer
 pnpm lint:scripts
+pnpm lint:scripts:tsc
 pnpm lint:docs
 pnpm lint:dup
 

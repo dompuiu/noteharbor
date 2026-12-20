@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { hasStagedTargets, main, run } from "./format-staged.js";
 
+/** @typedef {import("node:test").TestContext} TestContext */
+
 // The commit hook exports the real repository's Git environment. Clear it so
 // every case builds and inspects its own throwaway repository instead.
 for (const key of [
@@ -25,6 +27,11 @@ for (const key of [
   delete process.env[key];
 }
 
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ * @returns {string}
+ */
 function git(cwd, args) {
   return execFileSync("git", args, {
     cwd,
@@ -33,6 +40,10 @@ function git(cwd, args) {
   });
 }
 
+/**
+ * @param {TestContext} t
+ * @returns {string}
+ */
 function makeRepo(t) {
   const dir = mkdtempSync(join(tmpdir(), "format-staged-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -43,20 +54,43 @@ function makeRepo(t) {
   return dir;
 }
 
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @param {string} content
+ * @returns {void}
+ */
 function write(dir, file, content) {
   writeFileSync(join(dir, file), content);
 }
 
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @returns {string}
+ */
 function read(dir, file) {
   return readFileSync(join(dir, file), "utf8");
 }
 
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @returns {string}
+ */
 function index(dir, file) {
   return git(dir, ["show", `:${file}`]);
 }
 
+/**
+ * @returns {{
+ *   lines: string[],
+ *   log: (line: string) => number,
+ *   error: (line: string) => number,
+ * }}
+ */
 function logger() {
-  const lines = [];
+  const lines = /** @type {string[]} */ ([]);
   return {
     lines,
     log: (line) => lines.push(line),

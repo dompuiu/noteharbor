@@ -157,10 +157,11 @@ void test("gate-drill refusal cases name their gate failure message", () => {
     if (item.expected === "pass") {
       continue;
     }
-    const failure = gates.get(item.gate).failure.message;
+    const gate = gates.get(item.gate);
+    assert.ok(gate, `gate-drill case ${item.name} targets unknown gate`);
     assert.equal(
       item.expect,
-      `pre-commit: ${failure.split(";")[0]}`,
+      `pre-commit: ${gate.failure.message.split(";")[0]}`,
       `${item.name} should expect the ${item.gate} failure line`,
     );
   }

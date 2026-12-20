@@ -11,9 +11,46 @@ import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { GATES, PATH_TOOLS } from "./gates.js";
 
-const ROOT = resolve(import.meta.dirname, ".."),
-  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+/**
+ * @typedef {import("./gates.js").Gate} Gate
+ * @typedef {import("./gates.js").GateDep} GateDep
+ * @typedef {import("./gates.js").GateFailure} GateFailure
+ * @typedef {{ status?: number | null, stdout?: string, stderr?: string, error?: Error }} SpawnResult
+ * @typedef {(
+ *   command: string,
+ *   args: string[],
+ *   options: {
+ *     cwd?: string,
+ *     env?: NodeJS.ProcessEnv,
+ *     encoding?: "utf8",
+ *     stdio?: import("node:child_process").StdioOptions,
+ *   },
+ * ) => SpawnResult} SpawnFn
+ * @typedef {{
+ *   root: string,
+ *   env: NodeJS.ProcessEnv,
+ *   platform: NodeJS.Platform,
+ *   spawn: SpawnFn,
+ * }} Context
+ * @typedef {{ log: (line: string) => void, error: (line: string) => void }} Output
+ * @typedef {{
+ *   root?: string,
+ *   env?: NodeJS.ProcessEnv,
+ *   platform?: NodeJS.Platform,
+ *   spawn?: SpawnFn,
+ *   output?: Output,
+ * }} MainOptions
+ */
 
+const ROOT = resolve(import.meta.dirname, ".."),
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "",
+  defaultSpawn = /** @type {SpawnFn} */ (spawnSync);
+
+/**
+ * @param {string} file
+ * @param {NodeJS.Platform} platform
+ * @returns {boolean}
+ */
 function isExecutable(file, platform) {
   try {
     if (!statSync(file).isFile()) {
@@ -28,6 +65,11 @@ function isExecutable(file, platform) {
   }
 }
 
+/**
+ * @param {string} command
+ * @param {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [options]
+ * @returns {boolean}
+ */
 export function commandOnPath(
   command,
   { env = process.env, platform = process.platform } = {},
@@ -50,10 +92,15 @@ export function commandOnPath(
   return false;
 }
 
+/**
+ * @param {GateDep} dep
+ * @param {Context} context
+ * @returns {boolean}
+ */
 function depAvailable(dep, context) {
   if (dep.tool === "node_modules") {
     return (
-      statSync(join(context.root, dep.path), {
+      statSync(join(context.root, /** @type {string} */ (dep.path)), {
         throwIfNoEntry: false,
       })?.isDirectory() === true
     );
@@ -64,6 +111,11 @@ function depAvailable(dep, context) {
   throw new Error(`unknown gate dependency tool: ${String(dep.tool)}`);
 }
 
+/**
+ * @param {Gate} gate
+ * @param {Context} context
+ * @returns {string[]}
+ */
 function stagedPaths(gate, context) {
   const diffFilter = gate.diffFilter ?? "ACDMR",
     result = context.spawn(
@@ -98,6 +150,12 @@ function stagedPaths(gate, context) {
   return (result.stdout ?? "").split("\0").filter(Boolean);
 }
 
+/**
+ * @param {Gate} gate
+ * @param {string[]} args
+ * @param {Context} context
+ * @returns {SpawnResult}
+ */
 function runScript(gate, args, context) {
   return context.spawn("pnpm", ["run", "--silent", gate.script, ...args], {
     cwd: context.root,
@@ -106,6 +164,11 @@ function runScript(gate, args, context) {
   });
 }
 
+/**
+ * @param {GateFailure} failure
+ * @param {Output} output
+ * @returns {void}
+ */
 function printFailure(failure, output) {
   output.error("");
   output.error(`pre-commit: ${failure.message}`);
@@ -117,6 +180,12 @@ function printFailure(failure, output) {
   }
 }
 
+/**
+ * @param {SpawnResult} result
+ * @param {GateFailure} failure
+ * @param {Output} output
+ * @returns {number}
+ */
 function reportFailure(result, failure, output) {
   if (result.error) {
     output.error(`pre-commit: ${result.error.message}`);
@@ -125,11 +194,15 @@ function reportFailure(result, failure, output) {
   return 1;
 }
 
+/**
+ * @param {MainOptions} [options]
+ * @returns {number}
+ */
 export function main({
   root = ROOT,
   env = process.env,
   platform = process.platform,
-  spawn = spawnSync,
+  spawn = defaultSpawn,
   output = console,
 } = {}) {
   const context = { root, env, platform, spawn };
@@ -137,7 +210,7 @@ export function main({
   try {
     triggered = GATES.filter((gate) => stagedPaths(gate, context).length > 0);
   } catch (error) {
-    output.error(`pre-commit: ${error.message}`);
+    output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
     return 1;
   }
   if (triggered.length === 0) {
@@ -152,6 +225,7 @@ export function main({
   }
 
   {
+    /** @type {string | null} */
     let lastBanner = null;
     for (const gate of triggered) {
       const missing = gate.deps.find((dep) => !depAvailable(dep, context));

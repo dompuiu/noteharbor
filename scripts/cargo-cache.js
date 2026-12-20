@@ -22,6 +22,15 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/**
+ * @typedef {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform, home?: string }} CacheOptions
+ * @typedef {{ name: string, override: string, preset: string }} CacheSpec
+ * @typedef {{ env: NodeJS.ProcessEnv, encoding?: BufferEncoding, stdio?: import("node:child_process").StdioOptions }} SpawnOptions
+ * @typedef {{ error?: Error, status?: number | null, stdout?: string, signal?: NodeJS.Signals | null }} SpawnResult
+ * @typedef {(command: string, args: readonly string[], options: SpawnOptions) => SpawnResult} Spawn
+ * @typedef {{ command: string, args: readonly string[], options: SpawnOptions }} SpawnCall
+ */
+
 const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url))),
   MIN_SCCACHE_MAJOR = 0,
   MIN_SCCACHE_MINOR = 21,
@@ -41,8 +50,13 @@ const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url))),
     override: "NOTE_HARBOR_SCCACHE_DIR",
     preset: "SCCACHE_DIR",
   },
-  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "",
+  defaultSpawn = /** @type {Spawn} */ (spawnSync);
 
+/**
+ * @param {{ env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string }} options
+ * @returns {string}
+ */
 function cacheRoot({ env, platform, home }) {
   if (platform === "win32") {
     return env.LOCALAPPDATA || join(home, "AppData", "Local");
@@ -50,6 +64,11 @@ function cacheRoot({ env, platform, home }) {
   return env.XDG_CACHE_HOME || join(home, ".cache");
 }
 
+/**
+ * @param {CacheSpec} spec
+ * @param {CacheOptions} [options]
+ * @returns {string}
+ */
 function resolveCacheDir({ name, override, preset }, options = {}) {
   const {
     env = process.env,
@@ -65,18 +84,34 @@ function resolveCacheDir({ name, override, preset }, options = {}) {
   return join(cacheRoot({ env, platform, home }), "noteharbor", name);
 }
 
+/**
+ * @param {CacheOptions} [options]
+ * @returns {string}
+ */
 export function resolveTargetDir(options) {
   return resolveCacheDir(TARGET_CACHE, options);
 }
 
+/**
+ * @param {CacheOptions} [options]
+ * @returns {string}
+ */
 export function resolveSccacheDir(options) {
   return resolveCacheDir(SCCACHE_CACHE, options);
 }
 
+/**
+ * @param {NodeJS.Platform} [platform]
+ * @returns {string}
+ */
 export function sccacheBinaryName(platform = process.platform) {
   return platform === "win32" ? "sccache.exe" : "sccache";
 }
 
+/**
+ * @param {CacheOptions} [options]
+ * @returns {string}
+ */
 export function resolveSccacheBinary(options = {}) {
   const {
     env = process.env,
@@ -94,10 +129,20 @@ export function resolveSccacheBinary(options = {}) {
   );
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {string} [dir]
+ * @returns {NodeJS.ProcessEnv}
+ */
 export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
   return { ...env, CARGO_TARGET_DIR: dir, CARGO_INCREMENTAL: "0" };
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {{ dir?: string, basedir?: string, command?: string }} [options]
+ * @returns {NodeJS.ProcessEnv}
+ */
 export function sccacheEnv(
   env = process.env,
   {
@@ -118,6 +163,11 @@ export function sccacheEnv(
   return next;
 }
 
+/**
+ * @param {string | undefined} output
+ * @param {number[]} minimum
+ * @returns {boolean}
+ */
 function versionAtLeast(output, minimum) {
   const match = /\b(\d+)\.(\d+)(?:\.(\d+))?/.exec(output ?? "");
   if (!match) {
@@ -131,9 +181,15 @@ function versionAtLeast(output, minimum) {
   }
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {Spawn} [spawn]
+ * @param {string} [command]
+ * @returns {boolean}
+ */
 export function sccacheAvailable(
   env = process.env,
-  spawn = spawnSync,
+  spawn = defaultSpawn,
   command = "sccache",
 ) {
   const result = spawn(command, ["--version"], {
@@ -147,15 +203,26 @@ export function sccacheAvailable(
   return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {Spawn} [spawn]
+ * @param {string} [binary]
+ * @returns {boolean}
+ */
 export function cachedSccacheAvailable(
   env = process.env,
-  spawn = spawnSync,
+  spawn = defaultSpawn,
   binary = resolveSccacheBinary({ env }),
 ) {
   return existsSync(binary) && sccacheAvailable(env, spawn, binary);
 }
 
-export function workspaceMembers(env = process.env, spawn = spawnSync) {
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {Spawn} [spawn]
+ * @returns {string[] | null}
+ */
+export function workspaceMembers(env = process.env, spawn = defaultSpawn) {
   const result = spawn(
     "cargo",
     ["metadata", "--no-deps", "--format-version", "1"],
@@ -164,14 +231,21 @@ export function workspaceMembers(env = process.env, spawn = spawnSync) {
   if (result.error || result.status !== 0) {
     return null;
   }
-  return JSON.parse(result.stdout).packages.map((pkg) => pkg.name);
+  return /** @type {{ packages: Array<{ name: string }> }} */ (
+    JSON.parse(/** @type {string} */ (result.stdout))
+  ).packages.map((pkg) => pkg.name);
 }
 
 // `cargo clean -p` waits on cargo's build lock, so a parallel gate cannot
 // delete artifacts from under a running build.
+/**
+ * @param {NodeJS.ProcessEnv} [env]
+ * @param {{ spawn?: Spawn, members?: string[] | null }} [options]
+ * @returns {number}
+ */
 export function cleanWorkspaceMembers(
   env = process.env,
-  { spawn = spawnSync, members = workspaceMembers(env, spawn) } = {},
+  { spawn = defaultSpawn, members = workspaceMembers(env, spawn) } = {},
 ) {
   if (!members?.length) {
     return 0;

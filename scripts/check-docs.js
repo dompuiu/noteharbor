@@ -27,6 +27,10 @@ const repoRoot = resolve(import.meta.dirname, ".."),
     process.exit(2);
   }
 
+  /**
+   * @param {string[]} args
+   * @returns {string[]}
+   */
   function git(args) {
     return execFileSync("git", args, {
       cwd: repoRoot,
@@ -55,6 +59,10 @@ const repoRoot = resolve(import.meta.dirname, ".."),
     return git(["ls-files", "-z", "--", "*.md"]);
   }
 
+  /**
+   * @param {number} code
+   * @returns {never}
+   */
   function fail(code) {
     console.error(
       "\ncheck-docs: markdownlint failed. Fix the files by hand, or run " +
@@ -63,6 +71,10 @@ const repoRoot = resolve(import.meta.dirname, ".."),
     process.exit(code);
   }
 
+  /**
+   * @param {string[]} files
+   * @returns {never}
+   */
   function failFormatting(files) {
     console.error("check-docs: Oxfmt formatting failed for:");
     for (const file of files) {
@@ -163,6 +175,7 @@ const repoRoot = resolve(import.meta.dirname, ".."),
           }
 
           if (stagedMode) {
+            /** @type {Record<string, string>} */
             const contents = {};
             for (const [file, source] of stagedBlobs) {
               // Keys are absolute and POSIX-style so markdownlint-cli2 prints the
@@ -193,10 +206,12 @@ const repoRoot = resolve(import.meta.dirname, ".."),
                 stdio: "inherit",
               });
             } catch (error) {
+              const status = /** @type {{ status?: number | null }} */ (error)
+                .status;
               if (fix) {
-                process.exit(error.status ?? 1);
+                process.exit(status ?? 1);
               }
-              fail(error.status ?? 1);
+              fail(status ?? 1);
             }
           }
         }

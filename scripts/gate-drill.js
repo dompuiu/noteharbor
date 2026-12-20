@@ -27,6 +27,21 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
+/**
+ * @typedef {{
+ *   name: string,
+ *   gate: string,
+ *   deps: string | null,
+ *   install?: string,
+ *   expect: string,
+ *   expected?: string,
+ *   file: string,
+ *   mutate: (source: string) => string,
+ *   breaks: string,
+ * }} DrillCase
+ * @typedef {{ case: string, file: string, original: string, head: string }} DrillState
+ */
+
 const ROOT = resolve(import.meta.dirname, ".."),
   RUST_TESTS = "apps/editor/server-rust/src/error.rs",
   NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx",
@@ -47,7 +62,7 @@ const ROOT = resolve(import.meta.dirname, ".."),
   // for a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
   // format:staged rewrites and re-stages, so the hook commits instead of
   // refusing; every other case expects a refusal.
-  CASES = [
+  CASES = /** @type {DrillCase[]} */ ([
     {
       name: "rust-fmt",
       gate: "lint:editor:rust",
@@ -216,6 +231,15 @@ const ROOT = resolve(import.meta.dirname, ".."),
       breaks: "oxlint: typescript/no-floating-promises",
     },
     {
+      name: "scripts-tsc",
+      gate: "lint:scripts:tsc",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: scripts typecheck failed",
+      file: DEV_SCRIPT,
+      mutate: (source) => `${source}apiPort = FORCED_KILL_TIMEOUT_MS;\n`,
+      breaks: "tsc: a number assigned to a string or null",
+    },
+    {
       name: "scripts-test",
       gate: "test:scripts",
       deps: DOCS_DEPS,
@@ -286,10 +310,14 @@ const ROOT = resolve(import.meta.dirname, ".."),
         ),
       breaks: "jscpd: a duplicated Rust test block raises the clone ratio",
     },
-  ],
+  ]),
   entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 export { CASES };
 
+/**
+ * @param {...string} args
+ * @returns {string}
+ */
 function git(...args) {
   return execFileSync("git", args, {
     cwd: ROOT,
@@ -306,6 +334,9 @@ function statePath() {
   return join(gitDir(), "gate-drill.json");
 }
 
+/**
+ * @returns {DrillState | null}
+ */
 function readState() {
   const path = statePath();
   if (!existsSync(path)) {
@@ -318,11 +349,20 @@ function clearState() {
   rmSync(statePath(), { force: true });
 }
 
+/**
+ * @param {DrillState} state
+ * @returns {void}
+ */
 function writeState(state) {
   mkdirSync(dirname(statePath()), { recursive: true });
   writeFileSync(statePath(), `${JSON.stringify(state, null, 2)}\n`);
 }
 
+/**
+ * @param {string} source
+ * @param {string} snippet
+ * @returns {string}
+ */
 function insertBeforeLastBrace(source, snippet) {
   const at = source.lastIndexOf("}");
   if (at === -1) {
@@ -331,6 +371,12 @@ function insertBeforeLastBrace(source, snippet) {
   return source.slice(0, at) + snippet + source.slice(at);
 }
 
+/**
+ * @param {string} source
+ * @param {string} anchor
+ * @param {string} next
+ * @returns {string}
+ */
 function replaceFirst(source, anchor, next) {
   const at = source.indexOf(anchor);
   if (at === -1) {
@@ -339,10 +385,19 @@ function replaceFirst(source, anchor, next) {
   return source.slice(0, at) + next + source.slice(at + anchor.length);
 }
 
+/**
+ * @param {string} snippet
+ * @returns {(source: string) => string}
+ */
 function rustCaseTest(snippet) {
   return (source) => insertBeforeLastBrace(source, snippet);
 }
 
+/**
+ * @param {string} source
+ * @param {string} name
+ * @returns {string}
+ */
 function duplicateRustTest(source, name) {
   const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`,
     start = source.indexOf(startAnchor);
@@ -377,6 +432,10 @@ function usage() {
 Cases break one gate each; apply one, try to commit, then reset.`);
 }
 
+/**
+ * @param {DrillCase} item
+ * @returns {string}
+ */
 function commitOutcome(item) {
   return item.expected === "pass" ? "expected to commit" : "must refuse";
 }
@@ -419,6 +478,10 @@ function requireHooks() {
   }
 }
 
+/**
+ * @param {DrillCase} item
+ * @returns {void}
+ */
 function requireDeps(item) {
   if (item.deps === null) {
     return;
@@ -434,6 +497,10 @@ function requireDeps(item) {
   process.exit(1);
 }
 
+/**
+ * @param {string} name
+ * @returns {void}
+ */
 function apply(name) {
   const item = CASES.find((candidate) => candidate.name === name);
   if (!item) {
@@ -464,7 +531,9 @@ function apply(name) {
     try {
       next = item.mutate(source);
     } catch (error) {
-      console.error(`gate-drill: ${item.file} moved: ${error.message}`);
+      console.error(
+        `gate-drill: ${item.file} moved: ${/** @type {Error} */ (error).message}`,
+      );
       console.error("Update the case anchors in scripts/gate-drill.js.");
       process.exit(1);
     }

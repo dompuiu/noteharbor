@@ -9,6 +9,26 @@
 // positive match selects everything except its patterned paths, which is how
 // the format gate skips Rust files and Cargo.lock.
 
+/**
+ * @typedef {{ message: string, install?: string }} MissingTool
+ * @typedef {{ tool: string, missing: MissingTool, path?: string, optional?: boolean }} GateDep
+ * @typedef {{ label: string, text: string }} GateHint
+ * @typedef {{ message: string, hints: GateHint[] }} GateFailure
+ * @typedef {{ args: string[], skipStatus: number, failure: GateFailure }} GateProbe
+ * @typedef {{
+ *   id: string,
+ *   paths: string[],
+ *   script: string,
+ *   deps: GateDep[],
+ *   banner: string,
+ *   failure: GateFailure,
+ *   diffFilter?: string,
+ *   args?: string[],
+ *   probe?: GateProbe,
+ * }} Gate
+ * @typedef {{ script: string, reason: string }} ScriptExemption
+ */
+
 const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   TOOL_KINDS = new Set(["node_modules", ...PATH_TOOLS]),
   RUST_PATHS = [
@@ -71,7 +91,7 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   ],
   SCRIPTS_BANNER =
     "script changes staged, running lint:scripts and test:scripts",
-  GATES = [
+  GATES = /** @type {Gate[]} */ ([
     {
       id: "lint:editor:rust:deps",
       paths: ["Cargo.lock", "**/Cargo.lock", "deny.toml", "**/deny.toml"],
@@ -269,6 +289,17 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
       },
     },
     {
+      id: "lint:scripts:tsc",
+      paths: SCRIPTS_PATHS,
+      script: "lint:scripts:tsc",
+      deps: SCRIPTS_DEPS,
+      banner: SCRIPTS_BANNER,
+      failure: {
+        message: "scripts typecheck failed; nothing was committed.",
+        hints: [{ label: "Rerun", text: "pnpm run lint:scripts:tsc" }],
+      },
+    },
+    {
       id: "test:scripts",
       paths: SCRIPTS_PATHS,
       script: "test:scripts",
@@ -330,18 +361,22 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
         ],
       },
     },
-  ],
+  ]),
   // Scripts that match the lint:, test:, or gate: names but are not commit gates.
   // Add a reason for every entry so the inventory test can prove it was on purpose.
-  SCRIPT_EXEMPTIONS = [
+  SCRIPT_EXEMPTIONS = /** @type {ScriptExemption[]} */ ([
     {
       script: "gate:drill",
       reason:
         "manual harness that breaks one gate on demand; the commit hook never runs it",
     },
-  ];
+  ]);
 export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };
 
+/**
+ * @param {string} message
+ * @returns {GateDep}
+ */
 function nodeModules(message) {
   return {
     tool: "node_modules",

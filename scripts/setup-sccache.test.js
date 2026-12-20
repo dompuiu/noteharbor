@@ -45,6 +45,11 @@ const TAR_BLOCK_SIZE = 512,
   EXECUTABLE_MASK = 0o111,
   SHA256_HEX_LENGTH = 64;
 
+/**
+ * @param {string} name
+ * @param {Buffer} contents
+ * @returns {Buffer}
+ */
 function tarEntry(name, contents) {
   const header = Buffer.alloc(TAR_BLOCK_SIZE);
   header.write(name, 0, TAR_NAME_LENGTH, "utf8");
@@ -91,18 +96,31 @@ function tarEntry(name, contents) {
   }
 }
 
+/**
+ * @param {Buffer[]} entries
+ * @returns {Buffer}
+ */
 function tarGz(entries) {
   return gzipSync(
     Buffer.concat([...entries, Buffer.alloc(TAR_END_ARCHIVE_BYTES)]),
   );
 }
 
+/**
+ * @param {Buffer} buffer
+ * @returns {string}
+ */
 function sha256(buffer) {
   return createHash("sha256").update(buffer).digest("hex");
 }
 
 void test("sccacheRelease maps supported platforms and rejects the rest", () => {
-  const linux = sccacheRelease("linux", "x64");
+  const linux = sccacheRelease("linux", "x64"),
+    arm64 = sccacheRelease("win32", "arm64"),
+    x64 = sccacheRelease("win32", "x64");
+  assert.ok(linux);
+  assert.ok(arm64);
+  assert.ok(x64);
   assert.equal(linux.asset, "sccache-v0.21.0-x86_64-unknown-linux-musl.tar.gz");
   assert.equal(
     linux.url,
@@ -111,11 +129,8 @@ void test("sccacheRelease maps supported platforms and rejects the rest", () => 
     }`,
   );
   assert.equal(linux.binary, "sccache");
-  assert.equal(
-    sccacheRelease("win32", "arm64").asset,
-    "sccache-v0.21.0-aarch64-pc-windows-msvc.tar.gz",
-  );
-  assert.equal(sccacheRelease("win32", "x64").binary, "sccache.exe");
+  assert.equal(arm64.asset, "sccache-v0.21.0-aarch64-pc-windows-msvc.tar.gz");
+  assert.equal(x64.binary, "sccache.exe");
   assert.equal(sccacheRelease("linux", "ia32"), null);
 });
 
@@ -150,7 +165,7 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
       sha256: sha256(archive),
       binary: "sccache",
     },
-    logs = [];
+    logs = /** @type {string[]} */ ([]);
   let requested = null;
   try {
     const result = await ensureSccache({
@@ -217,7 +232,7 @@ void test("ensureSccache replaces an unusable cached binary", async () => {
     const archive = tarGz([
         tarEntry("sccache-v0.21.0/sccache", Buffer.from("replacement")),
       ]),
-      logs = [];
+      logs = /** @type {string[]} */ ([]);
     try {
       const result = await ensureSccache({
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
@@ -251,7 +266,7 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
   const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
     binary = join(dir, "sccache"),
     archive = tarGz([tarEntry("pkg/sccache", Buffer.from("binary"))]),
-    logs = [];
+    logs = /** @type {string[]} */ ([]);
   try {
     const result = await ensureSccache({
       env: { NOTE_HARBOR_SCCACHE_BIN: binary },
@@ -273,7 +288,7 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
     });
     assert.equal(result, null);
     assert.equal(existsSync(binary), false);
-    assert.match(logs.at(-1), /checksum mismatch/);
+    assert.match(/** @type {string} */ (logs.at(-1)), /checksum mismatch/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -282,7 +297,7 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
 void test("ensureSccache reports a failed download", async () => {
   const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
     binary = join(dir, "sccache"),
-    logs = [];
+    logs = /** @type {string[]} */ ([]);
   try {
     const result = await ensureSccache({
       env: { NOTE_HARBOR_SCCACHE_BIN: binary },
@@ -303,7 +318,7 @@ void test("ensureSccache reports a failed download", async () => {
       }),
     });
     assert.equal(result, null);
-    assert.match(logs.at(-1), /HTTP 404/);
+    assert.match(/** @type {string} */ (logs.at(-1)), /HTTP 404/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

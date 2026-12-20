@@ -37,16 +37,24 @@ const OXFMT_EXTENSIONS = new Set([
   ".hbs",
 ]);
 
+/**
+ * @param {string} file
+ * @returns {boolean}
+ */
 export function isOxfmtSupported(file) {
   return OXFMT_EXTENSIONS.has(extname(file).toLowerCase());
 }
 
+/**
+ * @param {string} root
+ * @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
+ */
 export function readOxfmtConfig(root) {
   let raw;
   try {
     raw = readFileSync(join(root, ".oxfmtrc.json"), "utf8");
   } catch (error) {
-    if (error.code !== "ENOENT") {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
       throw error;
     }
     raw = "{}";

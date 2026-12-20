@@ -27,6 +27,9 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)),
     "build-essential",
   ];
 
+/**
+ * @param {...string} args
+ */
 function pkgConfig(...args) {
   return spawnSync("pkg-config", args, { stdio: "ignore" });
 }

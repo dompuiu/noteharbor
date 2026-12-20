@@ -30,6 +30,14 @@ import {
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/**
+ * @typedef {{ count: number, covered: number }} LineCounts
+ * @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile
+ * @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | null }} CoverageRow
+ * @typedef {{ suffix: string, reason: string }} Exemption
+ * @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure
+ */
+
 const OVERALL_FLOOR = 95,
   DIRECTORIES = [
     { name: "components", path: "/src/components/", floor: 87 },
@@ -67,26 +75,52 @@ const OVERALL_FLOOR = 95,
   ],
   mode = process.argv[2];
 
+/**
+ * @param {LineCounts} lines
+ * @returns {number}
+ */
 function linePercent(lines) {
   return lines.count === 0 ? 0 : (lines.covered / lines.count) * PERCENT_SCALE;
 }
 
+/**
+ * @param {number} value
+ * @returns {number}
+ */
 function round1(value) {
   return Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE;
 }
 
+/**
+ * @param {string} filename
+ * @returns {string}
+ */
 function normalizePath(filename) {
   return filename.replaceAll("\\", "/");
 }
 
+/**
+ * @param {CoverageFile} file
+ * @returns {boolean}
+ */
 function isExempt(file) {
   return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
 }
 
+/**
+ * @param {CoverageFile} file
+ * @param {string} suffix
+ * @returns {boolean}
+ */
 function hasSuffix(file, suffix) {
   return normalizePath(file.filename).endsWith(suffix);
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @param {string} [path]
+ * @returns {LineCounts}
+ */
 function sumLines(files, path) {
   const lines = { count: 0, covered: 0 };
   for (const file of files) {
@@ -102,6 +136,10 @@ function sumLines(files, path) {
   return lines;
 }
 
+/**
+ * @param {CoverageFile} file
+ * @returns {number}
+ */
 function fileLineCount(file) {
   try {
     return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
@@ -110,6 +148,10 @@ function fileLineCount(file) {
   }
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @returns {FileFailure[]}
+ */
 function perFileFailures(files) {
   return files
     .filter((file) => !isExempt(file))
@@ -123,6 +165,10 @@ function perFileFailures(files) {
     .filter((file) => file.percent < PER_FILE_FLOOR);
 }
 
+/**
+ * @param {CoverageFile[]} files
+ * @returns {Exemption[]}
+ */
 function missingExemptions(files) {
   return EXEMPTIONS.filter(
     ({ suffix }) => !files.some((file) => hasSuffix(file, suffix)),
@@ -131,6 +177,9 @@ function missingExemptions(files) {
 
 // The stamp answers one question: did the last green run measure this tree?
 // Hash the working tree, not the index, because that is what Vitest read.
+/**
+ * @returns {string}
+ */
 function treeKey() {
   const list = execFileSync(
       "git",
@@ -160,6 +209,9 @@ function treeKey() {
   return hash.digest("hex");
 }
 
+/**
+ * @returns {Record<string, number>}
+ */
 function readBaseline() {
   if (!existsSync(BASELINE_PATH)) {
     return {};
@@ -167,7 +219,11 @@ function readBaseline() {
   return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 }
 
+/**
+ * @param {CoverageRow[]} rows
+ */
 function writeBaseline(rows) {
+  /** @type {Record<string, number>} */
   const next = {};
   for (const row of rows) {
     next[row.name] = round1(Math.max(row.percent, row.baseline ?? 0));
@@ -175,8 +231,14 @@ function writeBaseline(rows) {
   writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`);
 }
 
+/**
+ * @param {CoverageRow[]} rows
+ * @param {CoverageFile[]} files
+ * @returns {number}
+ */
 function report(rows, files) {
   let failed = 0;
+  /** @type {Array<CoverageRow & { drop: number }>} */
   const ratchetFailures = [];
   console.log("TypeScript UI line coverage (editor_ui_react)");
   for (const row of rows) {
@@ -194,11 +256,12 @@ function report(rows, files) {
           row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
         delta =
           row.baseline === null ? null : round1(row.percent - row.baseline),
+        change = /** @type {number} */ (delta),
         baseline =
           row.baseline === null
             ? "no baseline"
             : `baseline ${row.baseline.toFixed(1)}%  ` +
-              `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`,
+              `(${change > 0 ? "+" : ""}${change.toFixed(1)} vs baseline)`,
         metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
         requirement = `floor ${row.floor}%  ${baseline}`,
         status = floorOk && ratchetOk ? "ok" : "FAIL";
@@ -212,7 +275,7 @@ function report(rows, files) {
       console.log(
         `${row.name} ${row.percent.toFixed(1)}% is ` +
           `${row.drop.toFixed(2)} points below ` +
-          `baseline ${row.baseline.toFixed(1)}%`,
+          `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
       );
     }
   }
@@ -266,12 +329,17 @@ function runSuite() {
     });
     return true;
   } catch (error) {
-    process.exitCode = typeof error.status === "number" ? error.status : 1;
+    const status = /** @type {{ status?: unknown }} */ (error).status;
+    process.exitCode = typeof status === "number" ? status : 1;
     return false;
   }
 }
 
+/**
+ * @returns {CoverageFile[]}
+ */
 function readFiles() {
+  /** @type {Record<string, { lines: { total: number, covered: number } }>} */
   const summary = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
   return Object.entries(summary)
     .filter(([filename]) => filename !== "total")
@@ -373,7 +441,9 @@ function status() {
     process.exitCode = 1;
     return;
   }
-  const stamp = JSON.parse(readFileSync(STAMP_PATH, "utf8"));
+  const stamp =
+    /** @type {{ key: string, rows: Record<string, number>, at: string }} */
+    (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
   if (stamp.key !== treeKey()) {
     console.error(
       "UI coverage: stamp is stale. UI files changed since the last green " +

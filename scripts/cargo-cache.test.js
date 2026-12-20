@@ -18,6 +18,13 @@ import {
 } from "./cargo-cache.js";
 import { main } from "./cargo-gate.js";
 
+/**
+ * @typedef {import("./cargo-cache.js").CacheOptions} CacheOptions
+ * @typedef {import("./cargo-cache.js").Spawn} Spawn
+ * @typedef {import("./cargo-cache.js").SpawnCall} SpawnCall
+ * @typedef {import("./cargo-cache.js").SpawnResult} SpawnResult
+ */
+
 const HOME = "/home/agent",
   CACHE_ENV = {
     NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
@@ -29,29 +36,49 @@ const HOME = "/home/agent",
   CARGO_FAILURE_STATUS = 101,
   missingSccacheResult = { status: 0 };
 
+/**
+ * @param {SpawnResult} [result]
+ * @returns {{ calls: SpawnCall[], spawn: Spawn }}
+ */
 function fakeSpawn(result = okSpawnResult) {
-  const calls = [],
-    spawn = (command, args, options) => {
-      calls.push({ command, args, options });
-      return result;
-    };
-  return { calls, spawn };
-}
-
-function fakeMissingSccache(result = missingSccacheResult) {
-  const calls = [],
-    spawn = (command, args, options) => {
-      calls.push({ command, args, options });
-      if (command === "sccache") {
-        return { error: new Error("sccache is not on PATH") };
+  const calls = /** @type {SpawnCall[]} */ ([]),
+    spawn = /** @type {Spawn} */ (
+      (command, args, options) => {
+        calls.push({ command, args, options });
+        return result;
       }
-      return result;
-    };
+    );
   return { calls, spawn };
 }
 
+/**
+ * @param {SpawnResult} [result]
+ * @returns {{ calls: SpawnCall[], spawn: Spawn }}
+ */
+function fakeMissingSccache(result = missingSccacheResult) {
+  const calls = /** @type {SpawnCall[]} */ ([]),
+    spawn = /** @type {Spawn} */ (
+      (command, args, options) => {
+        calls.push({ command, args, options });
+        if (command === "sccache") {
+          return { error: new Error("sccache is not on PATH") };
+        }
+        return result;
+      }
+    );
+  return { calls, spawn };
+}
+
+/**
+ * @param {(options?: CacheOptions) => string} resolveDir
+ * @param {string} leaf
+ */
 function testDefaultDirs(resolveDir, leaf) {
-  for (const [name, options, expected] of [
+  for (const [
+    name,
+    options,
+    expected,
+  ] of /** @type {Array<[string, CacheOptions, string]>} */ ([
     [
       "falls back to XDG_CACHE_HOME on Linux and macOS",
       {
@@ -80,14 +107,18 @@ function testDefaultDirs(resolveDir, leaf) {
       { env: {}, platform: "win32", home: HOME },
       join(HOME, "AppData", "Local", "noteharbor", leaf),
     ],
-  ]) {
+  ])) {
     // node:test owns the returned promise; void satisfies no-floating-promises
     // without changing how the runner schedules the case.
     void test(name, () => assert.equal(resolveDir(options), expected));
   }
 }
 
-for (const [name, options, expected] of [
+for (const [
+  name,
+  options,
+  expected,
+] of /** @type {Array<[string, CacheOptions, string]>} */ ([
   [
     "NOTE_HARBOR_CARGO_TARGET wins over CARGO_TARGET_DIR",
     {
@@ -104,12 +135,16 @@ for (const [name, options, expected] of [
     { env: { CARGO_TARGET_DIR: "/tmp/other-target" }, home: HOME },
     resolve("/tmp/other-target"),
   ],
-]) {
+])) {
   void test(name, () => assert.equal(resolveTargetDir(options), expected));
 }
 testDefaultDirs(resolveTargetDir, "cargo-target");
 
-for (const [name, options, expected] of [
+for (const [
+  name,
+  options,
+  expected,
+] of /** @type {Array<[string, CacheOptions, string]>} */ ([
   [
     "NOTE_HARBOR_SCCACHE_DIR wins over SCCACHE_DIR",
     {
@@ -126,7 +161,7 @@ for (const [name, options, expected] of [
     { env: { SCCACHE_DIR: "/tmp/other-sccache" }, home: HOME },
     resolve("/tmp/other-sccache"),
   ],
-]) {
+])) {
   void test(name, () => assert.equal(resolveSccacheDir(options), expected));
 }
 testDefaultDirs(resolveSccacheDir, "sccache");
@@ -319,21 +354,23 @@ void test("main detects sccache and skips the clean", () => {
 });
 
 void test("main honors NOTE_HARBOR_SCCACHE_BIN over sccache on PATH", () => {
-  const calls = [],
+  const calls = /** @type {SpawnCall[]} */ ([]),
     env = {
       ...CACHE_ENV,
       NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
     },
-    spawn = (command, args, options) => {
-      calls.push({ command, args, options });
-      if (command === "sccache") {
-        return { status: 0, stdout: "sccache 0.21.0\n" };
+    spawn = /** @type {Spawn} */ (
+      (command, args, options) => {
+        calls.push({ command, args, options });
+        if (command === "sccache") {
+          return { status: 0, stdout: "sccache 0.21.0\n" };
+        }
+        if (command === "/tmp/installed-sccache") {
+          return { status: 0, stdout: "sccache 0.21.0\n" };
+        }
+        return { status: 0 };
       }
-      if (command === "/tmp/installed-sccache") {
-        return { status: 0, stdout: "sccache 0.21.0\n" };
-      }
-      return { status: 0 };
-    },
+    ),
     code = main(["test"], {
       env,
       spawn,
@@ -353,18 +390,20 @@ void test("main honors NOTE_HARBOR_SCCACHE_BIN over sccache on PATH", () => {
 });
 
 void test("main installs sccache when it is missing", () => {
-  const calls = [],
+  const calls = /** @type {SpawnCall[]} */ ([]),
     env = {
       ...CACHE_ENV,
       NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
     },
-    spawn = (command, args, options) => {
-      calls.push({ command, args, options });
-      if (command === "/tmp/installed-sccache") {
-        return { status: 0, stdout: "sccache 0.21.0\n" };
+    spawn = /** @type {Spawn} */ (
+      (command, args, options) => {
+        calls.push({ command, args, options });
+        if (command === "/tmp/installed-sccache") {
+          return { status: 0, stdout: "sccache 0.21.0\n" };
+        }
+        return { status: 0 };
       }
-      return { status: 0 };
-    };
+    );
   let installedWith = null;
   {
     const code = main(["test"], {
@@ -413,14 +452,16 @@ void test("main falls back to the shared target when sccache setup fails", () =>
 });
 
 void test("main falls back when sccache is too old", () => {
-  const calls = [],
-    spawn = (command, args, options) => {
-      calls.push({ command, args, options });
-      if (command === "sccache") {
-        return { status: 0, stdout: "sccache 0.9.1\n" };
+  const calls = /** @type {SpawnCall[]} */ ([]),
+    spawn = /** @type {Spawn} */ (
+      (command, args, options) => {
+        calls.push({ command, args, options });
+        if (command === "sccache") {
+          return { status: 0, stdout: "sccache 0.9.1\n" };
+        }
+        return { status: 0 };
       }
-      return { status: 0 };
-    },
+    ),
     code = main(["test"], {
       env: {
         NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
@@ -517,6 +558,6 @@ void test("--print-sccache prints the resolved sccache directory", () => {
 void test("refuses arguments other than --print or --print-sccache", () => {
   assert.throws(
     () => execFileSync(process.execPath, [CLI, "--bogus"], { stdio: "pipe" }),
-    (error) => error.status === 2,
+    (error) => /** @type {{ status?: number }} */ (error).status === 2,
   );
 });

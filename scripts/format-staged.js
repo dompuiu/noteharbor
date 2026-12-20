@@ -24,6 +24,7 @@ const CHECK_STAGED = "--check-staged",
   repoRoot = resolve(import.meta.dirname, ".."),
   entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
+/** @type {typeof import("oxfmt")} */
 let oxfmt;
 try {
   oxfmt = await import("oxfmt");
@@ -32,6 +33,11 @@ try {
   process.exit(args.includes(CHECK_STAGED) ? 2 : 1);
 }
 
+/**
+ * @param {string} root
+ * @param {string[]} args
+ * @returns {string[]}
+ */
 function git(root, args) {
   return execFileSync("git", args, {
     cwd: root,
@@ -42,6 +48,11 @@ function git(root, args) {
     .filter(Boolean);
 }
 
+/**
+ * @param {string} root
+ * @param {string} input
+ * @returns {string}
+ */
 function repoPath(root, input) {
   const path = resolve(input),
     rel = relative(root, path);
@@ -56,6 +67,12 @@ function repoPath(root, input) {
   return rel.split(sep).join("/");
 }
 
+/**
+ * @param {string} root
+ * @param {string[]} files
+ * @param {{ requireFiles?: boolean }} [options]
+ * @returns {Promise<{ targets: string[], skipped: string[], options: import("oxfmt").FormatConfig }>}
+ */
 async function oxfmtTargets(root, files, { requireFiles = false } = {}) {
   const { options, isIgnored } = readOxfmtConfig(root),
     targets = [],
@@ -78,6 +95,10 @@ async function oxfmtTargets(root, files, { requireFiles = false } = {}) {
   return { targets, skipped, options };
 }
 
+/**
+ * @param {string} root
+ * @returns {string[]}
+ */
 function stagedFiles(root) {
   return git(root, [
     "diff",
@@ -88,11 +109,23 @@ function stagedFiles(root) {
   ]);
 }
 
+/**
+ * @param {{ root?: string }} [options]
+ * @returns {Promise<boolean>}
+ */
 export async function hasStagedTargets({ root = repoRoot } = {}) {
   const { targets } = await oxfmtTargets(root, stagedFiles(root));
   return targets.length > 0;
 }
 
+/**
+ * @param {{
+ *   root?: string,
+ *   explicit?: string[],
+ *   log?: Pick<Console, "log" | "error">,
+ * }} [options]
+ * @returns {Promise<number>}
+ */
 export async function main({
   root = repoRoot,
   explicit = [],
@@ -139,7 +172,12 @@ export async function main({
         result = await oxfmt.format(path, source, options);
       } catch (error) {
         log.error(`format-staged: Oxfmt failed on ${file}.`);
-        log.error(String(error?.message ?? error));
+        log.error(
+          String(
+            /** @type {{ message?: unknown } | null | undefined} */ (error)
+              ?.message ?? error,
+          ),
+        );
         return 1;
       }
       if (result.errors.length > 0) {
@@ -177,6 +215,11 @@ export async function main({
   return 0;
 }
 
+/**
+ * @param {string[]} [argv]
+ * @param {{ root?: string, log?: Pick<Console, "log" | "error"> }} [options]
+ * @returns {Promise<number>}
+ */
 export async function run(argv = [], { root = repoRoot, log = console } = {}) {
   const check = argv.includes(CHECK_STAGED),
     unknown = argv.filter(
@@ -197,7 +240,7 @@ export async function run(argv = [], { root = repoRoot, log = console } = {}) {
     }
     return await main({ root, explicit, log });
   } catch (error) {
-    log.error(`format-staged: ${error.message}`);
+    log.error(`format-staged: ${/** @type {Error} */ (error).message}`);
     return check ? 2 : 1;
   }
 }
