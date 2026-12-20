@@ -6,8 +6,14 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import type { ReactNode, RefObject } from "react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import AllNotesScreen from "./components/all-notes-screen";
 import type { Collection } from "./types/domain";
 import CollectionScreen from "./components/collection-screen";

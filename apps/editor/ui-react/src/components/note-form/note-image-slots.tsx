@@ -1,10 +1,8 @@
+import { type ClipboardEvent, useRef } from "react";
+import noteFormModule, { type ImageSlot } from "../../lib/note-form";
 import ActionsMenu from "../actions-menu";
-import type { ClipboardEvent } from "react";
-import type { ImageSlot } from "../../lib/note-form";
 import type { NoteImagesController } from "../../lib/use-note-images";
-import noteFormModule from "../../lib/note-form";
 import pastedImagesModule from "../../lib/pasted-images";
-import { useRef } from "react";
 
 interface NoteImageSlotsProps {
   images: NoteImagesController;

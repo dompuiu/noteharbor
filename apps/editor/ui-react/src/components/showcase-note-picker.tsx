@@ -1,5 +1,12 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type {
   Collection,
@@ -8,13 +15,12 @@ import type {
   ShowcaseNode,
   SortDirection,
 } from "../types/domain";
+import TableFilterBar, { type TableFilterBarHandle } from "./table-filter-bar";
 import CloseIcon from "./close-icon";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseNotePickerActions from "./showcase-note-picker-actions";
 import ShowcaseNotePickerHeader from "./showcase-note-picker-header";
 import ShowcaseNotePickerList from "./showcase-note-picker-list";
-import TableFilterBar from "./table-filter-bar";
-import type { TableFilterBarHandle } from "./table-filter-bar";
 import apiModule from "../lib/api";
 import collectTagNames from "../lib/tag-names";
 import noteFieldsModule from "../lib/note-fields";

@@ -1,9 +1,14 @@
-import type {
-  ComponentType,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-  RefObject,
+import {
+  type ComponentType,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useInsertionEffect,
+  useRef,
+  useState,
 } from "react";
 import type {
   FilterCondition,
@@ -11,13 +16,6 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import {
-  useEffect,
-  useEffectEvent,
-  useInsertionEffect,
-  useRef,
-  useState,
-} from "react";
 import AddNoteButton from "./add-note-button";
 import NotesTableView from "./notes-table-view";
 import SelectField from "./select-field";

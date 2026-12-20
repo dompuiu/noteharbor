@@ -1,12 +1,11 @@
 import type { ImageRecord, Note } from "../types/domain";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeImage, makeNote } = fixturesModule,
   { deleteNote, getNotes, getTags } = apiModule;

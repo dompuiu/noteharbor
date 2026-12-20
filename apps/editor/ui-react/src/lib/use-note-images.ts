@@ -1,8 +1,14 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ImageRecord, Note } from "../types/domain";
-import type { ImageSlot, ThumbSide } from "./note-form";
-import { useEffect, useMemo, useRef, useState } from "react";
-import noteFormModule from "./note-form";
+import noteFormModule, { type ImageSlot, type ThumbSide } from "./note-form";
 import tableCellsModule from "./table-cells";
 
 interface UseNoteImagesOptions {

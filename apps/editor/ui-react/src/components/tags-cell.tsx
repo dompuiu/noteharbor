@@ -1,5 +1,11 @@
-import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Tag } from "../types/domain";
 import { createPortal } from "react-dom";
 import tagChipPlanModule from "../lib/tag-chip-plan";

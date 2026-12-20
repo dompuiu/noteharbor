@@ -1,6 +1,5 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import photoSizeModule from "../lib/photo-size";
-import { useId } from "react";
 
 let { PHOTO_SIZE_OPTIONS } = photoSizeModule;
 

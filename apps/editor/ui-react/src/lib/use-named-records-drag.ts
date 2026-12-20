@@ -1,10 +1,13 @@
 import type { NamedRecord, NamedRecordDropTarget } from "./named-records";
-import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { useRef, useState } from "react";
+import {
+  type DragEvent as ReactDragEvent,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
+import reorderIdsModule, { type DropPlacement } from "./reorder-ids";
 import DRAG_PREVIEW_OFFSET from "./drag-preview";
-import type { DropPlacement } from "./reorder-ids";
 import errorsModule from "./errors";
-import reorderIdsModule from "./reorder-ids";
 
 let { dropPlacementAt, droppedOrder } = reorderIdsModule,
   { errorMessage } = errorsModule;

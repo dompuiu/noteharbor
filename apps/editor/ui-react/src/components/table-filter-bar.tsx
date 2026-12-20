@@ -1,16 +1,9 @@
-import type {
-  ButtonHTMLAttributes,
-  ForwardedRef,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-  RefObject,
-} from "react";
-import type {
-  FilterCondition,
-  FilterField,
-  TableColumn,
-} from "../types/domain";
 import {
+  type ButtonHTMLAttributes,
+  type ForwardedRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
   forwardRef,
   useEffect,
   useId,
@@ -19,6 +12,11 @@ import {
   useRef,
   useState,
 } from "react";
+import type {
+  FilterCondition,
+  FilterField,
+  TableColumn,
+} from "../types/domain";
 import AnchoredPopover from "./anchored-popover";
 import ChipRemoveButton from "./chip-remove-button";
 import FilterFieldMenu from "./filter-field-menu";

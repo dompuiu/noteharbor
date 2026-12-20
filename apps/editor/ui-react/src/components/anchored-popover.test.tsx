@@ -1,3 +1,4 @@
+import { type ComponentProps, createRef } from "react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import {
   act,
@@ -9,8 +10,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import AnchoredPopover from "./anchored-popover";
-import type { ComponentProps } from "react";
-import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
 type PopoverProps = ComponentProps<typeof AnchoredPopover>;

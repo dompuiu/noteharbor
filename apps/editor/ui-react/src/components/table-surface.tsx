@@ -4,19 +4,19 @@ import type {
   NoteRowModel,
   RowHandlers,
 } from "../types/table-view";
-import type {
-  HTMLAttributes,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-  Ref,
-  RefObject,
-  ThHTMLAttributes,
-  UIEventHandler,
+import {
+  type HTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  type ThHTMLAttributes,
+  type UIEventHandler,
+  useId,
 } from "react";
 import type { Note, SortDirection, TableColumn } from "../types/domain";
 import TableRows from "./table-rows";
 import TableScrollbar from "./table-scrollbar";
-import { useId } from "react";
 
 interface TableSurfaceProps {
   activeNoteId: number | undefined;

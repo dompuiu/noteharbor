@@ -1,14 +1,13 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessHandler } from "../lib/note-form";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import selectFieldModule from "../test/select-field";
-import userEvent from "@testing-library/user-event";
 
 let { chooseSelectOption } = selectFieldModule,
   { makeNote } = fixturesModule,

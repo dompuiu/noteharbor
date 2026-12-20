@@ -1,5 +1,12 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the

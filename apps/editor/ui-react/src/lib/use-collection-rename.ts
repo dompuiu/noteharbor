@@ -1,9 +1,12 @@
-import type {
-  FormEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  RefObject,
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
 } from "react";
-import { useEffect, useId, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
 import type { Collection } from "../types/domain";
 import collectionDeleteConfirmation from "./collection-actions";

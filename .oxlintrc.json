@@ -127,6 +127,12 @@
     // Exports sit at the end of each module, after its runtime code.
     "import/exports-last": "error",
     "import/prefer-default-export": "error",
+    // Type-only imports stay top-level; a module that also imports values uses
+    // inline type specifiers so eslint/no-duplicate-imports sees one import.
+    "import/consistent-type-specifier-style": [
+      "error",
+      "prefer-top-level-if-only-type-imports"
+    ],
     // vite.config.ts and test helpers import Node builtins on purpose.
     "import/no-nodejs-modules": "off",
     // Wrapper components pass props through with spreads deliberately.
@@ -137,8 +143,6 @@
     "typescript/method-signature-style": "off",
     // Indexed access keeps the index and slice visible.
     "eslint/prefer-destructuring": "off",
-    // import/no-duplicates understands type-only imports; this ESLint copy does not.
-    "eslint/no-duplicate-imports": "off",
     // Vitest style rules that conflict with the suite's test shape.
     // Tests lowercase titles and group between describe blocks as the feature
     // reads.

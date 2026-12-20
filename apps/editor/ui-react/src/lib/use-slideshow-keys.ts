@@ -1,10 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import type { Direction } from "./keyboard";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import keyboardModule, { type Direction } from "./keyboard";
 import type { Note } from "../types/domain";
 import type { PreviewItem } from "./slideshow-preview";
-import type { RefObject } from "react";
 import editableElementModule from "./editable-element";
-import keyboardModule from "./keyboard";
 import trapTabKey from "./dialog-focus";
 
 let { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,

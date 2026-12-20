@@ -1,14 +1,12 @@
 import type { Note, ShowcaseNode } from "../types/domain";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import showcaseScreenModule, { type EditingNote } from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { EditingNote } from "./showcase-screen";
-import type { RefObject } from "react";
 import type { SaveSuccessResult } from "./note-form";
 import type { ToastHandle } from "../types/ui";
 import apiModule from "./api";
 import editableElementModule from "./editable-element";
 import routesModule from "./routes";
-import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
 let {

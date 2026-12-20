@@ -1,9 +1,12 @@
-import type {
-  ComponentRef,
-  DragEventHandler,
-  ReactNode,
-  Ref,
-  RefObject,
+import {
+  type ComponentRef,
+  type DragEventHandler,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
 import type {
   ConditionsUpdater,
@@ -18,7 +21,6 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import { useEffect, useRef, useState } from "react";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import TableCard from "./table-card";
 import TableFilterBar from "./table-filter-bar";

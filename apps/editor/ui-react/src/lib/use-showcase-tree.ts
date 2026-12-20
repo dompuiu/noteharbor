@@ -1,6 +1,12 @@
 import type { Category, ShowcaseNode } from "../types/domain";
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ToastHandle } from "../types/ui";
 import apiModule from "./api";
 import showcaseScreenModule from "./showcase-screen";

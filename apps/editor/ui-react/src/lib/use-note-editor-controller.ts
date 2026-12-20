@@ -1,12 +1,21 @@
 import type { Collection, Note } from "../types/domain";
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import type { TableRoute, TableRouteInput } from "./table-route";
-import { useEffect, useEffectEvent, useRef } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
+import tableRouteModule, {
+  type TableRoute,
+  type TableRouteInput,
+} from "./table-route";
 import type { SaveSuccessResult } from "./note-form";
 import chooseLazy from "./choose-lazy";
 import editableElementModule from "./editable-element";
 import noteRowsModule from "./note-rows";
-import tableRouteModule from "./table-route";
 
 interface ConfirmOptions {
   body?: string;

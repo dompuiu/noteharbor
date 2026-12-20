@@ -1,6 +1,5 @@
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import type { ConnectionReason } from "../types/api";
-import type { RefObject } from "react";
 
 // The shell-level failure state shown in place of the page whenever the editor
 // Server or its database can't be reached. Kept in one component so every

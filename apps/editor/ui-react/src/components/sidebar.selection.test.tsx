@@ -1,12 +1,11 @@
+import { type ReactNode, createRef } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
-import type { ReactNode } from "react";
 import Sidebar from "./sidebar";
 import apiModule from "../lib/api";
 import collectionsModule from "../lib/collections";
-import { createRef } from "react";
 import fixturesModule from "../test/fixtures";
 import showcasesModule from "../lib/showcases";
 import userEvent from "@testing-library/user-event";

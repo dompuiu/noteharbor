@@ -1,13 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import ImportScreen from "./import-screen";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import assignLocation from "../lib/navigation";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 let { exportArchive, getOperationStatus, importArchive } = apiModule,
   { makeCollection, makeShowcase } = fixturesModule;

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
-import type NoteRowModelModule from "./note-row-model";
 import fixturesModule from "../test/fixtures";
 import noteRowModelModule from "./note-row-model";
 import { renderHook } from "@testing-library/react";
@@ -63,7 +62,7 @@ vi.mock("./use-virtualizer", () => ({
 
 vi.mock("./note-row-model", async (importOriginal) => {
   const actual = await importOriginal<{
-    default: typeof NoteRowModelModule;
+    default: typeof noteRowModelModule;
   }>();
   return {
     default: {

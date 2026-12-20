@@ -1,8 +1,9 @@
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import type { FilterCondition, Note } from "../types/domain";
-import { useEffect, useRef, useState } from "react";
-import type { ComponentProps } from "react";
+import slideshowPreviewModule, {
+  type PreviewItem,
+} from "../lib/slideshow-preview";
 import PERCENT_SCALE from "../lib/percent";
-import type { PreviewItem } from "../lib/slideshow-preview";
 import SlideImages from "./slide-images";
 import SlideMeta from "./slide-meta";
 import SlideshowPreview from "./slideshow-preview";
@@ -10,7 +11,6 @@ import SlideshowTopbar from "./slideshow-topbar";
 import SlideshowTurn from "./slideshow-turn";
 import imagePreloadModule from "../lib/image-preload";
 import noteClipboardModule from "../lib/note-clipboard";
-import slideshowPreviewModule from "../lib/slideshow-preview";
 import toastModule from "./toast";
 import usePacedMove from "../lib/use-paced-move";
 import useSlideshowKeys from "../lib/use-slideshow-keys";

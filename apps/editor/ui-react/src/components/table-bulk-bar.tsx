@@ -1,5 +1,4 @@
-import type { Ref, RefObject } from "react";
-import { useId, useRef, useState } from "react";
+import { type Ref, type RefObject, useId, useRef, useState } from "react";
 
 // The selection actions bar. It sits at the bottom of the table and belongs to
 // The row's tab cycle. It owns the progress of the bulk action it starts, so a

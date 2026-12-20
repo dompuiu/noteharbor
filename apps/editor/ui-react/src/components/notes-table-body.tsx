@@ -4,19 +4,19 @@ import type {
   Note,
   TableColumn,
 } from "../types/domain";
+import CollectionHeading, {
+  type CollectionHeadingProps,
+} from "./collection-heading";
 import type {
   ConditionsUpdater,
   DragState,
   RowHandlers,
 } from "../types/table-view";
+import NotesTableView, { type NotesTableController } from "./notes-table-view";
 import type { ReactNode, RefObject } from "react";
 import BulkOwnershipPanel from "./bulk-ownership-panel";
 import BulkTagPanel from "./bulk-tag-panel";
-import CollectionHeading from "./collection-heading";
-import type { CollectionHeadingProps } from "./collection-heading";
 import MoveNotesDialog from "./move-notes-dialog";
-import type { NotesTableController } from "./notes-table-view";
-import NotesTableView from "./notes-table-view";
 import TableBulkBar from "./table-bulk-bar";
 import TableEmptyContent from "./table-empty-content";
 import type { ToastHandle } from "../types/ui";

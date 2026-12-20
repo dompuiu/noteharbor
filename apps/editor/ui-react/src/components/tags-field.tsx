@@ -1,14 +1,12 @@
-import type {
-  CSSProperties,
-  Dispatch,
-  ForwardedRef,
-  InputHTMLAttributes,
-  ClipboardEvent as ReactClipboardEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  RefObject,
-  SetStateAction,
-} from "react";
 import {
+  type CSSProperties,
+  type Dispatch,
+  type ForwardedRef,
+  type InputHTMLAttributes,
+  type ClipboardEvent as ReactClipboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  type SetStateAction,
   forwardRef,
   useEffect,
   useId,

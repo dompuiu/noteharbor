@@ -1,8 +1,7 @@
 import type { FocusRequest, NamedRecord } from "./named-records";
+import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import errorsModule from "./errors";
-import { useState } from "react";
 
 interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
   confirm: (options: ConfirmationOptions) => Promise<boolean>;

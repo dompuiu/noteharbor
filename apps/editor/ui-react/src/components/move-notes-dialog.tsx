@@ -1,7 +1,6 @@
 import type { Collection, Note } from "../types/domain";
-import { useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import type { PositionMode } from "../lib/note-form";
-import type { RefObject } from "react";
 import apiModule from "../lib/api";
 import chooseLazy from "../lib/choose-lazy";
 import collectionPositionFieldsModule from "./collection-position-fields";

@@ -4,8 +4,14 @@ import type {
   Note,
   ShowcaseNode,
 } from "../types/domain";
-import type { ComponentType, FormEvent, ReactNode } from "react";
-import { useId, useRef, useState } from "react";
+import {
+  type ComponentType,
+  type FormEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import CloseIcon from "./close-icon";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseCatalogShellForm from "./showcase-catalog-shell-form";

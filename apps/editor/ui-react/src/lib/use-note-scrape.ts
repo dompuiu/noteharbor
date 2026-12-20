@@ -1,13 +1,20 @@
-import type {
-  ConflictDecision,
-  ScrapeConflict,
-  ScrapePlan,
-  ScrapeProgress,
-  ScrapeSummary,
-  ScrapeSummaryReason,
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import noteScrapeModule, {
+  type ConflictDecision,
+  type ScrapeConflict,
+  type ScrapePlan,
+  type ScrapeProgress,
+  type ScrapeSummary,
+  type ScrapeSummaryReason,
 } from "./note-scrape";
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { JsonValue } from "../types/domain";
 import type { NoteFormState } from "./note-form";
 import type { ScrapePreviewResult } from "../types/api";
@@ -15,7 +22,6 @@ import apiModule from "./api";
 import desktopBridgeModule from "./desktop-bridge";
 import errorsModule from "./errors";
 import isDesktopRuntime from "./app-mode";
-import noteScrapeModule from "./note-scrape";
 
 let { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   { scrapePreview, scrapeTimeoutMessage } = apiModule,

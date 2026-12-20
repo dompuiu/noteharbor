@@ -1,9 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import tableRouteModule, { type TableRoute } from "./table-route";
 import type { Note } from "../types/domain";
-import type { TableRoute } from "./table-route";
 import fixturesModule from "../test/fixtures";
-import tableRouteModule from "./table-route";
 import useNoteEditorController from "./use-note-editor-controller";
 
 var { makeCollection, makeNote } = fixturesModule,

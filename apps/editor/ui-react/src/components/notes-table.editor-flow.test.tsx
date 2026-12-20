@@ -1,13 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import type { NoteInput } from "../types/api";
 import NotesTable from "./notes-table";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeImage, makeNote, makeTag } = fixturesModule,
   { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =

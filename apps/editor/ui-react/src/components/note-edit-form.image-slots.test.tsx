@@ -7,14 +7,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import stubImageDecode from "../test/image-decode";
 import testWindow from "../test/window";
-import userEvent from "@testing-library/user-event";
 
 let { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeImage, makeNote } = fixturesModule;

@@ -3,8 +3,13 @@ import type {
   FilterCondition,
   SortDirection,
 } from "../types/domain";
-import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { TableRoute } from "./table-route";
 import notesTableStateModule from "./notes-table-state";
 import tableColumnsModule from "./table-columns";

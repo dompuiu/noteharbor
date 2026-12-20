@@ -6,8 +6,14 @@ import type {
   RowHandlers,
 } from "../types/table-view";
 import type { Note, TableColumn } from "../types/domain";
-import type { DragEvent as ReactDragEvent, ReactNode, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type DragEvent as ReactDragEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import DRAG_PREVIEW_OFFSET from "../lib/drag-preview";
 import NoteRow from "./note-row";
 

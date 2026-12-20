@@ -1,5 +1,7 @@
-import type { IconName, SidebarItem } from "../lib/sidebar-model";
-import sidebarModelModule from "../lib/sidebar-model";
+import sidebarModelModule, {
+  type IconName,
+  type SidebarItem,
+} from "../lib/sidebar-model";
 
 let { iconSvg, railIdentity } = sidebarModelModule;
 

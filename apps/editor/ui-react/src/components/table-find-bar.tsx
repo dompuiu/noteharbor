@@ -1,6 +1,5 @@
+import { type RefObject, useId } from "react";
 import CloseIcon from "./close-icon";
-import type { RefObject } from "react";
-import { useId } from "react";
 
 // The Table screen's transient find bar. It floats over the current view so
 // Opening it never reflows the rows, and it only ever moves a cursor over the

@@ -1,8 +1,7 @@
-import type { CSSProperties, FormEvent } from "react";
+import { type CSSProperties, type FormEvent, useState } from "react";
 import ShowcaseDialog from "./showcase-dialog";
 import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";
-import { useState } from "react";
 
 let { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
   showcaseTreeModule;

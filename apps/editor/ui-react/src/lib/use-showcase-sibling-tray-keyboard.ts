@@ -1,8 +1,7 @@
+import { type RefObject, useEffect } from "react";
 import type { Note } from "../types/domain";
-import type { RefObject } from "react";
 import resolveListboxMove from "./listbox-move";
 import scrollIntoViewIfSupported from "./scroll-into-view";
-import { useEffect } from "react";
 import useFocusTrap from "./use-focus-trap";
 import useWindowShortcuts from "./use-window-shortcuts";
 

@@ -1,6 +1,5 @@
-import { useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import ModalBackdrop from "./modal-backdrop";
-import type { ReactNode } from "react";
 import useFocusTrap from "../lib/use-focus-trap";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 

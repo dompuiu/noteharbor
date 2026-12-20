@@ -1,8 +1,14 @@
-import type { ActionMenuItem, CardFilter } from "../lib/showcase-screen";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useRef,
+  useState,
+} from "react";
 import type { Showcase, ShowcaseNode } from "../types/domain";
+import showcaseScreenModule, {
+  type ActionMenuItem,
+  type CardFilter,
+} from "../lib/showcase-screen";
 import { useNavigate, useParams } from "react-router-dom";
-import { useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import ShowcaseCanvas from "./showcase-canvas";
 import ShowcaseDragDock from "./showcase-drag-dock";
 import ShowcaseFilterRail from "./showcase-filter-rail";
@@ -15,7 +21,6 @@ import collectionsModule from "../lib/collections";
 import confirmDialogModule from "./confirm-dialog";
 import photoSizeModule from "../lib/photo-size";
 import routesModule from "../lib/routes";
-import showcaseScreenModule from "../lib/showcase-screen";
 import showcaseTreeModule from "../lib/showcase-tree";
 import showcasesModule from "../lib/showcases";
 import toastModule from "./toast";

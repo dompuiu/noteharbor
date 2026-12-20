@@ -1,14 +1,12 @@
 import type { FilterCondition, Note, SortDirection } from "../types/domain";
-import type {
-  TableRoute,
-  TableRouteInput,
-  TableSlideshowContext,
+import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import tableRouteModule, {
+  type TableRoute,
+  type TableRouteInput,
+  type TableSlideshowContext,
 } from "./table-route";
-import { useEffect, useEffectEvent, useRef } from "react";
-import type { RefObject } from "react";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
-import tableRouteModule from "./table-route";
 
 type SlideshowRoute = TableRoute;
 

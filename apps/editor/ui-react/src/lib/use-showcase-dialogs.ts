@@ -1,13 +1,11 @@
-import type {
-  AddMode,
-  AddTarget,
-  NameDialogBase,
-  NameDialogState,
-} from "./showcase-screen";
 import type { Category, Showcase, ShowcaseNode } from "../types/domain";
-import { useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
-import showcaseScreenModule from "./showcase-screen";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import showcaseScreenModule, {
+  type AddMode,
+  type AddTarget,
+  type NameDialogBase,
+  type NameDialogState,
+} from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseDialogsOptions {

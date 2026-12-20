@@ -1,5 +1,10 @@
-import type { FormEvent, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Showcase } from "../types/domain";
 import showcaseScreenModule from "./showcase-screen";
 

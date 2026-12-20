@@ -1,5 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import imagePreloadModule from "./image-preload";
 import slideshowPreviewModule from "./slideshow-preview";
 

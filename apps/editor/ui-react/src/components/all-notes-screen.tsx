@@ -5,6 +5,7 @@ import type {
   TableColumn,
 } from "../types/domain";
 import {
+  type ReactNode,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -16,7 +17,6 @@ import AllNotesEmptyContent from "./all-notes-empty-content";
 import AllNotesLoadState from "./all-notes-load-state";
 import AllNotesTable from "./all-notes-table";
 import NoteEditForm from "./note-edit-form";
-import type { ReactNode } from "react";
 import type { SaveSuccessResult } from "../lib/note-form";
 import Slideshow from "./slideshow";
 import allNotesColumnsModule from "../lib/all-notes-columns";

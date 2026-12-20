@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import resolveGroupingCover from "../lib/showcase-covers";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseTreeModule from "../lib/showcase-tree";
-import { useId } from "react";
 
 let { firstAvailableNoteImage } = showcaseImagesModule,
   { isCatalogEntry } = showcaseTreeModule;

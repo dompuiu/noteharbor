@@ -1,12 +1,13 @@
-import type { CardFilter, CardFilterOption } from "./showcase-screen";
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
+import showcaseScreenModule, {
+  type CardFilter,
+  type CardFilterOption,
+} from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
 import PERCENT_SCALE from "./percent";
-import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import routesModule from "./routes";
-import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseViewOptions {

@@ -1,5 +1,11 @@
-import type { DependencyList, Dispatch, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type DependencyList,
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import errorsModule from "./errors";
 import useDependencyVersion from "./use-dependency-version";
 

@@ -1,5 +1,6 @@
-import type { ReactNode, RefObject } from "react";
 import {
+  type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -8,19 +9,18 @@ import {
   useRef,
   useState,
 } from "react";
+import tableRouteModule, { type TableRoute } from "../lib/table-route";
 import { useLocation, useNavigate } from "react-router-dom";
 import AddNoteButton from "./add-note-button";
 import NotesTableBody from "./notes-table-body";
 import type { NotesTableController } from "./notes-table-view";
 import NotesTableLayers from "./notes-table-layers";
-import type { TableRoute } from "../lib/table-route";
 import type { ToastHandle } from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";
 import confirmDialogModule from "./confirm-dialog";
 import isEmptyLibrary from "../lib/library-state";
 import noteRunsModule from "../lib/note-runs";
 import tableColumnsModule from "../lib/table-columns";
-import tableRouteModule from "../lib/table-route";
 import toastModule from "./toast";
 import useBulkNoteEditing from "../lib/use-bulk-note-editing";
 import useCollectionRename from "../lib/use-collection-rename";

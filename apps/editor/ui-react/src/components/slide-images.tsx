@@ -1,6 +1,7 @@
-import type { PreviewItem } from "../lib/slideshow-preview";
+import slideshowPreviewModule, {
+  type PreviewItem,
+} from "../lib/slideshow-preview";
 import SlidePlate from "./slide-plate";
-import slideshowPreviewModule from "../lib/slideshow-preview";
 
 interface SlideImagesProps {
   failedSources: Set<string>;

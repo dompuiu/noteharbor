@@ -1,16 +1,14 @@
-import type {
-  PresentationNote,
-  PreviewKind,
-  ShowcasePreviewItem,
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import showcaseScreenModule, {
+  type PresentationNote,
+  type PreviewKind,
+  type ShowcasePreviewItem,
 } from "./showcase-screen";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import imagePreloadModule from "./image-preload";
 import routesModule from "./routes";
 import showcasePreviewModule from "./showcase-preview";
-import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcasePreviewOptions {

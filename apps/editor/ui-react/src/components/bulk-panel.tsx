@@ -1,5 +1,12 @@
-import type { ReactNode, RefObject } from "react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import CloseIcon from "./close-icon";
 import { createPortal } from "react-dom";
 

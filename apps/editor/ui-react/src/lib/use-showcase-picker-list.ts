@@ -1,8 +1,13 @@
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { ListboxMove } from "./listbox-move";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import resolveListboxMove, { type ListboxMove } from "./listbox-move";
 import type { Note } from "../types/domain";
-import resolveListboxMove from "./listbox-move";
 import useVirtualizer from "./use-virtualizer";
 
 let ROW_ESTIMATE = 64,

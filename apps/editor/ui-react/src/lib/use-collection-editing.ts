@@ -1,6 +1,11 @@
 import type { ConfirmationOptions, ToastHandle } from "../types/ui";
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
 import type { Collection } from "../types/domain";
 import type { CollectionsContextValue } from "./collections";

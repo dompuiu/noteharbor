@@ -1,12 +1,12 @@
 import type { Note, TableColumn } from "../types/domain";
 import {
+  type RefObject,
   useDeferredValue,
   useEffect,
   useEffectEvent,
   useRef,
   useState,
 } from "react";
-import type { RefObject } from "react";
 import chooseLazy from "./choose-lazy";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";

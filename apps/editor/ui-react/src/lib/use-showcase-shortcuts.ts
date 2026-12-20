@@ -1,5 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
-import type { RefObject } from "react";
+import { type RefObject, useEffect, useEffectEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import editableElementModule from "./editable-element";
 import showcaseScreenModule from "./showcase-screen";

@@ -6,13 +6,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
   { getNotes, getTags, updateNotesTags } = apiModule;

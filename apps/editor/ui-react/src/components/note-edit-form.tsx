@@ -1,19 +1,21 @@
-import type { InputHTMLAttributes, RefObject } from "react";
+import { type InputHTMLAttributes, type RefObject, useId, useRef } from "react";
+import NoteTagsSection, {
+  type TagsFieldHandle,
+} from "./note-form/note-tags-section";
 import type { PositionMode, SaveSuccessHandler } from "../lib/note-form";
-import type { ScrapeProgress, ScrapeSummary } from "../lib/note-scrape";
-import { useId, useRef } from "react";
+import noteScrapeModule, {
+  type ScrapeProgress,
+  type ScrapeSummary,
+} from "../lib/note-scrape";
 import ImagePopover from "./image-popover";
 import NoteEditorHeader from "./note-form/note-editor-header";
 import NoteImageSlots from "./note-form/note-image-slots";
 import NoteOwnershipField from "./note-form/note-ownership-field";
-import NoteTagsSection from "./note-form/note-tags-section";
 import ScrapeConflictOverlay from "./note-form/scrape-conflict-overlay";
 import ScrapedDetailsPanel from "./note-form/scraped-details-panel";
-import type { TagsFieldHandle } from "./note-form/note-tags-section";
 import collectionPositionFieldsModule from "./collection-position-fields";
 import desktopBridgeModule from "../lib/desktop-bridge";
 import noteIdentityFieldsModule from "./note-form/note-identity-fields";
-import noteScrapeModule from "../lib/note-scrape";
 import toastModule from "./toast";
 import useNoteEditorShortcuts from "../lib/use-note-editor-shortcuts";
 import useNoteForm from "../lib/use-note-form";

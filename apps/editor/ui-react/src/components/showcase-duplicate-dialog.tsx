@@ -1,13 +1,20 @@
-import type { Dispatch, FormEvent, SetStateAction } from "react";
+import {
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import type { Showcase, ShowcaseNode } from "../types/domain";
-import { useEffect, useId, useState } from "react";
-import type { DuplicateTreeState } from "../lib/showcase-duplicate";
+import showcaseDuplicateModule, {
+  type DuplicateTreeState,
+} from "../lib/showcase-duplicate";
 import ShowcaseDialog from "./showcase-dialog";
 import apiModule from "../lib/api";
 import chooseLazy from "../lib/choose-lazy";
 import errorsModule from "../lib/errors";
 import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";
-import showcaseDuplicateModule from "../lib/showcase-duplicate";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 let { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =

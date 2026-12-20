@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { SidebarItem } from "./sidebar-model";
+import sidebarModelModule, { type SidebarItem } from "./sidebar-model";
 import fixturesModule from "../test/fixtures";
-import sidebarModelModule from "./sidebar-model";
 
 let {
     activeStopIndex,

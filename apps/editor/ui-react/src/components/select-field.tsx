@@ -1,10 +1,12 @@
-import type {
-  CSSProperties,
-  ChangeEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
+import {
+  type CSSProperties,
+  type ChangeEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
 } from "react";
-import { useId, useRef, useState } from "react";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import chooseLazy from "../lib/choose-lazy";
 import { createPortal } from "react-dom";

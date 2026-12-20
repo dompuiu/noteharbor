@@ -1,4 +1,12 @@
 import {
+  type MockInstance,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import {
   act,
   fireEvent,
   render,
@@ -6,16 +14,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import type { MockInstance } from "vitest";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import testWindow from "../test/window";
-import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule;

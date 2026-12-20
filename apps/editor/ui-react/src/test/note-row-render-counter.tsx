@@ -1,6 +1,5 @@
-import type { ComponentType } from "react";
+import { type ComponentType, memo } from "react";
 import type { Note } from "../types/domain";
-import { memo } from "react";
 
 /*
  * Counts how many note rows actually rendered during an interaction. A row

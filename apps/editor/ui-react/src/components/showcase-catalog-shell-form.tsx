@@ -1,5 +1,10 @@
-import type { ComponentType, FormEvent, RefObject } from "react";
-import { useRef, useState } from "react";
+import {
+  type ComponentType,
+  type FormEvent,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import type { CatalogEntry } from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";

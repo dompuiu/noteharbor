@@ -1,6 +1,5 @@
+import { type RefObject, useRef } from "react";
 import type { DragState } from "../types/table-view";
-import type { RefObject } from "react";
-import { useRef } from "react";
 
 interface TableRefs {
   bulkBarRef: RefObject<HTMLDivElement | null>;

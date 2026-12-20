@@ -1,5 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { Mock } from "vitest";
+import { type Mock, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Tag } from "../types/domain";
 import fixturesModule from "../test/fixtures";
 import tagChipPlanModule from "./tag-chip-plan";

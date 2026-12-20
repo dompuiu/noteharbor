@@ -1,6 +1,11 @@
 import type { Collection, FilterCondition, Note } from "../types/domain";
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useEffectEvent } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+} from "react";
 import type { ActionsMenuHandle } from "../types/table-view";
 import editableElementModule from "./editable-element";
 import tableColumnPanModule from "./table-column-pan";

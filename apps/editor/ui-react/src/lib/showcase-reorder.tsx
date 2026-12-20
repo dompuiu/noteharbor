@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import type { DragEvent } from "react";
+import { type DragEvent, useEffect, useRef, useState } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "./showcase-tree";
 

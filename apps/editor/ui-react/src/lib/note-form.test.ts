@@ -1,8 +1,10 @@
-import type { EditorState, NoteDraftImages } from "./note-form";
 import { describe, expect, test, vi } from "vitest";
+import noteFormModule, {
+  type EditorState,
+  type NoteDraftImages,
+} from "./note-form";
 import apiModule from "./api";
 import fixturesModule from "../test/fixtures";
-import noteFormModule from "./note-form";
 
 let {
     buildNotePayload,

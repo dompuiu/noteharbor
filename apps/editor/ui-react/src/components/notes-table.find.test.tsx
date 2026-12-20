@@ -1,14 +1,13 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type NotesTableProps from "./notes-table.types";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,

@@ -1,8 +1,9 @@
-import type {
-  DragEvent as ReactDragEvent,
-  FormEvent as ReactFormEvent,
+import {
+  type DragEvent as ReactDragEvent,
+  type FormEvent as ReactFormEvent,
+  useRef,
+  useState,
 } from "react";
-import { useRef, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
 import type { UploadProgressEvent } from "../types/api";
 import apiModule from "./api";

@@ -1,14 +1,20 @@
 import type { Collection, Showcase } from "../types/domain";
-import type {
-  CursorItemStop,
-  CursorStop,
-  RowScope,
-  RowTarget,
-  SidebarDropTarget,
-  SidebarItem,
+import {
+  type DragEvent as ReactDragEvent,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import sidebarModelModule, {
+  type CursorItemStop,
+  type CursorStop,
+  type RowScope,
+  type RowTarget,
+  type SidebarDropTarget,
+  type SidebarItem,
 } from "./sidebar-model";
-import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
 import type { ToastHandle } from "../types/ui";
@@ -16,7 +22,6 @@ import editableElementModule from "./editable-element";
 import reorderIdsModule from "./reorder-ids";
 import routesModule from "./routes";
 import sidebarKeysModule from "./sidebar-keys";
-import sidebarModelModule from "./sidebar-model";
 import useSidebarPin from "./use-sidebar-pin";
 
 interface UseSidebarControllerOptions {

@@ -5,17 +5,15 @@ import type {
   Showcase,
   ShowcaseNode,
 } from "../types/domain";
+import { type RefObject, useEffect, useRef } from "react";
 import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
-import { useEffect, useRef } from "react";
-import type { CardFilter } from "./showcase-screen";
-import type { RefObject } from "react";
+import showcaseScreenModule, { type CardFilter } from "./showcase-screen";
 import type { ShowcaseDialogs } from "./use-showcase-dialogs";
 import type { ShowcaseTree } from "./use-showcase-tree";
 import type { ToastHandle } from "../types/ui";
 import apiModule from "./api";
 import routesModule from "./routes";
 import showcaseNoteLabelsModule from "./showcase-note-labels";
-import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 import { useNavigate } from "react-router-dom";
 

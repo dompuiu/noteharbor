@@ -8,14 +8,13 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import stubImageDecode from "../test/image-decode";
 import testWindow from "../test/window";
-import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeImage, makeNote } = fixturesModule,
   { getNotes, reorderNotes } = apiModule;

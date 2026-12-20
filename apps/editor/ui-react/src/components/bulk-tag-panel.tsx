@@ -1,5 +1,10 @@
-import type { ComponentRef, RefObject } from "react";
-import { useMemo, useRef, useState } from "react";
+import {
+  type ComponentRef,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import BulkPanel from "./bulk-panel";
 import type { Note } from "../types/domain";
 import tagsFieldModule from "./tags-field";

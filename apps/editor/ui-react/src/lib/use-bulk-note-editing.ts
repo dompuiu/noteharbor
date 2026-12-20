@@ -1,5 +1,12 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
 import apiModule from "./api";

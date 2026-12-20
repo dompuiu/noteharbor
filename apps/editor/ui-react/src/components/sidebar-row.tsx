@@ -1,10 +1,12 @@
-import type { RowScope, SidebarItem } from "../lib/sidebar-model";
+import sidebarModelModule, {
+  type RowScope,
+  type SidebarItem,
+} from "../lib/sidebar-model";
 import { Link } from "react-router-dom";
 import type { DragEvent as ReactDragEvent } from "react";
 import chooseLazy from "../lib/choose-lazy";
 import reorderIdsModule from "../lib/reorder-ids";
 import sidebarIconModule from "./sidebar-icon";
-import sidebarModelModule from "../lib/sidebar-model";
 import type useSidebarController from "../lib/use-sidebar-controller";
 
 type SidebarController = ReturnType<typeof useSidebarController>;

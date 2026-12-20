@@ -1,10 +1,14 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+import tableRouteModule, { type TableRoute } from "./table-route";
 import type { ConditionsUpdater } from "../types/table-view";
 import type { FilterCondition } from "../types/domain";
-import type { RefObject } from "react";
-import type { TableRoute } from "./table-route";
 import noteViewModule from "./note-view";
-import tableRouteModule from "./table-route";
 
 interface UseTableFiltersOptions {
   collectionId: number | undefined;

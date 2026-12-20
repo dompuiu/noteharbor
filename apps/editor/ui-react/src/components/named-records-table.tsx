@@ -1,21 +1,24 @@
-import type {
-  Dispatch,
-  FocusEvent as ReactFocusEvent,
-  RefObject,
-  SetStateAction,
+import {
+  type Dispatch,
+  Fragment,
+  type FocusEvent as ReactFocusEvent,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
 } from "react";
-import type {
-  FocusRequest,
-  NamedRecord,
-  NamedRecordsColumn,
+import namedRecordsModule, {
+  type FocusRequest,
+  type NamedRecord,
+  type NamedRecordsColumn,
 } from "../lib/named-records";
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import NamedRecordRow from "./named-record-row";
 import NamedRecordsAddRow from "./named-records-add-row";
 import NamedRecordsToolbar from "./named-records-toolbar";
 import confirmDialogModule from "./confirm-dialog";
 import handleNamedRecordsKey from "../lib/named-records-keys";
-import namedRecordsModule from "../lib/named-records";
 import useNamedRecordsDrag from "../lib/use-named-records-drag";
 import useNamedRecordsEditing from "../lib/use-named-records-editing";
 

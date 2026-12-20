@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useMemo, useState } from "react";
 import type { Note } from "../types/domain";
-import type { RefObject } from "react";
 
 interface UseShowcasePickerSelectionOptions {
   addedIds: Set<number>;

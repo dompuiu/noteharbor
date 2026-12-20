@@ -1,6 +1,12 @@
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
-import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
-import { useId, useMemo, useRef, useState } from "react";
+import {
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import CloseIcon from "./close-icon";
 import ImagePopover from "./image-popover";
 import ModalBackdrop from "./modal-backdrop";

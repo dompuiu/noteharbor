@@ -1,5 +1,11 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import PERCENT_SCALE from "../lib/percent";
 
 let SCROLLBAR_BOTTOM_GAP = 4,

@@ -1,11 +1,11 @@
 import {
+  type ReactVirtualizerOptions,
   Virtualizer,
   elementScroll,
   observeElementOffset,
   observeElementRect,
 } from "@tanstack/react-virtual";
 import { useEffect, useLayoutEffect, useReducer, useState } from "react";
-import type { ReactVirtualizerOptions } from "@tanstack/react-virtual";
 import { flushSync } from "react-dom";
 
 let useIsomorphicLayoutEffect, virtualizerOptions;

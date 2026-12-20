@@ -1,10 +1,9 @@
 import type { Collection, Note } from "../types/domain";
+import noteFormModule, { type PositionMode } from "./note-form";
 import { useEffect, useRef, useState } from "react";
-import type { PositionMode } from "./note-form";
 import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
-import noteFormModule from "./note-form";
 
 let { getNotes, getTags } = apiModule,
   { isCollectionId, needsPositionReference } = noteFormModule,

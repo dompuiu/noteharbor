@@ -1,5 +1,11 @@
-import type { ReactNode, RefObject } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { ConfirmationOptions } from "../types/ui";
 
 // The app's own confirmation dialog, used for every destructive action and

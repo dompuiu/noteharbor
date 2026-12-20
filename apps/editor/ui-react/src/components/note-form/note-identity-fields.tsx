@@ -1,7 +1,9 @@
 import type { ChangeEventHandler, MouseEventHandler, RefObject } from "react";
-import type { NoteFormState, TextFieldName } from "../../lib/note-form";
+import noteFormModule, {
+  type NoteFormState,
+  type TextFieldName,
+} from "../../lib/note-form";
 import FieldLabel from "./field-label";
-import noteFormModule from "../../lib/note-form";
 
 let { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } = noteFormModule,
   IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(

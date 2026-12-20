@@ -1,23 +1,20 @@
-import type {
-  ActualSizeState,
-  Offset,
-  Size,
-  ViewportPoint,
-} from "./image-pan-zoom-layout";
-import type {
-  CSSProperties,
-  PointerEvent as ReactPointerEvent,
-  RefObject,
-} from "react";
 import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import imagePanZoomLayoutModule, {
+  type ActualSizeState,
+  type Offset,
+  type Size,
+  type ViewportPoint,
+} from "./image-pan-zoom-layout";
 import type { Direction } from "./keyboard";
-import imagePanZoomLayoutModule from "./image-pan-zoom-layout";
 
 let {
     POPOVER_ZOOM_LEVELS,

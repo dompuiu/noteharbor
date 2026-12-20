@@ -5,9 +5,14 @@ import type {
   NoteRowModel,
   RowHandlers,
 } from "../types/table-view";
-import { Fragment, memo, useState } from "react";
+import {
+  Fragment,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  memo,
+  useState,
+} from "react";
 import type { Note, TableColumn } from "../types/domain";
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import ActionsMenu from "./actions-menu";
 import TagsCell from "./tags-cell";
 import noteRowModelModule from "../lib/note-row-model";

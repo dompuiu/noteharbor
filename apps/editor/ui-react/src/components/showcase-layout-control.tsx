@@ -1,6 +1,5 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
-import { useId } from "react";
 
 let { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule;
 

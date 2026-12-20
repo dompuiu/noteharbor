@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessHandler } from "../lib/note-form";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
-import userEvent from "@testing-library/user-event";
 
 var { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeNote } = fixturesModule;

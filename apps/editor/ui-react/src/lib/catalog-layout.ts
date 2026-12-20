@@ -1,5 +1,10 @@
-import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser catalog card layout. It is a display preference only: the

@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
-import type { RefObject } from "react";
 import tableCellsModule from "../lib/table-cells";
 
 interface PositionPickerProps {

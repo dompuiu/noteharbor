@@ -1,5 +1,10 @@
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 // The previous/next arrows plus the position counter, shared by the Note
 // Editor and the Note slideshow. It is deliberately dumb about routing: the

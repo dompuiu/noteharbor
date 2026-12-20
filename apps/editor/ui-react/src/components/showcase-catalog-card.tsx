@@ -1,12 +1,14 @@
 import type { Note, OwnershipState, ShowcaseNode } from "../types/domain";
-import type {
-  FocusEvent as ReactFocusEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-  Ref,
+import {
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type Ref,
+  useId,
+  useRef,
+  useState,
 } from "react";
-import { useId, useRef, useState } from "react";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
 import ShowcaseFlipControl from "./showcase-flip-control";

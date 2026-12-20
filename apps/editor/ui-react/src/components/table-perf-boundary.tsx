@@ -1,5 +1,4 @@
-import { Suspense, lazy } from "react";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense, lazy } from "react";
 import { useLocation } from "react-router-dom";
 
 // `import.meta.env.DEV` is folded to `false` by the production build, which

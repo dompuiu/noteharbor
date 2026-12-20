@@ -1,19 +1,26 @@
-import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
+import {
+  type ChangeEvent,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import type { Collection, Note } from "../types/domain";
-import type {
-  NoteDraftImages,
-  NoteFormState,
-  PositionMode,
-  SaveIntent,
-  SaveSuccessHandler,
-  TextFieldName,
+import noteFormModule, {
+  type NoteDraftImages,
+  type NoteFormState,
+  type PositionMode,
+  type SaveIntent,
+  type SaveSuccessHandler,
+  type TextFieldName,
 } from "./note-form";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
 import apiModule from "./api";
 import collectionsModule from "./collections";
 import errorsModule from "./errors";
 import noteClipboardModule from "./note-clipboard";
-import noteFormModule from "./note-form";
 import routesModule from "./routes";
 import { useNavigate } from "react-router-dom";
 import useNoteImages from "./use-note-images";

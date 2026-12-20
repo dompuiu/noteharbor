@@ -1,10 +1,9 @@
 import type { Collection, Showcase } from "../types/domain";
-import type { Dispatch, SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useState } from "react";
 import type { ExportArchiveResult } from "../types/api";
 import apiModule from "./api";
 import archiveFilesModule from "./archive-files";
 import errorsModule from "./errors";
-import { useState } from "react";
 
 // What the result card reports: the exported file, where the desktop shell
 // Saved it, and what the export left out.

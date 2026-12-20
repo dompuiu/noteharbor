@@ -1,13 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { type ReactNode, createRef } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import APP_VERSION from "../lib/version";
 import type { CollectionsPayload } from "../types/api";
-import type { ReactNode } from "react";
 import Sidebar from "./sidebar";
 import apiModule from "../lib/api";
 import collectionsModule from "../lib/collections";
-import { createRef } from "react";
 import fixturesModule from "../test/fixtures";
 import routesModule from "../lib/routes";
 import showcasesModule from "../lib/showcases";

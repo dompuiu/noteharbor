@@ -1,10 +1,15 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import noteRunsModule, { type NoteRun } from "./note-runs";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
-import type { NoteRun } from "./note-runs";
 import apiModule from "./api";
-import noteRunsModule from "./note-runs";
 
 let { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
     noteRunsModule,

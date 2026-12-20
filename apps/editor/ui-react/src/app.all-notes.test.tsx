@@ -9,8 +9,8 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { NotesPayload } from "./types/api";
-import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "./lib/api";
 import appModule from "./app";
 import collectionsModule from "./lib/collections";
@@ -20,7 +20,6 @@ import noteFieldsModule from "./lib/note-fields";
 import selectFieldModule from "./test/select-field";
 import showcasesModule from "./lib/showcases";
 import testWindow from "./test/window";
-import userEvent from "@testing-library/user-event";
 
 let { chooseFilterField, filterFieldButton } = filterBarModule,
   { chooseSelectOption, openSelect } = selectFieldModule,

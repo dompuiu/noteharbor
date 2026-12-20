@@ -1,9 +1,10 @@
+import ShowcaseItemsGrid, {
+  type ShowcaseItemsGridProps,
+} from "./showcase-items-grid";
 import type { CardFilterOption } from "../lib/showcase-screen";
 import ShowcaseBreadcrumb from "./showcase-breadcrumb";
 import ShowcaseCategorySection from "./showcase-category-section";
 import ShowcaseCategoryTile from "./showcase-category-tile";
-import ShowcaseItemsGrid from "./showcase-items-grid";
-import type { ShowcaseItemsGridProps } from "./showcase-items-grid";
 import type { ShowcaseNode } from "../types/domain";
 
 interface ShowcaseCanvasProps {

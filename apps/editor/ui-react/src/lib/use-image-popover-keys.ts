@@ -1,7 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import type { Direction } from "./keyboard";
-import type { RefObject } from "react";
-import keyboardModule from "./keyboard";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import keyboardModule, { type Direction } from "./keyboard";
 import trapTabKey from "./dialog-focus";
 
 interface ImagePopoverKeyOptions {

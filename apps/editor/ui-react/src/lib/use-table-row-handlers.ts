@@ -1,13 +1,14 @@
 import type { ActionsMenuHandle, RowHandlers } from "../types/table-view";
-import type {
-  Dispatch,
-  FocusEvent as ReactFocusEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  RefObject,
-  SetStateAction,
+import {
+  type Dispatch,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+  type SetStateAction,
+  useInsertionEffect,
+  useRef,
 } from "react";
-import { useInsertionEffect, useRef } from "react";
 import type { Note } from "../types/domain";
 
 interface UseTableRowHandlersOptions {

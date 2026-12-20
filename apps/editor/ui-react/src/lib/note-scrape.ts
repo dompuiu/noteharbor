@@ -1,11 +1,13 @@
-import type { NoteFormState, TextFieldName } from "./note-form";
 import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
+import noteFormModule, {
+  type NoteFormState,
+  type TextFieldName,
+} from "./note-form";
 import type { JsonValue } from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 import extractCatalogNumberFromPmNote from "./pmg-catalog-number";
 import extractPmgDescriptionFields from "./pmg-description";
-import noteFormModule from "./note-form";
 import textValue from "./text";
 
 type ConflictDecision = "keep" | "replace";

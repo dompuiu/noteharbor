@@ -1,10 +1,8 @@
-import type { DragState } from "./showcase-screen";
-import type { RefObject } from "react";
+import { type RefObject, useState } from "react";
+import showcaseScreenModule, { type DragState } from "./showcase-screen";
 import type { ShowcaseNode } from "../types/domain";
 import chooseLazy from "./choose-lazy";
-import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
-import { useState } from "react";
 
 let { findNodeById, isDragState } = showcaseScreenModule,
   { appendPositionFor } = showcaseTreeModule;

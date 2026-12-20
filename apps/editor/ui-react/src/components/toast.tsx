@@ -1,6 +1,7 @@
-import type { ReactNode, Ref, RefObject } from "react";
-import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 import {
+  type ReactNode,
+  type Ref,
+  type RefObject,
   createContext,
   useContext,
   useEffect,
@@ -8,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 import { createPortal } from "react-dom";
 
 // A transient message lives for four seconds, then clears itself. The host
