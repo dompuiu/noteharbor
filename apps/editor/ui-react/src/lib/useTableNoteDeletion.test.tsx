@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeImage, makeNote } from "../test/fixtures";
 
 const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
+  DEFERRED_ROW_FOCUS_NOTE_ID: 5,
   api: {
     deleteNote: vi.fn(),
   },
-  DEFERRED_ROW_FOCUS_NOTE_ID: 5,
 }));
 
 vi.mock("./api", () => api);
@@ -19,9 +19,9 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
     id: 1,
     images: [
       makeImage({
+        localPath: "/thumb.jpg",
         type: "front",
         variant: "thumbnail",
-        localPath: "/thumb.jpg",
       }),
     ],
   });
@@ -63,7 +63,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
       const { result } = renderHook(() =>
         useTableNoteDeletion(options as never),
       );
-      return { result, options };
+      return { options, result };
     }
   };
 

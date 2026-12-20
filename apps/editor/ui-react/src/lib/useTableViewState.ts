@@ -58,14 +58,14 @@ let initialTableView = function initialTableView(
 
     return {
       ...savedState,
-      sortKey:
-        routeSortKey && validSortKeys.has(routeSortKey)
-          ? routeSortKey
-          : savedState.sortKey,
       sortDirection:
         routeSortDirection === "asc" || routeSortDirection === "desc"
           ? routeSortDirection
           : savedState.sortDirection,
+      sortKey:
+        routeSortKey && validSortKeys.has(routeSortKey)
+          ? routeSortKey
+          : savedState.sortKey,
     };
   }
 };
@@ -192,19 +192,19 @@ export const useTableViewState = function useTableViewState({
 
         setTableView((current) => ({
           ...current,
-          sortKey: nextSortKey,
           sortDirection: nextSortDirection,
+          sortKey: nextSortKey,
           visibleColumnKeys: remaining,
         }));
       },
       toggleSort = function toggleSort(key: string) {
         setTableView((current) => ({
           ...current,
-          sortKey: key,
           sortDirection:
             current.sortKey === key && current.sortDirection === "asc"
               ? "desc"
               : "asc",
+          sortKey: key,
         }));
       },
       // Columns are structure, not view state: Reset view restores the default
@@ -213,8 +213,8 @@ export const useTableViewState = function useTableViewState({
         const defaults = defaultTableState();
         setTableView((current) => ({
           ...current,
-          sortKey: defaults.sortKey,
           sortDirection: defaults.sortDirection,
+          sortKey: defaults.sortKey,
         }));
       };
 

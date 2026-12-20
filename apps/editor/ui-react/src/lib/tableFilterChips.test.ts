@@ -16,8 +16,8 @@ const WIDE_LINE_WIDTH = 800,
   ): FilterChipUnit {
     return {
       condition: {
-        id: value,
         field: "grading_company",
+        id: value,
         negated: false,
         value,
       },
@@ -162,9 +162,9 @@ describe("computeFilterChipBudget", () => {
 
 describe("filterChipUnits", () => {
   const conditions: FilterCondition[] = [
-    { id: "a", field: "grading_company", value: "PMG", negated: false },
-    { id: "b", field: "grading_company", value: "PCGS", negated: true },
-    { id: "c", field: "catalog_number", value: "22", negated: false },
+    { field: "grading_company", id: "a", negated: false, value: "PMG" },
+    { field: "grading_company", id: "b", negated: true, value: "PCGS" },
+    { field: "catalog_number", id: "c", negated: false, value: "22" },
   ];
 
   test("walks the conditions in table order, one unit per chip", () => {

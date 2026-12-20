@@ -191,23 +191,23 @@ export const useShowcaseTree = function useShowcaseTree({
       };
 
     return {
-      nodes,
-      setNodes,
-      nodesRef,
-      categories,
-      loading,
-      loadError,
-      loadAttempt,
-      setLoadAttempt,
       actionError,
-      setActionError,
       announcement,
-      setAnnouncement,
-      reportActionError,
-      replaceServerNode,
+      categories,
+      handleDeleteSuggestion,
+      loadAttempt,
+      loadError,
+      loading,
+      nodes,
+      nodesRef,
       placeCreated,
       refreshCategoryPool,
-      handleDeleteSuggestion,
+      replaceServerNode,
+      reportActionError,
+      setActionError,
+      setAnnouncement,
+      setLoadAttempt,
+      setNodes,
     };
   }
 };

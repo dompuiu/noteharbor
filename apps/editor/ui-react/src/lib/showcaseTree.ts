@@ -466,7 +466,7 @@ const findNodePath = function findNodePath(
   catalogCounts = function catalogCounts(
     nodes: ShowcaseNode[] | null | undefined,
   ): CatalogCounts {
-    const counts = { owned: 0, seen: 0, unseen: 0, total: 0, complete: false };
+    const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 };
 
     let visit = function visit(list: ShowcaseNode[] | null | undefined) {
       for (const node of list ?? []) {
@@ -577,8 +577,8 @@ const findNodePath = function findNodePath(
       catalog_number: text(entry?.catalog_number),
       denomination: text(entry?.denomination),
       issue_date: text(entry?.issue_date),
-      source: text(entry?.source),
       notes: text(entry?.notes),
+      source: text(entry?.source),
     };
   },
   // Metadata equality ignores surrounding whitespace, the only difference the

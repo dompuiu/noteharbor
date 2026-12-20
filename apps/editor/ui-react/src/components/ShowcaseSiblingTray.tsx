@@ -93,9 +93,9 @@ const traySubtitle = function traySubtitle({
         () => (noteId == null ? null : getNoteSiblings(noteId)),
         [noteId],
         {
-          initial: [],
           clearOnError: true,
           errorFallback: "Could not load the siblings.",
+          initial: [],
           onStart: () => setSelectedId(null),
         },
       ),

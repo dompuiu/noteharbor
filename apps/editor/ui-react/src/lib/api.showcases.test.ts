@@ -26,9 +26,9 @@ const HTTP_OK = 200,
   },
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
-      json: async () => body,
     };
   };
 
@@ -61,9 +61,9 @@ describe("showcase API calls", () => {
       showcase: { id: 4, name: "Showcase" },
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
     });
   });
 
@@ -78,9 +78,9 @@ describe("showcase API calls", () => {
     await createShowcase("Summer");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Summer" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
     });
   });
 
@@ -96,9 +96,9 @@ describe("showcase API calls", () => {
       showcase: { id: 2, name: "Winter" },
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/2", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Winter" }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 
@@ -129,9 +129,9 @@ describe("showcase API calls", () => {
     await reorderShowcases(SHOWCASE_ORDER);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/order", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: SHOWCASE_ORDER }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 
@@ -146,9 +146,9 @@ describe("showcase API calls", () => {
     await moveNode(NODE_ID, PARENT_NODE_ID, 2);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/7/move", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ parent_node_id: 3, position: 2 }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 
@@ -163,9 +163,9 @@ describe("showcase API calls", () => {
     await moveNode(NODE_ID, null, 0);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/7/move", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ parent_node_id: null, position: 0 }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 });
@@ -183,21 +183,21 @@ describe("catalog entry API calls", () => {
         catalog_number: "22a",
         denomination: "20 lei",
         issue_date: "1877",
-        source: "Pick catalog",
         notes: "Watch the overprint",
+        source: "Pick catalog",
       };
 
     await expect(
-      createCatalogEntry(SHOWCASE_ID, { parentId: 7, entry }),
+      createCatalogEntry(SHOWCASE_ID, { entry, parentId: 7 }),
     ).resolves.toEqual({ node: { id: 9, node_type: "catalog_entry" } });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        entry,
         node_type: "catalog_entry",
         parent_id: 7,
-        entry,
       }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
     });
   });
 });
@@ -213,9 +213,9 @@ describe("duplicateNode", () => {
     await duplicateNode(SOURCE_NODE_ID, 2);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/3/duplicate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ showcase_id: 2 }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
     });
   });
 
@@ -229,9 +229,9 @@ describe("duplicateNode", () => {
     await duplicateNode(SOURCE_NODE_ID, 2, DESTINATION_PARENT_ID);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/3/duplicate", {
-      method: "POST",
+      body: JSON.stringify({ parent_id: 7, showcase_id: 2 }),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ showcase_id: 2, parent_id: 7 }),
+      method: "POST",
     });
   });
 });

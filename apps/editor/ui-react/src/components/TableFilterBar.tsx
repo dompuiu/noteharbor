@@ -163,20 +163,20 @@ const asFilterField = function asFilterField(value: string): FilterField {
 
       {
         const tagNavigation = useListboxNavigation({
-            optionCount: tagMatches.length,
-            highlighted: tagSuggestionIndex,
-            setHighlighted: setTagSuggestionIndex,
-            isOpen: tagSuggestionOpen,
             closedArrow: "downOnly",
+            highlighted: tagSuggestionIndex,
+            isOpen: tagSuggestionOpen,
+            onEscape: (event) => {
+              event.stopPropagation();
+              closeTagSuggestions();
+            },
             onOpen: (key) =>
               openTagSuggestions(
                 key === "ArrowDown" && tagMatches.length > 0 ? 0 : -1,
               ),
             onPick: (index) => pickTagSuggestion(tagMatches[index]),
-            onEscape: (event) => {
-              event.stopPropagation();
-              closeTagSuggestions();
-            },
+            optionCount: tagMatches.length,
+            setHighlighted: setTagSuggestionIndex,
           }),
           trimmedTagDraft = filterDraft.trim(),
           // The filter only suggests tags that some note already carries. Creating a
@@ -234,8 +234,8 @@ const asFilterField = function asFilterField(value: string): FilterField {
               {
                 const bounds = input.getBoundingClientRect();
                 setTagSuggestionPosition({
-                  top: bounds.bottom + TAG_SUGGESTION_GAP,
                   left: bounds.left,
+                  top: bounds.bottom + TAG_SUGGESTION_GAP,
                   width: Math.max(bounds.width, TAG_SUGGESTION_MIN_WIDTH),
                 });
               }
@@ -344,7 +344,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
 
                 return current.map((condition) =>
                   condition.id === id
-                    ? { ...condition, value, negated }
+                    ? { ...condition, negated, value }
                     : condition,
                 );
               });
@@ -682,8 +682,8 @@ const asFilterField = function asFilterField(value: string): FilterField {
                         ref={tagSuggestionListRef}
                         role="listbox"
                         style={{
-                          top: visibleTagSuggestionPosition?.top,
                           left: visibleTagSuggestionPosition?.left,
+                          top: visibleTagSuggestionPosition?.top,
                           width: visibleTagSuggestionPosition?.width,
                         }}
                       >
@@ -712,7 +712,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
                         {tagMatches.length === 0 ? (
                           <div
                             className="muted"
-                            style={{ padding: "6px 8px", fontSize: "0.82rem" }}
+                            style={{ fontSize: "0.82rem", padding: "6px 8px" }}
                           >
                             No matching tags.
                           </div>

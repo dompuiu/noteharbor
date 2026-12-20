@@ -11,9 +11,9 @@ import type { NotesPayload } from "../types/api";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination: `NOTE-${id}`,
+      display_order: id,
+      id,
       ...overrides,
     });
   },
@@ -54,9 +54,9 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   makeDataTransfer = function makeDataTransfer() {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     };
   },
   rowFor = function rowFor(
@@ -88,27 +88,27 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   SHORTCUT_COLUMN_COUNT = 3,
   collectionNotes = [
     note(1, {
-      denomination: "AAAA",
       catalog_number: "Fr. 2300",
-      issue_date: "1928",
-      grading_company: "PMG",
+      denomination: "AAAA",
       grade: "65",
+      grading_company: "PMG",
+      issue_date: "1928",
       serial: "SER-1",
     }),
     note(2, {
-      denomination: "BBBB",
       catalog_number: "Fr. 500",
-      issue_date: "1934",
-      grading_company: "PCGS",
+      denomination: "BBBB",
       grade: "64",
+      grading_company: "PCGS",
+      issue_date: "1934",
       serial: "SER-2",
     }),
     note(THIRD_NOTE_ID, {
-      denomination: "CCCC",
       catalog_number: "Fr. 2301",
-      issue_date: "1935",
-      grading_company: "PMG",
+      denomination: "CCCC",
       grade: "66",
+      grading_company: "PMG",
+      issue_date: "1935",
       serial: "SER-3",
     }),
   ];
@@ -121,15 +121,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -149,15 +149,15 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
 });

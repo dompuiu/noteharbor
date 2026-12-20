@@ -13,15 +13,15 @@ const THIRD_NOTE_ID = 3,
   NOTE_COUNT = 100,
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
+      catalog_number: "",
       collection_id: 1,
       collection_order: 1,
-      display_order: id,
       denomination: `NOTE-${id}`,
-      catalog_number: "",
-      issue_date: "",
-      grading_company: "",
+      display_order: id,
       grade: "",
+      grading_company: "",
+      id,
+      issue_date: "",
       serial: "",
       tags: [],
       ...overrides,
@@ -114,8 +114,8 @@ describe("applyNoteView", () => {
       result = applyNoteView(notes, {
         conditions: [makeCondition("denomination", "alpha")],
         searchColumns: dataColumns,
-        sortKey: "denomination",
         sortDirection: "asc",
+        sortKey: "denomination",
       });
 
     expect(result.map((entry) => entry.denomination)).toEqual([
@@ -168,8 +168,8 @@ describe("applyNoteView", () => {
       ],
       result = applyNoteView(notes, {
         collectionSortKey: "collection",
-        sortKey: "denomination",
         sortDirection: "asc",
+        sortKey: "denomination",
       });
 
     expect(result.map((entry) => entry.id)).toEqual([2, 1]);

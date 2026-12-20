@@ -13,7 +13,7 @@ const HOVER_OPEN_DELAY_MS = 300,
     return render(
       <TagsCell
         onApplyFilter={vi.fn()}
-        tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
+        tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
         tags={tags}
       />,
     );
@@ -83,7 +83,7 @@ describe("the +N tags chip", () => {
     render(
       <TagsCell
         onApplyFilter={onApplyFilter}
-        tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
+        tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
         tags={tags}
       />,
     );

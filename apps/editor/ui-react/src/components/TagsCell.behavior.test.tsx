@@ -12,7 +12,7 @@ const CLOSE_TIMER_WAIT_MS = 200,
     return render(
       <TagsCell
         onApplyFilter={vi.fn()}
-        tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
+        tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
         tags={tags}
       />,
     );
@@ -149,7 +149,7 @@ describe("TagsCell interactions", () => {
     rerender(
       <TagsCell
         onApplyFilter={vi.fn()}
-        tagPlan={{ visibleTags: tags, hiddenTags: [] }}
+        tagPlan={{ hiddenTags: [], visibleTags: tags }}
         tags={tags}
       />,
     );

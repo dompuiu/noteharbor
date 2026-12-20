@@ -7,8 +7,8 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
     const __hoisted1 = function __hoisted1() {
         return {
-          desktop: false,
           bridge: null as Record<string, unknown> | null,
+          desktop: false,
         };
       },
       __hoisted2 = function __hoisted2() {
@@ -19,9 +19,9 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
       __hoisted3 = function __hoisted3() {
         const SCRAPE_TOAST_MS = 4000,
           BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
-        return { SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS };
+        return { BROWSER_READY_TIMEOUT_PAST_MS, SCRAPE_TOAST_MS };
       };
-    return { state: __hoisted1(), api: __hoisted2(), ...__hoisted3() };
+    return { api: __hoisted2(), state: __hoisted1(), ...__hoisted3() };
   });
 
 vi.mock("./appMode", () => ({
@@ -65,11 +65,11 @@ import type { NoteFormState } from "./noteForm";
             } as never),
           );
           return {
+            formRef,
             result,
-            unmount,
             setForm,
             setPendingScrapedImages,
-            formRef,
+            unmount,
           };
         }
       }
@@ -91,7 +91,7 @@ import type { NoteFormState } from "./noteForm";
       expect.hasAssertions();
 
       vi.useFakeTimers();
-      api.scrapePreview.mockResolvedValue({ scraped_data: {}, images: [] });
+      api.scrapePreview.mockResolvedValue({ images: [], scraped_data: {} });
       const { result } = setup();
 
       await act(async () => {
@@ -115,8 +115,8 @@ import type { NoteFormState } from "./noteForm";
       expect.hasAssertions();
 
       api.scrapePreview.mockResolvedValueOnce({
-        scraped_data: {},
         images: [],
+        scraped_data: {},
       });
       const { result } = setup();
 
@@ -132,12 +132,12 @@ import type { NoteFormState } from "./noteForm";
       expect.hasAssertions();
 
       api.scrapePreview.mockResolvedValueOnce({
+        images: [{ sourceUrl: "/f.jpg", type: "front", variant: "full" }],
         scraped_data: {
           denomination: "10 lei",
-          serial: "123",
           issue_date: "1877",
+          serial: "123",
         },
-        images: [{ type: "front", variant: "full", sourceUrl: "/f.jpg" }],
       });
       const { result, setPendingScrapedImages } = setup({
         denomination: "20 lei",
@@ -150,8 +150,8 @@ import type { NoteFormState } from "./noteForm";
       expect(result.current.scrapeConflictOverlayOpen).toBe(true);
       expect(result.current.scrapeConflicts).toHaveLength(1);
       expect(result.current.scrapeProgress).toEqual({
-        source: "PMG",
         count: 3,
+        source: "PMG",
       });
       expect(setPendingScrapedImages).toHaveBeenCalledWith({
         image_front_full: "/f.jpg",
@@ -205,8 +205,8 @@ import type { NoteFormState } from "./noteForm";
       expect.hasAssertions();
 
       api.scrapePreview.mockResolvedValueOnce({
-        scraped_data: { denomination: "10 lei" },
         images: [],
+        scraped_data: { denomination: "10 lei" },
       });
       const { result } = setup({
         denomination: "20 lei",
@@ -251,7 +251,7 @@ import type { NoteFormState } from "./noteForm";
   });
 
   describe("useNoteScrape desktop flows", () => {
-    const okResult = { scraped_data: { denomination: "1 leu" }, images: [] };
+    const okResult = { images: [], scraped_data: { denomination: "1 leu" } };
 
     test("reports a missing desktop bridge", async () => {
       expect.hasAssertions();

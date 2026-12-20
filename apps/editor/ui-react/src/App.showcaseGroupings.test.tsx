@@ -16,19 +16,19 @@ vi.mock("./lib/api", () => ({
   deleteCollection: vi.fn(),
   deleteNode: vi.fn(),
   duplicateNode: vi.fn(),
+  getAllNotes: vi.fn(async () => ({ notes: [] })),
   getCategories: vi.fn(),
   getCollections: vi.fn(),
-  getAllNotes: vi.fn(async () => ({ notes: [] })),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   reorderCollections: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
   reorderNodes: vi.fn(),
   replaceCatalogEntryWithNote: vi.fn(),
+  updateCatalogEntry: vi.fn(),
+  updateNode: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -76,30 +76,30 @@ const TOP_NOTE_NODE_ID = 11,
   SUB_GROUPING_NODE_ID = 20,
   PROOFS_GROUPING_NODE_ID = 41,
   DERIVED_NOTE = makeNote({
-    id: 100,
     denomination: "1",
+    id: 100,
+    images: [
+      makeImage({
+        localPath: "/api/images/notes/100/front-thumbnail.jpg",
+        type: "front",
+        variant: "thumbnail",
+      }),
+    ],
     issue_date: "2020",
     updated_at: "2024-05-01",
-    images: [
-      makeImage({
-        type: "front",
-        variant: "thumbnail",
-        localPath: "/api/images/notes/100/front-thumbnail.jpg",
-      }),
-    ],
   }),
   MANUAL_NOTE = makeNote({
-    id: 200,
     denomination: "5",
-    issue_date: "1990",
-    updated_at: "2024-06-01",
+    id: 200,
     images: [
       makeImage({
+        localPath: "/api/images/notes/200/front-thumbnail.jpg",
         type: "front",
         variant: "thumbnail",
-        localPath: "/api/images/notes/200/front-thumbnail.jpg",
       }),
     ],
+    issue_date: "1990",
+    updated_at: "2024-06-01",
   }),
   requireElement = function requireElement<E extends Element>(
     element: E | null,
@@ -113,8 +113,8 @@ const TOP_NOTE_NODE_ID = 11,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      note_id: note.id,
       note,
+      note_id: note.id,
     });
   },
   groupingNode = function groupingNode({
@@ -129,13 +129,13 @@ const TOP_NOTE_NODE_ID = 11,
     coverNote?: Note | null;
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name,
-      parent_node_id: 10,
-      cover_note_id: coverNote ? coverNote.id : null,
-      cover_note: coverNote,
       children,
+      cover_note: coverNote,
+      cover_note_id: coverNote ? coverNote.id : null,
+      id,
+      name,
+      node_type: "grouping",
+      parent_node_id: 10,
     });
   },
   // A category placement "Summer" holding a "Sub" grouping. The grouping has a
@@ -146,25 +146,25 @@ const TOP_NOTE_NODE_ID = 11,
     coverNote = null,
   }: { coverNote?: Note | null } = {}): ShowcaseNode {
     const sub = groupingNode({
-      id: 20,
-      name: "Sub",
-      coverNote,
       children: [
         noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
         groupingNode({
+          children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
           id: 30,
           name: "Deep",
-          children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
         }),
       ],
+      coverNote,
+      id: 20,
+      name: "Sub",
     });
 
     return makeShowcaseNode({
-      id: 10,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children: [sub],
+      id: 10,
+      name: "Summer",
+      node_type: "category",
     });
   },
   renderAt = function renderAt(path: string) {
@@ -198,33 +198,33 @@ const TOP_NOTE_NODE_ID = 11,
   // Grouping, so the destination picker has three path-labelled choices.
   winterTree = function winterTree(): ShowcaseNode {
     return makeShowcaseNode({
-      id: 40,
-      node_type: "category",
-      name: "Winter",
       category_id: 2,
       children: [
         groupingNode({
+          children: [groupingNode({ id: 42, name: "Nested" })],
           id: 41,
           name: "Proofs",
-          children: [groupingNode({ id: 42, name: "Nested" })],
         }),
       ],
+      id: 40,
+      name: "Winter",
+      node_type: "category",
     });
   },
   twoShowcases = function twoShowcases() {
     return {
       showcases: [
         makeShowcase({
+          category_ids: [1],
+          entry_count: 3,
           id: 1,
           name: "My showcase",
-          entry_count: 3,
-          category_ids: [1],
         }),
         makeShowcase({
+          category_ids: [2],
+          entry_count: 1,
           id: 2,
           name: "Target",
-          entry_count: 1,
-          category_ids: [2],
         }),
       ],
     };
@@ -243,8 +243,8 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [summerTree()],
+    showcase_id: 1,
   });
   vi.mocked(deleteNode).mockResolvedValue({
     node: makeShowcaseNode({ id: 20 }),
@@ -444,8 +444,8 @@ describe("grouping cover", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [summerTree({ coverNote: MANUAL_NOTE })],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -465,13 +465,13 @@ describe("grouping cover", () => {
 
     const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...summerTree(),
           children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -490,13 +490,13 @@ describe("grouping cover", () => {
 
     const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...summerTree(),
           children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -511,7 +511,6 @@ describe("grouping cover", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...summerTree(),
@@ -526,6 +525,7 @@ describe("grouping cover", () => {
           ],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
@@ -541,23 +541,23 @@ describe("grouping cover", () => {
     expect.hasAssertions();
 
     const nestedEmpty = groupingNode({
+        children: [groupingNode({ id: 31, name: "Deeper" })],
         id: 30,
         name: "Deep",
-        children: [groupingNode({ id: 31, name: "Deeper" })],
       }),
       parent = groupingNode({
+        children: [nestedEmpty],
         id: 20,
         name: "Sub",
-        children: [nestedEmpty],
       });
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...summerTree(),
           children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), parent],
         },
       ],
+      showcase_id: 1,
     });
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -600,9 +600,9 @@ describe("editing groupings on the canvas", () => {
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        type: "grouping",
-        parent_id: 10,
         name: "New group",
+        parent_id: 10,
+        type: "grouping",
       });
     });
 
@@ -695,7 +695,7 @@ describe("setting a grouping cover from the canvas", () => {
 
     const user = userEvent.setup();
     vi.mocked(updateNode).mockResolvedValue({
-      node: groupingNode({ id: 20, name: "Sub", coverNote: DERIVED_NOTE }),
+      node: groupingNode({ coverNote: DERIVED_NOTE, id: 20, name: "Sub" }),
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -720,11 +720,11 @@ describe("setting a grouping cover from the canvas", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [summerTree({ coverNote: MANUAL_NOTE })],
+      showcase_id: 1,
     });
     vi.mocked(updateNode).mockResolvedValue({
-      node: groupingNode({ id: 20, name: "Sub", coverNote: null }),
+      node: groupingNode({ coverNote: null, id: 20, name: "Sub" }),
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -763,8 +763,8 @@ describe("duplicating a grouping into another showcase", () => {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>
       id === 1
-        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
-        : Promise.resolve({ showcase_id: 2, nodes: [winterTree()] }),
+        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
+        : Promise.resolve({ nodes: [winterTree()], showcase_id: 2 }),
     );
     vi.mocked(duplicateNode).mockResolvedValue({
       node: groupingNode({ id: 90, name: "Sub" }),
@@ -835,8 +835,8 @@ describe("duplicating a grouping into another showcase", () => {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>
       id === 1
-        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
-        : Promise.resolve({ showcase_id: 2, nodes: [] }),
+        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
+        : Promise.resolve({ nodes: [], showcase_id: 2 }),
     );
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -868,7 +868,7 @@ describe("duplicating a grouping into another showcase", () => {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) => {
       if (id === 1) {
-        return Promise.resolve({ showcase_id: 1, nodes: [summerTree()] });
+        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
       }
 
       if (!failed) {
@@ -876,7 +876,7 @@ describe("duplicating a grouping into another showcase", () => {
         return Promise.reject(new Error("Tree unavailable."));
       }
 
-      return Promise.resolve({ showcase_id: 2, nodes: [winterTree()] });
+      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -910,8 +910,8 @@ describe("duplicating a grouping into another showcase", () => {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>
       id === 1
-        ? Promise.resolve({ showcase_id: 1, nodes: [summerTree()] })
-        : Promise.resolve({ showcase_id: 2, nodes: [winterTree()] }),
+        ? Promise.resolve({ nodes: [summerTree()], showcase_id: 1 })
+        : Promise.resolve({ nodes: [winterTree()], showcase_id: 2 }),
     );
     vi.mocked(duplicateNode).mockRejectedValue(
       new Error("The destination parent is not in the target showcase."),

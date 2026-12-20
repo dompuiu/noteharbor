@@ -9,15 +9,15 @@ describe("resolveListboxMove", () => {
   test("maps arrows and their letter aliases to one step", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowDown"))).toEqual({
-      type: "step",
       delta: 1,
-    });
-    expect(resolveListboxMove(key("j"))).toEqual({ type: "step", delta: 1 });
-    expect(resolveListboxMove(key("ArrowUp"))).toEqual({
       type: "step",
-      delta: -1,
     });
-    expect(resolveListboxMove(key("k"))).toEqual({ type: "step", delta: -1 });
+    expect(resolveListboxMove(key("j"))).toEqual({ delta: 1, type: "step" });
+    expect(resolveListboxMove(key("ArrowUp"))).toEqual({
+      delta: -1,
+      type: "step",
+    });
+    expect(resolveListboxMove(key("k"))).toEqual({ delta: -1, type: "step" });
   });
 
   test("leaves the horizontal aliases to lists that opt in", () => {
@@ -25,27 +25,27 @@ describe("resolveListboxMove", () => {
     expect(resolveListboxMove(key("ArrowRight"))).toBeNull();
     expect(resolveListboxMove(key("h"))).toBeNull();
     expect(resolveListboxMove(key("ArrowRight"), { horizontal: true })).toEqual(
-      { type: "step", delta: 1 },
+      { delta: 1, type: "step" },
     );
     expect(resolveListboxMove(key("h"), { horizontal: true })).toEqual({
-      type: "step",
       delta: -1,
+      type: "step",
     });
   });
 
   test("jumps to an edge on Home and End", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("Home"))).toEqual({
-      type: "edge",
       edge: "start",
+      type: "edge",
     });
     expect(resolveListboxMove(key("End"))).toEqual({
-      type: "edge",
       edge: "end",
+      type: "edge",
     });
     expect(resolveListboxMove(key("Home"), { horizontal: true })).toEqual({
-      type: "edge",
       edge: "start",
+      type: "edge",
     });
   });
 
@@ -53,33 +53,33 @@ describe("resolveListboxMove", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("PageDown"))).toBeNull();
     expect(resolveListboxMove(key("PageDown"), { page: true })).toEqual({
-      type: "page",
       delta: 1,
+      type: "page",
     });
     expect(resolveListboxMove(key("PageUp"), { page: true })).toEqual({
-      type: "page",
       delta: -1,
+      type: "page",
     });
   });
 
   test("keeps Shift+Arrow for a caller that uses it, but still pages", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowDown", true))).toEqual({
-      type: "step",
       delta: 1,
+      type: "step",
     });
     expect(
       resolveListboxMove(key("ArrowDown", true), { shiftSteps: false }),
     ).toBeNull();
     expect(
       resolveListboxMove(key("Home", true), { shiftSteps: false }),
-    ).toEqual({ type: "edge", edge: "start" });
+    ).toEqual({ edge: "start", type: "edge" });
     expect(
       resolveListboxMove(key("PageDown", true), {
         page: true,
         shiftSteps: false,
       }),
-    ).toEqual({ type: "page", delta: 1 });
+    ).toEqual({ delta: 1, type: "page" });
   });
 
   test("ignores every other key", () => {
@@ -93,7 +93,7 @@ describe("resolveListboxMove", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("J", true))).toBeNull();
     expect(resolveListboxMove(key("J"))).toBeNull();
-    expect(resolveListboxMove(key("j"))).toEqual({ type: "step", delta: 1 });
+    expect(resolveListboxMove(key("j"))).toEqual({ delta: 1, type: "step" });
     expect(resolveListboxMove(key("J", true), { horizontal: true })).toBeNull();
   });
 });

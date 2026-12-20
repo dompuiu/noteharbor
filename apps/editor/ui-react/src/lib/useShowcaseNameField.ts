@@ -101,16 +101,16 @@ export const useShowcaseNameField = function useShowcaseNameField({
     };
 
   return {
+    cancelRename,
     nameDraft,
-    setNameDraft,
     nameError,
-    setNameError,
-    renamingName,
-    savingName,
     nameFieldRef,
     nameTitleButtonRef,
+    renamingName,
+    savingName,
+    setNameDraft,
+    setNameError,
     startRename,
-    cancelRename,
     submitRename,
   };
 };

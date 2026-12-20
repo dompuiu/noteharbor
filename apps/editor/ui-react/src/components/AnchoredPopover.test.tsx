@@ -107,11 +107,11 @@ const RouteChanger = function RouteChanger() {
       height,
       left,
       right,
+      toJSON: () => ({}),
       top,
       width,
       x: left,
       y: top,
-      toJSON: () => ({}),
     };
   },
   // `jsdom` lays nothing out, so the positioning tests hand the trigger and panel

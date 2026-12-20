@@ -20,16 +20,16 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
   reorderShowcases: vi.fn(),
   replaceCatalogEntryWithNote: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
-  reorderNodes: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -103,7 +103,7 @@ beforeEach(() => {
       makeShowcase({ id: 2, name: "Vienna" }),
     ],
   });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
+  vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(createShowcase).mockResolvedValue({
     showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
@@ -208,51 +208,51 @@ describe("Showcase view", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         makeShowcaseNode({
-          id: 10,
-          node_type: "category",
-          name: "Summer",
           category_id: 1,
-          parent_node_id: null,
-          note_id: null,
-          cover_note_id: null,
-          position: 1,
-          note: null,
-          cover_note: null,
           children: [
             makeShowcaseNode({
+              children: [],
+              cover_note: null,
               id: 40,
-              node_type: "note",
               name: null,
-              parent_node_id: 10,
-              note_id: 100,
+              node_type: "note",
               note: makeNote({
-                id: 100,
                 denomination: "1",
+                id: 100,
                 issue_date: "1917",
               }),
-              cover_note: null,
-              children: [],
+              note_id: 100,
+              parent_node_id: 10,
             }),
             makeShowcaseNode({
+              children: [],
+              cover_note: null,
               id: 41,
-              node_type: "note",
               name: null,
-              parent_node_id: 10,
-              note_id: 101,
+              node_type: "note",
               note: makeNote({
-                id: 101,
                 denomination: "5",
+                id: 101,
                 issue_date: "1920",
               }),
-              cover_note: null,
-              children: [],
+              note_id: 101,
+              parent_node_id: 10,
             }),
           ],
+          cover_note: null,
+          cover_note_id: null,
+          id: 10,
+          name: "Summer",
+          node_type: "category",
+          note: null,
+          note_id: null,
+          parent_node_id: null,
+          position: 1,
         }),
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 

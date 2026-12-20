@@ -76,9 +76,9 @@ const HTTP_OK = 200,
   originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL),
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
-      json: async () => body,
     };
   },
   stubJson = function stubJson(body?: unknown) {
@@ -128,17 +128,17 @@ describe("note form payloads", () => {
       back = new Blob(["back"], { type: "image/png" }),
       payload = {
         ...makeNoteInput({
-          tags: ["silver", "rare"],
           scraped_data: { catalog: "Fr. 1" },
+          tags: ["silver", "rare"],
         }),
-        image_front_full: file,
-        image_back_full: back,
-        image_front_thumbnail: null,
-        delete_image_front_full: true,
         delete_image_back_full: false,
-        generate_image_front_thumbnail_from_full: true,
+        delete_image_front_full: true,
         generate_image_back_thumbnail_from_full: false,
+        generate_image_front_thumbnail_from_full: true,
+        image_back_full: back,
         image_extra_url: "https://example.invalid/extra.jpg",
+        image_front_full: file,
+        image_front_thumbnail: null,
       };
 
     await createNote(payload as never, COLLECTION_ID);
@@ -236,25 +236,25 @@ describe("collection API calls", () => {
     expect(fetchMock.mock.calls[0]).toEqual([
       "/api/collections",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[1]).toEqual([
       "/api/collections",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: "Vault" }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[2]).toEqual([
       "/api/collections/2",
       {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: "Renamed" }),
+        headers: { "Content-Type": "application/json" },
+        method: "PUT",
       },
     ]);
     expect(fetchMock.mock.calls[DELETE_COLLECTION_CALL_INDEX]).toEqual([
@@ -264,9 +264,9 @@ describe("collection API calls", () => {
     expect(fetchMock.mock.calls[REORDER_COLLECTIONS_CALL_INDEX]).toEqual([
       "/api/collections/reorder",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: REORDERED_COLLECTION_IDS }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
   });
@@ -274,7 +274,7 @@ describe("collection API calls", () => {
   test("getNotes and getNote hit the scoped or global route", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ notes: [], note: { id: 1 } });
+    const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
 
     await getNotes();
     await getNotes(FILTERED_COLLECTION_ID, ["id", ""]);
@@ -292,7 +292,7 @@ describe("collection API calls", () => {
   test("notes mutations send the expected route and body", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ notes: [], note: { id: 1 } });
+    const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
 
     await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
     await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
@@ -307,9 +307,9 @@ describe("collection API calls", () => {
     expect(fetchMock.mock.calls[0]).toEqual([
       "/api/collections/7/notes/reorder",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: REORDERED_NOTE_IDS }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[1]).toEqual([
@@ -319,33 +319,33 @@ describe("collection API calls", () => {
     expect(fetchMock.mock.calls[2]).toEqual([
       "/api/collections/7/notes/5/move",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          target_collection_id: 9,
           position_mode: "before",
           position_reference_id: 6,
+          target_collection_id: 9,
         }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[UPDATE_TAGS_CALL_INDEX]).toEqual([
       "/api/collections/7/notes/tags",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          note_ids: [1, 2],
           add: ["a"],
+          note_ids: [1, 2],
           remove: ["b"],
         }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[UPDATE_OWNERSHIP_CALL_INDEX]).toEqual([
       "/api/collections/7/notes/ownership",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ note_ids: [1, 2], owned: true }),
+        headers: { "Content-Type": "application/json" },
+        method: "POST",
       },
     ]);
     expect(fetchMock.mock.calls[CLEAR_APP_DATA_CALL_INDEX]).toEqual([
@@ -443,17 +443,17 @@ describe("misc API calls", () => {
     expect(fetchMock.mock.calls[TOP_LEVEL_REORDER_CALL_INDEX][1]).toMatchObject(
       {
         body: JSON.stringify({
-          showcase_id: 2,
-          parent_node_id: null,
           node_ids: TOP_LEVEL_NODE_IDS,
+          parent_node_id: null,
+          showcase_id: 2,
         }),
       },
     );
     expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
       body: JSON.stringify({
-        showcase_id: 2,
-        parent_node_id: NESTED_PARENT_NODE_ID,
         node_ids: NESTED_NODE_IDS,
+        parent_node_id: NESTED_PARENT_NODE_ID,
+        showcase_id: 2,
       }),
     });
   });
@@ -505,9 +505,9 @@ describe("archive import", () => {
       xhr.upload.onload?.();
 
       expect(progressEvents).toEqual([
-        { loaded: 50, total: 100, percent: 50, phase: "uploading" },
-        { loaded: 10, total: null, percent: null, phase: "uploading" },
-        { loaded: null, total: null, percent: 100, phase: "processing" },
+        { loaded: 50, percent: 50, phase: "uploading", total: 100 },
+        { loaded: 10, percent: null, phase: "uploading", total: null },
+        { loaded: null, percent: 100, phase: "processing", total: null },
       ]);
 
       xhr.status = 201;
@@ -572,8 +572,8 @@ describe("export archive edge cases", () => {
     );
 
     await expect(exportArchive()).rejects.toMatchObject({
-      reason: "generic",
       message: "boom",
+      reason: "generic",
     });
   });
 
@@ -587,8 +587,6 @@ describe("export archive edge cases", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
-        ok: true,
-        status: 200,
         blob: async () => new Blob(["zip"]),
         headers: {
           get(name: string) {
@@ -598,6 +596,8 @@ describe("export archive edge cases", () => {
             return null;
           },
         },
+        ok: true,
+        status: 200,
       })),
     );
 
@@ -614,8 +614,8 @@ describe("scrapePreview", () => {
 
     vi.useFakeTimers();
     const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({
+      json: async () => ({ images: [], scraped_data: {} }),
       ok: true,
-      json: async () => ({ scraped_data: {}, images: [] }),
     }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -624,8 +624,8 @@ describe("scrapePreview", () => {
       const options = fetchMock.mock.calls[0]?.[1];
 
       expect(JSON.parse(textValue(options.body))).toEqual({
-        url: "https://example.invalid",
         timeoutMs: 120_000,
+        url: "https://example.invalid",
       });
     }
 
@@ -633,9 +633,9 @@ describe("scrapePreview", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
+        json: async () => ({ error: "network down" }),
         ok: false,
         status: 500,
-        json: async () => ({ error: "network down" }),
       }),
     );
 

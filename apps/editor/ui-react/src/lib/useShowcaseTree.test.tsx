@@ -15,7 +15,7 @@ import { useShowcaseTree } from "./useShowcaseTree";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.getShowcaseTree.mockResolvedValue({ showcase_id: 1, nodes: [] });
+  api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
   api.getCategories.mockResolvedValue({ categories: [] });
   api.reorderNodes.mockResolvedValue({ nodes: [] });
 });
@@ -38,8 +38,8 @@ describe("useShowcaseTree loading", () => {
 
     const node = makeShowcaseNode({ id: 2 });
     api.getShowcaseTree.mockResolvedValueOnce({
-      showcase_id: 1,
       nodes: [node],
+      showcase_id: 1,
     });
     api.getCategories.mockResolvedValueOnce({
       categories: [makeCategory({ id: 1 })],
@@ -69,7 +69,7 @@ describe("useShowcaseTree loading", () => {
       late.unmount();
     }
     await act(async () => {
-      resolveTree({ showcase_id: 2, nodes: [node] });
+      resolveTree({ nodes: [node], showcase_id: 2 });
     });
 
     expect(api.getCategories).toHaveBeenCalled();
@@ -95,15 +95,15 @@ describe("useShowcaseTree writes", () => {
 
     const child = makeShowcaseNode({ id: 6, node_type: "note" });
     api.getShowcaseTree.mockResolvedValueOnce({
-      showcase_id: 1,
       nodes: [
         makeShowcaseNode({
-          id: 5,
-          node_type: "grouping",
-          name: "Old",
           children: [child],
+          id: 5,
+          name: "Old",
+          node_type: "grouping",
         }),
       ],
+      showcase_id: 1,
     });
     {
       const { result } = renderHook(() =>
@@ -155,12 +155,12 @@ describe("useShowcaseTree writes", () => {
       created = makeShowcaseNode({ id: 7 });
     api.getShowcaseTree
       .mockResolvedValueOnce({
-        showcase_id: 1,
         nodes: [current],
+        showcase_id: 1,
       })
       .mockResolvedValueOnce({
-        showcase_id: 1,
         nodes: [current],
+        showcase_id: 1,
       });
     api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
     {
@@ -188,7 +188,7 @@ describe("useShowcaseTree writes", () => {
     const created = makeShowcaseNode({ id: 7 });
     api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
     api.getShowcaseTree
-      .mockResolvedValueOnce({ showcase_id: 1, nodes: [] })
+      .mockResolvedValueOnce({ nodes: [], showcase_id: 1 })
       .mockRejectedValueOnce(new Error("refetch failed"));
     {
       const { result } = renderHook(() =>

@@ -26,16 +26,16 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
   reorderShowcases: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
-  reorderNodes: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -146,11 +146,11 @@ const required = function required<T>(value: T | null): T {
   ): Note {
     return makeNote({
       collection_id: 1,
-      id,
       denomination,
+      id,
+      images: images ?? [FRONT(id)],
       issue_date,
       updated_at: `rev-${id}`,
-      images: images ?? [FRONT(id)],
     });
   },
   noteNode = function noteNode(
@@ -159,17 +159,17 @@ const required = function required<T>(value: T | null): T {
     position = 1,
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "note",
-      name: null,
       category_id: null,
-      parent_node_id: null,
-      note_id: theNote.id,
-      cover_note_id: null,
-      position,
-      note: theNote,
-      cover_note: null,
       children: [],
+      cover_note: null,
+      cover_note_id: null,
+      id,
+      name: null,
+      node_type: "note",
+      note: theNote,
+      note_id: theNote.id,
+      parent_node_id: null,
+      position,
     });
   },
   groupingNode = function groupingNode({
@@ -184,17 +184,17 @@ const required = function required<T>(value: T | null): T {
     position?: number;
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name,
       category_id: null,
-      parent_node_id: 10,
-      note_id: null,
-      cover_note_id: null,
-      position,
-      note: null,
-      cover_note: null,
       children,
+      cover_note: null,
+      cover_note_id: null,
+      id,
+      name,
+      node_type: "grouping",
+      note: null,
+      note_id: null,
+      parent_node_id: 10,
+      position,
     });
   },
   categoryNode = function categoryNode({
@@ -209,40 +209,40 @@ const required = function required<T>(value: T | null): T {
     position?: number;
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "category",
-      name,
       category_id: id,
-      parent_node_id: null,
-      note_id: null,
-      cover_note_id: null,
-      position,
-      note: null,
-      cover_note: null,
       children,
+      cover_note: null,
+      cover_note_id: null,
+      id,
+      name,
+      node_type: "category",
+      note: null,
+      note_id: null,
+      parent_node_id: null,
+      position,
     });
   },
   presentationTree = function presentationTree(): ShowcaseNode[] {
     return [
       categoryNode({
-        id: 10,
-        name: "Summer",
-        position: 1,
         children: [
           noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK, 1),
           groupingNode({
+            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
             id: 20,
             name: "Sub",
             position: 2,
-            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
           }),
         ],
+        id: 10,
+        name: "Summer",
+        position: 1,
       }),
       categoryNode({
+        children: [],
         id: 11,
         name: "Vienna",
         position: 2,
-        children: [],
       }),
     ];
   },
@@ -259,20 +259,20 @@ const required = function required<T>(value: T | null): T {
   FRONT_ONLY_NODE_ID = 420,
   FRONT = (id: number): ImageRecord =>
     makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/front.jpg`,
     }),
   BACK = (id: number): ImageRecord =>
     makeImage({
+      localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/back.jpg`,
     }),
   NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
     denomination: "1 leu",
-    issue_date: "1917",
     images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
+    issue_date: "1917",
   }),
   NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
     denomination: "5 lei",
@@ -295,8 +295,8 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: presentationTree(),
+    showcase_id: 1,
   });
 });
 
@@ -352,7 +352,7 @@ describe("browsing a showcase read-only", () => {
   test("an empty showcase shows its message", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -667,7 +667,7 @@ describe("the note card in view mode", () => {
     // The chord flips instead of moving card focus to a neighbour.
     expect(card).toHaveFocus();
 
-    fireEvent.keyDown(card, { key: "ArrowLeft", ctrlKey: true });
+    fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
 
     expect(card).toHaveAttribute("aria-pressed", "false");
 
@@ -743,15 +743,15 @@ describe("the note card in view mode", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         categoryNode({
+          children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
           id: 12,
           name: "Solo",
           position: 1,
-          children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
         }),
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 

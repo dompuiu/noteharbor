@@ -38,15 +38,15 @@ const ROW_HEIGHT = 43,
     images: ImageRecord[] = [],
   ): Note {
     return makeNote({
-      id,
-      display_order: id,
-      denomination: "1 Leu",
-      issue_date: "03/12/1915",
       catalog_number: catalog,
-      grading_company: "PMG",
+      denomination: "1 Leu",
+      display_order: id,
       grade,
-      serial,
+      grading_company: "PMG",
+      id,
       images,
+      issue_date: "03/12/1915",
+      serial,
     });
   },
   requireElement = function requireElement<T extends Element>(
@@ -87,15 +87,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -114,15 +114,15 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [

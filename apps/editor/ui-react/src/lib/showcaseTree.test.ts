@@ -54,10 +54,10 @@ const NOTE_ID = 3,
   OUT_OF_RANGE_INDEX = 99,
   noteNode = function noteNode(id: number): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "note",
-      name: null,
       children: [],
+      id,
+      name: null,
+      node_type: "note",
     });
   },
   grouping = function grouping(
@@ -65,10 +65,10 @@ const NOTE_ID = 3,
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name: `Group ${id}`,
       children,
+      id,
+      name: `Group ${id}`,
+      node_type: "grouping",
     });
   },
   category = function category(
@@ -76,10 +76,10 @@ const NOTE_ID = 3,
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "category",
-      name: `Category ${id}`,
       children,
+      id,
+      name: `Category ${id}`,
+      node_type: "category",
     });
   },
   requireNode = function requireNode(
@@ -106,15 +106,15 @@ const NOTE_ID = 3,
     { catalogNumber = "22a" }: { catalogNumber?: string } = {},
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "catalog_entry",
+      children: [],
       entry: makeCatalogEntry({
         catalog_number: catalogNumber,
         denomination: "20 lei",
         issue_date: "1877",
         source: "Pick catalog",
       }),
-      children: [],
+      id,
+      node_type: "catalog_entry",
     });
   },
   noteLeaf = function noteLeaf(id: number, owned: boolean): ShowcaseNode {
@@ -456,8 +456,8 @@ describe("normalizeCatalogEntry and sameCatalogEntry", () => {
       catalog_number: "22a",
       denomination: "20 lei",
       issue_date: "1877",
-      source: "",
       notes: "Watch the overprint.",
+      source: "",
     });
   });
 
@@ -510,11 +510,11 @@ describe("catalogCounts", () => {
   test("counts entries and note leaves by state at every depth", () => {
     expect.hasAssertions();
     expect(catalogCounts(catalogTree())).toEqual({
+      complete: false,
       owned: 1,
       seen: 1,
-      unseen: 4,
       total: 6,
-      complete: false,
+      unseen: 4,
     });
   });
 
@@ -529,18 +529,18 @@ describe("catalogCounts", () => {
     ];
 
     expect(catalogCounts(tree)).toMatchObject({
+      complete: true,
       owned: 2,
       seen: 0,
       unseen: 0,
-      complete: true,
     });
   });
 
   test("an empty tree is not complete", () => {
     expect.hasAssertions();
     expect(catalogCounts([])).toMatchObject({
-      total: 0,
       complete: false,
+      total: 0,
     });
   });
 });
@@ -676,10 +676,10 @@ describe("showcaseCountLabel", () => {
     expect.hasAssertions();
     expect(
       showcaseCountLabel({
-        note_count: 3,
-        entry_count: 11,
-        owned_count: 8,
         catalog_entry_count: 11,
+        entry_count: 11,
+        note_count: 3,
+        owned_count: 8,
       }),
     ).toBe("8 / 11");
   });
@@ -688,10 +688,10 @@ describe("showcaseCountLabel", () => {
     expect.hasAssertions();
     expect(
       showcaseCountLabel({
-        note_count: 12,
-        entry_count: 0,
-        owned_count: 0,
         catalog_entry_count: 0,
+        entry_count: 0,
+        note_count: 12,
+        owned_count: 0,
       }),
     ).toBe("12");
   });

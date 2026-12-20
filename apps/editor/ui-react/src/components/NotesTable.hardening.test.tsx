@@ -28,9 +28,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   SLOW_TEST_TIMEOUT_MS = 10_000,
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination: `NOTE-${id}`,
+      display_order: id,
+      id,
       ...overrides,
     });
   },
@@ -89,15 +89,15 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -122,15 +122,15 @@ beforeEach(() => {
   });
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
 });
 
@@ -297,8 +297,8 @@ describe("NotesTable hardening: degenerate rows", () => {
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(CATALOG_ONLY_NOTE_ID, {
-          denomination: "",
           catalog_number: "Fr. 2300",
+          denomination: "",
           images: [],
         }),
       ],
@@ -318,7 +318,7 @@ describe("NotesTable hardening: degenerate rows", () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(UNNAMED_NOTE_ID, { denomination: "", catalog_number: "" })],
+      notes: [note(UNNAMED_NOTE_ID, { catalog_number: "", denomination: "" })],
     });
 
     renderTable();
@@ -340,9 +340,9 @@ describe("NotesTable hardening: degenerate rows", () => {
           denomination: "AAAA",
           images: [
             makeImage({
+              localPath: "/api/images/notes/1/front-thumbnail.webp",
               type: "front",
               variant: "thumbnail",
-              localPath: "/api/images/notes/1/front-thumbnail.webp",
             }),
           ],
         }),

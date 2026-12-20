@@ -92,7 +92,7 @@ async function oxfmtTargets(root, files, { requireFiles = false } = {}) {
       skipped.push(file);
     }
   }
-  return { targets, skipped, options };
+  return { options, skipped, targets };
 }
 
 /**
@@ -188,7 +188,7 @@ export async function main({
         return 1;
       }
       if (result.code !== source) {
-        writes.push({ file, path, formatted: result.code });
+        writes.push({ file, formatted: result.code, path });
       }
     }
 
@@ -238,7 +238,7 @@ export async function run(argv = [], { root = repoRoot, log = console } = {}) {
     if (check) {
       return (await hasStagedTargets({ root })) ? 0 : 1;
     }
-    return await main({ root, explicit, log });
+    return await main({ explicit, log, root });
   } catch (error) {
     log.error(`format-staged: ${/** @type {Error} */ (error).message}`);
     return check ? 2 : 1;

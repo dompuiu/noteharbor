@@ -297,9 +297,9 @@ export const useShowcasePreview = function useShowcasePreview({
             const text = params.toString();
             void navigate(
               {
+                hash: location.hash,
                 pathname: location.pathname,
                 search: text ? `?${text}` : "",
-                hash: location.hash,
               },
               { replace: true },
             );
@@ -318,22 +318,22 @@ export const useShowcasePreview = function useShowcasePreview({
       ]);
 
       return {
-        previewItems,
-        previewIndex,
-        previewOpen,
         activePreviewItem,
-        presentationNotes,
-        presentIndex,
-        openShowcasePreview,
-        moveShowcasePreview,
-        selectShowcaseSide,
-        jumpShowcasePreview,
-        startShowcasePreview,
-        endShowcasePreview,
-        closeShowcasePreview,
-        openPresentation,
-        closePresentation,
         changePresentIndex,
+        closePresentation,
+        closeShowcasePreview,
+        endShowcasePreview,
+        jumpShowcasePreview,
+        moveShowcasePreview,
+        openPresentation,
+        openShowcasePreview,
+        presentIndex,
+        presentationNotes,
+        previewIndex,
+        previewItems,
+        previewOpen,
+        selectShowcaseSide,
+        startShowcasePreview,
       };
     }
   }

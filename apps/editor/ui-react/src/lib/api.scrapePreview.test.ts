@@ -42,8 +42,8 @@ describe("scrapePreview timeout", () => {
     expect.hasAssertions();
 
     const fetchMock = vi.fn().mockResolvedValue({
+      json: async () => ({ images: [], scraped_data: {} }),
       ok: true,
-      json: async () => ({ scraped_data: {}, images: [] }),
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -57,8 +57,8 @@ describe("scrapePreview timeout", () => {
       const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
 
       expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
-        url: "https://www.pmgnotes.com/certlookup/123",
         timeoutMs: 45_000,
+        url: "https://www.pmgnotes.com/certlookup/123",
       });
       expect(options.signal).toBeInstanceOf(AbortSignal);
     }
@@ -70,10 +70,10 @@ describe("scrapePreview timeout", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        ok: false,
         json: async () => ({
           error: "page.goto: Timeout 30000ms exceeded.",
         }),
+        ok: false,
       }),
     );
 

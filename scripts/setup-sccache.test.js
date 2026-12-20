@@ -161,28 +161,28 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
     ]),
     release = {
       asset: "test.tar.gz",
-      url: "https://example.test/test.tar.gz",
-      sha256: sha256(archive),
       binary: "sccache",
+      sha256: sha256(archive),
+      url: "https://example.test/test.tar.gz",
     },
     logs = /** @type {string[]} */ ([]);
   let requested = null;
   try {
     const result = await ensureSccache({
-      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-      platform: "linux",
       arch: "x64",
-      home: dir,
-      log: (line) => logs.push(line),
-      release,
+      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
       fetchImpl: async (url) => {
         requested = url;
         return {
+          arrayBuffer: async () => archive,
           ok: true,
           status: 200,
-          arrayBuffer: async () => archive,
         };
       },
+      home: dir,
+      log: (line) => logs.push(line),
+      platform: "linux",
+      release,
     });
 
     assert.equal(result, binary);
@@ -193,7 +193,7 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
       assert.notEqual(statSync(binary).mode & EXECUTABLE_MASK, 0);
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { force: true, recursive: true });
   }
 });
 
@@ -204,23 +204,23 @@ void test("ensureSccache reuses a usable binary without fetching", async () => {
   let probed = null;
   try {
     const result = await ensureSccache({
-      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-      platform: "linux",
       arch: "x64",
+      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
+      fetchImpl: async () => {
+        throw new Error("fetch should not run");
+      },
       home: dir,
       log: () => {},
+      platform: "linux",
       spawn: (command) => {
         probed = command;
         return { status: 0, stdout: "sccache 0.21.0\n" };
-      },
-      fetchImpl: async () => {
-        throw new Error("fetch should not run");
       },
     });
     assert.equal(result, binary);
     assert.equal(probed, binary);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { force: true, recursive: true });
   }
 });
 
@@ -235,29 +235,29 @@ void test("ensureSccache replaces an unusable cached binary", async () => {
       logs = /** @type {string[]} */ ([]);
     try {
       const result = await ensureSccache({
-        env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-        platform: "linux",
         arch: "x64",
-        home: dir,
-        log: (line) => logs.push(line),
-        spawn: () => ({ error: new Error("not executable") }),
-        release: {
-          asset: "test.tar.gz",
-          url: "https://example.test/test.tar.gz",
-          sha256: sha256(archive),
-          binary: "sccache",
-        },
+        env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async () => ({
+          arrayBuffer: async () => archive,
           ok: true,
           status: 200,
-          arrayBuffer: async () => archive,
         }),
+        home: dir,
+        log: (line) => logs.push(line),
+        platform: "linux",
+        release: {
+          asset: "test.tar.gz",
+          binary: "sccache",
+          sha256: sha256(archive),
+          url: "https://example.test/test.tar.gz",
+        },
+        spawn: () => ({ error: new Error("not executable") }),
       });
       assert.equal(result, binary);
       assert.equal(readFileSync(binary, "utf8"), "replacement");
       assert.match(logs[0], /downloading sccache/);
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { force: true, recursive: true });
     }
   }
 });
@@ -269,28 +269,28 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
     logs = /** @type {string[]} */ ([]);
   try {
     const result = await ensureSccache({
-      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-      platform: "linux",
       arch: "x64",
-      home: dir,
-      log: (line) => logs.push(line),
-      release: {
-        asset: "test.tar.gz",
-        url: "https://example.test/test.tar.gz",
-        sha256: "0".repeat(SHA256_HEX_LENGTH),
-        binary: "sccache",
-      },
+      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
       fetchImpl: async () => ({
+        arrayBuffer: async () => archive,
         ok: true,
         status: 200,
-        arrayBuffer: async () => archive,
       }),
+      home: dir,
+      log: (line) => logs.push(line),
+      platform: "linux",
+      release: {
+        asset: "test.tar.gz",
+        binary: "sccache",
+        sha256: "0".repeat(SHA256_HEX_LENGTH),
+        url: "https://example.test/test.tar.gz",
+      },
     });
     assert.equal(result, null);
     assert.equal(existsSync(binary), false);
     assert.match(/** @type {string} */ (logs.at(-1)), /checksum mismatch/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { force: true, recursive: true });
   }
 });
 
@@ -300,26 +300,26 @@ void test("ensureSccache reports a failed download", async () => {
     logs = /** @type {string[]} */ ([]);
   try {
     const result = await ensureSccache({
-      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-      platform: "linux",
       arch: "x64",
-      home: dir,
-      log: (line) => logs.push(line),
-      release: {
-        asset: "test.tar.gz",
-        url: "https://example.test/test.tar.gz",
-        sha256: "0".repeat(SHA256_HEX_LENGTH),
-        binary: "sccache",
-      },
+      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
       fetchImpl: async () => ({
+        arrayBuffer: async () => new ArrayBuffer(0),
         ok: false,
         status: 404,
-        arrayBuffer: async () => new ArrayBuffer(0),
       }),
+      home: dir,
+      log: (line) => logs.push(line),
+      platform: "linux",
+      release: {
+        asset: "test.tar.gz",
+        binary: "sccache",
+        sha256: "0".repeat(SHA256_HEX_LENGTH),
+        url: "https://example.test/test.tar.gz",
+      },
     });
     assert.equal(result, null);
     assert.match(/** @type {string} */ (logs.at(-1)), /HTTP 404/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { force: true, recursive: true });
   }
 });

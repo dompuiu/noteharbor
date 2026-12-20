@@ -68,8 +68,8 @@ let getPastedImageFile = function getPastedImageFile(
       isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]),
       hasFullImage = hasEffectiveImage({
         currentImage: fullImage,
-        pendingImage: pendingFullImage,
         isDeleted: isFullDeleted,
+        pendingImage: pendingFullImage,
       }),
       scrapedImageUrl = images.pendingScrapedImages[slot.key],
       previewSrc = images.slotPreviewSrc(slot),
@@ -90,36 +90,36 @@ let getPastedImageFile = function getPastedImageFile(
       }),
       slotActions = [
         {
-          key: "clear",
-          icon: "",
-          label: `Clear new file for ${slotName}`,
           disabled: !hasPendingFile,
+          icon: "",
+          key: "clear",
+          label: `Clear new file for ${slotName}`,
           onSelect: () => images.clearSlotFile(slot),
         },
         ...(scrapedImageUrl && !hasPendingFile
           ? [
               {
-                key: "discard-scraped",
                 icon: "",
+                key: "discard-scraped",
                 label: `Discard scraped file for ${slotName}`,
                 onSelect: () => images.clearScrapedImage(slot.key),
               },
             ]
           : []),
         {
-          key: "delete",
-          icon: "",
-          label: `Delete ${slotName}`,
           danger: true,
           disabled: !hasExistingImage && !hasPendingImage,
+          icon: "",
+          key: "delete",
+          label: `Delete ${slotName}`,
           onSelect: () => images.markSlotDeleted(slot),
           separated: true,
         },
         {
-          key: "undo",
-          icon: "",
-          label: `Undo delete of ${slotName}`,
           disabled: !isDeleted,
+          icon: "",
+          key: "undo",
+          label: `Undo delete of ${slotName}`,
           onSelect: () => images.undoSlotDelete(slot),
         },
       ],

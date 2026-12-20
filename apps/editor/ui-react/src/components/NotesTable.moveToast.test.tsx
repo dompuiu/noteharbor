@@ -22,7 +22,7 @@ vi.mock("../lib/useVirtualizer", async () => {
     await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45, overscan: 5 }),
+    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
   };
 });
 
@@ -75,9 +75,9 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   dismissTimers: ((...args: unknown[]) => void)[] = [],
   note = function note(id: number, denomination: string): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination,
+      display_order: id,
+      id,
     });
   },
   noteById = function noteById(id: number): Note {
@@ -175,15 +175,15 @@ beforeEach(() => {
   resetNoteRowRenders();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
 
   notesDb = [

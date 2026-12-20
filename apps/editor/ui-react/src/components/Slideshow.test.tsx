@@ -32,13 +32,13 @@ const NATURAL_WIDTH = 2000,
   },
   note = function note(overrides: Partial<Note> = {}): Note {
     return makeNote({
-      denomination: "1 Leu",
-      issue_date: "1920",
       catalog_number: "P-1",
-      grading_company: "PMG",
+      denomination: "1 Leu",
       grade: "65",
-      serial: "A1",
+      grading_company: "PMG",
+      issue_date: "1920",
       notes: "Crisp paper.",
+      serial: "A1",
       updated_at: "2026-01-01T00:00:00Z",
       ...overrides,
     });
@@ -91,12 +91,12 @@ describe("Slideshow slide card", () => {
 
     slideshow({
       scraped_data: {
-        country: "Romania",
         catalog_number: "P-1",
+        cert_no: "12345",
+        country: "Romania",
         date: "1920",
         grade: "65",
         page_comments: "Guaranteed genuine.",
-        cert_no: "12345",
         population: 12,
         source_url: "https://www.pmgnotes.com/certlookup/12345",
       },
@@ -132,8 +132,8 @@ describe("Slideshow slide card", () => {
     slideshow({
       grading_company: "PCGS",
       scraped_data: {
-        country: "Romania",
         banknote_details: "Crisp, bright paper.",
+        country: "Romania",
         source_url: "https://www.pcgs.com/banknotes/cert/999",
       },
     });
@@ -185,14 +185,14 @@ describe("Slideshow slide card", () => {
     slideshow({
       images: [
         makeImage({
+          localPath: "/front-thumb.jpg",
           type: "front",
           variant: "thumbnail",
-          localPath: "/front-thumb.jpg",
         }),
         makeImage({
+          localPath: "/front-full.jpg",
           type: "front",
           variant: "full",
-          localPath: "/front-full.jpg",
         }),
       ],
     });
@@ -226,30 +226,30 @@ describe("Slideshow slide card", () => {
         id: 1,
         images: [
           makeImage({
+            localPath: "/front-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/front-thumb.jpg",
           }),
           makeImage({
+            localPath: "/front-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/front-full.jpg",
           }),
         ],
       }),
       second = note({
-        id: 2,
         denomination: "5 Lei",
+        id: 2,
         images: [
           makeImage({
+            localPath: "/next-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/next-thumb.jpg",
           }),
           makeImage({
+            localPath: "/next-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/next-full.jpg",
           }),
         ],
       }),
@@ -300,14 +300,14 @@ describe("Slideshow slide card", () => {
         {
           images: [
             makeImage({
+              localPath: "/front-thumb.jpg",
               type: "front",
               variant: "thumbnail",
-              localPath: "/front-thumb.jpg",
             }),
             makeImage({
+              localPath: "/front-full.jpg",
               type: "front",
               variant: "full",
-              localPath: "/front-full.jpg",
             }),
           ],
         },
@@ -332,14 +332,14 @@ describe("Slideshow slide card", () => {
       {
         images: [
           makeImage({
+            localPath: "/front-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/front-thumb.jpg",
           }),
           makeImage({
+            localPath: "/front-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/front-full.jpg",
           }),
         ],
       },
@@ -381,15 +381,15 @@ describe("Slideshow slide card", () => {
 describe("Image popover over the slideshow", () => {
   const plate = function plate(width: number, height: number): DOMRect {
       return {
-        width,
+        bottom: height,
         height,
         left: 0,
-        top: 0,
         right: width,
-        bottom: height,
+        toJSON: () => ({}),
+        top: 0,
+        width,
         x: 0,
         y: 0,
-        toJSON: () => ({}),
       } as unknown as DOMRect;
     },
     naturalSize = function naturalSize(
@@ -419,14 +419,14 @@ describe("Image popover over the slideshow", () => {
           id: 1,
           images: [
             makeImage({
+              localPath: "/front-full.jpg",
               type: "front",
               variant: "full",
-              localPath: "/front-full.jpg",
             }),
             makeImage({
+              localPath: "/back-full.jpg",
               type: "back",
               variant: "full",
-              localPath: "/back-full.jpg",
             }),
           ],
         }),
@@ -434,9 +434,9 @@ describe("Image popover over the slideshow", () => {
           id: 2,
           images: [
             makeImage({
+              localPath: "/second-full.jpg",
               type: "front",
               variant: "full",
-              localPath: "/second-full.jpg",
             }),
           ],
         }),
@@ -506,14 +506,14 @@ describe("Image popover over the slideshow", () => {
           id: 1,
           images: [
             makeImage({
+              localPath: "/front-full.jpg",
               type: "front",
               variant: "full",
-              localPath: "/front-full.jpg",
             }),
             makeImage({
+              localPath: "/back-full.jpg",
               type: "back",
               variant: "full",
-              localPath: "/back-full.jpg",
             }),
           ],
         }),
@@ -571,9 +571,9 @@ describe("Image popover over the slideshow", () => {
           id: 1,
           images: [
             makeImage({
+              localPath: "/front-full.jpg",
               type: "front",
               variant: "full",
-              localPath: "/front-full.jpg",
             }),
           ],
         }),
@@ -650,8 +650,8 @@ describe("Slideshow catalogue page", () => {
 
     const entries = [
       note({ id: 1 }),
-      note({ id: 2, denomination: "5 Lei", issue_date: "1900" }),
-      note({ id: 3, denomination: "10 Lei", issue_date: "1910" }),
+      note({ denomination: "5 Lei", id: 2, issue_date: "1900" }),
+      note({ denomination: "10 Lei", id: 3, issue_date: "1910" }),
     ];
 
     slideshow(
@@ -660,7 +660,7 @@ describe("Slideshow catalogue page", () => {
         collectionName: "John's collection",
         currentIndex: 2,
         filterConditions: [
-          { id: "chip-1", field: "grade", value: "65", negated: false },
+          { field: "grade", id: "chip-1", negated: false, value: "65" },
         ],
         notes: entries,
       },
@@ -687,8 +687,8 @@ describe("Slideshow catalogue page", () => {
     expect.hasAssertions();
 
     const entries = [
-        note({ id: 1, collection_id: 7, collection_name: "Vault" }),
-        note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
+        note({ collection_id: 7, collection_name: "Vault", id: 1 }),
+        note({ collection_id: 8, collection_name: "Inflation", id: 2 }),
       ],
       { rerender } = slideshow(
         {},
@@ -721,7 +721,7 @@ describe("Slideshow catalogue page", () => {
     expect.hasAssertions();
 
     const entries = [
-      note({ id: 1, collection_id: 7, collection_name: "Vault" }),
+      note({ collection_id: 7, collection_name: "Vault", id: 1 }),
     ];
 
     slideshow(
@@ -741,7 +741,7 @@ describe("Slideshow catalogue page", () => {
   test("All notes' header falls back to the caller's collection-name map", () => {
     expect.hasAssertions();
 
-    const entries = [note({ id: 1, collection_id: 7 })];
+    const entries = [note({ collection_id: 7, id: 1 })];
 
     slideshow(
       {},
@@ -763,14 +763,14 @@ describe("Slideshow catalogue page", () => {
 
     const entries = [
       note({
-        id: 1,
         collection_id: 7,
         collection_name: "Vault",
+        id: 1,
         images: [
           makeImage({
+            localPath: "/front-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/front-full.jpg",
           }),
         ],
       }),
@@ -797,13 +797,13 @@ describe("Slideshow catalogue page", () => {
 
     const entries = [
       note({
-        id: 1,
         collection_id: 7,
+        id: 1,
         images: [
           makeImage({
+            localPath: "/front-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/front-full.jpg",
           }),
         ],
       }),
@@ -830,9 +830,9 @@ describe("Slideshow catalogue page", () => {
     expect.hasAssertions();
 
     const entries = [
-      note({ id: 1, denomination: "1 Leu", issue_date: "1914" }),
-      note({ id: 2, denomination: "5 Lei", issue_date: "1920" }),
-      note({ id: 3, denomination: "10 Lei", issue_date: "1930" }),
+      note({ denomination: "1 Leu", id: 1, issue_date: "1914" }),
+      note({ denomination: "5 Lei", id: 2, issue_date: "1920" }),
+      note({ denomination: "10 Lei", id: 3, issue_date: "1930" }),
     ];
 
     slideshow({}, { currentIndex: 1, notes: entries });
@@ -920,14 +920,14 @@ describe("Slideshow catalogue page", () => {
       {
         images: [
           makeImage({
+            localPath: "/missing/front-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/missing/front-thumb.jpg",
           }),
           makeImage({
+            localPath: "/back-thumb.jpg",
             type: "back",
             variant: "thumbnail",
-            localPath: "/back-thumb.jpg",
           }),
         ],
       },
@@ -1019,9 +1019,9 @@ describe("Slideshow catalogue page", () => {
     slideshow({
       images: [
         makeImage({
+          localPath: "/missing/front-thumb.jpg",
           type: "front",
           variant: "thumbnail",
-          localPath: "/missing/front-thumb.jpg",
         }),
       ],
     });
@@ -1080,8 +1080,8 @@ describe("Slideshow walking", () => {
     slideshow(
       {},
       {
-        onChangeIndex,
         notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
+        onChangeIndex,
       },
     );
 
@@ -1157,30 +1157,30 @@ describe("Slideshow walking", () => {
         id: 1,
         images: [
           makeImage({
+            localPath: "/front-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/front-thumb.jpg",
           }),
           makeImage({
+            localPath: "/front-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/front-full.jpg",
           }),
         ],
       }),
       second = note({
-        id: 2,
         denomination: "5 Lei",
+        id: 2,
         images: [
           makeImage({
+            localPath: "/next-thumb.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/next-thumb.jpg",
           }),
           makeImage({
+            localPath: "/next-full.jpg",
             type: "front",
             variant: "full",
-            localPath: "/next-full.jpg",
           }),
         ],
       }),

@@ -44,7 +44,7 @@ const requireElement = function requireElement<T extends Element>(
     return value;
   },
   firstNotePayload = function firstNotePayload(): Note {
-    return makeNote({ id: 1, denomination: "FIRSTNOTE" });
+    return makeNote({ denomination: "FIRSTNOTE", id: 1 });
   };
 
 beforeEach(() => {
@@ -203,7 +203,7 @@ describe("Note editor create mode over the table", () => {
 
     const user = userEvent.setup();
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [{ ...firstNotePayload(), id: 9, display_order: 1 }],
+      notes: [{ ...firstNotePayload(), display_order: 1, id: 9 }],
     });
 
     render(
@@ -280,12 +280,12 @@ describe("Note editor create mode over the table", () => {
       onSaveSuccess = vi.fn(),
       savedNote = {
         ...firstNotePayload(),
-        id: 9,
         collection_id: 2,
         display_order: 1,
+        id: 9,
       };
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [{ ...firstNotePayload(), id: 8, display_order: 1 }],
+      notes: [{ ...firstNotePayload(), display_order: 1, id: 8 }],
     });
     vi.mocked(createNote).mockResolvedValue({ note: savedNote });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [savedNote] });

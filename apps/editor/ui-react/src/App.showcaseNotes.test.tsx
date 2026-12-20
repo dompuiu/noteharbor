@@ -16,18 +16,18 @@ vi.mock("./lib/api", () => ({
   deleteCollection: vi.fn(),
   deleteNode: vi.fn(),
   deleteShowcase: vi.fn(),
+  getAllNotes: vi.fn(),
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getAllNotes: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
-  reorderShowcases: vi.fn(),
   reorderNodes: vi.fn(),
+  reorderShowcases: vi.fn(),
   replaceCatalogEntryWithNote: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
@@ -73,10 +73,10 @@ import {
 
 const note = function note(overrides: Partial<Note>): Note {
     return makeNote({
-      id: 0,
-      denomination: "1 leu",
-      issue_date: "1917",
       catalog_number: "22",
+      denomination: "1 leu",
+      id: 0,
+      issue_date: "1917",
       ...overrides,
     });
   },
@@ -84,11 +84,11 @@ const note = function note(overrides: Partial<Note>): Note {
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id: 10,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children,
+      id: 10,
+      name: "Summer",
+      node_type: "category",
     });
   },
   renderAt = function renderAt(path: string) {
@@ -114,7 +114,7 @@ const note = function note(overrides: Partial<Note>): Note {
         name: "Add to “Summer”",
       });
       await within(dialog).findByText("1 leu · 1917");
-      return { user, dialog };
+      return { dialog, user };
     }
   },
   NOTE_A_ID = 101,
@@ -123,32 +123,32 @@ const note = function note(overrides: Partial<Note>): Note {
   NOTE_D_ID = 104,
   NOTE_E_ID = 105,
   NOTE_A = note({
+    catalog_number: "22",
     id: NOTE_A_ID,
     issue_date: "1917",
-    catalog_number: "22",
   }),
   NOTE_B = note({
+    catalog_number: "22a",
     id: NOTE_B_ID,
     issue_date: "1920",
-    catalog_number: "22a",
   }),
   NOTE_C = note({
-    id: NOTE_C_ID,
-    denomination: "2 lei",
-    issue_date: "1920",
     catalog_number: "220",
+    denomination: "2 lei",
+    id: NOTE_C_ID,
+    issue_date: "1920",
   }),
   NOTE_D = note({
-    id: NOTE_D_ID,
-    denomination: "100 lei",
-    issue_date: "1943",
     catalog_number: "500",
+    denomination: "100 lei",
+    id: NOTE_D_ID,
+    issue_date: "1943",
   }),
   NOTE_E = note({
-    id: NOTE_E_ID,
-    denomination: "5 lei",
-    issue_date: "1950",
     catalog_number: "M1",
+    denomination: "5 lei",
+    id: NOTE_E_ID,
+    issue_date: "1950",
   });
 
 beforeEach(() => {
@@ -166,8 +166,8 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [categoryNode()],
+    showcase_id: 1,
   });
   vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
     notes: collections.flatMap((collection) =>
@@ -224,9 +224,9 @@ describe("the merged add dialog", () => {
 
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
-        makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
-        makeShowcaseNode({ id: 202, note_id: NOTE_B_ID, note: NOTE_B }),
-        makeShowcaseNode({ id: 203, note_id: NOTE_C_ID, note: NOTE_C }),
+        makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
+        makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
+        makeShowcaseNode({ id: 203, note: NOTE_C, note_id: NOTE_C_ID }),
       ],
     });
 
@@ -253,9 +253,9 @@ describe("the merged add dialog", () => {
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        type: "notes",
-        parent_id: 10,
         note_ids: [NOTE_A_ID, NOTE_B_ID, NOTE_C_ID],
+        parent_id: 10,
+        type: "notes",
       });
     });
     await waitFor(() => {
@@ -273,8 +273,8 @@ describe("the merged add dialog", () => {
 
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
-        makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
-        makeShowcaseNode({ id: 202, note_id: NOTE_B_ID, note: NOTE_B }),
+        makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
+        makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
       ],
     });
 
@@ -315,9 +315,9 @@ describe("the merged add dialog", () => {
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        type: "notes",
-        parent_id: 10,
         note_ids: [NOTE_A_ID, NOTE_B_ID],
+        parent_id: 10,
+        type: "notes",
       });
     });
   });
@@ -327,15 +327,15 @@ describe("the merged add dialog", () => {
 
     vi.mocked(createCatalogEntry).mockResolvedValue({
       node: makeShowcaseNode({
-        id: 301,
-        node_type: "catalog_entry",
         entry: {
           catalog_number: "500",
           denomination: "",
           issue_date: "",
-          source: "",
           notes: "",
+          source: "",
         },
+        id: 301,
+        node_type: "catalog_entry",
       }),
     });
 
@@ -348,14 +348,14 @@ describe("the merged add dialog", () => {
 
     await waitFor(() => {
       expect(createCatalogEntry).toHaveBeenCalledWith(1, {
-        parentId: 10,
         entry: {
           catalog_number: "500",
           denomination: "",
           issue_date: "",
-          source: "",
           notes: "",
+          source: "",
         },
+        parentId: 10,
       });
     });
 
@@ -377,12 +377,12 @@ describe("per-item add actions", () => {
   let openItemMenu = async function openItemMenu() {
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         categoryNode([
-          makeShowcaseNode({ id: 40, note_id: NOTE_A_ID, note: NOTE_A }),
+          makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
         ]),
       ],
+      showcase_id: 1,
     });
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -454,12 +454,12 @@ describe("a note already in the node", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         categoryNode([
-          makeShowcaseNode({ id: 40, note_id: NOTE_A_ID, note: NOTE_A }),
+          makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
         ]),
       ],
+      showcase_id: 1,
     });
 
     const { dialog } = await openAddDialog(),

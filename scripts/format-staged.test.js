@@ -46,7 +46,7 @@ function git(cwd, args) {
  */
 function makeRepo(t) {
   const dir = mkdtempSync(join(tmpdir(), "format-staged-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
   git(dir, ["init", "-q"]);
   git(dir, ["config", "user.email", "format-staged@example.com"]);
   git(dir, ["config", "user.name", "format staged"]);
@@ -92,9 +92,9 @@ function index(dir, file) {
 function logger() {
   const lines = /** @type {string[]} */ ([]);
   return {
+    error: (line) => lines.push(line),
     lines,
     log: (line) => lines.push(line),
-    error: (line) => lines.push(line),
   };
 }
 
@@ -125,7 +125,7 @@ for (const [name, file, source, formatted] of [
     write(dir, file, source);
     git(dir, ["add", file]);
 
-    assert.equal(await main({ root: dir, log: logger() }), 0);
+    assert.equal(await main({ log: logger(), root: dir }), 0);
 
     assert.equal(read(dir, file), formatted);
     assert.equal(index(dir, file), formatted);
@@ -144,7 +144,7 @@ void test("applies Oxfmt options from .oxfmtrc.json", async (t) => {
   );
   git(dir, ["add", "a.ts", "package.json"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await main({ log: logger(), root: dir }), 0);
 
   assert.equal(
     read(dir, "a.ts"),
@@ -186,7 +186,7 @@ void test("answers 0, 1, and 2 for --check-staged", async (t) => {
   write(withTarget, "a.css", "a{color:red}\n");
   git(withTarget, ["add", "a.css"]);
   assert.equal(
-    await run(["--check-staged"], { root: withTarget, log: logger() }),
+    await run(["--check-staged"], { log: logger(), root: withTarget }),
     0,
   );
 
@@ -195,16 +195,16 @@ void test("answers 0, 1, and 2 for --check-staged", async (t) => {
     write(withoutTarget, "notes.txt", "plain text\n");
     git(withoutTarget, ["add", "notes.txt"]);
     assert.equal(
-      await run(["--check-staged"], { root: withoutTarget, log: logger() }),
+      await run(["--check-staged"], { log: logger(), root: withoutTarget }),
       1,
     );
   }
 
   {
     const notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
-    t.after(() => rmSync(notARepo, { recursive: true, force: true }));
+    t.after(() => rmSync(notARepo, { force: true, recursive: true }));
     assert.equal(
-      await run(["--check-staged"], { root: notARepo, log: logger() }),
+      await run(["--check-staged"], { log: logger(), root: notARepo }),
       2,
     );
   }
@@ -214,8 +214,8 @@ void test("rejects a path or an unknown option with --check-staged", async (t) =
   const dir = makeRepo(t),
     log = logger();
 
-  assert.equal(await run(["--check-staged", "a.css"], { root: dir, log }), 2);
-  assert.equal(await run(["--unknown"], { root: dir, log }), 2);
+  assert.equal(await run(["--check-staged", "a.css"], { log, root: dir }), 2);
+  assert.equal(await run(["--unknown"], { log, root: dir }), 2);
   assert.match(log.lines.join("\n"), /unknown option --unknown/);
 });
 
@@ -236,7 +236,7 @@ void test("refuses a staged file that also has unstaged changes", async (t) => {
 
   {
     const log = logger();
-    assert.equal(await main({ root: dir, log }), 1);
+    assert.equal(await main({ log, root: dir }), 1);
 
     assert.match(log.lines.join("\n"), /a\.ts has unstaged changes/);
   }
@@ -250,7 +250,7 @@ void test("skips a staged file that ignorePatterns lists", async (t) => {
   write(dir, "ignored.ts", "const value = {a:1};\n");
   git(dir, ["add", "ignored.ts"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await main({ log: logger(), root: dir }), 0);
 
   assert.equal(read(dir, "ignored.ts"), "const value = {a:1};\n");
   assert.equal(index(dir, "ignored.ts"), "const value = {a:1};\n");
@@ -261,7 +261,7 @@ void test("skips a staged file Oxfmt does not support", async (t) => {
   write(dir, "notes.txt", "plain text\n");
   git(dir, ["add", "notes.txt"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await main({ log: logger(), root: dir }), 0);
 
   assert.equal(read(dir, "notes.txt"), "plain text\n");
   assert.equal(index(dir, "notes.txt"), "plain text\n");
@@ -273,7 +273,7 @@ void test("leaves an unstaged file alone when formatting the index", async (t) =
   write(dir, "unstaged.ts", "const other = {b:2};\n");
   git(dir, ["add", "staged.ts"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await main({ log: logger(), root: dir }), 0);
 
   assert.equal(read(dir, "staged.ts"), "const value = { a: 1 };\n");
   assert.equal(read(dir, "unstaged.ts"), "const other = {b:2};\n");
@@ -287,7 +287,7 @@ void test("reports a staged file that is already formatted", async (t) => {
   {
     const log = logger();
 
-    assert.equal(await main({ root: dir, log }), 0);
+    assert.equal(await main({ log, root: dir }), 0);
 
     assert.match(log.lines.join("\n"), /nothing to change/);
   }
@@ -301,7 +301,7 @@ void test("skips a staged deletion", async (t) => {
   git(dir, ["commit", "-qm", "add gone"]);
   git(dir, ["rm", "-q", "gone.ts"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 0);
+  assert.equal(await main({ log: logger(), root: dir }), 0);
 
   assert.equal(git(dir, ["diff", "--cached", "--name-only"]), "gone.ts\n");
   assert.equal(git(dir, ["diff", "--name-only"]), "");
@@ -314,7 +314,7 @@ void test("formats explicit paths without touching the index", async (t) => {
 
   {
     const explicit = [join(dir, "a.ts")];
-    assert.equal(await main({ root: dir, explicit, log: logger() }), 0);
+    assert.equal(await main({ explicit, log: logger(), root: dir }), 0);
   }
 
   assert.equal(read(dir, "a.ts"), "const value = { a: 1 };\n");
@@ -328,7 +328,7 @@ void test("reports an explicit path Oxfmt does not support", async (t) => {
     const log = logger();
 
     assert.equal(
-      await main({ root: dir, explicit: [join(dir, "notes.txt")], log }),
+      await main({ explicit: [join(dir, "notes.txt")], log, root: dir }),
       0,
     );
 
@@ -342,7 +342,7 @@ void test("fails on an explicit path that is not a file", async (t) => {
     missing = join(dir, "missing.ts");
 
   await assert.rejects(
-    main({ root: dir, explicit: [missing], log: logger() }),
+    main({ explicit: [missing], log: logger(), root: dir }),
     /missing\.ts is not a file/,
   );
 });
@@ -352,7 +352,7 @@ void test("refuses an explicit path outside the repository", async (t) => {
     outside = join(tmpdir(), "outside-format-staged.ts");
 
   await assert.rejects(
-    main({ root: dir, explicit: [outside], log: logger() }),
+    main({ explicit: [outside], log: logger(), root: dir }),
     /is outside/,
   );
 });
@@ -363,7 +363,7 @@ void test("writes nothing when Oxfmt cannot parse one staged file", async (t) =>
   write(dir, "z-bad.ts", "const = ;\n");
   git(dir, ["add", "a-good.ts", "z-bad.ts"]);
 
-  assert.equal(await main({ root: dir, log: logger() }), 1);
+  assert.equal(await main({ log: logger(), root: dir }), 1);
 
   assert.equal(read(dir, "a-good.ts"), "const value = {a:1};\n");
   assert.equal(index(dir, "a-good.ts"), "const value = {a:1};\n");

@@ -23,7 +23,7 @@ vi.mock("../lib/useVirtualizer", async () => {
     await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45, overscan: 5 }),
+    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
   };
 });
 
@@ -67,9 +67,9 @@ const ROW_HEIGHT = 45,
   ZEBRA_ROW_INDEX = 17,
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination: `NOTE-${id}`,
+      display_order: id,
+      id,
       ...overrides,
     });
   },
@@ -150,9 +150,9 @@ const ROW_HEIGHT = 45,
   makeDataTransfer = function makeDataTransfer() {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     };
   },
   // `jsdom` has no real horizontal overflow, so the pan helpers are told the
@@ -185,15 +185,15 @@ beforeEach(() => {
     .forEach((preview) => preview.remove());
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: VIEWPORT_HEIGHT,
     height: VIEWPORT_HEIGHT,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: VIEWPORT_HEIGHT,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
 });
 
@@ -596,9 +596,9 @@ describe("NotesTable render budget", () => {
               ...item,
               images: [
                 makeImage({
+                  localPath: "/images/front-thumb.png",
                   type: "front",
                   variant: "thumbnail",
-                  localPath: "/images/front-thumb.png",
                 }),
               ],
             }
@@ -645,9 +645,9 @@ describe("NotesTable render budget", () => {
     {
       const dataTransfer = {
           effectAllowed: "",
+          getData: vi.fn(() => ""),
           setData: vi.fn(),
           setDragImage: vi.fn(),
-          getData: vi.fn(() => ""),
         },
         event = new Event("dragstart", { bubbles: true, cancelable: true });
       Object.assign(event, { dataTransfer });

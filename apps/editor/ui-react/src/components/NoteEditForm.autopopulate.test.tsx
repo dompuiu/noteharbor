@@ -36,10 +36,10 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     };
     window.noteHarborDesktop = value;
     return {
-      bridge: value,
-      NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",
       BROWSER_READY_DELAY_MS: 15_000,
+      NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",
       SCRAPE_WAIT_ADVANCE_MS: 16_000,
+      bridge: value,
     };
   });
 
@@ -60,9 +60,9 @@ import type { Note } from "../types/domain";
     },
     notePayload = function notePayload(): Note {
       return makeNote({
-        id: 2,
         denomination: "TWOTEST",
         grading_company: "PMG",
+        id: 2,
         url: NOTE_URL,
       });
     },
@@ -90,16 +90,16 @@ import type { Note } from "../types/domain";
     };
 
   const availableStatus = {
-      supported: true,
       available: true,
-      launching: false,
       error: null,
+      launching: false,
+      supported: true,
     },
     unavailableStatus = {
-      supported: true,
       available: false,
-      launching: false,
       error: null,
+      launching: false,
+      supported: true,
     };
 
   beforeEach(() => {
@@ -113,7 +113,7 @@ import type { Note } from "../types/domain";
     vi.mocked(getTags).mockReset().mockResolvedValue({ tags: [] });
     vi.mocked(scrapePreview)
       .mockReset()
-      .mockResolvedValue({ scraped_data: {}, images: [] });
+      .mockResolvedValue({ images: [], scraped_data: {} });
   });
 
   afterEach(() => {
@@ -200,10 +200,10 @@ import type { Note } from "../types/domain";
       const user = userEvent.setup();
       bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
       bridge.openScrapeBrowser.mockResolvedValue({
-        supported: true,
         available: false,
-        launching: false,
         error: "Chrome could not be found.",
+        launching: false,
+        supported: true,
       });
       {
         const button = await renderForm();
@@ -260,7 +260,7 @@ import type { Note } from "../types/domain";
       }
 
       await act(async () => {
-        resolvePreview?.({ scraped_data: {}, images: [] });
+        resolvePreview?.({ images: [], scraped_data: {} });
       });
     });
 
@@ -278,12 +278,12 @@ import type { Note } from "../types/domain";
         },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
+        images: [],
         scraped_data: {
           grade: "65 EPQ",
           serial_number: "123456",
           watermark: "ABC",
         },
-        images: [],
       });
       {
         const button = await renderForm();
@@ -338,26 +338,26 @@ import type { Note } from "../types/domain";
       vi.mocked(getNote).mockResolvedValue({
         note: {
           ...notePayload(),
-          denomination: "",
-          issue_date: "",
           catalog_number: "",
+          denomination: "",
           grade: "",
+          issue_date: "",
           serial: "",
         },
       });
       // PMG cert 2268927-003: the note reference is the region code (ROM)
       // Plus the catalog number (M8), so the catalog is M8, not 8.
       vi.mocked(scrapePreview).mockResolvedValue({
+        images: [],
         scraped_data: {
-          pmg_cert: "2268927-003",
+          grade: "65 EPQ",
+          note: "ROMM8",
           note_description:
             "Romania / German Occupation WWI, 1000 Lei ND (1917)",
-          note: "ROMM8",
+          pmg_cert: "2268927-003",
           region: "ROM",
           serial: "A574029",
-          grade: "65 EPQ",
         },
-        images: [],
       });
       {
         const button = await renderForm();
@@ -380,15 +380,15 @@ import type { Note } from "../types/domain";
       vi.mocked(getNote).mockResolvedValue({
         note: {
           ...notePayload(),
-          url: "https://www.pcgs.com/banknotes/cert/123",
-          grading_company: "PCGS",
           grade: "",
+          grading_company: "PCGS",
           notes: "",
+          url: "https://www.pcgs.com/banknotes/cert/123",
         },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { display_grade: "65", banknote_details: "Toning" },
         images: [],
+        scraped_data: { banknote_details: "Toning", display_grade: "65" },
       });
       {
         const button = await renderForm();
@@ -421,8 +421,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grade: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
         images: [],
+        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
       });
       {
         const button = await renderForm();
@@ -477,8 +477,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grade: "65 EPQ" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { grade: "65 EPQ" },
         images: [],
+        scraped_data: { grade: "65 EPQ" },
       });
       {
         const button = await renderForm();
@@ -499,8 +499,8 @@ import type { Note } from "../types/domain";
 
       const user = userEvent.setup();
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { denomination: "1 Dollar" },
         images: [],
+        scraped_data: { denomination: "1 Dollar" },
       });
       {
         const button = await renderForm();
@@ -534,8 +534,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grade: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
         images: [],
+        scraped_data: { denomination: "1 Dollar", grade: "65 EPQ" },
       });
       {
         const button = await renderForm();
@@ -564,8 +564,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grading_company: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: {},
         images: [],
+        scraped_data: {},
       });
       {
         const button = await renderForm();
@@ -592,14 +592,14 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grading_company: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: {},
         images: [
           {
+            sourceUrl: "https://example.com/front.jpg",
             type: "front",
             variant: "full",
-            sourceUrl: "https://example.com/front.jpg",
           },
         ],
+        scraped_data: {},
       });
       {
         const button = await renderForm();
@@ -624,8 +624,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grade: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { grade: "65 EPQ" },
         images: [],
+        scraped_data: { grade: "65 EPQ" },
       });
       {
         const button = await renderForm();
@@ -667,8 +667,8 @@ import type { Note } from "../types/domain";
         note: { ...notePayload(), grade: "" },
       });
       vi.mocked(scrapePreview).mockResolvedValue({
-        scraped_data: { grade: "65 EPQ" },
         images: [],
+        scraped_data: { grade: "65 EPQ" },
       });
       {
         const button = await renderForm();

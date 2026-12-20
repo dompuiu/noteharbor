@@ -33,20 +33,20 @@ const noteColumn = (
   },
   allNotesColumns: TableColumn[] = [
     {
-      key: "collection",
-      label: "Collection",
-      kind: "data",
-      width: 200,
       align: "left",
-      sortable: true,
-      sticky: true,
-      hideable: false,
       filterable: false,
+      hideable: false,
+      isTags: false,
+      key: "collection",
+      kind: "data",
+      label: "Collection",
       matchMode: null,
       multiple: false,
       normalize: null,
-      isTags: false,
       slideshowFilter: false,
+      sortable: true,
+      sticky: true,
+      width: 200,
     },
     noteColumn("thumbnail", { align: "center" }),
     noteColumn("catalog_number"),
@@ -76,8 +76,8 @@ const noteColumn = (
   defaultAllNotesTableState =
     function defaultAllNotesTableState(): VisibleTableState {
       return {
-        sortKey: null,
         sortDirection: "asc",
+        sortKey: null,
         visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
       };
     },
@@ -124,11 +124,11 @@ const noteColumn = (
         );
 
         return {
+          sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
           sortKey: normalizeAllNotesSortKey(
             parsedValue.sortKey,
             visibleColumnKeys,
           ),
-          sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
           visibleColumnKeys,
         };
       }
@@ -137,8 +137,8 @@ const noteColumn = (
     tableState: VisibleTableState,
   ): void {
     const storedState = {
-      sortKey: tableState.sortKey,
       sortDirection: tableState.sortDirection === "desc" ? "desc" : "asc",
+      sortKey: tableState.sortKey,
       visibleColumnKeys: normalizeVisibleColumnKeys(
         tableState.visibleColumnKeys,
       ),

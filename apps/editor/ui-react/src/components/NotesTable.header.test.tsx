@@ -12,9 +12,9 @@ const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   note = function note(id: number, denomination: string): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination,
+      display_order: id,
+      id,
     });
   },
   requireElement = function requireElement<T extends Element>(
@@ -55,15 +55,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -83,15 +83,15 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
@@ -121,7 +121,7 @@ describe("NotesTable header controls", () => {
   test("keeps Add note out of the rail while the collection is edited", async () => {
     expect.hasAssertions();
 
-    renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
+    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
 
     await screen.findByRole("button", { name: "Delete collection" });
 
@@ -134,7 +134,7 @@ describe("NotesTable header controls", () => {
   test("offers one commit pair beside the name field while the collection is edited", async () => {
     expect.hasAssertions();
 
-    renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
+    renderTable({ collectionEditName: "Test", isCollectionEditing: true });
 
     const deleteButton = await screen.findByRole("button", {
       name: "Delete collection",
@@ -175,8 +175,8 @@ describe("NotesTable header controls", () => {
     const user = userEvent.setup(),
       onCancelCollectionEdit = vi.fn();
     renderTable({
-      isCollectionEditing: true,
       collectionEditName: "Changed",
+      isCollectionEditing: true,
       onCancelCollectionEdit,
     });
 
@@ -189,9 +189,9 @@ describe("NotesTable header controls", () => {
     expect.hasAssertions();
 
     renderTable({
-      isCollectionEditing: true,
-      collectionEditName: "Changed",
       canSaveCollectionEdit: true,
+      collectionEditName: "Changed",
+      isCollectionEditing: true,
       savingCollectionEdit: true,
     });
 

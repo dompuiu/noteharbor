@@ -13,10 +13,10 @@ const {
   SAVE_SUCCESS_ARGUMENT_COUNT,
   INCREMENTED_DESTINATION_COUNT,
 } = vi.hoisted(() => ({
-  setCollectionNoteCount: vi.fn(),
-  SAVE_SUCCESS_INTENT_INDEX: 4,
-  SAVE_SUCCESS_ARGUMENT_COUNT: 4,
   INCREMENTED_DESTINATION_COUNT: 3,
+  SAVE_SUCCESS_ARGUMENT_COUNT: 4,
+  SAVE_SUCCESS_INTENT_INDEX: 4,
+  setCollectionNoteCount: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({
@@ -52,10 +52,10 @@ import {
 
 {
   const noteOne = makeNote({
-    id: 1,
     collection_id: 1,
-    display_order: 1,
     denomination: "AAAA",
+    display_order: 1,
+    id: 1,
   });
 
   let LocationProbe = function LocationProbe() {
@@ -98,7 +98,7 @@ import {
     vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
     vi.mocked(createNote).mockImplementation(
       async (_payload, collectionId) => ({
-        note: { ...noteOne, id: 9, collection_id: collectionId ?? 1 },
+        note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
       }),
     );
     vi.mocked(moveNote).mockImplementation(async (_id, _from, to) => ({
@@ -107,8 +107,8 @@ import {
     vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => ({
       notes: ids.map((id) => ({
         ...noteOne,
-        id,
         collection_id: collectionId ?? 1,
+        id,
       })),
     }));
   });

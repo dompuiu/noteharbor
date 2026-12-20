@@ -32,6 +32,9 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     let armed = false;
 
     return {
+      blur(): void {
+        armed = false;
+      },
       keyDown(event: KeyboardEvent | null | undefined): void {
         if (event?.repeat) {
           return;
@@ -42,9 +45,6 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
         const shouldToggle = armed && event?.key === "Alt";
         armed = false;
         return shouldToggle;
-      },
-      blur(): void {
-        armed = false;
       },
     };
   },

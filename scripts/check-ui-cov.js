@@ -40,9 +40,9 @@ import { fileURLToPath } from "node:url";
 
 const OVERALL_FLOOR = 95,
   DIRECTORIES = [
-    { name: "components", path: "/src/components/", floor: 87 },
-    { name: "noteForm", path: "/src/components/noteForm/", floor: 94 },
-    { name: "lib", path: "/src/lib/", floor: 88.5 },
+    { floor: 87, name: "components", path: "/src/components/" },
+    { floor: 94, name: "noteForm", path: "/src/components/noteForm/" },
+    { floor: 88.5, name: "lib", path: "/src/lib/" },
   ],
   PER_FILE_MIN_LINES = 100,
   PER_FILE_FLOOR = 29,
@@ -69,8 +69,8 @@ const OVERALL_FLOOR = 95,
   // Left out of the aggregate and the per-file rule.
   EXEMPTIONS = [
     {
-      suffix: "/src/main.tsx",
       reason: "app entry wiring only; it mounts React and holds no logic",
+      suffix: "/src/main.tsx",
     },
   ],
   mode = process.argv[2];
@@ -384,9 +384,9 @@ function run() {
       })),
     ].map((row) => ({
       ...row,
-      percent: linePercent(row),
       baseline:
         typeof baseline[row.name] === "number" ? baseline[row.name] : null,
+      percent: linePercent(row),
     })),
     failed = report(rows, files);
   if (failed > 0) {
@@ -420,11 +420,11 @@ function run() {
     STAMP_PATH,
     `${JSON.stringify(
       {
+        at: new Date().toISOString(),
         key: treeKey(),
         rows: Object.fromEntries(
           rows.map((row) => [row.name, round1(row.percent)]),
         ),
-        at: new Date().toISOString(),
       },
       null,
       2,
@@ -462,7 +462,7 @@ function status() {
 
 function clean() {
   rmSync(STAMP_PATH, { force: true });
-  rmSync(REPORT_DIR, { recursive: true, force: true });
+  rmSync(REPORT_DIR, { force: true, recursive: true });
   console.log("UI coverage report and stamp removed.");
 }
 

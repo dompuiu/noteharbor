@@ -6,15 +6,15 @@ import { useListboxNavigation } from "./useListboxNavigation";
 const DEFAULT_OPTION_COUNT = 3,
   setup = function setup(initial: Setup = {}) {
     let state = {
+        highlighted: initial.highlighted ?? 0,
         isOpen: initial.isOpen ?? true,
         optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
-        highlighted: initial.highlighted ?? 0,
       },
       press = function press(key: string, shiftKey = false) {
         const event = {
           key,
-          shiftKey,
           preventDefault: vi.fn(),
+          shiftKey,
           stopPropagation: vi.fn(),
         };
 
@@ -33,33 +33,33 @@ const DEFAULT_OPTION_COUNT = 3,
       onTab = vi.fn(),
       hook = renderHook(() =>
         useListboxNavigation({
-          optionCount: state.optionCount,
+          closedArrow: initial.closedArrow,
           highlighted: state.highlighted,
+          homeEnd: initial.homeEnd,
+          isOpen: state.isOpen,
+          onEscape,
+          onOpen,
+          onPick,
+          onTab,
+          optionCount: state.optionCount,
           setHighlighted: (next) => {
             state.highlighted =
               typeof next === "function" ? next(state.highlighted) : next;
             hook.rerender();
           },
-          isOpen: state.isOpen,
-          closedArrow: initial.closedArrow,
-          homeEnd: initial.homeEnd,
-          onOpen,
-          onPick,
-          onEscape,
-          onTab,
         }),
       );
 
     return {
       ...hook,
-      press,
-      onOpen,
-      onPick,
-      onEscape,
-      onTab,
       get highlighted() {
         return state.highlighted;
       },
+      onEscape,
+      onOpen,
+      onPick,
+      onTab,
+      press,
       setOpen(open: boolean) {
         state = { ...state, isOpen: open };
         hook.rerender();
@@ -120,7 +120,7 @@ describe("useListboxNavigation", () => {
   test("does not move an empty list but still swallows the arrow", () => {
     expect.hasAssertions();
 
-    const nav = setup({ optionCount: 0, highlighted: -1 }),
+    const nav = setup({ highlighted: -1, optionCount: 0 }),
       { handled, event } = nav.press("ArrowDown");
 
     expect(handled).toBe(true);
@@ -137,7 +137,7 @@ describe("useListboxNavigation", () => {
     expect(both.onOpen).toHaveBeenCalledWith("ArrowUp");
 
     {
-      const downOnly = setup({ isOpen: false, closedArrow: "downOnly" });
+      const downOnly = setup({ closedArrow: "downOnly", isOpen: false });
 
       expect(downOnly.press("ArrowUp").handled).toBe(false);
       expect(downOnly.onOpen).not.toHaveBeenCalled();
@@ -150,9 +150,9 @@ describe("useListboxNavigation", () => {
     expect.hasAssertions();
 
     const nav = setup({
-      isOpen: false,
-      highlighted: -1,
       closedArrow: "openAndMove",
+      highlighted: -1,
+      isOpen: false,
     });
 
     nav.press("ArrowDown");
@@ -161,9 +161,9 @@ describe("useListboxNavigation", () => {
 
     {
       const up = setup({
-        isOpen: false,
-        highlighted: -1,
         closedArrow: "openAndMove",
+        highlighted: -1,
+        isOpen: false,
       });
       up.press("ArrowUp");
 

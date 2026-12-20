@@ -14,7 +14,7 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     currentRoute: TableRoute,
     overrides: Record<string, unknown> = {},
   ) {
-    const note = makeNote({ id: 1, collection_id: 1 }),
+    const note = makeNote({ collection_id: 1, id: 1 }),
       notes = [note],
       options = {
         confirmOpenRef: { current: false },
@@ -47,7 +47,7 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
       { result, unmount } = renderHook(() =>
         useNoteEditorController(options as never),
       );
-    return { result, options, unmount, note };
+    return { note, options, result, unmount };
   };
 
 afterEach(() => {
@@ -151,7 +151,7 @@ describe("useNoteEditorController navigation", () => {
     expect.hasAssertions();
 
     const { result } = setup(
-      route({ kind: "create", afterId: 1, beforeId: null }),
+      route({ afterId: 1, beforeId: null, kind: "create" }),
       { orderedNotes: [] },
     );
 
@@ -181,8 +181,8 @@ describe("useNoteEditorController effects and saves", () => {
     expect.hasAssertions();
 
     const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
-      updated = makeNote({ id: 1, collection_id: 2 }),
-      reordered = makeNote({ id: 2, collection_id: 1 });
+      updated = makeNote({ collection_id: 2, id: 1 }),
+      reordered = makeNote({ collection_id: 1, id: 2 });
 
     act(() => {
       result.current.handleSaveEditedNote(

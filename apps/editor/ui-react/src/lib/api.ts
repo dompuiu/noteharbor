@@ -71,9 +71,9 @@ const HTTP_OK = 200,
 
     if (!shouldUseFormData) {
       return {
-        method,
-        headers,
         body: JSON.stringify(payload),
+        headers,
+        method,
       };
     }
 
@@ -122,8 +122,8 @@ const HTTP_OK = 200,
       });
 
       return {
-        method,
         body: formData,
+        method,
       };
     }
   },
@@ -205,17 +205,17 @@ const HTTP_OK = 200,
 
       return {
         loaded: event.loaded,
-        total: event.total,
         percent,
         phase: "uploading",
+        total: event.total,
       };
     }
 
     return {
       loaded: event.loaded,
-      total: null,
       percent: null,
       phase: "uploading",
+      total: null,
     };
   },
   postFormDataWithUploadProgress = function postFormDataWithUploadProgress<T>(
@@ -234,9 +234,9 @@ const HTTP_OK = 200,
         xhr.upload.onload = () => {
           onProgress({
             loaded: null,
-            total: null,
             percent: PERCENT_SCALE,
             phase: "processing",
+            total: null,
           });
         };
       }
@@ -315,9 +315,9 @@ const HTTP_OK = 200,
     name?: string,
   ): Promise<CollectionPayload> {
     const response = await request("/api/collections", {
-      method: "POST",
-      headers,
       body: JSON.stringify(name ? { name } : {}),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<CollectionPayload>(response);
@@ -327,9 +327,9 @@ const HTTP_OK = 200,
     name: string,
   ): Promise<CollectionPayload> {
     const response = await request(`/api/collections/${collectionId}`, {
-      method: "PUT",
-      headers,
       body: JSON.stringify({ name }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<CollectionPayload>(response);
@@ -347,9 +347,9 @@ const HTTP_OK = 200,
     ids: number[],
   ): Promise<CollectionsPayload> {
     const response = await request("/api/collections/reorder", {
-      method: "POST",
-      headers,
       body: JSON.stringify({ ids }),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<CollectionsPayload>(response);
@@ -379,9 +379,9 @@ const HTTP_OK = 200,
 
         return ((payload.notes as Note[] | undefined) ?? []).map((note) => ({
           ...note,
+          collection: collection.name,
           collection_id:
             (note.collection_id as number | undefined) ?? collection.id,
-          collection: collection.name,
           collection_name: collection.name,
           collection_order: index + 1,
         }));
@@ -395,9 +395,9 @@ const HTTP_OK = 200,
     collectionId?: number | null,
   ): Promise<NotesPayload> {
     const response = await request(`${notesBasePath(collectionId)}/reorder`, {
-      method: "POST",
-      headers,
       body: JSON.stringify({ ids }),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<NotesPayload>(response);
@@ -460,13 +460,13 @@ const HTTP_OK = 200,
     const response = await request(
       `${notesBasePath(collectionId)}/${id}/move`,
       {
-        method: "POST",
-        headers,
         body: JSON.stringify({
-          target_collection_id: targetCollectionId,
           position_mode: position?.mode,
           position_reference_id: position?.referenceId ?? null,
+          target_collection_id: targetCollectionId,
         }),
+        headers,
+        method: "POST",
       },
     );
 
@@ -481,14 +481,14 @@ const HTTP_OK = 200,
     const response = await request(
       `${notesBasePath(sourceCollectionId)}/move`,
       {
-        method: "POST",
-        headers,
         body: JSON.stringify({
           note_ids: ids,
-          target_collection_id: targetCollectionId,
           position_mode: position?.mode,
           position_reference_id: position?.referenceId ?? null,
+          target_collection_id: targetCollectionId,
         }),
+        headers,
+        method: "POST",
       },
     );
 
@@ -503,13 +503,13 @@ const HTTP_OK = 200,
     const response = await request(
       `/api/collections/${collectionId}/notes/tags`,
       {
-        method: "POST",
-        headers,
         body: JSON.stringify({
-          note_ids: noteIds,
           add,
+          note_ids: noteIds,
           remove,
         }),
+        headers,
+        method: "POST",
       },
     );
 
@@ -523,12 +523,12 @@ const HTTP_OK = 200,
     const response = await request(
       `/api/collections/${collectionId}/notes/ownership`,
       {
-        method: "POST",
-        headers,
         body: JSON.stringify({
           note_ids: noteIds,
           owned,
         }),
+        headers,
+        method: "POST",
       },
     );
 
@@ -674,9 +674,9 @@ const HTTP_OK = 200,
     name?: string,
   ): Promise<ShowcasePayload> {
     const response = await request("/api/showcases", {
-      method: "POST",
-      headers,
       body: JSON.stringify(name ? { name } : {}),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<ShowcasePayload>(response);
@@ -689,9 +689,9 @@ const HTTP_OK = 200,
     name: string,
   ): Promise<{ category: Category }> {
     const response = await request("/api/categories", {
-      method: "POST",
-      headers,
       body: JSON.stringify({ name }),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<{ category: Category }>(response);
@@ -710,9 +710,9 @@ const HTTP_OK = 200,
     name: string,
   ): Promise<{ category: Category }> {
     const response = await request(`/api/categories/${id}`, {
-      method: "PUT",
-      headers,
       body: JSON.stringify({ name }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<{ category: Category }>(response);
@@ -728,9 +728,9 @@ const HTTP_OK = 200,
     payload: Record<string, unknown>,
   ): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
     const response = await request(`/api/showcases/${showcaseId}/nodes`, {
-      method: "POST",
-      headers,
       body: JSON.stringify(payload),
+      headers,
+      method: "POST",
     });
 
     return handleResponse<ShowcaseNodePayload | ShowcaseNodesPayload>(response);
@@ -743,17 +743,15 @@ const HTTP_OK = 200,
     showcaseId: number,
     parentId?: number | null,
   ): Promise<ShowcaseNodePayload> {
-    const payload: { showcase_id: number; parent_id?: number } = {
-      showcase_id: showcaseId,
-    };
-    if (parentId != null) {
-      payload.parent_id = parentId;
-    }
+    const payload =
+      parentId == null
+        ? { showcase_id: showcaseId }
+        : { parent_id: parentId, showcase_id: showcaseId };
     {
       const response = await request(`/api/nodes/${id}/duplicate`, {
-        method: "POST",
-        headers,
         body: JSON.stringify(payload),
+        headers,
+        method: "POST",
       });
 
       return handleResponse<ShowcaseNodePayload>(response);
@@ -764,9 +762,9 @@ const HTTP_OK = 200,
     payload: Record<string, unknown>,
   ): Promise<ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}`, {
-      method: "PUT",
-      headers,
       body: JSON.stringify(payload),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<ShowcaseNodePayload>(response);
@@ -779,9 +777,9 @@ const HTTP_OK = 200,
     { parentId, entry }: Partial<CreateCatalogEntryInput> = {},
   ): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
     return createShowcaseNode(showcaseId, {
+      entry,
       node_type: "catalog_entry",
       parent_id: parentId,
-      entry,
     });
   },
   // Catalog metadata lives on the entry node, never on the linked Note.
@@ -813,9 +811,9 @@ const HTTP_OK = 200,
     name: string,
   ): Promise<ShowcasePayload> {
     const response = await request(`/api/showcases/${showcaseId}`, {
-      method: "PUT",
-      headers,
       body: JSON.stringify({ name }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<ShowcasePayload>(response);
@@ -833,9 +831,9 @@ const HTTP_OK = 200,
     ids: number[],
   ): Promise<ShowcasesPayload> {
     const response = await request("/api/showcases/order", {
-      method: "PUT",
-      headers,
       body: JSON.stringify({ ids }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<ShowcasesPayload>(response);
@@ -846,13 +844,13 @@ const HTTP_OK = 200,
     nodeIds: number[],
   ): Promise<ShowcaseNodesPayload> {
     const response = await request("/api/nodes/order", {
-      method: "PUT",
-      headers,
       body: JSON.stringify({
-        showcase_id: showcaseId,
-        parent_node_id: parentNodeId ?? null,
         node_ids: nodeIds,
+        parent_node_id: parentNodeId ?? null,
+        showcase_id: showcaseId,
       }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<ShowcaseNodesPayload>(response);
@@ -865,12 +863,12 @@ const HTTP_OK = 200,
     position: number,
   ): Promise<ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}/move`, {
-      method: "PUT",
-      headers,
       body: JSON.stringify({
         parent_node_id: parentNodeId ?? null,
         position,
       }),
+      headers,
+      method: "PUT",
     });
 
     return handleResponse<ShowcaseNodePayload>(response);
@@ -894,9 +892,9 @@ const HTTP_OK = 200,
 
     try {
       const response = await request("/api/scrape/preview", {
-        method: "POST",
+        body: JSON.stringify({ timeoutMs: clampedTimeoutMs, url }),
         headers,
-        body: JSON.stringify({ url, timeoutMs: clampedTimeoutMs }),
+        method: "POST",
         signal: controller.signal,
       });
 

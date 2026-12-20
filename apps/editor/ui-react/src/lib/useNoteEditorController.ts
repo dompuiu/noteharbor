@@ -47,25 +47,25 @@ let createSlotFor = function createSlotFor(
   ): EditorNeighbours {
     if (createSlotIndex >= 0) {
       if (list.length === 0) {
-        return { previous: null, next: null };
+        return { next: null, previous: null };
       }
 
       // The incoming Note would sit at `createSlotIndex`; "next" is the note
       // It lands before, or the first Note when it lands at the end.
       return {
-        previous: noteAtWrappedIndex(list, createSlotIndex - 1).id,
         next: noteAtWrappedIndex(list, createSlotIndex).id,
+        previous: noteAtWrappedIndex(list, createSlotIndex - 1).id,
       };
     }
 
     if (editingIndex >= 0 && list.length > 1) {
       return {
-        previous: noteAtWrappedIndex(list, editingIndex - 1).id,
         next: noteAtWrappedIndex(list, editingIndex + 1).id,
+        previous: noteAtWrappedIndex(list, editingIndex - 1).id,
       };
     }
 
-    return { previous: null, next: null };
+    return { next: null, previous: null };
   };
 
 // The Note editor's navigation: which URL opens which note, the discard guard
@@ -183,7 +183,7 @@ export const useNoteEditorController = function useNoteEditorController({
         }
 
         setActionError("");
-        navigateToTableRoute({ kind: "create", beforeId: null });
+        navigateToTableRoute({ beforeId: null, kind: "create" });
       },
       openCreateNoteBefore = function openCreateNoteBefore(
         referenceNoteId: number,
@@ -193,7 +193,7 @@ export const useNoteEditorController = function useNoteEditorController({
         }
 
         setActionError("");
-        navigateToTableRoute({ kind: "create", beforeId: referenceNoteId });
+        navigateToTableRoute({ beforeId: referenceNoteId, kind: "create" });
       },
       // The create route carries the exact placement the user picked: "after" for
       // Insert note below (and the `a` shortcut), "before" for Add before. The
@@ -207,7 +207,7 @@ export const useNoteEditorController = function useNoteEditorController({
         }
 
         setActionError("");
-        navigateToTableRoute({ kind: "create", afterId: referenceNoteId });
+        navigateToTableRoute({ afterId: referenceNoteId, kind: "create" });
       },
       openCreateNoteOverSlideshow = function openCreateNoteOverSlideshow(
         referenceNoteId: number,
@@ -237,12 +237,12 @@ export const useNoteEditorController = function useNoteEditorController({
 
         const isCreate = isCreateRoute(currentRoute);
         void requestConfirmation({
-          title: isCreate ? "Discard new note?" : "Discard changes?",
           body: isCreate
             ? "Your new note will be lost."
             : "Your changes will be lost.",
           cancelLabel: "Keep editing",
           confirmLabel: "Discard",
+          title: isCreate ? "Discard new note?" : "Discard changes?",
         }).then((confirmed) => {
           if (confirmed) {
             action();
@@ -513,13 +513,13 @@ export const useNoteEditorController = function useNoteEditorController({
 
     return {
       closeEditor,
+      closeEditorRef,
       createPositionMode,
       createPositionReferenceId,
       creatingNote,
       currentEditingNotePosition,
       editingNoteId,
       editorOverlayOpen,
-      closeEditorRef,
       guardEditorExit,
       handleAddBeforeEditingNote,
       handleDeleteEditingNote,

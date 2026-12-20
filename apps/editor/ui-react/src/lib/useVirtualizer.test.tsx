@@ -15,11 +15,11 @@ const ROW_HEIGHT = 40,
         height: 600,
         left: 0,
         right: 800,
+        toJSON: () => ({}),
         top: 0,
         width: 800,
         x: 0,
         y: 0,
-        toJSON: () => ({}),
       }) as DOMRect;
     return element;
   };

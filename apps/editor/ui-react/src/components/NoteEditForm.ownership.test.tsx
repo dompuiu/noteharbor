@@ -32,7 +32,7 @@ import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
-    return makeNote({ id: 1, denomination: "5 Lei", ...overrides });
+    return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
   },
   renderForm = function renderForm(
     props: Partial<ComponentProps<typeof NoteEditForm>>,

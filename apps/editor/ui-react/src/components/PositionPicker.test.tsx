@@ -6,17 +6,17 @@ import { PositionPicker } from "./PositionPicker";
 
 const notes = [
   makeNote({
-    id: 1,
-    denomination: "Five",
     catalog_number: "P-1",
+    denomination: "Five",
     grade: "VF",
+    id: 1,
     images: [],
   }),
   makeNote({
-    id: 2,
-    denomination: "Ten",
     catalog_number: "P-2",
+    denomination: "Ten",
     grade: "AU",
+    id: 2,
     images: [],
   }),
 ];

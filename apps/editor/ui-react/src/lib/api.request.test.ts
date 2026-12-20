@@ -13,9 +13,9 @@ const HTTP_OK = 200,
   },
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK && status < HTTP_REDIRECT,
       status,
-      json: async () => body,
     };
   };
 
@@ -68,8 +68,8 @@ describe("request connection reason", () => {
     );
 
     await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
-      reason: "generic",
       message: "boom",
+      reason: "generic",
     });
   });
 

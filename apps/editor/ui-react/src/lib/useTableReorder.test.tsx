@@ -5,12 +5,12 @@ import type { Note } from "../types/domain";
 
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
   vi.hoisted(() => ({
+    LAST_NOTE_ID: 3,
+    MISSING_NOTE_ID: 999,
+    REORDER_SAVE_DEBOUNCE_MS: 250,
     api: {
       reorderNotes: vi.fn(),
     },
-    MISSING_NOTE_ID: 999,
-    LAST_NOTE_ID: 3,
-    REORDER_SAVE_DEBOUNCE_MS: 250,
   }));
 
 vi.mock("./api", () => ({
@@ -22,9 +22,9 @@ import { useTableReorder } from "./useTableReorder";
 {
   const notes = function notes() {
       return [
-        makeNote({ id: 1, display_order: 1 }),
-        makeNote({ id: 2, display_order: 2 }),
-        makeNote({ id: 3, display_order: 3 }),
+        makeNote({ display_order: 1, id: 1 }),
+        makeNote({ display_order: 2, id: 2 }),
+        makeNote({ display_order: 3, id: 3 }),
       ];
     },
     setup = function setup(overrides: Record<string, unknown> = {}) {
@@ -63,13 +63,13 @@ import { useTableReorder } from "./useTableReorder";
                     useTableReorder(options as never),
                   );
                   return {
-                    result,
-                    unmount,
-                    options,
-                    notesRef,
-                    notesCollectionIdRef,
                     focusedRowIdRef,
+                    notesCollectionIdRef,
+                    notesRef,
+                    options,
+                    result,
                     selectedIdsRef,
+                    unmount,
                   };
                 }
               }
@@ -82,7 +82,7 @@ import { useTableReorder } from "./useTableReorder";
   beforeEach(() => {
     vi.clearAllMocks();
     api.reorderNotes.mockImplementation(async (ids: number[]) => ({
-      notes: ids.map((id, index) => makeNote({ id, display_order: index + 1 })),
+      notes: ids.map((id, index) => makeNote({ display_order: index + 1, id })),
     }));
   });
 
@@ -167,9 +167,9 @@ import { useTableReorder } from "./useTableReorder";
       await act(async () => {
         resolve({
           notes: [
-            makeNote({ id: 2, display_order: 1 }),
-            makeNote({ id: 1, display_order: 2 }),
-            makeNote({ id: 3, display_order: 3 }),
+            makeNote({ display_order: 1, id: 2 }),
+            makeNote({ display_order: 2, id: 1 }),
+            makeNote({ display_order: 3, id: 3 }),
           ],
         });
       });

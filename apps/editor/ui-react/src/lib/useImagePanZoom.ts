@@ -58,12 +58,12 @@ export const useImagePanZoom = function useImagePanZoom({
     offsetRef = useRef<Offset>({ x: 0, y: 0 }),
     zoomScaleRef = useRef(0),
     [isDragging, setIsDragging] = useState(false),
-    [fitSize, setFitSize] = useState<Size>({ width: 0, height: 0 }),
-    [naturalSize, setNaturalSize] = useState<Size>({ width: 0, height: 0 }),
+    [fitSize, setFitSize] = useState<Size>({ height: 0, width: 0 }),
+    [naturalSize, setNaturalSize] = useState<Size>({ height: 0, width: 0 }),
     [offset, setOffset] = useState<Offset>({ x: 0, y: 0 }),
     [viewportSize, setViewportSize] = useState<Size>({
-      width: 0,
       height: 0,
+      width: 0,
     }),
     [zoomScale, setZoomScale] = useState(0);
 
@@ -174,8 +174,8 @@ export const useImagePanZoom = function useImagePanZoom({
 
           if (imageRect.width && imageRect.height) {
             const fitted = {
-                width: imageRect.width,
                 height: imageRect.height,
+                width: imageRect.width,
               },
               // A face whose fit is larger than the retained zoom would leave the
               // Plate below its own fit. The zoom view is never smaller than the fit,
@@ -206,8 +206,8 @@ export const useImagePanZoom = function useImagePanZoom({
 
           {
             const natural = {
-              width: image.naturalWidth || 0,
               height: image.naturalHeight || 0,
+              width: image.naturalWidth || 0,
             };
             setNaturalSize((current) =>
               sameSize(current, natural) ? current : natural,
@@ -235,8 +235,8 @@ export const useImagePanZoom = function useImagePanZoom({
           }
 
           syncViewportSize({
-            width: imageWrapRect.width,
             height: imageWrapRect.height,
+            width: imageWrapRect.width,
           });
         },
         anchorInViewport = function anchorInViewport(
@@ -257,7 +257,7 @@ export const useImagePanZoom = function useImagePanZoom({
           const imageWrapRect = wrapRect();
 
           return imageWrapRect
-            ? { width: imageWrapRect.width, height: imageWrapRect.height }
+            ? { height: imageWrapRect.height, width: imageWrapRect.width }
             : viewportSize;
         },
         resetZoom = function resetZoom(): void {

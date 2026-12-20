@@ -23,7 +23,7 @@ import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const notePayload = function notePayload(): Note {
-    return makeNote({ id: 1, denomination: "5 Lei" });
+    return makeNote({ denomination: "5 Lei", id: 1 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {
     const result = render(

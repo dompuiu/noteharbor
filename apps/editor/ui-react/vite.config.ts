@@ -11,10 +11,6 @@ const { version: appVersion } = JSON.parse(
     process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;
 
 export default defineConfig({
-  define: {
-    __APP_VERSION__: JSON.stringify(appVersion),
-  },
-  plugins: [react({ compiler: true })],
   build: {
     // Tauri serves dist from disk, so splitting node_modules into separate
     // Chunks only silences the >500 kB warning and improves caching. Vite
@@ -26,24 +22,28 @@ export default defineConfig({
           groups: [
             {
               name: "react-vendor",
-              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
               priority: 20,
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
             },
             {
               name: "router",
-              test: /node_modules[\\/]react-router/,
               priority: 15,
+              test: /node_modules[\\/]react-router/,
             },
             {
               name: "vendor",
-              test: /node_modules[\\/]/,
               priority: 10,
+              test: /node_modules[\\/]/,
             },
           ],
         },
       },
     },
   },
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
+  plugins: [react({ compiler: true })],
   server: {
     port: 5173,
     proxy: {
@@ -51,18 +51,18 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
-    setupFiles: "./src/test/setup.ts",
-    pool: "vmThreads",
     coverage: {
+      // Test files exercise the app; they are not measured as app code.
+      exclude: ["src/**/*.test.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
       reporter: ["json-summary"],
       reportsDirectory: fileURLToPath(
         new URL("../../../target/ui-coverage", import.meta.url),
       ),
-      include: ["src/**/*.{ts,tsx}"],
-      // Test files exercise the app; they are not measured as app code.
-      exclude: ["src/**/*.test.{ts,tsx}"],
     },
+    environment: "jsdom",
+    pool: "vmThreads",
+    setupFiles: "./src/test/setup.ts",
   },
 });

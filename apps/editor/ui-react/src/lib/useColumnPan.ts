@@ -213,10 +213,10 @@ export const useColumnPan = function useColumnPan({
 
       event.preventDefault();
       scroller.scrollLeft = columnPanScrollLeft({
-        startScrollLeft: pan.startScrollLeft,
-        startX: pan.startX,
         clientX: event.clientX,
         max: scroller.scrollWidth - scroller.clientWidth,
+        startScrollLeft: pan.startScrollLeft,
+        startX: pan.startX,
       });
       syncColumnScroll(scroller);
     },

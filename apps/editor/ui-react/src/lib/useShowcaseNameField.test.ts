@@ -5,15 +5,15 @@ import { useShowcaseNameField } from "./useShowcaseNameField";
 
 const setup = function setup(overrides: Record<string, unknown> = {}) {
   const options = {
-      showcase: makeShowcase({ id: 1, name: "Summer" }),
-      showcaseName: "Summer",
       renameShowcase: vi.fn(async (id: number, name: string) =>
         makeShowcase({ id, name }),
       ),
+      showcase: makeShowcase({ id: 1, name: "Summer" }),
+      showcaseName: "Summer",
       ...overrides,
     },
     { result } = renderHook(() => useShowcaseNameField(options as never));
-  return { result, options };
+  return { options, result };
 };
 
 afterEach(() => {

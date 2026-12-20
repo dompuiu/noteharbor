@@ -22,9 +22,8 @@ let useIsomorphicLayoutEffect =
   ): ReactVirtualizerOptions<TScrollElement, TItemElement> {
     return {
       ...options,
-      observeElementRect,
       observeElementOffset,
-      scrollToFn: elementScroll,
+      observeElementRect,
       onChange: (current, sync) => {
         if (options.useFlushSync !== false && sync) {
           flushSync(() => rerender());
@@ -33,6 +32,7 @@ let useIsomorphicLayoutEffect =
         }
         options.onChange?.(current, sync);
       },
+      scrollToFn: elementScroll,
     };
   };
 
@@ -66,8 +66,8 @@ export const useVirtualizer = function useVirtualizer<
   // Stable object identity, which would freeze getVirtualItems() at its first
   // Result; a new handle per snapshot keeps callers reading live rows.
   return {
-    getVirtualItems: () => instance.getVirtualItems(),
     getTotalSize: () => instance.getTotalSize(),
+    getVirtualItems: () => instance.getVirtualItems(),
     measureElement: (node: TItemElement | null) =>
       instance.measureElement(node),
     options,

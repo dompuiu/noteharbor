@@ -15,17 +15,17 @@ const DEFAULT_NOTE_ID = 100,
   SECOND_NOTE_NODE_ID = 12,
   THIRD_NOTE_NODE_ID = 13,
   FRONT = makeImage({
+    localPath: "/api/images/notes/100/front-thumbnail.jpg",
     type: "front",
     variant: "thumbnail",
-    localPath: "/api/images/notes/100/front-thumbnail.jpg",
   }),
   note = function note(id = DEFAULT_NOTE_ID): Note {
     return makeNote({
-      id,
       denomination: "1",
+      id,
+      images: [FRONT],
       issue_date: "1915",
       updated_at: `rev-${id}`,
-      images: [FRONT],
     });
   },
   noteNode = function noteNode(
@@ -35,8 +35,8 @@ const DEFAULT_NOTE_ID = 100,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      note_id: theNote.id,
       note: theNote,
+      note_id: theNote.id,
     });
   },
   groupingNode = function groupingNode(
@@ -44,10 +44,10 @@ const DEFAULT_NOTE_ID = 100,
     overrides: Partial<ShowcaseNode> = {},
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id: 20,
-      node_type: "grouping",
-      name: "1 leu - Tip 1 (1915-1938)",
       children,
+      id: 20,
+      name: "1 leu - Tip 1 (1915-1938)",
+      node_type: "grouping",
       ...overrides,
     });
   },
@@ -133,16 +133,16 @@ describe("ShowcaseGroupingCard folio", () => {
         noteNode(SECOND_NOTE_NODE_ID),
         makeShowcaseNode({
           id: 30,
-          node_type: "grouping",
           name: "Deep",
+          node_type: "grouping",
         }),
         makeShowcaseNode({
-          id: 40,
-          node_type: "catalog_entry",
           entry: makeCatalogEntry({
             catalog_number: "22",
             denomination: "1 leu",
           }),
+          id: 40,
+          node_type: "catalog_entry",
         }),
       ]),
       { container } = renderCard(node),
@@ -277,8 +277,8 @@ describe("ShowcaseGroupingCard rail label", () => {
           noteNode(SECOND_NOTE_NODE_ID),
           makeShowcaseNode({
             id: 30,
-            node_type: "grouping",
             name: "Deep",
+            node_type: "grouping",
           }),
         ]),
         { layout: "rail" },

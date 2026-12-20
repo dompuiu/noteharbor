@@ -66,15 +66,15 @@ const ImportScreen = function ImportScreen({
         submittingArchive,
       }),
       exportTransfer = useArchiveExport({
+        busyMessage,
         collections,
-        showcases,
         exportingArchive,
         isBusy,
-        busyMessage,
         onClearResult: clearResult,
         onExported: setArchiveResult,
         setError,
         setExportingArchive,
+        showcases,
       }),
       { clearData, clearingData } = useClearAppData({
         busyMessage,

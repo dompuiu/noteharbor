@@ -36,10 +36,10 @@ const SpringMeter = function SpringMeter() {
     children: ShowcaseNode[],
   ): GroupingContents {
     return {
-      notes: children.filter((node) => node.node_type === "note").length,
       entries: children.filter(isCatalogEntry).length,
       groupings: children.filter((node) => node.node_type === "grouping")
         .length,
+      notes: children.filter((node) => node.node_type === "note").length,
     };
   },
   // The footer states what sits directly inside the Grouping. Notes, catalog

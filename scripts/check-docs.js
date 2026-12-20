@@ -186,10 +186,10 @@ const repoRoot = resolve(import.meta.dirname, ".."),
               const { main } = await import("markdownlint-cli2"),
                 code = await main({
                   directory: repoRoot,
-                  optionsDefault: { noProgress: true },
-                  nonFileContents: contents,
-                  logMessage: console.log,
                   logError: console.error,
+                  logMessage: console.log,
+                  nonFileContents: contents,
+                  optionsDefault: { noProgress: true },
                 });
               if (code !== 0) {
                 fail(code);

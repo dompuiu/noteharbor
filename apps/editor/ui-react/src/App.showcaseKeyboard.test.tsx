@@ -25,12 +25,12 @@ vi.mock("./lib/api", () => ({
   deleteCategory: vi.fn(),
   deleteCollection: vi.fn(),
   deleteNode: vi.fn(),
+  getAllNotes: vi.fn(),
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getAllNotes: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   reorderCollections: vi.fn(),
@@ -93,33 +93,33 @@ const NOTE_WITH_BACK_ID = 100,
   PAGE_DOWN_CARD_INDEX = 6,
   FRONT = (id: number) =>
     makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/front.jpg`,
     }),
   NOTE_WITH_BACK = makeNote({
-    id: NOTE_WITH_BACK_ID,
     denomination: "1 leu",
-    issue_date: "1917",
+    id: NOTE_WITH_BACK_ID,
     images: [
       FRONT(NOTE_WITH_BACK_ID),
       makeImage({
+        localPath: "/api/images/notes/100/back.jpg",
         type: "back",
         variant: "thumbnail",
-        localPath: "/api/images/notes/100/back.jpg",
       }),
     ],
+    issue_date: "1917",
   }),
   note = function note(
     id: number,
     { denomination, issue_date }: { denomination: string; issue_date: string },
   ): Note {
     return makeNote({
-      id,
       denomination,
+      id,
+      images: [FRONT(id)],
       issue_date,
       updated_at: `rev-${id}`,
-      images: [FRONT(id)],
     });
   },
   noteNode = function noteNode(
@@ -130,10 +130,10 @@ const NOTE_WITH_BACK_ID = 100,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: 10,
-      note_id: theNote.id,
-      position,
       note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position,
     });
   },
   groupingNode = function groupingNode({
@@ -148,12 +148,12 @@ const NOTE_WITH_BACK_ID = 100,
     position?: number;
   }): ShowcaseNode {
     return makeShowcaseNode({
+      children,
       id,
-      node_type: "grouping",
       name,
+      node_type: "grouping",
       parent_node_id: 10,
       position,
-      children,
     });
   },
   categoryNode = function categoryNode({
@@ -168,26 +168,20 @@ const NOTE_WITH_BACK_ID = 100,
     position?: number;
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "category",
-      name,
       category_id: id,
-      position,
       children,
+      id,
+      name,
+      node_type: "category",
+      position,
     });
   },
   summerTree = function summerTree(): ShowcaseNode[] {
     return [
       categoryNode({
-        id: 10,
-        name: "Summer",
-        position: 1,
         children: [
           noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
           groupingNode({
-            id: 20,
-            name: "Sub",
-            position: 2,
             children: [
               noteNode(
                 SUB_CARD_NODE_ID,
@@ -198,9 +192,6 @@ const NOTE_WITH_BACK_ID = 100,
                 1,
               ),
               groupingNode({
-                id: 30,
-                name: "Deep",
-                position: 2,
                 children: [
                   noteNode(
                     DEEP_CARD_NODE_ID,
@@ -211,12 +202,21 @@ const NOTE_WITH_BACK_ID = 100,
                     1,
                   ),
                 ],
+                id: 30,
+                name: "Deep",
+                position: 2,
               }),
             ],
+            id: 20,
+            name: "Sub",
+            position: 2,
           }),
         ],
+        id: 10,
+        name: "Summer",
+        position: 1,
       }),
-      categoryNode({ id: 11, name: "Vienna", position: 2, children: [] }),
+      categoryNode({ children: [], id: 11, name: "Vienna", position: 2 }),
     ];
   },
   manyNotes = function manyNotes(count: number): ShowcaseNode[] {
@@ -260,15 +260,15 @@ const NOTE_WITH_BACK_ID = 100,
         column = index % columns;
       card.getBoundingClientRect = () => ({
         // A fabricated DOM rect is narrowed to the browser's type below.
-        top: row * height,
         bottom: row * height + height,
+        height,
         left: column * CARD_WIDTH,
         right: column * CARD_WIDTH + CARD_WIDTH,
+        toJSON: () => {},
+        top: row * height,
         width: CARD_WIDTH,
-        height,
         x: column * CARD_WIDTH,
         y: row * height,
-        toJSON: () => {},
       });
     });
   },
@@ -291,8 +291,8 @@ beforeEach(() => {
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: summerTree(),
+    showcase_id: 1,
   });
 });
 
@@ -354,14 +354,14 @@ describe("moving card focus", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         categoryNode({
+          children: manyNotes(MANY_NOTES_COUNT),
           id: 10,
           name: "Summer",
-          children: manyNotes(MANY_NOTES_COUNT),
         }),
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 

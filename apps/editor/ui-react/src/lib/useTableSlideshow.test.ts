@@ -7,8 +7,8 @@ import type { TableRoute } from "./tableRoute";
 import type { Note } from "../types/domain";
 
 const notes: Note[] = [
-    makeNote({ id: 1, display_order: 1 }),
-    makeNote({ id: 2, display_order: 2 }),
+    makeNote({ display_order: 1, id: 1 }),
+    makeNote({ display_order: 2, id: 2 }),
   ],
   route = function route(overrides: Partial<TableRoute> = {}): TableRoute {
     return { ...emptyTableRoute(), ...overrides };
@@ -42,7 +42,7 @@ const notes: Note[] = [
           } as never),
         { initialProps: { currentRoute: initialRoute } },
       );
-    return { result, options, navigate, rerender, unmount };
+    return { navigate, options, rerender, result, unmount };
   };
 
 describe("useTableSlideshow route guards", () => {
@@ -66,7 +66,7 @@ describe("useTableSlideshow route guards", () => {
     expect.hasAssertions();
 
     const { navigate } = setup(
-      route({ kind: "create", afterId: 999, beforeId: null }),
+      route({ afterId: 999, beforeId: null, kind: "create" }),
     );
 
     expect(navigate).toHaveBeenCalledWith("/catalog/collections/1/view#new", {

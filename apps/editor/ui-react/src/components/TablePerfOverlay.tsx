@@ -12,21 +12,21 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
   // Render. A pause longer than this starts a new burst.
   burstGapMs = 200,
   panelStyle: CSSProperties = {
-    position: "fixed",
-    right: 12,
-    bottom: 12,
-    zIndex: 1000,
-    display: "flex",
-    gap: 10,
-    padding: "6px 10px",
+    background: "rgba(15, 23, 42, 0.88)",
     border: "1px solid rgba(255, 255, 255, 0.18)",
     borderRadius: 6,
-    background: "rgba(15, 23, 42, 0.88)",
+    bottom: 12,
     color: "#e2e8f0",
+    display: "flex",
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
     fontSize: 12,
+    gap: 10,
     lineHeight: 1.4,
+    padding: "6px 10px",
     pointerEvents: "none",
+    position: "fixed",
+    right: 12,
+    zIndex: 1000,
   },
   labelStyle: CSSProperties = { color: "#94a3b8" },
   valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" },
@@ -94,8 +94,8 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
           if (!burst || now - burst.lastCommitAt > burstGapMs) {
             burst = {
               duration: 0,
-              rowIds: new Set<number>(),
               lastCommitAt: now,
+              rowIds: new Set<number>(),
             };
             burstRef.current = burst;
           }
@@ -117,15 +117,15 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
         // Playwright can collect every commit instead of sampling the panel.
         try {
           performance.measure("noteharbor:table-commit", {
-            start: startTime,
-            end: startTime + actualDuration,
             detail: {
-              id,
-              phase,
               actualDuration,
               baseDuration,
+              id,
+              phase,
               rows: renderedRows,
             },
+            end: startTime + actualDuration,
+            start: startTime,
           });
         } catch {
           // User Timing options are missing in older engines; the panel still

@@ -18,9 +18,9 @@ describe("showcaseTree labels", () => {
     expect(
       showcaseNodeTypeLabel(
         makeShowcaseNode({
+          entry: makeCatalogEntry({ catalog_number: "Fr. 1" }),
           id: 2,
           node_type: "catalog_entry",
-          entry: makeCatalogEntry({ catalog_number: "Fr. 1" }),
         }),
       ),
     ).toBe("Placeholder");

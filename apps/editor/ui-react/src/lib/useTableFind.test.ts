@@ -9,13 +9,13 @@ import { dataColumns } from "./tableColumns";
 const ALPHABET_NOTE_ID = 3,
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      display_order: id,
-      denomination: `NOTE-${id}`,
       catalog_number: "",
-      issue_date: "",
-      grading_company: "",
+      denomination: `NOTE-${id}`,
+      display_order: id,
       grade: "",
+      grading_company: "",
+      id,
+      issue_date: "",
       serial: "",
       tags: [],
       ...overrides,

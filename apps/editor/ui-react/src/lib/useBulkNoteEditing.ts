@@ -288,9 +288,9 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       // Collector no longer has selected.
       const expectedIds = selectedNotes.map((note) => note.id).join(","),
         confirmed = await requestConfirmation({
-          title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
           body: "Every selected note loses every tag.",
           confirmLabel: "Remove all tags",
+          title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
         });
 
       if (confirmed && selectedIdsRef.current.join(",") === expectedIds) {

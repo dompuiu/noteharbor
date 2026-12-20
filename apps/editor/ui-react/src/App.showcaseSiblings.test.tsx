@@ -24,23 +24,23 @@ vi.mock("./lib/api", () => ({
   deleteNode: vi.fn(),
   deleteShowcase: vi.fn(),
   duplicateNode: vi.fn(),
+  getAllNotes: vi.fn(),
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getAllNotes: vi.fn(),
   getNoteSiblings: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
   reorderShowcases: vi.fn(),
+  replaceCatalogEntryWithNote: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
   updateNote: vi.fn(),
-  reorderNodes: vi.fn(),
-  replaceCatalogEntryWithNote: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -92,16 +92,16 @@ const requireElement = function requireElement<E extends Element>(
   },
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      collection_id: 1,
-      id,
       catalog_number: "22a",
+      collection_id: 1,
       denomination: "1 leu",
-      issue_date: "1917",
-      grading_company: "PMG",
       grade: "66 EPQ",
-      serial: "A.1",
+      grading_company: "PMG",
+      id,
       images: [FRONT(id)],
+      issue_date: "1917",
       owned: true,
+      serial: "A.1",
       updated_at: `rev-${id}`,
       ...overrides,
     });
@@ -115,10 +115,10 @@ const requireElement = function requireElement<E extends Element>(
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: 10,
-      note_id: theNote.id,
-      position,
       note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position,
       ...(siblingCount == null ? {} : { sibling_count: siblingCount }),
     });
   },
@@ -126,11 +126,11 @@ const requireElement = function requireElement<E extends Element>(
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id: 10,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children,
+      id: 10,
+      name: "Summer",
+      node_type: "category",
     });
   },
   siblingTree = function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
@@ -161,8 +161,8 @@ const requireElement = function requireElement<E extends Element>(
     tree: ShowcaseNode[] = siblingTree(),
   ) {
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: tree,
+      showcase_id: 1,
     });
     const result = renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("heading", { name: "Summer" });
@@ -197,15 +197,15 @@ const requireElement = function requireElement<E extends Element>(
   },
   FRONT = (id: number) =>
     makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/front.jpg`,
     }),
   BACK = (id: number) =>
     makeImage({
+      localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/back.jpg`,
     }),
   CURRENT_NOTE_ID = 101,
   OWNED_SIBLING_ID = 201,
@@ -219,33 +219,33 @@ const requireElement = function requireElement<E extends Element>(
     images: [FRONT(CURRENT_NOTE_ID), BACK(CURRENT_NOTE_ID)],
   }),
   OWNED_SIBLING = note(OWNED_SIBLING_ID, {
-    collection_id: 2,
     catalog_number: "23b",
+    collection_id: 2,
     denomination: "2 lei",
-    issue_date: "1919",
-    serial: "B.2",
     grade: "67 EPQ",
-    owned: true,
-    tags: [{ id: 1, name: "rare" }],
     images: [FRONT(OWNED_SIBLING_ID), BACK(OWNED_SIBLING_ID)],
+    issue_date: "1919",
+    owned: true,
+    serial: "B.2",
+    tags: [{ id: 1, name: "rare" }],
   }),
   IN_SHOWCASE_SIBLING = note(IN_SHOWCASE_SIBLING_ID, {
-    collection_id: 1,
     catalog_number: "24c",
+    collection_id: 1,
     denomination: "5 lei",
-    issue_date: "1920",
-    serial: "C.3",
     grade: "65 EPQ",
+    issue_date: "1920",
     owned: true,
+    serial: "C.3",
   }),
   SEEN_SIBLING = note(SEEN_SIBLING_ID, {
-    collection_id: 2,
     catalog_number: "25d",
+    collection_id: 2,
     denomination: "10 lei",
-    issue_date: "1921",
-    serial: "D.4",
     grade: "64",
+    issue_date: "1921",
     owned: false,
+    serial: "D.4",
   });
 
 beforeEach(() => {
@@ -261,10 +261,10 @@ beforeEach(() => {
   vi.mocked(getShowcases).mockResolvedValue({
     showcases: [
       makeShowcase({
-        id: 1,
-        name: "My showcase",
         catalog_entry_count: 2,
         entry_count: 2,
+        id: 1,
+        name: "My showcase",
         note_count: 2,
         owned_count: 2,
       }),

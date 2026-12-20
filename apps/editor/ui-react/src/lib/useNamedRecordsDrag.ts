@@ -74,7 +74,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       }
 
       setDraggedId(recordId);
-      setDropTarget({ recordId, placement: "before" });
+      setDropTarget({ placement: "before", recordId });
     },
     updateDropTarget = function updateDropTarget(
       recordId: number,
@@ -92,7 +92,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
         setDropTarget((current) =>
           current?.recordId === recordId && current.placement === placement
             ? current
-            : { recordId, placement },
+            : { placement, recordId },
         );
       }
     },

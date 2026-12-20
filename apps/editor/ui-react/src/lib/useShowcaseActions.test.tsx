@@ -19,6 +19,11 @@ const {
   UNKNOWN_NODE_ID,
   UNKNOWN_NOTE_ID,
 } = vi.hoisted(() => ({
+  CATEGORY_NODE_ID: 5,
+  CHILD_NOTE_NODE_ID: 3,
+  ROOT_NOTE_NODE_ID: 4,
+  UNKNOWN_NODE_ID: 999,
+  UNKNOWN_NOTE_ID: 999,
   api: {
     createCatalogEntry: vi.fn(),
     createShowcaseNode: vi.fn(),
@@ -32,11 +37,6 @@ const {
     updateNode: vi.fn(),
     updateNote: vi.fn(),
   },
-  CATEGORY_NODE_ID: 5,
-  CHILD_NOTE_NODE_ID: 3,
-  ROOT_NOTE_NODE_ID: 4,
-  UNKNOWN_NODE_ID: 999,
-  UNKNOWN_NOTE_ID: 999,
 }));
 
 vi.mock("./api", () => api);
@@ -45,45 +45,45 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
 {
   const note30 = makeNote({
-      id: 30,
-      owned: true,
+      catalog_number: "Fr. 1",
       collection_id: 1,
       denomination: "20 lei",
-      catalog_number: "Fr. 1",
+      id: 30,
+      owned: true,
     }),
     note31 = makeNote({
-      id: 31,
-      owned: false,
       collection_id: 1,
       denomination: "5 lei",
+      id: 31,
+      owned: false,
     });
 
   let buildNodes = function buildNodes(): ShowcaseNode[] {
       return [
         makeShowcaseNode({
-          id: CATEGORY_NODE_ID,
-          node_type: "category",
-          name: "Romania",
           category_id: 1,
+          id: CATEGORY_NODE_ID,
+          name: "Romania",
+          node_type: "category",
         }),
         makeShowcaseNode({
-          id: 2,
-          node_type: "grouping",
-          name: "Group",
           children: [
             makeShowcaseNode({
               id: CHILD_NOTE_NODE_ID,
               node_type: "note",
-              note_id: 30,
               note: note30,
+              note_id: 30,
             }),
           ],
+          id: 2,
+          name: "Group",
+          node_type: "grouping",
         }),
         makeShowcaseNode({
           id: ROOT_NOTE_NODE_ID,
           node_type: "note",
-          note_id: 31,
           note: note31,
+          note_id: 31,
         }),
       ];
     },
@@ -101,27 +101,27 @@ import { useShowcaseActions } from "./useShowcaseActions";
         const toastShow = vi.fn();
         {
           const tree = {
+            categories: [makeCategory({ id: 1, name: "Romania" })],
             nodes,
             nodesRef: { current: nodes },
-            categories: [makeCategory({ id: 1, name: "Romania" })],
-            setNodes: vi.fn(),
-            setActionError: vi.fn(),
-            setAnnouncement: vi.fn(),
-            reportActionError: vi.fn(),
-            replaceServerNode: vi.fn(),
             placeCreated: vi.fn(async () => {}),
             refreshCategoryPool: vi.fn(async () => {}),
+            replaceServerNode: vi.fn(),
+            reportActionError: vi.fn(),
+            setActionError: vi.fn(),
+            setAnnouncement: vi.fn(),
+            setNodes: vi.fn(),
           };
           {
             const dialogs: Record<string, unknown> = {
-              addTarget: { parent: nodes[1], afterId: null, mode: "notes" },
+              addTarget: { afterId: null, mode: "notes", parent: nodes[1] },
+              duplicateSourceId: null,
+              editShellId: null,
               nameDialog: null,
               replaceNodeId: null,
               setReplaceNodeId: vi.fn(),
-              editShellId: null,
-              duplicateSourceId: null,
-              siblingTrayNodeId: null,
               setSiblingTrayNodeId: vi.fn(),
+              siblingTrayNodeId: null,
               ...overrides.dialogs,
             };
             {
@@ -132,24 +132,24 @@ import { useShowcaseActions } from "./useShowcaseActions";
                   const section = document.createElement("section");
                   {
                     const options = {
-                      showcaseId: 1,
-                      showcases: [
-                        makeShowcase({ id: 1, name: "First" }),
-                        makeShowcase({ id: 2, name: "Second" }),
-                      ],
-                      refreshShowcases,
+                      cardFilter: "all" as const,
                       confirm,
-                      toastHost: { current: { show: toastShow } },
-                      sectionRef: { current: section },
-                      tree,
                       dialogs,
-                      urlDrillIds: overrides.urlDrillIds ?? [],
                       displayNode:
                         overrides.displayNode === undefined
                           ? nodes[1]
                           : overrides.displayNode,
                       loading: false,
-                      cardFilter: "all" as const,
+                      refreshShowcases,
+                      sectionRef: { current: section },
+                      showcaseId: 1,
+                      showcases: [
+                        makeShowcase({ id: 1, name: "First" }),
+                        makeShowcase({ id: 2, name: "Second" }),
+                      ],
+                      toastHost: { current: { show: toastShow } },
+                      tree,
+                      urlDrillIds: overrides.urlDrillIds ?? [],
                     };
                     {
                       const wrapper = ({
@@ -170,14 +170,14 @@ import { useShowcaseActions } from "./useShowcaseActions";
                           { wrapper },
                         );
                         return {
-                          result,
-                          unmount,
-                          tree,
-                          dialogs,
-                          toastShow,
-                          refreshShowcases,
                           confirm,
+                          dialogs,
                           nodes,
+                          refreshShowcases,
+                          result,
+                          toastShow,
+                          tree,
+                          unmount,
                         };
                       }
                     }
@@ -208,15 +208,15 @@ import { useShowcaseActions } from "./useShowcaseActions";
       ).rejects.toThrow("This category is already in the showcase.");
 
       api.createShowcaseNode.mockResolvedValueOnce({
-        node: makeShowcaseNode({ id: 9, node_type: "category", name: "New" }),
+        node: makeShowcaseNode({ id: 9, name: "New", node_type: "category" }),
       });
       await act(async () => {
         await result.current.actions.handleAddCategory("New");
       });
 
       expect(api.createShowcaseNode).toHaveBeenCalledWith(1, {
-        type: "category",
         name: "New",
+        type: "category",
       });
       expect(tree.setNodes).toHaveBeenCalled();
       expect(tree.refreshCategoryPool).toHaveBeenCalled();
@@ -347,36 +347,36 @@ import { useShowcaseActions } from "./useShowcaseActions";
       const underCategory = makeShowcaseNode({
         id: 8,
         node_type: "note",
-        note_id: 31,
         note: note31,
+        note_id: 31,
       });
       {
         const category = makeShowcaseNode({
-          id: 5,
-          node_type: "category",
-          name: "Romania",
           children: [underCategory],
+          id: 5,
+          name: "Romania",
+          node_type: "category",
         });
         {
           const grouping = makeShowcaseNode({
-            id: 2,
-            node_type: "grouping",
-            name: "Group",
             children: [
               makeShowcaseNode({
                 id: 3,
                 node_type: "note",
-                note_id: 30,
                 note: note30,
+                note_id: 30,
               }),
             ],
+            id: 2,
+            name: "Group",
+            node_type: "grouping",
           });
           {
             const rootNote = makeShowcaseNode({
               id: 4,
               node_type: "note",
-              note_id: 31,
               note: note31,
+              note_id: 31,
             });
             {
               const { result } = setup({
@@ -460,8 +460,8 @@ import { useShowcaseActions } from "./useShowcaseActions";
         kind: "rename",
         node: makeShowcaseNode({
           id: 999,
-          node_type: "grouping",
           name: "Gone",
+          node_type: "grouping",
         }),
       };
       await act(async () => {
@@ -644,21 +644,21 @@ import { useShowcaseActions } from "./useShowcaseActions";
       });
       {
         const wrong = makeShowcaseNode({
+          entry: makeCatalogEntry(),
           id: 3,
           node_type: "catalog_entry",
-          entry: makeCatalogEntry(),
         });
         {
           const correct = makeShowcaseNode({
             id: 3,
             node_type: "note",
-            note_id: 31,
             note: note31,
+            note_id: 31,
           });
           api.updateNode.mockResolvedValueOnce({ node: wrong });
           api.getShowcaseTree.mockResolvedValueOnce({
-            showcase_id: 1,
             nodes: [correct],
+            showcase_id: 1,
           });
 
           await act(async () => {
@@ -710,8 +710,8 @@ import { useShowcaseActions } from "./useShowcaseActions";
         const replaced = makeShowcaseNode({
           id: 3,
           node_type: "note",
-          note_id: 31,
           note: note31,
+          note_id: 31,
         });
         api.updateNode.mockResolvedValueOnce({ node: replaced });
       }

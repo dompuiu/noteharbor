@@ -50,8 +50,8 @@ describe("useAsyncResource", () => {
       const withoutMessage = deferred<string[]>(),
         unnamed = renderHook(() =>
           useAsyncResource(() => withoutMessage.promise, [], {
-            initial: [],
             errorFallback: "Could not load.",
+            initial: [],
           }),
         );
 
@@ -93,8 +93,8 @@ describe("useAsyncResource", () => {
         ({ ready }) =>
           useAsyncResource(() => Promise.resolve(["loaded"]), [], {
             initial: [],
-            ready,
             onStart,
+            ready,
           }),
         { initialProps: { ready: false } },
       );
@@ -136,7 +136,7 @@ describe("useAsyncResource", () => {
         .mockResolvedValueOnce(["kept"])
         .mockRejectedValueOnce(new Error("boom")),
       { result } = renderHook(() =>
-        useAsyncResource(load, [], { initial: [], clearOnError: true }),
+        useAsyncResource(load, [], { clearOnError: true, initial: [] }),
       );
 
     await waitFor(() => expect(result.current.data).toEqual(["kept"]));

@@ -22,6 +22,7 @@ const ROW_HEIGHT = 45,
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
         end: (index + 1) * ROW_HEIGHT,
@@ -30,7 +31,6 @@ vi.mock("./useVirtualizer", () => ({
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: (...args: unknown[]) => {
       virtualizerCalls.scrollToIndex(...args);

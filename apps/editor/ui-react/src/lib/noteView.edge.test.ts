@@ -36,8 +36,8 @@ describe("noteView edge cases", () => {
     expect(parsed).toHaveLength(1);
     expect(parsed[0]).toMatchObject({
       field: "catalog_number",
-      value: "20",
       negated: true,
+      value: "20",
     });
     expect(parseConditionsParam("denomination:20")).toHaveLength(1);
   });
@@ -69,10 +69,10 @@ describe("noteView edge cases", () => {
         notes,
         [
           {
-            id: "x",
             field: "bogus" as FilterField,
-            value: "x",
+            id: "x",
             negated: false,
+            value: "x",
           },
         ],
         dataColumns,
@@ -84,8 +84,8 @@ describe("noteView edge cases", () => {
     expect.hasAssertions();
 
     const notes = [
-        makeNote({ id: 1, denomination: "20 lei" }),
-        makeNote({ id: 2, denomination: "5 lei" }),
+        makeNote({ denomination: "20 lei", id: 1 }),
+        makeNote({ denomination: "5 lei", id: 2 }),
       ],
       conditions: FilterCondition[] = [makeCondition("denomination", "!20")];
 

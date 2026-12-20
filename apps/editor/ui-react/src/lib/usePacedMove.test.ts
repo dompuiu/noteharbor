@@ -127,10 +127,10 @@ describe("usePacedMove", () => {
 
     const { result } = renderHook(() =>
       usePacedMove({
+        continuousWindowMs: CUSTOM_CONTINUOUS_WINDOW_MS,
+        discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
         intervalMs: CUSTOM_INTERVAL_MS,
         settleMs: CUSTOM_SETTLE_MS,
-        discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
-        continuousWindowMs: CUSTOM_CONTINUOUS_WINDOW_MS,
       }),
     );
 
@@ -159,9 +159,9 @@ describe("usePacedMove", () => {
 
     const { result } = renderHook(() =>
       usePacedMove({
+        discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
         intervalMs: DEFAULT_INTERVAL_MS,
         settleMs: DEFAULT_SETTLE_MS,
-        discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
       }),
     );
 
@@ -196,9 +196,9 @@ describe("usePacedMove", () => {
 
     const { result } = renderHook(() =>
       usePacedMove({
+        discreteSettleMs: DEFAULT_SETTLE_MS,
         intervalMs: DEFAULT_INTERVAL_MS,
         settleMs: DEFAULT_SETTLE_MS,
-        discreteSettleMs: DEFAULT_SETTLE_MS,
       }),
     );
 
@@ -226,9 +226,9 @@ describe("usePacedMove", () => {
 
     const { result } = renderHook(() =>
       usePacedMove({
+        discreteSettleMs: DEFAULT_SETTLE_MS,
         intervalMs: DEFAULT_INTERVAL_MS,
         settleMs: DEFAULT_SETTLE_MS,
-        discreteSettleMs: DEFAULT_SETTLE_MS,
       }),
     );
 

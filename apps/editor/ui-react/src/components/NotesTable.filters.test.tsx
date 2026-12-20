@@ -17,15 +17,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -46,16 +46,16 @@ const {
   NARROW_RAIL_WIDTH,
   NARROW_ACTIONS_WIDTH,
 } = vi.hoisted(() => ({
+  MEASURED_CHAR_WIDTH: 8,
+  MEDIUM_ACTIONS_WIDTH: 380,
+  MEDIUM_RAIL_WIDTH: 900,
+  NARROW_ACTIONS_WIDTH: 260,
+  NARROW_RAIL_WIDTH: 640,
   ROW_HEIGHT: 43,
   THIRD_NOTE_ID: 3,
-  WRAPPING_UNIT_COUNT: 3,
-  MEASURED_CHAR_WIDTH: 8,
-  WIDE_RAIL_WIDTH: 1200,
   WIDE_ACTIONS_WIDTH: 200,
-  MEDIUM_RAIL_WIDTH: 900,
-  MEDIUM_ACTIONS_WIDTH: 380,
-  NARROW_RAIL_WIDTH: 640,
-  NARROW_ACTIONS_WIDTH: 260,
+  WIDE_RAIL_WIDTH: 1200,
+  WRAPPING_UNIT_COUNT: 3,
 }));
 
 {
@@ -68,9 +68,9 @@ const {
   let rectMock: MockInstance<() => DOMRect>,
     note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
-        id,
-        display_order: id,
         denomination: `NOTE-${id}`,
+        display_order: id,
+        id,
         ...overrides,
       });
     },
@@ -160,20 +160,20 @@ const {
     ],
     collectionNotes = [
       note(1, {
-        denomination: "AAAA",
         catalog_number: "Fr. 2300",
+        denomination: "AAAA",
         grading_company: "PMG",
         serial: "SER-1",
       }),
       note(2, {
-        denomination: "BBBB",
         catalog_number: "Fr. 500",
+        denomination: "BBBB",
         grading_company: "PCGS",
         serial: "SER-2",
       }),
       note(THIRD_NOTE_ID, {
-        denomination: "CCCC",
         catalog_number: "Fr. 2300",
+        denomination: "CCCC",
         grading_company: "PMG",
         serial: "SER-3",
       }),
@@ -195,15 +195,15 @@ const {
     rectMock = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({
-        width: 1000,
+        bottom: 600,
         height: 600,
-        top: 0,
         left: 0,
         right: 1000,
-        bottom: 600,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
         x: 0,
         y: 0,
-        toJSON: () => ({}),
       });
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
   });
@@ -671,9 +671,9 @@ const {
 
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
-          note(1, { denomination: "AAAA", catalog_number: "23" }),
-          note(2, { denomination: "BBBB", catalog_number: "30" }),
-          note(THIRD_NOTE_ID, { denomination: "CCCC", catalog_number: "25a" }),
+          note(1, { catalog_number: "23", denomination: "AAAA" }),
+          note(2, { catalog_number: "30", denomination: "BBBB" }),
+          note(THIRD_NOTE_ID, { catalog_number: "25a", denomination: "CCCC" }),
         ],
       });
       renderTable();
@@ -1152,8 +1152,8 @@ const {
         "noteharbor.notesTableState.1",
         JSON.stringify({
           filters: { grading_company: "PMG" },
-          sortKey: "id",
           sortDirection: "asc",
+          sortKey: "id",
           visibleColumnKeys: ["id", "denomination"],
         }),
       );
@@ -1175,18 +1175,18 @@ const {
   describe("NotesTable filter commit mode", () => {
     const numberedNotes = [
       note(1, {
-        denomination: "AAAA",
         catalog_number: "22",
+        denomination: "AAAA",
         grading_company: "PMG",
       }),
       note(2, {
-        denomination: "BBBB",
         catalog_number: "23",
+        denomination: "BBBB",
         grading_company: "PCGS",
       }),
       note(THIRD_NOTE_ID, {
-        denomination: "CCCC",
         catalog_number: "24",
+        denomination: "CCCC",
         grading_company: "PMG",
       }),
     ];
@@ -1740,15 +1740,15 @@ const {
             : railWidth;
 
           return {
-            width,
+            bottom: 600,
             height: 600,
-            top: 0,
             left: 0,
             right: width,
-            bottom: 600,
+            toJSON: () => ({}),
+            top: 0,
+            width,
             x: 0,
             y: 0,
-            toJSON: () => ({}),
           };
         });
       };
@@ -1806,15 +1806,15 @@ const {
 
       // A narrow card forces the plan to hide the last condition.
       rectMock.mockReturnValue({
-        width: 320,
+        bottom: 600,
         height: 600,
-        top: 0,
         left: 0,
         right: 320,
-        bottom: 600,
+        toJSON: () => ({}),
+        top: 0,
+        width: 320,
         x: 0,
         y: 0,
-        toJSON: () => ({}),
       });
       renderTable();
       const user = userEvent.setup();

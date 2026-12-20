@@ -16,21 +16,21 @@ import {
 // With the Table keeps Add/Replace, ranges, commas and negation identical,
 // While the picker reads notes that only carry this projection.
 const PICKER_COLUMN_BASE: TableColumn = {
-    key: "",
-    label: "",
-    kind: "data",
-    width: null,
     align: "left",
-    sortable: true,
-    sticky: false,
-    hideable: true,
     filterable: true,
+    hideable: true,
+    isTags: false,
+    key: "",
+    kind: "data",
+    label: "",
     matchMode: "includes",
     multiple: false,
     normalize: null,
-    isTags: false,
     slideshowFilter: false,
     sortValue: null,
+    sortable: true,
+    sticky: false,
+    width: null,
   },
   pickerColumn = (
     key: string,
@@ -41,17 +41,17 @@ const PICKER_COLUMN_BASE: TableColumn = {
 
     return {
       ...base,
+      filterable: true,
+      isTags: base.isTags,
       key,
       label,
-      sortable: true,
-      filterable: true,
       matchMode: (overrides.matchMode ??
         base.matchMode ??
         "includes") as TableColumn["matchMode"],
       multiple: false,
       normalize: base.normalize ?? null,
-      isTags: base.isTags,
       sortValue: overrides.sortValue ?? base.sortValue ?? null,
+      sortable: true,
     };
   },
   pickerColumns: readonly TableColumn[] = [

@@ -125,27 +125,27 @@ describe("stored last visited route", () => {
     expect.hasAssertions();
     expect(
       routeFromLocation({
+        hash: "",
         pathname: "/portfolio/showcases/2/view",
         search: "?node=3",
-        hash: "",
       }),
     ).toBe("/portfolio/showcases/2/view");
     expect(
       routeFromLocation({
+        hash: "#slideshow/2",
         pathname: "/catalog/collections/1/view",
         search: "",
-        hash: "#slideshow/2",
       }),
     ).toBe("/catalog/collections/1/view");
     expect(
       routeFromLocation({
+        hash: "",
         pathname: "/catalog/collections/1/edit",
         search: "",
-        hash: "",
       }),
     ).toBe("/catalog/collections/1/view");
     expect(
-      routeFromLocation({ pathname: "/", search: "", hash: "" }),
+      routeFromLocation({ hash: "", pathname: "/", search: "" }),
     ).toBeNull();
     expect(routeFromLocation(null)).toBeNull();
   });

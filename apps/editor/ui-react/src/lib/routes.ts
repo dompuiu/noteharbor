@@ -2,21 +2,21 @@ import { textValue } from "./text";
 
 export const CATALOG_ROUTES = {
     allNotes: "/catalog/all-notes",
-    collections: "/catalog/collections",
     collection: (id: number | string) => `/catalog/collections/${id}/view`,
     collectionEdit: (id: number | string) => `/catalog/collections/${id}/edit`,
-    noteSlideshow: (collectionId: number | string, noteId: number | string) =>
-      `/catalog/collections/${collectionId}/view#slideshow/${noteId}`,
+    collections: "/catalog/collections",
     importExport: "/catalog/import-export",
     noteEdit: (id: number | string) => `/catalog/notes/${id}/edit`,
+    noteSlideshow: (collectionId: number | string, noteId: number | string) =>
+      `/catalog/collections/${collectionId}/view#slideshow/${noteId}`,
   },
   // The Showcases hub's routes. A showcase is one always-editable view: the
   // Canvas saves each add, rename, remove, and reorder as it happens. The old
   // `edit` segment survives only as a redirect for bookmarks.
   SHOWCASE_ROUTES = {
-    showcases: "/portfolio/showcases",
     showcase: (id: number | string) => `/portfolio/showcases/${id}/view`,
     showcaseEdit: (id: number | string) => `/portfolio/showcases/${id}/edit`,
+    showcases: "/portfolio/showcases",
   },
   // The retired `new` draft id. `+ New showcase` now posts immediately and opens
   // The real id; this constant only redirects old `/new/edit` bookmarks.

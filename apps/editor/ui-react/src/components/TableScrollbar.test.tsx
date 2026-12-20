@@ -42,7 +42,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
         scroller.querySelector =
           querySelector as unknown as typeof scroller.querySelector;
       }
-      return { scroller, header };
+      return { header, scroller };
     }
   },
   renderScrollbar = function renderScrollbar(
@@ -61,7 +61,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
         ...overrides,
       },
       view = render(<TableScrollbar {...props} />);
-    return { ...view, props, scrollRef, onVisibleChange };
+    return { ...view, onVisibleChange, props, scrollRef };
   };
 
 beforeEach(() => {
@@ -258,15 +258,15 @@ describe("TableScrollbar pointer and keyboard controls", () => {
       const track = document.querySelector<HTMLElement>(".table-vtrack")!;
       track.getBoundingClientRect = () =>
         ({
-          top: 100,
           bottom: 400,
+          height: 300,
           left: 0,
           right: 10,
-          height: 300,
+          toJSON: () => ({}),
+          top: 100,
           width: 10,
           x: 0,
           y: 100,
-          toJSON: () => ({}),
         }) as DOMRect;
 
       fireEvent.pointerDown(track, { clientY: 250 });

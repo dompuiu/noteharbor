@@ -20,15 +20,15 @@ export const useAllNotesTableState = function useAllNotesTableState() {
     [savedSort, setSavedSort] = useState<SavedSort>(() => {
       const tableState = loadAllNotesTableState();
       return {
-        sortKey: tableState.sortKey,
         sortDirection: tableState.sortDirection,
+        sortKey: tableState.sortKey,
       };
     });
 
   useEffect(() => {
     saveAllNotesTableState({
-      sortKey: savedSort.sortKey,
       sortDirection: savedSort.sortDirection,
+      sortKey: savedSort.sortKey,
       visibleColumnKeys,
     });
   }, [savedSort, visibleColumnKeys]);

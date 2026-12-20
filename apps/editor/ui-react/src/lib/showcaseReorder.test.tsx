@@ -17,15 +17,15 @@ const rect = function rect({
     height?: number;
   } = {}) {
     return {
+      bottom: top + height,
+      height,
       left,
+      right: left + width,
+      toJSON: () => ({}),
       top,
       width,
-      height,
-      right: left + width,
-      bottom: top + height,
       x: left,
       y: top,
-      toJSON: () => ({}),
     } as DOMRect;
   },
   dragEvent = function dragEvent({
@@ -45,14 +45,14 @@ const rect = function rect({
       clientX,
       clientY,
       currentTarget: element,
-      relatedTarget,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
       dataTransfer: {
-        effectAllowed: "",
         dropEffect: "",
+        effectAllowed: "",
         setData: vi.fn(),
       },
+      preventDefault: vi.fn(),
+      relatedTarget,
+      stopPropagation: vi.fn(),
     } as unknown as DragEvent<HTMLElement>;
   },
   node = function node(id: number, overrides: Partial<ShowcaseNode> = {}) {
@@ -121,12 +121,12 @@ describe("useShowcaseReorder drag lifecycle", () => {
       result.current.handleDragOver(dragEvent(), 2);
       void result.current.handleDrop(dragEvent(), 2);
       result.current.handleDrawerDragOver(dragEvent(), 2, {
-        parentId: 1,
         children: nodes,
+        parentId: 1,
       });
       result.current.handleDrawerDrop(dragEvent(), 2, {
-        parentId: 1,
         children: nodes,
+        parentId: 1,
       });
       result.current.handleDrawerSurfaceDragOver(dragEvent());
       result.current.handleDrawerSurfaceDrop(dragEvent());
@@ -323,8 +323,8 @@ describe("useShowcaseReorder drawers and drops", () => {
     vi.useFakeTimers();
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
-        node_type: "grouping",
         children: nodes,
+        node_type: "grouping",
       }),
       { result } = renderHook(() =>
         useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
@@ -345,8 +345,8 @@ describe("useShowcaseReorder drawers and drops", () => {
         dragEvent({ clientY: 80 }),
         THIRD_NODE_ID,
         {
-          parentId: FIFTH_NODE_ID,
           children: nodes,
+          parentId: FIFTH_NODE_ID,
         },
       );
     });
@@ -362,13 +362,13 @@ describe("useShowcaseReorder drawers and drops", () => {
         dragEvent({ clientY: 80 }),
         THIRD_NODE_ID,
         {
-          parentId: FIFTH_NODE_ID,
           children: nodes,
+          parentId: FIFTH_NODE_ID,
         },
       );
       result.current.handleDrawerDragOver(dragEvent(), UNKNOWN_NODE_ID, {
-        parentId: FIFTH_NODE_ID,
         children: nodes,
+        parentId: FIFTH_NODE_ID,
       });
     });
 
@@ -402,8 +402,8 @@ describe("useShowcaseReorder drawers and drops", () => {
     vi.useFakeTimers();
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
-        node_type: "grouping",
         children: nodes,
+        node_type: "grouping",
       }),
       { result } = renderHook(() =>
         useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
@@ -428,8 +428,8 @@ describe("useShowcaseReorder drawers and drops", () => {
         dragEvent({ clientY: 10 }),
         THIRD_NODE_ID,
         {
-          parentId: FIFTH_NODE_ID,
           children: nodes,
+          parentId: FIFTH_NODE_ID,
         },
       );
     });
@@ -442,8 +442,8 @@ describe("useShowcaseReorder drawers and drops", () => {
         dragEvent({ clientY: 80 }),
         UNKNOWN_NODE_ID,
         {
-          parentId: FIFTH_NODE_ID,
           children: nodes,
+          parentId: FIFTH_NODE_ID,
         },
       );
     });
@@ -465,8 +465,8 @@ describe("useShowcaseReorder drawers and drops", () => {
 
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
-        node_type: "grouping",
         children: nodes,
+        node_type: "grouping",
       }),
       { result } = renderHook(() =>
         useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
@@ -508,7 +508,7 @@ describe("useShowcaseReorder drawers and drops", () => {
     });
     scroller.style.overflowY = "auto";
     scroller.scrollBy = scrollBy;
-    scroller.getBoundingClientRect = () => rect({ top: 0, height: 100 });
+    scroller.getBoundingClientRect = () => rect({ height: 100, top: 0 });
     {
       const card = document.createElement("div");
       scroller.append(card);

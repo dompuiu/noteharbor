@@ -77,9 +77,9 @@ export const useAllNotesRoute = function useAllNotesRoute({
       hash: string;
     } {
       return {
+        hash,
         pathname: location.pathname,
         search: location.search,
-        hash,
       };
     },
     updateParam = function updateParam(
@@ -141,8 +141,8 @@ export const useAllNotesRoute = function useAllNotesRoute({
       }
 
       setSavedSort({
-        sortKey: nextSortKey,
         sortDirection: nextSortDirection,
+        sortKey: nextSortKey,
       });
       setSearchParams(
         (current) => {
@@ -184,7 +184,7 @@ export const useAllNotesRoute = function useAllNotesRoute({
       );
     },
     handleResetView = function handleResetView() {
-      setSavedSort({ sortKey: null, sortDirection: "asc" });
+      setSavedSort({ sortDirection: "asc", sortKey: null });
       setSearchParams(
         (current) => {
           const next = new URLSearchParams(current);

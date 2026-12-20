@@ -107,8 +107,8 @@ describe("exportedPath", () => {
     expect(
       exportedPath({
         filename: "archive.zip",
-        path: "/downloads/archive.zip",
         omittedShowcases: [],
+        path: "/downloads/archive.zip",
       }),
     ).toBe("/downloads/archive.zip");
     expect(

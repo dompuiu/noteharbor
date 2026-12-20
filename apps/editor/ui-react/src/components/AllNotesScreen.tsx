@@ -208,7 +208,7 @@ export const AllNotesScreen = function AllNotesScreen() {
             // The sorted column is about to disappear: fall back to the screen's
             // Default collection order so the active sort always names a header.
             if (sortKey === key) {
-              setSavedSort({ sortKey: null, sortDirection: "asc" });
+              setSavedSort({ sortDirection: "asc", sortKey: null });
               route.clearSortParam();
             }
 
@@ -236,7 +236,7 @@ export const AllNotesScreen = function AllNotesScreen() {
           }
 
           imagePreviewOpenRef.current = false;
-          setEditingNote({ id: noteId, collectionId: note.collection_id });
+          setEditingNote({ collectionId: note.collection_id, id: noteId });
         };
 
       {
@@ -257,10 +257,10 @@ export const AllNotesScreen = function AllNotesScreen() {
               }
 
               void confirm({
-                title: "Discard changes?",
                 body: "Your changes will be lost.",
                 cancelLabel: "Keep editing",
                 confirmLabel: "Discard",
+                title: "Discard changes?",
               }).then((confirmed: boolean) => {
                 if (confirmed) {
                   action();

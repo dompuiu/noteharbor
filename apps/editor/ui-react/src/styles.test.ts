@@ -4367,8 +4367,8 @@ describe("primary buttons", () => {
 
     const states = {
       "": "--accent-strong",
-      ":hover": "--accent-strong-hover",
       ":active": "--accent-strong-active",
+      ":hover": "--accent-strong-hover",
     };
 
     for (const [state, token] of Object.entries(states)) {

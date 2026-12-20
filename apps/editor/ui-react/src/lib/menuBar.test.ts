@@ -11,31 +11,31 @@ const keyEvent = function keyEvent(
     overrides: KeyEventOverrides = {},
   ): KeyboardEvent {
     return {
-      key,
-      repeat: false,
       ctrlKey: false,
-      shiftKey: false,
+      key,
       metaKey: false,
+      repeat: false,
+      shiftKey: false,
       ...overrides,
     } as unknown as KeyboardEvent;
   },
   stubTarget = function stubTarget(): StubTarget {
     const listeners = new Map<string, StubListener[]>();
     return {
-      listeners,
       addEventListener(type, handler) {
         listeners.set(type, [...(listeners.get(type) ?? []), handler]);
-      },
-      removeEventListener(type, handler) {
-        listeners.set(
-          type,
-          (listeners.get(type) ?? []).filter((entry) => entry !== handler),
-        );
       },
       emit(type, event) {
         for (const handler of listeners.get(type) ?? []) {
           handler(event);
         }
+      },
+      listeners,
+      removeEventListener(type, handler) {
+        listeners.set(
+          type,
+          (listeners.get(type) ?? []).filter((entry) => entry !== handler),
+        );
       },
     };
   };

@@ -55,7 +55,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         const { result, unmount } = renderHook(() =>
           useBulkNoteEditing(options as never),
         );
-        return { result, options, selectedIdsRef, unmount };
+        return { options, result, selectedIdsRef, unmount };
       }
     }
   };

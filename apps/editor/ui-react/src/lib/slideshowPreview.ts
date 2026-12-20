@@ -96,16 +96,16 @@ export const fileNameFromPath = function fileNameFromPath(
         label: "Front",
         // `src` stays the full scan for the popover; `slide` is the right-sized
         // Plate the room paints.
-        src: frontFull || frontThumb,
         slide: frontSlide || frontFull,
+        src: frontFull || frontThumb,
         thumb: frontThumb || frontFull,
       },
       backItem: PreviewItem = {
         alt: `${noteLabel}, Back`,
         kind: "back",
         label: "Back",
-        src: backFull || backThumb,
         slide: backSlide || backFull,
+        src: backFull || backThumb,
         thumb: backThumb || backFull,
       };
 

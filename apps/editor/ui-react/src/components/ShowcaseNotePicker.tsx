@@ -115,8 +115,8 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
           : null,
       [collectionKey],
       {
-        initial: [],
         errorFallback: "Could not load notes.",
+        initial: [],
       },
     );
 
@@ -189,17 +189,17 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
             ),
             selection = useShowcasePickerSelection({
               addedIds,
+              selectAllRef,
               singleSelect,
               visible,
-              selectAllRef,
             }),
             resetKey = `${sortKey}|${sortDirection}|${JSON.stringify(conditions)}`,
             list = useShowcasePickerList({
-              visible,
               addedIds,
               filterBarRef,
               listRef,
               resetKey,
+              visible,
             });
 
           // A header click cycles the column: ascending, descending, then back to the

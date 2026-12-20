@@ -23,15 +23,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -46,12 +46,12 @@ const {
   TRAILING_MENU_ITEM_COUNT,
   MOVE_TO_SEPARATOR_DISTANCE,
 } = vi.hoisted(() => ({
-  ROW_HEIGHT: 43,
-  THIRD_NOTE_ID: 3,
   FIRST_TARGET_NOTE_ID: 10,
-  SECOND_TARGET_NOTE_ID: 11,
-  TRAILING_MENU_ITEM_COUNT: 4,
   MOVE_TO_SEPARATOR_DISTANCE: 3,
+  ROW_HEIGHT: 43,
+  SECOND_TARGET_NOTE_ID: 11,
+  THIRD_NOTE_ID: 3,
+  TRAILING_MENU_ITEM_COUNT: 4,
 }));
 
 import { getNotes, moveNotes } from "../lib/api";
@@ -67,9 +67,9 @@ import { defaultTableState } from "../lib/notesTableState";
     targetNotes: Note[],
     note = function note(id: number, denomination: string): Note {
       return makeNote({
-        id,
-        display_order: id,
         denomination,
+        display_order: id,
+        id,
       });
     },
     noteById = function noteById(notes: Note[], id: number): Note {
@@ -155,15 +155,15 @@ import { defaultTableState } from "../lib/notesTableState";
     window.localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      width: 1000,
+      bottom: 600,
       height: 600,
-      top: 0,
       left: 0,
       right: 1000,
-      bottom: 600,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
 
     notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
@@ -349,8 +349,8 @@ import { defaultTableState } from "../lib/notesTableState";
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
-          sortKey: "denomination",
           sortDirection: "desc",
+          sortKey: "denomination",
           visibleColumnKeys: [],
         }),
       );
@@ -365,8 +365,8 @@ import { defaultTableState } from "../lib/notesTableState";
         expect(
           JSON.parse(storedState("noteharbor.notesTableState.1")),
         ).toMatchObject({
-          sortKey: defaultTableState().sortKey,
           sortDirection: defaultTableState().sortDirection,
+          sortKey: defaultTableState().sortKey,
         });
       });
     });

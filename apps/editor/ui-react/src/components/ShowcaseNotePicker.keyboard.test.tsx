@@ -15,13 +15,13 @@ import type { Note } from "../types/domain";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      denomination: `Note ${id}`,
-      issue_date: "1917",
       catalog_number: `M${id}`,
       collection_name: "Kingdom",
-      owned: true,
+      denomination: `Note ${id}`,
+      id,
       images: [],
+      issue_date: "1917",
+      owned: true,
       ...overrides,
     });
   },
@@ -32,7 +32,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       <MemoryRouter>
         <ShowcaseNotePicker
           collections={collections}
-          node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+          node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
           onAdd={vi.fn()}
           onClose={vi.fn()}
           {...props}
@@ -185,11 +185,11 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
           collections={collections}
           embedded
           node={makeShowcaseNode({
-            id: 10,
-            name: "Group",
             children: [
               makeShowcaseNode({ id: 20, node_type: "note", note_id: 2 }),
             ],
+            id: 10,
+            name: "Group",
           })}
           onAdd={vi.fn()}
           onClose={vi.fn()}
@@ -265,13 +265,13 @@ describe("ShowcaseNotePicker shell", () => {
       user = userEvent.setup();
 
     renderPicker({
-      singleSelect: true,
       node: makeShowcaseNode({
         id: 10,
         name: "Pick M5",
         node_type: "catalog_entry",
       }),
       onClose,
+      singleSelect: true,
     });
 
     {
@@ -309,12 +309,12 @@ describe("ShowcaseNotePicker shell", () => {
 
     const { dialog } = await openPicker(
         {
-          singleSelect: true,
           node: makeShowcaseNode({
             id: 10,
             name: "Pick M5",
             node_type: "catalog_entry",
           }),
+          singleSelect: true,
         },
         "Replace note",
       ),

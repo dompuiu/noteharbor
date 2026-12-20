@@ -16,12 +16,12 @@ describe("scraped field mapping", () => {
     expect(
       mapScrapedFields(
         {
+          grade: "65 EPQ",
+          note: "ROMM8",
           note_description:
             "Romania / German Occupation WWI, 1000 Lei ND (1917)",
-          note: "ROMM8",
           region: "ROM",
           serial: "A574029",
-          grade: "65 EPQ",
           signatures_vignettes: "Wmk: 1000; Sg: A",
           watermark: "",
         },
@@ -30,8 +30,8 @@ describe("scraped field mapping", () => {
     ).toMatchObject({
       catalog_number: "M8",
       denomination: "1000 Lei",
-      grading_company: "PMG",
       grade: "65 EPQ",
+      grading_company: "PMG",
       issue_date: "1917",
       serial: "A574029",
     });
@@ -52,21 +52,21 @@ describe("scraped field mapping", () => {
     expect(
       mapScrapedFields(
         {
-          display_grade: "65",
-          grade_desc: "PPQ",
           banknote_details: "Toning",
-          serial_number: "123",
           catalog_number: "P-1",
           date: "1917",
           denomination: "1 Dollar",
+          display_grade: "65",
+          grade_desc: "PPQ",
+          serial_number: "123",
         },
         "https://www.pcgs.com/banknotes/cert/123",
       ),
     ).toMatchObject({
       catalog_number: "P-1",
       denomination: "1 Dollar",
-      grading_company: "PCGS",
       grade: "65 PPQ",
+      grading_company: "PCGS",
       issue_date: "1917",
       notes: "Toning",
       serial: "123",
@@ -78,11 +78,11 @@ describe("scraped field mapping", () => {
     expect(
       mapScrapedFields(
         {
-          grade: "66",
           designation: "EPQ",
+          face_value: "2 Dollars",
+          grade: "66",
           serial_no: "TQG-1",
           world_pick: "P-2",
-          face_value: "2 Dollars",
           years: "1928",
         },
         "https://www.tqggrading.com/cert/1",
@@ -90,8 +90,8 @@ describe("scraped field mapping", () => {
     ).toMatchObject({
       catalog_number: "P-2",
       denomination: "2 Dollars",
-      grading_company: "TQG",
       grade: "66 EPQ",
+      grading_company: "TQG",
       issue_date: "1928",
       serial: "TQG-1",
     });
@@ -125,9 +125,9 @@ describe("scrape conflict decisions", () => {
     expect(result.autoFillUpdates).toEqual({ grade: "65 EPQ" });
     expect(result.conflicts).toEqual([
       {
+        currentValue: "1 Dollar",
         fieldName: "denomination",
         label: "Denomination",
-        currentValue: "1 Dollar",
         scrapedValue: "2 Dollars",
       },
     ]);
@@ -143,12 +143,12 @@ describe("scrape conflict decisions", () => {
         grade: "",
       },
       result: {
+        images: [{ sourceUrl: "front.jpg", type: "front", variant: "full" }],
         scraped_data: {
           denomination: "2 Dollars",
           grade: "65 EPQ",
           serial_number: "123",
         },
-        images: [{ type: "front", variant: "full", sourceUrl: "front.jpg" }],
       },
       url: "https://www.pmgnotes.com/certlookup/123456",
     });
@@ -161,9 +161,9 @@ describe("scrape conflict decisions", () => {
     });
     expect(plan.conflicts).toEqual([
       {
+        currentValue: "1 Dollar",
         fieldName: "denomination",
         label: "Denomination",
-        currentValue: "1 Dollar",
         scrapedValue: "2 Dollars",
       },
     ]);
@@ -177,7 +177,7 @@ describe("scrape conflict decisions", () => {
 
     const plan = planScrapeResult({
       currentForm: emptyNoteForm,
-      result: { scraped_data: {}, images: [] },
+      result: { images: [], scraped_data: {} },
       url: "https://www.pmgnotes.com/certlookup/123456",
     });
 
@@ -190,12 +190,12 @@ describe("scrape conflict decisions", () => {
     expect.hasAssertions();
     expect(
       pendingScrapedImagesFromPreview([
-        { type: "front", variant: "full", sourceUrl: "front.jpg" },
-        { type: "back", variant: "thumbnail", sourceUrl: null },
+        { sourceUrl: "front.jpg", type: "front", variant: "full" },
+        { sourceUrl: null, type: "back", variant: "thumbnail" },
       ]),
     ).toEqual({
-      image_front_full: "front.jpg",
       image_back_thumbnail: null,
+      image_front_full: "front.jpg",
     });
   });
 

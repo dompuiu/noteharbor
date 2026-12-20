@@ -309,9 +309,9 @@ export const inferGradingCompany = function inferGradingCompany(
         }
 
         result.conflicts.push({
+          currentValue,
           fieldName,
           label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-          currentValue,
           scrapedValue: nextValue,
         });
       }

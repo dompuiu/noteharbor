@@ -32,9 +32,9 @@ export const useClearAppData = function useClearAppData({
     }
 
     const confirmed = await requestConfirmation({
-      title: "Delete all current app data and pictures?",
       body: "This cannot be undone.",
       confirmLabel: "Delete data",
+      title: "Delete all current app data and pictures?",
     });
 
     if (!confirmed) {

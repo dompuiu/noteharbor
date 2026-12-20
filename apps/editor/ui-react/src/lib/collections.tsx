@@ -49,10 +49,10 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
   requestCollections = function requestCollections(): Promise<CollectionsLoad> {
     return getCollections().then(
       (payload) => ({
-        ok: true,
         collections: (payload.collections as Collection[] | undefined) ?? [],
+        ok: true,
       }),
-      (error: unknown) => ({ ok: false, error }),
+      (error: unknown) => ({ error, ok: false }),
     );
   },
   collectionErrorReason = function collectionErrorReason(
@@ -358,22 +358,22 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                 {
                   const value = useMemo<CollectionsContextValue>(
                     () => ({
+                      beginPendingCollection,
                       collections,
                       collectionsError,
                       collectionsErrorReason,
                       connectionLostReason,
                       createCollection: handleCreateCollection,
                       deleteCollection: handleDeleteCollection,
+                      discardPendingCollection,
                       loadingCollections,
                       markDisconnected,
                       pendingCollection,
-                      beginPendingCollection,
-                      updatePendingCollectionName,
-                      discardPendingCollection,
                       refreshCollections,
                       renameCollection: handleRenameCollection,
                       reorderCollections: handleReorderCollections,
                       setCollectionNoteCount,
+                      updatePendingCollectionName,
                     }),
                     // The handlers close over the state above, so keying the value on that
                     // State keeps the context stable when nothing has changed.

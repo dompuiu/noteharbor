@@ -97,13 +97,14 @@
     "capitalized-comments": "error",
     // Components and helpers use function expressions, not declarations.
     "func-style": ["error", "expression"],
-    // Style category rules turned off because they conflict with Oxfmt, the
-    // app conventions, or a more precise sibling rule.
     // One declaration statement per block for each declaration kind, in UI
     // source, tests, and scripts alike.
     "one-var": "error",
-    // Object key order follows domain and reading order.
-    "sort-keys": "off",
+    // Object literal keys sort ascending in the rule's default case-sensitive
+    // order.
+    "sort-keys": "error",
+    // Style category rules turned off because they conflict with Oxfmt, the
+    // app conventions, or a more precise sibling rule.
     // Ternaries are used for compact expressions and render code.
     "no-ternary": "off",
     "eslint/no-nested-ternary": "off",

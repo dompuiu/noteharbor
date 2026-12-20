@@ -44,12 +44,12 @@ let shuttingDown = false,
  */
 function start(command, args, { env = {}, stdio = "inherit" } = {}) {
   const child = spawn(command, args, {
-    env: { ...process.env, ...env },
-    stdio,
-    // `pnpm` is a .cmd shim on Windows; a shell resolves it.
-    shell: isWindows,
     // Own process group on POSIX so the whole tree can be signalled.
     detached: !isWindows,
+    env: { ...process.env, ...env },
+    // `pnpm` is a .cmd shim on Windows; a shell resolves it.
+    shell: isWindows,
+    stdio,
   });
   children.add(child);
   child.on("exit", () => children.delete(child));

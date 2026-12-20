@@ -8,8 +8,8 @@ import type { NoteHarborDesktop } from "../types/desktop";
 // The photo). It never touches the stored Showcase, mirroring the photo size.
 const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
   CATALOG_LAYOUT_OPTIONS = [
-    { value: "labels", label: "Library label", icon: "labels" },
-    { value: "rail", label: "Auction rail", icon: "rail" },
+    { icon: "labels", label: "Library label", value: "labels" },
+    { icon: "rail", label: "Auction rail", value: "rail" },
   ] as const,
   DEFAULT_CATALOG_LAYOUT: CatalogLayout = "labels",
   catalogLayoutValues = new Set<string>(

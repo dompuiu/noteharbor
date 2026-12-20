@@ -27,7 +27,7 @@ const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,
   SAVE_MODE_ARG_INDEX = 3,
   notePayload = function notePayload(): Note {
-    return makeNote({ id: 2, denomination: "TWOTEST" });
+    return makeNote({ denomination: "TWOTEST", id: 2 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {
     render(
@@ -231,9 +231,9 @@ describe("Note editor keyboard navigation", () => {
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
         nextNoteId: null,
-        previousNoteId: null,
         onNavigateNext,
         onNavigatePrevious,
+        previousNoteId: null,
       }),
       user = userEvent.setup();
 

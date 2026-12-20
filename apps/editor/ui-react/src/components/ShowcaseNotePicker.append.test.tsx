@@ -18,14 +18,14 @@ const THIRD_NOTE_ID = 3,
   collections = [makeCollection({ id: 1, name: "Kingdom" })],
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      denomination: `Note ${id}`,
-      issue_date: "1917",
       catalog_number: "22",
       collection_name: "Kingdom",
+      denomination: `Note ${id}`,
+      id,
+      images: [],
+      issue_date: "1917",
       owned: true,
       updated_at: `rev${id}`,
-      images: [],
       ...overrides,
     });
   },

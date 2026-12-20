@@ -372,19 +372,19 @@ export const useShowcasePickerList = function useShowcasePickerList({
     const useVirtualList = virtualRows.length > 0;
 
     return {
-      rowVirtualizer,
-      virtualRows,
-      totalSize,
-      useVirtualList,
-      scrollbarWidth,
-      thumbPreview,
-      setActiveRow,
-      showThumbPreview,
+      focusFirstRow,
+      handleListKeyDown,
       hideThumbPreview,
       registerRowElement,
       registerThumbElement,
-      focusFirstRow,
-      handleListKeyDown,
+      rowVirtualizer,
+      scrollbarWidth,
+      setActiveRow,
+      showThumbPreview,
+      thumbPreview,
+      totalSize,
+      useVirtualList,
+      virtualRows,
     };
   }
 };

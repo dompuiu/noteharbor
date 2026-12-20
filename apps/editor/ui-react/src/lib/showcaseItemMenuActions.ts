@@ -48,35 +48,35 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     return [
       input.owned != null && input.onToggleOwned
         ? {
+            icon: input.owned ? "check-circle" : "circle",
             key: "ownership",
             label: input.owned
               ? "Mark this note as not owned"
               : "Mark this note owned",
-            icon: input.owned ? "check-circle" : "circle",
             run: input.onToggleOwned,
           }
         : null,
       input.onEditNote
         ? {
+            icon: "edit",
             key: "edit-note",
             label: "Edit note…",
-            icon: "edit",
             run: input.onEditNote,
           }
         : null,
       (input.siblingCount ?? 0) > 0 && input.onOpenSiblings
         ? {
+            icon: "siblings",
             key: "siblings",
             label: `Siblings (${input.siblingCount})…`,
-            icon: "siblings",
             run: input.onOpenSiblings,
           }
         : null,
       input.isNote && input.onReplaceNote
         ? {
+            icon: "replace",
             key: "replace-note",
             label: "Replace with a note…",
-            icon: "replace",
             run: input.onReplaceNote,
           }
         : null,
@@ -87,25 +87,25 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     return [
       input.onAddNote
         ? {
+            icon: "note-add",
             key: "note",
             label: "Add note after",
-            icon: "note-add",
             run: input.onAddNote,
           }
         : null,
       input.onAddCatalogShell
         ? {
+            icon: "shell-add",
             key: "shell",
             label: "Add placeholder after",
-            icon: "shell-add",
             run: input.onAddCatalogShell,
           }
         : null,
       input.onAddGrouping
         ? {
+            icon: "group-add",
             key: "grouping",
             label: "Add grouping after",
-            icon: "group-add",
             run: input.onAddGrouping,
           }
         : null,
@@ -118,50 +118,50 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     return [
       input.isGrouping && input.onOpen
         ? {
+            icon: "open",
             key: "open",
             label: "Open grouping",
-            icon: "open",
             run: input.onOpen,
           }
         : null,
       input.isGrouping && input.onRename
         ? {
+            icon: "edit",
             key: "rename",
             label: "Rename grouping…",
-            icon: "edit",
             run: input.onRename,
           }
         : input.isCategory && input.onRename
           ? {
+              icon: "edit",
               key: "rename",
               label: "Rename category…",
-              icon: "edit",
               run: input.onRename,
             }
           : null,
       input.isShell && input.onReplaceShell
         ? {
+            icon: "replace",
             key: "replace",
             label: "Replace with a note…",
-            icon: "replace",
             run: input.onReplaceShell,
           }
         : null,
       input.isShell && input.onEditDetails
         ? {
+            icon: "details",
             key: "details",
             label: "Edit details…",
-            icon: "details",
             run: input.onEditDetails,
           }
         : null,
       (input.isCategory || input.isGrouping) && input.onDuplicate
         ? {
+            disabled: !input.canDuplicate,
+            icon: "copy",
             key: "duplicate",
             label: "Duplicate to showcase…",
-            icon: "copy",
             run: input.onDuplicate,
-            disabled: !input.canDuplicate,
           }
         : null,
     ];
@@ -171,35 +171,35 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     return [
       input.onMoveUp
         ? {
+            disabled: !input.canMoveUp,
+            icon: "arrow-up",
             key: "move-up",
             label: "Move up",
-            icon: "arrow-up",
             run: input.onMoveUp,
-            disabled: !input.canMoveUp,
           }
         : null,
       input.onMoveDown
         ? {
+            disabled: !input.canMoveDown,
+            icon: "arrow-down",
             key: "move-down",
             label: "Move down",
-            icon: "arrow-down",
             run: input.onMoveDown,
-            disabled: !input.canMoveDown,
           }
         : null,
       input.onMoveOut
         ? {
+            icon: "source",
             key: "move-out",
             label: "Move out one level",
-            icon: "source",
             run: input.onMoveOut,
           }
         : null,
       input.onMoveInto
         ? {
+            icon: "move",
             key: "move-into",
             label: "Move into…",
-            icon: "move",
             run: input.onMoveInto,
           }
         : null,
@@ -209,17 +209,17 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     return [
       input.showCoverActions && input.canSetCover && input.onSetCover
         ? {
+            icon: "cover",
             key: "cover",
             label: "Make this the cover",
-            icon: "cover",
             run: input.onSetCover,
           }
         : null,
       input.canClearCover && input.onClearCover
         ? {
+            icon: "clear-cover",
             key: "clear-cover",
             label: "Clear the cover",
-            icon: "clear-cover",
             run: input.onClearCover,
           }
         : null,
@@ -232,15 +232,15 @@ let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
 
     return [
       {
+        danger: true,
+        icon: "delete",
         key: "remove",
         label: input.isGrouping
           ? "Remove grouping…"
           : input.isCategory
             ? "Remove category…"
             : "Remove from showcase…",
-        icon: "delete",
         run: input.onRemove,
-        danger: true,
       },
     ];
   };

@@ -28,19 +28,19 @@ export const resolveListboxMove = function resolveListboxMove(
   }: ResolveListboxMoveOptions = {},
 ): ListboxMove | null {
   if (event.key === "Home") {
-    return { type: "edge", edge: "start" };
+    return { edge: "start", type: "edge" };
   }
 
   if (event.key === "End") {
-    return { type: "edge", edge: "end" };
+    return { edge: "end", type: "edge" };
   }
 
   if (page && event.key === "PageDown") {
-    return { type: "page", delta: 1 };
+    return { delta: 1, type: "page" };
   }
 
   if (page && event.key === "PageUp") {
-    return { type: "page", delta: -1 };
+    return { delta: -1, type: "page" };
   }
 
   if (event.shiftKey && !shiftSteps) {
@@ -57,11 +57,11 @@ export const resolveListboxMove = function resolveListboxMove(
   const direction = directionOf(event);
 
   if (direction === "down" || (horizontal && direction === "right")) {
-    return { type: "step", delta: 1 };
+    return { delta: 1, type: "step" };
   }
 
   if (direction === "up" || (horizontal && direction === "left")) {
-    return { type: "step", delta: -1 };
+    return { delta: -1, type: "step" };
   }
 
   return null;

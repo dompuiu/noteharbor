@@ -34,7 +34,7 @@ const ROW_HEIGHT = 43,
   INITIAL_SCROLL_TOP = 100,
   DRAG_IMAGE_OFFSET = 24,
   note = function note(id: number, denomination: string): Note {
-    return makeNote({ id, display_order: id, denomination });
+    return makeNote({ denomination, display_order: id, id });
   },
   sampleNotes = function sampleNotes(): Note[] {
     return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
@@ -57,22 +57,22 @@ const ROW_HEIGHT = 43,
   makeDataTransfer = function makeDataTransfer() {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     };
   },
   bounds = function bounds(top: number, bottom: number): DOMRect {
     return {
-      width: 1000,
-      height: bottom - top,
-      top,
       bottom,
+      height: bottom - top,
       left: 0,
       right: 1000,
+      toJSON: () => ({}),
+      top,
+      width: 1000,
       x: 0,
       y: top,
-      toJSON: () => ({}),
     };
   },
   requireElement = function requireElement<T extends Element>(
@@ -187,15 +187,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -217,15 +217,15 @@ beforeEach(() => {
   getBoundingClientRectSpy = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockReturnValue({
-      width: 1000,
+      bottom: 600,
       height: 600,
-      top: 0,
       left: 0,
       right: 1000,
-      bottom: 600,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
   vi.mocked(getNotes).mockResolvedValue({
     notes: sampleNotes(),

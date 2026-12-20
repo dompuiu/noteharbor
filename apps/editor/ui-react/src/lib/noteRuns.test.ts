@@ -9,9 +9,9 @@ import type { Note } from "../types/domain";
 
 const note = function note(id: number, displayOrder: number | null = id): Note {
     return {
-      id,
       collection_id: 1,
       display_order: displayOrder,
+      id,
     } as Note;
   },
   THIRD_NOTE_ID = 3,
@@ -27,11 +27,11 @@ describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {
     expect.hasAssertions();
     expect(rowRunAt(notes, 0)).toEqual({
-      start: 0,
+      canMoveDown: true,
+      canMoveUp: false,
       end: 0,
       length: 1,
-      canMoveUp: false,
-      canMoveDown: true,
+      start: 0,
     });
     expect(rowRunAt(notes, LAST_ROW_INDEX).canMoveUp).toBe(true);
     expect(rowRunAt(notes, LAST_ROW_INDEX).canMoveDown).toBe(false);
@@ -48,11 +48,11 @@ describe("selectedRunFor", () => {
   test("is the whole selection when contiguous", () => {
     expect.hasAssertions();
     expect(selectedRunFor(notes, new Set([2, THIRD_NOTE_ID]))).toEqual({
-      start: 1,
+      canMoveDown: true,
+      canMoveUp: true,
       end: 2,
       length: 2,
-      canMoveUp: true,
-      canMoveDown: true,
+      start: 1,
     });
   });
 });

@@ -43,11 +43,11 @@ export const noteDisplayName = function noteDisplayName(
       firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
 
     return {
+      emptiesView: noteList.length > 0 && remaining.length === 0,
       rowNoteId:
         firstRemovedIndex === -1 || remaining.length === 0
           ? null
           : remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id,
-      emptiesView: noteList.length > 0 && remaining.length === 0,
     };
   },
   // Where the slideshow lands after the note with `removedId` leaves its list:

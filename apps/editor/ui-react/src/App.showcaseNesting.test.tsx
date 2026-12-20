@@ -23,8 +23,8 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   moveNode: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
@@ -82,9 +82,9 @@ const CATEGORY_NODE_ID = 10,
   DEFAULT_CLIENT_X = 100,
   DEFAULT_CLIENT_Y = 50,
   SPRING_HOLD_DELAY_MS = 520,
-  NOTE_A = makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
-  NOTE_B = makeNote({ id: 200, denomination: "5", issue_date: "1990" }),
-  NOTE_C = makeNote({ id: 300, denomination: "10", issue_date: "1910" }),
+  NOTE_A = makeNote({ denomination: "1", id: 100, issue_date: "2020" }),
+  NOTE_B = makeNote({ denomination: "5", id: 200, issue_date: "1990" }),
+  NOTE_C = makeNote({ denomination: "10", id: 300, issue_date: "1910" }),
   requireElement = function requireElement<E>(
     element: E | null | undefined,
   ): E {
@@ -101,9 +101,9 @@ const CATEGORY_NODE_ID = 10,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: parent,
-      note_id: note.id,
       note,
+      note_id: note.id,
+      parent_node_id: parent,
     });
   },
   groupingNode = function groupingNode({
@@ -116,32 +116,32 @@ const CATEGORY_NODE_ID = 10,
     children?: ShowcaseNode[];
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name,
-      parent_node_id: 10,
       children,
+      id,
+      name,
+      node_type: "grouping",
+      parent_node_id: 10,
     });
   },
   summerTree = function summerTree(): ShowcaseNode {
     return makeShowcaseNode({
-      id: 10,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children: [
         groupingNode({ id: 20, name: "Empty" }),
         groupingNode({
-          id: 21,
-          name: "Gold",
           children: [
             noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
-            groupingNode({ id: 31, name: "Deep", children: [] }),
+            groupingNode({ children: [], id: 31, name: "Deep" }),
           ],
+          id: 21,
+          name: "Gold",
         }),
         noteNode(NOTE_A_NODE_ID, NOTE_A),
         noteNode(NOTE_B_NODE_ID, NOTE_B),
       ],
+      id: 10,
+      name: "Summer",
+      node_type: "category",
     });
   },
   renderAt = function renderAt(path: string) {
@@ -168,9 +168,9 @@ const CATEGORY_NODE_ID = 10,
   makeDataTransfer = function makeDataTransfer(): DataTransfer {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     } as unknown as DataTransfer;
   },
   cellFor = function cellFor(label: string): HTMLElement {
@@ -246,8 +246,8 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [summerTree()],
+    showcase_id: 1,
   });
   vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
 });
@@ -505,14 +505,14 @@ describe("showcase nesting", () => {
     gold.children = [
       noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
       groupingNode({
+        children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
         id: 31,
         name: "Deep",
-        children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
       }),
     ];
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [tree],
+      showcase_id: 1,
     });
 
     renderAt(SHOWCASE_ROUTES.showcase(1));

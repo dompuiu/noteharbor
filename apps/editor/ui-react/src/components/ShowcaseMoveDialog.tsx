@@ -34,7 +34,7 @@ const destinationRows = function destinationRows(
     source: ShowcaseNode,
   ): MoveDestinationRow[] {
     const rows: MoveDestinationRow[] = [
-        { id: null, name: "Showcase (top level)", depth: 0, kind: "Level" },
+        { depth: 0, id: null, kind: "Level", name: "Showcase (top level)" },
       ],
       walk = (level: ShowcaseNode[] | null | undefined, depth: number) => {
         for (const node of level ?? []) {
@@ -49,11 +49,11 @@ const destinationRows = function destinationRows(
             disabled = isSelf || isInside || wrongLevel;
 
           rows.push({
-            id: node.id,
-            name: node.name,
             depth,
-            kind: node.node_type === "category" ? "Category" : "Grouping",
             disabled,
+            id: node.id,
+            kind: node.node_type === "category" ? "Category" : "Grouping",
+            name: node.name,
             why: isSelf
               ? "cannot move into itself"
               : isInside

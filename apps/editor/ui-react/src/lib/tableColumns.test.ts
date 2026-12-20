@@ -103,30 +103,30 @@ describe("table column model", () => {
     ]);
 
     expect(column("catalog_number")).toMatchObject({
+      isTags: false,
       matchMode: "catalogPrefix",
       multiple: true,
       normalize: null,
-      isTags: false,
     });
     expect(column("denomination")).toMatchObject({
+      isTags: false,
       matchMode: "includes",
       multiple: true,
       normalize: normalizeDenominationFilterValue,
-      isTags: false,
     });
     expect(column("issue_date").multiple).toBe(true);
     expect(column("grade").multiple).toBe(true);
     expect(column("grading_company")).toMatchObject({
+      isTags: false,
       matchMode: "includes",
       multiple: false,
       normalize: null,
-      isTags: false,
     });
     expect(column("serial")).toMatchObject({
+      isTags: false,
       matchMode: "includes",
       multiple: false,
       normalize: null,
-      isTags: false,
     });
     expect(column("tags").isTags).toBe(true);
 
@@ -266,11 +266,11 @@ describe("tableColumnWidths", () => {
         TAGS_WEIGHT;
 
     expect(widths).toMatchObject({
+      actions: 54,
+      id: 48,
       reorder: 24,
       selection: 44,
-      id: 48,
       thumbnail: 68,
-      actions: 54,
     });
     expect(widths.catalog_number).toBeCloseTo(
       (available * CATALOG_WEIGHT) / weightTotal,
@@ -338,11 +338,11 @@ describe("stickyOffsets", () => {
   test("accumulates the declared widths of the pinned columns in table order", () => {
     expect.hasAssertions();
     expect(stickyOffsets()).toEqual({
+      catalog_number: 184,
+      id: 68,
       reorder: 0,
       selection: 24,
-      id: 68,
       thumbnail: 116,
-      catalog_number: 184,
     });
   });
 
@@ -367,11 +367,11 @@ describe("stickyOffsets", () => {
       offsets = stickyOffsets(withoutThumbnail);
 
     expect(offsets).toEqual({
-      reorder: 0,
-      selection: 24,
-      id: 68,
       catalog_number:
         REORDER_COLUMN_WIDTH + SELECTION_COLUMN_WIDTH + ID_COLUMN_WIDTH,
+      id: 68,
+      reorder: 0,
+      selection: 24,
     });
   });
 
@@ -393,16 +393,16 @@ describe("stickyOffsets", () => {
     });
 
     expect(offsets).toEqual({
-      reorder: 0,
-      selection: REORDER_COLUMN_WIDTH,
-      id: REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH,
-      thumbnail:
-        REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH + ID_COLUMN_WIDTH,
       catalog_number:
         REORDER_COLUMN_WIDTH +
         RENDERED_SELECTION_WIDTH +
         ID_COLUMN_WIDTH +
         RENDERED_THUMBNAIL_WIDTH,
+      id: REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH,
+      reorder: 0,
+      selection: REORDER_COLUMN_WIDTH,
+      thumbnail:
+        REORDER_COLUMN_WIDTH + RENDERED_SELECTION_WIDTH + ID_COLUMN_WIDTH,
     });
   });
 });
@@ -484,14 +484,14 @@ describe("firstPinnedEndKey", () => {
 
 describe("matchesSearchQuery", () => {
   const searchNote = makeNote({
-    id: 7,
-    display_order: 7,
-    serial: "SER-9001",
     catalog_number: "Fr. 2300",
     denomination: "Two Dollars",
-    grading_company: "PMG",
+    display_order: 7,
     grade: "65 EPQ",
+    grading_company: "PMG",
+    id: 7,
     issue_date: "1917",
+    serial: "SER-9001",
     tags: [
       { id: 1, name: "star note" },
       { id: 2, name: "large size" },

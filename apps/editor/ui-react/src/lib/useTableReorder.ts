@@ -278,8 +278,8 @@ export const useTableReorder = function useTableReorder({
           // Failure in the same burst cannot discard this save. A queued burst in
           // Another collection keeps its own baseline.
           reorderRollbackRef.current = {
-            notes: result.notes,
             collectionId: pending.collectionId,
+            notes: result.notes,
           };
         }
 
@@ -314,8 +314,8 @@ export const useTableReorder = function useTableReorder({
         const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
 
         await persistReorder(reorderedNotes, previousNotes, collectionId, {
-          positionNoteId,
           offerUndo,
+          positionNoteId,
         });
       }
     },
@@ -430,8 +430,8 @@ export const useTableReorder = function useTableReorder({
 
         if (!reorderRollbackRef.current) {
           reorderRollbackRef.current = {
-            notes: currentNotes,
             collectionId,
+            notes: currentNotes,
           };
         }
 
@@ -439,8 +439,8 @@ export const useTableReorder = function useTableReorder({
           const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
 
           pendingReorderRef.current = {
-            notes: reorderedNotes,
             collectionId,
+            notes: reorderedNotes,
             positionNoteId: currentNotes[run.start].id,
           };
         }

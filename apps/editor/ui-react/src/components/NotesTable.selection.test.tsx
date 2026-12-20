@@ -15,7 +15,7 @@ vi.mock("../lib/api", () => ({
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   note = function note(id: number, denomination: string): Note {
-    return makeNote({ id, display_order: id, denomination });
+    return makeNote({ denomination, display_order: id, id });
   },
   renderTable = function renderTable() {
     return render(
@@ -54,15 +54,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -82,15 +82,15 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
@@ -171,8 +171,8 @@ describe("NotesTable bulk bar", () => {
       "noteharbor.notesTableState.1",
       JSON.stringify({
         selectedIds: [1],
-        sortKey: "id",
         sortDirection: "asc",
+        sortKey: "id",
         visibleColumnKeys: ["id", "denomination", "issue_date", "serial"],
       }),
     );

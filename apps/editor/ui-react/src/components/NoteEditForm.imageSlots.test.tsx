@@ -37,7 +37,7 @@ const SLOT_LABELS = [
     "Back thumbnail",
   ],
   notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
-    return makeNote({ id: 1, denomination: "FIRSTNOTE", ...overrides });
+    return makeNote({ denomination: "FIRSTNOTE", id: 1, ...overrides });
   },
   renderForm = async function renderForm(props = {}) {
     render(
@@ -97,9 +97,9 @@ describe("Note editor image slots", () => {
       note: notePayload({
         images: [
           makeImage({
+            localPath: "/images/front.jpg",
             type: "front",
             variant: "full",
-            localPath: "/images/front.jpg",
           }),
         ],
       }),
@@ -143,9 +143,9 @@ describe("Note editor image slots", () => {
       note: notePayload({
         images: [
           makeImage({
+            localPath: "/images/front.jpg",
             type: "front",
             variant: "full",
-            localPath: "/images/front.jpg",
           }),
         ],
       }),
@@ -273,9 +273,9 @@ describe("Note editor image slots", () => {
       note: notePayload({
         images: [
           makeImage({
+            localPath: "/images/front.jpg",
             type: "front",
             variant: "full",
-            localPath: "/images/front.jpg",
           }),
         ],
       }),
@@ -429,9 +429,9 @@ describe("Note editor image slots", () => {
       note: notePayload({
         images: [
           makeImage({
+            localPath: "/images/front.jpg",
             type: "front",
             variant: "full",
-            localPath: "/images/front.jpg",
           }),
         ],
       }),
@@ -456,7 +456,7 @@ describe("Note editor image viewing", () => {
   const noteWithFullScans = function noteWithFullScans(images: string[]): Note {
     return notePayload({
       images: images.map((type) =>
-        makeImage({ type, variant: "full", localPath: `/images/${type}.jpg` }),
+        makeImage({ localPath: `/images/${type}.jpg`, type, variant: "full" }),
       ),
     });
   };
@@ -647,14 +647,14 @@ describe("Note editor image viewing", () => {
 
     // The press is swallowed, so the desktop WebView cannot read it as
     // History navigation behind the scan.
-    expect(fireEvent.keyDown(window, { key: "ArrowRight", altKey: true })).toBe(
+    expect(fireEvent.keyDown(window, { altKey: true, key: "ArrowRight" })).toBe(
       false,
     );
     expect(onNavigateNext).not.toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: "Escape" });
 
-    expect(fireEvent.keyDown(window, { key: "ArrowRight", altKey: true })).toBe(
+    expect(fireEvent.keyDown(window, { altKey: true, key: "ArrowRight" })).toBe(
       false,
     );
     expect(onNavigateNext).toHaveBeenCalledTimes(1);
@@ -673,12 +673,12 @@ describe("Note editor image viewing", () => {
     await user.click(
       screen.getByRole("button", { name: "View Front full image" }),
     );
-    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
 
     expect(updateNote).not.toHaveBeenCalled();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
   });
 });

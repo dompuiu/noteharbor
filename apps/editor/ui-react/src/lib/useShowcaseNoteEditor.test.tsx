@@ -6,10 +6,10 @@ import { makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note, ShowcaseNode } from "../types/domain";
 
 const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
+  SHOWCASE_NODE_ID: 5,
   api: {
     getShowcaseTree: vi.fn(),
   },
-  SHOWCASE_NODE_ID: 5,
 }));
 
 vi.mock("./api", () => api);
@@ -23,8 +23,8 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
       makeShowcaseNode({
         id: 5,
         node_type: "note",
+        note: makeNote({ collection_id: 1, id: 30 }),
         note_id: 30,
-        note: makeNote({ id: 30, collection_id: 1 }),
       }),
     ],
     overrides = {},
@@ -38,17 +38,17 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
       const toastShow = vi.fn();
       {
         const options = {
-          nodes,
-          sectionRef: { current: section },
-          confirmOpen: false,
           confirm: vi.fn(async () => true),
-          showcaseId: 1,
-          loading: false,
+          confirmOpen: false,
           loadError: "",
+          loading: false,
+          nodes,
           onTreeLoaded: vi.fn(),
           refreshShowcases: vi.fn(async () => {}),
-          toastHost: { current: { show: toastShow } },
           reportActionError: vi.fn(),
+          sectionRef: { current: section },
+          showcaseId: 1,
+          toastHost: { current: { show: toastShow } },
           ...overrides,
         };
         {
@@ -65,7 +65,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
               }),
               { wrapper },
             );
-            return { result, options, toastShow, section, unmount };
+            return { options, result, section, toastShow, unmount };
           }
         }
       }
@@ -74,7 +74,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    api.getShowcaseTree.mockResolvedValue({ showcase_id: 1, nodes: [] });
+    api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
   });
 
   afterEach(() => {
@@ -138,7 +138,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
       {
         const blocked = setup({
-          overrides: { confirmOpen: true, confirm: vi.fn() },
+          overrides: { confirm: vi.fn(), confirmOpen: true },
         });
         {
           const blockedAction = vi.fn();
@@ -271,7 +271,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
       const confirm = vi.fn(async () => true);
       setup({
         hash: "#edit/30",
-        overrides: { confirmOpen: true, confirm },
+        overrides: { confirm, confirmOpen: true },
       });
 
       act(() => {

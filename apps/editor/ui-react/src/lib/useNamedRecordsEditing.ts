@@ -122,9 +122,9 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
     },
     requestDelete = async function requestDelete(record: T) {
       const confirmed = await confirm({
-        title: `Delete "${record.name}"?`,
         body: "This cannot be undone.",
         confirmLabel: "Delete",
+        title: `Delete "${record.name}"?`,
       });
 
       if (!confirmed) {

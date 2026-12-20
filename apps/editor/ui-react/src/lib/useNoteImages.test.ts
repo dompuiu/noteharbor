@@ -30,8 +30,8 @@ describe("useNoteImages previews", () => {
 
     act(() =>
       result.current.setPendingScrapedImages({
-        image_front_full: "/front.jpg",
         image_back_full: "/back.jpg",
+        image_front_full: "/front.jpg",
       }),
     );
     act(() => result.current.clearScrapedImage("image_front_full"));
@@ -62,8 +62,8 @@ describe("useNoteImages previews", () => {
       result.current.loadNote(
         makeNote({
           images: [
-            makeImage({ type: "front", variant: "full", localPath: "/f.jpg" }),
-            makeImage({ type: "back", variant: "full", localPath: "/b.jpg" }),
+            makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
+            makeImage({ localPath: "/b.jpg", type: "back", variant: "full" }),
           ],
         }),
       ),
@@ -103,9 +103,9 @@ describe("useNoteImages previews", () => {
           makeNote({
             images: [
               makeImage({
+                localPath: "/f.jpg",
                 type: "front",
                 variant: "full",
-                localPath: "/f.jpg",
               }),
             ],
           }),
@@ -169,8 +169,8 @@ describe("useNoteImages slot edits", () => {
 
     expect(result.current.activePasteSlot).toBeNull();
     expect(result.current.generatedThumbnails).toEqual({
-      front: false,
       back: false,
+      front: false,
     });
   });
 });

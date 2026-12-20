@@ -63,8 +63,8 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     zoomScale: number,
   ): Size {
     return {
-      width: naturalSize.width * zoomScale,
       height: naturalSize.height * zoomScale,
+      width: naturalSize.width * zoomScale,
     };
   },
   getOverflow = function getOverflow(scaled: number, viewport: number): number {

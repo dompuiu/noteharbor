@@ -115,7 +115,7 @@ export function main(
   const command = findSccache(env, spawn, install),
     gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
   if (!command) {
-    const cleaned = cleanWorkspaceMembers(gate, { spawn, members });
+    const cleaned = cleanWorkspaceMembers(gate, { members, spawn });
     if (cleaned !== 0) {
       return cleaned;
     }
@@ -123,8 +123,8 @@ export function main(
 
   {
     const result = spawn("cargo", args, {
-      stdio: "inherit",
       env: gate,
+      stdio: "inherit",
     });
     if (result.error) {
       console.error(`cargo-gate: ${result.error.message}`);

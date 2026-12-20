@@ -16,16 +16,16 @@ const MISSING_NOTE_ID = 99,
       bulkBarRef: { current: null },
       canRenameCollection: false,
       canReorder: false,
+      cancelCollectionRename: vi.fn(),
       clearRowCursor: vi.fn(),
       clearSelection: vi.fn(),
       collection: makeCollection({ id: 1 }),
       collectionId: 1,
-      cancelCollectionRename: vi.fn(),
       confirmOpenRef: { current: false },
       editorOverlayOpen: false,
       escapeResumeNoteIdRef: { current: null },
-      focusFilterBar: vi.fn(),
       findHandleShortcut: vi.fn(() => false),
+      focusFilterBar: vi.fn(),
       focusRowByNoteId:
         vi.fn<
           (
@@ -80,9 +80,9 @@ const MISSING_NOTE_ID = 99,
     init: KeyboardEventInit = {},
   ) {
     const event = new KeyboardEvent("keydown", {
-      key: keyName,
       bubbles: true,
       cancelable: true,
+      key: keyName,
       ...init,
     });
     target.dispatchEvent(event);
@@ -210,10 +210,10 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     document.body.append(shell);
     {
       const options = makeOptions({
-        tableShellRef: { current: shell },
-        selectionTabArmedRef: { current: true },
-        selectedIdsRef: { current: [1] },
         bulkBarRef: { current: document.createElement("div") },
+        selectedIdsRef: { current: [1] },
+        selectionTabArmedRef: { current: true },
+        tableShellRef: { current: shell },
       });
       renderHook(() => useTableShortcuts(options as never));
 
@@ -260,8 +260,8 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     {
       const missing = makeOptions({
           focusedRowIdRef: { current: MISSING_NOTE_ID },
-          rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
           orderedNotes: [makeNote({ id: 2 })],
+          rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
         }),
         second = renderHook(() => useTableShortcuts(missing as never));
       row.focus();

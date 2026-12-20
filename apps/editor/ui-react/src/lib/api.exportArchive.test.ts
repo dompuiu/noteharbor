@@ -8,8 +8,6 @@ const FIRST_SHOWCASE_ID = 10,
     omittedHeader = null,
   }: { omittedHeader?: string | null } = {}) {
     return {
-      ok: true,
-      status: 200,
       blob: async () => new Blob(["zip"]),
       headers: {
         get(name: string) {
@@ -22,6 +20,8 @@ const FIRST_SHOWCASE_ID = 10,
           return null;
         },
       },
+      ok: true,
+      status: 200,
     };
   };
 
@@ -50,8 +50,8 @@ describe("exportArchive", () => {
     const saveArchive = vi.fn(
       async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
         filename: "noteharbor-archive-2026-01-01.zip",
-        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
         omittedShowcases: ["Outside Show"],
+        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
       }),
     );
     window.noteHarborDesktop = { exportArchive: saveArchive };
@@ -62,8 +62,8 @@ describe("exportArchive", () => {
       await expect(exportArchive([1, 2], [FIRST_SHOWCASE_ID])).resolves.toEqual(
         {
           filename: "noteharbor-archive-2026-01-01.zip",
-          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
           omittedShowcases: ["Outside Show"],
+          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
         },
       );
       expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);

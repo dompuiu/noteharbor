@@ -113,12 +113,12 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
                 key={node.id}
                 onDragOver={(event) =>
                   onDragOverRow?.(event, node.id, {
-                    parentId,
                     children: items,
+                    parentId,
                   })
                 }
                 onDrop={(event) =>
-                  onDropRow?.(event, node.id, { parentId, children: items })
+                  onDropRow?.(event, node.id, { children: items, parentId })
                 }
               >
                 <span className="showcase-spring-row-label">

@@ -81,7 +81,7 @@ function resolveCacheDir({ name, override, preset }, options = {}) {
   if (env[preset]) {
     return resolve(env[preset]);
   }
-  return join(cacheRoot({ env, platform, home }), "noteharbor", name);
+  return join(cacheRoot({ env, home, platform }), "noteharbor", name);
 }
 
 /**
@@ -122,7 +122,7 @@ export function resolveSccacheBinary(options = {}) {
     return resolve(env.NOTE_HARBOR_SCCACHE_BIN);
   }
   return join(
-    cacheRoot({ env, platform, home }),
+    cacheRoot({ env, home, platform }),
     "noteharbor",
     "bin",
     sccacheBinaryName(platform),
@@ -135,7 +135,7 @@ export function resolveSccacheBinary(options = {}) {
  * @returns {NodeJS.ProcessEnv}
  */
 export function cargoEnv(env = process.env, dir = resolveTargetDir({ env })) {
-  return { ...env, CARGO_TARGET_DIR: dir, CARGO_INCREMENTAL: "0" };
+  return { ...env, CARGO_INCREMENTAL: "0", CARGO_TARGET_DIR: dir };
 }
 
 /**
@@ -252,8 +252,8 @@ export function cleanWorkspaceMembers(
   }
   const args = ["clean", ...members.flatMap((name) => ["-p", name])],
     result = spawn("cargo", args, {
-      stdio: ["ignore", "ignore", "inherit"],
       env,
+      stdio: ["ignore", "ignore", "inherit"],
     });
   if (result.error) {
     console.error(`cargo-cache: ${result.error.message}`);

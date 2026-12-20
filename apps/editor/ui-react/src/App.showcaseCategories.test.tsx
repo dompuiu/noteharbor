@@ -19,15 +19,15 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   reorderCollections: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
   reorderNodes: vi.fn(),
   replaceCatalogEntryWithNote: vi.fn(),
+  updateCatalogEntry: vi.fn(),
+  updateNode: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -73,10 +73,10 @@ import {
 } from "./test/fixtures";
 
 const SUMMER_NODE = makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
     category_id: 1,
+    id: 10,
+    name: "Summer",
+    node_type: "category",
   }),
   WINTER_NODE_ID = 11,
   renderAt = function renderAt(path: string) {
@@ -108,18 +108,18 @@ beforeEach(() => {
     ],
   });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [SUMMER_NODE],
+    showcase_id: 1,
   });
   vi.mocked(createCategory).mockResolvedValue({
     category: makeCategory({ id: 5, name: "Winter" }),
   });
   vi.mocked(createShowcaseNode).mockResolvedValue({
     node: makeShowcaseNode({
-      id: 50,
-      node_type: "category",
-      name: "Winter",
       category_id: 5,
+      id: 50,
+      name: "Winter",
+      node_type: "category",
       position: 2,
     }),
   });
@@ -150,24 +150,24 @@ describe("the showcase category canvas", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...SUMMER_NODE,
           children: [
             makeShowcaseNode({
               id: 40,
-              parent_node_id: 10,
-              note_id: 100,
               note: makeNote({
-                id: 100,
                 denomination: "1",
+                id: 100,
                 issue_date: "2020",
               }),
+              note_id: 100,
+              parent_node_id: 10,
             }),
           ],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -184,36 +184,36 @@ describe("the showcase category canvas", () => {
 
     const note = makeShowcaseNode({
         id: 40,
-        parent_node_id: 10,
+        note: makeNote({ denomination: "1", id: 100, issue_date: "2020" }),
         note_id: 100,
-        note: makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
+        parent_node_id: 10,
       }),
       nestedNote = {
         ...note,
         id: 42,
-        parent_node_id: 41,
+        note: makeNote({ denomination: "2", id: 101, issue_date: "2021" }),
         note_id: 101,
-        note: makeNote({ id: 101, denomination: "2", issue_date: "2021" }),
+        parent_node_id: 41,
       };
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...SUMMER_NODE,
           children: [
             note,
             makeShowcaseNode({
-              id: 41,
-              node_type: "grouping",
-              name: "Proofs",
-              parent_node_id: 10,
-              cover_note_id: 101,
-              position: 2,
               children: [nestedNote],
+              cover_note_id: 101,
+              id: 41,
+              name: "Proofs",
+              node_type: "grouping",
+              parent_node_id: 10,
+              position: 2,
             }),
           ],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -224,24 +224,24 @@ describe("the showcase category canvas", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         {
           ...SUMMER_NODE,
           children: [
             makeShowcaseNode({
               id: 40,
-              parent_node_id: 10,
-              note_id: 100,
               note: makeNote({
-                id: 100,
                 denomination: "1",
+                id: 100,
                 issue_date: "2020",
               }),
+              note_id: 100,
+              parent_node_id: 10,
             }),
           ],
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -265,10 +265,10 @@ describe("the showcase category canvas", () => {
     const user = userEvent.setup();
     vi.mocked(createShowcaseNode).mockResolvedValue({
       node: makeShowcaseNode({
-        id: 50,
-        node_type: "category",
-        name: "Winter",
         category_id: 5,
+        id: 50,
+        name: "Winter",
+        node_type: "category",
         position: 2,
       }),
     });
@@ -292,8 +292,8 @@ describe("the showcase category canvas", () => {
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        type: "category",
         name: "Winter",
+        type: "category",
       });
     });
 
@@ -483,7 +483,7 @@ describe("the showcase category canvas", () => {
 
     const user = userEvent.setup();
     vi.mocked(updateNode).mockResolvedValueOnce({
-      node: { ...SUMMER_NODE, name: "Vienna", category_id: 2 },
+      node: { ...SUMMER_NODE, category_id: 2, name: "Vienna" },
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -580,17 +580,17 @@ describe("the showcase category canvas", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         SUMMER_NODE,
         {
           ...SUMMER_NODE,
+          category_id: 2,
           id: 11,
           name: "Winter",
-          category_id: 2,
           position: 2,
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -619,17 +619,17 @@ describe("the showcase category canvas", () => {
     expect.hasAssertions();
 
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [
         SUMMER_NODE,
         {
           ...SUMMER_NODE,
+          category_id: 2,
           id: 11,
           name: "Winter",
-          category_id: 2,
           position: 2,
         },
       ],
+      showcase_id: 1,
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -668,31 +668,31 @@ describe("the showcase category canvas", () => {
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
         makeShowcase({
+          category_ids: [1],
+          entry_count: 3,
           id: 1,
           name: "My showcase",
-          entry_count: 3,
-          category_ids: [1],
         }),
         makeShowcase({
+          category_ids: [],
+          entry_count: 0,
           id: 2,
           name: "Second",
-          entry_count: 0,
-          category_ids: [],
         }),
         makeShowcase({
+          category_ids: [1],
+          entry_count: 2,
           id: 3,
           name: "Third",
-          entry_count: 2,
-          category_ids: [1],
         }),
       ],
     });
     vi.mocked(duplicateNode).mockResolvedValue({
       node: makeShowcaseNode({
-        id: 70,
-        node_type: "category",
-        name: "Summer",
         category_id: 1,
+        id: 70,
+        name: "Summer",
+        node_type: "category",
       }),
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -757,16 +757,16 @@ describe("the showcase category canvas", () => {
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
         makeShowcase({
+          category_ids: [1],
+          entry_count: 3,
           id: 1,
           name: "My showcase",
-          entry_count: 3,
-          category_ids: [1],
         }),
         makeShowcase({
+          category_ids: [],
+          entry_count: 0,
           id: 2,
           name: "Second",
-          entry_count: 0,
-          category_ids: [],
         }),
       ],
     });

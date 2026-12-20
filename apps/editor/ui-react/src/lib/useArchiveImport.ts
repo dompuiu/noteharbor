@@ -87,13 +87,13 @@ export const useArchiveImport = function useArchiveImport({
 
       const isReplace = importMode === "replace",
         confirmed = await requestConfirmation({
-          title: isReplace
-            ? "Importing an archive will replace ALL current data."
-            : "Importing an archive will replace collections that exist in the archive (by name).",
           body: isReplace
             ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
             : "Collections missing from the archive stay untouched. Continue?",
           confirmLabel: "Import",
+          title: isReplace
+            ? "Importing an archive will replace ALL current data."
+            : "Importing an archive will replace collections that exist in the archive (by name).",
         });
 
       if (!confirmed) {
@@ -189,12 +189,12 @@ export const useArchiveImport = function useArchiveImport({
       archiveUploadProgress,
       clearArchive,
       dropHandlers,
+      handlePickerChange,
       importMode,
       openFilePicker,
       setImportMode,
       submitImport,
       submittingArchive,
-      handlePickerChange,
     };
   }
 };

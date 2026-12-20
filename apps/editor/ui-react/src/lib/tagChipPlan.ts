@@ -74,11 +74,11 @@ const tableTagClass = "tag table-tag",
     availableWidth: number,
   ): { visibleTags: Tag[]; hiddenTags: Tag[] } {
     if (tags.length === 0) {
-      return { visibleTags: [], hiddenTags: [] };
+      return { hiddenTags: [], visibleTags: [] };
     }
 
     if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
-      return { visibleTags: tags, hiddenTags: [] };
+      return { hiddenTags: [], visibleTags: tags };
     }
 
     const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name)),
@@ -88,7 +88,7 @@ const tableTagClass = "tag table-tag",
       );
 
     if (fullWidth <= availableWidth) {
-      return { visibleTags: tags, hiddenTags: [] };
+      return { hiddenTags: [], visibleTags: tags };
     }
 
     for (
@@ -110,14 +110,14 @@ const tableTagClass = "tag table-tag",
       // Itself pushed out of view with no indicator left behind.
       if (width <= availableWidth || visibleCount === 0) {
         return {
-          visibleTags: tags.slice(0, visibleCount),
           hiddenTags: tags.slice(visibleCount),
+          visibleTags: tags.slice(0, visibleCount),
         };
       }
     }
 
     // Unreachable: the loop always returns at visibleCount 0.
-    return { visibleTags: [], hiddenTags: tags };
+    return { hiddenTags: tags, visibleTags: [] };
   };
 export { tableTagClass };
 

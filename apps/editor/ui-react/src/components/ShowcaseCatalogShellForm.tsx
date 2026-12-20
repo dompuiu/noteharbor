@@ -51,8 +51,8 @@ const ShowcaseCatalogWellView =
         catalog_number: catalogNumbers[0] ?? "",
         denomination,
         issue_date: issueDate,
-        source,
         notes,
+        source,
       }),
       previewIdentity = catalogEntryIdentity(preview),
       canSubmit = entryCount > 0 && !busy;
@@ -64,7 +64,7 @@ const ShowcaseCatalogWellView =
         return;
       }
 
-      const details = { denomination, issue_date: issueDate, source, notes },
+      const details = { denomination, issue_date: issueDate, notes, source },
         entries = editing
           ? [
               normalizeCatalogEntry({

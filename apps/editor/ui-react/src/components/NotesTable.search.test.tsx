@@ -9,9 +9,9 @@ import type { Note } from "../types/domain";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination: `NOTE-${id}`,
+      display_order: id,
+      id,
       ...overrides,
     });
   },
@@ -68,18 +68,18 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   FOURTH_NOTE_ID = 4,
   collectionOneNotes = [
     note(1, {
-      denomination: "AAAA",
       catalog_number: "Fr. 2300",
+      denomination: "AAAA",
       serial: "SER-1",
     }),
     note(2, {
-      denomination: "BBBB",
       catalog_number: "Fr. 500",
+      denomination: "BBBB",
       serial: "SER-2",
     }),
     note(THIRD_NOTE_ID, {
-      denomination: "CCCC",
       catalog_number: "Fr. 2300",
+      denomination: "CCCC",
       serial: "SER-3",
     }),
   ];
@@ -92,15 +92,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -121,15 +121,15 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   vi.mocked(getNotes).mockResolvedValue({ notes: collectionOneNotes });
 });
@@ -190,8 +190,8 @@ describe("NotesTable search", () => {
 
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
-        note(1, { denomination: "$1,000", catalog_number: "Fr. 1" }),
-        note(2, { denomination: "$5", catalog_number: "Fr. 2" }),
+        note(1, { catalog_number: "Fr. 1", denomination: "$1,000" }),
+        note(2, { catalog_number: "Fr. 2", denomination: "$5" }),
       ],
     });
     const user = userEvent.setup();

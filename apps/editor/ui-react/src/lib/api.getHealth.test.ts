@@ -9,7 +9,7 @@ const HTTP_OK = 200,
     vi.stubGlobal("fetch", vi.fn(implementation));
   },
   jsonResponse = function jsonResponse(status: number, body: unknown) {
-    return { status, json: async () => body };
+    return { json: async () => body, status };
   };
 
 afterEach(() => {

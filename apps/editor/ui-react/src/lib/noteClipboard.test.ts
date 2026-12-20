@@ -40,19 +40,19 @@ describe("formatNoteAsTsvRow", () => {
 
     const row = formatNoteAsTsvRow(
       makeNote({
-        denomination: "  20\tlei ",
-        issue_date: "1877\n",
         catalog_number: "",
-        grading_company: "",
+        denomination: "  20\tlei ",
         grade: "",
-        watermark: "",
-        serial: "",
-        url: "",
+        grading_company: "",
+        issue_date: "1877\n",
         notes: "line one\r\nline two",
+        serial: "",
         tags: [
           { id: 1, name: "silver" },
           { id: 2, name: "rare" },
         ],
+        url: "",
+        watermark: "",
       }),
     );
 
@@ -113,16 +113,16 @@ describe("parseNoteDetailsFromClipboardText", () => {
     );
 
     expect(parsed).toEqual({
-      denomination: "20 lei",
-      issue_date: "1877",
       catalog_number: "Fr. 1",
-      grading_company: "PMG",
+      denomination: "20 lei",
       grade: "65",
-      watermark: "",
-      serial: "123",
-      url: "url",
-      tags: ["one", "two", "three"],
+      grading_company: "PMG",
+      issue_date: "1877",
       notes: "note",
+      serial: "123",
+      tags: ["one", "two", "three"],
+      url: "url",
+      watermark: "",
     });
   });
 

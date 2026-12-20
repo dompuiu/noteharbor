@@ -48,23 +48,23 @@ describe("railIdentity", () => {
   test("prefers a count, then a showcase's fraction, then initials", () => {
     expect.hasAssertions();
     expect(
-      railIdentity({ icon: "banknote", key: "a", label: "Default", count: 4 }),
+      railIdentity({ count: 4, icon: "banknote", key: "a", label: "Default" }),
     ).toBe("4");
     expect(
       railIdentity({
+        count: "2 / 7",
         icon: "showcases",
         key: "b",
         label: "Show One",
-        count: "2 / 7",
         showcaseId: 10,
       }),
     ).toBe("2/7");
     expect(
       railIdentity({
+        count: null,
         icon: "banknote",
         key: "c",
         label: "Default",
-        count: null,
       }),
     ).toBe("DE");
   });
@@ -111,10 +111,10 @@ describe("isReorderableItem", () => {
     expect.hasAssertions();
     expect(
       isReorderableItem({
+        collectionId: 1,
         icon: "banknote",
         key: "a",
         label: "A",
-        collectionId: 1,
       }),
     ).toBe(true);
     expect(
@@ -127,10 +127,10 @@ describe("isReorderableItem", () => {
     ).toBe(true);
     expect(
       isReorderableItem({
+        collectionId: "new",
         icon: "banknote",
         key: "c",
         label: "C",
-        collectionId: "new",
         pending: true,
       }),
     ).toBe(false);
@@ -145,16 +145,16 @@ describe("rowTarget and sameRow", () => {
     expect.hasAssertions();
     expect(
       rowTarget({ icon: "showcases", key: "a", label: "A", showcaseId: 10 }),
-    ).toEqual({ scope: "showcase", id: 10 });
+    ).toEqual({ id: 10, scope: "showcase" });
     expect(
-      rowTarget({ icon: "banknote", key: "b", label: "B", collectionId: 2 }),
-    ).toEqual({ scope: "collection", id: 2 });
+      rowTarget({ collectionId: 2, icon: "banknote", key: "b", label: "B" }),
+    ).toEqual({ id: 2, scope: "collection" });
   });
 
   test("matches both the scope and the id", () => {
     expect.hasAssertions();
 
-    const target = { scope: "collection" as const, id: 2 };
+    const target = { id: 2, scope: "collection" as const };
 
     expect(sameRow(target, "collection", 2)).toBe(true);
     expect(sameRow(target, "showcase", 2)).toBe(false);
@@ -263,9 +263,9 @@ describe("dropPlacementFor", () => {
     expect.hasAssertions();
 
     const target = {
-      scope: "collection" as const,
       id: 2,
       placement: "before" as const,
+      scope: "collection" as const,
     };
 
     expect(dropPlacementFor(target, "collection", 2)).toBe("before");

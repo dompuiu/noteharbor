@@ -15,9 +15,9 @@ const CARD_HEIGHT = 40,
     target: EventTarget = window,
   ) {
     const event = new KeyboardEvent("keydown", {
-      key,
       bubbles: true,
       cancelable: true,
+      key,
       ...init,
     });
     target.dispatchEvent(event);
@@ -30,15 +30,15 @@ const CARD_HEIGHT = 40,
     card.dataset.showcaseNodeId = String(nodeId);
     card.getBoundingClientRect = () =>
       ({
-        top,
         bottom: top + CARD_HEIGHT,
+        height: CARD_HEIGHT,
         left: 0,
         right: CARD_WIDTH,
+        toJSON: () => ({}),
+        top,
         width: CARD_WIDTH,
-        height: CARD_HEIGHT,
         x: 0,
         y: top,
-        toJSON: () => ({}),
       }) as DOMRect;
     return card;
   };
@@ -60,23 +60,23 @@ describe("useShowcaseShortcuts", () => {
     {
       const nodes = [
           makeShowcaseNode({
-            id: 2,
-            node_type: "grouping",
-            name: "Group",
             children: [
               makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 }),
             ],
+            id: 2,
+            name: "Group",
+            node_type: "grouping",
           }),
         ],
         { result } = renderHook(() =>
           useShowcaseShortcuts({
-            sectionRef: { current: section },
-            nodesRef: { current: nodes },
-            enabled: true,
             drillDepth: 0,
-            onShowHelp: vi.fn(),
-            onNavigateUp: vi.fn(),
+            enabled: true,
+            nodesRef: { current: nodes },
             onAddAfter: vi.fn(),
+            onNavigateUp: vi.fn(),
+            onShowHelp: vi.fn(),
+            sectionRef: { current: section },
           }),
         );
 
@@ -118,13 +118,13 @@ describe("useShowcaseShortcuts", () => {
     {
       const { result } = renderHook(() =>
         useShowcaseShortcuts({
-          sectionRef: { current: empty },
-          nodesRef: { current: [] },
-          enabled: true,
           drillDepth: 0,
-          onShowHelp: vi.fn(),
-          onNavigateUp: vi.fn(),
+          enabled: true,
+          nodesRef: { current: [] },
           onAddAfter: vi.fn(),
+          onNavigateUp: vi.fn(),
+          onShowHelp: vi.fn(),
+          sectionRef: { current: empty },
         }),
       );
 
@@ -152,21 +152,21 @@ describe("useShowcaseShortcuts", () => {
           note_id: 3,
         }),
         parent = makeShowcaseNode({
-          id: 2,
-          node_type: "grouping",
-          name: "Group",
           children: [noteNode],
+          id: 2,
+          name: "Group",
+          node_type: "grouping",
         }),
         onAddAfter = vi.fn();
       renderHook(() =>
         useShowcaseShortcuts({
-          sectionRef: { current: section },
-          nodesRef: { current: [parent] },
-          enabled: true,
           drillDepth: 0,
-          onShowHelp: vi.fn(),
-          onNavigateUp: vi.fn(),
+          enabled: true,
+          nodesRef: { current: [parent] },
           onAddAfter,
+          onNavigateUp: vi.fn(),
+          onShowHelp: vi.fn(),
+          sectionRef: { current: section },
         }),
       );
 
@@ -204,13 +204,13 @@ describe("useShowcaseShortcuts", () => {
             onNavigateUp = vi.fn();
           renderHook(() =>
             useShowcaseShortcuts({
-              sectionRef: { current: section },
-              nodesRef: { current: [] },
-              enabled: true,
               drillDepth: 2,
-              onShowHelp,
-              onNavigateUp,
+              enabled: true,
+              nodesRef: { current: [] },
               onAddAfter: vi.fn(),
+              onNavigateUp,
+              onShowHelp,
+              sectionRef: { current: section },
             }),
           );
 
@@ -249,13 +249,13 @@ describe("useShowcaseShortcuts", () => {
         { rerender } = renderHook(
           ({ enabled }) =>
             useShowcaseShortcuts({
-              sectionRef: { current: section },
-              nodesRef: { current: [] },
-              enabled,
               drillDepth: 0,
-              onShowHelp,
-              onNavigateUp: vi.fn(),
+              enabled,
+              nodesRef: { current: [] },
               onAddAfter: vi.fn(),
+              onNavigateUp: vi.fn(),
+              onShowHelp,
+              sectionRef: { current: section },
             }),
           { initialProps: { enabled: false } },
         );
@@ -280,13 +280,13 @@ describe("useShowcaseShortcuts", () => {
 
     const { result } = renderHook(() =>
       useShowcaseShortcuts({
-        sectionRef: { current: null },
-        nodesRef: { current: [] },
-        enabled: true,
         drillDepth: 0,
-        onShowHelp: vi.fn(),
-        onNavigateUp: vi.fn(),
+        enabled: true,
+        nodesRef: { current: [] },
         onAddAfter: vi.fn(),
+        onNavigateUp: vi.fn(),
+        onShowHelp: vi.fn(),
+        sectionRef: { current: null },
       }),
     );
 

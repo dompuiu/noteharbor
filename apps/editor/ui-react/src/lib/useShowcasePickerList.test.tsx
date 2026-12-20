@@ -23,25 +23,25 @@ const {
     SCROLL_OFFSET_ABOVE_VIEWPORT = -50,
     SCROLL_OFFSET_BELOW_VIEWPORT = 50;
   return {
-    virtual: {
-      scrollToIndex: vi.fn(),
-      scrollToOffset: vi.fn(),
-    },
     DEFAULT_RECT_BOTTOM,
     DEFAULT_RECT_RIGHT,
     DEFAULT_SHELL_CLIENT_HEIGHT,
     DEFAULT_SHELL_OFFSET_WIDTH,
-    SHELL_CLIENT_WIDTH,
     SCROLLBAR_GUTTER_WIDTH,
     SCROLL_OFFSET_ABOVE_VIEWPORT,
     SCROLL_OFFSET_BELOW_VIEWPORT,
+    SHELL_CLIENT_WIDTH,
+    virtual: {
+      scrollToIndex: vi.fn(),
+      scrollToOffset: vi.fn(),
+    },
   };
 });
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: () => ({
-    getVirtualItems: () => [],
     getTotalSize: () => 0,
+    getVirtualItems: () => [],
     scrollToIndex: virtual.scrollToIndex,
     scrollToOffset: virtual.scrollToOffset,
   }),
@@ -62,15 +62,15 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
       right?: number;
     } = {}) {
       return {
-        top,
         bottom,
+        height: bottom - top,
         left,
         right,
+        toJSON: () => ({}),
+        top,
         width: right - left,
-        height: bottom - top,
         x: left,
         y: top,
-        toJSON: () => ({}),
       } as DOMRect;
     },
     makeShell = function makeShell({
@@ -108,7 +108,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
         checkbox.type = "checkbox";
         row.append(checkbox);
         document.body.append(row);
-        return { row, checkbox };
+        return { checkbox, row };
       }
     },
     keyEvent = function keyEvent(
@@ -119,13 +119,13 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
       }: { target?: HTMLElement; metaKey?: boolean } = {},
     ) {
       return {
-        key,
-        target,
-        metaKey,
-        ctrlKey: false,
         altKey: false,
-        shiftKey: false,
+        ctrlKey: false,
+        key,
+        metaKey,
         preventDefault: vi.fn(),
+        shiftKey: false,
+        target,
       } as never;
     },
     setup = function setup({
@@ -143,14 +143,14 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
         {
           const { result } = renderHook(() =>
             useShowcasePickerList({
-              visible,
               addedIds,
               filterBarRef,
               listRef,
               resetKey: "one",
+              visible,
             }),
           );
-          return { result, listRef, filterBarRef };
+          return { filterBarRef, listRef, result };
         }
       }
     };
@@ -224,11 +224,11 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
       expect.hasAssertions();
 
-      const list = makeShell({ bounds: rect({ top: 100, bottom: 300 }) });
+      const list = makeShell({ bounds: rect({ bottom: 300, top: 100 }) });
       {
-        const firstRow = makeRow(rect({ top: 50, bottom: 90 }));
+        const firstRow = makeRow(rect({ bottom: 90, top: 50 }));
         {
-          const secondRow = makeRow(rect({ top: 200, bottom: 400 }));
+          const secondRow = makeRow(rect({ bottom: 400, top: 200 }));
           {
             const { result } = setup({ list });
 
@@ -271,7 +271,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
         {
           const thumb = document.createElement("div");
-          thumb.getBoundingClientRect = () => rect({ top: 0, bottom: 40 });
+          thumb.getBoundingClientRect = () => rect({ bottom: 40, top: 0 });
           act(() => result.current.registerThumbElement(1, thumb));
           act(() => result.current.showThumbPreview(1));
 
@@ -347,7 +347,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
       {
         const { result, filterBarRef } = setup();
         {
-          const firstRow = makeRow(rect({ top: 120, bottom: 160 }));
+          const firstRow = makeRow(rect({ bottom: 160, top: 120 }));
           act(() => {
             result.current.registerRowElement(1, firstRow.row);
             result.current.focusFirstRow();
@@ -392,9 +392,9 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
       const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
       {
-        const first = makeRow(rect({ top: 120, bottom: 160 }));
+        const first = makeRow(rect({ bottom: 160, top: 120 }));
         {
-          const second = makeRow(rect({ top: 160, bottom: 200 }));
+          const second = makeRow(rect({ bottom: 200, top: 160 }));
           {
             const click = vi.fn();
             second.checkbox.addEventListener("click", click);

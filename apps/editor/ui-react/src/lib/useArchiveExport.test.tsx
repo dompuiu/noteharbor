@@ -26,15 +26,15 @@ const SHOWCASE_ID = 10,
     overrides: Partial<Parameters<typeof useArchiveExport>[0]> = {},
   ): Parameters<typeof useArchiveExport>[0] {
     return {
+      busyMessage: "",
       collections,
-      showcases,
       exportingArchive: false,
       isBusy: false,
-      busyMessage: "",
       onClearResult: vi.fn(),
       onExported: vi.fn(),
       setError: vi.fn(),
       setExportingArchive: vi.fn(),
+      showcases,
       ...overrides,
     };
   };
@@ -140,8 +140,8 @@ describe("useArchiveExport run", () => {
     const onExported = vi.fn();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "archive.zip",
-      path: "/tmp/archive.zip",
       omittedShowcases: [],
+      path: "/tmp/archive.zip",
     });
     {
       const { result } = renderHook(() =>
@@ -156,10 +156,10 @@ describe("useArchiveExport run", () => {
     expect(exportArchive).toHaveBeenCalledWith([1, 2], [SHOWCASE_ID]);
     expect(onExported).toHaveBeenCalledWith({
       exported: "archive.zip",
+      omittedShowcases: [],
       path: "/tmp/archive.zip",
       selectedCount: 2,
       selectedShowcaseCount: 1,
-      omittedShowcases: [],
     });
   });
 
@@ -187,7 +187,7 @@ describe("useArchiveExport run", () => {
     const setError = vi.fn(),
       { result } = renderHook(() =>
         useArchiveExport(
-          options({ isBusy: true, busyMessage: "busy now", setError }),
+          options({ busyMessage: "busy now", isBusy: true, setError }),
         ),
       );
 

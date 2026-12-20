@@ -21,24 +21,24 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     collectionId: number,
   ): ReturnType<typeof makeNote> {
     return makeNote({
-      id,
       collection_id: collectionId,
-      display_order: 1,
       denomination: `C${collectionId}-N${id}`,
+      display_order: 1,
+      id,
     });
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: (...args: [number]) => {
@@ -208,8 +208,8 @@ describe("NotesTable collection switch scroll reset", () => {
     expect.hasAssertions();
 
     const savedStructure = JSON.stringify({
-      sortKey: "id",
       sortDirection: "asc",
+      sortKey: "id",
       visibleColumnKeys: ["id", "denomination"],
     });
     window.localStorage.setItem("noteharbor.notesTableState.1", savedStructure);

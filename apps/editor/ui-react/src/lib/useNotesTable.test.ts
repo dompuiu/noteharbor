@@ -9,9 +9,9 @@ const ROW_HEIGHT = 45,
   MISSING_NOTE_ID = 999,
   note = function note(id: number): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination: `NOTE-${id}`,
+      display_order: id,
+      id,
       images: [],
       tags: [],
     });
@@ -34,8 +34,8 @@ const ROW_HEIGHT = 45,
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
-    getVirtualItems: () => [],
     getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () => [],
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},

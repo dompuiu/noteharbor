@@ -121,9 +121,9 @@ const INITIAL_CREATED_RECORD_ID = 100,
   makeDataTransfer = function makeDataTransfer() {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     };
   };
 
@@ -174,9 +174,9 @@ describe("NamedRecordsTable rendering", () => {
         ariaLabel="Records"
         extraColumns={[
           {
-            key: "count",
-            header: "Notes",
             className: "named-records-count-cell",
+            header: "Notes",
+            key: "count",
             render: (record) => record.id * COUNT_PER_RECORD,
           },
         ]}

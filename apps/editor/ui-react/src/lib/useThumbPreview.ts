@@ -76,7 +76,7 @@ export const useThumbPreview = function useThumbPreview({
             current && current.noteId === previewNoteId
               ? current.top === top && current.left === left
                 ? current
-                : { ...current, top, left }
+                : { ...current, left, top }
               : current,
           );
         }
@@ -96,7 +96,7 @@ export const useThumbPreview = function useThumbPreview({
   }, [tableScrollRef, thumbPreviewState]);
 
   let showThumbPreview = function showThumbPreview(noteId: number) {
-      setThumbPreviewState({ noteId, top: null, left: null });
+      setThumbPreviewState({ left: null, noteId, top: null });
     },
     hideThumbPreview = function hideThumbPreview(noteId: number) {
       setThumbPreviewState((current) =>

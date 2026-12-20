@@ -25,9 +25,9 @@ const HTTP_OK_STATUS = 200,
   },
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
       status,
-      json: async () => body,
     };
   };
 
@@ -59,9 +59,9 @@ describe("category API calls", () => {
     await createCategory("Themes");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Themes" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
     });
   });
 
@@ -75,9 +75,9 @@ describe("category API calls", () => {
     await renameCategory(2, "Renamed");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/categories/2", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "Renamed" }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 });
@@ -87,12 +87,12 @@ describe("showcase tree API calls", () => {
     expect.hasAssertions();
 
     const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { showcase_id: 3, nodes: [] }),
+      jsonResponse(HTTP_OK_STATUS, { nodes: [], showcase_id: 3 }),
     );
 
     await expect(getShowcaseTree(SHOWCASE_ID)).resolves.toEqual({
-      showcase_id: 3,
       nodes: [],
+      showcase_id: 3,
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/tree");
   });
@@ -105,14 +105,14 @@ describe("showcase tree API calls", () => {
     );
 
     await createShowcaseNode(SHOWCASE_ID, {
-      type: "category",
       category_id: 1,
+      type: "category",
     });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
-      method: "POST",
+      body: JSON.stringify({ category_id: 1, type: "category" }),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: "category", category_id: 1 }),
+      method: "POST",
     });
   });
 
@@ -126,9 +126,9 @@ describe("showcase tree API calls", () => {
     await updateNode(NODE_ID, { name: "New" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: "New" }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 
@@ -159,13 +159,13 @@ describe("showcase tree API calls", () => {
     ]);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/order", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        showcase_id: 3,
-        parent_node_id: 7,
         node_ids: [NODE_ID, SECOND_NODE_ID, THIRD_NODE_ID],
+        parent_node_id: 7,
+        showcase_id: 3,
       }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 
@@ -179,13 +179,13 @@ describe("showcase tree API calls", () => {
     await reorderNodes(SHOWCASE_ID, null, [NODE_ID, THIRD_NODE_ID]);
 
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/order", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        showcase_id: 3,
-        parent_node_id: null,
         node_ids: [NODE_ID, THIRD_NODE_ID],
+        parent_node_id: null,
+        showcase_id: 3,
       }),
+      headers: { "Content-Type": "application/json" },
+      method: "PUT",
     });
   });
 });

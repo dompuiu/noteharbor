@@ -96,7 +96,7 @@ describe("buildTableHash", () => {
   test("round-trips a create hash", () => {
     expect.hasAssertions();
 
-    const hash = buildTableHash({ kind: "create", afterId: 4 });
+    const hash = buildTableHash({ afterId: 4, kind: "create" });
 
     expect(hash).toBe("#new?after=4");
     expect(parseTableHash(hash)).toMatchObject({
@@ -108,7 +108,7 @@ describe("buildTableHash", () => {
   test("round-trips a create hash before a note", () => {
     expect.hasAssertions();
 
-    const hash = buildTableHash({ kind: "create", beforeId: 9 });
+    const hash = buildTableHash({ beforeId: 9, kind: "create" });
 
     expect(hash).toBe("#new?before=9");
     expect(parseTableHash(hash)).toMatchObject({

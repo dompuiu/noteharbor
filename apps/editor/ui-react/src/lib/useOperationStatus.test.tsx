@@ -12,9 +12,9 @@ const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
   FAST_POLL_INTERVAL_MS = 500,
   idle = {
     currentOperation: "idle",
+    details: null,
     isBusy: false,
     startedAt: null,
-    details: null,
   };
 
 beforeEach(() => {
@@ -68,9 +68,9 @@ describe("useOperationStatus", () => {
     vi.mocked(getOperationStatus)
       .mockResolvedValueOnce({
         currentOperation: "export_archive",
+        details: null,
         isBusy: true,
         startedAt: null,
-        details: null,
       })
       .mockRejectedValueOnce(new Error("offline"));
     const { result } = renderHook(() => useOperationStatus(true));

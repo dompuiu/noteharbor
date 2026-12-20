@@ -24,35 +24,35 @@ const {
       | ((index: number, options?: { align?: string }) => void)
       | null;
   } = {
-    start: 0,
     end: 10,
     scrollToIndex: null,
+    start: 0,
   };
   return {
-    ROW_HEIGHT: 64,
-    LARGE_LIST_SIZE: 50,
     FIRST_LARGE_NOTE_ID: 100,
-    VISIBLE_ROW_COUNT: 10,
-    SELECTION_TEST_NOTE_ID: 200,
+    LARGE_LIST_SIZE: 50,
     PREVIEW_ROW_COUNT: 3,
+    ROW_HEIGHT: 64,
+    SELECTION_TEST_NOTE_ID: 200,
+    VISIBLE_ROW_COUNT: 10,
     virtualWindow: state,
   };
 });
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })).filter(
         (item) =>
           item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: (...args: [number, { align?: string }?]) =>
       virtualWindow.scrollToIndex?.(...args),
@@ -74,18 +74,18 @@ import type { Note } from "../types/domain";
 {
   let note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
-        id,
-        denomination: `Note ${id}`,
-        issue_date: "1917",
         catalog_number: "22",
-        updated_at: `rev${id}`,
+        denomination: `Note ${id}`,
+        id,
         images: [
           makeImage({
+            localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
             type: "front",
             variant: "thumbnail",
-            localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
           }),
         ],
+        issue_date: "1917",
+        updated_at: `rev${id}`,
         ...overrides,
       });
     },
@@ -96,7 +96,7 @@ import type { Note } from "../types/domain";
         <MemoryRouter>
           <ShowcaseNotePicker
             collections={collections}
-            node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+            node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
             onAdd={vi.fn()}
             onClose={vi.fn()}
             {...props}
@@ -230,14 +230,14 @@ import type { Note } from "../types/domain";
           note(1, {
             images: [
               makeImage({
+                localPath: "/api/images/notes/1/front-thumbnail.jpg",
                 type: "front",
                 variant: "thumbnail",
-                localPath: "/api/images/notes/1/front-thumbnail.jpg",
               }),
               makeImage({
+                localPath: "/api/images/notes/1/front-full.jpg",
                 type: "front",
                 variant: "full",
-                localPath: "/api/images/notes/1/front-full.jpg",
               }),
             ],
           }),
@@ -285,14 +285,14 @@ import type { Note } from "../types/domain";
           note(1, {
             images: [
               makeImage({
+                localPath: "/api/images/notes/1/front-thumbnail.jpg",
                 type: "front",
                 variant: "thumbnail",
-                localPath: "/api/images/notes/1/front-thumbnail.jpg",
               }),
               makeImage({
+                localPath: "/api/images/notes/1/front-full.jpg",
                 type: "front",
                 variant: "full",
-                localPath: "/api/images/notes/1/front-full.jpg",
               }),
             ],
           }),
@@ -324,14 +324,14 @@ import type { Note } from "../types/domain";
         note(id, {
           images: [
             makeImage({
+              localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
               type: "front",
               variant: "thumbnail",
-              localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
             }),
             makeImage({
+              localPath: `/api/images/notes/${id}/front-full.jpg`,
               type: "front",
               variant: "full",
-              localPath: `/api/images/notes/${id}/front-full.jpg`,
             }),
           ],
         });

@@ -38,8 +38,8 @@ export const useNoteScrape = function useNoteScrape({
     >({}),
     [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] = useState(false),
     [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
-      source: "",
       count: 0,
+      source: "",
     }),
     [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(null),
     [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(null),
@@ -61,7 +61,7 @@ export const useNoteScrape = function useNoteScrape({
       );
     },
     resetScrapeResult = function resetScrapeResult(): void {
-      setScrapeProgress({ source: "", count: 0 });
+      setScrapeProgress({ count: 0, source: "" });
       setScrapeSummary(null);
       setScrapeUndo(null);
     },
@@ -364,7 +364,7 @@ export const useNoteScrape = function useNoteScrape({
 
       const autoFilledCount = applyScrapedValues(plan.autoFillUpdates);
 
-      setScrapeProgress({ source: plan.source, count: autoFilledCount });
+      setScrapeProgress({ count: autoFilledCount, source: plan.source });
 
       if (plan.conflicts.length > 0) {
         openScrapeConflictOverlay(plan.conflicts);

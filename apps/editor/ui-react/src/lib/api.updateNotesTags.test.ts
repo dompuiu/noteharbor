@@ -8,9 +8,9 @@ const HTTP_OK = 200,
   BULK_NOTE_ID = 3,
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
-      json: async () => body,
     };
   };
 
@@ -42,8 +42,8 @@ describe("updateNotesTags", () => {
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
       expect(options.method).toBe("POST");
       expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
-        note_ids: [BULK_NOTE_ID, 1],
         add: ["Hoard"],
+        note_ids: [BULK_NOTE_ID, 1],
         remove: ["For sale"],
       });
     }

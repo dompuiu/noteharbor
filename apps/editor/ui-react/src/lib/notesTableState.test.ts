@@ -21,8 +21,8 @@ const collectionId = 7,
     overrides: Partial<StoredTableState> = {},
   ): string {
     return JSON.stringify({
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination", "serial"],
       ...overrides,
     });
@@ -54,8 +54,8 @@ describe("notes table state storage", () => {
   test("defaults to display order with every column visible", () => {
     expect.hasAssertions();
     expect(loadTableState(collectionId)).toEqual({
-      sortKey: defaultSortKey,
       sortDirection: "asc",
+      sortKey: defaultSortKey,
       visibleColumnKeys: defaultVisibleColumnKeys(),
     });
   });
@@ -64,14 +64,14 @@ describe("notes table state storage", () => {
     expect.hasAssertions();
 
     saveTableState(collectionId, {
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination", "serial"],
     });
 
     expect(loadTableState(collectionId)).toEqual({
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination", "serial"],
     });
   });
@@ -140,8 +140,8 @@ describe("notes table state storage", () => {
     expect.hasAssertions();
 
     saveTableState(collectionId, {
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination"],
     });
 
@@ -158,8 +158,8 @@ describe("notes table state storage", () => {
     const missingCollectionId = null as unknown as number;
 
     saveTableState(missingCollectionId, {
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination"],
     });
 
@@ -240,10 +240,10 @@ describe("notes table state storage", () => {
 describe("desktop-backed table states", () => {
   const installBridge = function installBridge(overrides = {}) {
     const bridge = {
-      getTableStates: vi.fn().mockResolvedValue({}),
-      setTableState: vi.fn().mockResolvedValue(null),
-      removeTableState: vi.fn().mockResolvedValue(undefined),
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
+      getTableStates: vi.fn().mockResolvedValue({}),
+      removeTableState: vi.fn().mockResolvedValue(undefined),
+      setTableState: vi.fn().mockResolvedValue(null),
       ...overrides,
     };
 
@@ -257,27 +257,27 @@ describe("desktop-backed table states", () => {
 
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
+        "0": { sortKey: "id" },
         1: {
-          sortKey: "denomination",
           sortDirection: "desc",
+          sortKey: "denomination",
           visibleColumnKeys: ["id", "denomination"],
         },
         2: {
-          sortKey: "grade",
           sortDirection: "asc",
+          sortKey: "grade",
           visibleColumnKeys: ["id", "grade"],
         },
-        "0": { sortKey: "id" },
-        x: { sortKey: "id" },
         3: "not an object",
+        x: { sortKey: "id" },
       }),
     });
 
     await hydrateDesktopTableStates();
 
     expect(loadTableState(1)).toEqual({
-      sortKey: "denomination",
       sortDirection: "desc",
+      sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination"],
     });
     expect(loadTableState(2).sortKey).toBe("grade");
@@ -294,13 +294,13 @@ describe("desktop-backed table states", () => {
 
     window.localStorage.setItem(
       storageKey,
-      savedState({ sortKey: "grade", sortDirection: "asc" }),
+      savedState({ sortDirection: "asc", sortKey: "grade" }),
     );
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
         [collectionId]: {
-          sortKey: "denomination",
           sortDirection: "desc",
+          sortKey: "denomination",
           visibleColumnKeys: ["id", "denomination"],
         },
       }),

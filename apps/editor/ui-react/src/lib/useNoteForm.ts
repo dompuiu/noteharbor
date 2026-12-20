@@ -292,22 +292,22 @@ export const useNoteForm = function useNoteForm({
               // `noteClipboard` is typed against a full Note, but this row is the draft
               // Form's field subset (the helper reads only those fields).
               clipboardValue = formatNoteAsTsvRow({
-                denomination: fieldValue("denomination", form.denomination),
-                issue_date: fieldValue("issue_date", form.issue_date),
                 catalog_number: fieldValue(
                   "catalog_number",
                   form.catalog_number,
                 ),
+                denomination: fieldValue("denomination", form.denomination),
+                grade: fieldValue("grade", form.grade),
                 grading_company: fieldValue(
                   "grading_company",
                   form.grading_company,
                 ),
-                grade: fieldValue("grade", form.grade),
-                watermark: fieldValue("watermark", form.watermark),
-                serial: fieldValue("serial", form.serial),
-                url: fieldValue("url", form.url),
-                tags: form.tags,
+                issue_date: fieldValue("issue_date", form.issue_date),
                 notes: fieldValue("notes", form.notes),
+                serial: fieldValue("serial", form.serial),
+                tags: form.tags,
+                url: fieldValue("url", form.url),
+                watermark: fieldValue("watermark", form.watermark),
               } as unknown as Note);
 
             try {

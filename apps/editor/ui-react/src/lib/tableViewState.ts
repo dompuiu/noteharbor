@@ -24,10 +24,10 @@ let getDesktopTableStateBridge =
     }
 
     return {
-      getTableStates: () => bridge.getTableStates!(),
-      setTableState: (key, state) => bridge.setTableState!(key, state),
-      removeTableState: (key) => bridge.removeTableState!(key),
       clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
+      getTableStates: () => bridge.getTableStates!(),
+      removeTableState: (key) => bridge.removeTableState!(key),
+      setTableState: (key, state) => bridge.setTableState!(key, state),
     };
   };
 

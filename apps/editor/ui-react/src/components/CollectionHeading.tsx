@@ -185,20 +185,20 @@ let CollectionCommitPair = function CollectionCommitPair({
     const collectionActionItems: ActionMenuItem[] = [
       onRenameCollection
         ? {
+            icon: "edit",
             key: "rename",
             label: "Rename",
-            icon: "edit",
             onSelect: startCollectionRename,
           }
         : null,
       onDeleteCollection
         ? {
+            danger: true,
+            icon: "delete",
             key: "delete",
             label: "Delete collection…",
-            icon: "delete",
-            danger: true,
-            separated: Boolean(onRenameCollection),
             onSelect: () => void handleDeleteCollectionAction(),
+            separated: Boolean(onRenameCollection),
           }
         : null,
     ].filter((item): item is NonNullable<typeof item> => item != null);

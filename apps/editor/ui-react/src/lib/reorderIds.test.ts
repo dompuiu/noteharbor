@@ -90,7 +90,7 @@ describe("steppedOrder", () => {
 });
 
 describe("dropPlacementAt", () => {
-  const row = { getBoundingClientRect: () => ({ top: 100, height: 40 }) };
+  const row = { getBoundingClientRect: () => ({ height: 40, top: 100 }) };
 
   test("puts the line above the row's midpoint and below the rest", () => {
     expect.hasAssertions();

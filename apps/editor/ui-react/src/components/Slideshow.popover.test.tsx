@@ -92,15 +92,15 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     top?: number;
   }): DOMRect {
     return {
-      width,
+      bottom: top + height,
       height,
       left,
-      top,
       right: left + width,
-      bottom: top + height,
+      toJSON: () => ({}),
+      top,
+      width,
       x: left,
       y: top,
-      toJSON: () => ({}),
     } as unknown as DOMRect;
   },
   measureImageBox = function measureImageBox(
@@ -126,7 +126,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       value: naturalHeight,
     });
     image.getBoundingClientRect = () =>
-      box({ width: fitWidth, height: fitHeight });
+      box({ height: fitHeight, width: fitWidth });
     fireEvent.load(image);
   },
   measurePopoverWrap = function measurePopoverWrap({
@@ -140,7 +140,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     left?: number;
     top?: number;
   }) {
-    imageWrap().getBoundingClientRect = () => box({ width, height, left, top });
+    imageWrap().getBoundingClientRect = () => box({ height, left, top, width });
   };
 
 // Off-screen decodes stay pending until the test settles them by source.
@@ -366,12 +366,12 @@ describe("ImagePopover zoom", () => {
     await finishDecode(FRONT_1);
 
     measureImageBox(fullImage(), {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     const fit = screen.getByRole("button", { name: "Fit" });
 
@@ -397,12 +397,12 @@ describe("ImagePopover zoom", () => {
     await finishDecode(FRONT_1);
 
     measureImageBox(fullImage(), {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     fireEvent.click(zoomButton("Zoom in"));
 
@@ -441,18 +441,18 @@ describe("ImagePopover zoom", () => {
 
     const image = fullImage();
     measureImageBox(image, {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     expect(imageWrap().style.height).toBe("");
 
     fireEvent.click(zoomButton("Zoom in"));
     // Once the well is pinned, the room it gives the plate is the fit box.
-    measurePopoverWrap({ width: 800, height: 250 });
+    measurePopoverWrap({ height: 250, width: 800 });
 
     // The ladder crops inside the well the reader already sees: the well keeps
     // The fit height instead of stretching to the room.
@@ -463,7 +463,7 @@ describe("ImagePopover zoom", () => {
     expect(image.style.maxHeight).toBe("none");
 
     fireEvent.click(screen.getByRole("button", { name: "1:1" }));
-    measurePopoverWrap({ width: 800, height: 250 });
+    measurePopoverWrap({ height: 250, width: 800 });
 
     // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
     // Its own pixels inside the same well.
@@ -487,15 +487,15 @@ describe("ImagePopover zoom", () => {
 
     const image = fullImage();
     measureImageBox(image, {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     fireEvent.click(zoomButton("Zoom in"));
-    measurePopoverWrap({ width: 800, height: 250 });
+    measurePopoverWrap({ height: 250, width: 800 });
 
     // A later load (the face switch, or a resize) measures the fit while the
     // Plate is lifted. The read drops the inline plate for a moment; the well's
@@ -505,7 +505,7 @@ describe("ImagePopover zoom", () => {
     image.getBoundingClientRect = () => {
       classDuringRead = imageWrap().className;
       styleDuringRead = image.getAttribute("style");
-      return box({ width: 500, height: 250 });
+      return box({ height: 250, width: 500 });
     };
 
     fireEvent.load(image);
@@ -534,12 +534,12 @@ describe("ImagePopover zoom", () => {
       const image = fullImage();
 
       measureImageBox(image, {
-        naturalWidth: 2000,
-        naturalHeight: 1000,
-        fitWidth: 500,
         fitHeight: 250,
+        fitWidth: 500,
+        naturalHeight: 1000,
+        naturalWidth: 2000,
       });
-      measurePopoverWrap({ width: 800, height: 600 });
+      measurePopoverWrap({ height: 600, width: 800 });
 
       fireEvent.click(zoomButton("Zoom in"));
 
@@ -550,10 +550,10 @@ describe("ImagePopover zoom", () => {
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
       await finishDecode(BACK_1);
       measureImageBox(image, {
-        naturalWidth: 1000,
-        naturalHeight: 1000,
-        fitWidth: 250,
         fitHeight: 250,
+        fitWidth: 250,
+        naturalHeight: 1000,
+        naturalWidth: 1000,
       });
 
       expect(image.style.width).toBe("312.5px");
@@ -576,12 +576,12 @@ describe("ImagePopover zoom", () => {
       const image = fullImage();
 
       measureImageBox(image, {
-        naturalWidth: 2000,
-        naturalHeight: 1000,
-        fitWidth: 500,
         fitHeight: 250,
+        fitWidth: 500,
+        naturalHeight: 1000,
+        naturalWidth: 2000,
       });
-      measurePopoverWrap({ width: 800, height: 600 });
+      measurePopoverWrap({ height: 600, width: 800 });
 
       fireEvent.click(zoomButton("Zoom in"));
 
@@ -593,10 +593,10 @@ describe("ImagePopover zoom", () => {
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
       await finishDecode(BACK_1);
       measureImageBox(image, {
-        naturalWidth: 1000,
-        naturalHeight: 1000,
-        fitWidth: 800,
         fitHeight: 800,
+        fitWidth: 800,
+        naturalHeight: 1000,
+        naturalWidth: 1000,
       });
 
       expect(image.style.width).toBe("800px");
@@ -627,12 +627,12 @@ describe("ImagePopover zoom", () => {
       const image = fullImage();
 
       measureImageBox(image, {
-        naturalWidth: 2000,
-        naturalHeight: 1000,
-        fitWidth: 500,
         fitHeight: 250,
+        fitWidth: 500,
+        naturalHeight: 1000,
+        naturalWidth: 2000,
       });
-      measurePopoverWrap({ width: 800, height: 600 });
+      measurePopoverWrap({ height: 600, width: 800 });
 
       fireEvent.click(zoomButton("Zoom in"));
 
@@ -668,12 +668,12 @@ describe("ImagePopover zoom", () => {
     await finishDecode(FRONT_1);
 
     measureImageBox(fullImage(), {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     fireEvent.click(zoomButton("Zoom in"));
 
@@ -693,12 +693,12 @@ describe("ImagePopover zoom", () => {
     const image = fullImage();
 
     measureImageBox(image, {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     // The first press is 1.25x the fitted plate (625px), not the 2000px
     // 1:1 stop.
@@ -740,12 +740,12 @@ describe("ImagePopover zoom", () => {
     const image = fullImage();
 
     measureImageBox(image, {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 700,
       fitHeight: 350,
+      fitWidth: 700,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     // Click the centre of the fitted image. The first zoom is 1.25x fit, so
     // The image is 875px wide and its centre must sit at the plate centre.
@@ -766,12 +766,12 @@ describe("ImagePopover zoom", () => {
     const image = fullImage();
 
     measureImageBox(image, {
-      naturalWidth: 400,
-      naturalHeight: 200,
-      fitWidth: 400,
       fitHeight: 200,
+      fitWidth: 400,
+      naturalHeight: 200,
+      naturalWidth: 400,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     {
       const actualSize = screen.getByRole("button", { name: "1:1" });
@@ -823,12 +823,12 @@ describe("ImagePopover zoom", () => {
       const image = fullImage();
 
       measureImageBox(image, {
-        naturalWidth: 2000,
-        naturalHeight: 1000,
-        fitWidth: 500,
         fitHeight: 250,
+        fitWidth: 500,
+        naturalHeight: 1000,
+        naturalWidth: 2000,
       });
-      measurePopoverWrap({ width: 800, height: 600 });
+      measurePopoverWrap({ height: 600, width: 800 });
 
       // The Close hint must not promise a single Escape while zoomed.
       expect(
@@ -837,9 +837,9 @@ describe("ImagePopover zoom", () => {
 
       // A plain wheel over the plate zooms; no modifier is asked for.
       fireEvent.wheel(image, {
-        deltaY: -100,
         clientX: 400,
         clientY: 300,
+        deltaY: -100,
       });
 
       expect(image.style.width).toBe("625px");
@@ -870,20 +870,20 @@ describe("ImagePopover zoom", () => {
     const image = fullImage();
 
     measureImageBox(image, {
-      naturalWidth: 2000,
-      naturalHeight: 1000,
-      fitWidth: 500,
       fitHeight: 250,
+      fitWidth: 500,
+      naturalHeight: 1000,
+      naturalWidth: 2000,
     });
-    measurePopoverWrap({ width: 800, height: 600 });
+    measurePopoverWrap({ height: 600, width: 800 });
 
     // `dispatchEvent` returns false only when a listener prevented the default;
     // React's delegated wheel listener is passive, so it cannot.
     {
       const notCanceled = fireEvent.wheel(image, {
-        deltaY: -100,
         clientX: 400,
         clientY: 300,
+        deltaY: -100,
       });
 
       expect(notCanceled).toBe(false);
@@ -899,12 +899,12 @@ describe("ImagePopover zoom", () => {
     const image = fullImage();
 
     measureImageBox(image, {
-      naturalWidth: 5000,
-      naturalHeight: 2500,
-      fitWidth: 1000,
       fitHeight: 500,
+      fitWidth: 1000,
+      naturalHeight: 2500,
+      naturalWidth: 5000,
     });
-    measurePopoverWrap({ width: 1000, height: 600 });
+    measurePopoverWrap({ height: 600, width: 1000 });
 
     fireEvent.click(screen.getByRole("button", { name: "1:1" }));
 
@@ -932,12 +932,12 @@ describe("ImagePopover zoom", () => {
       const image = fullImage();
 
       measureImageBox(image, {
-        naturalWidth: 2000,
-        naturalHeight: 1000,
-        fitWidth: 500,
         fitHeight: 250,
+        fitWidth: 500,
+        naturalHeight: 1000,
+        naturalWidth: 2000,
       });
-      measurePopoverWrap({ width: 800, height: 600 });
+      measurePopoverWrap({ height: 600, width: 800 });
 
       fireEvent.click(zoomButton("Zoom in"));
 

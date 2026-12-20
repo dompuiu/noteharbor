@@ -47,9 +47,9 @@ import {
 const PACKAGE = "editor_server_rust",
   OVERALL_FLOOR = 95,
   MODULES = [
-    { name: "archive", path: "/src/archive/", floor: 95 },
-    { name: "scrape", path: "/src/scrape/", floor: 95 },
-    { name: "images", path: "/src/images.rs", floor: 95 },
+    { floor: 95, name: "archive", path: "/src/archive/" },
+    { floor: 95, name: "scrape", path: "/src/scrape/" },
+    { floor: 95, name: "images", path: "/src/images.rs" },
   ],
   PER_FILE_MIN_LINES = 100,
   PER_FILE_FLOOR = 90,
@@ -85,13 +85,13 @@ const PACKAGE = "editor_server_rust",
   // Left out of the aggregate and the per-file rule.
   EXEMPTIONS = [
     {
-      suffix: "/src/scrape/browser.rs",
       reason:
         "attaches to a live Chrome over CDP via chromiumoxide; there is no unit harness for the browser session",
+      suffix: "/src/scrape/browser.rs",
     },
     {
-      suffix: "/src/main.rs",
       reason: "binary wiring only; it starts the server and holds no logic",
+      suffix: "/src/main.rs",
     },
   ],
   mode = process.argv[2];
@@ -116,8 +116,8 @@ function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
 function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
   return execFileSync("cargo", args, {
     encoding: "utf8",
-    stdio,
     env: coverageEnv(),
+    stdio,
   });
 }
 
@@ -393,9 +393,9 @@ function run() {
       })),
     ].map((row) => ({
       ...row,
-      percent: linePercent(row),
       baseline:
         typeof baseline[row.name] === "number" ? baseline[row.name] : null,
+      percent: linePercent(row),
     })),
     failed = report(rows, files);
   if (failed > 0) {
@@ -430,11 +430,11 @@ function run() {
     STAMP_PATH,
     `${JSON.stringify(
       {
+        at: new Date().toISOString(),
         key: treeKey(),
         rows: Object.fromEntries(
           rows.map((row) => [row.name, round1(row.percent)]),
         ),
-        at: new Date().toISOString(),
       },
       null,
       2,
@@ -479,7 +479,7 @@ function clean() {
     ["llvm-cov", "clean", "--workspace"],
     ["inherit", "inherit", "inherit"],
   );
-  rmSync(COVERAGE_TARGET_PATH, { recursive: true, force: true });
+  rmSync(COVERAGE_TARGET_PATH, { force: true, recursive: true });
   console.log("Coverage artifacts and stamp removed.");
 }
 

@@ -73,7 +73,6 @@ export function readOxfmtConfig(root) {
     const matcher = ignore().add(ignorePatterns);
 
     return {
-      options,
       isIgnored(file) {
         const rel = relative(root, resolve(root, file)).split(sep).join("/");
         if (rel === "" || rel === ".." || rel.startsWith("../")) {
@@ -81,6 +80,7 @@ export function readOxfmtConfig(root) {
         }
         return matcher.ignores(rel);
       },
+      options,
     };
   }
 }

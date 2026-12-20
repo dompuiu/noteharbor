@@ -268,22 +268,22 @@ const rankTagSuggestions = function rankTagSuggestions(
             };
 
           useImperativeHandle(forwardedRef, () => ({
-            focus: () => inputRef.current?.focus(),
-            select: () => inputRef.current?.select(),
             // Commit from outside (e.g. a suggestion cloud below the field)
             // Through the same dedupe/limit path as typing.
             add: (raw) => commitRaw(raw),
+            focus: () => inputRef.current?.focus(),
+            select: () => inputRef.current?.select(),
           }));
 
           {
             const navigation = useListboxNavigation({
-              optionCount: navList.length,
-              highlighted,
-              setHighlighted,
-              isOpen,
               closedArrow: "openAndMove",
+              highlighted,
+              isOpen,
               onOpen: () => setIsOpen(true),
               onPick: (index) => pick(navList[index]),
+              optionCount: navList.length,
+              setHighlighted,
             });
 
             let handleKeyDown = function handleKeyDown(
@@ -353,8 +353,8 @@ const rankTagSuggestions = function rankTagSuggestions(
                   <label
                     htmlFor={inputId}
                     style={{
-                      fontWeight: 700,
                       display: "block",
+                      fontWeight: 700,
                       marginBottom: 6,
                     }}
                   >
@@ -500,7 +500,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                         {filtered.length === 0 && !showCreate ? (
                           <div
                             className="muted"
-                            style={{ padding: "6px 8px", fontSize: "0.82rem" }}
+                            style={{ fontSize: "0.82rem", padding: "6px 8px" }}
                           >
                             No matches.
                           </div>
@@ -517,7 +517,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                         ? "warning-text"
                         : "error-text"
                     }
-                    style={{ margin: "4px 0 0", fontSize: "0.82rem" }}
+                    style={{ fontSize: "0.82rem", margin: "4px 0 0" }}
                   >
                     {notice.text}
                   </p>

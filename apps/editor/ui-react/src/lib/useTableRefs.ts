@@ -79,20 +79,20 @@ export const useTableRefs = function useTableRefs(): TableRefs {
     resetColumnScrollRef = useRef<(() => void) | null>(null);
 
   return {
+    bulkBarRef,
+    deferredAnchorFocusRef,
+    deferredRowFocusNoteIdRef,
     dragStateRef,
+    editorCloseFocusRef,
+    editorOverlayRef,
+    escapeResumeNoteIdRef,
+    filterBarRef,
+    focusRestoreNoteIdRef,
+    lastRowFocusNoteIdRef,
+    mouseFocusSuppressRef,
+    resetColumnScrollRef,
+    tableFocusAnchorRef,
     tableScreenRef,
     tableShellRef,
-    editorOverlayRef,
-    tableFocusAnchorRef,
-    bulkBarRef,
-    escapeResumeNoteIdRef,
-    focusRestoreNoteIdRef,
-    editorCloseFocusRef,
-    lastRowFocusNoteIdRef,
-    deferredRowFocusNoteIdRef,
-    deferredAnchorFocusRef,
-    mouseFocusSuppressRef,
-    filterBarRef,
-    resetColumnScrollRef,
   };
 };

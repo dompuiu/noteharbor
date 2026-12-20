@@ -122,9 +122,9 @@ const EDITED_NOTE_ID = 7,
   makeDataTransfer = function makeDataTransfer(): TestDataTransfer {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     };
   },
   showcaseLabels = function showcaseLabels(

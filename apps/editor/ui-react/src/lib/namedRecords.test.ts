@@ -54,7 +54,7 @@ describe("placeholderSide", () => {
   test("names the edge under the pointer for the hovered row only", () => {
     expect.hasAssertions();
 
-    const target = { recordId: 2, placement: "after" as const };
+    const target = { placement: "after" as const, recordId: 2 };
 
     expect(placeholderSide(target, 2)).toBe("after");
     expect(placeholderSide(target, 1)).toBeNull();

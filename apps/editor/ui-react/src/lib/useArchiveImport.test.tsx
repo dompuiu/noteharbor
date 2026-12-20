@@ -135,13 +135,13 @@ describe("useArchiveImport run", () => {
       setSubmittingArchive = vi.fn(),
       onClearResult = vi.fn();
     vi.mocked(importArchive).mockResolvedValue({
-      success: true,
       mode: "merge",
+      success: true,
     });
     {
       const { result } = renderHook(() =>
           useArchiveImport(
-            options({ onImported, onClearResult, setSubmittingArchive }),
+            options({ onClearResult, onImported, setSubmittingArchive }),
           ),
         ),
         file = zipFile();

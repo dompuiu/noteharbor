@@ -8,19 +8,19 @@ import {
 } from "./showcaseImages";
 
 const note = makeNote({
-  updated_at: "rev-1",
   images: [
     makeImage({
+      localPath: "/api/images/notes/1/front.jpg",
       type: "front",
       variant: "full",
-      localPath: "/api/images/notes/1/front.jpg",
     }),
     makeImage({
+      localPath: "/api/images/notes/1/front-thumb.jpg",
       type: "front",
       variant: "thumbnail",
-      localPath: "/api/images/notes/1/front-thumb.jpg",
     }),
   ],
+  updated_at: "rev-1",
 });
 
 describe("versionedImagePath", () => {
@@ -76,14 +76,14 @@ describe("firstAvailableNoteImage", () => {
     expect.hasAssertions();
 
     const backOnly = makeNote({
-      updated_at: "v1",
       images: [
         makeImage({
+          localPath: "/api/images/notes/2/back.jpg",
           type: "back",
           variant: "full",
-          localPath: "/api/images/notes/2/back.jpg",
         }),
       ],
+      updated_at: "v1",
     });
 
     expect(firstAvailableNoteImage(backOnly)).toEqual({
@@ -104,19 +104,19 @@ describe("pickBackImage", () => {
     expect.hasAssertions();
 
     const withBack = makeNote({
-      updated_at: "rev-2",
       images: [
         makeImage({
+          localPath: "/api/images/notes/1/back.jpg",
           type: "back",
           variant: "full",
-          localPath: "/api/images/notes/1/back.jpg",
         }),
         makeImage({
+          localPath: "/api/images/notes/1/back-thumb.jpg",
           type: "back",
           variant: "thumbnail",
-          localPath: "/api/images/notes/1/back-thumb.jpg",
         }),
       ],
+      updated_at: "rev-2",
     });
 
     expect(pickBackImage(withBack)).toBe(

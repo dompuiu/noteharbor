@@ -23,22 +23,22 @@ vi.mock("./lib/api", () => ({
   deleteCollection: vi.fn(),
   deleteNode: vi.fn(),
   deleteShowcase: vi.fn(),
+  getAllNotes: vi.fn(),
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getAllNotes: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
   reorderShowcases: vi.fn(),
+  replaceCatalogEntryWithNote: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
   updateNote: vi.fn(),
-  reorderNodes: vi.fn(),
-  replaceCatalogEntryWithNote: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -127,10 +127,10 @@ const requireElement = function requireElement<E extends Element>(
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: 10,
-      note_id: theNote.id,
-      position,
       note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position,
     });
   },
   entryNode = function entryNode(
@@ -139,26 +139,26 @@ const requireElement = function requireElement<E extends Element>(
     position = 1,
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "catalog_entry",
-      parent_node_id: 10,
-      position,
       entry: makeCatalogEntry({
         denomination: "1 leu",
         issue_date: "1917",
         ...entry,
       }),
+      id,
+      node_type: "catalog_entry",
+      parent_node_id: 10,
+      position,
     });
   },
   categoryNode = function categoryNode(
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id: 10,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children,
+      id: 10,
+      name: "Summer",
+      node_type: "category",
     });
   },
   catalogTree = function catalogTree(): ShowcaseNode[] {
@@ -198,8 +198,8 @@ const requireElement = function requireElement<E extends Element>(
     hash = "",
   ) {
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: tree,
+      showcase_id: 1,
     });
     const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
     await screen.findByRole("heading", { name: "Summer" });
@@ -220,15 +220,15 @@ const requireElement = function requireElement<E extends Element>(
   },
   FRONT = (id: number) =>
     makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/front.jpg`,
     }),
   BACK = (id: number) =>
     makeImage({
+      localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-      localPath: `/api/images/notes/${id}/back.jpg`,
     }),
   OWNED_NOTE_ID = 101,
   SECOND_OWNED_NOTE_ID = 105,
@@ -280,10 +280,10 @@ beforeEach(() => {
   vi.mocked(getShowcases).mockResolvedValue({
     showcases: [
       makeShowcase({
-        id: 1,
-        name: "My showcase",
         catalog_entry_count: 4,
         entry_count: 4,
+        id: 1,
+        name: "My showcase",
         note_count: 0,
         owned_count: 3,
       }),
@@ -292,7 +292,7 @@ beforeEach(() => {
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
   vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
-    note: makeNote({ ...OWNED_NOTE, ...payload, tags: OWNED_NOTE.tags, id }),
+    note: makeNote({ ...OWNED_NOTE, ...payload, id, tags: OWNED_NOTE.tags }),
   }));
 });
 
@@ -538,7 +538,7 @@ describe("a presentation-only showcase", () => {
   test("keeps the view toolbar on an empty showcase", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
     const { container } = renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByText("This showcase is empty.");
@@ -679,15 +679,15 @@ describe("the catalog card layouts", () => {
 
     const user = userEvent.setup(),
       group = makeShowcaseNode({
-        id: 50,
-        node_type: "grouping",
-        name: "Some",
-        parent_node_id: 10,
-        position: 5,
         children: [
           noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
           noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
         ],
+        id: 50,
+        name: "Some",
+        node_type: "grouping",
+        parent_node_id: 10,
+        position: 5,
       });
     await openShowcase([
       categoryNode([
@@ -885,11 +885,6 @@ describe("the catalog checklist", () => {
 
     const user = userEvent.setup(),
       group = makeShowcaseNode({
-        id: 50,
-        node_type: "grouping",
-        name: "Sub",
-        parent_node_id: 10,
-        position: 5,
         children: [
           noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
           noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
@@ -899,6 +894,11 @@ describe("the catalog checklist", () => {
             THIRD_POSITION,
           ),
         ],
+        id: 50,
+        name: "Sub",
+        node_type: "grouping",
+        parent_node_id: 10,
+        position: 5,
       });
 
     await openShowcase([
@@ -937,11 +937,11 @@ describe("the catalog checklist", () => {
 
     const user = userEvent.setup(),
       group = makeShowcaseNode({
-        id: 50,
-        node_type: "grouping",
-        name: "Sub",
-        parent_node_id: 10,
         children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
+        id: 50,
+        name: "Sub",
+        node_type: "grouping",
+        parent_node_id: 10,
       });
 
     await openShowcase([categoryNode([group])]);
@@ -969,7 +969,7 @@ describe("the catalog checklist", () => {
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree)
       .mockRejectedValueOnce(new Error("The store is offline."))
-      .mockResolvedValueOnce({ showcase_id: 1, nodes: catalogTree() });
+      .mockResolvedValueOnce({ nodes: catalogTree(), showcase_id: 1 });
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -1069,14 +1069,14 @@ describe("the catalog checklist", () => {
     const first = note(CATALOG_26_NOTE_ID, {
         catalog_number: "26a",
         denomination: "2 lei",
-        issue_date: "1922",
         images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
+        issue_date: "1922",
       }),
       second = note(CATALOG_27_NOTE_ID, {
         catalog_number: "27a",
         denomination: "3 lei",
-        issue_date: "1923",
         images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
+        issue_date: "1923",
       });
     await openShowcase([
       categoryNode([
@@ -1522,8 +1522,8 @@ describe("placeholders in the one view", () => {
 
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
-      showcase_id: 1,
       nodes: [categoryNode()],
+      showcase_id: 1,
     });
     vi.mocked(createCatalogEntry)
       .mockResolvedValueOnce({
@@ -1572,24 +1572,24 @@ describe("placeholders in the one view", () => {
     await waitFor(() => expect(createCatalogEntry).toHaveBeenCalledTimes(2));
 
     expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
-      parentId: 10,
       entry: {
         catalog_number: "22a",
         denomination: "20 lei",
         issue_date: "",
-        source: "",
         notes: "Watch the overprint",
+        source: "",
       },
+      parentId: 10,
     });
     expect(createCatalogEntry).toHaveBeenNthCalledWith(2, 1, {
-      parentId: 10,
       entry: {
         catalog_number: "22b",
         denomination: "20 lei",
         issue_date: "",
-        source: "",
         notes: "Watch the overprint",
+        source: "",
       },
+      parentId: 10,
     });
     expect(
       await screen.findByRole("button", {
@@ -1679,8 +1679,8 @@ describe("placeholders in the one view", () => {
         catalog_number: "25d",
         denomination: "100 lei",
         issue_date: "1921",
-        source: "Pick catalog",
         notes: "Watch the overprint",
+        source: "Pick catalog",
       }),
     );
     await waitFor(() =>

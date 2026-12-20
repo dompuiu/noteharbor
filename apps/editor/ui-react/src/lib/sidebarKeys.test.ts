@@ -10,11 +10,11 @@ const key = function key(
   modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
 ): KeyboardEvent {
   return {
-    key: keyName,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
     altKey: false,
+    ctrlKey: false,
+    key: keyName,
+    metaKey: false,
+    shiftKey: false,
     ...modifiers,
   } as KeyboardEvent;
 };

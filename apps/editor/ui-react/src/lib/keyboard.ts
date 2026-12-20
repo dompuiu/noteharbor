@@ -5,10 +5,10 @@ export type Direction = "left" | "right" | "up" | "down";
 // Through directionOf, which lowercases a single-character key before the
 // Lookup.
 let arrowDirections: Record<string, Direction> = {
+    ArrowDown: "down",
     ArrowLeft: "left",
     ArrowRight: "right",
     ArrowUp: "up",
-    ArrowDown: "down",
     h: "left",
     j: "down",
     k: "up",

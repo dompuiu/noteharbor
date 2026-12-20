@@ -115,10 +115,10 @@ describe("columnPanScrollLeft", () => {
     expect.hasAssertions();
     expect(
       columnPanScrollLeft({
-        startScrollLeft: START_SCROLL_LEFT,
-        startX: DRAG_START_X,
         clientX: DRAG_LEFT_X,
         max: TABLE_MAX_SCROLL,
+        startScrollLeft: START_SCROLL_LEFT,
+        startX: DRAG_START_X,
       }),
     ).toBe(EXPECTED_DRAG_SCROLL_LEFT);
   });
@@ -127,10 +127,10 @@ describe("columnPanScrollLeft", () => {
     expect.hasAssertions();
     expect(
       columnPanScrollLeft({
-        startScrollLeft: START_SCROLL_LEFT,
-        startX: DRAG_START_X,
         clientX: DRAG_RIGHT_X,
         max: TABLE_MAX_SCROLL,
+        startScrollLeft: START_SCROLL_LEFT,
+        startX: DRAG_START_X,
       }),
     ).toBe(0);
   });
@@ -139,10 +139,10 @@ describe("columnPanScrollLeft", () => {
     expect.hasAssertions();
     expect(
       columnPanScrollLeft({
-        startScrollLeft: NEAR_MAX_SCROLL_LEFT,
-        startX: DRAG_RIGHT_X,
         clientX: 0,
         max: TABLE_MAX_SCROLL,
+        startScrollLeft: NEAR_MAX_SCROLL_LEFT,
+        startX: DRAG_RIGHT_X,
       }),
     ).toBe(TABLE_MAX_SCROLL);
   });

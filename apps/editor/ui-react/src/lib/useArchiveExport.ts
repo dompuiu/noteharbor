@@ -204,10 +204,10 @@ export const useArchiveExport = function useArchiveExport({
           if (payload) {
             onExported({
               exported: payload.filename,
+              omittedShowcases: payload.omittedShowcases,
               path: exportedPath(payload),
               selectedCount: selectedExportCollectionIds.length,
               selectedShowcaseCount: selectedExportShowcaseIds.length,
-              omittedShowcases: payload.omittedShowcases,
             });
           }
         } catch (exportError: unknown) {

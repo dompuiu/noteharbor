@@ -8,9 +8,9 @@ const HTTP_OK_STATUS = 200,
   TARGET_COLLECTION_ID = 9,
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK_STATUS && status < HTTP_MULTIPLE_CHOICES_STATUS,
       status,
-      json: async () => body,
     };
   };
 
@@ -41,9 +41,9 @@ describe("moveNotes", () => {
       expect(options.method).toBe("POST");
       expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
         note_ids: [2, 1],
-        target_collection_id: TARGET_COLLECTION_ID,
         position_mode: "before",
         position_reference_id: 42,
+        target_collection_id: TARGET_COLLECTION_ID,
       });
     }
   });
@@ -62,9 +62,9 @@ describe("moveNotes", () => {
 
     expect(JSON.parse(textValue(fetchMock.mock.calls[0][1]?.body))).toEqual({
       note_ids: [1],
-      target_collection_id: TARGET_COLLECTION_ID,
       position_mode: "end",
       position_reference_id: null,
+      target_collection_id: TARGET_COLLECTION_ID,
     });
   });
 });

@@ -348,28 +348,28 @@ export const NoteRow = memo(function NoteRow({
     renderActionsCell = function renderActionsCell(column: TableColumn) {
       const items: ActionsMenuItem[] = [
         {
-          key: "open",
           icon: "open",
+          key: "open",
           label: "Open",
           onSelect: () => handlers.onOpenNote(note.id),
         },
         {
-          key: "edit",
           icon: "edit",
+          key: "edit",
           label: "Edit",
           onSelect: () => handlers.onEditNote(note.id),
           shortcut: "e",
         },
         {
-          key: "copy",
           icon: "copy",
+          key: "copy",
           label: "Copy details",
           onSelect: () => handlers.onCopyNote(note),
           shortcut: "c",
         },
         {
-          key: "insert",
           icon: "insert",
+          key: "insert",
           label: "Insert note below",
           onSelect: () => handlers.onInsertNoteAfter(note.id),
           shortcut: "a",
@@ -378,17 +378,17 @@ export const NoteRow = memo(function NoteRow({
 
       if (note.url) {
         items.push({
-          key: "source",
-          icon: "source",
-          label: "Open source",
           href: note.url,
+          icon: "source",
+          key: "source",
+          label: "Open source",
         });
       }
 
       if (canMove) {
         items.push({
-          key: "move",
           icon: "move",
+          key: "move",
           label: "Move to…",
           onSelect: () => handlers.onMoveNote(note.id),
         });
@@ -399,28 +399,28 @@ export const NoteRow = memo(function NoteRow({
         // Rows are selected. Moving a selection is the bulk bar's job.
         items.push(
           {
-            key: "move-up",
-            icon: "arrow-up",
-            label: "Move up",
             disabled: !canMoveUp,
+            icon: "arrow-up",
+            key: "move-up",
+            label: "Move up",
             onSelect: () => handlers.onReorderNote(note.id, -1),
           },
           {
-            key: "move-down",
-            icon: "arrow-down",
-            label: "Move down",
             disabled: !canMoveDown,
+            icon: "arrow-down",
+            key: "move-down",
+            label: "Move down",
             onSelect: () => handlers.onReorderNote(note.id, 1),
           },
         );
       }
 
       items.push({
-        key: "delete",
+        danger: true,
         icon: "delete",
+        key: "delete",
         label: "Delete",
         onSelect: () => handlers.onDeleteNote(note.id),
-        danger: true,
         // Delete is destructive and always closes the menu: the rule sets it
         // Apart, whether Move to… precedes it or not.
         separated: true,

@@ -20,13 +20,13 @@ interface UseShowcaseDialogsOptions {
 }
 
 let ADD_CATEGORY_DIALOG: NameDialogBase = {
-  title: "New category",
+  initialValue: "",
+  label: "Category name",
+  submitLabel: "Add category",
   subtitle:
     "Reuse a category from the pool or type a new name; Add category places it in the showcase.",
-  label: "Category name",
-  initialValue: "",
-  submitLabel: "Add category",
   suggestionsLabel: "Category suggestions",
+  title: "New category",
 };
 
 // Every overlay the canvas can open, and the return refs that restore focus
@@ -69,7 +69,7 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
         return;
       }
 
-      setAddTarget({ parent, afterId, mode });
+      setAddTarget({ afterId, mode, parent });
     },
     openAddCategory = function openAddCategory() {
       setNameDialog({
@@ -90,16 +90,16 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
     let openRename = function openRename(node: ShowcaseNode) {
         const isCategory = node.node_type === "category";
         setNameDialog({
+          initialValue: node.name ?? "",
           kind: "rename",
+          label: "Name",
           node,
-          title: `Rename ${isCategory ? "category" : "grouping"}`,
+          submitLabel: "Save name",
           subtitle: isCategory
             ? "Pick a category from the pool or type a new name. Only this showcase changes."
             : "The new name is saved immediately.",
-          label: "Name",
-          initialValue: node.name ?? "",
-          submitLabel: "Save name",
           suggestionsLabel: isCategory ? "Category suggestions" : undefined,
+          title: `Rename ${isCategory ? "category" : "grouping"}`,
         });
       },
       openDuplicate = function openDuplicate(node: ShowcaseNode) {
@@ -235,36 +235,36 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
               : (nameDialog.suggestions ?? []);
 
         return {
+          addAfter,
           addTarget,
-          setAddTarget,
-          replaceNodeId,
-          setReplaceNodeId,
-          siblingTrayNodeId,
-          setSiblingTrayNodeId,
-          nameDialog,
-          setNameDialog,
-          editShellId,
-          setEditShellId,
-          moveTargetId,
-          setMoveTargetId,
+          browseAllSiblings,
+          closeDuplicate,
+          closeSiblingTray,
           duplicateSourceId,
-          replaceNode,
-          siblingTrayNode,
-          editShellNode,
-          moveTargetNode,
           duplicateSourceNode,
-          otherShowcases,
+          editShellId,
+          editShellNode,
+          moveTargetId,
+          moveTargetNode,
+          nameDialog,
           nameDialogSuggestions,
           openAdd,
           openAddCategory,
-          addAfter,
-          openRename,
           openDuplicate,
-          closeDuplicate,
+          openRename,
           openReplaceFinder,
-          closeSiblingTray,
           openSiblingTray,
-          browseAllSiblings,
+          otherShowcases,
+          replaceNode,
+          replaceNodeId,
+          setAddTarget,
+          setEditShellId,
+          setMoveTargetId,
+          setNameDialog,
+          setReplaceNodeId,
+          setSiblingTrayNodeId,
+          siblingTrayNode,
+          siblingTrayNodeId,
         };
       }
     }

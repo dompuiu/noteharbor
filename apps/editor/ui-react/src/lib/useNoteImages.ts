@@ -12,7 +12,7 @@ let emptyGeneratedThumbnails = function emptyGeneratedThumbnails(): Record<
   ThumbSide,
   boolean
 > {
-  return { front: false, back: false };
+  return { back: false, front: false };
 };
 
 export const useNoteImages = function useNoteImages({

@@ -11,10 +11,10 @@ import {
 
 const installBridge = function installBridge(overrides = {}) {
     window.noteHarborDesktop = {
-      getTableStates: vi.fn().mockResolvedValue({}),
-      setTableState: vi.fn().mockResolvedValue(null),
-      removeTableState: vi.fn().mockResolvedValue(undefined),
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
+      getTableStates: vi.fn().mockResolvedValue({}),
+      removeTableState: vi.fn().mockResolvedValue(undefined),
+      setTableState: vi.fn().mockResolvedValue(null),
       ...overrides,
     };
 
@@ -39,8 +39,8 @@ describe("all notes table state", () => {
   test("defaults to collection order with every column visible", () => {
     expect.hasAssertions();
     expect(loadAllNotesTableState()).toEqual({
-      sortKey: null,
       sortDirection: "asc",
+      sortKey: null,
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
     expect(defaultAllNotesTableState()).toEqual(loadAllNotesTableState());
@@ -50,14 +50,14 @@ describe("all notes table state", () => {
     expect.hasAssertions();
 
     saveAllNotesTableState({
-      sortKey: "issue_date",
       sortDirection: "asc",
+      sortKey: "issue_date",
       visibleColumnKeys: ["issue_date", "serial"],
     });
 
     expect(loadAllNotesTableState()).toEqual({
-      sortKey: "issue_date",
       sortDirection: "asc",
+      sortKey: "issue_date",
       visibleColumnKeys: ["issue_date", "serial"],
     });
   });
@@ -68,22 +68,22 @@ describe("all notes table state", () => {
     window.localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
-        sortKey: allNotesDefaultSortKey,
         sortDirection: "desc",
+        sortKey: allNotesDefaultSortKey,
         visibleColumnKeys: ["issue_date"],
       }),
     );
 
     expect(loadAllNotesTableState()).toMatchObject({
-      sortKey: allNotesDefaultSortKey,
       sortDirection: "desc",
+      sortKey: allNotesDefaultSortKey,
     });
 
     window.localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
-        sortKey: "serial",
         sortDirection: "asc",
+        sortKey: "serial",
         visibleColumnKeys: ["issue_date"],
       }),
     );
@@ -97,15 +97,15 @@ describe("all notes table state", () => {
     window.localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
-        sortKey: "not_a_column",
         sortDirection: "sideways",
+        sortKey: "not_a_column",
         visibleColumnKeys: ["id", "catalog_number"],
       }),
     );
 
     expect(loadAllNotesTableState()).toMatchObject({
-      sortKey: null,
       sortDirection: "asc",
+      sortKey: null,
     });
   });
 
@@ -116,8 +116,8 @@ describe("all notes table state", () => {
     installBridge({ setTableState });
 
     saveAllNotesTableState({
-      sortKey: "issue_date",
       sortDirection: "desc",
+      sortKey: "issue_date",
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
 
@@ -133,8 +133,8 @@ describe("all notes table state", () => {
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
         allNotes: {
-          sortKey: "issue_date",
           sortDirection: "asc",
+          sortKey: "issue_date",
           visibleColumnKeys: ["id", "catalog_number", "issue_date"],
         },
       }),
@@ -143,8 +143,8 @@ describe("all notes table state", () => {
     await hydrateDesktopAllNotesTableState();
 
     expect(loadAllNotesTableState()).toMatchObject({
-      sortKey: "issue_date",
       sortDirection: "asc",
+      sortKey: "issue_date",
     });
   });
 
@@ -152,15 +152,15 @@ describe("all notes table state", () => {
     expect.hasAssertions();
 
     saveAllNotesTableState({
-      sortKey: "grade",
       sortDirection: "desc",
+      sortKey: "grade",
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
         allNotes: {
-          sortKey: "issue_date",
           sortDirection: "asc",
+          sortKey: "issue_date",
           visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
         },
       }),

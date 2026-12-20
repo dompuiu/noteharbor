@@ -121,9 +121,9 @@ export const useShowcaseView = function useShowcaseView({
         const text = params.toString();
         void navigate(
           {
+            hash: location.hash,
             pathname: location.pathname,
             search: text ? `?${text}` : "",
-            hash: location.hash,
           },
           { replace: true },
         );
@@ -187,21 +187,21 @@ export const useShowcaseView = function useShowcaseView({
   }, [drillKey, loading, sectionRef]);
 
   return {
-    urlDrillIds,
+    activeFilter,
+    announcedCount,
     displayNode,
     displayPath,
     filterActive,
+    filterEmpty,
     filteredDisplayChildren,
     isRootExpanded,
-    filterEmpty,
-    activeFilter,
     levelTotals,
     meterAria,
+    navigateTo,
+    openNode,
     ownedPercent: levelTotals.total
       ? Math.round((levelTotals.owned / levelTotals.total) * PERCENT_SCALE)
       : 0,
-    announcedCount,
-    openNode,
-    navigateTo,
+    urlDrillIds,
   };
 };

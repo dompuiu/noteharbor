@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 const virtualizerStats: {
     renders: number;
     measureElementCalls: number;
-  } = { renders: 0, measureElementCalls: 0 },
+  } = { measureElementCalls: 0, renders: 0 },
   /*
    * A virtualizer stand-in that renders only the rows inside a real window and
    * re-renders on the scroller's `scroll` event, like @tanstack/react-virtual.
@@ -34,8 +34,8 @@ const virtualizerStats: {
       last = Math.ceil((scrollTop + height) / rowHeight) - 1;
 
     return {
-      start: Math.max(0, first - overscan),
       end: Math.min(count - 1, last + overscan),
+      start: Math.max(0, first - overscan),
     };
   },
   makeWindowedVirtualizer = function makeWindowedVirtualizer({
@@ -92,11 +92,11 @@ const virtualizerStats: {
 
           for (let index = start; index <= end; index += 1) {
             virtualItems.push({
+              end: (index + 1) * rowHeight,
               index,
               key: index,
               size: rowHeight,
               start: index * rowHeight,
-              end: (index + 1) * rowHeight,
             });
           }
 
@@ -114,11 +114,11 @@ const virtualizerStats: {
             // Stays frozen at its first result.
             if (!apiRef.current) {
               apiRef.current = {
-                getVirtualItems: () => stateRef.current?.virtualItems ?? [],
                 getTotalSize: () =>
                   stateRef.current
                     ? stateRef.current.count * stateRef.current.rowHeight
                     : 0,
+                getVirtualItems: () => stateRef.current?.virtualItems ?? [],
                 measureElement: () => {
                   virtualizerStats.measureElementCalls += 1;
                 },
@@ -140,8 +140,8 @@ const virtualizerStats: {
             }
 
             return {
-              getVirtualItems: () => state.virtualItems,
               getTotalSize: () => state.count * state.rowHeight,
+              getVirtualItems: () => state.virtualItems,
               measureElement: apiRef.current.measureElement,
               scrollToIndex: apiRef.current.scrollToIndex,
               scrollToOffset: apiRef.current.scrollToOffset,

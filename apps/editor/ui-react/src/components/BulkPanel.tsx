@@ -39,9 +39,8 @@ let panelGap = 6,
         : window.innerHeight - bottom - viewportMargin;
 
     return {
-      width: clampedWidth,
-      left,
       bottom,
+      left,
       maxHeight: Math.max(
         minPanelHeight,
         Math.min(
@@ -50,6 +49,7 @@ let panelGap = 6,
           available,
         ),
       ),
+      width: clampedWidth,
     };
   };
 

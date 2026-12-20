@@ -23,11 +23,11 @@ import { getNote, getNotes, getTags } from "../lib/api";
 import { makeNote } from "../test/fixtures";
 
 const NOTE = makeNote({
-    id: 2,
-    denomination: "TWOTEST",
     catalog_number: "Fr. 1",
-    serial: "SER-1",
+    denomination: "TWOTEST",
+    id: 2,
     notes: "first note",
+    serial: "SER-1",
     tags: [{ id: 1, name: "rare" }],
   }),
   setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {

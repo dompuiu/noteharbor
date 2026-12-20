@@ -262,8 +262,8 @@ export const useSidebarController = function useSidebarController({
         event.stopPropagation();
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", String(id));
-        setDraggedRow({ scope, id });
-        setDropTarget({ scope, id, placement: "before" });
+        setDraggedRow({ id, scope });
+        setDropTarget({ id, placement: "before", scope });
       },
       updateDropTarget = function updateDropTarget(
         scope: RowScope,
@@ -283,7 +283,7 @@ export const useSidebarController = function useSidebarController({
         setDropTarget((current) =>
           sameRow(current, scope, id) && current?.placement === placement
             ? current
-            : { scope, id, placement },
+            : { id, placement, scope },
         );
       },
       // Moving the pointer out of a row clears only that row's marker; the
@@ -679,8 +679,8 @@ export const useSidebarController = function useSidebarController({
       cursorIndex,
       dragActive,
       draggedRow,
-      dropTarget,
       dropRow,
+      dropTarget,
       groups,
       handleActionClick,
       handleLinkClick,

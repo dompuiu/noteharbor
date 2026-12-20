@@ -37,7 +37,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     quality: number,
   ): Promise<Blob | null> {
     if (typeof canvas.convertToBlob === "function") {
-      return canvas.convertToBlob({ type: "image/jpeg", quality });
+      return canvas.convertToBlob({ quality, type: "image/jpeg" });
     }
     return new Promise((resolve, reject) => {
       try {

@@ -117,11 +117,11 @@ const EDGE_RATIO = 0.24,
     // Is enough for both, and idle grids stay silent.
     useEffect(() => {
       onDragState?.({
-        sourceId: draggedId,
-        target: dropTarget,
         drawerId,
         drawerTarget,
+        sourceId: draggedId,
         springId,
+        target: dropTarget,
       });
     }, [draggedId, dropTarget, drawerId, drawerTarget, springId, onDragState]);
 
@@ -566,22 +566,22 @@ const EDGE_RATIO = 0.24,
     }, [draggedId, drawerId]);
 
     return {
-      draggedId,
-      dropTarget,
-      drawerId,
-      springId,
-      drawerTarget,
       clear,
-      handleDragStart,
+      draggedId,
+      drawerId,
+      drawerTarget,
+      dropTarget,
       handleDragLeave,
       handleDragOver,
-      handleDrop,
+      handleDragStart,
       handleDrawerDragOver,
       handleDrawerDrop,
-      handleDrawerSurfaceDragOver,
-      handleDrawerSurfaceDrop,
       handleDrawerIntoDragOver,
       handleDrawerIntoDrop,
+      handleDrawerSurfaceDragOver,
+      handleDrawerSurfaceDrop,
+      handleDrop,
+      springId,
     };
   };
 

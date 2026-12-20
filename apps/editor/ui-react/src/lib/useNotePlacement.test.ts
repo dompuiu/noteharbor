@@ -5,12 +5,12 @@ import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
   () => ({
+    CURRENT_DESTINATION_NOTE_ID: 9,
+    THIRD_COLLECTION_ID: 3,
     api: {
       getNotes: vi.fn(),
       getTags: vi.fn(),
     },
-    THIRD_COLLECTION_ID: 3,
-    CURRENT_DESTINATION_NOTE_ID: 9,
   }),
 );
 
@@ -48,7 +48,7 @@ import { useNotePlacement } from "./useNotePlacement";
           const { result, unmount } = renderHook(() =>
             useNotePlacement(options as never),
           );
-          return { result, options, setError, setSuggestions, unmount };
+          return { options, result, setError, setSuggestions, unmount };
         }
       }
     }

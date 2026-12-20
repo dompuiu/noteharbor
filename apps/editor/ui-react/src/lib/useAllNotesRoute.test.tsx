@@ -20,7 +20,7 @@ const FIRST_NOTE_ID = 10,
   setup = function setup({
     initialEntry = "/all-notes",
     previewKinds = ["front", "back"],
-    savedSort = { sortKey: null, sortDirection: "asc" as const },
+    savedSort = { sortDirection: "asc" as const, sortKey: null },
   }: {
     initialEntry?: string;
     previewKinds?: string[];
@@ -35,8 +35,8 @@ const FIRST_NOTE_ID = 10,
       ),
       { result } = renderHook(
         () => ({
-          route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
           location: useLocation(),
+          route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
         }),
         { wrapper },
       );
@@ -64,7 +64,7 @@ describe("useAllNotesRoute filters and sort", () => {
 
     const { result } = setup({
       initialEntry: "/all-notes?collection=7",
-      savedSort: { sortKey: "owned", sortDirection: "desc" },
+      savedSort: { sortDirection: "desc", sortKey: "owned" },
     });
 
     expect(result.current.route.sortKey).toBe("owned");
@@ -76,7 +76,7 @@ describe("useAllNotesRoute filters and sort", () => {
 
     const { result } = setup({
       initialEntry: "/all-notes?collection=7&sort=not-a-column",
-      savedSort: { sortKey: "owned", sortDirection: "desc" },
+      savedSort: { sortDirection: "desc", sortKey: "owned" },
     });
 
     expect(result.current.route.sortKey).toBeNull();
@@ -123,7 +123,7 @@ describe("useAllNotesRoute filters and sort", () => {
 
     act(() =>
       result.current.route.handleConditionsChange([
-        { id: "a", field: "denomination", value: "1", negated: false },
+        { field: "denomination", id: "a", negated: false, value: "1" },
       ]),
     );
 
@@ -150,8 +150,8 @@ describe("useAllNotesRoute filters and sort", () => {
     act(() => result.current.route.handleResetView());
 
     expect(setSavedSort).toHaveBeenCalledWith({
-      sortKey: null,
       sortDirection: "asc",
+      sortKey: null,
     });
     expect(result.current.location.search).toBe("");
   });

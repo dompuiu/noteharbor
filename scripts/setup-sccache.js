@@ -55,35 +55,35 @@ const SCCACHE_VERSION = "0.21.0",
   TAR_SIZE_END = 136,
   TAR_TYPE_OFFSET = 156,
   RELEASE_TARGETS = /** @type {Record<string, ReleaseTarget>} */ ({
-    "linux-x64": {
-      target: "x86_64-unknown-linux-musl",
-      sha256:
-        "178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80",
-    },
-    "linux-arm64": {
-      target: "aarch64-unknown-linux-musl",
-      sha256:
-        "3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918",
-    },
-    "darwin-x64": {
-      target: "x86_64-apple-darwin",
-      sha256:
-        "6147262d206bc0ab3ceff0bae4abdcbc22e9e0ff9993aea1f1d56217b84157de",
-    },
     "darwin-arm64": {
-      target: "aarch64-apple-darwin",
       sha256:
         "64d017986906adbec6cadbae46d3c43ede9ce9a330c5a79fc4f00aaa80abecb1",
+      target: "aarch64-apple-darwin",
     },
-    "win32-x64": {
-      target: "x86_64-pc-windows-msvc",
+    "darwin-x64": {
       sha256:
-        "70c0123db19dca4599c572908846b974c4e1a24525e34a311ce2c6476504ca22",
+        "6147262d206bc0ab3ceff0bae4abdcbc22e9e0ff9993aea1f1d56217b84157de",
+      target: "x86_64-apple-darwin",
+    },
+    "linux-arm64": {
+      sha256:
+        "3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918",
+      target: "aarch64-unknown-linux-musl",
+    },
+    "linux-x64": {
+      sha256:
+        "178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80",
+      target: "x86_64-unknown-linux-musl",
     },
     "win32-arm64": {
-      target: "aarch64-pc-windows-msvc",
       sha256:
         "48c797c348701e6afd1f16df28edbfb16713163c08829608b14aae40c65c7b5c",
+      target: "aarch64-pc-windows-msvc",
+    },
+    "win32-x64": {
+      sha256:
+        "70c0123db19dca4599c572908846b974c4e1a24525e34a311ce2c6476504ca22",
+      target: "x86_64-pc-windows-msvc",
     },
   }),
   entry = process.argv[1] ? realpathSync(process.argv[1]) : "",
@@ -106,11 +106,11 @@ export function sccacheRelease(
     const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
     return {
       asset,
+      binary: sccacheBinaryName(platform),
+      sha256: spec.sha256,
       url:
         `https://github.com/mozilla/sccache/releases/download/` +
         `v${SCCACHE_VERSION}/${asset}`,
-      sha256: spec.sha256,
-      binary: sccacheBinaryName(platform),
     };
   }
 }
@@ -198,7 +198,7 @@ export async function ensureSccache(options = {}) {
       release = sccacheRelease(platform, arch),
       spawn = defaultSpawn,
     } = options,
-    binary = resolveSccacheBinary({ env, platform, home });
+    binary = resolveSccacheBinary({ env, home, platform });
   if (cachedSccacheAvailable(env, spawn, binary)) {
     return binary;
   }

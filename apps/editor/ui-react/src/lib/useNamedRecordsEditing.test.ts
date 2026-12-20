@@ -10,16 +10,16 @@ interface NamedRecord {
 }
 
 const records: NamedRecord[] = [
-    { id: 1, name: "First", isDefault: true },
-    { id: 2, name: "Second", isDefault: false },
+    { id: 1, isDefault: true, name: "First" },
+    { id: 2, isDefault: false, name: "Second" },
   ],
   setup = function setup(overrides: Record<string, unknown> = {}) {
     const options = {
         confirm: vi.fn(async () => true),
         onCreate: vi.fn(async (name: string) => ({
           id: 4,
-          name,
           isDefault: false,
+          name,
         })),
         onDelete: vi.fn(async () => {}),
         onSetDefault: vi.fn(async () => {}),
@@ -31,7 +31,7 @@ const records: NamedRecord[] = [
       { result, unmount } = renderHook(() =>
         useNamedRecordsEditing(options as never),
       );
-    return { result, options, unmount };
+    return { options, result, unmount };
   };
 
 describe("useNamedRecordsEditing validation", () => {
@@ -91,9 +91,6 @@ describe("useNamedRecordsEditing failures and guards", () => {
     expect.hasAssertions();
 
     const { result } = setup({
-      onUpdate: vi.fn(async () => {
-        throw new Error("update failed");
-      }),
       onCreate: vi.fn(async () => {
         throw new Error("create failed");
       }),
@@ -102,6 +99,9 @@ describe("useNamedRecordsEditing failures and guards", () => {
       }),
       onSetDefault: vi.fn(async () => {
         throw new Error("default failed");
+      }),
+      onUpdate: vi.fn(async () => {
+        throw new Error("update failed");
       }),
     });
 
@@ -147,10 +147,10 @@ describe("useNamedRecordsEditing failures and guards", () => {
     act(() => {
       result.current.handleRowKeyDown(
         {
-          key: "Enter",
-          target: document.createElement("button"),
           currentTarget: document.createElement("tr"),
+          key: "Enter",
           preventDefault: vi.fn(),
+          target: document.createElement("button"),
         } as never,
         records[0],
       );

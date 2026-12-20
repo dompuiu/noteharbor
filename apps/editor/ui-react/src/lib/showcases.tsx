@@ -36,7 +36,7 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
         ok: true,
         showcases: (payload.showcases as Showcase[] | undefined) ?? [],
       }),
-      (error: unknown) => ({ ok: false, error }),
+      (error: unknown) => ({ error, ok: false }),
     );
   },
   showcaseErrorMessage = function showcaseErrorMessage(error: unknown): string {
@@ -178,14 +178,14 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
               {
                 const value = useMemo<ShowcasesContextValue>(
                   () => ({
-                    showcases,
-                    loadingShowcases,
-                    showcasesError,
                     createShowcase: handleCreateShowcase,
                     deleteShowcase: handleDeleteShowcase,
+                    loadingShowcases,
                     refreshShowcases,
                     renameShowcase: handleRenameShowcase,
                     reorderShowcases: handleReorderShowcases,
+                    showcases,
+                    showcasesError,
                   }),
                   // The handlers close over the state above, so keying the value on that
                   // State keeps the context stable when nothing has changed.

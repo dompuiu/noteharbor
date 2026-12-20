@@ -40,7 +40,7 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
       }),
       { wrapper },
     );
-  return { result, options, toastShow, unmount };
+  return { options, result, toastShow, unmount };
 };
 
 describe("useCollectionEditing name draft", () => {
@@ -54,9 +54,9 @@ describe("useCollectionEditing name draft", () => {
     act(() => result.current.editing.changeName("   "));
     act(() =>
       result.current.editing.handleNameKeyDown({
+        currentTarget: { blur },
         key: "Enter",
         preventDefault,
-        currentTarget: { blur },
       } as never),
     );
 
@@ -83,10 +83,10 @@ describe("useCollectionEditing name draft", () => {
 
     act(() =>
       result.current.editing.handleNameKeyDown({
+        currentTarget: { blur },
         key: "Escape",
         preventDefault: vi.fn(),
         stopPropagation: vi.fn(),
-        currentTarget: { blur },
       } as never),
     );
 
@@ -101,8 +101,8 @@ describe("useCollectionEditing name draft", () => {
 
     const { result } = setup({
       collection: null,
-      isNew: false,
       editMode: true,
+      isNew: false,
     });
     act(() => result.current.editing.commitName());
 
@@ -113,9 +113,9 @@ describe("useCollectionEditing name draft", () => {
     expect.hasAssertions();
 
     const { result, options } = setup({
-      isNew: true,
       collection: null,
       editMode: true,
+      isNew: true,
       pendingCollection: { name: "Collection" },
     });
 
@@ -175,7 +175,7 @@ describe("useCollectionEditing save and delete", () => {
   test("creates a draft collection and reports a missing created id", async () => {
     expect.hasAssertions();
 
-    const view = setup({ isNew: true, collection: null });
+    const view = setup({ collection: null, isNew: true });
     await act(async () => {
       await view.result.current.editing.handleSave();
     });
@@ -185,9 +185,9 @@ describe("useCollectionEditing save and delete", () => {
     view.unmount();
     {
       const broken = setup({
-        isNew: true,
         collection: null,
         createCollection: vi.fn(async () => ({ id: null })),
+        isNew: true,
       });
       await act(async () => {
         await broken.result.current.editing.handleSave();
@@ -204,9 +204,9 @@ describe("useCollectionEditing save and delete", () => {
 
     const pending = deferred<ReturnType<typeof makeCollection>>(),
       { result, options } = setup({
-        isNew: true,
         collection: null,
         createCollection: vi.fn(() => pending.promise),
+        isNew: true,
       });
 
     let save!: Promise<void>;
@@ -232,9 +232,9 @@ describe("useCollectionEditing save and delete", () => {
     expect.hasAssertions();
 
     const view = setup({
-      isNew: true,
       collection: null,
       collections: [makeCollection({ id: 4 })],
+      isNew: true,
     });
     act(() => view.result.current.editing.handleCancel());
 
@@ -247,10 +247,10 @@ describe("useCollectionEditing save and delete", () => {
     view.unmount();
     {
       const empty = setup({
-        isNew: true,
         collection: null,
         collections: [],
         discardPendingCollection: vi.fn(() => false),
+        isNew: true,
       });
       act(() => empty.result.current.editing.handleCancel());
 

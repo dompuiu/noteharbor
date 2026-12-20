@@ -26,16 +26,16 @@ const ROOT_CATEGORY_ID = 10,
   THIRD_NOTE_ID = 300,
   note = function note(id: number, types: string[] = ["front"]): Note {
     return makeNote({
-      id,
       denomination: `${id}`,
-      updated_at: `rev-${id}`,
+      id,
       images: types.map((type) =>
         makeImage({
+          localPath: `/api/images/notes/${id}/${type}.jpg`,
           type,
           variant: "full",
-          localPath: `/api/images/notes/${id}/${type}.jpg`,
         }),
       ),
+      updated_at: `rev-${id}`,
     });
   },
   noteNode = function noteNode(
@@ -44,11 +44,11 @@ const ROOT_CATEGORY_ID = 10,
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "note",
-      name: null,
-      note: theNote,
       children,
+      id,
+      name: null,
+      node_type: "note",
+      note: theNote,
     });
   },
   grouping = function grouping(
@@ -56,10 +56,10 @@ const ROOT_CATEGORY_ID = 10,
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name: `G${id}`,
       children,
+      id,
+      name: `G${id}`,
+      node_type: "grouping",
     });
   },
   category = function category(
@@ -67,10 +67,10 @@ const ROOT_CATEGORY_ID = 10,
     children: ShowcaseNode[] = [],
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "category",
-      name: `C${id}`,
       children,
+      id,
+      name: `C${id}`,
+      node_type: "category",
     });
   };
 
@@ -118,7 +118,7 @@ describe("getShowcasePreviewItems", () => {
 
     const both = note(1, ["front", "back"]),
       frontOnly = note(2, ["front"]),
-      imageless = makeNote({ id: 3, denomination: "x", images: [] }),
+      imageless = makeNote({ denomination: "x", id: 3, images: [] }),
       nodes = [
         category(ROOT_CATEGORY_ID, [
           noteNode(FIRST_NOTE_NODE_ID, both),
@@ -142,17 +142,17 @@ describe("getShowcasePreviewItems", () => {
     expect.hasAssertions();
 
     const noteValue = makeNote({
-        id: 1,
         denomination: "1",
-        updated_at: "r",
+        id: 1,
         images: [
           makeImage({
+            localPath: "/t.jpg",
             type: "front",
             variant: "thumbnail",
-            localPath: "/t.jpg",
           }),
-          makeImage({ type: "front", variant: "full", localPath: "/f.jpg" }),
+          makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
         ],
+        updated_at: "r",
       }),
       items = getShowcasePreviewItems([
         noteNode(FIRST_NOTE_NODE_ID, noteValue),
@@ -190,15 +190,15 @@ describe("preview param", () => {
     expect(
       buildShowcasePreviewSearch({
         node: "20",
-        previewNodeId: 410,
         previewKind: "front",
+        previewNodeId: 410,
       }),
     ).toBe("?node=20&preview=410%3Afront");
     expect(
       buildShowcasePreviewSearch({
         node: null,
-        previewNodeId: 410,
         previewKind: "front",
+        previewNodeId: 410,
       }),
     ).toBe("?preview=410%3Afront");
   });
@@ -237,8 +237,8 @@ describe("showcasePreviewLabel", () => {
     expect(
       showcasePreviewLabel(
         makeNote({
-          denomination: "1 leu",
           catalog_number: "17",
+          denomination: "1 leu",
           issue_date: "1917",
         }),
       ),

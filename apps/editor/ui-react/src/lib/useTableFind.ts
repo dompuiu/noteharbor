@@ -54,8 +54,8 @@ export const useTableFind = function useTableFind({
     pending = isOpen && query.trim() !== deferredQuery.trim(),
     condition = useMemo(
       () => ({
-        id: "find",
         field: "all" as const,
+        id: "find",
         negated: false,
         value: deferredQuery,
       }),

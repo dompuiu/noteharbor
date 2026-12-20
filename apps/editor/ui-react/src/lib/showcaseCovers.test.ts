@@ -11,14 +11,14 @@ const THIRD_NODE_ID = 3,
   THIRD_NOTE_ID = 300,
   MANUAL_COVER_NOTE_ID = 999,
   note = function note(id: number): Note {
-    return makeNote({ id, denomination: String(id), issue_date: "2020" });
+    return makeNote({ denomination: String(id), id, issue_date: "2020" });
   },
   noteNode = function noteNode(id: number, noteId: number): ShowcaseNode {
     return makeShowcaseNode({
+      children: [],
       id,
       node_type: "note",
       note: note(noteId),
-      children: [],
     });
   },
   grouping = function grouping(
@@ -27,11 +27,11 @@ const THIRD_NODE_ID = 3,
     extra: Partial<ShowcaseNode> = {},
   ): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name: `Group ${id}`,
-      cover_note: null,
       children,
+      cover_note: null,
+      id,
+      name: `Group ${id}`,
+      node_type: "grouping",
       ...extra,
     });
   };

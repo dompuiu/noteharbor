@@ -18,11 +18,11 @@ export const rowRunAt = function rowRunAt(
     index: number,
   ): NoteRun {
     return {
-      start: index,
+      canMoveDown: index < notes.length - 1,
+      canMoveUp: index > 0,
       end: index,
       length: 1,
-      canMoveUp: index > 0,
-      canMoveDown: index < notes.length - 1,
+      start: index,
     };
   },
   // The whole selection as one run, but only when it is contiguous. A gapped
@@ -54,11 +54,11 @@ export const rowRunAt = function rowRunAt(
     }
 
     return {
-      start: first,
+      canMoveDown: last < notes.length - 1,
+      canMoveUp: first > 0,
       end: last,
       length: count,
-      canMoveUp: first > 0,
-      canMoveDown: last < notes.length - 1,
+      start: first,
     };
   },
   // One step of a run: past its predecessor for up, past its successor for down.

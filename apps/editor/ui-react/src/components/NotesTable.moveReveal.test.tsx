@@ -13,10 +13,10 @@ const {
   COLLECTION_ID_SEGMENT_INDEX,
   FIRST_DESTINATION_NOTE_ID,
 } = vi.hoisted(() => ({
-  rowHeight: 45,
-  viewportHeight: 600,
   COLLECTION_ID_SEGMENT_INDEX: 3,
   FIRST_DESTINATION_NOTE_ID: 101,
+  rowHeight: 45,
+  viewportHeight: 600,
 }));
 
 // The reveal only matters with real windowing: a moved note outside the
@@ -26,7 +26,7 @@ vi.mock("../lib/useVirtualizer", async () => {
     await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ rowHeight, overscan: 5 }),
+    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight }),
   };
 });
 
@@ -64,10 +64,10 @@ import { getNotes, moveNotes } from "../lib/api";
       displayOrder: number,
     ): Note {
       return makeNote({
-        id,
         collection_id: collectionId,
-        display_order: displayOrder,
         denomination: `NOTE-${id}`,
+        display_order: displayOrder,
+        id,
       });
     },
     // The table reads its collection from the route, as CollectionScreen does, so
@@ -143,15 +143,15 @@ import { getNotes, moveNotes } from "../lib/api";
     window.localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      width: 1000,
+      bottom: viewportHeight,
       height: viewportHeight,
-      top: 0,
       left: 0,
       right: 1000,
-      bottom: viewportHeight,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
 
     notesByCollection = {

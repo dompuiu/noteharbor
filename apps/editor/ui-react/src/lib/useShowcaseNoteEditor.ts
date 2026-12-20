@@ -75,7 +75,7 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
         const note = findNodeById(nodes, nodeId)?.note;
 
         return note
-          ? { id: editingNoteId, collectionId: note.collection_id, nodeId }
+          ? { collectionId: note.collection_id, id: editingNoteId, nodeId }
           : null;
       }
     }, [editingNoteId, nodes]);
@@ -87,9 +87,9 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       const hash = noteId == null ? "" : noteEditorHash(noteId);
       void navigate(
         {
+          hash,
           pathname: location.pathname,
           search: location.search,
-          hash,
         },
         { replace },
       );
@@ -121,10 +121,10 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       }
 
       void confirm({
-        title: "Discard changes?",
         body: "Your changes will be lost.",
         cancelLabel: "Keep editing",
         confirmLabel: "Discard",
+        title: "Discard changes?",
       }).then((confirmed: boolean) => {
         if (confirmed) {
           action();
@@ -196,9 +196,9 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
 
     void navigate(
       {
+        hash: "",
         pathname: location.pathname,
         search: location.search,
-        hash: "",
       },
       { replace: true },
     );
@@ -247,12 +247,12 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   }
 
   return {
-    editingNote,
-    noteEditorOverlayRef,
-    handleNoteEditorDirtyChange,
-    openNoteEditor,
     closeNoteEditor,
+    editingNote,
     guardNoteEditorExit,
+    handleNoteEditorDirtyChange,
     handleNoteSaved,
+    noteEditorOverlayRef,
+    openNoteEditor,
   };
 };

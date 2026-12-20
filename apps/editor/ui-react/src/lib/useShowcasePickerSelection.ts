@@ -99,10 +99,10 @@ export const useShowcasePickerSelection = function useShowcasePickerSelection({
     };
 
   return {
+    allVisibleSelected,
+    selectableVisible,
     selectedIds,
     setSelectedIds,
-    selectableVisible,
-    allVisibleSelected,
     toggle,
     toggleSelectAllVisible,
   };

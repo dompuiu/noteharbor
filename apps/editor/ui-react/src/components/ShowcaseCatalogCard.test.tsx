@@ -13,22 +13,22 @@ import type { Note, ShowcaseNode } from "../types/domain";
 const NOTE_NODE_ID = 20,
   ENTRY_NODE_ID = 21,
   FRONT = makeImage({
+    localPath: "/api/images/notes/101/front.jpg",
     type: "front",
     variant: "thumbnail",
-    localPath: "/api/images/notes/101/front.jpg",
   }),
   BACK = makeImage({
+    localPath: "/api/images/notes/101/back.jpg",
     type: "back",
     variant: "thumbnail",
-    localPath: "/api/images/notes/101/back.jpg",
   }),
   note = function note(overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id: 101,
       catalog_number: "22a",
       denomination: "1 leu",
-      issue_date: "1917",
+      id: 101,
       images: [FRONT, BACK],
+      issue_date: "1917",
       owned: true,
       tags: [],
       updated_at: "rev-101",
@@ -39,23 +39,23 @@ const NOTE_NODE_ID = 20,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: 10,
-      note_id: theNote.id,
-      position: 1,
       note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position: 1,
     });
   },
   entryNode = function entryNode(id = ENTRY_NODE_ID): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "catalog_entry",
-      parent_node_id: 10,
-      position: 1,
       entry: makeCatalogEntry({
         catalog_number: "22a",
         denomination: "1 leu",
         issue_date: "1917",
       }),
+      id,
+      node_type: "catalog_entry",
+      parent_node_id: 10,
+      position: 1,
     });
   },
   requireElement = function requireElement(element: Element | null): Element {
@@ -270,7 +270,7 @@ describe("ShowcaseCatalogCard face flip", () => {
     expect(card).toHaveAttribute("aria-pressed", "true");
     expect(card).toHaveFocus();
 
-    fireEvent.keyDown(card, { key: "ArrowLeft", ctrlKey: true });
+    fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
 
     expect(card).toHaveAttribute("aria-pressed", "false");
   });

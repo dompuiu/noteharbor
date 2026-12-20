@@ -18,8 +18,8 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCategory: vi.fn(),
   renameCollection: vi.fn(),
   reorderCollections: vi.fn(),
@@ -78,28 +78,28 @@ const CATEGORY_NODE_ID = 10,
   REORDERABLE_CARD_COUNT = 3,
   MAX_TAB_STEPS = 20,
   NOTE_A = makeNote({
-    id: 100,
     denomination: "1",
-    issue_date: "2020",
+    id: 100,
     images: [
       makeImage({
+        localPath: "/api/images/notes/100/front-thumbnail.jpg",
         type: "front",
         variant: "thumbnail",
-        localPath: "/api/images/notes/100/front-thumbnail.jpg",
       }),
     ],
+    issue_date: "2020",
   }),
   NOTE_B = makeNote({
-    id: 200,
     denomination: "5",
-    issue_date: "1990",
+    id: 200,
     images: [
       makeImage({
+        localPath: "/api/images/notes/200/front-thumbnail.jpg",
         type: "front",
         variant: "thumbnail",
-        localPath: "/api/images/notes/200/front-thumbnail.jpg",
       }),
     ],
+    issue_date: "1990",
   }),
   requireElement = function requireElement<E extends Element>(
     element: E | null,
@@ -113,9 +113,9 @@ const CATEGORY_NODE_ID = 10,
     return makeShowcaseNode({
       id,
       node_type: "note",
-      parent_node_id: CATEGORY_NODE_ID,
-      note_id: note.id,
       note,
+      note_id: note.id,
+      parent_node_id: CATEGORY_NODE_ID,
     });
   },
   groupingNode = function groupingNode({
@@ -128,24 +128,24 @@ const CATEGORY_NODE_ID = 10,
     children?: ShowcaseNode[];
   }): ShowcaseNode {
     return makeShowcaseNode({
-      id,
-      node_type: "grouping",
-      name,
-      parent_node_id: CATEGORY_NODE_ID,
       children,
+      id,
+      name,
+      node_type: "grouping",
+      parent_node_id: CATEGORY_NODE_ID,
     });
   },
   summerTree = function summerTree(): ShowcaseNode {
     return makeShowcaseNode({
-      id: CATEGORY_NODE_ID,
-      node_type: "category",
-      name: "Summer",
       category_id: 1,
       children: [
         groupingNode({ id: GROUPING_NODE_ID, name: "Sub" }),
         noteNode(FIRST_NOTE_NODE_ID, NOTE_A),
         noteNode(SECOND_NOTE_NODE_ID, NOTE_B),
       ],
+      id: CATEGORY_NODE_ID,
+      name: "Summer",
+      node_type: "category",
     });
   },
   renderAt = function renderAt(path: string) {
@@ -172,9 +172,9 @@ const CATEGORY_NODE_ID = 10,
   makeDataTransfer = function makeDataTransfer(): DataTransfer {
     return {
       effectAllowed: "",
+      getData: vi.fn(() => ""),
       setData: vi.fn(),
       setDragImage: vi.fn(),
-      getData: vi.fn(() => ""),
     } as unknown as DataTransfer;
   },
   cellFor = function cellFor(label: string): Element {
@@ -210,8 +210,8 @@ beforeEach(() => {
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [summerTree()],
+    showcase_id: 1,
   });
   vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
 });
@@ -283,12 +283,12 @@ describe("showcase child reordering", () => {
     });
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("dragover", { clientY: 0, clientX: 5, dataTransfer }),
+        dragEvent("dragover", { clientX: 5, clientY: 0, dataTransfer }),
       );
     });
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("drop", { clientY: 0, clientX: 5, dataTransfer }),
+        dragEvent("drop", { clientX: 5, clientY: 0, dataTransfer }),
       );
     });
 
@@ -322,12 +322,12 @@ describe("showcase child reordering", () => {
     });
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("dragover", { clientY: 0, clientX: -5, dataTransfer }),
+        dragEvent("dragover", { clientX: -5, clientY: 0, dataTransfer }),
       );
     });
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("drop", { clientY: 0, clientX: -5, dataTransfer }),
+        dragEvent("drop", { clientX: -5, clientY: 0, dataTransfer }),
       );
     });
 

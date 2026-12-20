@@ -63,10 +63,10 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
     const reorder = useShowcaseReorder({
         nodes: items,
         onDragState,
-        onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
         onMove: (sourceId, parentId, position) => {
           void onMove(sourceId, parentId, position);
         },
+        onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
       }),
       isGroupingParent = parent?.node_type === "grouping";
 

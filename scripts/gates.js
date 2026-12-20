@@ -42,10 +42,10 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   ],
   CARGO_DEPS = [
     {
-      tool: "cargo",
       missing: {
         message: "cargo is not on PATH; cannot run the Rust gate.",
       },
+      tool: "cargo",
     },
   ],
   RUST_BANNER =
@@ -63,23 +63,23 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   ],
   UI_DEPS = [
     {
-      tool: "node_modules",
-      path: "apps/editor/ui-react/node_modules",
       missing: {
-        message: "UI dependencies are not installed; cannot run the UI gate.",
         install: "pnpm install",
+        message: "UI dependencies are not installed; cannot run the UI gate.",
       },
+      path: "apps/editor/ui-react/node_modules",
+      tool: "node_modules",
     },
   ],
   UI_BANNER = "UI changes staged, running the UI gates",
   DART_PATHS = ["*.dart"],
   FLUTTER_DEPS = [
     {
-      tool: "flutter",
       missing: {
-        message: "flutter is not on PATH; cannot run the viewer gate.",
         install: "install Flutter and add its bin directory to PATH",
+        message: "flutter is not on PATH; cannot run the viewer gate.",
       },
+      tool: "flutter",
     },
   ],
   VIEWER_BANNER = "Dart changes staged, running lint:viewer and test:viewer",
@@ -93,21 +93,17 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
     "script changes staged, running lint:scripts and test:scripts",
   GATES = /** @type {Gate[]} */ ([
     {
-      id: "lint:editor:rust:deps",
-      paths: ["Cargo.lock", "**/Cargo.lock", "deny.toml", "**/deny.toml"],
-      script: "lint:editor:rust:deps",
+      banner: "Cargo.lock or deny.toml staged, running lint:editor:rust:deps",
       deps: [
         {
-          tool: "cargo-deny",
           missing: {
-            message: "cargo-deny is not on PATH; cannot audit the lockfile.",
             install: "cargo binstall cargo-deny   (0.22 or newer)",
+            message: "cargo-deny is not on PATH; cannot audit the lockfile.",
           },
+          tool: "cargo-deny",
         },
       ],
-      banner: "Cargo.lock or deny.toml staged, running lint:editor:rust:deps",
       failure: {
-        message: "dependency audit failed; nothing was committed.",
         hints: [
           {
             label: "Licence",
@@ -121,16 +117,16 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           { label: "Database", text: "cargo deny fetch, then rerun" },
           { label: "Rerun", text: "pnpm run lint:editor:rust:deps" },
         ],
+        message: "dependency audit failed; nothing was committed.",
       },
+      id: "lint:editor:rust:deps",
+      paths: ["Cargo.lock", "**/Cargo.lock", "deny.toml", "**/deny.toml"],
+      script: "lint:editor:rust:deps",
     },
     {
-      id: "lint:editor:rust",
-      paths: RUST_PATHS,
-      script: "lint:editor:rust",
-      deps: CARGO_DEPS,
       banner: RUST_BANNER,
+      deps: CARGO_DEPS,
       failure: {
-        message: "Rust lint failed; nothing was committed.",
         hints: [
           { label: "Format", text: "cargo fmt --all" },
           {
@@ -139,45 +135,32 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           },
           { label: "Rerun", text: "pnpm run lint:editor:rust" },
         ],
+        message: "Rust lint failed; nothing was committed.",
       },
+      id: "lint:editor:rust",
+      paths: RUST_PATHS,
+      script: "lint:editor:rust",
     },
     {
+      banner: RUST_BANNER,
+      deps: CARGO_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run test:editor:rust" }],
+        message: "Rust tests failed; nothing was committed.",
+      },
       id: "test:editor:rust",
       paths: RUST_PATHS,
       script: "test:editor:rust",
-      deps: CARGO_DEPS,
-      banner: RUST_BANNER,
-      failure: {
-        message: "Rust tests failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run test:editor:rust" }],
-      },
     },
     {
-      id: "format:staged",
-      paths: [":!*.rs", ":!Cargo.lock", ":!**/Cargo.lock"],
-      diffFilter: "ACMR",
-      script: "format:staged",
+      banner: "Oxfmt covers a staged file, formatting the staged files",
       deps: [
         nodeModules(
           "node_modules is missing; cannot ask Oxfmt which staged files it formats.",
         ),
       ],
-      probe: {
-        args: ["--", "--check-staged"],
-        skipStatus: 1,
-        failure: {
-          message: "the Oxfmt file check failed; nothing was committed.",
-          hints: [
-            {
-              label: "Rerun",
-              text: "pnpm run format:staged -- --check-staged",
-            },
-          ],
-        },
-      },
-      banner: "Oxfmt covers a staged file, formatting the staged files",
+      diffFilter: "ACMR",
       failure: {
-        message: "staged format failed; nothing was committed.",
         hints: [
           { label: "Syntax", text: "fix the file the message above names" },
           {
@@ -186,38 +169,51 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           },
           { label: "Rerun", text: "pnpm run format:staged" },
         ],
+        message: "staged format failed; nothing was committed.",
       },
+      id: "format:staged",
+      paths: [":!*.rs", ":!Cargo.lock", ":!**/Cargo.lock"],
+      probe: {
+        args: ["--", "--check-staged"],
+        failure: {
+          hints: [
+            {
+              label: "Rerun",
+              text: "pnpm run format:staged -- --check-staged",
+            },
+          ],
+          message: "the Oxfmt file check failed; nothing was committed.",
+        },
+        skipStatus: 1,
+      },
+      script: "format:staged",
     },
     {
+      banner: UI_BANNER,
+      deps: UI_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:oxlint" }],
+        message: "UI oxlint failed; nothing was committed.",
+      },
       id: "lint:editor:ui:oxlint",
       paths: UI_PATHS,
       script: "lint:editor:ui:oxlint",
-      deps: UI_DEPS,
-      banner: UI_BANNER,
-      failure: {
-        message: "UI oxlint failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:oxlint" }],
-      },
     },
     {
+      banner: UI_BANNER,
+      deps: UI_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:tsc" }],
+        message: "UI typecheck failed; nothing was committed.",
+      },
       id: "lint:editor:ui:tsc",
       paths: UI_PATHS,
       script: "lint:editor:ui:tsc",
-      deps: UI_DEPS,
-      banner: UI_BANNER,
-      failure: {
-        message: "UI typecheck failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:tsc" }],
-      },
     },
     {
-      id: "lint:editor:ui:arch",
-      paths: UI_PATHS,
-      script: "lint:editor:ui:arch",
-      deps: UI_DEPS,
       banner: UI_BANNER,
+      deps: UI_DEPS,
       failure: {
-        message: "UI import boundary check failed; nothing was committed.",
         hints: [
           {
             label: "Fix",
@@ -225,38 +221,38 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           },
           { label: "Rerun", text: "pnpm run lint:editor:ui:arch" },
         ],
+        message: "UI import boundary check failed; nothing was committed.",
       },
+      id: "lint:editor:ui:arch",
+      paths: UI_PATHS,
+      script: "lint:editor:ui:arch",
     },
     {
+      banner: UI_BANNER,
+      deps: UI_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:dead" }],
+        message: "UI dead-code check failed; nothing was committed.",
+      },
       id: "lint:editor:ui:dead",
       paths: UI_PATHS,
       script: "lint:editor:ui:dead",
-      deps: UI_DEPS,
-      banner: UI_BANNER,
-      failure: {
-        message: "UI dead-code check failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:dead" }],
-      },
     },
     {
+      banner: UI_BANNER,
+      deps: UI_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run test:editor:ui" }],
+        message: "UI tests failed; nothing was committed.",
+      },
       id: "test:editor:ui",
       paths: UI_PATHS,
       script: "test:editor:ui",
-      deps: UI_DEPS,
-      banner: UI_BANNER,
-      failure: {
-        message: "UI tests failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run test:editor:ui" }],
-      },
     },
     {
-      id: "lint:viewer",
-      paths: DART_PATHS,
-      script: "lint:viewer",
-      deps: FLUTTER_DEPS,
       banner: VIEWER_BANNER,
+      deps: FLUTTER_DEPS,
       failure: {
-        message: "Viewer lint failed; nothing was committed.",
         hints: [
           {
             label: "Fix",
@@ -264,80 +260,78 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           },
           { label: "Rerun", text: "pnpm run lint:viewer" },
         ],
+        message: "Viewer lint failed; nothing was committed.",
       },
+      id: "lint:viewer",
+      paths: DART_PATHS,
+      script: "lint:viewer",
     },
     {
+      banner: VIEWER_BANNER,
+      deps: FLUTTER_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run test:viewer" }],
+        message: "Viewer tests failed; nothing was committed.",
+      },
       id: "test:viewer",
       paths: DART_PATHS,
       script: "test:viewer",
-      deps: FLUTTER_DEPS,
-      banner: VIEWER_BANNER,
-      failure: {
-        message: "Viewer tests failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run test:viewer" }],
-      },
     },
     {
+      banner: SCRIPTS_BANNER,
+      deps: SCRIPTS_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run lint:scripts" }],
+        message: "scripts oxlint failed; nothing was committed.",
+      },
       id: "lint:scripts",
       paths: SCRIPTS_PATHS,
       script: "lint:scripts",
-      deps: SCRIPTS_DEPS,
-      banner: SCRIPTS_BANNER,
-      failure: {
-        message: "scripts oxlint failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run lint:scripts" }],
-      },
     },
     {
+      banner: SCRIPTS_BANNER,
+      deps: SCRIPTS_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run lint:scripts:tsc" }],
+        message: "scripts typecheck failed; nothing was committed.",
+      },
       id: "lint:scripts:tsc",
       paths: SCRIPTS_PATHS,
       script: "lint:scripts:tsc",
-      deps: SCRIPTS_DEPS,
-      banner: SCRIPTS_BANNER,
-      failure: {
-        message: "scripts typecheck failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run lint:scripts:tsc" }],
-      },
     },
     {
+      banner: SCRIPTS_BANNER,
+      deps: SCRIPTS_DEPS,
+      failure: {
+        hints: [{ label: "Rerun", text: "pnpm run test:scripts" }],
+        message: "scripts tests failed; nothing was committed.",
+      },
       id: "test:scripts",
       paths: SCRIPTS_PATHS,
       script: "test:scripts",
-      deps: SCRIPTS_DEPS,
-      banner: SCRIPTS_BANNER,
-      failure: {
-        message: "scripts tests failed; nothing was committed.",
-        hints: [{ label: "Rerun", text: "pnpm run test:scripts" }],
-      },
     },
     {
-      id: "lint:docs",
-      paths: ["*.md"],
-      diffFilter: "ACMR",
-      script: "lint:docs",
       args: ["--", "--staged"],
+      banner: "Markdown staged, running lint:docs",
       deps: [
         nodeModules(
           "root dependencies are not installed; cannot run the Markdown gate.",
         ),
       ],
-      banner: "Markdown staged, running lint:docs",
+      diffFilter: "ACMR",
       failure: {
-        message: "Markdown gate failed; nothing was committed.",
         hints: [
           { label: "Fix", text: "pnpm fix:docs, then re-stage the files" },
           { label: "Rerun", text: "pnpm lint:docs -- --staged" },
         ],
+        message: "Markdown gate failed; nothing was committed.",
       },
+      id: "lint:docs",
+      paths: ["*.md"],
+      script: "lint:docs",
     },
     {
-      id: "lint:dup",
-      paths: [
-        "apps/editor/server-rust/src/**",
-        "apps/editor/ui-react/src/**",
-        "apps/viewer/flutter/lib/**",
-      ],
-      script: "lint:dup",
+      banner: "Rust, UI, or Dart source staged, running lint:dup",
       deps: [
         {
           ...nodeModules(
@@ -349,9 +343,7 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           optional: true,
         },
       ],
-      banner: "Rust, UI, or Dart source staged, running lint:dup",
       failure: {
-        message: "Duplication check failed; nothing was committed.",
         hints: [
           {
             label: "Fix",
@@ -359,16 +351,24 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
           },
           { label: "Rerun", text: "pnpm run lint:dup" },
         ],
+        message: "Duplication check failed; nothing was committed.",
       },
+      id: "lint:dup",
+      paths: [
+        "apps/editor/server-rust/src/**",
+        "apps/editor/ui-react/src/**",
+        "apps/viewer/flutter/lib/**",
+      ],
+      script: "lint:dup",
     },
   ]),
   // Scripts that match the lint:, test:, or gate: names but are not commit gates.
   // Add a reason for every entry so the inventory test can prove it was on purpose.
   SCRIPT_EXEMPTIONS = /** @type {ScriptExemption[]} */ ([
     {
-      script: "gate:drill",
       reason:
         "manual harness that breaks one gate on demand; the commit hook never runs it",
+      script: "gate:drill",
     },
   ]);
 export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };
@@ -379,8 +379,8 @@ export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };
  */
 function nodeModules(message) {
   return {
-    tool: "node_modules",
+    missing: { install: "pnpm install", message },
     path: "node_modules",
-    missing: { message, install: "pnpm install" },
+    tool: "node_modules",
   };
 }

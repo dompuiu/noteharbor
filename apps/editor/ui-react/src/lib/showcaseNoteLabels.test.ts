@@ -48,8 +48,8 @@ describe("showcaseNoteDisplayParts", () => {
     expect.hasAssertions();
     expect(
       showcaseNoteDisplayParts({
-        denomination: "1 leu",
         catalog_number: "17",
+        denomination: "1 leu",
         issue_date: "1917",
       }),
     ).toEqual(["1 leu", "Pick 17", "1917"]);
@@ -68,8 +68,8 @@ describe("showcaseNoteTitleParts", () => {
     expect.hasAssertions();
     expect(
       showcaseNoteTitleParts({
-        denomination: "1 Leu",
         catalog_number: "17",
+        denomination: "1 Leu",
         issue_date: "03/12/1915",
       }),
     ).toEqual(["Pick 17", "03/12/1915", "1 Leu"]);
@@ -80,8 +80,8 @@ describe("showcaseNoteTitleParts", () => {
     expect(
       showcaseNoteTitleParts(
         {
-          denomination: "1 Leu",
           catalog_number: "17",
+          denomination: "1 Leu",
           issue_date: "03/12/1915",
         },
         { compact: true },

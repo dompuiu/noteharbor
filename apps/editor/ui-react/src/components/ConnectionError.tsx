@@ -6,20 +6,20 @@ import type { ConnectionReason } from "../types/api";
 // Route reports the same problem the same way, with the sidebar still around
 // To navigate with.
 const COPY = {
-    server: {
-      label: "Connection",
-      heading: "Can't reach the editor server.",
-      body: "Start the editor server, then try again.",
-    },
     database: {
-      label: "Database",
-      heading: "Can't reach the database.",
       body: "The editor server is running, but its database isn't responding.",
+      heading: "Can't reach the database.",
+      label: "Database",
     },
     generic: {
-      label: "Connection",
-      heading: "Can't check the connection.",
       body: "The editor server answered unexpectedly.",
+      heading: "Can't check the connection.",
+      label: "Connection",
+    },
+    server: {
+      body: "Start the editor server, then try again.",
+      heading: "Can't reach the editor server.",
+      label: "Connection",
     },
   },
   // The reassurance sits under a rule so the screen answers the question a

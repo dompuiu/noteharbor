@@ -7,9 +7,9 @@ const HTTP_OK_STATUS = 200,
   HTTP_INTERNAL_SERVER_ERROR_STATUS = 500,
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
+      json: async () => body,
       ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
       status,
-      json: async () => body,
     };
   };
 
@@ -24,12 +24,12 @@ describe("getAllNotes", () => {
     const fetchMock = vi.fn(async (url: string) =>
       url === "/api/collections/2/notes"
         ? jsonResponse(HTTP_OK_STATUS, {
-            notes: [{ id: 3, catalog_number: "P-22a" }],
+            notes: [{ catalog_number: "P-22a", id: 3 }],
           })
         : jsonResponse(HTTP_OK_STATUS, {
             notes: [
-              { id: 1, catalog_number: "Fr. 2300" },
-              { id: 2, catalog_number: "Fr. 500" },
+              { catalog_number: "Fr. 2300", id: 1 },
+              { catalog_number: "Fr. 500", id: 2 },
             ],
           }),
     );
@@ -43,28 +43,28 @@ describe("getAllNotes", () => {
 
       expect(payload.notes).toEqual([
         {
-          id: 1,
           catalog_number: "Fr. 2300",
           collection: "Serban's Notes",
           collection_id: 1,
           collection_name: "Serban's Notes",
           collection_order: 1,
+          id: 1,
         },
         {
-          id: 2,
           catalog_number: "Fr. 500",
           collection: "Serban's Notes",
           collection_id: 1,
           collection_name: "Serban's Notes",
           collection_order: 1,
+          id: 2,
         },
         {
-          id: 3,
           catalog_number: "P-22a",
           collection: "Vault",
           collection_id: 2,
           collection_name: "Vault",
           collection_order: 2,
+          id: 3,
         },
       ]);
     }

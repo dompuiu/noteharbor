@@ -51,9 +51,9 @@ const EXPORTED_SHOWCASE_ID = 10,
       collections,
       collectionsError: "",
       loadingCollections: false,
+      loadingShowcases: false,
       showcases,
       showcasesError: "",
-      loadingShowcases: false,
       ...overrides,
     };
 
@@ -72,9 +72,9 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.mocked(getOperationStatus).mockResolvedValue({
     currentOperation: "idle",
+    details: null,
     isBusy: false,
     startedAt: null,
-    details: null,
   });
 });
 
@@ -205,8 +205,8 @@ describe("ImportScreen showcase export", () => {
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "noteharbor-archive-2026-01-01.zip",
-      path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
       omittedShowcases: [],
+      path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
     });
     renderImportScreen();
 
@@ -275,8 +275,8 @@ describe("ImportScreen import mode", () => {
     const user = userEvent.setup(),
       assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
-      success: true,
       mode: "replace",
+      success: true,
     });
     renderImportScreen();
 
@@ -302,14 +302,14 @@ describe("ImportScreen import mode", () => {
     const user = userEvent.setup();
     stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
-      success: true,
       mode: "merge",
+      success: true,
     });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
-        sortKey: "denomination",
         sortDirection: "desc",
+        sortKey: "denomination",
         visibleColumnKeys: ["id", "denomination"],
       }),
     );
@@ -342,14 +342,14 @@ describe("ImportScreen import mode", () => {
     const user = userEvent.setup(),
       assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
-      success: true,
       mode: "replace",
+      success: true,
     });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
-        sortKey: "denomination",
         sortDirection: "desc",
+        sortKey: "denomination",
         visibleColumnKeys: ["id", "denomination"],
       }),
     );
@@ -383,14 +383,14 @@ describe("ImportScreen import mode", () => {
     const user = userEvent.setup();
     stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
-      success: true,
       mode: "replace",
+      success: true,
     });
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
-        sortKey: "denomination",
         sortDirection: "desc",
+        sortKey: "denomination",
         visibleColumnKeys: ["id", "denomination"],
       }),
     );
@@ -419,8 +419,8 @@ describe("ImportScreen import mode", () => {
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
-        sortKey: "denomination",
         sortDirection: "desc",
+        sortKey: "denomination",
         visibleColumnKeys: ["id", "denomination"],
       }),
     );

@@ -13,20 +13,20 @@ const DEFAULT_ROW_HEIGHT = 40,
   DEFAULT_CLIENT_Y = 10,
   MISSING_ROW_ID = 99,
   records: DragRecord[] = [
-    { id: 1, name: "First", isDefault: true },
-    { id: 2, name: "Second", isDefault: false },
+    { id: 1, isDefault: true, name: "First" },
+    { id: 2, isDefault: false, name: "Second" },
   ],
   rect = function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
     return {
-      top,
       bottom: top + height,
+      height,
       left: 0,
       right: 100,
+      toJSON: () => ({}),
+      top,
       width: 100,
-      height,
       x: 0,
       y: top,
-      toJSON: () => ({}),
     } as DOMRect;
   },
   dragEvent = function dragEvent({
@@ -44,15 +44,15 @@ const DEFAULT_ROW_HEIGHT = 40,
     return {
       clientY,
       currentTarget,
-      relatedTarget,
-      defaultPrevented,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
       dataTransfer: {
         effectAllowed: "",
         setData: vi.fn(),
         setDragImage: vi.fn(),
       },
+      defaultPrevented,
+      preventDefault: vi.fn(),
+      relatedTarget,
+      stopPropagation: vi.fn(),
     } as unknown as DragEvent<HTMLElement>;
   },
   setup = function setup(overrides: Record<string, unknown> = {}) {
@@ -74,7 +74,7 @@ const DEFAULT_ROW_HEIGHT = 40,
             ...overrides,
           } as never),
         );
-      return { result, onError, onReorder, releaseFocusLatch, row };
+      return { onError, onReorder, releaseFocusLatch, result, row };
     }
   },
   rowFor = function rowFor(id: number) {

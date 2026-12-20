@@ -39,7 +39,7 @@ const ROW_HEIGHT = 43,
   },
   ADD_MODE_COUNTER_TITLE = "A new note will be inserted here",
   note = function note(id: number, denomination: string): Note {
-    return makeNote({ id, display_order: id, denomination });
+    return makeNote({ denomination, display_order: id, id });
   },
   requireElement = function requireElement<T>(
     element: T | null | undefined,
@@ -128,15 +128,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -166,15 +166,15 @@ beforeEach(() => {
 
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
 
   vi.mocked(getNotes).mockImplementation(async () => ({
@@ -200,19 +200,19 @@ beforeEach(() => {
         ),
         updated: Note = makeNote({
           ...existing,
-          denomination: payload.denomination,
-          issue_date: payload.issue_date,
           catalog_number: payload.catalog_number,
-          grading_company: payload.grading_company,
+          denomination: payload.denomination,
           grade: payload.grade,
-          watermark: payload.watermark,
-          serial: payload.serial,
-          url: payload.url,
+          grading_company: payload.grading_company,
+          issue_date: payload.issue_date,
           notes: payload.notes,
           owned: payload.owned,
+          serial: payload.serial,
           tags: payload.tags.map((name, index) =>
             makeTag({ id: id * TAG_ID_STRIDE + index, name }),
           ),
+          url: payload.url,
+          watermark: payload.watermark,
         });
       notesDb = notesDb.map((entry) => (entry.id === id ? updated : entry));
       return { note: updated };

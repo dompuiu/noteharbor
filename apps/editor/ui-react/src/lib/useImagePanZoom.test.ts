@@ -12,15 +12,15 @@ const IMAGE_FIT_WIDTH = 500,
   DRAG_OFFSET_Y = 20,
   plate = function plate(width: number, height: number): DOMRect {
     return {
-      width,
+      bottom: height,
       height,
       left: 0,
-      top: 0,
       right: width,
-      bottom: height,
+      toJSON: () => ({}),
+      top: 0,
+      width,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     } as unknown as DOMRect;
   },
   setupPanZoom = function setupPanZoom() {
@@ -195,7 +195,7 @@ describe("useImagePanZoom", () => {
 
           act(() =>
             result.current.onImagePointerMove(
-              pointerEvent(target, { pointerId: 2, clientX: 0, clientY: 0 }),
+              pointerEvent(target, { clientX: 0, clientY: 0, pointerId: 2 }),
             ),
           );
           act(() =>

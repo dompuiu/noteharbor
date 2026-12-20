@@ -55,9 +55,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
           ),
           remainingCount = selectedNotesToDelete.length - listedNotes.length,
           confirmed = await requestConfirmation({
-            title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
             body: "This cannot be undone.",
-            confirmLabel: "Delete",
             children:
               listedNotes.length > 0 ? (
                 <div className="confirm-note-list">
@@ -80,6 +78,8 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
                   ) : null}
                 </div>
               ) : null,
+            confirmLabel: "Delete",
+            title: `Delete ${selectedIds.length} selected note${selectedIds.length === 1 ? "" : "s"}?`,
           });
 
         if (!confirmed) {
@@ -125,9 +125,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
         thumbnail = note ? noteThumbnailPath(note) : null,
         details = note ? noteIdentityDetails(note) : "",
         confirmed = await requestConfirmation({
-          title: `Delete ${note ? noteDisplayName(note) : `note ${noteId}`}?`,
           body: "This cannot be undone.",
-          confirmLabel: "Delete",
           // The title names the note; this shows it, so a collector confirms the
           // Object rather than a word three other rows also answer to.
           children: note ? (
@@ -150,6 +148,8 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
               </span>
             </div>
           ) : null,
+          confirmLabel: "Delete",
+          title: `Delete ${note ? noteDisplayName(note) : `note ${noteId}`}?`,
         });
 
       if (!confirmed) {
@@ -179,8 +179,8 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
             // It move the slideshow on rather than race it with a second route
             // Write here.
             pendingSlideshowLandingRef.current = {
-              removedId: noteId,
               landingId: slideshowLanding ?? null,
+              removedId: noteId,
             };
           }
 

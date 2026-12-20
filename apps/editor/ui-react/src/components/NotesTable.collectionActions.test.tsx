@@ -17,7 +17,7 @@ const ROW_HEIGHT = 43,
     id: number,
     denomination: string,
   ): ReturnType<typeof makeNote> {
-    return makeNote({ id, display_order: id, denomination });
+    return makeNote({ denomination, display_order: id, id });
   },
   PathnameProbe = function PathnameProbe() {
     const { pathname } = useLocation();
@@ -41,15 +41,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -74,10 +74,10 @@ beforeEach(() => {
     writable: true,
   });
   window.matchMedia = vi.fn().mockReturnValue({
-    matches: false,
     addEventListener: () => {},
-    removeEventListener: () => {},
     addListener: () => {},
+    matches: false,
+    removeEventListener: () => {},
     removeListener: () => {},
     toJSON: () => ({}),
   });
@@ -318,8 +318,8 @@ describe("collection actions in the table header", () => {
 
     const user = userEvent.setup();
     renderTable({
-      onRenameCollection: vi.fn(),
       onDeleteCollection: vi.fn(),
+      onRenameCollection: vi.fn(),
     });
 
     await user.click(
@@ -346,8 +346,8 @@ describe("collection actions in the table header", () => {
     const user = userEvent.setup(),
       onDeleteCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({
-      onRenameCollection: vi.fn(),
       onDeleteCollection,
+      onRenameCollection: vi.fn(),
     });
 
     await user.click(
@@ -372,8 +372,8 @@ describe("collection actions in the table header", () => {
     const user = userEvent.setup(),
       onDeleteCollection = vi.fn();
     renderTable({
-      onRenameCollection: vi.fn(),
       onDeleteCollection,
+      onRenameCollection: vi.fn(),
     });
 
     await user.click(

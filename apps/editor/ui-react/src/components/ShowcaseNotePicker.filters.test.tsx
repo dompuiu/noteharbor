@@ -21,13 +21,13 @@ import type { Note } from "../types/domain";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      denomination: "1 leu",
-      issue_date: "1917",
       catalog_number: "22",
       collection_name: "Kingdom",
       collection_order: 1,
+      denomination: "1 leu",
+      id,
       images: [],
+      issue_date: "1917",
       tags: [],
       ...overrides,
     });
@@ -37,7 +37,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       <MemoryRouter>
         <ShowcaseNotePicker
           collections={collections}
-          node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+          node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
           onAdd={vi.fn()}
           onClose={vi.fn()}
         />
@@ -82,30 +82,30 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   INFLATION_1943_ID = 104,
   notes = [
     note(KINGDOM_1917_ID, {
+      catalog_number: "22",
       denomination: "1 leu",
       issue_date: "1917",
-      catalog_number: "22",
     }),
     note(KINGDOM_1950_ID, {
+      catalog_number: "22a",
       denomination: "2 lei",
       issue_date: "1950",
-      catalog_number: "22a",
       tags: [makeTag({ name: "Rare" })],
     }),
     note(INFLATION_1920_ID, {
-      denomination: "1 leu",
-      issue_date: "1920",
       catalog_number: "220",
       collection_name: "Inflation",
       collection_order: 2,
+      denomination: "1 leu",
+      issue_date: "1920",
       tags: [makeTag({ name: "Rare" })],
     }),
     note(INFLATION_1943_ID, {
-      denomination: "5 lei",
-      issue_date: "1943",
       catalog_number: "M1",
       collection_name: "Inflation",
       collection_order: 2,
+      denomination: "5 lei",
+      issue_date: "1943",
     }),
   ],
   collections = [

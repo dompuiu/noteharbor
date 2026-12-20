@@ -133,8 +133,8 @@ function stagedPaths(gate, context) {
       ],
       {
         cwd: context.root,
-        env: context.env,
         encoding: "utf8",
+        env: context.env,
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
@@ -205,7 +205,7 @@ export function main({
   spawn = defaultSpawn,
   output = console,
 } = {}) {
-  const context = { root, env, platform, spawn };
+  const context = { env, platform, root, spawn };
   let triggered;
   try {
     triggered = GATES.filter((gate) => stagedPaths(gate, context).length > 0);

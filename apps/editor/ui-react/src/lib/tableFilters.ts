@@ -7,12 +7,12 @@ import { textValue } from "./text";
 const defaultFilterField: FilterField = "catalog_number",
   filterFieldLabels: Record<FilterField, string> = {
     all: "All fields",
-    collection_name: "Collection",
     catalog_number: "Catalog",
+    collection_name: "Collection",
     denomination: "Denomination",
-    issue_date: "Date",
-    grading_company: "Company",
     grade: "Grade",
+    grading_company: "Company",
+    issue_date: "Date",
     serial: "Serial",
     tags: "Tags",
   },
@@ -40,7 +40,7 @@ const defaultFilterField: FilterField = "catalog_number",
     negated = false,
   ): FilterCondition {
     conditionSeq += 1;
-    return { id: `filter-${conditionSeq}`, field, value, negated };
+    return { field, id: `filter-${conditionSeq}`, negated, value };
   },
   conditionIdentity = function conditionIdentity(
     condition: FilterCondition,

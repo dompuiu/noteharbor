@@ -25,25 +25,25 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
   ROW_HEIGHT: 43,
   THIRD_NOTE_ID: 3,
   virtualWindow: {
-    start: 0,
     end: Number.POSITIVE_INFINITY,
+    start: 0,
   },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })).filter(
         (item) =>
           item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -111,11 +111,11 @@ import { getNotes, reorderNotes } from "../lib/api";
       images: Note["images"] = [],
     ): Note {
       return makeNote({
-        id,
-        display_order: id,
         denomination,
-        url: `https://example.test/note/${id}`,
+        display_order: id,
+        id,
         images,
+        url: `https://example.test/note/${id}`,
       });
     },
     noteIn = function noteIn(notes: Note[], id: number): Note {
@@ -138,15 +138,15 @@ import { getNotes, reorderNotes } from "../lib/api";
     virtualWindow.end = Number.POSITIVE_INFINITY;
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      width: 1000,
+      bottom: 600,
       height: 600,
-      top: 0,
       left: 0,
       right: 1000,
-      bottom: 600,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
     vi.mocked(getNotes).mockResolvedValue({
       notes: [notePayload(1, "ZZTEST")],
@@ -1390,14 +1390,14 @@ import { getNotes, reorderNotes } from "../lib/api";
         {
           const imageNote = notePayload(1, "AAAA", [
             makeImage({
+              localPath: "/api/notes/1/front",
               type: "front",
               variant: "full",
-              localPath: "/api/notes/1/front",
             }),
             makeImage({
+              localPath: "/api/notes/1/back",
               type: "back",
               variant: "full",
-              localPath: "/api/notes/1/back",
             }),
           ]);
           vi.mocked(getNotes).mockResolvedValue({
@@ -2456,14 +2456,14 @@ import { getNotes, reorderNotes } from "../lib/api";
           ...entry,
           images: [
             makeImage({
+              localPath: `/notes/${entry.id}/front-thumb.jpg`,
               type: "front",
               variant: "thumbnail",
-              localPath: `/notes/${entry.id}/front-thumb.jpg`,
             }),
             makeImage({
+              localPath: `/notes/${entry.id}/back-thumb.jpg`,
               type: "back",
               variant: "thumbnail",
-              localPath: `/notes/${entry.id}/back-thumb.jpg`,
             }),
           ],
         }));

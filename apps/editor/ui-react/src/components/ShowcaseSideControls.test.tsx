@@ -5,20 +5,20 @@ import { ShowcasePhotoSizeControl } from "./ShowcasePhotoSizeControl";
 
 const cases = [
   {
-    name: "ShowcasePhotoSizeControl",
     Control: ShowcasePhotoSizeControl,
-    groupName: "Photo size",
-    value: "medium",
-    optionLabel: "Large",
     changedValue: "large",
+    groupName: "Photo size",
+    name: "ShowcasePhotoSizeControl",
+    optionLabel: "Large",
+    value: "medium",
   },
   {
-    name: "ShowcaseLayoutControl",
     Control: ShowcaseLayoutControl,
-    groupName: "Card layout",
-    value: "labels",
-    optionLabel: "Auction rail",
     changedValue: "rail",
+    groupName: "Card layout",
+    name: "ShowcaseLayoutControl",
+    optionLabel: "Auction rail",
+    value: "labels",
   },
 ];
 

@@ -14,13 +14,13 @@ import type { Note } from "../types/domain";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
-      id,
-      denomination: `Note ${id}`,
-      issue_date: "1917",
       catalog_number: "22",
       collection_name: "Kingdom",
-      owned: true,
+      denomination: `Note ${id}`,
+      id,
       images: [],
+      issue_date: "1917",
+      owned: true,
       tags: [],
       ...overrides,
     });
@@ -113,9 +113,9 @@ describe("ShowcaseNotePicker grading column", () => {
       notes: [
         note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
         note(PARTIAL_GRADE_NOTE_ID, {
-          grade: "66 EPQ",
           catalog_number: "",
           collection_name: "",
+          grade: "66 EPQ",
         }),
       ],
     });

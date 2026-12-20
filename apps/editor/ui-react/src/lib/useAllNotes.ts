@@ -33,11 +33,11 @@ export const useAllNotes = function useAllNotes({
         : null,
     [collections],
     {
+      errorFallback: "Request failed.",
       initial: [],
       // A collections failure owns the screen's error card; the notes it
       // Loaded before stay in place, so the table returns with the retry.
       ready: !loadingCollections && !collectionsError,
-      errorFallback: "Request failed.",
       suppressError: (error) =>
         // An unreachable server is the shell's card, not this screen's: skip
         // The local message so the one recovery stays visible.

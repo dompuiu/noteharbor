@@ -161,20 +161,20 @@ export const SelectField = function SelectField({
 
   {
     const navigation = useListboxNavigation({
-      optionCount: filtered.length,
       highlighted,
-      setHighlighted,
-      isOpen,
       homeEnd: true,
-      onOpen: openList,
-      onPick: (index) => choose(filtered[index]),
+      isOpen,
       onEscape: (event) => {
         if (!freeText) {
           event.stopPropagation();
         }
         closeList();
       },
+      onOpen: openList,
+      onPick: (index) => choose(filtered[index]),
       onTab: closeList,
+      optionCount: filtered.length,
+      setHighlighted,
     });
 
     let handleKeyDown = function handleKeyDown(
@@ -321,7 +321,7 @@ export const SelectField = function SelectField({
                 {filtered.length === 0 ? (
                   <div
                     className="muted"
-                    style={{ padding: "6px 8px", fontSize: "0.82rem" }}
+                    style={{ fontSize: "0.82rem", padding: "6px 8px" }}
                   >
                     No matches.
                   </div>

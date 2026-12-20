@@ -11,25 +11,25 @@ const UPDATED_NOTE_COUNT = 4,
     overrides: Partial<CollectionsContextValue> = {},
   ): CollectionsContextValue {
     return {
+      beginPendingCollection: vi.fn(),
       collections: [
         makeCollection({ id: 1, name: "Default", note_count: 3 }),
         makeCollection({ id: 2, name: "Archive", note_count: 0 }),
       ],
-      loadingCollections: false,
       collectionsError: "",
       collectionsErrorReason: null,
       connectionLostReason: null,
       createCollection: vi.fn(),
-      renameCollection: vi.fn(),
       deleteCollection: vi.fn(),
+      discardPendingCollection: vi.fn(),
+      loadingCollections: false,
       markDisconnected: vi.fn(),
       pendingCollection: null,
-      beginPendingCollection: vi.fn(),
-      updatePendingCollectionName: vi.fn(),
-      discardPendingCollection: vi.fn(),
       refreshCollections: vi.fn().mockResolvedValue(undefined),
+      renameCollection: vi.fn(),
       reorderCollections: vi.fn().mockResolvedValue([]),
       setCollectionNoteCount: vi.fn(),
+      updatePendingCollectionName: vi.fn(),
       ...overrides,
     };
   },
@@ -519,7 +519,7 @@ describe("CollectionScreen new draft", () => {
 
     const beginPendingCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
-      collectionsContext({ pendingCollection: null, beginPendingCollection }),
+      collectionsContext({ beginPendingCollection, pendingCollection: null }),
     );
     renderEdit("new");
 
@@ -535,8 +535,8 @@ describe("CollectionScreen new draft", () => {
         .mockResolvedValue({ id: 9, name: "Collection 2" });
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
-        pendingCollection: { id: "new", name: "Collection" },
         createCollection,
+        pendingCollection: { id: "new", name: "Collection" },
       }),
     );
     renderEdit("new");
@@ -557,9 +557,9 @@ describe("CollectionScreen new draft", () => {
       discardPendingCollection = vi.fn().mockReturnValue(true);
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
-        pendingCollection: { id: "new", name: "Collection" },
         createCollection,
         discardPendingCollection,
+        pendingCollection: { id: "new", name: "Collection" },
       }),
     );
     renderEdit("new");
@@ -590,8 +590,8 @@ describe("CollectionScreen new draft", () => {
       updatePendingCollectionName = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
-        pendingCollection: { id: "new", name: "Collection" },
         createCollection,
+        pendingCollection: { id: "new", name: "Collection" },
         updatePendingCollectionName,
       }),
     );
@@ -616,9 +616,9 @@ describe("CollectionScreen new draft", () => {
       discardPendingCollection = vi.fn().mockReturnValue(true);
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
-        pendingCollection: { id: "new", name: "Collection" },
         createCollection,
         discardPendingCollection,
+        pendingCollection: { id: "new", name: "Collection" },
       }),
     );
     renderEdit("new");

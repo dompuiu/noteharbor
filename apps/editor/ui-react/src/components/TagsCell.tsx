@@ -76,7 +76,7 @@ export const TagsCell = function TagsCell({
             ),
           top = computePopoverTop(bounds, height);
 
-        setPopoverPosition({ top, left });
+        setPopoverPosition({ left, top });
       }
     };
 
@@ -232,8 +232,8 @@ export const TagsCell = function TagsCell({
 
   {
     const { visibleTags, hiddenTags }: TagPlan = tagPlan ?? {
-      visibleTags: tags,
       hiddenTags: [],
+      visibleTags: tags,
     };
 
     return (
@@ -281,8 +281,8 @@ export const TagsCell = function TagsCell({
                     onMouseLeave={handleMouseLeave}
                     ref={popoverRef}
                     style={{
-                      top: popoverPosition.top,
                       left: popoverPosition.left,
+                      top: popoverPosition.top,
                     }}
                   >
                     {hiddenTags.map((tag) => (

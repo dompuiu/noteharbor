@@ -97,8 +97,8 @@ export const tableStateStorageKey = function tableStateStorageKey(
   },
   defaultTableState = function defaultTableState(): VisibleTableState {
     return {
-      sortKey: defaultSortKey,
       sortDirection: "asc",
+      sortKey: defaultSortKey,
       visibleColumnKeys: defaultVisibleColumnKeys(),
     };
   },
@@ -127,12 +127,12 @@ export const tableStateStorageKey = function tableStateStorageKey(
     }
 
     return {
+      sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
       sortKey:
         typeof parsedValue.sortKey === "string" &&
         validSortKeys.has(parsedValue.sortKey)
           ? parsedValue.sortKey
           : defaultSortKey,
-      sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
       visibleColumnKeys: normalizeVisibleColumnKeys(
         parsedValue.visibleColumnKeys,
       ),
@@ -150,8 +150,8 @@ export const tableStateStorageKey = function tableStateStorageKey(
     }
 
     const storedState = {
-      sortKey: tableState.sortKey,
       sortDirection: tableState.sortDirection,
+      sortKey: tableState.sortKey,
       visibleColumnKeys: tableState.visibleColumnKeys,
     };
 

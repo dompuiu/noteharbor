@@ -28,9 +28,9 @@ const ROW_HEIGHT = 43,
     tags: string[] = [],
   ): Note {
     return makeNote({
-      id,
-      display_order: id,
       denomination,
+      display_order: id,
+      id,
       tags: tags.map((name, index) =>
         makeTag({ id: id * TAG_ID_STRIDE + index, name }),
       ),
@@ -94,15 +94,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -128,15 +128,15 @@ beforeEach(() => {
     measureText: (text: string) => ({ width: text.length * CANVAS_CHAR_WIDTH }),
   } as unknown as CanvasRenderingContext2D);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
 
   notesDb = [
@@ -244,11 +244,11 @@ describe("bulk Tag editing from the selection bar", () => {
         height: 40,
         left: 100,
         right: 700,
+        toJSON: () => ({}),
         top: 500,
         width: 600,
         x: 100,
         y: 500,
-        toJSON: () => ({}),
       });
     }
 

@@ -57,9 +57,9 @@ const initialShowcaseId = function initialShowcaseId(
       ),
       [parentId, setParentId] = useState<number | null>(null),
       [tree, setTree] = useState<DuplicateTreeState>({
-        status: "loading",
         choices: [],
         error: "",
+        status: "loading",
       }),
       [retryCount, setRetryCount] = useState(0),
       treeQueryKey =
@@ -70,7 +70,7 @@ const initialShowcaseId = function initialShowcaseId(
     if (preparedTreeQueryKey !== treeQueryKey) {
       setPreparedTreeQueryKey(treeQueryKey);
       if (treeQueryKey != null) {
-        setTree({ status: "loading", choices: [], error: "" });
+        setTree({ choices: [], error: "", status: "loading" });
         setParentId(null);
       }
     }
@@ -89,7 +89,7 @@ const initialShowcaseId = function initialShowcaseId(
           }
 
           const choices = containerNodes(payload.nodes);
-          setTree({ status: "ready", choices, error: "" });
+          setTree({ choices, error: "", status: "ready" });
           setParentId(choices[0]?.id ?? null);
         })
         .catch((loadError) => {
@@ -98,9 +98,9 @@ const initialShowcaseId = function initialShowcaseId(
           }
 
           setTree({
-            status: "failed",
             choices: [],
             error: errorMessage(loadError) || "Could not load the showcase.",
+            status: "failed",
           });
         });
 

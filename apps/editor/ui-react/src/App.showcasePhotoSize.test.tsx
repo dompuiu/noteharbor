@@ -19,15 +19,15 @@ vi.mock("./lib/api", () => ({
   getCategories: vi.fn(),
   getCollections: vi.fn(),
   getHealth: vi.fn(),
-  getShowcases: vi.fn(),
   getShowcaseTree: vi.fn(),
+  getShowcases: vi.fn(),
   renameCollection: vi.fn(),
   renameShowcase: vi.fn(),
   reorderCollections: vi.fn(),
+  reorderNodes: vi.fn(),
   reorderShowcases: vi.fn(),
   updateCatalogEntry: vi.fn(),
   updateNode: vi.fn(),
-  reorderNodes: vi.fn(),
 }));
 
 vi.mock("./components/NotesTable", () => ({
@@ -96,23 +96,23 @@ beforeEach(() => {
     showcases: [makeShowcase({ id: 1, name: "Summer" })],
   });
   vi.mocked(getShowcaseTree).mockResolvedValue({
-    showcase_id: 1,
     nodes: [
       makeShowcaseNode({
-        id: 10,
-        node_type: "category",
-        name: "Summer",
         category_id: 1,
         children: [
           makeShowcaseNode({
             id: 11,
-            parent_node_id: 10,
+            note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
             note_id: 100,
-            note: makeNote({ id: 100, denomination: "1", issue_date: "1917" }),
+            parent_node_id: 10,
           }),
         ],
+        id: 10,
+        name: "Summer",
+        node_type: "category",
       }),
     ],
+    showcase_id: 1,
   });
   vi.mocked(getCategories).mockResolvedValue({ categories: [] });
 });

@@ -13,12 +13,12 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     return {
       clientY: 0,
       currentTarget,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
       dataTransfer: {
         effectAllowed: "",
         setData: vi.fn(),
       },
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
     } as unknown as DragEvent<HTMLElement>;
   },
   sidebarItem = function sidebarItem(
@@ -62,7 +62,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
       nav = document.createElement("nav");
     document.body.append(nav);
     result.current.navRef.current = nav;
-    return { result, options, toastShow, nav, unmount, rerender };
+    return { nav, options, rerender, result, toastShow, unmount };
   },
   key = function key(
     key: string,
@@ -70,9 +70,9 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     init: KeyboardEventInit = {},
   ) {
     const event = new KeyboardEvent("keydown", {
-      key,
       bubbles: true,
       cancelable: true,
+      key,
       ...init,
     });
     target.dispatchEvent(event);
@@ -199,16 +199,16 @@ describe("useSidebarController drag and reorder", () => {
       result.current.startDrag("collection", 1, dragEvent());
     });
 
-    expect(result.current.draggedRow).toEqual({ scope: "collection", id: 1 });
+    expect(result.current.draggedRow).toEqual({ id: 1, scope: "collection" });
 
     act(() => {
       result.current.updateDropTarget("showcase", 1, dragEvent());
     });
 
     expect(result.current.dropTarget).toEqual({
-      scope: "collection",
       id: 1,
       placement: "before",
+      scope: "collection",
     });
 
     act(() => {
@@ -370,10 +370,10 @@ describe("useSidebarController drag and reorder", () => {
         throw new Error("failed");
       }),
       { result, options } = setup({
-        reorderShowcases,
         createShowcase: vi.fn(async () => {
           throw new Error("create failed");
         }),
+        reorderShowcases,
       }),
       showcases = result.current.groups.find(
         (group) => group.id === "showcases",
@@ -390,11 +390,11 @@ describe("useSidebarController drag and reorder", () => {
 
     await act(async () => {
       result.current.handleActionClick({
+        actionKind: "new-showcase",
         icon: "plus",
         key: "new-showcase",
         label: "New showcase",
         type: "action",
-        actionKind: "new-showcase",
       });
       await Promise.resolve();
     });

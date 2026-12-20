@@ -146,8 +146,8 @@ export const useShowcaseActions = function useShowcaseActions(
           const { node } = (await createShowcaseNode(
             showcaseId,
             match
-              ? { type: "category", category_id: match.id }
-              : { type: "category", name: trimmed },
+              ? { category_id: match.id, type: "category" }
+              : { name: trimmed, type: "category" },
           )) as ShowcaseNodePayload;
           setNodes((current) => [...current, node]);
         }
@@ -354,9 +354,9 @@ export const useShowcaseActions = function useShowcaseActions(
 
         try {
           const result = (await createShowcaseNode(showcaseId, {
-            type: "notes",
-            parent_id: addTarget.parent.id,
             note_ids: orderedIds,
+            parent_id: addTarget.parent.id,
+            type: "notes",
           })) as ShowcaseNodesPayload;
           await placeCreated(
             addTarget.parent.id,
@@ -381,8 +381,8 @@ export const useShowcaseActions = function useShowcaseActions(
         try {
           for (const entry of entries) {
             const { node } = (await createCatalogEntry(showcaseId, {
-              parentId: addTarget.parent.id,
               entry,
+              parentId: addTarget.parent.id,
             })) as ShowcaseNodePayload;
             created.push(node);
           }
@@ -400,9 +400,9 @@ export const useShowcaseActions = function useShowcaseActions(
         }
 
         const { node } = (await createShowcaseNode(showcaseId, {
-          type: "grouping",
-          parent_id: addTarget.parent.id,
           name,
+          parent_id: addTarget.parent.id,
+          type: "grouping",
         })) as ShowcaseNodePayload;
         await placeCreated(addTarget.parent.id, addTarget.afterId, [node]);
         setActionError("");
@@ -500,13 +500,13 @@ export const useShowcaseActions = function useShowcaseActions(
 
         const label = showcaseNodeLabel(node),
           confirmed = await confirm({
-            title: `Remove “${label}” from this showcase?`,
             body:
               node.node_type === "grouping"
                 ? "The grouping and everything inside it leave this showcase. The notes stay in their collections."
                 : "The card leaves this showcase. The note stays in its collection.",
-            confirmLabel: "Remove",
             cancelLabel: "Keep",
+            confirmLabel: "Remove",
+            title: `Remove “${label}” from this showcase?`,
           });
 
         if (!confirmed) {
@@ -792,22 +792,22 @@ export const useShowcaseActions = function useShowcaseActions(
 
       return {
         handleAddCategory,
-        handleReorder,
-        handleMoveNode,
-        handleMoveOut,
+        handleAddGrouping,
         handleAddNotes,
         handleAddShells,
-        handleAddGrouping,
-        submitNameDialog,
-        handleDuplicateNode,
-        handleMoveCategory,
-        handleRemove,
-        handleSetCover,
         handleClearCover,
+        handleDuplicateNode,
         handleEditShell,
-        handleReplaceNode,
+        handleMoveCategory,
+        handleMoveNode,
+        handleMoveOut,
         handleOwnershipToggle,
+        handleRemove,
+        handleReorder,
+        handleReplaceNode,
+        handleSetCover,
         handleSiblingReplace,
+        submitNameDialog,
       };
     }
   }

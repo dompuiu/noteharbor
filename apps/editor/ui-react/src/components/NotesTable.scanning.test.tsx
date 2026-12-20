@@ -16,9 +16,9 @@ const ROW_HEIGHT = 48,
     overrides: Partial<Note> = {},
   ): Note {
     return makeNote({
-      id,
-      display_order: displayOrder,
       denomination,
+      display_order: displayOrder,
+      id,
       ...overrides,
     });
   },
@@ -68,15 +68,15 @@ vi.mock("../lib/api", () => ({
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -96,28 +96,28 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width: 1000,
+    bottom: 600,
     height: 600,
-    top: 0,
     left: 0,
     right: 1000,
-    bottom: 600,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
     x: 0,
     y: 0,
-    toJSON: () => ({}),
   });
   // `display_order` deliberately differs from id, so sorting by `#` can only
   // Pass if the table sorts by display order rather than by id.
   vi.mocked(getNotes).mockResolvedValue({
     notes: [
       note(1, "CCCC", THIRD_DISPLAY_ORDER, {
-        serial: "SER-3",
         catalog_number: "Fr. 3",
+        serial: "SER-3",
       }),
-      note(2, "AAAA", 1, { serial: "SER-1", catalog_number: "Fr. 1" }),
+      note(2, "AAAA", 1, { catalog_number: "Fr. 1", serial: "SER-1" }),
       note(THIRD_NOTE_ID, "BBBB", 2, {
-        serial: "SER-2",
         catalog_number: "Fr. 2",
+        serial: "SER-2",
       }),
     ],
   });

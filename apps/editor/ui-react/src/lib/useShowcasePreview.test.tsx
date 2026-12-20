@@ -11,56 +11,56 @@ const OUT_OF_RANGE_INDEX = 99,
   UNKNOWN_NODE_ID = 999,
   image = function image(type: "front" | "back") {
     return makeImage({
+      localPath: `/api/images/notes/1/${type}.jpg`,
       type,
       variant: "full",
-      localPath: `/api/images/notes/1/${type}.jpg`,
     });
   },
   buildNodes = function buildNodes(): ShowcaseNode[] {
     const first = makeNote({
-        id: 100,
-        owned: true,
         denomination: "20 lei",
+        id: 100,
         images: [image("front"), image("back")],
+        owned: true,
       }),
       second = makeNote({
-        id: 101,
-        owned: true,
         denomination: "5 lei",
+        id: 101,
         images: [image("front")],
+        owned: true,
       }),
       seen = makeNote({
-        id: 102,
-        owned: false,
         denomination: "Seen",
+        id: 102,
         images: [image("front")],
+        owned: false,
       });
 
     return [
       makeShowcaseNode({
-        id: 5,
-        node_type: "grouping",
-        name: "Group",
         children: [
           makeShowcaseNode({
             id: 10,
             node_type: "note",
-            note_id: 100,
             note: first,
+            note_id: 100,
           }),
         ],
+        id: 5,
+        name: "Group",
+        node_type: "grouping",
       }),
       makeShowcaseNode({
         id: 11,
         node_type: "note",
-        note_id: 101,
         note: second,
+        note_id: 101,
       }),
       makeShowcaseNode({
         id: 12,
         node_type: "note",
-        note_id: 102,
         note: seen,
+        note_id: 102,
       }),
     ];
   },
@@ -77,17 +77,17 @@ const OUT_OF_RANGE_INDEX = 99,
       ),
       { result, unmount } = renderHook(
         () => ({
+          location: useLocation(),
           preview: useShowcasePreview({
             loading,
             nodes,
             sectionRef,
             siblingTrayNodeId,
           }),
-          location: useLocation(),
         }),
         { wrapper },
       );
-    return { result, unmount, section };
+    return { result, section, unmount };
   };
 
 describe("useShowcasePreview navigation", () => {

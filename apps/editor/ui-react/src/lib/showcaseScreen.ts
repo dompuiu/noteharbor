@@ -112,24 +112,24 @@ export interface ActionMenuItem {
 // Walk and the click target from drifting apart.
 export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   CARD_FILTERS: CardFilterOption[] = [
-    { value: "all", label: "All" },
+    { label: "All", value: "all" },
     {
-      value: "owned",
-      label: "Owned",
       emptyText: "Mark a seen card owned to see it here.",
       emptyTitle: "No owned cards.",
+      label: "Owned",
+      value: "owned",
     },
     {
-      value: "seen",
-      label: "Seen",
       emptyText: "Every card here is owned or unseen.",
       emptyTitle: "No seen cards.",
+      label: "Seen",
+      value: "seen",
     },
     {
-      value: "unseen",
-      label: "Unseen",
       emptyText: "No unseen cards here.",
       emptyTitle: "No unseen cards.",
+      label: "Unseen",
+      value: "unseen",
     },
   ],
   // Narrow the shared walker's id to the screen's non-null state.
@@ -253,8 +253,8 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return {
       catalog_number: note.catalog_number ?? "",
       denomination: note.denomination ?? "",
-      grading_company: note.grading_company ?? "",
       grade: note.grade ?? "",
+      grading_company: note.grading_company ?? "",
       issue_date: note.issue_date ?? "",
       notes: note.notes ?? "",
       owned,

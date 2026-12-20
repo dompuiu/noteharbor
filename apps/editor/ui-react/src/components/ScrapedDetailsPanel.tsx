@@ -5,19 +5,19 @@ import { textValue } from "../lib/text";
 // Lists the spellings the three graders use so one value is shown once, never
 // Repeated under two labels.
 let scrapedDetailCuration = [
-    { label: "Country", keys: ["country", "region"] },
+    { keys: ["country", "region"], label: "Country" },
     {
-      label: "Catalog",
       keys: ["catalog", "catalog_number", "catalog_no", "world_pick"],
+      label: "Catalog",
     },
     {
-      label: "Date",
       keys: ["date", "issue_date", "currency_date", "year", "years"],
+      label: "Date",
     },
-    { label: "Grade", keys: ["grade", "display_grade", "grade_desc"] },
+    { keys: ["grade", "display_grade", "grade_desc"], label: "Grade" },
     {
-      label: "Comment",
       keys: ["comment", "comments", "page_comments", "banknote_details"],
+      label: "Comment",
     },
   ],
   formatScrapedLabel = function formatScrapedLabel(label: string): string {

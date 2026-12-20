@@ -34,7 +34,7 @@ const REFERENCE_NOTE_ID = 3,
     return {
       currentImages: [],
       deletedSlots: {},
-      generatedThumbnails: { front: false, back: false },
+      generatedThumbnails: { back: false, front: false },
       pendingImages: {},
       pendingScrapedImages: {},
       ...overrides,
@@ -49,15 +49,15 @@ describe("note form state", () => {
         makeNote({
           denomination: "5 Lei",
           issue_date: null,
-          tags: [{ id: 1, name: "Romania" }],
           owned: true,
+          tags: [{ id: 1, name: "Romania" }],
         }),
       ),
     ).toEqual({
       ...emptyNoteForm,
       denomination: "5 Lei",
-      tags: ["Romania"],
       owned: true,
+      tags: ["Romania"],
     });
   });
 
@@ -105,7 +105,7 @@ describe("note payload", () => {
         ...draftImages({
           currentImages: [],
           deletedSlots: { image_front_full: true },
-          generatedThumbnails: { front: true, back: false },
+          generatedThumbnails: { back: false, front: true },
           pendingImages: { image_back_full: pendingFile },
           pendingScrapedImages: {
             image_back_full: "https://example.com/back.jpg",
@@ -117,13 +117,13 @@ describe("note payload", () => {
       });
 
     expect(payload).toMatchObject({
-      denomination: "5 Lei",
-      tags: ["Romania"],
-      scraped_data: { grade: "65 EPQ" },
       delete_image_front_full: true,
+      denomination: "5 Lei",
       generate_image_front_thumbnail_from_full: true,
       image_back_full: pendingFile,
       image_front_thumbnail_url: "https://example.com/thumb.jpg",
+      scraped_data: { grade: "65 EPQ" },
+      tags: ["Romania"],
     });
     // A pending upload replaces the scraped URL for the same slot.
     expect(payload.image_back_full_url).toBeUndefined();
@@ -140,7 +140,7 @@ describe("saving a note draft", () => {
   test("creates a note and returns the reordered list", async () => {
     expect.hasAssertions();
 
-    const saved = makeNote({ id: 4, denomination: "5 Lei" });
+    const saved = makeNote({ denomination: "5 Lei", id: 4 });
     vi.mocked(createNote).mockResolvedValue({ note: saved });
     vi.mocked(getNotes).mockResolvedValue({ notes: [saved] });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [saved] });
@@ -173,11 +173,11 @@ describe("saving a note draft", () => {
   test("moves an edited note without reordering the source", async () => {
     expect.hasAssertions();
 
-    const saved = makeNote({ id: 1, denomination: "5 Lei" }),
+    const saved = makeNote({ denomination: "5 Lei", id: 1 }),
       moved = makeNote({
-        id: 1,
         collection_id: 2,
         denomination: "5 Lei",
+        id: 1,
       });
     vi.mocked(updateNote).mockResolvedValue({ note: saved });
     vi.mocked(moveNote).mockResolvedValue({ note: moved });

@@ -57,7 +57,7 @@ const ROW_HEIGHT = 43,
     );
   },
   notePayload = function notePayload(id: number, denomination: string): Note {
-    return makeNote({ id, display_order: id, denomination });
+    return makeNote({ denomination, display_order: id, id });
   },
   armHorizontalOverflow = function armHorizontalOverflow(
     container: HTMLElement,
@@ -81,15 +81,15 @@ const ROW_HEIGHT = 43,
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
         index,
         key: index,
         size: ROW_HEIGHT,
         start: index * ROW_HEIGHT,
-        end: (index + 1) * ROW_HEIGHT,
       })),
-    getTotalSize: () => count * ROW_HEIGHT,
     measureElement: () => {},
     scrollToIndex: () => {},
     scrollToOffset: () => {},
@@ -111,18 +111,18 @@ beforeEach(() => {
   rectMock = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockReturnValue({
-      width: 1000,
+      bottom: 600,
       height: 600,
-      top: 0,
       left: 0,
       right: 1000,
-      bottom: 600,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
   vi.mocked(getNotes).mockResolvedValue({
-    notes: [makeNote({ id: 1, display_order: 1, denomination: "ZZTEST" })],
+    notes: [makeNote({ denomination: "ZZTEST", display_order: 1, id: 1 })],
   });
 });
 
@@ -262,15 +262,15 @@ describe("NotesTable column keyboard panning", () => {
           // A narrower window makes the table re-measure, which re-checks whether the
           // Columns still overflow.
           rectMock.mockReturnValue({
-            width: 900,
+            bottom: 600,
             height: 600,
-            top: 0,
             left: 0,
             right: 900,
-            bottom: 600,
+            toJSON: () => ({}),
+            top: 0,
+            width: 900,
             x: 0,
             y: 0,
-            toJSON: () => ({}),
           });
 
           await act(async () => {
@@ -288,15 +288,15 @@ describe("NotesTable column keyboard panning", () => {
         }
 
         rectMock.mockReturnValue({
-          width: 950,
+          bottom: 600,
           height: 600,
-          top: 0,
           left: 0,
           right: 950,
-          bottom: 600,
+          toJSON: () => ({}),
+          top: 0,
+          width: 950,
           x: 0,
           y: 0,
-          toJSON: () => ({}),
         });
 
         await act(async () => {
@@ -319,7 +319,7 @@ describe("NotesTable column keyboard panning", () => {
     expect(
       fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true }),
     ).toBe(true);
-    expect(fireEvent.keyDown(window, { key: "l", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(window, { ctrlKey: true, key: "l" })).toBe(true);
   });
 });
 
@@ -391,11 +391,11 @@ describe("NotesTable column panning", () => {
 
     await user.pointer([
       {
-        target: second,
         coords: { clientX: 900, clientY: 300 },
         keys: "[MouseLeft>]",
+        target: second,
       },
-      { target: second, coords: { clientX: 800, clientY: 300 } },
+      { coords: { clientX: 800, clientY: 300 }, target: second },
       { keys: "[/MouseLeft]" },
     ]);
 
@@ -570,15 +570,15 @@ describe("NotesTable column panning", () => {
     expect.hasAssertions();
 
     rectMock.mockReturnValue({
-      width: 900,
+      bottom: 600,
       height: 600,
-      top: 0,
       left: 0,
       right: 900,
-      bottom: 600,
+      toJSON: () => ({}),
+      top: 0,
+      width: 900,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
     });
     const user = userEvent.setup(),
       { container } = renderTable();

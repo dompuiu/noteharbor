@@ -8,9 +8,9 @@ import type { NoteHarborDesktop } from "../types/desktop";
 const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   // Small is the default; the pixel values are the grid's minmax() minimum.
   PHOTO_SIZE_OPTIONS: PhotoSizeOption[] = [
-    { value: "small", label: "Small", letter: "S", minWidth: 200 },
-    { value: "medium", label: "Medium", letter: "M", minWidth: 320 },
-    { value: "large", label: "Large", letter: "L", minWidth: 480 },
+    { label: "Small", letter: "S", minWidth: 200, value: "small" },
+    { label: "Medium", letter: "M", minWidth: 320, value: "medium" },
+    { label: "Large", letter: "L", minWidth: 480, value: "large" },
   ],
   DEFAULT_PHOTO_SIZE: PhotoSize = "small",
   photoSizeValues = new Set<string>(

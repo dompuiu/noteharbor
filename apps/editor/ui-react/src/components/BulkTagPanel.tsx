@@ -29,7 +29,7 @@ let tagUnion = function tagUnion(notes: Note[]): TagUnionRow[] {
 
       seen.add(key);
       {
-        const row = byKey.get(key) ?? { key, name, count: 0 };
+        const row = byKey.get(key) ?? { count: 0, key, name };
         row.count += 1;
         byKey.set(key, row);
       }

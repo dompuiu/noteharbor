@@ -57,9 +57,9 @@ describe("floatingListLayout", () => {
 
     const layout = floatingListLayout(
       anchor({
-        top: FIELD_TOP,
         bottom: FIELD_BOTTOM,
         left: FIELD_LEFT,
+        top: FIELD_TOP,
         width: FIELD_WIDTH,
       }),
       SHORT_CONTENT_HEIGHT,
@@ -80,9 +80,9 @@ describe("floatingListLayout", () => {
 
     const layout = floatingListLayout(
       anchor({
-        top: LOWER_FIELD_TOP,
         bottom: LOWER_FIELD_BOTTOM,
         left: FIELD_LEFT,
+        top: LOWER_FIELD_TOP,
         width: FIELD_WIDTH,
       }),
       TALL_CONTENT_HEIGHT,
@@ -100,9 +100,9 @@ describe("floatingListLayout", () => {
 
     const layout = floatingListLayout(
       anchor({
-        top: CLAMPED_FIELD_TOP,
         bottom: CLAMPED_FIELD_BOTTOM,
         left: FIELD_LEFT,
+        top: CLAMPED_FIELD_TOP,
         width: FIELD_WIDTH,
       }),
       TALL_CONTENT_HEIGHT,
@@ -120,9 +120,9 @@ describe("floatingListLayout", () => {
 
     const layout = floatingListLayout(
       anchor({
-        top: FIELD_TOP,
         bottom: FIELD_BOTTOM,
         left: RIGHT_EDGE_FIELD_LEFT,
+        top: FIELD_TOP,
         width: FIELD_WIDTH,
       }),
       SHORT_CONTENT_HEIGHT,
