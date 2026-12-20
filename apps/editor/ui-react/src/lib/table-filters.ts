@@ -20,7 +20,7 @@ const defaultFilterField: FilterField = "catalog_number",
   // The right side may inherit the left's prefix (`M1-8`), a descending pair
   // Swaps (`25-22`), and zero padding is kept (`M01-M03`). Anything else is one
   // Literal value, exactly as before this existed.
-  rangeEndpoint = /^([^\d]*)(\d+)$/,
+  rangeEndpoint = /^(?<prefix>[^\d]*)(?<digits>\d+)$/,
   // A range may not quietly become hundreds of chips: above this the commit is
   // Refused, so the parser reports it instead of expanding.
   maxRangeValues = 100,

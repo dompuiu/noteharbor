@@ -17,9 +17,9 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     "/catalog/import-export": "/catalog/import-export",
   },
   COLLECTION_LAST_VISITED_ROUTE =
-    /^\/catalog\/collections\/([^/]+)(?:\/(view|edit))?\/?$/,
+    /^\/catalog\/collections\/(?<id>[^/]+)(?:\/(?:view|edit))?\/?$/,
   SHOWCASE_LAST_VISITED_ROUTE =
-    /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/,
+    /^\/portfolio\/showcases\/(?<id>[^/]+)(?:\/(?:view|edit))?\/?$/,
   // Keep in sync with `normalize_last_visited_route` in
   // `desktop-tauri/src-tauri/src/prefs.rs`.
   //

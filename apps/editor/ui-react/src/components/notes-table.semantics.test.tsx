@@ -186,7 +186,7 @@ describe("notes table semantics", () => {
     // No row is exposed under its text as a button; the only buttons that
     // Mention a note are the per-row actions buttons.
     expect(
-      screen.queryAllByRole("button", { name: /^(AAAA|BBBB|CCCC)$/ }),
+      screen.queryAllByRole("button", { name: /^(?:AAAA|BBBB|CCCC)$/ }),
     ).toHaveLength(0);
   });
 

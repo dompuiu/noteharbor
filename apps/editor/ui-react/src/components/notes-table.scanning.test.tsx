@@ -283,7 +283,7 @@ describe("notes table scanning", () => {
 
     // Every body cell is aligned through the same model metadata.
     for (const cell of container.querySelectorAll("tbody .table-row-link td")) {
-      expect(cell.className).toMatch(/\balign-(left|right|center)\b/);
+      expect(cell.className).toMatch(/\balign-(?:left|right|center)\b/);
     }
   });
 });

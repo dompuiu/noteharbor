@@ -20,7 +20,8 @@ let { addTagCondition, parseConditionsParam, serializeConditions } =
     noteViewModule,
   { allNotesDefaultSortKey } = allNotesColumnsModule,
   { validSortKeys } = tableColumnsModule,
-  slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
+  slideshowHashPattern =
+    /^#slideshow\/(?<noteId>\d+)(?:\/preview\/(?<previewKind>front|back))?$/,
   normalizeSortKey = function normalizeSortKey(
     raw: string | undefined,
   ): string | undefined {

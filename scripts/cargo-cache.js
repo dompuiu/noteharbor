@@ -169,7 +169,9 @@ function sccacheEnv(
  * @returns {boolean}
  */
 function versionAtLeast(output, minimum) {
-  const match = /\b(\d+)\.(\d+)(?:\.(\d+))?/.exec(output ?? "");
+  const match = /\b(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?/.exec(
+    output ?? "",
+  );
   if (!match) {
     return false;
   }

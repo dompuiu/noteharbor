@@ -113,7 +113,7 @@ const IMAGE_FIT_WIDTH = 500,
   translation = function translation(
     style: { transform?: string } | undefined,
   ) {
-    const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(
+    const match = /translate\((?<x>-?\d+)px, (?<y>-?\d+)px\)/.exec(
       style?.transform ?? "",
     );
 

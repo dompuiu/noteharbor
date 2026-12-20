@@ -414,7 +414,9 @@ const EDITED_NOTE_ID = 7,
   ): void {
     // Reordering has no mode: no per-group toggle exists.
     expect(
-      screen.queryByRole("button", { name: /^Reorder (Catalog|Showcases)$/ }),
+      screen.queryByRole("button", {
+        name: /^Reorder (?:Catalog|Showcases)$/,
+      }),
     ).not.toBeInTheDocument();
 
     // A saved collection row is the draggable unit; its name stays a link.

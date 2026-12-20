@@ -26,7 +26,7 @@ import textValue from "./text";
 const addThousandsSeparators = function addThousandsSeparators(
     value: string,
   ): string {
-    return value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return value.replaceAll(/\B(?=(?:\d{3})+(?!\d))/g, ",");
   },
   // Denominations are stored with thousands separators (`$1,000`), so a filter
   // Typed as `1000` has to be normalised before it can match.
@@ -34,7 +34,9 @@ const addThousandsSeparators = function addThousandsSeparators(
     value: string | undefined,
   ): string {
     const trimmed = String(value ?? "").trim(),
-      match = /^(\d[\d,]*)(\.\d+)?(.*)$/.exec(trimmed);
+      match = /^(?<integer>\d[\d,]*)(?<decimal>\.\d+)?(?<suffix>.*)$/.exec(
+        trimmed,
+      );
     if (!match) {
       return trimmed;
     }
@@ -429,8 +431,8 @@ const addThousandsSeparators = function addThousandsSeparators(
 
     return undefined;
   },
-  MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
-  ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/,
+  MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
+  ISO_DATE = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/,
   YEAR_ONLY = /^\d{4}$/,
   DATE_YEAR_WEIGHT = 10_000,
   DATE_MONTH_WEIGHT = 100,
@@ -440,8 +442,8 @@ const addThousandsSeparators = function addThousandsSeparators(
   BANI_PER_LEU = 100,
   UNCIRCULATED_GRADE_MIN = 65,
   CHOICE_GRADE_MIN = 50,
-  DENOMINATION_PATTERN = /^(\d[\d.,]*)\s*(.*)$/,
-  GRADE_NUMBER = /(\d+(?:\.\d+)?)/,
+  DENOMINATION_PATTERN = /^(?<amount>\d[\d.,]*)\s*(?<unit>.*)$/,
+  GRADE_NUMBER = /(?<grade>\d+(?:\.\d+)?)/,
   scalarColumn = <K extends string>(
     key: K,
     label: string,

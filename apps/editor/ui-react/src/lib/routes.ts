@@ -53,7 +53,7 @@ const CATALOG_ROUTES = {
     const [path] = textValue(hash ?? "")
         .replace(/^#/, "")
         .split("?"),
-      match = /^edit\/(\d+)$/.exec(path);
+      match = /^edit\/(?<noteId>\d+)$/.exec(path);
     let noteId;
     if (match) {
       noteId = Number(match[1]);

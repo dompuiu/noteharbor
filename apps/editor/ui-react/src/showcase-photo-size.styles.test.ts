@@ -76,7 +76,10 @@ describe("showcase photo size styles", () => {
   test("the grid auto-fills from the photo-size custom property with a 16px gap", () => {
     expect.hasAssertions();
 
-    const rule = requireMatch(styles, /\n\.showcase-grid\s*\{([^}]*)\}/);
+    const rule = requireMatch(
+      styles,
+      /\n\.showcase-grid\s*\{(?<declarations>[^}]*)\}/,
+    );
 
     expect(rule).not.toBeNull();
     expect(rule[1]).toMatch(/display:\s*grid/);
@@ -94,7 +97,7 @@ describe("showcase photo size styles", () => {
 
     const small = requireMatch(
       styles,
-      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{([^}]*)\}/,
+      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(small).not.toBeNull();
@@ -105,7 +108,7 @@ describe("showcase photo size styles", () => {
     {
       const singleColumn = requireMatch(
         styles,
-        /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{([^}]*)\}/,
+        /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(singleColumn).not.toBeNull();
@@ -151,11 +154,11 @@ describe("showcase photo size styles", () => {
 
     const plates = requireMatch(
         styles,
-        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
       ),
       rule = requireMatch(
         styles,
-        /\.showcase-card--rail \.showcase-catalog-photo\s*\{([^}]*)\}/,
+        /\.showcase-card--rail \.showcase-catalog-photo\s*\{(?<declarations>[^}]*)\}/,
       );
 
     expect(plates).not.toBeNull();
@@ -174,7 +177,7 @@ describe("showcase photo size styles", () => {
 
       const plates = requireMatch(
         styles,
-        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(plates).not.toBeNull();
@@ -187,7 +190,7 @@ describe("showcase photo size styles", () => {
 
       const well = requireMatch(
         styles,
-        /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{([^}]*)\}/,
+        /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(well).not.toBeNull();
@@ -201,7 +204,7 @@ describe("showcase photo size styles", () => {
 
     const body = requireMatch(
       styles,
-      /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
+      /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(body).not.toBeNull();
@@ -237,7 +240,7 @@ describe("showcase photo size styles", () => {
 
     const rule = requireMatch(
       styles,
-      /\.showcase-photo-size-option:has\(input:checked\)\s*\{([^}]*)\}/,
+      /\.showcase-photo-size-option:has\(input:checked\)\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(rule).not.toBeNull();
@@ -252,7 +255,7 @@ describe("showcase photo size styles", () => {
 
     const rule = requireMatch(
       styles,
-      /\n\.showcase-photo-size-option\s*\{([^}]*)\}/,
+      /\n\.showcase-photo-size-option\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(rule).not.toBeNull();
@@ -268,7 +271,7 @@ describe("showcase photo size styles", () => {
 
     const rule = requireMatch(
       styles,
-      /\.showcase-grid\[data-photo-size="small"\] \.showcase-reorder-title\s*\{([^}]*)\}/,
+      /\.showcase-grid\[data-photo-size="small"\] \.showcase-reorder-title\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(rule).not.toBeNull();

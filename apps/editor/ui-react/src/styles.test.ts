@@ -179,7 +179,7 @@ const findAtRuleEnd = function findAtRuleEnd(
   roomPalette = function roomPalette() {
     return requireMatch(
       styles,
-      /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{([^}]*)\}/,
+      /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{(?<declarations>[^}]*)\}/,
     );
   },
   registerTableRowSurfaceStyles = function registerTableRowSurfaceStyles() {
@@ -223,7 +223,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const states = requireMatch(
           styles,
-          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
+          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
         expect(states).not.toBeNull();
@@ -238,7 +238,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const states = requireMatch(
           styles,
-          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
+          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
         expect(states).not.toBeNull();
@@ -252,7 +252,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.table-row-link--selected:hover > td,[\s\S]*?\{([^}]*)\}/,
+        /\.table-row-link--selected:hover > td,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 0,
@@ -270,7 +270,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       );
 
       expectCssBlock(
-        /\.table-row-link--selected:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
+        /\.table-row-link--selected:hover > \.table-sticky-cell,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         [
           { group: 0, patterns: [/\.table-row-link--active/] },
           {
@@ -294,7 +294,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const pinned = requireMatch(
           styles,
-          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
+          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
         expect(pinned).not.toBeNull();
@@ -308,7 +308,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const pinned = requireMatch(
           styles,
-          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
+          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
         expect(pinned).not.toBeNull();
@@ -335,11 +335,11 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the selected edge sits on the pinned drag cell above the handle", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/td\.drag-cell\s*\{([^}]*)\}/, [
+      expectCssBlock(/td\.drag-cell\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/position:\s*sticky/] },
       ]);
       expectCssBlock(
-        /\.table-row-link--selected > td\.drag-cell::before,[\s\S]*?\{([^}]*)\}/,
+        /\.table-row-link--selected > td\.drag-cell::before,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -354,7 +354,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         ],
       );
       expectCssBlock(
-        /\.table-row-link--selected > td\.drag-cell::before\s*\{([^}]*)\}/,
+        /\.table-row-link--selected > td\.drag-cell::before\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -385,7 +385,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.table-sticky-cell\.align-center > input\[type="checkbox"\]\s*\{([^}]*)\}/,
+        /\.table-sticky-cell\.align-center > input\[type="checkbox"\]\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -394,7 +394,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         ],
       );
       expectCssBlock(
-        /\.table-sticky-cell\.align-center:has\(> input\[type="checkbox"\]\)\s*\{([^}]*)\}/,
+        /\.table-sticky-cell\.align-center:has\(> input\[type="checkbox"\]\)\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -403,11 +403,11 @@ const findAtRuleEnd = function findAtRuleEnd(
         ],
       );
       expectCssBlock(
-        /\.table-sticky-cell\.align-center > input\[type="checkbox"\]:focus-visible\s*\{([^}]*)\}/,
+        /\.table-sticky-cell\.align-center > input\[type="checkbox"\]:focus-visible\s*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/outline:\s*none/] }],
       );
       expectCssBlock(
-        /\.table-sticky-cell\.align-center:has\(\s*>\s*input\[type="checkbox"\]:focus-visible\s*\)::before\s*\{([^}]*)\}/,
+        /\.table-sticky-cell\.align-center:has\(\s*>\s*input\[type="checkbox"\]:focus-visible\s*\)::before\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -431,7 +431,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         /\.table-shell\s*\{[^}]*position:\s*relative/,
         /\.table-shell\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column/,
       ]);
-      expectCssBlock(/\.table-bulk-bar\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-bulk-bar\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -442,12 +442,14 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.table-bulk-bar-separator\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/width:\s*1px/] },
-      ]);
-      expectCssBlock(/\.table-bulk-bar \.table-bulk-bar-clear\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/width:\s*30px/, /padding:\s*0/] },
-      ]);
+      expectCssBlock(
+        /\.table-bulk-bar-separator\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/width:\s*1px/] }],
+      );
+      expectCssBlock(
+        /\.table-bulk-bar \.table-bulk-bar-clear\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/width:\s*30px/, /padding:\s*0/] }],
+      );
     });
   },
   registerTableChromeStyles = function registerTableChromeStyles() {
@@ -464,7 +466,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the scrollbar gutter keeps one cell size for header and body", () => {
       expect.hasAssertions();
 
-      const gutter = requireMatch(styles, /\.table-gutter-cell\s*\{([^}]*)\}/);
+      const gutter = requireMatch(
+        styles,
+        /\.table-gutter-cell\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(gutter).not.toBeNull();
       expect(gutter[1]).toMatch(/width:\s*14px/);
@@ -478,8 +483,14 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the overlay scrollbar keeps an opaque track and thumb", () => {
       expect.hasAssertions();
 
-      const track = requireMatch(styles, /\.table-vtrack\s*\{([^}]*)\}/),
-        thumb = requireMatch(styles, /\.table-vthumb\s*\{([^}]*)\}/);
+      const track = requireMatch(
+          styles,
+          /\.table-vtrack\s*\{(?<declarations>[^}]*)\}/,
+        ),
+        thumb = requireMatch(
+          styles,
+          /\.table-vthumb\s*\{(?<declarations>[^}]*)\}/,
+        );
 
       expect(track).not.toBeNull();
       expect(track[1]).toMatch(/background:\s*var\(--scroll-track\)/);
@@ -492,7 +503,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the footer hint sits outside the table shell", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-footer-hint\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-footer-hint\s*\{(?<declarations>[^}]*)\}/, [
         {
           absent: [/position:\s*absolute/, /border-top/],
           group: 1,
@@ -503,7 +514,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.table-footer-summary\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-footer-summary\s*\{(?<declarations>[^}]*)\}/m, [
         {
           absent: [/clip:\s*rect/],
           group: 1,
@@ -515,7 +526,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.table-footer-right\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-footer-right\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -544,15 +555,18 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("sort buttons tint with accent-soft on keyboard focus", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.sort-button:focus-visible\s*\{([^}]*)\}/, [
-        {
-          group: 1,
-          patterns: [
-            /background:\s*var\(--accent-soft\)/,
-            /color:\s*var\(--accent-strong\)/,
-          ],
-        },
-      ]);
+      expectCssBlock(
+        /\.sort-button:focus-visible\s*\{(?<declarations>[^}]*)\}/,
+        [
+          {
+            group: 1,
+            patterns: [
+              /background:\s*var\(--accent-soft\)/,
+              /color:\s*var\(--accent-strong\)/,
+            ],
+          },
+        ],
+      );
       expectStyleMatches([
         /\.sort-button:focus-visible\s+\.sort-chevron\s*\{\s*opacity:\s*0\.45/,
         /\.sort-button--active:focus-visible\s+\.sort-chevron\s*\{\s*opacity:\s*1/,
@@ -577,7 +591,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("sort buttons hug their label instead of filling the cell", () => {
       expect.hasAssertions();
 
-      const button = requireMatch(styles, /\.sort-button\s*\{([^}]*)\}/);
+      const button = requireMatch(
+        styles,
+        /\.sort-button\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(button).not.toBeNull();
       expect(button[1]).toMatch(/display:\s*inline-flex/);
@@ -605,7 +622,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const button = requireMatch(
         styles,
-        /\.table-order-cell \.sort-button\s*\{([^}]*)\}/,
+        /\.table-order-cell \.sort-button\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(button).not.toBeNull();
@@ -636,10 +653,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the scoped field matches the column filters' height and flex basis", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-search-input\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-search-input\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/height:\s*36px/] },
       ]);
-      expectCssBlock(/^\.table-search--scoped\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-search--scoped\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -650,7 +667,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.filter-input\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.filter-input\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -660,11 +677,12 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.tags-filter-chips-scroll\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/min-height:\s*34px/] },
-      ]);
       expectCssBlock(
-        /\.tags-filter-combobox \.tags-filter-input\s*\{([^}]*)\}/,
+        /\.tags-filter-chips-scroll\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/min-height:\s*34px/] }],
+      );
+      expectCssBlock(
+        /\.tags-filter-combobox \.tags-filter-input\s*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/min-height:\s*0/] }],
       );
     });
@@ -675,7 +693,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("every select wears the tag field's combobox chrome", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.select-wrap\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.select-wrap\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -687,16 +705,19 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.select-wrap \.select-input\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [
-            /border:\s*0/,
-            /background:\s*transparent/,
-            /padding:\s*3px 2px 3px 10px/,
-          ],
-        },
-      ]);
+      expectCssBlock(
+        /^\.select-wrap \.select-input\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [
+              /border:\s*0/,
+              /background:\s*transparent/,
+              /padding:\s*3px 2px 3px 10px/,
+            ],
+          },
+        ],
+      );
       expectStyleMatches([
         /\.select-toggle\s*\{\s*margin-right:\s*6px/,
         /\.tag-suggestions-toggle:hover\s*\{\s*background:\s*var\(--accent-soft\)/,
@@ -710,7 +731,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const placeholder = requireMatch(
         styles,
-        /^\.table-search-input::placeholder\s*\{([^}]*)\}/m,
+        /^\.table-search-input::placeholder\s*\{(?<declarations>[^}]*)\}/m,
       );
 
       expect(placeholder).not.toBeNull();
@@ -727,7 +748,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the idle hint takes the chips' cell and the connectors keep one voice", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-hint\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-filter-hint\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -746,7 +767,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         /\.table-filter-menu--note/,
       ]);
       expectCssBlock(
-        /^\.table-filter-or,\s*\.table-filter-and\s*\{([^}]*)\}/m,
+        /^\.table-filter-or,\s*\.table-filter-and\s*\{(?<declarations>[^}]*)\}/m,
         [
           {
             absent: [/font-style:\s*italic/, /text-transform:\s*uppercase/],
@@ -767,7 +788,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the filter mode control is a pointer button with a hover and focus ring", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-mode\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-filter-mode\s*\{(?<declarations>[^}]*)\}/m, [
         {
           absent: [/background:\s*var\(--tag-bg\)/],
           group: 1,
@@ -778,15 +799,18 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.table-filter-mode-icon\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/width:\s*10px/, /height:\s*10px/] },
-      ]);
-      expectCssBlock(/^\.table-filter-mode:hover\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/color:\s*var\(--accent-strong\)/] },
-      ]);
-      expectCssBlock(/^\.table-filter-mode:focus-visible\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/outline:\s*2px solid var\(--accent\)/] },
-      ]);
+      expectCssBlock(
+        /^\.table-filter-mode-icon\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/width:\s*10px/, /height:\s*10px/] }],
+      );
+      expectCssBlock(
+        /^\.table-filter-mode:hover\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/color:\s*var\(--accent-strong\)/] }],
+      );
+      expectCssBlock(
+        /^\.table-filter-mode:focus-visible\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/outline:\s*2px solid var\(--accent\)/] }],
+      );
     });
 
     // The filters describe only the table, so they are the card's own head: the
@@ -798,7 +822,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the filter bar rides in the table card's rail", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-rail\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-rail\s*\{(?<declarations>[^}]*)\}/m, [
         {
           absent: [/overflow:\s*hidden/],
           group: 1,
@@ -820,7 +844,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         /^\.table-rail-title/m,
         /^\.table-rail-status/m,
       ]);
-      expectCssBlock(/^\.table-rail-actions\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-rail-actions\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -832,11 +856,12 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.table-rail-actions \.button\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/gap:\s*6px/, /white-space:\s*nowrap/] },
-      ]);
       expectCssBlock(
-        /\.table-rail-actions \[data-shortcut\]::after\s*\{([^}]*)\}/,
+        /^\.table-rail-actions \.button\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/gap:\s*6px/, /white-space:\s*nowrap/] }],
+      );
+      expectCssBlock(
+        /\.table-rail-actions \[data-shortcut\]::after\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -844,7 +869,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           },
         ],
       );
-      expectCssBlock(/^\.table-filter-chips\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-filter-chips\s*\{(?<declarations>[^}]*)\}/m, [
         {
           absent: [/min-height/],
           group: 1,
@@ -856,15 +881,18 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.table-rail--chips-own-line\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [
-            /grid-template-areas:\s*"field actions"\s+"chips chips"/,
-            /grid-template-columns:\s*minmax\(280px,\s*400px\)\s+minmax\(0,\s*1fr\)/,
-          ],
-        },
-      ]);
+      expectCssBlock(
+        /^\.table-rail--chips-own-line\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [
+              /grid-template-areas:\s*"field actions"\s+"chips chips"/,
+              /grid-template-columns:\s*minmax\(280px,\s*400px\)\s+minmax\(0,\s*1fr\)/,
+            ],
+          },
+        ],
+      );
       expectStyleNotMatches([/\.toolbar-row--table-controls/]);
     });
 
@@ -874,7 +902,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("a narrow card sheds words before it wraps", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-shell\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-shell\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -907,27 +935,36 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the row actions pin to the right edge with a mirrored shadow", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-sticky-cell--end\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [
-            /left:\s*auto/,
-            /right:\s*var\(--table-sticky-right,\s*0px\)/,
-            /background-color:\s*var\(--surface\)/,
-          ],
-        },
-      ]);
-      expectCssBlock(/^thead \.table-sticky-cell--end\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [/z-index:\s*5/, /background-color:\s*var\(--surface-3\)/],
-        },
-      ]);
+      expectCssBlock(
+        /^\.table-sticky-cell--end\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [
+              /left:\s*auto/,
+              /right:\s*var\(--table-sticky-right,\s*0px\)/,
+              /background-color:\s*var\(--surface\)/,
+            ],
+          },
+        ],
+      );
+      expectCssBlock(
+        /^thead \.table-sticky-cell--end\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [
+              /z-index:\s*5/,
+              /background-color:\s*var\(--surface-3\)/,
+            ],
+          },
+        ],
+      );
       expectStyleMatches([
         /\.table-sticky-cell--end\.table-sticky-end-right::before\s*\{[^}]*left:\s*0/,
       ]);
       expectCssBlock(
-        /\.table-scroll-x\.is-overflowing:not\(\.is-scrolled-end\)\s*\n\s*\.table-sticky-end-right::before\s*\{([^}]*)\}/,
+        /\.table-scroll-x\.is-overflowing:not\(\.is-scrolled-end\)\s*\n\s*\.table-sticky-end-right::before\s*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/box-shadow:\s*-6px 0 10px -6px/] }],
       );
     });
@@ -937,7 +974,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const reserve = requireMatch(
         styles,
-        /^\.table-scroll-content\.has-bulk-bar\s*\{([^}]*)\}/m,
+        /^\.table-scroll-content\.has-bulk-bar\s*\{(?<declarations>[^}]*)\}/m,
       );
 
       expect(reserve).not.toBeNull();
@@ -950,7 +987,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("find floats in the viewport's corner above the rows", () => {
         expect.hasAssertions();
 
-        const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
+        const find = requireMatch(
+          styles,
+          /^\.table-find-bar\s*\{(?<declarations>[^}]*)\}/m,
+        );
 
         expect(find).not.toBeNull();
         // A card in the viewport's corner: absolutely placed, capped at 560px and
@@ -964,7 +1004,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("find caps its width and lifts off the rows with the shared shadow", () => {
         expect.hasAssertions();
 
-        const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
+        const find = requireMatch(
+          styles,
+          /^\.table-find-bar\s*\{(?<declarations>[^}]*)\}/m,
+        );
 
         expect(find).not.toBeNull();
         expect(find[1]).toMatch(/width:\s*min\(560px,\s*calc\(100% - 24px\)\)/);
@@ -979,7 +1022,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("a connector travels with its chip", () => {
       expect.hasAssertions();
 
-      const unit = requireMatch(styles, /^\.table-filter-unit\s*\{([^}]*)\}/m);
+      const unit = requireMatch(
+        styles,
+        /^\.table-filter-unit\s*\{(?<declarations>[^}]*)\}/m,
+      );
 
       expect(unit).not.toBeNull();
       expect(unit[1]).toMatch(/display:\s*inline-flex/);
@@ -1013,13 +1059,13 @@ const findAtRuleEnd = function findAtRuleEnd(
         /\.table-scroll-content\.is-empty-view\s*\{\s*height:\s*100%/,
         /\.table-scroll-content\.is-empty-view\s*>\s*table\s*\{[^}]*height:\s*100%/,
       ]);
-      expectCssBlock(/^\.table-empty-cell\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-empty-cell\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [/vertical-align:\s*middle/, /padding:\s*32px 0/],
         },
       ]);
-      expectCssBlock(/^\.table-empty-frame\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-empty-frame\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -1041,7 +1087,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const cells = requireMatch(
         styles,
-        /^\.table-row-link > td\s*\{([^}]*)\}/m,
+        /^\.table-row-link > td\s*\{(?<declarations>[^}]*)\}/m,
       );
 
       expect(cells).not.toBeNull();
@@ -1053,7 +1099,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const emptyCell = requireMatch(
           styles,
-          /^\.table-empty-cell\s*\{([^}]*)\}/m,
+          /^\.table-empty-cell\s*\{(?<declarations>[^}]*)\}/m,
         );
 
         expect(emptyCell).not.toBeNull();
@@ -1069,7 +1115,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const thumb = requireMatch(
         styles,
-        /^\.table-row-link > \.table-thumb-cell\s*\{([^}]*)\}/m,
+        /^\.table-row-link > \.table-thumb-cell\s*\{(?<declarations>[^}]*)\}/m,
       );
 
       expect(thumb).not.toBeNull();
@@ -1082,25 +1128,29 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("a long filter value clips inside its chip", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-unit\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-filter-unit\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/max-width:\s*100%/] },
       ]);
-      expectCssBlock(/^\.table-filter-chip\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/flex:\s*0 1 auto/, /min-width:\s*0/] },
       ]);
-      expectCssBlock(/^\.table-filter-chip-value\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [
-            /overflow:\s*hidden/,
-            /text-overflow:\s*ellipsis/,
-            /white-space:\s*nowrap/,
-          ],
-        },
-      ]);
-      expectCssBlock(/^\.table-filter-chip-remove\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/flex:\s*0 0 auto/] },
-      ]);
+      expectCssBlock(
+        /^\.table-filter-chip-value\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [
+              /overflow:\s*hidden/,
+              /text-overflow:\s*ellipsis/,
+              /white-space:\s*nowrap/,
+            ],
+          },
+        ],
+      );
+      expectCssBlock(
+        /^\.table-filter-chip-remove\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/flex:\s*0 0 auto/] }],
+      );
     });
 
     // A failed load keeps the table's footprint instead of leaving the page as a
@@ -1108,20 +1158,21 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the load-error panel keeps the card and wraps its detail", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-shell\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-shell\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/flex-direction:\s*column/] },
       ]);
       expectStyleNotMatches([
         /^\.table-loading\s*\{/m,
         /^\.table-load-error\s*\{/m,
       ]);
-      expectCssBlock(/^\.table-load-error-body\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.table-load-error-body\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/margin:\s*auto/] },
       ]);
       expectStyleNotMatches([/^\.table-load-error\s*\{/m]);
-      expectCssBlock(/^\.table-load-error-detail\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/overflow-wrap:\s*anywhere/] },
-      ]);
+      expectCssBlock(
+        /^\.table-load-error-detail\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/overflow-wrap:\s*anywhere/] }],
+      );
     });
 
     // The editor's tag row and the filter row share one Clear all, so the hover
@@ -1131,7 +1182,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const rule = requireMatch(
         styles,
-        /\.table-filter-clear-all:hover\s*\{([^}]*)\}/,
+        /\.table-filter-clear-all:hover\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(rule).not.toBeNull();
@@ -1149,7 +1200,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const value = requireMatch(
         styles,
-        /\.tags-filter-chip\s+\.table-filter-chip-value\s*\{([^}]*)\}/,
+        /\.tags-filter-chip\s+\.table-filter-chip-value\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(value).not.toBeNull();
@@ -1166,7 +1217,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const ring = requireMatch(
         styles,
-        /\.tags-filter-chip:has\(:focus-visible\)\s*\{([^}]*)\}/,
+        /\.tags-filter-chip:has\(:focus-visible\)\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(ring).not.toBeNull();
@@ -1187,7 +1238,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const scroll = requireMatch(
         styles,
-        /\.tags-filter-chips-scroll\s*\{([^}]*)\}/,
+        /\.tags-filter-chips-scroll\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(scroll).not.toBeNull();
@@ -1200,7 +1251,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("tag suggestions use the filter chip surface", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-filter-chip\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -1211,7 +1262,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/^\.suggestion-tag\s*\{([^}]*)\}/m, [
+      expectCssBlock(/^\.suggestion-tag\s*\{(?<declarations>[^}]*)\}/m, [
         {
           group: 1,
           patterns: [
@@ -1233,7 +1284,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const rule = requireMatch(
         styles,
-        /\.filter-input--active[^{]*\{([^}]*)\}/,
+        /\.filter-input--active[^{]*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(rule).not.toBeNull();
@@ -1252,7 +1303,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const head = requireMatch(
           styles,
-          /\.table-shell thead th\s*\{([^}]*)\}/,
+          /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(head).not.toBeNull();
@@ -1267,7 +1318,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const head = requireMatch(
           styles,
-          /\.table-shell thead th\s*\{([^}]*)\}/,
+          /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(head).not.toBeNull();
@@ -1284,7 +1335,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the header band leaves alignment and tracking to their owners", () => {
       expect.hasAssertions();
 
-      const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
+      const head = requireMatch(
+        styles,
+        /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(head).not.toBeNull();
       expect(head[1]).not.toMatch(/text-align:/);
@@ -1292,7 +1346,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const firstChild = requireMatch(
           styles,
-          /thead tr:first-child th\s*\{([^}]*)\}/,
+          /thead tr:first-child th\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(firstChild).not.toBeNull();
@@ -1307,7 +1361,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("filter chips wear the tag family", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-filter-chip\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -1317,12 +1371,14 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.table-filter-facet-label\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/color:\s*var\(--text-muted\)/] },
-      ]);
-      expectCssBlock(/\.table-filter-chip--negated\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/var\(--danger\)/] },
-      ]);
+      expectCssBlock(
+        /\.table-filter-facet-label\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/color:\s*var\(--text-muted\)/] }],
+      );
+      expectCssBlock(
+        /\.table-filter-chip--negated\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/var\(--danger\)/] }],
+      );
 
       expect(styles.indexOf(".table-filter-chip {")).toBeLessThan(
         styles.indexOf(".table-filter-chip--negated {"),
@@ -1335,34 +1391,38 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the chip row's metrics", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-filter-unit\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-unit\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/height:\s*24px/, /gap:\s*5px/] },
       ]);
-      expectCssBlock(/\.table-filter-chip\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/height:\s*24px/] },
       ]);
-      expectCssBlock(/\.table-filter-facet-label\s*\{([^}]*)\}/, [
-        {
-          group: 1,
-          patterns: [/font-size:\s*0\.75rem/, /font-weight:\s*650/],
-        },
-      ]);
       expectCssBlock(
-        /(?<!\.table-filter-or,\n)\.table-filter-and \{([^}]*)\}/,
+        /\.table-filter-facet-label\s*\{(?<declarations>[^}]*)\}/,
+        [
+          {
+            group: 1,
+            patterns: [/font-size:\s*0\.75rem/, /font-weight:\s*650/],
+          },
+        ],
+      );
+      expectCssBlock(
+        /(?<!\.table-filter-or,\n)\.table-filter-and \{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/padding:\s*0\s+8px/] }],
       );
-      expectCssBlock(/\.table-filter-or \{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-or \{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/padding:\s*0\s+3px/] },
       ]);
-      expectCssBlock(/\.table-filter-clear-all\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-filter-clear-all\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/color:\s*var\(--accent\)/, /margin-left:\s*6px/],
         },
       ]);
-      expectCssBlock(/\.table-filter-chip-remove svg\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/display:\s*block/, /width:\s*8px/] },
-      ]);
+      expectCssBlock(
+        /\.table-filter-chip-remove svg\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/display:\s*block/, /width:\s*8px/] }],
+      );
     });
 
     // Tabbing to a filter chip's remove cross should light it up exactly like a
@@ -1371,11 +1431,12 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("keyboard focus on a chip cross matches its hover state", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-chip-remove\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/border-radius:\s*var\(--radius-pill\)/] },
-      ]);
       expectCssBlock(
-        /\.table-filter-chip-remove:hover,\s*\.table-filter-chip-remove:focus-visible\s*\{([^}]*)\}/,
+        /^\.table-filter-chip-remove\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/border-radius:\s*var\(--radius-pill\)/] }],
+      );
+      expectCssBlock(
+        /\.table-filter-chip-remove:hover,\s*\.table-filter-chip-remove:focus-visible\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -1397,14 +1458,17 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("editing a filter chip rings the whole chip", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-chip-value\s*\{([^}]*)\}/m, [
-        {
-          group: 1,
-          patterns: [/height:\s*22px/, /border-radius:\s*6px 0 0 6px/],
-        },
-      ]);
       expectCssBlock(
-        /\.table-filter-chip:has\(\.table-filter-chip-value:focus-visible\),[^{]*\{([^}]*)\}/,
+        /^\.table-filter-chip-value\s*\{(?<declarations>[^}]*)\}/m,
+        [
+          {
+            group: 1,
+            patterns: [/height:\s*22px/, /border-radius:\s*6px 0 0 6px/],
+          },
+        ],
+      );
+      expectCssBlock(
+        /\.table-filter-chip:has\(\.table-filter-chip-value:focus-visible\),[^{]*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 0,
@@ -1430,7 +1494,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("tag suggestions keep the floating list look", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.tags-filter-dropdown\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.tags-filter-dropdown\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -1439,15 +1503,19 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.tags-filter-option--create\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/font-weight:\s*700/] },
-      ]);
-      expectCssBlock(/\.tags-filter-option--create::before\s*\{([^}]*)\}/, [
-        {
-          group: 1,
-          patterns: [/border-top:\s*1px dashed var\(--border-control\)/],
-        },
-      ]);
+      expectCssBlock(
+        /\.tags-filter-option--create\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/font-weight:\s*700/] }],
+      );
+      expectCssBlock(
+        /\.tags-filter-option--create::before\s*\{(?<declarations>[^}]*)\}/,
+        [
+          {
+            group: 1,
+            patterns: [/border-top:\s*1px dashed var\(--border-control\)/],
+          },
+        ],
+      );
     });
 
     // A long tag list must not fall back to the platform's chunky bar: the
@@ -1455,18 +1523,18 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("tag suggestion lists scroll with a slim custom bar", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.tags-filter-dropdown\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.tags-filter-dropdown\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/scrollbar-width:\s*thin/, /scrollbar-color:/],
         },
       ]);
       expectCssBlock(
-        /\.tags-filter-dropdown::-webkit-scrollbar\s*\{([^}]*)\}/,
+        /\.tags-filter-dropdown::-webkit-scrollbar\s*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/width:\s*8px/] }],
       );
       expectCssBlock(
-        /\.tags-filter-dropdown::-webkit-scrollbar-thumb\s*\{([^}]*)\}/,
+        /\.tags-filter-dropdown::-webkit-scrollbar-thumb\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -1485,7 +1553,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("matched text is marked without moving the cell", () => {
       expect.hasAssertions();
 
-      const mark = requireMatch(styles, /\.table-shell mark\s*\{([^}]*)\}/);
+      const mark = requireMatch(
+        styles,
+        /\.table-shell mark\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(mark).not.toBeNull();
       expect(mark[1]).toMatch(/background:/);
@@ -1497,7 +1568,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the column picker floats above the table in a portal", () => {
       expect.hasAssertions();
 
-      const menu = requireMatch(styles, /\.table-columns-menu\s*\{([^}]*)\}/);
+      const menu = requireMatch(
+        styles,
+        /\.table-columns-menu\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(menu).not.toBeNull();
       expect(menu[1]).toMatch(/position:\s*fixed/);
@@ -1510,10 +1584,16 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the actions menu clears the edit-note overlay", () => {
       expect.hasAssertions();
 
-      const menu = requireMatch(styles, /\.row-actions-menu\s*\{([^}]*)\}/),
-        overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/),
-        menuZ = Number(/z-index:\s*(\d+)/.exec(menu[1])?.[1]),
-        overlayZ = Number(/z-index:\s*(\d+)/.exec(overlay[1])?.[1]);
+      const menu = requireMatch(
+          styles,
+          /\.row-actions-menu\s*\{(?<declarations>[^}]*)\}/,
+        ),
+        overlay = requireMatch(
+          styles,
+          /\.edit-note-overlay\s*\{(?<declarations>[^}]*)\}/,
+        ),
+        menuZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(menu[1])?.[1]),
+        overlayZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(overlay[1])?.[1]);
 
       expect(menuZ).toBeGreaterThan(overlayZ);
     });
@@ -1524,7 +1604,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("row actions stay visible without hover", () => {
       expect.hasAssertions();
 
-      const base = requireMatch(styles, /\.row-menu-btn\s*\{([^}]*)\}/);
+      const base = requireMatch(
+        styles,
+        /\.row-menu-btn\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(base).not.toBeNull();
       expect(base[1]).not.toMatch(/opacity:\s*0/);
@@ -1558,7 +1641,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const wrapper = requireMatch(
         styles,
-        /\.table-scroll-content\s*\{([^}]*)\}/,
+        /\.table-scroll-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(wrapper).not.toBeNull();
@@ -1571,7 +1654,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the tags column never fixes its own width", () => {
       expect.hasAssertions();
 
-      const tags = requireMatch(styles, /\.tags-column\s*\{([^}]*)\}/);
+      const tags = requireMatch(
+        styles,
+        /\.tags-column\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(tags).not.toBeNull();
       expect(tags[1]).not.toMatch(/(?:^|[^a-z-])(?:max-)?width:/i);
@@ -1584,16 +1670,22 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the tags list reserves room for the chip focus ring", () => {
       expect.hasAssertions();
 
-      const ring = expectCssBlock(/^:focus-visible\s*\{([^}]*)\}/m),
-        list = expectCssBlock(/\.tag-list-clip\s*\{([^}]*)\}/),
-        cell = expectCssBlock(/tbody td\s*\{([^}]*)\}/);
+      const ring = expectCssBlock(
+          /^:focus-visible\s*\{(?<declarations>[^}]*)\}/m,
+        ),
+        list = expectCssBlock(/\.tag-list-clip\s*\{(?<declarations>[^}]*)\}/),
+        cell = expectCssBlock(/tbody td\s*\{(?<declarations>[^}]*)\}/);
 
       {
-        const outline = Number(/outline:\s*(\d+)px/.exec(ring[1])?.[1]),
-          offset = Number(/outline-offset:\s*(\d+)px/.exec(ring[1])?.[1]),
-          padding = Number(/padding:\s*(\d+)px/.exec(list[1])?.[1]),
-          margin = Number(/margin:\s*-(\d+)px/.exec(list[1])?.[1]),
-          cellPadding = Number(/padding:\s*0\s+(\d+)px/.exec(cell[1])?.[1]);
+        const outline = Number(/outline:\s*(?<width>\d+)px/.exec(ring[1])?.[1]),
+          offset = Number(
+            /outline-offset:\s*(?<offset>\d+)px/.exec(ring[1])?.[1],
+          ),
+          padding = Number(/padding:\s*(?<padding>\d+)px/.exec(list[1])?.[1]),
+          margin = Number(/margin:\s*-(?<margin>\d+)px/.exec(list[1])?.[1]),
+          cellPadding = Number(
+            /padding:\s*0\s+(?<cellPadding>\d+)px/.exec(cell[1])?.[1],
+          );
 
         expect(padding).toBeGreaterThanOrEqual(outline + offset);
         // The negative margin cancels the padding, so no chip width is stolen.
@@ -1609,13 +1701,13 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the compact control columns use a few pixels of horizontal padding", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-order-cell\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-order-cell\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/padding-left:\s*4px/, /padding-right:\s*4px/] },
       ]);
-      expectCssBlock(/\.table-thumb-cell\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-thumb-cell\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/padding-left:\s*6px/, /padding-right:\s*6px/] },
       ]);
-      expectCssBlock(/\.table-actions-cell\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.table-actions-cell\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -1630,7 +1722,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the drag handle column is 24px wide", () => {
       expect.hasAssertions();
 
-      const drag = requireMatch(styles, /\.drag-cell\s*\{([^}]*)\}/);
+      const drag = requireMatch(
+        styles,
+        /\.drag-cell\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(drag).not.toBeNull();
       expect(drag[1]).toMatch(/width:\s*24px/);
@@ -1644,7 +1739,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("pins identity cells with an opaque background", () => {
         expect.hasAssertions();
 
-        const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
+        const cell = requireMatch(
+          styles,
+          /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(cell).not.toBeNull();
         expect(cell[1]).toMatch(/position:\s*sticky/);
@@ -1659,7 +1757,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("pins identity cells without a per-frame scroll offset", () => {
         expect.hasAssertions();
 
-        const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
+        const cell = requireMatch(
+          styles,
+          /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(cell).not.toBeNull();
         expect(cell[1]).not.toMatch(/table-sticky-scroll-x/);
@@ -1671,14 +1772,14 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("pinned header cells stack above the pinned body cells", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/thead \.table-sticky-cell\s*\{([^}]*)\}/, [
+      expectCssBlock(/thead \.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/z-index:\s*5/, /background-color:\s*var\(--surface-3\)/],
         },
       ]);
-      const thead = expectCssBlock(/\nthead\s*\{([^}]*)\}/),
-        theadZ = Number(/z-index:\s*(\d+)/.exec(thead[1])?.[1]);
+      const thead = expectCssBlock(/\nthead\s*\{(?<declarations>[^}]*)\}/),
+        theadZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(thead[1])?.[1]);
 
       expect(theadZ).toBeGreaterThan(2);
     });
@@ -1686,7 +1787,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the table header sits on the darker prototype surface", () => {
       expect.hasAssertions();
 
-      const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
+      const head = requireMatch(
+        styles,
+        /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(head).not.toBeNull();
       expect(head[1]).toMatch(/background:\s*var\(--surface-3\)/);
@@ -1704,11 +1808,11 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       const cell = expectCssBlock(
-          /\.table-row-link:has\(\.table-thumb-preview\.is-visible\) > \.table-thumb-cell\s*\{([^}]*)\}/,
+          /\.table-row-link:has\(\.table-thumb-preview\.is-visible\) > \.table-thumb-cell\s*\{(?<declarations>[^}]*)\}/,
         ),
-        cellZ = Number(/z-index:\s*(\d+)/.exec(cell[1])?.[1]),
-        thead = expectCssBlock(/\nthead\s*\{([^}]*)\}/),
-        theadZ = Number(/z-index:\s*(\d+)/.exec(thead[1])?.[1]);
+        cellZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(cell[1])?.[1]),
+        thead = expectCssBlock(/\nthead\s*\{(?<declarations>[^}]*)\}/),
+        theadZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(thead[1])?.[1]);
 
       expect(cellZ).toBeGreaterThan(2);
       expect(theadZ).toBeGreaterThan(cellZ);
@@ -1736,7 +1840,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const hairline = requireMatch(
         styles,
-        /\.table-sticky-cell\.table-sticky-end::after\s*\{([^}]*)\}/,
+        /\.table-sticky-cell\.table-sticky-end::after\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(hairline).not.toBeNull();
@@ -1754,9 +1858,9 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       for (const rule of [
-        /\.table-row-link:hover > \.table-sticky-cell[^{]*\{([^}]*)\}/,
-        /\.table-row-link--selected > \.table-sticky-cell\s*\{([^}]*)\}/,
-        /\.table-row-link--find-current > \.table-sticky-cell\s*\{([^}]*)\}/,
+        /\.table-row-link:hover > \.table-sticky-cell[^{]*\{(?<declarations>[^}]*)\}/,
+        /\.table-row-link--selected > \.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
+        /\.table-row-link--find-current > \.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
       ]) {
         const match = requireMatch(styles, rule);
 
@@ -1773,14 +1877,17 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const ring = requireMatch(
         styles,
-        /\.table-row-link--active > td[^{]*\{([^}]*box-shadow[^}]*)\}/,
+        /\.table-row-link--active > td[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
       );
 
       expect(ring).not.toBeNull();
       expect(ring[1]).toMatch(/inset 0 1px 0 var\(--accent\)/);
 
       {
-        const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
+        const cell = requireMatch(
+          styles,
+          /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(cell[1]).not.toMatch(/outline:/);
         expect(cell[1]).not.toMatch(/overflow:\s*hidden/);
@@ -1797,7 +1904,10 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         // The base handle fills the cell and stays square; no row state may
         // Override that with an inset or a rounded corner.
-        const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
+        const base = requireMatch(
+          styles,
+          /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
+        );
 
         expect(base).not.toBeNull();
         expect(base[1]).toMatch(/inset:\s*0/);
@@ -1827,7 +1937,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the handle never starts a text selection", () => {
       expect.hasAssertions();
 
-      const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
+      const base = requireMatch(
+        styles,
+        /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
+      );
 
       expect(base).not.toBeNull();
       expect(base[1]).toMatch(/user-select:\s*none/);
@@ -1840,7 +1953,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("pressing the handle marks the grip", () => {
       expect.hasAssertions();
 
-      const active = requireMatch(styles, /\.drag-handle:active\s*\{([^}]*)\}/);
+      const active = requireMatch(
+        styles,
+        /\.drag-handle:active\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(active).not.toBeNull();
       expect(active[1]).toMatch(/cursor:\s*grabbing/);
@@ -1848,7 +1964,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const dots = requireMatch(
           styles,
-          /\.drag-handle:active \.drag-handle-dots\s*\{([^}]*)\}/,
+          /\.drag-handle:active \.drag-handle-dots\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(dots).not.toBeNull();
@@ -1864,18 +1980,22 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("a lifted row fades rather than blinking", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.table-row-link--dragging\s*\{([^}]*)\}/, [
-        {
-          group: 1,
-          patterns: [/opacity:\s*0\.38/, /transition:\s*opacity 0\.12s ease/],
-        },
-      ]);
-      expectCssBlock(/^\.named-record-row\s*\{([^}]*)\}/m, [
+      expectCssBlock(
+        /\.table-row-link--dragging\s*\{(?<declarations>[^}]*)\}/,
+        [
+          {
+            group: 1,
+            patterns: [/opacity:\s*0\.38/, /transition:\s*opacity 0\.12s ease/],
+          },
+        ],
+      );
+      expectCssBlock(/^\.named-record-row\s*\{(?<declarations>[^}]*)\}/m, [
         { group: 1, patterns: [/opacity 0\.12s ease/] },
       ]);
-      expectCssBlock(/\.named-record-row--dragging\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/opacity:\s*0\.38/] },
-      ]);
+      expectCssBlock(
+        /\.named-record-row--dragging\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/opacity:\s*0\.38/] }],
+      );
     });
 
     // The grip is the same control in both tables, so it is the same size in
@@ -1883,9 +2003,9 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("both tables give the reorder rail the same 24px column", () => {
       expect.hasAssertions();
 
-      const table = expectCssBlock(/\.drag-cell\s*\{([^}]*)\}/),
+      const table = expectCssBlock(/\.drag-cell\s*\{(?<declarations>[^}]*)\}/),
         named = expectCssBlock(
-          /\.named-records-table td\.named-records-drag-cell\s*\{([^}]*)\}/,
+          /\.named-records-table td\.named-records-drag-cell\s*\{(?<declarations>[^}]*)\}/,
         );
       for (const property of ["width", "min-width", "max-width"]) {
         expect(table[1]).toMatch(new RegExp(`${property}:\\s*24px`));
@@ -1904,7 +2024,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const reduce = requireMatch(
         styles,
-        /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
       expect(reduce).not.toBeNull();
@@ -1928,7 +2048,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const line = requireMatch(
         styles,
-        /\.table-drop-placeholder-line\s*\{([^}]*)\}/,
+        /\.table-drop-placeholder-line\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(line).not.toBeNull();
@@ -1943,7 +2063,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const ring = requireMatch(
           styles,
-          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
+          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
         );
 
         expect(ring).not.toBeNull();
@@ -1956,7 +2076,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
         const ring = requireMatch(
           styles,
-          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
+          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
         );
 
         expect(ring).not.toBeNull();
@@ -1972,7 +2092,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.named-record-row:focus-visible > td\.named-records-drag-cell::before,[\s\S]*?\{([^}]*)\}/,
+        /\.named-record-row:focus-visible > td\.named-records-drag-cell::before,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 0,
@@ -2002,7 +2122,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("text aligns left, numbers and columns follow the column model", () => {
         expect.hasAssertions();
 
-        const base = requireMatch(styles, /th,\s*td\s*\{([^}]*)\}/);
+        const base = requireMatch(
+          styles,
+          /th,\s*td\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(base).not.toBeNull();
         expect(base[1]).toMatch(/text-align:\s*left/);
@@ -2033,7 +2156,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const rules = requireMatch(
         styles,
-        /th:is\([\s\S]*?\)\s*,\s*td:is\([\s\S]*?\)\s*\{([^}]*)\}/,
+        /th:is\([\s\S]*?\)\s*,\s*td:is\([\s\S]*?\)\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(rules).not.toBeNull();
@@ -2066,7 +2189,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("body rows are 45px at 13.5px text", () => {
       expect.hasAssertions();
 
-      const bodyCells = requireMatch(styles, /tbody td\s*\{([^}]*)\}/);
+      const bodyCells = requireMatch(
+        styles,
+        /tbody td\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(bodyCells).not.toBeNull();
       expect(bodyCells[1]).toMatch(/height:\s*45px/);
@@ -2079,7 +2205,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const placeholder = requireMatch(
         styles,
-        /\.table-drop-placeholder-row td\s*\{([^}]*)\}/,
+        /\.table-drop-placeholder-row td\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(placeholder).not.toBeNull();
@@ -2089,7 +2215,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("thumbnails are 56x32 with object-fit contain", () => {
       expect.hasAssertions();
 
-      const thumb = requireMatch(styles, /\.table-thumb\s*\{([^}]*)\}/);
+      const thumb = requireMatch(
+        styles,
+        /\.table-thumb\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(thumb).not.toBeNull();
       expect(thumb[1]).toMatch(/width:\s*56px/);
@@ -2100,7 +2229,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("thumbnails carry a hairline ring and a 210x118 preview", () => {
       expect.hasAssertions();
 
-      const thumb = requireMatch(styles, /\.table-thumb\s*\{([^}]*)\}/);
+      const thumb = requireMatch(
+        styles,
+        /\.table-thumb\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(thumb).not.toBeNull();
       expect(thumb[1]).toMatch(/border-radius:\s*3px/);
@@ -2143,8 +2275,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("table tags and filter chips keep one geometry and one family", () => {
       expect.hasAssertions();
 
-      const filterChip = expectCssBlock(/\.table-filter-chip\s*\{([^}]*)\}/),
-        tag = expectCssBlock(/\.table-tag\s*\{([^}]*)\}/);
+      const filterChip = expectCssBlock(
+          /\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/,
+        ),
+        tag = expectCssBlock(/\.table-tag\s*\{(?<declarations>[^}]*)\}/);
       for (const prop of [
         /border:\s*1px solid var\(--tag-border\)/,
         /border-radius:\s*7px/,
@@ -2160,16 +2294,19 @@ const findAtRuleEnd = function findAtRuleEnd(
         /font-size:\s*0\.72rem/,
       ]);
       expectValueNotMatches(tag[1], [/padding:\s*0\s+1px\s+0\s+0/]);
-      expectCssBlock(/\.table-tag\.table-tag--more\s*\{([^}]*)\}/, [
-        {
-          group: 1,
-          patterns: [
-            /border:\s*1px\s+dashed\s+var\(--tag-border-hover\)/,
-            /background:\s*transparent/,
-            /color:\s*var\(--tag-text-muted\)/,
-          ],
-        },
-      ]);
+      expectCssBlock(
+        /\.table-tag\.table-tag--more\s*\{(?<declarations>[^}]*)\}/,
+        [
+          {
+            group: 1,
+            patterns: [
+              /border:\s*1px\s+dashed\s+var\(--tag-border-hover\)/,
+              /background:\s*transparent/,
+              /color:\s*var\(--tag-text-muted\)/,
+            ],
+          },
+        ],
+      );
     });
 
     // The chip is a value: its label and its cross carry the tag tones, while the
@@ -2178,15 +2315,18 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("filter chip labels carry the tag tones", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/^\.table-filter-chip-value\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/color:\s*var\(--tag-text\)/] },
-      ]);
-      expectCssBlock(/^\.table-filter-chip-input\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/color:\s*var\(--tag-text\)/] },
-      ]);
-      expectCssBlock(/^\.table-filter-chip-remove\s*\{([^}]*)\}/m, [
-        { group: 1, patterns: [/color:\s*var\(--tag-text-muted\)/] },
-      ]);
+      expectCssBlock(
+        /^\.table-filter-chip-value\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/color:\s*var\(--tag-text\)/] }],
+      );
+      expectCssBlock(
+        /^\.table-filter-chip-input\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/color:\s*var\(--tag-text\)/] }],
+      );
+      expectCssBlock(
+        /^\.table-filter-chip-remove\s*\{(?<declarations>[^}]*)\}/m,
+        [{ group: 1, patterns: [/color:\s*var\(--tag-text-muted\)/] }],
+      );
 
       expect(
         styles.indexOf(".table-filter-chip--negated .table-filter-chip-value"),
@@ -2196,7 +2336,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the chevron is hidden at rest on every sortable header", () => {
       expect.hasAssertions();
 
-      const chevron = requireMatch(styles, /\.sort-chevron\s*\{([^}]*)\}/);
+      const chevron = requireMatch(
+        styles,
+        /\.sort-chevron\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(chevron).not.toBeNull();
       expect(chevron[1]).toMatch(/flex:\s*0\s+0\s+auto/);
@@ -2225,7 +2368,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectStyleMatches([/--rail-bg:\s*#2c3a45/]);
-      expectCssBlock(/\.sidebar\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.sidebar\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -2235,7 +2378,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.sidebar-link\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.sidebar-link\s*\{(?<declarations>[^}]*)\}/, [
         {
           absent: [/rgba\(255/],
           group: 1,
@@ -2267,7 +2410,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("hangs the links off an indented rule under each group label", () => {
       expect.hasAssertions();
 
-      const links = requireMatch(styles, /\.sidebar-group-links\s*\{([^}]*)\}/);
+      const links = requireMatch(
+        styles,
+        /\.sidebar-group-links\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(links).not.toBeNull();
       expect(links[1]).toMatch(/margin-left:/);
@@ -2298,7 +2444,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       test("keeps the category marker visible on the quiet rail when collapsed", () => {
         expect.hasAssertions();
 
-        const marker = requireMatch(styles, /\.sidebar-group-ic\s*\{([^}]*)\}/);
+        const marker = requireMatch(
+          styles,
+          /\.sidebar-group-ic\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(marker).not.toBeNull();
         expect(marker[1]).toMatch(/background:\s*var\(--rail-marker\)/);
@@ -2323,7 +2472,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the category marker does not jump when the rail expands", () => {
       expect.hasAssertions();
 
-      const label = requireMatch(styles, /\.sidebar-group-label\s*\{([^}]*)\}/);
+      const label = requireMatch(
+        styles,
+        /\.sidebar-group-label\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(label).not.toBeNull();
       expect(label[1]).toMatch(/padding:\s*10px 9px 6px/);
@@ -2351,7 +2503,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the move buttons reserve space but reveal on row hover or focus", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.sidebar-row-moves\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.sidebar-row-moves\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/display:\s*inline-flex/, /visibility:\s*hidden/],
@@ -2360,7 +2512,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expectStyleMatches([
         /\.sidebar-row:is\(:hover, :focus-within\) \.sidebar-row-moves\s*\{[^}]*visibility:\s*visible/,
       ]);
-      expectCssBlock(/\.sidebar-move-button\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.sidebar-move-button\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/width:\s*24px/, /height:\s*24px/] },
       ]);
     });
@@ -2394,7 +2546,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Inside the row. Every level of the flex chain into the label must be
       // Allowed to shrink — a flex item keeps `min-width: auto` (content-sized,
       // No shrinking) unless overridden.
-      const label = requireMatch(styles, /\.sidebar-link-label\s*\{([^}]*)\}/);
+      const label = requireMatch(
+        styles,
+        /\.sidebar-link-label\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(label).not.toBeNull();
       expect(label[1]).toMatch(/min-width:\s*0/);
@@ -2403,7 +2558,10 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       // The flex chain into the label must be allowed to shrink.
       {
-        const row = requireMatch(styles, /\.sidebar-row\s*\{([^}]*)\}/);
+        const row = requireMatch(
+          styles,
+          /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(row).not.toBeNull();
         expect(row[1]).toMatch(/min-width:\s*0/);
@@ -2417,7 +2575,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Row rather than widening the overlay over the table.
       const expanded = requireMatch(
         styles,
-        /\.sidebar-dock:hover:not\(\.sidebar-dock--pinned\) \.sidebar,\s*\n?\s*\.sidebar-dock:has\(:focus-visible\):not\(\.sidebar-dock--pinned\) \.sidebar\s*\{([^}]*)\}/,
+        /\.sidebar-dock:hover:not\(\.sidebar-dock--pinned\) \.sidebar,\s*\n?\s*\.sidebar-dock:has\(:focus-visible\):not\(\.sidebar-dock--pinned\) \.sidebar\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(expanded).not.toBeNull();
@@ -2438,7 +2596,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("reorderable rows grab the cursor for dragging", () => {
       expect.hasAssertions();
 
-      const row = requireMatch(styles, /\.sidebar-row\s*\{([^}]*)\}/);
+      const row = requireMatch(
+        styles,
+        /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(row).not.toBeNull();
       expect(row[1]).toMatch(/cursor:\s*grab/);
@@ -2451,7 +2612,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Plain links are immune via their own `width: 100%`; the row wrapper
       // Needs the same, or it shrink-wraps and centres itself instead of
       // Lining up with the links.
-      const row = requireMatch(styles, /\.sidebar-row\s*\{([^}]*)\}/);
+      const row = requireMatch(
+        styles,
+        /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(row).not.toBeNull();
       expect(row[1]).toMatch(/width:\s*100%/);
@@ -2463,7 +2627,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Both ends of the transition are pixel lengths now, so WebKit animates
       // The rail like every other WebView. `interpolate-size` is a Chromium-only
       // Crutch for keyword widths and must not come back.
-      const sidebar = requireMatch(styles, /\.sidebar\s*\{([^}]*)\}/);
+      const sidebar = requireMatch(
+        styles,
+        /\.sidebar\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(sidebar).not.toBeNull();
       expect(sidebar[1]).toMatch(/transition:[\s\S]*?width 0\.18s/);
@@ -2477,7 +2644,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const expandedLabels = requireMatch(
         styles,
-        /\.sidebar-dock:hover \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
+        /\.sidebar-dock:hover \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
       expect(expandedLabels).not.toBeNull();
@@ -2492,7 +2659,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Between key presses, so the labels keep one steady computed style.
       const open = requireMatch(
         styles,
-        /\.sidebar-dock\.sidebar-dock--open:not\(\.sidebar-dock--pinned\) \.sidebar\s*\{([^}]*)\}/,
+        /\.sidebar-dock\.sidebar-dock--open:not\(\.sidebar-dock--pinned\) \.sidebar\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(open).not.toBeNull();
@@ -2505,7 +2672,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const labels = requireMatch(
         styles,
-        /\.sidebar-dock\.sidebar-dock--open \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
+        /\.sidebar-dock\.sidebar-dock--open \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
       expect(labels).not.toBeNull();
@@ -2545,7 +2712,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const block = requireMatch(
         styles,
-        /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
       expect(block).not.toBeNull();
@@ -2558,7 +2725,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const block = requireMatch(
         styles,
-        /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
+        /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
       expect(block).not.toBeNull();
@@ -2571,14 +2738,15 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the collapsed identity mark uses tabular figures and yields to the name", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.sidebar-link-mark\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/font-variant-numeric:\s*tabular-nums/] },
       ]);
-      expectCssBlock(/\.sidebar-dock \.sidebar-link-mark\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/display:\s*block/] },
-      ]);
       expectCssBlock(
-        /\.sidebar-dock:hover \.sidebar-link-mark,[\s\S]*?\{([^}]*)\}/,
+        /\.sidebar-dock \.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/display:\s*block/] }],
+      );
+      expectCssBlock(
+        /\.sidebar-dock:hover \.sidebar-link-mark,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/display:\s*none/] }],
       );
       expectStyleMatches([
@@ -2592,7 +2760,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the collapsed mark overlays the glyph instead of growing the row", () => {
       expect.hasAssertions();
 
-      const mark = requireMatch(styles, /\.sidebar-link-mark\s*\{([^}]*)\}/);
+      const mark = requireMatch(
+        styles,
+        /\.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(mark).not.toBeNull();
       expect(mark[1]).toMatch(/position:\s*absolute/);
@@ -2600,7 +2771,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const link = requireMatch(
           styles,
-          /\.sidebar-dock \.sidebar-link\s*\{([^}]*)\}/,
+          /\.sidebar-dock \.sidebar-link\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(link).not.toBeNull();
@@ -2625,7 +2796,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const labels = requireMatch(
         styles,
-        /\.sidebar-dock--pinned \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
+        /\.sidebar-dock--pinned \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
       expect(labels).not.toBeNull();
@@ -2640,7 +2811,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the pin toggle appears with the labels, never on the bare rail", () => {
       expect.hasAssertions();
 
-      const pin = requireMatch(styles, /\.sidebar-pin\s*\{([^}]*)\}/);
+      const pin = requireMatch(
+        styles,
+        /\.sidebar-pin\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(pin).not.toBeNull();
       expect(pin[1]).toMatch(/display:\s*none/);
@@ -2689,7 +2863,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const overlay = requireMatch(
         styles,
-        /\.slideshow-screen--overlay\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(overlay).not.toBeNull();
@@ -2708,7 +2882,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const panel = requireMatch(
         styles,
-        /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(panel).not.toBeNull();
@@ -2723,7 +2897,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -2735,9 +2909,10 @@ const findAtRuleEnd = function findAtRuleEnd(
           },
         ],
       );
-      expectCssBlock(/\.slideshow-screen--overlay \.slide-card\s*\{([^}]*)\}/, [
-        { group: 1, patterns: [/overflow-y:\s*auto/] },
-      ]);
+      expectCssBlock(
+        /\.slideshow-screen--overlay \.slide-card\s*\{(?<declarations>[^}]*)\}/,
+        [{ group: 1, patterns: [/overflow-y:\s*auto/] }],
+      );
       expectAtRule("@media (min-width: 1101px)", [
         /\.slideshow-screen--overlay \.slide-card\s*\{[^}]*overflow:\s*hidden/,
         /grid-auto-rows:\s*minmax\(0,\s*1fr\)/,
@@ -2753,7 +2928,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const panel = requireMatch(
         styles,
-        /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(panel).not.toBeNull();
@@ -2769,7 +2944,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const narrow = requireMatch(
         styles,
-        /@media \(max-width: 1100px\)\s*\{([\s\S]*?)\n\}/,
+        /@media \(max-width: 1100px\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
       expect(narrow).not.toBeNull();
@@ -2783,7 +2958,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the slideshow top bar wraps", () => {
       expect.hasAssertions();
 
-      const topbar = requireMatch(styles, /\.slideshow-topbar\s*\{([^}]*)\}/);
+      const topbar = requireMatch(
+        styles,
+        /\.slideshow-topbar\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(topbar).not.toBeNull();
       expect(topbar[1]).toMatch(/flex-wrap:\s*wrap/);
@@ -2791,7 +2969,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const actions = requireMatch(
           styles,
-          /\.slideshow-topbar-actions\s*\{([^}]*)\}/,
+          /\.slideshow-topbar-actions\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(actions).not.toBeNull();
@@ -2803,7 +2981,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the neighbour turns stay pinned to the room", () => {
       expect.hasAssertions();
 
-      const foot = requireMatch(styles, /\.slideshow-foot\s*\{([^}]*)\}/);
+      const foot = requireMatch(
+        styles,
+        /\.slideshow-foot\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(foot).not.toBeNull();
       expect(foot[1]).toMatch(/position:\s*sticky/);
@@ -2816,16 +2997,16 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the catalogue page's spacing snaps to the documented steps", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.slideshow-progress\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slideshow-progress\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/gap:\s*4px/] },
       ]);
-      expectCssBlock(/\.slideshow-turn-text\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slideshow-turn-text\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/gap:\s*4px/] },
       ]);
-      expectCssBlock(/\.slideshow-foot\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slideshow-foot\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/margin-top:\s*24px/] },
       ]);
-      expectCssBlock(/\.slideshow-filter-chip\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slideshow-filter-chip\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/padding:\s*4px 12px/] },
       ]);
     });
@@ -2837,7 +3018,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const direction = requireMatch(
         styles,
-        /\.slideshow-turn-direction\s*\{([^}]*)\}/,
+        /\.slideshow-turn-direction\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(direction).not.toBeNull();
@@ -2849,7 +3030,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the edit-note overlay keeps its own vertical scroll", () => {
       expect.hasAssertions();
 
-      const overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/);
+      const overlay = requireMatch(
+        styles,
+        /\.edit-note-overlay\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(overlay).not.toBeNull();
       expect(overlay[1]).toMatch(/overflow:\s*auto/);
@@ -2862,7 +3046,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const frame = requireMatch(
         styles,
-        /\.edit-note-overlay-frame\s*\{([^}]*)\}/,
+        /\.edit-note-overlay-frame\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(frame).not.toBeNull();
@@ -2877,7 +3061,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const content = requireMatch(
         styles,
-        /\.edit-note-overlay-content\s*\{([^}]*)\}/,
+        /\.edit-note-overlay-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(content).not.toBeNull();
@@ -2889,7 +3073,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the note editor's routed screen matches the overlay width", () => {
       expect.hasAssertions();
 
-      const screen = requireMatch(styles, /\.note-editor-screen\s*\{([^}]*)\}/);
+      const screen = requireMatch(
+        styles,
+        /\.note-editor-screen\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(screen).not.toBeNull();
       expect(screen[1]).toMatch(/width:\s*auto/);
@@ -2898,7 +3085,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const panel = requireMatch(
           styles,
-          /\.note-editor-screen > \.panel\s*\{([^}]*)\}/,
+          /\.note-editor-screen > \.panel\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(panel).not.toBeNull();
@@ -2912,7 +3099,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the routed note editor scrolls like the collection overlay", () => {
       expect.hasAssertions();
 
-      const screen = requireMatch(styles, /\.note-editor-screen\s*\{([^}]*)\}/);
+      const screen = requireMatch(
+        styles,
+        /\.note-editor-screen\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(screen).not.toBeNull();
       expect(screen[1]).toMatch(/overflow-y:\s*auto/);
@@ -2921,7 +3111,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const panel = requireMatch(
           styles,
-          /\.note-editor-screen > \.panel\s*\{([^}]*)\}/,
+          /\.note-editor-screen > \.panel\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(panel).not.toBeNull();
@@ -2935,7 +3125,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const actions = requireMatch(
         styles,
-        /\.note-editor-heading > \.inline-actions\s*\{([^}]*)\}/,
+        /\.note-editor-heading > \.inline-actions\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(actions).not.toBeNull();
@@ -2944,7 +3134,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const dangerZone = requireMatch(
           styles,
-          /\.note-editor-danger-zone\s*\{([^}]*)\}/,
+          /\.note-editor-danger-zone\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(dangerZone).not.toBeNull();
@@ -2956,7 +3146,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.collection-title-row h1,\s*\n\.note-editor-title h1\s*\{([^}]*)\}/,
+        /\.collection-title-row h1,\s*\n\.note-editor-title h1\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -2969,7 +3159,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           },
         ],
       );
-      expectCssBlock(/\.note-editor-title\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.note-editor-title\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/display:\s*grid/] },
       ]);
     });
@@ -2979,7 +3169,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const fields = requireMatch(
         styles,
-        /#edit-note-form \.field-block > input,\s*#edit-note-form \.url-field-row > input\s*\{([^}]*)\}/,
+        /#edit-note-form \.field-block > input,\s*#edit-note-form \.url-field-row > input\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(fields).not.toBeNull();
@@ -2992,7 +3182,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const textarea = requireMatch(
         styles,
-        /#edit-note-form \.field-block > textarea\s*\{([^}]*)\}/,
+        /#edit-note-form \.field-block > textarea\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(textarea).not.toBeNull();
@@ -3006,7 +3196,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Overlay or anywhere else.
       expect(styles).not.toMatch(/calc\(1200px - 48px\)/);
       expect(styles).not.toMatch(
-        /\.scrape-conflict-overlay-(frame|content)\s*\{/,
+        /\.scrape-conflict-overlay-(?<part>frame|content)\s*\{/,
       );
     });
 
@@ -3057,7 +3247,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const overlay = requireMatch(
         styles,
-        /\.image-popover-overlay\s*\{([^}]*)\}/,
+        /\.image-popover-overlay\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(overlay).not.toBeNull();
@@ -3073,7 +3263,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const well = requireMatch(
         styles,
-        /\.image-popover-image-wrap--zoomed\s*\{([^}]*)\}/,
+        /\.image-popover-image-wrap--zoomed\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(well).not.toBeNull();
@@ -3090,7 +3280,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the image popover content fits a narrow window", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.image-popover-content\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.image-popover-content\s*\{(?<declarations>[^}]*)\}/, [
         {
           absent: [/min-width:/],
           group: 1,
@@ -3101,7 +3291,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.image-popover-topbar\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.image-popover-topbar\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/flex-wrap:\s*wrap/] },
       ]);
     });
@@ -3115,7 +3305,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Takes the 0.1-alpha token rather than the 0.18 structural border.
       const segments = requireMatch(
         styles,
-        /\.image-popover-zoom-segments\s*\{([^}]*)\}/,
+        /\.image-popover-zoom-segments\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(segments).not.toBeNull();
@@ -3127,11 +3317,11 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the image popover side toggle holds its pressed state", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.image-popover-sides,[^{]*\{([^}]*)\}/, [
+      expectCssBlock(/\.image-popover-sides,[^{]*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/border-radius:\s*var\(--radius-control\)/] },
       ]);
       expectCssBlock(
-        /\.image-popover-side-button\[aria-pressed="true"\][^{]*\{([^}]*)\}/,
+        /\.image-popover-side-button\[aria-pressed="true"\][^{]*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -3143,7 +3333,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         ],
       );
       expectCssBlock(
-        /\.image-popover-side-button\[aria-disabled="true"\][^{]*\{([^}]*)\}/,
+        /\.image-popover-side-button\[aria-disabled="true"\][^{]*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/opacity:\s*0\.45/] }],
       );
     });
@@ -3153,7 +3343,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const empty = requireMatch(
         styles,
-        /\.image-popover-empty-state\s*\{([^}]*)\}/,
+        /\.image-popover-empty-state\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(empty).not.toBeNull();
@@ -3163,7 +3353,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const file = requireMatch(
           styles,
-          /\.image-popover-empty-file\s*\{([^}]*)\}/,
+          /\.image-popover-empty-file\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(file).not.toBeNull();
@@ -3180,7 +3370,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Into the dark background.
       const content = requireMatch(
         styles,
-        /\.image-popover-content\s*\{([^}]*)\}/,
+        /\.image-popover-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(content).not.toBeNull();
@@ -3250,7 +3440,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       expectCssBlock(
-        /\.slideshow-screen--overlay ::selection,\s*\n\.image-popover-overlay ::selection\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay ::selection,\s*\n\.image-popover-overlay ::selection\s*\{(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -3262,11 +3452,11 @@ const findAtRuleEnd = function findAtRuleEnd(
         ],
       );
       expectCssBlock(
-        /\.slideshow-screen--overlay input,\s*\n\.image-popover-overlay input\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay input,\s*\n\.image-popover-overlay input\s*\{(?<declarations>[^}]*)\}/,
         [{ group: 1, patterns: [/caret-color:\s*var\(--accent\)/] }],
       );
       expectCssBlock(
-        /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{\s*scrollbar-width:\s*thin;\s*\n\s*scrollbar-color:([^}]*)\}/,
+        /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{\s*scrollbar-width:\s*thin;\s*\n\s*scrollbar-color:(?<declarations>[^}]*)\}/,
         [
           {
             group: 1,
@@ -3282,7 +3472,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the slideshow grade wears the Table's catalogue bands", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.slide-grade\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-grade\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3291,7 +3481,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.slide-grade--unc\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-grade--unc\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3300,7 +3490,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.slide-grade--choice\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-grade--choice\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3309,7 +3499,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.slide-grade--circulated\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-grade--circulated\s*\{(?<declarations>[^}]*)\}/, [
         { group: 1, patterns: [/color:\s*var\(--on-dark-muted\)/] },
       ]);
     });
@@ -3321,7 +3511,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const tag = requireMatch(
         styles,
-        /\.slideshow-screen \.tag\s*\{([^}]*)\}/,
+        /\.slideshow-screen \.tag\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(tag).not.toBeNull();
@@ -3337,23 +3527,32 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect.hasAssertions();
 
       const rules = [
-        [/\.counter-pill\s*\{([^}]*)\}/, /background:\s*var\(--surface\)/],
-        [/\.note-counter-label\s*\{([^}]*)\}/, /color:\s*var\(--text-muted\)/],
-        [/\.arrow-button\s*\{([^}]*)\}/, /background:\s*var\(--surface\)/],
         [
-          /\.slide-thumb-btn\s*\{([^}]*background:[^}]*)\}/,
+          /\.counter-pill\s*\{(?<declarations>[^}]*)\}/,
+          /background:\s*var\(--surface\)/,
+        ],
+        [
+          /\.note-counter-label\s*\{(?<declarations>[^}]*)\}/,
+          /color:\s*var\(--text-muted\)/,
+        ],
+        [
+          /\.arrow-button\s*\{(?<declarations>[^}]*)\}/,
+          /background:\s*var\(--surface\)/,
+        ],
+        [
+          /\.slide-thumb-btn\s*\{(?<declarations>[^}]*background:[^}]*)\}/,
           /background:\s*var\(--on-dark-plate\)/,
         ],
         [
-          /\.slide-thumb-placeholder\s*\{([^}]*)\}/,
+          /\.slide-thumb-placeholder\s*\{(?<declarations>[^}]*)\}/,
           /background:\s*var\(--on-dark-wash\)/,
         ],
         [
-          /\.image-popover-empty-state\s*\{([^}]*)\}/,
+          /\.image-popover-empty-state\s*\{(?<declarations>[^}]*)\}/,
           /background:\s*var\(--on-dark-wash\)/,
         ],
         [
-          /\.scraped-details-panel\s*\{([^}]*)\}/,
+          /\.scraped-details-panel\s*\{(?<declarations>[^}]*)\}/,
           /background:\s*var\(--on-dark-inset\)/,
         ],
       ];
@@ -3371,15 +3570,15 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const rules = [
         [
-          /\.arrow-button:hover:not\(:disabled\)\s*\{([^}]*)\}/,
+          /\.arrow-button:hover:not\(:disabled\)\s*\{(?<declarations>[^}]*)\}/,
           /background:\s*var\(--accent-soft\)/,
         ],
         [
-          /\.slide-thumb-btn:hover\s*\{\s*(background:[^}]*)\}/,
+          /\.slide-thumb-btn:hover\s*\{\s*(?<declarations>background:[^}]*)\}/,
           /background:\s*var\(--accent-soft\)/,
         ],
         [
-          /\.image-popover-zoom-button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{([^}]*)\}/,
+          /\.image-popover-zoom-button:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{(?<declarations>[^}]*)\}/,
           /background:\s*var\(--accent-soft\)/,
         ],
       ];
@@ -3413,7 +3612,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const panel = requireMatch(
         styles,
-        /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(panel).not.toBeNull();
@@ -3422,7 +3621,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const content = requireMatch(
           styles,
-          /\.image-popover-content\s*\{([^}]*)\}/,
+          /\.image-popover-content\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(content).not.toBeNull();
@@ -3452,7 +3651,10 @@ const findAtRuleEnd = function findAtRuleEnd(
         /\.slideshow-screen--overlay :focus-visible,\s*\n\.image-popover-overlay :focus-visible/,
       );
 
-      const global = requireMatch(styles, /:focus-visible\s*\{([^}]*)\}/);
+      const global = requireMatch(
+        styles,
+        /:focus-visible\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(global).not.toBeNull();
       expect(global[1]).toMatch(/outline:\s*2px solid var\(--accent\)/);
@@ -3466,7 +3668,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       // Must put a ring back on the field where typing lands.
       const ring = requireMatch(
         styles,
-        /\.slideshow-screen--overlay \.note-counter-input:focus-visible,\s*\n\.image-popover-overlay \.note-counter-input:focus-visible\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \.note-counter-input:focus-visible,\s*\n\.image-popover-overlay \.note-counter-input:focus-visible\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(ring).not.toBeNull();
@@ -3480,7 +3682,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const bubble = requireMatch(
         styles,
-        /\.slideshow-screen--overlay \[data-shortcut\]::after,\s*\n\.image-popover-overlay \[data-shortcut\]::after\s*\{([^}]*)\}/,
+        /\.slideshow-screen--overlay \[data-shortcut\]::after,\s*\n\.image-popover-overlay \[data-shortcut\]::after\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(bubble).not.toBeNull();
@@ -3492,13 +3694,13 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the slideshow metadata keeps the prototype hierarchy", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.slide-meta h1\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-meta h1\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/font-size:\s*2\.1rem/, /line-height:\s*1\.12/],
         },
       ]);
-      expectCssBlock(/\.slide-issue\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-issue\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3507,7 +3709,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.slide-notes\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-notes\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/color:\s*var\(--on-dark-muted\)/, /max-width:\s*68ch/],
@@ -3518,7 +3720,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the detail grid is framed by room hairlines", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.detail-grid\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.detail-grid\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3529,7 +3731,7 @@ const findAtRuleEnd = function findAtRuleEnd(
           ],
         },
       ]);
-      expectCssBlock(/\.detail-grid strong\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.detail-grid strong\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [/color:\s*var\(--on-dark-muted\)/, /font-weight:\s*600/],
@@ -3542,7 +3744,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const copy = requireMatch(
         styles,
-        /\.scraped-details-grid p\s*\{([^}]*)\}/,
+        /\.scraped-details-grid p\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(copy).not.toBeNull();
@@ -3552,7 +3754,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const strong = requireMatch(
           styles,
-          /\.scraped-details-grid strong\s*\{([^}]*)\}/,
+          /\.scraped-details-grid strong\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(strong).not.toBeNull();
@@ -3567,7 +3769,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the slide card gives the plates the larger share and the room's height", () => {
       expect.hasAssertions();
 
-      const card = requireMatch(styles, /\.slide-card\s*\{([^}]*)\}/);
+      const card = requireMatch(
+        styles,
+        /\.slide-card\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(card).not.toBeNull();
       expect(card[1]).toMatch(
@@ -3577,7 +3782,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const plate = requireMatch(
           styles,
-          /\.slide-thumb-btn img\s*\{([^}]*)\}/,
+          /\.slide-thumb-btn img\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(plate).not.toBeNull();
@@ -3595,7 +3800,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const curated = requireMatch(
         styles,
-        /\.slide-meta \.scraped-details-grid--curated\s*\{([^}]*)\}/,
+        /\.slide-meta \.scraped-details-grid--curated\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(curated).not.toBeNull();
@@ -3604,7 +3809,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const source = requireMatch(
           styles,
-          /\.scraped-detail-source\s*\{([^}]*)\}/,
+          /\.scraped-detail-source\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(source).not.toBeNull();
@@ -3618,7 +3823,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const tag = requireMatch(
         styles,
-        /\.slideshow-screen \.tag\s*\{([^}]*)\}/,
+        /\.slideshow-screen \.tag\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(tag).not.toBeNull();
@@ -3629,7 +3834,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       {
         const list = requireMatch(
           styles,
-          /\.slideshow-screen \.tag-list\s*\{([^}]*)\}/,
+          /\.slideshow-screen \.tag-list\s*\{(?<declarations>[^}]*)\}/,
         );
 
         expect(list).not.toBeNull();
@@ -3644,14 +3849,17 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const eyebrow = requireMatch(
         styles,
-        /\.slideshow-screen \.eyebrow,\s*\n\.image-popover-content \.eyebrow\s*\{([^}]*)\}/,
+        /\.slideshow-screen \.eyebrow,\s*\n\.image-popover-content \.eyebrow\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(eyebrow).not.toBeNull();
       expect(eyebrow[1]).toMatch(/color:\s*var\(--on-dark-label\)/);
 
       {
-        const label = requireMatch(styles, /\.slide-thumb-label\s*\{([^}]*)\}/);
+        const label = requireMatch(
+          styles,
+          /\.slide-thumb-label\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(label).not.toBeNull();
         expect(label[1]).toMatch(/color:\s*var\(--on-dark-label\)/);
@@ -3661,7 +3869,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the slide label and popover meta keep the prototype type", () => {
       expect.hasAssertions();
 
-      expectCssBlock(/\.slide-thumb-label\s*\{([^}]*)\}/, [
+      expectCssBlock(/\.slide-thumb-label\s*\{(?<declarations>[^}]*)\}/, [
         {
           group: 1,
           patterns: [
@@ -3672,7 +3880,7 @@ const findAtRuleEnd = function findAtRuleEnd(
         },
       ]);
       expectCssBlock(
-        /\.image-popover-note-label\s*\{([^}]*color:\s*var\(--on-dark-text\)[^}]*)\}/,
+        /\.image-popover-note-label\s*\{(?<declarations>[^}]*color:\s*var\(--on-dark-text\)[^}]*)\}/,
         [
           {
             group: 1,
@@ -3694,13 +3902,19 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the popover arrows are not sticky, and the shared arrow still is", () => {
       expect.hasAssertions();
 
-      const arrow = requireMatch(styles, /\.image-popover-arrow\s*\{([^}]*)\}/);
+      const arrow = requireMatch(
+        styles,
+        /\.image-popover-arrow\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(arrow).not.toBeNull();
       expect(arrow[1]).toMatch(/position:\s*static/);
 
       {
-        const shared = requireMatch(styles, /\.arrow-button\s*\{([^}]*)\}/);
+        const shared = requireMatch(
+          styles,
+          /\.arrow-button\s*\{(?<declarations>[^}]*)\}/,
+        );
 
         expect(shared).not.toBeNull();
         expect(shared[1]).toMatch(/position:\s*sticky/);
@@ -3720,7 +3934,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const close = requireMatch(
         styles,
-        /\.slideshow-close,\n\.image-popover-close\s*\{([^}]*)\}/,
+        /\.slideshow-close,\n\.image-popover-close\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(close).not.toBeNull();
@@ -3744,7 +3958,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const hover = requireMatch(
         styles,
-        /\.slide-thumb-btn:hover\s*\{([^}]*border-color:[^}]*)\}/,
+        /\.slide-thumb-btn:hover\s*\{(?<declarations>[^}]*border-color:[^}]*)\}/,
       );
 
       expect(hover).not.toBeNull();
@@ -3757,7 +3971,7 @@ const findAtRuleEnd = function findAtRuleEnd(
 
       const panel = requireMatch(
         styles,
-        /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
+        /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(panel).not.toBeNull();
@@ -3787,7 +4001,10 @@ const findAtRuleEnd = function findAtRuleEnd(
     test("the body locks horizontal scrolling while an overlay is open", () => {
       expect.hasAssertions();
 
-      const lock = requireMatch(styles, /body:has\(([^)]*)\)\s*\{([^}]*)\}/);
+      const lock = requireMatch(
+        styles,
+        /body:has\((?<overlays>[^)]*)\)\s*\{(?<declarations>[^}]*)\}/,
+      );
 
       expect(lock).not.toBeNull();
       expect(lock[1]).toMatch(/\.edit-note-overlay/);
@@ -3854,7 +4071,7 @@ describe("table control focus and motion", () => {
 
     const ring = requireMatch(
       styles,
-      /^\.table-find-bar:has\(\.table-find-input:focus-visible\)\s*\{([^}]*)\}/m,
+      /^\.table-find-bar:has\(\.table-find-input:focus-visible\)\s*\{(?<declarations>[^}]*)\}/m,
     );
 
     expect(ring).not.toBeNull();
@@ -3871,7 +4088,7 @@ describe("table control focus and motion", () => {
 
     const ring = requireMatch(
       styles,
-      /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{([^}]*)\}/m,
+      /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{(?<declarations>[^}]*)\}/m,
     );
 
     expect(ring).not.toBeNull();
@@ -3888,7 +4105,7 @@ describe("table control focus and motion", () => {
 
     const field = requireMatch(
       styles,
-      /^\.table-filter-field:focus-visible\s*\{([^}]*)\}/m,
+      /^\.table-filter-field:focus-visible\s*\{(?<declarations>[^}]*)\}/m,
     );
 
     expect(field).not.toBeNull();
@@ -3897,7 +4114,7 @@ describe("table control focus and motion", () => {
     {
       const item = requireMatch(
         styles,
-        /^\.row-actions-menu-item:focus-visible\s*\{([^}]*outline[^}]*)\}/m,
+        /^\.row-actions-menu-item:focus-visible\s*\{(?<declarations>[^}]*outline[^}]*)\}/m,
       );
 
       expect(item).not.toBeNull();
@@ -3941,7 +4158,10 @@ describe("table control focus and motion", () => {
   test("the drag handle rests readable and strengthens with its row", () => {
     expect.hasAssertions();
 
-    const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
+    const base = requireMatch(
+      styles,
+      /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
+    );
 
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/color:\s*var\(--text-muted\)/);
@@ -3949,7 +4169,7 @@ describe("table control focus and motion", () => {
     {
       const rowState = requireMatch(
         styles,
-        /:is\([\s\S]*?\.named-record-row--focused\s*\)\s*\.drag-handle-dots\s*\{([^}]*)\}/,
+        /:is\([\s\S]*?\.named-record-row--focused\s*\)\s*\.drag-handle-dots\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(rowState).not.toBeNull();
@@ -3979,7 +4199,7 @@ describe("table micro-type", () => {
 
     const hint = requireMatch(
       styles,
-      /^\.table-search--scoped \.table-search-hint\s*\{([^}]*)\}/m,
+      /^\.table-search--scoped \.table-search-hint\s*\{(?<declarations>[^}]*)\}/m,
     );
 
     expect(hint).not.toBeNull();
@@ -3990,7 +4210,10 @@ describe("table micro-type", () => {
   test("the bulk panel label speaks in sentence case", () => {
     expect.hasAssertions();
 
-    const label = requireMatch(styles, /^\.bulk-panel-label\s*\{([^}]*)\}/m);
+    const label = requireMatch(
+      styles,
+      /^\.bulk-panel-label\s*\{(?<declarations>[^}]*)\}/m,
+    );
 
     expect(label).not.toBeNull();
     expect(label[1]).toMatch(/font-size:\s*0\.78rem/);
@@ -4015,7 +4238,7 @@ describe("app viewport width", () => {
   test("the body does not hold a fixed-width floor", () => {
     expect.hasAssertions();
 
-    const body = requireMatch(styles, /body\s*\{([^}]*)\}/);
+    const body = requireMatch(styles, /body\s*\{(?<declarations>[^}]*)\}/);
 
     expect(body).not.toBeNull();
     expect(body[1]).not.toMatch(/min-width:\s*\d+px/);
@@ -4024,7 +4247,7 @@ describe("app viewport width", () => {
   test("the body still crops the page scrollbar", () => {
     expect.hasAssertions();
 
-    const body = requireMatch(styles, /body\s*\{([^}]*)\}/);
+    const body = requireMatch(styles, /body\s*\{(?<declarations>[^}]*)\}/);
 
     expect(body).not.toBeNull();
     expect(body[1]).toMatch(/overflow:\s*hidden/);
@@ -4034,7 +4257,10 @@ describe("app viewport width", () => {
   test("the app shell follows the viewport width", () => {
     expect.hasAssertions();
 
-    const shell = requireMatch(styles, /\.app-shell\s*\{([^}]*)\}/);
+    const shell = requireMatch(
+      styles,
+      /\.app-shell\s*\{(?<declarations>[^}]*)\}/,
+    );
 
     expect(shell).not.toBeNull();
     expect(shell[1]).toMatch(/width:\s*100%/);
@@ -4062,7 +4288,7 @@ describe("catalog header", () => {
 
     const eyebrow = requireMatch(
       styles,
-      /\.panel-heading-copy \.collection-eyebrow\s*\{([^}]*)\}/,
+      /\.panel-heading-copy \.collection-eyebrow\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(eyebrow).not.toBeNull();
@@ -4077,7 +4303,7 @@ describe("catalog header", () => {
 
     const eyebrow = requireMatch(
       styles,
-      /\.panel-heading-copy \.collection-eyebrow\s*\{([^}]*)\}/,
+      /\.panel-heading-copy \.collection-eyebrow\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(eyebrow).not.toBeNull();
@@ -4089,7 +4315,7 @@ describe("catalog header", () => {
 
     const title = requireMatch(
       styles,
-      /\.collection-title-row h1[^{]*\{([^}]*)\}/,
+      /\.collection-title-row h1[^{]*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(title).not.toBeNull();
@@ -4107,7 +4333,7 @@ describe("catalog header", () => {
     expect.hasAssertions();
 
     expectCssBlock(
-      /\.panel-heading-copy \.collection-rename-form\s*\{([^}]*)\}/,
+      /\.panel-heading-copy \.collection-rename-form\s*\{(?<declarations>[^}]*)\}/,
       [
         {
           group: 1,
@@ -4116,7 +4342,7 @@ describe("catalog header", () => {
       ],
     );
     expectCssBlock(
-      /\.panel-heading-copy \.collection-rename-form \.showcase-name-field\s*\{([^}]*)\}/,
+      /\.panel-heading-copy \.collection-rename-form \.showcase-name-field\s*\{(?<declarations>[^}]*)\}/,
       [
         {
           group: 1,
@@ -4145,7 +4371,7 @@ describe("catalog header", () => {
 
     const clip = requireMatch(
       styles,
-      /\.collection-screen,\s*\.collection-screen > \.screen-stack,\s*\.collection-screen \.screen-body,\s*\.showcase-screen,\s*\.showcase-screen \.screen-body\s*\{([^}]*)\}/,
+      /\.collection-screen,\s*\.collection-screen > \.screen-stack,\s*\.collection-screen \.screen-body,\s*\.showcase-screen,\s*\.showcase-screen \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(clip).not.toBeNull();
@@ -4167,7 +4393,7 @@ describe("showcase canvas", () => {
 
     const panel = requireMatch(
       styles,
-      /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
+      /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(panel).not.toBeNull();
@@ -4185,18 +4411,19 @@ describe("showcase picker filter popovers", () => {
     // Comments can sit between rules, so read the declarations from a copy
     // Without them; a grouped selector list still counts as one rule.
     const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, ""),
-      rule = [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
-        ([, selectors]) =>
-          selectors
-            .split(",")
-            .map((part) => part.trim())
-            .includes(selector),
+      rule = [
+        ...source.matchAll(/(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g),
+      ].find(([, selectors]) =>
+        selectors
+          .split(",")
+          .map((part) => part.trim())
+          .includes(selector),
       );
     if (!rule) {
       throw new Error(`Expected a rule for ${selector}`);
     }
 
-    return Number(/z-index:\s*(\d+)/.exec(rule[2])?.[1]);
+    return Number(/z-index:\s*(?<zIndex>\d+)/.exec(rule[2])?.[1]);
   };
 
   test("the field menu, tag list and more-filters menu clear the scrim", () => {
@@ -4223,10 +4450,10 @@ describe("showcase picker scroll bodies", () => {
     expect.hasAssertions();
 
     const ring = expectCssBlock(
-        /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{([^}]*)\}/m,
+        /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{(?<declarations>[^}]*)\}/m,
       ),
-      outline = Number(/outline:\s*(\d+)px/.exec(ring[1])?.[1]),
-      offset = Number(/outline-offset:\s*(\d+)px/.exec(ring[1])?.[1]);
+      outline = Number(/outline:\s*(?<width>\d+)px/.exec(ring[1])?.[1]),
+      offset = Number(/outline-offset:\s*(?<offset>\d+)px/.exec(ring[1])?.[1]);
     for (const selector of [".showcase-picker-body", ".showcase-add-body"]) {
       expectScrollingBodyReservesRing(selector, outline, offset);
     }
@@ -4273,7 +4500,7 @@ describe("primary buttons", () => {
 
     const navActive = requireMatch(
       styles,
-      /^\.nav-link\.active\s*\{([^}]*)\}/m,
+      /^\.nav-link\.active\s*\{(?<declarations>[^}]*)\}/m,
     );
 
     expect(navActive).not.toBeNull();
@@ -4300,7 +4527,9 @@ describe("primary buttons", () => {
   test("no sidebar rule borrows the app accent", () => {
     expect.hasAssertions();
 
-    const sidebarRules = [...styles.matchAll(/^\.sidebar[^{]*\{([^}]*)\}/gm)];
+    const sidebarRules = [
+      ...styles.matchAll(/^\.sidebar[^{]*\{(?<declarations>[^}]*)\}/gm),
+    ];
 
     expect(sidebarRules.length).toBeGreaterThan(0);
 
@@ -4318,7 +4547,7 @@ describe("primary buttons", () => {
   test("a pending draft keeps its hairline and a visible focus ring", () => {
     expect.hasAssertions();
 
-    expectCssBlock(/\.sidebar-link--pending\s*\{([^}]*)\}/, [
+    expectCssBlock(/\.sidebar-link--pending\s*\{(?<declarations>[^}]*)\}/, [
       {
         absent: [/color:/],
         group: 1,
@@ -4329,7 +4558,7 @@ describe("primary buttons", () => {
       /\.sidebar-link--pending:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--rail-accent\)/,
     ]);
     expectCssBlock(
-      /\.sidebar-link--pending \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
+      /\.sidebar-link--pending \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       [
         {
           group: 1,
@@ -4410,7 +4639,7 @@ describe("image popover styles", () => {
 
     const veil = requireMatch(
       styles,
-      /\.image-popover-image-wrap--warming::after\s*\{([^}]*)\}/,
+      /\.image-popover-image-wrap--warming::after\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(veil).not.toBeNull();
@@ -4427,7 +4656,7 @@ describe("image popover styles", () => {
 
     const rule = requireMatch(
       styles,
-      /\.image-popover-image-wrap img\s*\{([^}]*)\}/,
+      /\.image-popover-image-wrap img\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(rule).not.toBeNull();
@@ -4470,10 +4699,14 @@ describe("image popover styles", () => {
 
       // The zoomed room keeps its own height rule: the width query must not
       // Reach in and reshape the stage rows.
-      expect(narrow).not.toMatch(/image-popover-(content|image-wrap)--zoomed/);
+      expect(narrow).not.toMatch(
+        /image-popover-(?<part>content|image-wrap)--zoomed/,
+      );
 
       {
-        const arrow = /\.image-popover-arrow\s*\{([^}]*)\}/.exec(narrow);
+        const arrow = /\.image-popover-arrow\s*\{(?<declarations>[^}]*)\}/.exec(
+          narrow,
+        );
 
         if (!arrow) {
           throw new Error("Expected an image-popover-arrow rule");
@@ -4489,10 +4722,10 @@ describe("image popover styles", () => {
   test("the arrows give way below 900px", () => {
     expect.hasAssertions();
 
-    expectCssBlock(/^\.image-popover-stage\s*\{([^}]*)\}/m, [
+    expectCssBlock(/^\.image-popover-stage\s*\{(?<declarations>[^}]*)\}/m, [
       { group: 1, patterns: [/gap:\s*20px/] },
     ]);
-    expectCssBlock(/^\.image-popover-arrow\s*\{([^}]*)\}/m, [
+    expectCssBlock(/^\.image-popover-arrow\s*\{(?<declarations>[^}]*)\}/m, [
       {
         absent: [/width:|height:/],
         group: 1,
@@ -4538,7 +4771,7 @@ describe("image popover styles", () => {
       /\.image-popover-arrow:last-of-type\s*\{[^}]*right:\s*8px/,
     );
     expect(narrow).not.toMatch(
-      /\.image-popover-image-wrap[^{]*\{[^}]*(width|max-width|padding|overflow):/,
+      /\.image-popover-image-wrap[^{]*\{[^}]*(?<property>width|max-width|padding|overflow):/,
     );
   });
 });
@@ -4552,7 +4785,7 @@ describe("note editor image slot styles", () => {
 
     const checkbox = requireMatch(
       styles,
-      /\.image-generate-toggle input\[type="checkbox"\]\s*\{([^}]*)\}/,
+      /\.image-generate-toggle input\[type="checkbox"\]\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(checkbox).not.toBeNull();

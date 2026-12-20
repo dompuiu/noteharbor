@@ -14,7 +14,7 @@ const ROOT = resolve(import.meta.dirname, ".."),
   SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/,
   AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/,
   PRE_PUSH_COMMAND =
-    /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?([A-Za-z][\w:-]*)/;
+    /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?(?<script>[A-Za-z][\w:-]*)/;
 
 function prePushScripts() {
   const names = new Set();

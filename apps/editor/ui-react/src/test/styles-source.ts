@@ -7,7 +7,7 @@ const stylesDir = path.join(process.cwd(), "src", "styles"),
   // From main.tsx keeps the two lists from drifting apart.
   main = readFileSync(path.join(process.cwd(), "src", "main.tsx"), "utf8"),
   STYLE_FILES = [
-    ...main.matchAll(/^import ['"]\.\/styles\/(.+\.css)['"];$/gm),
+    ...main.matchAll(/^import ['"]\.\/styles\/(?<file>.+\.css)['"];$/gm),
   ].map((match) => match[1]),
   onDisk = readdirSync(stylesDir).filter((file) => file.endsWith(".css")),
   notImported = onDisk.filter((file) => !STYLE_FILES.includes(file)),

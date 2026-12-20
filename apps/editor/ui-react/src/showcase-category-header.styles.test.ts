@@ -38,7 +38,7 @@ describe("showcase category header", () => {
     {
       const rule = requireMatch(
         styles,
-        /\.showcase-category-rule\s*\{([^}]*)\}/,
+        /\.showcase-category-rule\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(rule).not.toBeNull();

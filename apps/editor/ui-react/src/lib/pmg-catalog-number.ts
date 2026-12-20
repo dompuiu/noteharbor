@@ -27,7 +27,7 @@ const catalogNumberWithoutRegion = function catalogNumberWithoutRegion(
     normalized: string,
   ): string | undefined {
     const compact = normalized.replaceAll(/[\s_-]+/g, ""),
-      match = /(\d+[A-Za-z]*)/.exec(compact);
+      match = /(?<catalogNumber>\d+[A-Za-z]*)/.exec(compact);
     if (!match) {
       return undefined;
     }

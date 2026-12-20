@@ -727,7 +727,9 @@ const HTTP_OK = 200,
   ): string {
     const contentDisposition =
         response.headers.get("content-disposition") || "",
-      filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition),
+      filenameMatch = /filename="?(?<filename>[^"]+)"?/i.exec(
+        contentDisposition,
+      ),
       filename = filenameMatch?.[1] || "noteharbor-archive.zip",
       objectUrl = window.URL.createObjectURL(blob),
       link = document.createElement("a");

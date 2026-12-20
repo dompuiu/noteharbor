@@ -113,8 +113,6 @@
     // Inside a block they sort by member syntax group, then first local name.
     // Tests keep imports after vi.mock and main.tsx keeps its stylesheet block.
     "sort-imports": ["error", { "allowSeparatedGroups": true }],
-    // Anonymous capture groups keep regexes readable.
-    "prefer-named-capture-group": "off",
     // Loops and early returns declare values when needed.
     "init-declarations": "off",
     // Early continue keeps guard flow flat.

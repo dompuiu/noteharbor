@@ -122,7 +122,8 @@ let { NOTE_FIELD_LABELS } = noteFormModule,
         textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
         explicitGrade.includes("PPQ") ||
         scrapedData.opq === true,
-      numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
+      numericGrade =
+        /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
 
     if (displayGrade) {
       return formatPcgsGrade(displayGrade, hasPpq);
@@ -148,7 +149,9 @@ let { NOTE_FIELD_LABELS } = noteFormModule,
       }
 
       {
-        const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
+        const match = /\bWmk:\s*(?<mark>.+?)(?:\s*[;,|]\s*|$)/i.exec(
+          normalized,
+        );
         return match?.[1]?.trim() || undefined;
       }
     },

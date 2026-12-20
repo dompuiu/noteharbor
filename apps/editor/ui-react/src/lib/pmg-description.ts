@@ -18,12 +18,15 @@ const normalizePmgDescription = function normalizePmgDescription(
         .replace(/\s+-\s*Printer:\s*.+$/i, "")
         // Multiples are listed after the date ("10,000 Lei 2000 - Sheet of 4"):
         // Strip the qualifier so the trailing date/denomination anchors match.
-        .replace(/\s+-\s*(Uncut\s+)?Sheets?\s+of\s+\d+.*$/i, "")
-        .replace(/\s+(Uncut\s+)?Sheets?\s+of\s+\d+\s*$/i, "")
+        .replace(/\s+-\s*(?:Uncut\s+)?Sheets?\s+of\s+\d+.*$/i, "")
+        .replace(/\s+(?:Uncut\s+)?Sheets?\s+of\s+\d+\s*$/i, "")
         // Other descriptions end with a free-form qualifier ("- Navrom",
         // "- Harare"): drop trailing dash segments when the date sits before
         // Them. A dash followed by digits stays, as it continues a date range.
-        .replace(/(\b(?:\d{3,4}|ND\s*\([^)]*\)))\s+-\s+(?!\d).+$/i, "$1")
+        .replace(
+          /(?<date>\b(?:\d{3,4}|ND\s*\([^)]*\)))\s+-\s+(?!\d).+$/i,
+          "$<date>",
+        )
         .trim()
     );
   },
@@ -31,8 +34,8 @@ const normalizePmgDescription = function normalizePmgDescription(
     denominationSource: string;
     issueDate: string | undefined;
   } {
-    const ndMatch = /\bND\s*\(([^)]+)\)\s*$/i.exec(cleaned),
-      trailingDateMatch = /(\d{4}(?:\s*-\s*\d{1,4})?)\s*$/.exec(cleaned);
+    const ndMatch = /\bND\s*\((?<date>[^)]+)\)\s*$/i.exec(cleaned),
+      trailingDateMatch = /(?<date>\d{4}(?:\s*-\s*\d{1,4})?)\s*$/.exec(cleaned);
 
     if (ndMatch) {
       return {
@@ -71,7 +74,7 @@ const normalizePmgDescription = function normalizePmgDescription(
     // Match the trailing amount on the full source. Splitting on commas
     // Breaks thousands separators ("500,000 Lei" -> "000 Lei").
     const denominationMatch =
-      /(\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
+      /(?<denomination>\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
         denominationSource,
       );
 

@@ -127,7 +127,7 @@ function shutdown(code) {
 
 lines.on("line", (line) => {
   console.log(line);
-  const match = /Server listening on https?:\/\/\S+:(\d+)/.exec(line);
+  const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line);
   if (!match || apiPort) {
     return;
   }

@@ -61,7 +61,10 @@ describe("showcase toolbar styles", () => {
   test("the toolbar wraps whole clusters and spaces them by column", () => {
     expect.hasAssertions();
 
-    const bar = requireMatch(styles, /\n\.showcase-filter-bar\s*\{([^}]*)\}/);
+    const bar = requireMatch(
+      styles,
+      /\n\.showcase-filter-bar\s*\{(?<declarations>[^}]*)\}/,
+    );
 
     expect(bar).not.toBeNull();
     expect(bar[1]).toMatch(/flex-wrap:\s*wrap/);
@@ -73,7 +76,7 @@ describe("showcase toolbar styles", () => {
 
     const actions = requireMatch(
       styles,
-      /\n\.showcase-filter-actions\s*\{([^}]*)\}/,
+      /\n\.showcase-filter-actions\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(actions).not.toBeNull();
@@ -89,7 +92,7 @@ describe("showcase toolbar styles", () => {
 
     const chips = requireMatch(
       styles,
-      /\n\.showcase-filter-chips\s*\{([^}]*)\}/,
+      /\n\.showcase-filter-chips\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(chips).not.toBeNull();
@@ -105,7 +108,7 @@ describe("showcase toolbar styles", () => {
 
     const progress = requireMatch(
       styles,
-      /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
+      /\n\.showcase-filter-progress\s*\{(?<declarations>[^}]*)\}/,
     );
 
     expect(progress).not.toBeNull();
@@ -117,7 +120,10 @@ describe("showcase toolbar styles", () => {
   test("the owned meter shrinks before it wraps", () => {
     expect.hasAssertions();
 
-    const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
+    const meter = requireMatch(
+      styles,
+      /\n\.showcase-progress\s*\{(?<declarations>[^}]*)\}/,
+    );
 
     expect(meter).not.toBeNull();
     expect(meter[1]).toMatch(/flex:\s*0 1 auto/);

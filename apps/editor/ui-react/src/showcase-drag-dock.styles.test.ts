@@ -45,7 +45,7 @@ describe("showcase drag dock", () => {
     const dock = rule(".showcase-drag-dock");
 
     expect(dock).toMatch(/position:\s*fixed/);
-    expect(dock).not.toMatch(/(^|\n)\s*margin(-bottom)?:/);
+    expect(dock).not.toMatch(/(?:^|\n)\s*margin(?:-bottom)?:/);
     expect(styles).not.toMatch(/\.showcase-drag-bar\s*\{/);
   });
 
