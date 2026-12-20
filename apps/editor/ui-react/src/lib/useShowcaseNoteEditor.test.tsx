@@ -88,7 +88,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
       const { result } = setup();
 
-      act(() => result.current.editor.openNoteEditor(null));
+      act(() => result.current.editor.openNoteEditor(undefined));
 
       expect(result.current.location.hash).toBe("");
 
@@ -163,8 +163,8 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
         await act(async () => {
           await result.current.editor.handleNoteSaved(
             saved,
-            null,
-            null,
+            undefined,
+            undefined,
             "stay",
           );
         });
@@ -177,8 +177,8 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
         await act(async () => {
           await result.current.editor.handleNoteSaved(
             saved,
-            null,
-            null,
+            undefined,
+            undefined,
             "return",
           );
         });

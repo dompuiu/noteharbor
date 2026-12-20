@@ -39,7 +39,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     );
   },
   requireHtmlElement = function requireHtmlElement(
-    element: Element | null,
+    element: Element | null | undefined,
   ): HTMLElement {
     if (!(element instanceof HTMLElement)) {
       throw new TypeError("expected HTMLElement");

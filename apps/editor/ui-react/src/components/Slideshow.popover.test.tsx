@@ -74,8 +74,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       ".image-popover-overlay",
     ) as unknown as HTMLElement;
   },
-  required = function required<T>(value: T | null): T {
-    if (value === null) {
+  required = function required<T>(value: T | null | undefined): T {
+    if (value == undefined) {
       throw new Error("Expected element to be present");
     }
     return value;
@@ -500,8 +500,8 @@ describe("ImagePopover zoom", () => {
     // A later load (the face switch, or a resize) measures the fit while the
     // Plate is lifted. The read drops the inline plate for a moment; the well's
     // Class stays React's to change.
-    let classDuringRead = null,
-      styleDuringRead = null;
+    let classDuringRead = undefined,
+      styleDuringRead = undefined;
     image.getBoundingClientRect = () => {
       classDuringRead = imageWrap().className;
       styleDuringRead = image.getAttribute("style");
@@ -1072,8 +1072,8 @@ describe("ImagePopover side and naming", () => {
         onEdit,
         onSelectSide,
         side: "back",
-        src: null,
-        thumb: null,
+        src: undefined,
+        thumb: undefined,
       }),
     );
 
@@ -1108,8 +1108,8 @@ describe("ImagePopover side and naming", () => {
         availableSides: ["front"],
         onSelectSide,
         side: "back",
-        src: null,
-        thumb: null,
+        src: undefined,
+        thumb: undefined,
       }),
     );
 
@@ -1127,8 +1127,8 @@ describe("ImagePopover side and naming", () => {
       popover({
         availableSides: ["front"],
         side: "back",
-        src: null,
-        thumb: null,
+        src: undefined,
+        thumb: undefined,
       }),
     );
 

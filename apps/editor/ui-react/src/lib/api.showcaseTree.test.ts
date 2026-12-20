@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { textValue } from "./text";
 import {
   createCategory,
   createShowcaseNode,
@@ -132,6 +133,29 @@ describe("showcase tree API calls", () => {
     });
   });
 
+  test("updateNode clears a cover with an explicit null and leaves other updates alone", async () => {
+    expect.hasAssertions();
+
+    const fetchMock = stubFetch(async () =>
+      jsonResponse(HTTP_OK_STATUS, { node: { id: NODE_ID } }),
+    );
+
+    await updateNode(NODE_ID, { cover_note_id: undefined });
+    await updateNode(NODE_ID, { name: "New" });
+
+    {
+      const calls = fetchMock.mock.calls as unknown as [string, RequestInit][],
+        clearBody = JSON.parse(textValue(calls[0][1].body)) as Record<
+          string,
+          unknown
+        >;
+
+      expect(clearBody).toHaveProperty("cover_note_id");
+      expect(clearBody.cover_note_id).toBeNull();
+      expect(JSON.parse(textValue(calls[1][1].body))).toEqual({ name: "New" });
+    }
+  });
+
   test("deleteNode deletes the placement", async () => {
     expect.hasAssertions();
 
@@ -176,16 +200,23 @@ describe("showcase tree API calls", () => {
       jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
     );
 
-    await reorderNodes(SHOWCASE_ID, null, [NODE_ID, THIRD_NODE_ID]);
+    await reorderNodes(SHOWCASE_ID, undefined, [NODE_ID, THIRD_NODE_ID]);
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/nodes/order", {
-      body: JSON.stringify({
+    {
+      const [url, options] = fetchMock.mock.calls[0] as unknown as [
+          string,
+          RequestInit,
+        ],
+        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+
+      expect(url).toBe("/api/nodes/order");
+      expect(options.headers).toEqual({ "Content-Type": "application/json" });
+      expect(options.method).toBe("PUT");
+      expect(body).toMatchObject({
         node_ids: [NODE_ID, THIRD_NODE_ID],
-        parent_node_id: null,
         showcase_id: 3,
-      }),
-      headers: { "Content-Type": "application/json" },
-      method: "PUT",
-    });
+      });
+      expect(body.parent_node_id).toBeNull();
+    }
   });
 });

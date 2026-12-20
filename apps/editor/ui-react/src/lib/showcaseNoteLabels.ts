@@ -8,9 +8,9 @@ import { textValue } from "./text";
 // `compact` shortens the prefix to `P` (`P17`) for a small card's title bar,
 // Where the whole line has to survive in about 130px.
 interface ShowcaseNoteLabelSource {
-  catalog_number?: string | null;
-  denomination?: string | null;
-  issue_date?: string | null;
+  catalog_number?: string;
+  denomination?: string;
+  issue_date?: string;
 }
 
 const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
@@ -40,7 +40,7 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
     }
   },
   showcaseNoteDisplayParts = function showcaseNoteDisplayParts(
-    note: ShowcaseNoteLabelSource | null | undefined,
+    note: ShowcaseNoteLabelSource | undefined,
   ): string[] {
     const denomination = String(note?.denomination ?? "").trim(),
       catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number),
@@ -52,7 +52,7 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
   // The position's identifier and leads, the issue date follows, and the
   // Denomination closes the line.
   showcaseNoteTitleParts = function showcaseNoteTitleParts(
-    note: ShowcaseNoteLabelSource | null | undefined,
+    note: ShowcaseNoteLabelSource | undefined,
     { compact = false }: { compact?: boolean } = {},
   ): string[] {
     const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number, {

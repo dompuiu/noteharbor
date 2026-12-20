@@ -34,7 +34,9 @@ const EXPORTED_SHOWCASE_ID = 10,
       required_collection_ids: [1, 2],
     }),
   ],
-  requireElement = function requireElement(value: Element | null): HTMLElement {
+  requireElement = function requireElement(
+    value: Element | null | undefined,
+  ): HTMLElement {
     if (!value) {
       throw new Error("Expected element to exist");
     }
@@ -72,9 +74,9 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.mocked(getOperationStatus).mockResolvedValue({
     currentOperation: "idle",
-    details: null,
+    details: undefined,
     isBusy: false,
-    startedAt: null,
+    startedAt: undefined,
   });
 });
 
@@ -188,7 +190,7 @@ describe("ImportScreen showcase export", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    vi.mocked(exportArchive).mockResolvedValue(null);
+    vi.mocked(exportArchive).mockResolvedValue(undefined);
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");

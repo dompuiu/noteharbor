@@ -29,9 +29,9 @@ export type HealthResult = HealthConnected | HealthDisconnected;
 type UploadPhase = "uploading" | "processing";
 
 export interface UploadProgressEvent {
-  loaded: number | null;
-  total: number | null;
-  percent: number | null;
+  loaded: number | undefined;
+  total: number | undefined;
+  percent: number | undefined;
   phase: UploadPhase;
 }
 
@@ -49,13 +49,13 @@ export interface NoteInput {
   notes: string;
   owned: boolean;
   tags: string[];
-  scraped_data?: JsonValue | null;
+  scraped_data?: JsonValue;
   [key: string]: JsonValue | File | Blob | undefined;
 }
 
 export interface PositionInput {
   mode: string;
-  referenceId?: number | null;
+  referenceId?: number;
 }
 
 export interface NotePayload {
@@ -110,8 +110,8 @@ export interface TagsPayload {
 export interface OperationStatus {
   currentOperation: string;
   isBusy: boolean;
-  startedAt: string | null;
-  details: JsonValue | null;
+  startedAt: string | undefined;
+  details: JsonValue | undefined;
 }
 
 export interface ExportArchiveResult {
@@ -122,14 +122,14 @@ export interface ExportArchiveResult {
 }
 
 export interface CreateCatalogEntryInput {
-  parentId?: number | null;
+  parentId?: number;
   entry: CatalogEntry;
 }
 
 export interface ScrapePreviewImage {
   type: string;
   variant: string;
-  sourceUrl: string | null;
+  sourceUrl: string | undefined;
 }
 
 export interface ScrapePreviewResult {

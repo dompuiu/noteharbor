@@ -33,8 +33,8 @@ describe("droppedOrder", () => {
 
   test("refuses a drop on the row's own edge", () => {
     expect.hasAssertions();
-    expect(droppedOrder(rows, 2, 2, "before")).toBeNull();
-    expect(droppedOrder(rows, 2, 2, "after")).toBeNull();
+    expect(droppedOrder(rows, 2, 2, "before")).toBeUndefined();
+    expect(droppedOrder(rows, 2, 2, "after")).toBeUndefined();
   });
 
   test("refuses a drop that lands the same order", () => {
@@ -43,14 +43,14 @@ describe("droppedOrder", () => {
     expect(droppedOrder([{ id: 1 }, { id: 2 }], 2, 1, "before")).toEqual([
       2, 1,
     ]);
-    expect(droppedOrder([{ id: 1 }, { id: 2 }], 1, 1, "after")).toBeNull();
+    expect(droppedOrder([{ id: 1 }, { id: 2 }], 1, 1, "after")).toBeUndefined();
   });
 
   test("refuses unknown rows and a missing dragged row", () => {
     expect.hasAssertions();
-    expect(droppedOrder(rows, MISSING_ROW_ID, 1, "before")).toBeNull();
-    expect(droppedOrder(rows, 1, MISSING_ROW_ID, "after")).toBeNull();
-    expect(droppedOrder(rows, null, 1, "before")).toBeNull();
+    expect(droppedOrder(rows, MISSING_ROW_ID, 1, "before")).toBeUndefined();
+    expect(droppedOrder(rows, 1, MISSING_ROW_ID, "after")).toBeUndefined();
+    expect(droppedOrder(rows, undefined, 1, "before")).toBeUndefined();
   });
 });
 
@@ -77,15 +77,15 @@ describe("steppedOrder", () => {
 
   test("refuses a move past either edge", () => {
     expect.hasAssertions();
-    expect(steppedOrder(rows, 1, -1)).toBeNull();
-    expect(steppedOrder(rows, THIRD_ROW_ID, 1)).toBeNull();
-    expect(steppedOrder(rows, 1, -1, { jump: true })).toBeNull();
+    expect(steppedOrder(rows, 1, -1)).toBeUndefined();
+    expect(steppedOrder(rows, THIRD_ROW_ID, 1)).toBeUndefined();
+    expect(steppedOrder(rows, 1, -1, { jump: true })).toBeUndefined();
   });
 
   test("refuses an unknown or missing row", () => {
     expect.hasAssertions();
-    expect(steppedOrder(rows, MISSING_ROW_ID, 1)).toBeNull();
-    expect(steppedOrder(rows, null, 1)).toBeNull();
+    expect(steppedOrder(rows, MISSING_ROW_ID, 1)).toBeUndefined();
+    expect(steppedOrder(rows, undefined, 1)).toBeUndefined();
   });
 });
 

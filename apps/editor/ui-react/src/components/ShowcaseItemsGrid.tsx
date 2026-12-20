@@ -16,7 +16,7 @@ import type { ShowcaseNode } from "../types/domain";
 import type { ShowcaseGridActionProps } from "../types/showcase";
 
 export interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
-  parent: ShowcaseNode | null;
+  parent: ShowcaseNode | undefined;
   items: ShowcaseNode[];
   onRenameGrouping: (node: ShowcaseNode) => void;
 }
@@ -66,13 +66,14 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
         onMove: (sourceId, parentId, position) => {
           void onMove(sourceId, parentId, position);
         },
-        onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
+        onReorder: (orderedIds) =>
+          onReorder(parent?.id ?? undefined, orderedIds),
       }),
       isGroupingParent = parent?.node_type === "grouping";
 
     let drawerFor = function drawerFor(node: ShowcaseNode) {
         if (!isContainer(node) || reorder.drawerId !== node.id) {
-          return null;
+          return undefined;
         }
 
         return (
@@ -105,7 +106,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
           ids[index] = ids[nextIndex];
           ids[nextIndex] = currentId;
         }
-        onReorder(parent?.id ?? null, ids);
+        onReorder(parent?.id ?? undefined, ids);
       },
       menuFor = function menuFor(
         node: ShowcaseNode,
@@ -132,13 +133,13 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
         if (isNote) {
           ownershipNote = node.note;
         } else {
-          ownershipNote = null;
+          ownershipNote = undefined;
         }
 
-        if (ownershipNote != null) {
+        if (ownershipNote != undefined) {
           catalogState = nodeCatalogState(node);
         } else {
-          catalogState = null;
+          catalogState = undefined;
         }
 
         if (ownershipNote && onEditNote) {
@@ -205,11 +206,11 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
         } else if (catalogState === "seen") {
           resolvedOwned = false;
         } else {
-          resolvedOwned = null;
+          resolvedOwned = undefined;
         }
         return (
           <ShowcaseItemMenu
-            canClearCover={isGrouping && node.cover_note_id != null}
+            canClearCover={isGrouping && node.cover_note_id != undefined}
             canDuplicate={canDuplicate}
             canSetCover={isGroupingParent}
             isGrouping={isGrouping}
@@ -252,7 +253,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             if (reorderEnabled) {
               resolvedReorder = reorder;
             } else {
-              resolvedReorder = null;
+              resolvedReorder = undefined;
             }
             return (
               <ShowcaseReorderableCell
@@ -283,13 +284,13 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             if (reorderEnabled) {
               resolvedDrawer = drawerFor(node);
             } else {
-              resolvedDrawer = null;
+              resolvedDrawer = undefined;
             }
 
             if (reorderEnabled) {
               resolvedReorder2 = reorder;
             } else {
-              resolvedReorder2 = null;
+              resolvedReorder2 = undefined;
             }
             return (
               <ShowcaseReorderableCell
@@ -323,7 +324,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             if (reorderEnabled) {
               resolvedReorder3 = reorder;
             } else {
-              resolvedReorder3 = null;
+              resolvedReorder3 = undefined;
             }
             return (
               <ShowcaseReorderableCell
@@ -350,7 +351,7 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
             );
           }
 
-          return null;
+          return undefined;
         })}
         <ShowcaseAddCard onAdd={() => onAdd(parent)} />
       </ShowcaseGrid>

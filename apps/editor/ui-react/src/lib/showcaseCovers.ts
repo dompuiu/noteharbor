@@ -1,6 +1,6 @@
 // The shared Grouping cover resolver. A Grouping card shows the manual cover
 // Note when one is set; otherwise the first Note beneath it, depth-first in
-// Manual (position) order. With nothing resolvable it returns null, and the
+// Manual (position) order. With nothing resolvable it returns undefined, and the
 // Card falls back to a neutral gradient placeholder (presentation spec §4).
 //
 // The tree already carries the referenced Note (`cover_note`, `note`) so the
@@ -10,8 +10,8 @@
 import type { Note, ShowcaseNode } from "../types/domain";
 
 const firstNoteBeneath = function firstNoteBeneath(
-    node: ShowcaseNode | null | undefined,
-  ): Note | null {
+    node: ShowcaseNode | undefined,
+  ): Note | undefined {
     for (const child of node?.children ?? []) {
       if (child.node_type === "note" && child.note) {
         return child.note;
@@ -24,11 +24,11 @@ const firstNoteBeneath = function firstNoteBeneath(
       }
     }
 
-    return null;
+    return undefined;
   },
   resolveGroupingCover = function resolveGroupingCover(
-    node: ShowcaseNode | null | undefined,
-  ): Note | null {
+    node: ShowcaseNode | undefined,
+  ): Note | undefined {
     if (node?.cover_note) {
       return node.cover_note;
     }

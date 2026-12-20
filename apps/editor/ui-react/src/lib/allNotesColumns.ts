@@ -44,9 +44,9 @@ const noteColumn = (
       key: "collection",
       kind: "data",
       label: "Collection",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: true,
       sticky: true,
@@ -81,20 +81,20 @@ const noteColumn = (
     function defaultAllNotesTableState(): VisibleTableState {
       return {
         sortDirection: "asc",
-        sortKey: null,
+        sortKey: undefined,
         visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
       };
     },
   normalizeAllNotesSortKey = function normalizeAllNotesSortKey(
     value: unknown,
     visibleColumnKeys: readonly string[],
-  ): string | null {
+  ): string | undefined {
     if (value === allNotesDefaultSortKey) {
       return value;
     }
 
     if (typeof value !== "string" || !validSortKeys.has(value)) {
-      return null;
+      return undefined;
     }
 
     const column = allNotesColumns.find((entry) => entry.key === value);
@@ -105,7 +105,7 @@ const noteColumn = (
       !column?.sortable ||
       (column.hideable && !visibleColumnKeys.includes(value))
     ) {
-      return null;
+      return undefined;
     }
 
     return value;
@@ -180,7 +180,7 @@ const noteColumn = (
         !tableState ||
         typeof tableState !== "object" ||
         Array.isArray(tableState) ||
-        window.localStorage.getItem(allNotesTableStateStorageKey) !== null
+        window.localStorage.getItem(allNotesTableStateStorageKey) != undefined
       ) {
         return;
       }
@@ -194,7 +194,7 @@ const noteColumn = (
   // Is disabled so the table cannot be reduced to identity columns only.
   lastVisibleAllNotesDataColumnKey = function lastVisibleAllNotesDataColumnKey(
     visibleColumnKeys: readonly string[],
-  ): string | null {
+  ): string | undefined {
     return lastVisibleDataColumnKeyIn(allNotesColumns, visibleColumnKeys);
   };
 export {

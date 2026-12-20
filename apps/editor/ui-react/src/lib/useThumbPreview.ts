@@ -3,8 +3,8 @@ import type { RefObject } from "react";
 
 export interface ThumbPreviewState {
   noteId: number;
-  top: number | null;
-  left: number | null;
+  top: number | undefined;
+  left: number | undefined;
 }
 
 let THUMB_PREVIEW_MARGIN = 8,
@@ -17,8 +17,9 @@ export const useThumbPreview = function useThumbPreview({
   tableScrollRef,
 }: UseThumbPreviewOptions) {
   const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
-    [thumbPreviewState, setThumbPreviewState] =
-      useState<ThumbPreviewState | null>(null);
+    [thumbPreviewState, setThumbPreviewState] = useState<
+      ThumbPreviewState | undefined
+    >(undefined);
 
   useEffect(() => {
     if (!thumbPreviewState) {
@@ -44,7 +45,7 @@ export const useThumbPreview = function useThumbPreview({
           thumbPreviewElementMapRef.current.get(previewNoteId);
 
         if (!thumbElement) {
-          setThumbPreviewState(null);
+          setThumbPreviewState(undefined);
           return;
         }
 
@@ -98,12 +99,12 @@ export const useThumbPreview = function useThumbPreview({
   }, [tableScrollRef, thumbPreviewState]);
 
   let showThumbPreview = function showThumbPreview(noteId: number) {
-      setThumbPreviewState({ left: null, noteId, top: null });
+      setThumbPreviewState({ left: undefined, noteId, top: undefined });
     },
     hideThumbPreview = function hideThumbPreview(noteId: number) {
       setThumbPreviewState((current) => {
         if (current?.noteId === noteId) {
-          return null;
+          return undefined;
         }
         return current;
       });

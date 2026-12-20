@@ -94,6 +94,6 @@ describe("extractPmgDescriptionFields", () => {
   test("returns empty fields for blank input", () => {
     expect.hasAssertions();
     expect(extractPmgDescriptionFields("")).toEqual({});
-    expect(extractPmgDescriptionFields(null)).toEqual({});
+    expect(extractPmgDescriptionFields(undefined)).toEqual({});
   });
 });

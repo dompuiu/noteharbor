@@ -26,7 +26,7 @@ const ROW_HEIGHT = 43,
     return event;
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
   ): T {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -147,7 +147,7 @@ beforeEach(() => {
         ],
         issue_date: "1928",
         serial: "A00000001A",
-        url: null,
+        url: undefined,
       }),
     ],
   });

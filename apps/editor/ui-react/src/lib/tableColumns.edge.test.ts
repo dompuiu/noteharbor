@@ -14,8 +14,8 @@ describe("tableColumns edge cases", () => {
     expect.hasAssertions();
     expect(
       parseDenominationValue("9".repeat(LONG_DENOMINATION_DIGITS)),
-    ).toBeNull();
-    expect(parseDenominationValue("not a number")).toBeNull();
+    ).toBeUndefined();
+    expect(parseDenominationValue("not a number")).toBeUndefined();
     expect(gradeTier("")).toBe("none");
     expect(gradeTier("65")).toBe("unc");
   });

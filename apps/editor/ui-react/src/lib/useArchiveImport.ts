@@ -47,13 +47,14 @@ export const useArchiveImport = function useArchiveImport({
   submittingArchive,
 }: UseArchiveImportOptions) {
   const archiveInputRef = useRef<HTMLInputElement>(null),
-    [archiveSource, setArchiveSource] = useState<File | null>(null),
+    [archiveSource, setArchiveSource] = useState<File | undefined>(undefined),
     [importMode, setImportMode] = useState("replace"),
     [archiveDropActive, setArchiveDropActive] = useState(false),
-    [archiveUploadProgress, setArchiveUploadProgress] =
-      useState<UploadProgressEvent | null>(null);
+    [archiveUploadProgress, setArchiveUploadProgress] = useState<
+      UploadProgressEvent | undefined
+    >(undefined);
 
-  let chooseArchive = function chooseArchive(file: File | null) {
+  let chooseArchive = function chooseArchive(file: File | undefined) {
       setArchiveSource(file);
       onClearResult();
       setError("");
@@ -64,7 +65,7 @@ export const useArchiveImport = function useArchiveImport({
       }
     },
     clearArchive = function clearArchive() {
-      chooseArchive(null);
+      chooseArchive(undefined);
 
       if (archiveInputRef.current) {
         archiveInputRef.current.value = "";
@@ -113,7 +114,7 @@ export const useArchiveImport = function useArchiveImport({
       }
 
       setSubmittingArchive(true);
-      setArchiveUploadProgress(null);
+      setArchiveUploadProgress(undefined);
       setError("");
       onClearResult();
 
@@ -132,7 +133,7 @@ export const useArchiveImport = function useArchiveImport({
         setError(errorMessage(importError));
       }
       setSubmittingArchive(false);
-      setArchiveUploadProgress(null);
+      setArchiveUploadProgress(undefined);
     },
     handleDragEnter = function handleDragEnter(
       event: ReactDragEvent<HTMLDivElement>,
@@ -177,7 +178,7 @@ export const useArchiveImport = function useArchiveImport({
     handlePickerChange = function handlePickerChange(
       event: ReactFormEvent<HTMLInputElement>,
     ) {
-      const file = event.currentTarget.files?.[0] ?? null;
+      const file = event.currentTarget.files?.[0] ?? undefined;
 
       if (isArchiveFile(file)) {
         chooseArchive(file);

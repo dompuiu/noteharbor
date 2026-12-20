@@ -106,7 +106,7 @@ describe("table column model", () => {
       isTags: false,
       matchMode: "catalogPrefix",
       multiple: true,
-      normalize: null,
+      normalize: undefined,
     });
     expect(column("denomination")).toMatchObject({
       isTags: false,
@@ -120,20 +120,20 @@ describe("table column model", () => {
       isTags: false,
       matchMode: "includes",
       multiple: false,
-      normalize: null,
+      normalize: undefined,
     });
     expect(column("serial")).toMatchObject({
       isTags: false,
       matchMode: "includes",
       multiple: false,
-      normalize: null,
+      normalize: undefined,
     });
     expect(column("tags").isTags).toBe(true);
 
     for (const key of ["reorder", "selection", "id", "thumbnail", "actions"]) {
       expect(column(key)).toMatchObject({
         filterable: false,
-        matchMode: null,
+        matchMode: undefined,
         slideshowFilter: false,
       });
     }
@@ -425,7 +425,7 @@ describe("lastStickyKey", () => {
 
   test("has no end marker when nothing pins", () => {
     expect.hasAssertions();
-    expect(lastStickyKey([])).toBeNull();
+    expect(lastStickyKey([])).toBeUndefined();
   });
 });
 
@@ -478,7 +478,7 @@ describe("firstPinnedEndKey", () => {
           (column) => "pin" in column && column.pin !== "end",
         ),
       ),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 });
 
@@ -535,6 +535,22 @@ describe("matchesSearchQuery", () => {
     expect(matchesSearchQuery(searchNote, "silver certificate")).toBe(false);
   });
 
+  test("does not match missing fields as the string undefined", () => {
+    expect.hasAssertions();
+
+    const note = makeNote({
+      catalog_number: undefined,
+      denomination: undefined,
+      grade: undefined,
+      grading_company: undefined,
+      issue_date: undefined,
+      serial: undefined,
+      tags: [],
+    });
+
+    expect(matchesSearchQuery(note, "undefined")).toBe(false);
+  });
+
   test("normalises the denomination so 1000 finds a stored $1,000", () => {
     expect.hasAssertions();
 
@@ -550,7 +566,7 @@ describe("matchesSearchQuery", () => {
     expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "")).toBe(true);
     expect(matchesSearchQuery(searchNote, "   ")).toBe(true);
-    expect(matchesSearchQuery(searchNote, null)).toBe(true);
+    expect(matchesSearchQuery(searchNote, undefined)).toBe(true);
   });
 
   test("matches tag names without matching tag ids", () => {
@@ -573,6 +589,6 @@ describe("normalizeDenominationFilterValue", () => {
     expect.hasAssertions();
     expect(normalizeDenominationFilterValue("$5")).toBe("$5");
     expect(normalizeDenominationFilterValue("")).toBe("");
-    expect(normalizeDenominationFilterValue(null)).toBe("");
+    expect(normalizeDenominationFilterValue(undefined)).toBe("");
   });
 });

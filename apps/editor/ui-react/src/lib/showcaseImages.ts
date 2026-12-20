@@ -15,7 +15,7 @@ const IMAGE_SLOTS: [string, string][] = [
     ["back", "full"],
   ],
   versionedImagePath = function versionedImagePath(
-    path: string | null | undefined,
+    path: string | undefined,
     version: unknown,
   ): string {
     if (!path) {
@@ -35,23 +35,23 @@ const IMAGE_SLOTS: [string, string][] = [
     return path;
   },
   pickNoteImage = function pickNoteImage(
-    note: Note | null | undefined,
+    note: Note | undefined,
     type: string,
     variant = "full",
   ): string {
     const localPath =
       note?.images.find(
         (image) => image.type === type && image.variant === variant,
-      )?.localPath ?? null;
+      )?.localPath ?? undefined;
 
     return versionedImagePath(localPath, note?.updated_at);
   },
   // The first resolvable image, in the presentation order: front (thumbnail, then
   // Full), then back (thumbnail, then full). Returns `{ path, type, variant }` so
-  // The card knows which side it is showing, or null when the note has none.
+  // The card knows which side it is showing, or undefined when the note has none.
   firstAvailableNoteImage = function firstAvailableNoteImage(
-    note: Note | null | undefined,
-  ): { path: string; type: string; variant: string } | null {
+    note: Note | undefined,
+  ): { path: string; type: string; variant: string } | undefined {
     for (const [type, variant] of IMAGE_SLOTS) {
       const path = pickNoteImage(note, type, variant);
 
@@ -60,13 +60,11 @@ const IMAGE_SLOTS: [string, string][] = [
       }
     }
 
-    return null;
+    return undefined;
   },
   // The back face's path, thumbnail first with a full-size fallback. The flip
   // Control only exists when this is a distinct back beside a front.
-  pickBackImage = function pickBackImage(
-    note: Note | null | undefined,
-  ): string {
+  pickBackImage = function pickBackImage(note: Note | undefined): string {
     return (
       pickNoteImage(note, "back", "thumbnail") ||
       pickNoteImage(note, "back", "full")

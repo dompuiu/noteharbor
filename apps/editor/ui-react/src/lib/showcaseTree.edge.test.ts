@@ -9,12 +9,12 @@ import {
 describe("showcaseTree labels", () => {
   test("handles missing nodes and catalog entries", () => {
     expect.hasAssertions();
-    expect(containerNodes(null)).toEqual([]);
+    expect(containerNodes(undefined)).toEqual([]);
     expect(
       containerNodes([makeShowcaseNode({ id: 1, node_type: "note" })]),
     ).toEqual([]);
-    expect(showcaseNodeLabel(null)).toBe("item");
-    expect(showcaseNodeTypeLabel(null)).toBe("Item");
+    expect(showcaseNodeLabel(undefined)).toBe("item");
+    expect(showcaseNodeTypeLabel(undefined)).toBe("Item");
     expect(
       showcaseNodeTypeLabel(
         makeShowcaseNode({

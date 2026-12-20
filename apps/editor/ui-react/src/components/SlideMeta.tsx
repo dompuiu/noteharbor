@@ -8,7 +8,7 @@ import type { Note } from "../types/domain";
 let NoteValue = function NoteValue({
   value,
 }: {
-  value: string | number | null | undefined;
+  value: string | number | undefined;
 }) {
   const text = String(value ?? "").trim();
 

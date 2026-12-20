@@ -43,7 +43,7 @@ const ShowcaseScreen = function ShowcaseScreen() {
     toastHost = useToastHost(),
     { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
     showcaseId = Number(id),
-    showcase = showcases.find((entry) => entry.id === showcaseId) ?? null,
+    showcase = showcases.find((entry) => entry.id === showcaseId) ?? undefined,
     showcaseName = showcase?.name ?? "Showcase",
     sectionRef = useRef<HTMLElement | null>(null),
     [deleting, setDeleting] = useState(false),
@@ -111,14 +111,14 @@ const ShowcaseScreen = function ShowcaseScreen() {
     { editingNote } = noteEditor,
     shortcutsEnabled =
       !showShortcutsHelp &&
-      dialogs.addTarget == null &&
-      dialogs.replaceNodeId == null &&
-      dialogs.nameDialog == null &&
-      dialogs.editShellId == null &&
-      editingNote == null &&
-      dialogs.siblingTrayNodeId == null &&
+      dialogs.addTarget == undefined &&
+      dialogs.replaceNodeId == undefined &&
+      dialogs.nameDialog == undefined &&
+      dialogs.editShellId == undefined &&
+      editingNote == undefined &&
+      dialogs.siblingTrayNodeId == undefined &&
       !confirmOpen &&
-      preview.presentIndex == null &&
+      preview.presentIndex == undefined &&
       !preview.previewOpen,
     { focusCardAt } = useShowcaseShortcuts({
       drillDepth: view.urlDrillIds.length,
@@ -154,7 +154,7 @@ const ShowcaseScreen = function ShowcaseScreen() {
       try {
         const { nextShowcaseId } = await deleteShowcase(showcase.id);
 
-        if (nextShowcaseId != null) {
+        if (nextShowcaseId != undefined) {
           void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
         } else {
           void navigate(DEFAULT_DESTINATION);
@@ -209,7 +209,7 @@ const ShowcaseScreen = function ShowcaseScreen() {
       gridProps = {
         canDuplicate: dialogs.otherShowcases.length > 0,
         catalogLayout,
-        onAdd: (parent: ShowcaseNode | null) => dialogs.openAdd(parent),
+        onAdd: (parent: ShowcaseNode | undefined) => dialogs.openAdd(parent),
         onAddGroupingAfter: dialogs.addAfter("grouping"),
         onAddNoteAfter: dialogs.addAfter("notes"),
         onAddShellAfter: dialogs.addAfter("catalog"),
@@ -285,11 +285,11 @@ const ShowcaseScreen = function ShowcaseScreen() {
         />
       );
     } else {
-      content = null;
+      content = undefined;
     }
     return (
       <section className="screen-stack showcase-screen" ref={sectionRef}>
-        <div className="screen-body" inert={editingNote != null}>
+        <div className="screen-body" inert={editingNote != undefined}>
           <ShowcaseScreenHeader
             actionItems={showcaseActionItems}
             nameDraft={name.nameDraft}
@@ -364,12 +364,12 @@ const ShowcaseScreen = function ShowcaseScreen() {
           onAddGrouping={actions.handleAddGrouping}
           onAddNotes={actions.handleAddNotes}
           onAddShells={actions.handleAddShells}
-          onCloseAdd={() => dialogs.setAddTarget(null)}
+          onCloseAdd={() => dialogs.setAddTarget(undefined)}
           onCloseDuplicate={dialogs.closeDuplicate}
-          onCloseEditShell={() => dialogs.setEditShellId(null)}
-          onCloseMove={() => dialogs.setMoveTargetId(null)}
-          onCloseName={() => dialogs.setNameDialog(null)}
-          onCloseReplace={() => dialogs.setReplaceNodeId(null)}
+          onCloseEditShell={() => dialogs.setEditShellId(undefined)}
+          onCloseMove={() => dialogs.setMoveTargetId(undefined)}
+          onCloseName={() => dialogs.setNameDialog(undefined)}
+          onCloseReplace={() => dialogs.setReplaceNodeId(undefined)}
           onDuplicate={actions.handleDuplicateNode}
           onEditShell={actions.handleEditShell}
           onMove={actions.handleMoveNode}

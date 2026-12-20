@@ -36,7 +36,7 @@ import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const requireElement = function requireElement<T extends Element>(
-    value: T | null,
+    value: T | null | undefined,
   ): T {
     if (!value) {
       throw new Error("Expected element to exist");
@@ -55,10 +55,10 @@ beforeEach(() => {
 });
 
 describe("Note editor create mode over the table", () => {
-  test("an explicit null noteId stays a blank form under a collection route", async () => {
+  test("an explicit undefined noteId stays a blank form under a collection route", async () => {
     expect.hasAssertions();
 
-    // The table overlay passes noteId={null} for create while the URL holds
+    // The table overlay passes noteId={undefined} for create while the URL holds
     // The collection id (/catalog/collections/:id/view). The form must not
     // Mistake that route param for a note id and load the first note.
     render(
@@ -67,7 +67,11 @@ describe("Note editor create mode over the table", () => {
           <Route
             path="/catalog/collections/:id/view"
             element={
-              <NoteEditForm noteId={null} overlay selectedCollectionId={1} />
+              <NoteEditForm
+                noteId={undefined}
+                overlay
+                selectedCollectionId={1}
+              />
             }
           />
         </Routes>
@@ -122,7 +126,11 @@ describe("Note editor create mode over the table", () => {
           <Route
             path="/catalog/collections/:id/view"
             element={
-              <NoteEditForm noteId={null} overlay selectedCollectionId={1} />
+              <NoteEditForm
+                noteId={undefined}
+                overlay
+                selectedCollectionId={1}
+              />
             }
           />
         </Routes>
@@ -178,17 +186,12 @@ describe("Note editor create mode over the table", () => {
     ).toBeInTheDocument();
   });
 
-  test("no noteId prop still resolves the standalone note route", async () => {
+  test("a route note id string loads that note", async () => {
     expect.hasAssertions();
 
     render(
-      <MemoryRouter initialEntries={["/catalog/notes/1/edit"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/:id/edit"
-            element={<NoteEditForm selectedCollectionId={1} />}
-          />
-        </Routes>
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditForm noteId="1" selectedCollectionId={1} />
       </MemoryRouter>,
     );
 
@@ -211,7 +214,12 @@ describe("Note editor create mode over the table", () => {
         <Routes>
           <Route
             path="/catalog/notes/new/edit"
-            element={<NoteEditForm noteId={null} selectedCollectionId={null} />}
+            element={
+              <NoteEditForm
+                noteId={undefined}
+                selectedCollectionId={undefined}
+              />
+            }
           />
         </Routes>
       </MemoryRouter>,
@@ -256,7 +264,12 @@ describe("Note editor create mode over the table", () => {
         <Routes>
           <Route
             path="/catalog/notes/new/edit"
-            element={<NoteEditForm noteId={null} selectedCollectionId={null} />}
+            element={
+              <NoteEditForm
+                noteId={undefined}
+                selectedCollectionId={undefined}
+              />
+            }
           />
         </Routes>
       </MemoryRouter>,
@@ -297,9 +310,9 @@ describe("Note editor create mode over the table", () => {
             path="/catalog/notes/new/edit"
             element={
               <NoteEditForm
-                noteId={null}
+                noteId={undefined}
                 onSaveSuccess={onSaveSuccess}
-                selectedCollectionId={null}
+                selectedCollectionId={undefined}
               />
             }
           />
@@ -320,7 +333,7 @@ describe("Note editor create mode over the table", () => {
     await waitFor(() => {
       expect(onSaveSuccess).toHaveBeenCalledWith(
         savedNote,
-        null,
+        undefined,
         expect.objectContaining({ id: 2, name: "Second" }),
         expect.any(String),
         "Note added to Second.",

@@ -7,9 +7,9 @@ export interface PreviewItem {
   alt: string;
   kind: PreviewItemKind;
   label: string;
-  src: string | null;
-  slide: string | null;
-  thumb: string | null;
+  src: string | undefined;
+  slide: string | undefined;
+  thumb: string | undefined;
 }
 
 export interface PreviewSequenceItem extends PreviewItem {
@@ -21,12 +21,12 @@ export interface PreviewSequenceItem extends PreviewItem {
 // Distinct cache entry from the full scan.
 let SLIDE_PREVIEW_WIDTH = 1600,
   versionedImagePath = function versionedImagePath(
-    path: string | null | undefined,
-    version: string | null | undefined,
-    width: number | null = null,
-  ): string | null {
+    path: string | undefined,
+    version: string | undefined,
+    width?: number,
+  ): string | undefined {
     if (!path) {
-      return null;
+      return undefined;
     }
 
     let separator, params;
@@ -55,12 +55,12 @@ let SLIDE_PREVIEW_WIDTH = 1600,
     note: Note,
     type: string,
     variant = "full",
-    width: number | null = null,
-  ): string | null {
+    width?: number,
+  ): string | undefined {
     const imagePath =
       note.images.find(
         (image) => image.type === type && image.variant === variant,
-      )?.localPath ?? null;
+      )?.localPath ?? undefined;
 
     return versionedImagePath(imagePath, note.updated_at, width);
   };
@@ -71,7 +71,7 @@ let SLIDE_PREVIEW_WIDTH = 1600,
 // Scan on disk. An unknown name stays empty; callers that must name something
 // Pass their own fallback.
 export const fileNameFromPath = function fileNameFromPath(
-    path: string | null | undefined,
+    path: string | undefined,
   ): string {
     const segments = String(path ?? "")
         .split(/[?#]/)[0]
@@ -128,12 +128,12 @@ export const fileNameFromPath = function fileNameFromPath(
 
     if (items.length === 0) {
       items.push({
-        alt: `${note.denomination} preview unavailable`,
+        alt: `${noteLabel} preview unavailable`,
         kind: "missing",
         label: "No image",
-        slide: null,
-        src: null,
-        thumb: null,
+        slide: undefined,
+        src: undefined,
+        thumb: undefined,
       });
     }
 
@@ -143,8 +143,8 @@ export const fileNameFromPath = function fileNameFromPath(
   // The source carries one (All notes), the caller's id map next (a Showcase),
   // And the screen's set label last.
   resolveNoteCollectionName = function resolveNoteCollectionName(
-    note: Note | null | undefined,
-    collectionNames: Record<number, string> | null,
+    note: Note | undefined,
+    collectionNames: Record<number, string> | undefined,
     collectionName: string,
   ): string {
     const ownName = String(note?.collection_name ?? "").trim();
@@ -156,7 +156,7 @@ export const fileNameFromPath = function fileNameFromPath(
     {
       const collectionId = note?.collection_id;
       let mappedName;
-      if (collectionId == null) {
+      if (collectionId == undefined) {
         mappedName = "";
       } else {
         mappedName = String(collectionNames?.[collectionId] ?? "").trim();
@@ -175,7 +175,7 @@ export const fileNameFromPath = function fileNameFromPath(
   // Arrives.
   getPreviewSequence = function getPreviewSequence(
     notes: Note[],
-    previewKind: string | null,
+    previewKind: string | undefined,
   ): PreviewSequenceItem[] {
     if (!previewKind) {
       return [];
@@ -193,8 +193,8 @@ export const fileNameFromPath = function fileNameFromPath(
   },
   findPreviewIndex = function findPreviewIndex(
     sequence: PreviewSequenceItem[],
-    note: Note | null,
-    previewKind: string | null,
+    note: Note | undefined,
+    previewKind: string | undefined,
   ): number {
     if (!previewKind || !note) {
       return -1;
@@ -228,17 +228,17 @@ export const fileNameFromPath = function fileNameFromPath(
     notes: Note[],
     currentIndex: number,
     offset: -1 | 1,
-  ): Note | null {
+  ): Note | undefined {
     const index = currentIndex + offset;
 
     if (index < 0 || index >= notes.length) {
-      return null;
+      return undefined;
     }
 
     return notes[index];
   },
   getNoteAnnouncement = function getNoteAnnouncement(
-    note: Note | null | undefined,
+    note: Note | undefined,
     currentIndex: number,
     total: number,
   ): string {
@@ -250,7 +250,7 @@ export const fileNameFromPath = function fileNameFromPath(
     return `note ${currentIndex + 1} of ${total}, ${denomination || "Untitled note"}`;
   },
   getSlideshowTitle = function getSlideshowTitle(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     if (note) {
       return getNoteTitle(note);

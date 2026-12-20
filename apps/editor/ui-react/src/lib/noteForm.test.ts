@@ -42,13 +42,13 @@ const REFERENCE_NOTE_ID = 3,
   };
 
 describe("note form state", () => {
-  test("turns a note into the editable form and defaults null fields", () => {
+  test("turns a note into the editable form and defaults undefined fields", () => {
     expect.hasAssertions();
     expect(
       noteToForm(
         makeNote({
           denomination: "5 Lei",
-          issue_date: null,
+          issue_date: undefined,
           owned: true,
           tags: [{ id: 1, name: "Romania" }],
         }),
@@ -69,8 +69,8 @@ describe("note form state", () => {
       destinationCollectionId: 1,
       form: { ...emptyNoteForm, denomination: "5 Lei" },
       positionMode: "end",
-      positionReferenceId: null,
-      scrapeDetails: null,
+      positionReferenceId: undefined,
+      scrapeDetails: undefined,
     };
 
     expect(serializeEditorState(state)).toBe(serializeEditorState(state));
@@ -84,13 +84,13 @@ describe("note form state", () => {
 
   test("accepts only a real collection id as the save target", () => {
     expect.hasAssertions();
-    expect(validateNoteDraft({ targetCollectionId: null })).toBe(
+    expect(validateNoteDraft({ targetCollectionId: undefined })).toBe(
       "Select a collection before saving the note.",
     );
     expect(validateNoteDraft({ targetCollectionId: 1.5 })).toBe(
       "Select a collection before saving the note.",
     );
-    expect(validateNoteDraft({ targetCollectionId: 2 })).toBeNull();
+    expect(validateNoteDraft({ targetCollectionId: 2 })).toBeUndefined();
   });
 });
 
@@ -134,7 +134,7 @@ describe("saving a note draft", () => {
   const draft = {
     ...draftImages(),
     form: { ...emptyNoteForm, denomination: "5 Lei" },
-    scrapeDetails: null,
+    scrapeDetails: undefined,
   };
 
   test("creates a note and returns the reordered list", async () => {
@@ -151,9 +151,9 @@ describe("saving a note draft", () => {
         draft,
         isCreateMode: true,
         movingToDifferentCollection: false,
-        noteId: null,
+        noteId: undefined,
         positionMode: "end",
-        positionReferenceId: null,
+        positionReferenceId: undefined,
         selectedCollectionId: 1,
         targetCollectionId: 1,
       });
@@ -203,7 +203,7 @@ describe("saving a note draft", () => {
       expect(result).toEqual({
         moved: true,
         note: moved,
-        reorderedNotes: null,
+        reorderedNotes: undefined,
       });
     }
   });
@@ -216,10 +216,10 @@ describe("ordering after a save", () => {
       orderNotesAfterSave({
         collectionId: 1,
         positionMode: "keep",
-        positionReferenceId: null,
+        positionReferenceId: undefined,
         savedNoteId: 4,
       }),
-    ).resolves.toBeNull();
+    ).resolves.toBeUndefined();
     expect(getNotes).not.toHaveBeenCalled();
   });
 

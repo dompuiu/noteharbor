@@ -3,7 +3,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 
 interface ColumnChoicesProps {
   columns: TableColumn[];
-  disabledColumnKey: string | null;
+  disabledColumnKey: string | undefined;
   onToggle: (key: string) => void;
   visibleColumnKeys: string[];
 }
@@ -66,7 +66,8 @@ export const ColumnMenuBody = function ColumnMenuBody({
         // Without a Tab. The shell falls back to the panel itself when every
         // Column is somehow disabled.
         initialFocus={(panel) =>
-          panel.querySelector('input[type="checkbox"]:not(:disabled)')
+          panel.querySelector('input[type="checkbox"]:not(:disabled)') ??
+          undefined
         }
         panelLabel="Visible columns"
         renderTrigger={({ open, triggerProps }) => {

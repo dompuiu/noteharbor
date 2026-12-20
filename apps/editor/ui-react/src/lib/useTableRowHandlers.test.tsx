@@ -9,12 +9,12 @@ const Harness = function Harness({
 }) {
   const { rowHandlers } = useTableRowHandlers({
     applyTagFilter: vi.fn(),
-    focusedRowIdRef: { current: null },
+    focusedRowIdRef: { current: undefined },
     handleCopyNoteDetails: vi.fn(),
     handleDeleteNote: vi.fn(async () => true),
     handleRowReorder: vi.fn(),
     hideThumbPreview: vi.fn(),
-    lastRowFocusNoteIdRef: { current: null },
+    lastRowFocusNoteIdRef: { current: undefined },
     mouseFocusSuppressRef: { current: false },
     openCreateNoteAfter: vi.fn(),
     openEditor: vi.fn(),

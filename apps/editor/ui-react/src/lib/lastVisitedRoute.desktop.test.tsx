@@ -66,7 +66,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
       .fn()
       .mockResolvedValue("/catalog/collections/1/view");
     window.noteHarborDesktop = {
-      getLastVisitedRoute: vi.fn().mockResolvedValue(null),
+      getLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
       setLastVisitedRoute,
     };
 
@@ -87,9 +87,9 @@ describe("LastVisitedRouteSync in the desktop app", () => {
   test("a hash-only walk does not rewrite the persisted route", async () => {
     expect.hasAssertions();
 
-    const setLastVisitedRoute = vi.fn().mockResolvedValue(null);
+    const setLastVisitedRoute = vi.fn().mockResolvedValue(undefined);
     window.noteHarborDesktop = {
-      getLastVisitedRoute: vi.fn().mockResolvedValue(null),
+      getLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
       setLastVisitedRoute,
     };
 
@@ -121,7 +121,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
       .mockResolvedValue("/catalog/import-export");
     window.noteHarborDesktop = {
       getLastVisitedRoute,
-      setLastVisitedRoute: vi.fn().mockResolvedValue(null),
+      setLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
     };
 
     renderWithSync(["/"]);

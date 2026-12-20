@@ -84,7 +84,7 @@ export const SlideshowTopbar = function SlideshowTopbar({
           <NoteCounter
             jumpLabel="Note position"
             onJump={(position) => {
-              if (position == null) {
+              if (position == undefined) {
                 return;
               }
 

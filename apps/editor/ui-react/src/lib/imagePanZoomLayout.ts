@@ -124,8 +124,8 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   }: {
     fullLoaded: boolean;
     hasImage: boolean;
-    src: string | null;
-    thumb: string | null;
+    src: string | undefined;
+    thumb: string | undefined;
     zoomed: boolean;
   }): boolean {
     if (!hasImage || fullLoaded || zoomed) {

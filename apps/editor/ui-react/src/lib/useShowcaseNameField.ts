@@ -4,7 +4,7 @@ import { errorText } from "./showcaseScreen";
 import type { Showcase } from "../types/domain";
 
 interface UseShowcaseNameFieldOptions {
-  showcase: Showcase | null;
+  showcase: Showcase | undefined;
   showcaseName: string;
   renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
 }

@@ -52,9 +52,9 @@ let rowHeightEstimate = 45,
 // Card, and the status they report.
 export const NotesTableView = function NotesTableView({
   ariaLabel,
-  body = null,
+  body,
   cardClassName = "",
-  bulkBar = null,
+  bulkBar,
   canResetView = false,
   columns,
   emptyContent,
@@ -62,10 +62,10 @@ export const NotesTableView = function NotesTableView({
   filterBar,
   filterBarRef,
   focusAnchorRef,
-  footerAnnouncer = null,
-  footerHint = null,
-  footerStatus = null,
-  footerSummary = null,
+  footerAnnouncer,
+  footerHint,
+  footerStatus,
+  footerSummary,
   handlers,
   hideableColumns,
   lastVisibleDataColumnKey,
@@ -73,7 +73,7 @@ export const NotesTableView = function NotesTableView({
   onDragOver,
   onResetView,
   onToggleColumn,
-  railStart = null,
+  railStart,
   resetTitle = "Clears filters, sort and selection — keeps your columns",
   rows,
   shellRef,
@@ -85,8 +85,8 @@ export const NotesTableView = function NotesTableView({
   visibleColumnKeys,
 }: NotesTableViewProps) {
   const { columnPan, cursor, find } = table,
-    railWidth = table.tableWidth ?? null,
-    compactRail = railWidth != null && railWidth <= compactRailWidth,
+    railWidth = table.tableWidth ?? undefined,
+    compactRail = railWidth != undefined && railWidth <= compactRailWidth,
     // The rail's chrome (field, find, controls) belongs to a loaded table; the
     // Loading and failed states put their own body in the card instead.
     railChrome = showToolbar && !body,
@@ -94,7 +94,9 @@ export const NotesTableView = function NotesTableView({
     // Field's line or have to take one of their own. It changes with the
     // Container query (words, icons, the one menu), so it is measured.
     railActionsRef = useRef<HTMLDivElement | null>(null),
-    [railActionsWidth, setRailActionsWidth] = useState<number | null>(null);
+    [railActionsWidth, setRailActionsWidth] = useState<number | undefined>(
+      undefined,
+    );
   let emptyRow;
   if (emptyView) {
     emptyRow = (
@@ -105,7 +107,7 @@ export const NotesTableView = function NotesTableView({
       </tr>
     );
   } else {
-    emptyRow = null;
+    emptyRow = undefined;
   }
 
   useEffect(() => {
@@ -228,7 +230,7 @@ export const NotesTableView = function NotesTableView({
         </>
       );
     } else {
-      resolvedRailActions = null;
+      resolvedRailActions = undefined;
     }
 
     if (railChrome) {
@@ -247,23 +249,23 @@ export const NotesTableView = function NotesTableView({
         />
       );
     } else {
-      resolvedRailControls = null;
+      resolvedRailControls = undefined;
     }
 
     if (showShortcutsHelp) {
       resolvedShortcuts = <KeyboardShortcutsHelp onClose={onCloseShortcuts} />;
     } else {
-      resolvedShortcuts = null;
+      resolvedShortcuts = undefined;
     }
 
     if (find.isOpen) {
       resolvedFindBar = <TableFindBar {...find.barProps} />;
     } else {
-      resolvedFindBar = null;
+      resolvedFindBar = undefined;
     }
 
     if (body) {
-      content = null;
+      content = undefined;
     } else {
       content = (
         <div className="table-footer-hint">
@@ -342,7 +344,9 @@ export const NotesTableView = function NotesTableView({
                 onPage={cursor.pageRows}
                 onReorder={surface.onReorder}
                 onScroll={() =>
-                  columnPan.syncColumnScroll(cursor.scrollRef.current)
+                  columnPan.syncColumnScroll(
+                    cursor.scrollRef.current ?? undefined,
+                  )
                 }
                 onVisibleChange={table.setVScrollVisible}
                 reorderRail={surface.reorderRail}
@@ -350,7 +354,7 @@ export const NotesTableView = function NotesTableView({
                 rowElementFor={(noteId: number) =>
                   (cursor.rowElementMapRef.current.get(noteId) as
                     | HTMLTableRowElement
-                    | undefined) ?? null
+                    | undefined) ?? undefined
                 }
                 rowHeight={rowHeightEstimate}
                 rowModelsByNoteId={table.rowModelsByNoteId}
@@ -388,7 +392,7 @@ interface TableSurfaceView {
   dragStateRef: RefObject<unknown>;
   loading: boolean;
   onReorder: (
-    draggedNoteId: number | null,
+    draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: DropPlacement,
   ) => void | Promise<void>;
@@ -396,7 +400,7 @@ interface TableSurfaceView {
   selectAllRef?: Ref<HTMLInputElement>;
   selectedIdSet: { has: (noteId: number) => boolean };
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
 }
@@ -429,7 +433,7 @@ export interface NotesTableViewProps {
   footerSummary?: ReactNode;
   handlers: RowHandlers;
   hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
+  lastVisibleDataColumnKey: string | undefined;
   onCloseShortcuts: () => void;
   onDragOver?: DragEventHandler<HTMLDivElement>;
   onResetView?: () => void;

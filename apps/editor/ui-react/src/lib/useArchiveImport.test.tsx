@@ -77,7 +77,7 @@ describe("useArchiveImport guards", () => {
       input.value = "chosen.zip";
       act(() => idle.result.current.clearArchive());
 
-      expect(idle.result.current.archiveSource).toBeNull();
+      expect(idle.result.current.archiveSource).toBeUndefined();
     }
 
     expect(input.value).toBe("");
@@ -123,7 +123,7 @@ describe("useArchiveImport guards", () => {
 
     act(() => pick(result.current, new File(["x"], "notes.txt")));
 
-    expect(result.current.archiveSource).toBeNull();
+    expect(result.current.archiveSource).toBeUndefined();
   });
 });
 
@@ -216,12 +216,9 @@ describe("useArchiveImport run", () => {
 });
 
 describe("useArchiveImport drop zone", () => {
-  const dragEvent = function dragEvent(
-    files: File[],
-    relatedTarget: Node | null = null,
-  ) {
+  const dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
     return {
-      currentTarget: { contains: vi.fn(() => relatedTarget != null) },
+      currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
       dataTransfer: { files },
       preventDefault: vi.fn(),
       relatedTarget,
@@ -328,6 +325,6 @@ describe("useArchiveImport drop zone", () => {
       );
     });
 
-    expect(result.current.archiveSource).toBeNull();
+    expect(result.current.archiveSource).toBeUndefined();
   });
 });

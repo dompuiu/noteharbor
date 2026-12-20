@@ -13,7 +13,7 @@ interface ShowcaseNameDialogProps {
   submitLabel?: string;
   subtitle?: string;
   suggestions?: Category[];
-  suggestionsLabel?: string | null;
+  suggestionsLabel?: string;
   title: string;
 }
 
@@ -34,7 +34,7 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
 }: ShowcaseNameDialogProps) {
   const [value, setValue] = useState(initialValue),
     [busy, setBusy] = useState(false),
-    [deletingId, setDeletingId] = useState<number | null>(null),
+    [deletingId, setDeletingId] = useState<number | undefined>(undefined),
     [error, setError] = useState(""),
     trimmed = value.trim();
 
@@ -63,7 +63,7 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
       }
     },
     removeSuggestion = async function removeSuggestion(suggestion: Category) {
-      if (!onDeleteSuggestion || deletingId != null) {
+      if (!onDeleteSuggestion || deletingId != undefined) {
         return;
       }
 
@@ -81,7 +81,7 @@ const ShowcaseNameDialog = function ShowcaseNameDialog({
         }
         setError(value || "Could not delete the category.");
       }
-      setDeletingId(null);
+      setDeletingId(undefined);
     },
     resolvedOnDelete,
     content;

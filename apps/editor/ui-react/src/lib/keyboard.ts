@@ -39,10 +39,10 @@ export const directionOf = function directionOf(event: {
     return event.metaKey || event.ctrlKey || event.altKey;
   },
   isNativeControl = function isNativeControl(
-    target: EventTarget | null,
+    target: EventTarget | undefined,
   ): boolean {
     return (
       target instanceof Element &&
-      target.closest(NATIVE_CONTROL_SELECTOR) !== null
+      target.closest(NATIVE_CONTROL_SELECTOR) != undefined
     );
   };

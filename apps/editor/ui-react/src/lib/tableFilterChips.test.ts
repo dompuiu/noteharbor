@@ -39,7 +39,10 @@ describe("computeFilterChipPlan", () => {
       visibleCount: 1,
     });
     expect(
-      computeFilterChipPlan([unit("A"), unit("B")], null as unknown as number),
+      computeFilterChipPlan(
+        [unit("A"), unit("B")],
+        undefined as unknown as number,
+      ),
     ).toEqual({
       hiddenCount: 0,
       visibleCount: 2,
@@ -141,11 +144,11 @@ describe("computeFilterChipBudget", () => {
     // Chip meanwhile.
     expect(
       computeFilterChipBudget({
-        actionsWidth: null,
+        actionsWidth: undefined,
         railWidth: 1160,
         units: [unit("PMG"), unit("PCGS", { index: 1 })],
       }),
-    ).toEqual({ availableWidth: null, ownLine: false });
+    ).toEqual({ availableWidth: undefined, ownLine: false });
   });
 
   test("plans nothing against an unknown rail", () => {
@@ -153,10 +156,10 @@ describe("computeFilterChipBudget", () => {
     expect(
       computeFilterChipBudget({
         actionsWidth: 200,
-        railWidth: null,
+        railWidth: undefined,
         units: [unit("PMG")],
       }),
-    ).toEqual({ availableWidth: null, ownLine: false });
+    ).toEqual({ availableWidth: undefined, ownLine: false });
   });
 });
 

@@ -14,8 +14,8 @@ import type { FilterCondition, Note } from "./domain";
 export type DropPlacement = "before" | "after";
 
 export interface DragState {
-  draggedNoteId: number | null;
-  dropTarget: { noteId: number; placement: DropPlacement } | null;
+  draggedNoteId: number | undefined;
+  dropTarget: { noteId: number; placement: DropPlacement } | undefined;
 }
 
 export interface ActionsMenuHandle {
@@ -66,9 +66,9 @@ interface TagPlan {
 
 export interface NoteRowModel {
   cells: Map<string, TdHTMLAttributes<HTMLTableCellElement>>;
-  frontThumb: string | null;
+  frontThumb: string | undefined;
   marks: Record<string, string[]>;
-  tagPlan: TagPlan | null;
+  tagPlan: TagPlan | undefined;
 }
 
 export type ConditionsUpdater =

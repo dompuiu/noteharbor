@@ -11,7 +11,7 @@ export const errorDetail = function errorDetail(error: unknown): string {
       return error;
     }
 
-    if (typeof error === "object" && error !== null && "message" in error) {
+    if (typeof error === "object" && error != undefined && "message" in error) {
       const { message } = error as { message?: unknown };
       if (typeof message === "string") {
         return message;

@@ -42,20 +42,20 @@ export const useTableSlideshow = function useTableSlideshow({
   // It removes the note. The route-sync effect is the single place that reacts
   // To a route whose note has left the list, so it consumes this intent and
   // Moves the slideshow on rather than bouncing to the Table.
-  const pendingSlideshowLandingRef = useRef<PendingSlideshowLanding | null>(
-      null,
-    ),
+  const pendingSlideshowLandingRef = useRef<
+      PendingSlideshowLanding | undefined
+    >(undefined),
     // The note list encoded in a slideshow URL (filter + sort snapshot taken
     // When the slideshow was opened). Recomputed live so a cold-opened tab
     // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
     // Of falling back to the unfiltered collection order.
     slideshowContextNotes = useMemo(() => {
       if (currentRoute.kind !== "slideshow") {
-        return null;
+        return undefined;
       }
 
       if (!hasSlideshowContext(currentRoute)) {
-        return null;
+        return undefined;
       }
 
       const contextConditions = conditionsFromRoute(currentRoute);
@@ -107,7 +107,7 @@ export const useTableSlideshow = function useTableSlideshow({
       slideshowBaseNotes = orderedNotes;
     }
   } else {
-    slideshowBaseNotes = null;
+    slideshowBaseNotes = undefined;
   }
 
   if (slideshowBaseNotes && currentRoute.kind === "slideshow") {
@@ -181,7 +181,7 @@ export const useTableSlideshow = function useTableSlideshow({
       if (Number.isInteger(collectionId)) {
         slideshowCollectionIdValue = collectionId;
       } else {
-        slideshowCollectionIdValue = null;
+        slideshowCollectionIdValue = undefined;
       }
       return {
         slideshowCollectionId: slideshowCollectionIdValue,
@@ -191,7 +191,7 @@ export const useTableSlideshow = function useTableSlideshow({
       };
     };
   slideshowRoute = function slideshowRoute(
-    noteId: number | null,
+    noteId: number | undefined,
     overrides: Partial<TableRoute> = {},
   ): TableRouteInput {
     return {
@@ -199,14 +199,14 @@ export const useTableSlideshow = function useTableSlideshow({
       noteId,
       overlayCreate: false,
       overlayEdit: false,
-      previewKind: null,
+      previewKind: undefined,
       ...slideshowRouteContext(),
       ...overrides,
     };
   };
-  openSlideshow = function openSlideshow(startId?: number | null) {
-    setActiveNoteId(null);
-    const noteId = startId ?? null;
+  openSlideshow = function openSlideshow(startId?: number) {
+    setActiveNoteId(undefined);
+    const noteId = startId ?? undefined;
 
     if (!noteId) {
       return;
@@ -443,7 +443,7 @@ export const useTableSlideshow = function useTableSlideshow({
         (note) => note.id === currentRoute.noteId,
       );
 
-      if (targetIndex == null || targetIndex < 0) {
+      if (targetIndex == undefined || targetIndex < 0) {
         const pendingLanding = pendingSlideshowLandingRef.current;
 
         // A delete that removed this route's note recorded where to land. The
@@ -454,9 +454,9 @@ export const useTableSlideshow = function useTableSlideshow({
           pendingLanding &&
           pendingLanding.removedId === currentRoute.noteId
         ) {
-          pendingSlideshowLandingRef.current = null;
+          pendingSlideshowLandingRef.current = undefined;
           let value;
-          if (pendingLanding.landingId == null) {
+          if (pendingLanding.landingId == undefined) {
             value = emptyTableRoute();
           } else {
             value = slideshowRoute(pendingLanding.landingId);
@@ -479,7 +479,7 @@ export const useTableSlideshow = function useTableSlideshow({
             noteId: currentRoute.noteId,
             overlayCreate: currentRoute.overlayCreate,
             overlayEdit: currentRoute.overlayEdit,
-            previewKind: null,
+            previewKind: undefined,
             slideshowCollectionId: currentRoute.slideshowCollectionId,
             slideshowConditions: currentRoute.slideshowConditions,
             slideshowSortDirection: currentRoute.slideshowSortDirection,
@@ -524,21 +524,21 @@ export const useTableSlideshow = function useTableSlideshow({
 
 export interface PendingSlideshowLanding {
   removedId: number;
-  landingId: number | null;
+  landingId: number | undefined;
 }
 
 interface UseTableSlideshowOptions {
-  collectionId: number | null;
+  collectionId: number | undefined;
   conditions: FilterCondition[];
   currentRoute: SlideshowRoute;
-  focusRestoreNoteIdRef: RefObject<number | null>;
+  focusRestoreNoteIdRef: RefObject<number | undefined>;
   loading: boolean;
   navigate: (url: string, options?: { replace?: boolean }) => void;
   notes: Note[];
   orderedNotes: Note[];
   pathname: string;
   resetColumnScroll: () => void;
-  setActiveNoteId: (noteId: number | null) => void;
+  setActiveNoteId: (noteId: number | undefined) => void;
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
 }

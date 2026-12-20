@@ -17,10 +17,7 @@ interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;
   showcases?: Showcase[];
   onClose?: () => void;
-  onDuplicate: (
-    showcaseId: number,
-    parentId?: number | null,
-  ) => Promise<void> | void;
+  onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
 }
 
 const initialShowcaseId = function initialShowcaseId(
@@ -29,13 +26,13 @@ const initialShowcaseId = function initialShowcaseId(
     source: ShowcaseNode,
   ) {
     if (isGrouping) {
-      return showcases[0]?.id ?? null;
+      return showcases[0]?.id ?? undefined;
     }
 
     return (
       showcases.find(
         (showcase) => !placesCategory(showcase, source.category_id),
-      )?.id ?? null
+      )?.id ?? undefined
     );
   },
   // Copy the chosen Category or Grouping subtree into another Showcase. The copy
@@ -57,10 +54,10 @@ const initialShowcaseId = function initialShowcaseId(
       ),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
-      [selectedId, setSelectedId] = useState<number | null>(() =>
+      [selectedId, setSelectedId] = useState<number | undefined>(() =>
         initialShowcaseId(showcases, isGrouping, source),
       ),
-      [parentId, setParentId] = useState<number | null>(null),
+      [parentId, setParentId] = useState<number | undefined>(undefined),
       [tree, setTree] = useState<DuplicateTreeState>({
         choices: [],
         error: "",
@@ -68,23 +65,23 @@ const initialShowcaseId = function initialShowcaseId(
       }),
       [retryCount, setRetryCount] = useState(0),
       treeQueryKey = chooseLazy(
-        isGrouping && selectedId != null,
+        isGrouping && selectedId != undefined,
         () => `${selectedId}:${retryCount}`,
-        () => null,
+        () => undefined,
       ),
-      [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<string | null>(
-        null,
-      );
+      [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
+        string | undefined
+      >(undefined);
     if (preparedTreeQueryKey !== treeQueryKey) {
       setPreparedTreeQueryKey(treeQueryKey);
-      if (treeQueryKey != null) {
+      if (treeQueryKey != undefined) {
         setTree({ choices: [], error: "", status: "loading" });
-        setParentId(null);
+        setParentId(undefined);
       }
     }
 
     useEffect(() => {
-      if (treeQueryKey == null || selectedId == null) {
+      if (treeQueryKey == undefined || selectedId == undefined) {
         return;
       }
 
@@ -98,7 +95,7 @@ const initialShowcaseId = function initialShowcaseId(
 
           const choices = containerNodes(payload.nodes);
           setTree({ choices, error: "", status: "ready" });
-          setParentId(choices[0]?.id ?? null);
+          setParentId(choices[0]?.id ?? undefined);
         })
         .catch((loadError) => {
           if (!active) {
@@ -120,11 +117,11 @@ const initialShowcaseId = function initialShowcaseId(
     let submit = async function submit(event: FormEvent<HTMLFormElement>) {
       event.preventDefault();
 
-      if (selectedId == null || busy) {
+      if (selectedId == undefined || busy) {
         return;
       }
 
-      if (isGrouping && parentId == null) {
+      if (isGrouping && parentId == undefined) {
         return;
       }
 
@@ -155,8 +152,8 @@ const initialShowcaseId = function initialShowcaseId(
     {
       const canSubmit =
           !busy &&
-          selectedId != null &&
-          (!isGrouping || (tree.status === "ready" && parentId != null)),
+          selectedId != undefined &&
+          (!isGrouping || (tree.status === "ready" && parentId != undefined)),
         selectedShowcaseName = showcases.find(
           (showcase) => showcase.id === selectedId,
         )?.name;

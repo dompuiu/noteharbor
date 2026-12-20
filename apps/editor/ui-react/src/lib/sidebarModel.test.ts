@@ -39,7 +39,7 @@ describe("initialsOf", () => {
   test("gives a blank name a mark instead of nothing", () => {
     expect.hasAssertions();
     expect(initialsOf("")).toBe("?");
-    expect(initialsOf(null)).toBe("?");
+    expect(initialsOf(undefined)).toBe("?");
     expect(initialsOf("   ")).toBe("?");
   });
 });
@@ -61,7 +61,7 @@ describe("railIdentity", () => {
     ).toBe("2/7");
     expect(
       railIdentity({
-        count: null,
+        count: undefined,
         icon: "banknote",
         key: "c",
         label: "Default",
@@ -159,7 +159,7 @@ describe("rowTarget and sameRow", () => {
     expect(sameRow(target, "collection", 2)).toBe(true);
     expect(sameRow(target, "showcase", 2)).toBe(false);
     expect(sameRow(target, "collection", MISMATCHED_COLLECTION_ID)).toBe(false);
-    expect(sameRow(null, "collection", 2)).toBe(false);
+    expect(sameRow(undefined, "collection", 2)).toBe(false);
   });
 });
 
@@ -169,7 +169,7 @@ describe("sidebarGroups", () => {
 
     const [catalog] = sidebarGroups({
       collections,
-      pendingCollection: null,
+      pendingCollection: undefined,
       showcases,
     });
 
@@ -208,7 +208,7 @@ describe("cursorStopsFor", () => {
     expect.hasAssertions();
 
     const stops = cursorStopsFor(
-      sidebarGroups({ collections, pendingCollection: null, showcases }),
+      sidebarGroups({ collections, pendingCollection: undefined, showcases }),
     );
 
     expect(stops[0].kind).toBe("pin");
@@ -235,7 +235,7 @@ describe("cursorStopsFor", () => {
     expect.hasAssertions();
 
     const stops = cursorStopsFor(
-      sidebarGroups({ collections, pendingCollection: null, showcases }),
+      sidebarGroups({ collections, pendingCollection: undefined, showcases }),
     );
 
     expect(activeStopIndex(stops, "/catalog/collections/2/view")).toBe(
@@ -248,7 +248,7 @@ describe("cursorStopsFor", () => {
     expect.hasAssertions();
 
     const stops = cursorStopsFor(
-      sidebarGroups({ collections, pendingCollection: null, showcases }),
+      sidebarGroups({ collections, pendingCollection: undefined, showcases }),
     );
 
     expect(stopIndexForRow(stops, "collection", 2)).toBe(
@@ -272,8 +272,8 @@ describe("dropPlacementFor", () => {
     };
 
     expect(dropPlacementFor(target, "collection", 2)).toBe("before");
-    expect(dropPlacementFor(target, "collection", 1)).toBeNull();
-    expect(dropPlacementFor(target, "showcase", 2)).toBeNull();
-    expect(dropPlacementFor(null, "collection", 2)).toBeNull();
+    expect(dropPlacementFor(target, "collection", 1)).toBeUndefined();
+    expect(dropPlacementFor(target, "showcase", 2)).toBeUndefined();
+    expect(dropPlacementFor(undefined, "collection", 2)).toBeUndefined();
   });
 });

@@ -117,7 +117,7 @@ describe("useNoteImages previews", () => {
 
       act(() => result.current.markSlotDeleted(frontFull));
 
-      expect(result.current.imagePreviewKey).toBeNull();
+      expect(result.current.imagePreviewKey).toBeUndefined();
     }
     trigger.remove();
   });
@@ -167,7 +167,7 @@ describe("useNoteImages slot edits", () => {
       result.current.reset();
     });
 
-    expect(result.current.activePasteSlot).toBeNull();
+    expect(result.current.activePasteSlot).toBeUndefined();
     expect(result.current.generatedThumbnails).toEqual({
       back: false,
       front: false,

@@ -7,7 +7,10 @@ import {
 } from "./noteRuns";
 import type { Note } from "../types/domain";
 
-const note = function note(id: number, displayOrder: number | null = id): Note {
+const note = function note(
+    id: number,
+    displayOrder: number | undefined = id,
+  ): Note {
     return {
       collection_id: 1,
       display_order: displayOrder,
@@ -39,10 +42,10 @@ describe("rowRunAt", () => {
 });
 
 describe("selectedRunFor", () => {
-  test("is null for an empty or gapped selection", () => {
+  test("is undefined for an empty or gapped selection", () => {
     expect.hasAssertions();
-    expect(selectedRunFor(notes, new Set())).toBeNull();
-    expect(selectedRunFor(notes, new Set([1, THIRD_NOTE_ID]))).toBeNull();
+    expect(selectedRunFor(notes, new Set())).toBeUndefined();
+    expect(selectedRunFor(notes, new Set([1, THIRD_NOTE_ID]))).toBeUndefined();
   });
 
   test("is the whole selection when contiguous", () => {
@@ -89,9 +92,11 @@ describe("moveNotesRun", () => {
 
   test("refuses a move past the edge", () => {
     expect.hasAssertions();
-    expect(moveNotesRun(notes, rowRunAt(notes, 0), -1)).toBeNull();
-    expect(moveNotesRun(notes, rowRunAt(notes, LAST_ROW_INDEX), 1)).toBeNull();
-    expect(moveNotesRun(notes, null, 1)).toBeNull();
+    expect(moveNotesRun(notes, rowRunAt(notes, 0), -1)).toBeUndefined();
+    expect(
+      moveNotesRun(notes, rowRunAt(notes, LAST_ROW_INDEX), 1),
+    ).toBeUndefined();
+    expect(moveNotesRun(notes, undefined, 1)).toBeUndefined();
   });
 });
 
@@ -100,7 +105,7 @@ describe("withDisplayOrder", () => {
     expect.hasAssertions();
     expect(
       withDisplayOrder([
-        note(UNSET_DISPLAY_ORDER_NOTE_ID, null),
+        note(UNSET_DISPLAY_ORDER_NOTE_ID, undefined),
         note(ORDERED_NOTE_ID, EXISTING_DISPLAY_ORDER),
       ]).map((note) => note.display_order),
     ).toEqual([1, 2]);

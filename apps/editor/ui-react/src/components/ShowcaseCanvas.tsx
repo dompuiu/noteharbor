@@ -8,7 +8,7 @@ import type { ShowcaseNode } from "../types/domain";
 
 interface ShowcaseCanvasProps {
   activeFilter: CardFilterOption;
-  displayNode: ShowcaseNode | null;
+  displayNode: ShowcaseNode | undefined;
   displayPath: ShowcaseNode[];
   filterEmpty: boolean;
   filteredDisplayChildren: ShowcaseNode[];
@@ -74,7 +74,7 @@ export const ShowcaseCanvas = function ShowcaseCanvas({
       <>
         {filteredDisplayChildren.map((node) => {
           if (node.node_type !== "category") {
-            return null;
+            return undefined;
           }
 
           const rootIndex = nodes.findIndex((entry) => entry.id === node.id);

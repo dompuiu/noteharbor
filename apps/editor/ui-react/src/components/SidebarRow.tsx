@@ -32,7 +32,7 @@ type SidebarRowShapeProps = Omit<SidebarRowProps, "pathname"> & {
 let linkClass = function linkClass(
     item: SidebarItem,
     active: boolean,
-    cursorIndex: number | null,
+    cursorIndex: number | undefined,
     stopIndex: number,
   ): string {
     let text, text2, text3, text4;
@@ -113,7 +113,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         updateDropTarget,
       } = controller,
       scope: RowScope = chooseLazy(
-        item.showcaseId != null,
+        item.showcaseId != undefined,
         () => "showcase",
         () => "collection",
       ),

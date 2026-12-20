@@ -24,11 +24,11 @@ export const TableCard = function TableCard({
   focusAnchorRef,
   onDragOver,
   chipsOwnLine = false,
-  railActions = null,
+  railActions,
   railActionsRef,
-  railControls = null,
+  railControls,
   shellRef,
-  shortcuts = null,
+  shortcuts,
 }: TableCardProps) {
   const hasRail = Boolean(railControls || railActions);
 
@@ -57,7 +57,7 @@ export const TableCard = function TableCard({
       </div>
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <>

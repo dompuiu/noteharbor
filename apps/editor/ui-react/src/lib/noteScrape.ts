@@ -29,7 +29,7 @@ export interface ScrapeSummary {
 
 let normalizePcgsGrade = function normalizePcgsGrade(
     scrapedData: Record<string, unknown>,
-  ): string | null {
+  ): string | undefined {
     const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
       explicitGrade = textValue(scrapedData.grade ?? "").trim(),
       hasPpq =
@@ -42,17 +42,18 @@ let normalizePcgsGrade = function normalizePcgsGrade(
       if (hasPpq) {
         value = "PPQ";
       } else {
-        value = null;
+        value = undefined;
       }
       return [displayGrade, value].filter(Boolean).join(" ");
     }
 
     if (!explicitGrade) {
-      return null;
+      return undefined;
     }
 
     {
-      const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
+      const numericGrade =
+        /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
       if (!numericGrade) {
         return explicitGrade;
       }
@@ -61,7 +62,7 @@ let normalizePcgsGrade = function normalizePcgsGrade(
       if (hasPpq) {
         value2 = "PPQ";
       } else {
-        value2 = null;
+        value2 = undefined;
       }
       return [numericGrade, value2].filter(Boolean).join(" ");
     }
@@ -69,15 +70,15 @@ let normalizePcgsGrade = function normalizePcgsGrade(
   extractWatermarkFromPmSignaturesVignettes =
     function extractWatermarkFromPmSignaturesVignettes(
       value: unknown,
-    ): string | null {
+    ): string | undefined {
       const normalized = textValue(value ?? "").trim();
       if (!normalized) {
-        return null;
+        return undefined;
       }
 
       {
         const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
-        return match?.[1]?.trim() || null;
+        return match?.[1]?.trim() || undefined;
       }
     },
   pickGrade = function pickGrade({
@@ -91,7 +92,7 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     if (company === "PCGS") {
       pcgsGrade = normalizePcgsGrade(data);
     } else {
-      pcgsGrade = null;
+      pcgsGrade = undefined;
     }
 
     if (pcgsGrade) {
@@ -156,10 +157,10 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     data: Record<string, unknown>;
     pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
   }): unknown {
-    if (data.denomination != null) {
+    if (data.denomination != undefined) {
       return data.denomination;
     }
-    if (company === "TQG" && data.face_value != null) {
+    if (company === "TQG" && data.face_value != undefined) {
       return data.face_value;
     }
     return pmgDescriptionFields.denomination;
@@ -173,19 +174,19 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     data: Record<string, unknown>;
     pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
   }): unknown {
-    if (company === "PCGS" && data.date != null) {
+    if (company === "PCGS" && data.date != undefined) {
       return data.date;
     }
-    if (data.issue_date != null) {
+    if (data.issue_date != undefined) {
       return data.issue_date;
     }
-    if (data.year != null) {
+    if (data.year != undefined) {
       return data.year;
     }
-    if (data.date != null) {
+    if (data.date != undefined) {
       return data.date;
     }
-    if (company === "TQG" && data.years != null) {
+    if (company === "TQG" && data.years != undefined) {
       return data.years;
     }
     return pmgDescriptionFields.issueDate;
@@ -193,7 +194,7 @@ let normalizePcgsGrade = function normalizePcgsGrade(
   pickWatermark = function pickWatermark(
     data: Record<string, unknown>,
   ): unknown {
-    if (data.watermark != null) {
+    if (data.watermark != undefined) {
       return data.watermark;
     }
     return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
@@ -206,14 +207,14 @@ let normalizePcgsGrade = function normalizePcgsGrade(
     data: Record<string, unknown>;
   }): unknown {
     if (company !== "PCGS") {
-      return null;
+      return undefined;
     }
-    return data.banknote_details ?? data.details ?? null;
+    return data.banknote_details ?? data.details ?? undefined;
   };
 
 export const inferGradingCompany = function inferGradingCompany(
     url: string,
-  ): "PMG" | "PCGS" | "TQG" | null {
+  ): "PMG" | "PCGS" | "TQG" | undefined {
     const lower = url.toLowerCase();
     if (lower.includes("pmgnotes.com")) {
       return "PMG";
@@ -224,7 +225,7 @@ export const inferGradingCompany = function inferGradingCompany(
     if (lower.includes("tqggrading.com")) {
       return "TQG";
     }
-    return null;
+    return undefined;
   },
   mapScrapedFields = function mapScrapedFields(
     scrapedData: Record<string, unknown>,
@@ -350,8 +351,8 @@ export const inferGradingCompany = function inferGradingCompany(
   },
   pendingScrapedImagesFromPreview = function pendingScrapedImagesFromPreview(
     images: ScrapePreviewImage[],
-  ): Record<string, string | null> {
-    const pendingImages: Record<string, string | null> = {};
+  ): Record<string, string | undefined> {
+    const pendingImages: Record<string, string | undefined> = {};
 
     for (const image of images) {
       pendingImages[`image_${image.type}_${image.variant}`] = image.sourceUrl;
@@ -378,7 +379,7 @@ export const inferGradingCompany = function inferGradingCompany(
       details = chooseLazy(
         Object.keys(result.scraped_data).length > 0,
         () => result.scraped_data as JsonValue,
-        () => null,
+        () => undefined,
       ),
       source = inferGradingCompany(url) || urlHostname(url) || "the page",
       { autoFillUpdates, conflicts } = resolveScrapeUpdates(
@@ -432,9 +433,9 @@ export const inferGradingCompany = function inferGradingCompany(
 export interface ScrapePlan {
   autoFillUpdates: Record<string, string>;
   conflicts: ScrapeConflict[];
-  details: JsonValue | null;
+  details: JsonValue | undefined;
   mappedUpdates: Record<string, unknown>;
   pageFieldNames: string[];
-  pendingImages: Record<string, string | null>;
+  pendingImages: Record<string, string | undefined>;
   source: string;
 }

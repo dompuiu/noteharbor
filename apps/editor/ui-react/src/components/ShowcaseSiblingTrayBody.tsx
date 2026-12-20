@@ -9,13 +9,13 @@ interface ShowcaseSiblingTrayBodyProps {
   inShowcase: Set<number>;
   loading: boolean;
   note: Note;
-  selectedId: number | null;
+  selectedId: number | undefined;
   siblings: Note[];
   onOpenCurrentImage: () => void;
   onOpenSiblingPhoto: (
     sibling: Note,
-    trigger: HTMLElement | null,
-    image: NoteImage | null,
+    trigger: HTMLElement | undefined,
+    image: NoteImage | undefined,
   ) => void;
   onRetry: () => void;
   onSelect: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;

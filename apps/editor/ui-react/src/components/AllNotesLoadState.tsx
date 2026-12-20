@@ -27,7 +27,7 @@ export const AllNotesLoadState = function AllNotesLoadState({
   }
 
   if (!loading) {
-    return null;
+    return undefined;
   }
 
   return (

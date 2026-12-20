@@ -22,7 +22,7 @@ const virtualizerStats: {
   DEFAULT_ROW_HEIGHT = 45,
   DEFAULT_OVERSCAN = 5,
   windowBounds = function windowBounds(
-    scroller: Element | null,
+    scroller: Element | undefined,
     count: number,
     rowHeight: number,
     overscan: number,
@@ -50,9 +50,9 @@ const virtualizerStats: {
       overscan,
     }: WindowedVirtualizerOptions): VirtualizerApi {
       const [, forceRender] = useReducer((value: number) => value + 1, 0),
-        stateRef = useRef<VirtualizerState | null>(null),
-        apiRef = useRef<VirtualizerApi | null>(null),
-        scroller = getScrollElement?.() ?? null,
+        stateRef = useRef<VirtualizerState | undefined>(undefined),
+        apiRef = useRef<VirtualizerApi | undefined>(undefined),
+        scroller = getScrollElement?.() ?? undefined,
         rowHeight = estimateSize?.() ?? fixedRowHeight,
         overscanRows = overscan ?? fixedOverscan;
 
@@ -60,7 +60,7 @@ const virtualizerStats: {
 
       {
         const readScrollElement = useEffectEvent(
-          () => getScrollElement?.() ?? null,
+          () => getScrollElement?.() ?? undefined,
         );
         useEffect(() => {
           // The ref is attached after the first render, so read the element here
@@ -166,7 +166,7 @@ interface WindowedVirtualItem {
 interface VirtualizerState {
   count: number;
   rowHeight: number;
-  scroller: Element | null;
+  scroller: Element | undefined;
   virtualItems: WindowedVirtualItem[];
 }
 
@@ -181,7 +181,7 @@ interface VirtualizerApi {
 interface WindowedVirtualizerOptions {
   count: number;
   estimateSize?: () => number;
-  getScrollElement?: () => Element | null;
+  getScrollElement?: () => Element | undefined;
   overscan?: number;
 }
 

@@ -4,9 +4,9 @@
 // Preview). The card grid passes no identity because the cell's title bar
 // Carries it.
 const ShowcaseCatalogWell = function ShowcaseCatalogWell({
-  identity = null,
+  identity,
 }: {
-  identity?: string | null;
+  identity?: string;
 }) {
   return (
     <span className="showcase-catalog-well">

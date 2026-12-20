@@ -30,7 +30,7 @@ interface UseShowcaseNoteEditorOptions {
   loadError: string;
   onTreeLoaded: (nodes: ShowcaseNode[]) => void;
   refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<ToastHandle | null> | null;
+  toastHost: RefObject<ToastHandle | null> | undefined;
   reportActionError: (error: unknown, fallback: string) => void;
 }
 
@@ -53,22 +53,22 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   const location = useLocation(),
     navigate = useNavigate(),
     // Card to refocus when the overlay closes; not part of the URL.
-    noteEditorReturnNodeIdRef = useRef<number | null>(null),
+    noteEditorReturnNodeIdRef = useRef<number | undefined>(undefined),
     noteEditorOverlayRef = useRef<HTMLElement | null>(null),
     noteEditorDirtyRef = useRef(false),
     handleNoteEditorDirtyChange = useCallback((dirty: boolean) => {
       noteEditorDirtyRef.current = dirty;
     }, []),
     editingNoteId = parseNoteEditorHash(location.hash),
-    editingNote = useMemo<EditingNote | null>(() => {
-      if (editingNoteId == null) {
-        return null;
+    editingNote = useMemo<EditingNote | undefined>(() => {
+      if (editingNoteId == undefined) {
+        return undefined;
       }
 
       const nodeId = findNodeIdForNote(nodes, editingNoteId);
 
-      if (nodeId == null) {
-        return null;
+      if (nodeId == undefined) {
+        return undefined;
       }
 
       {
@@ -81,16 +81,16 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
             nodeId,
           };
         }
-        return null;
+        return undefined;
       }
     }, [editingNoteId, nodes]);
 
   let navigateNoteEditor = function navigateNoteEditor(
-      noteId: number | null,
+      noteId: number | undefined,
       { replace = false }: { replace?: boolean } = {},
     ) {
       let hash;
-      if (noteId == null) {
+      if (noteId == undefined) {
         hash = "";
       } else {
         hash = noteEditorHash(noteId);
@@ -106,8 +106,8 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       );
     },
     openNoteEditor = function openNoteEditor(
-      note: Note | null,
-      nodeId: number | null = null,
+      note: Note | undefined,
+      nodeId?: number,
     ) {
       if (!note?.id) {
         return;
@@ -117,7 +117,7 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
       navigateNoteEditor(note.id);
     },
     closeNoteEditor = function closeNoteEditor() {
-      navigateNoteEditor(null, { replace: true });
+      navigateNoteEditor(undefined, { replace: true });
     },
     // Closing discards the form, so an edited Note asks first, with Keep editing
     // As the safe default, exactly like the Table screen's editor overlay.
@@ -144,8 +144,8 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
     },
     handleNoteSaved = async function handleNoteSaved(
       _savedNote: Note,
-      _reorderedNotes: Note[] | null,
-      _collection: Collection | null | undefined,
+      _reorderedNotes: Note[] | undefined,
+      _collection: Collection | undefined,
       intent = "return",
     ) {
       // Save and stay keeps the editor open on the saved Note, matching the
@@ -174,8 +174,8 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   // Picks up where the collector left it. Opening from a `#edit/<noteId>` URL
   // Has no menu hand-off, so the tree-resolved card fills the gap.
   useEffect(() => {
-    if (editingNote != null) {
-      if (noteEditorReturnNodeIdRef.current == null) {
+    if (editingNote != undefined) {
+      if (noteEditorReturnNodeIdRef.current == undefined) {
         noteEditorReturnNodeIdRef.current = editingNote.nodeId;
       }
       return;
@@ -183,11 +183,11 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
 
     const nodeId = noteEditorReturnNodeIdRef.current;
 
-    if (nodeId == null) {
+    if (nodeId == undefined) {
       return;
     }
 
-    noteEditorReturnNodeIdRef.current = null;
+    noteEditorReturnNodeIdRef.current = undefined;
     {
       const cardSelector = showcaseCardSelector(nodeId);
       let selector;
@@ -205,7 +205,12 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   // Bookmark) falls back to the canvas, matching a `?node=` that no longer
   // Resolves.
   useEffect(() => {
-    if (loading || loadError || editingNoteId == null || editingNote != null) {
+    if (
+      loading ||
+      loadError ||
+      editingNoteId == undefined ||
+      editingNote != undefined
+    ) {
       return;
     }
 
@@ -251,7 +256,7 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
     });
 
     useEffect(() => {
-      if (editingNote == null) {
+      if (editingNote == undefined) {
         return;
       }
 

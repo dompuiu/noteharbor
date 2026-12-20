@@ -64,7 +64,7 @@ describe("Note editor ownership toggle", () => {
 
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
-    renderForm({ noteId: null, onSaveSuccess });
+    renderForm({ noteId: undefined, onSaveSuccess });
 
     {
       const toggle = await screen.findByRole("checkbox", {
@@ -93,7 +93,7 @@ describe("Note editor ownership toggle", () => {
 
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
-    renderForm({ noteId: null, onSaveSuccess });
+    renderForm({ noteId: undefined, onSaveSuccess });
 
     await screen.findByRole("checkbox", { name: "I own this note" });
     await user.click(screen.getByRole("button", { name: "Add" }));

@@ -28,9 +28,9 @@ describe("extractCatalogNumberFromPmNote", () => {
     expect(extractCatalogNumberFromPmNote("ROM112a1")).toBe("112a");
   });
 
-  test("returns null for an empty note", () => {
+  test("returns undefined for an empty note", () => {
     expect.hasAssertions();
-    expect(extractCatalogNumberFromPmNote("", "ROM")).toBeNull();
-    expect(extractCatalogNumberFromPmNote(null, "ROM")).toBeNull();
+    expect(extractCatalogNumberFromPmNote("", "ROM")).toBeUndefined();
+    expect(extractCatalogNumberFromPmNote(undefined, "ROM")).toBeUndefined();
   });
 });

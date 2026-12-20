@@ -20,19 +20,19 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
   slideshowFilterParamPrefix = "f_",
   emptyTableRoute = function emptyTableRoute(): TableRoute {
     return {
-      afterId: null,
-      beforeId: null,
+      afterId: undefined,
+      beforeId: undefined,
       kind: "table",
-      noteId: null,
+      noteId: undefined,
       overlayCreate: false,
       overlayEdit: false,
-      previewKind: null,
-      slideshowCollectionId: null,
-      slideshowConditions: null,
-      slideshowFilters: null,
-      slideshowQuery: null,
-      slideshowSortDirection: null,
-      slideshowSortKey: null,
+      previewKind: undefined,
+      slideshowCollectionId: undefined,
+      slideshowConditions: undefined,
+      slideshowFilters: undefined,
+      slideshowQuery: undefined,
+      slideshowSortDirection: undefined,
+      slideshowSortKey: undefined,
     };
   },
   // A route whose overlay is creating a new Note, or a top-level create route.
@@ -49,17 +49,17 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
   // Whether a slideshow URL carries the filter and sort snapshot it was opened
   // With. A plain slideshow link walks the table's own order instead.
   hasSlideshowContext = function hasSlideshowContext(
-    route: TableRoute | null,
+    route: TableRoute | undefined,
   ): boolean {
     return Boolean(
       route &&
       route.kind === "slideshow" &&
-      (route.slideshowCollectionId != null ||
-        route.slideshowConditions != null ||
-        route.slideshowFilters != null ||
-        route.slideshowQuery != null ||
-        route.slideshowSortKey != null ||
-        route.slideshowSortDirection != null),
+      (route.slideshowCollectionId != undefined ||
+        route.slideshowConditions != undefined ||
+        route.slideshowFilters != undefined ||
+        route.slideshowQuery != undefined ||
+        route.slideshowSortKey != undefined ||
+        route.slideshowSortDirection != undefined),
     );
   },
   // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
@@ -99,16 +99,16 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
   },
   parsePositiveInteger = function parsePositiveInteger(
     value: unknown,
-  ): number | null {
+  ): number | undefined {
     const parsedValue = Number.parseInt(textValue(value ?? ""), 10);
     if (Number.isInteger(parsedValue) && parsedValue > 0) {
       return parsedValue;
     }
-    return null;
+    return undefined;
   },
   parseSlideshowFilters = function parseSlideshowFilters(
     params: URLSearchParams,
-  ): Record<string, string> | null {
+  ): Record<string, string> | undefined {
     let hasFilterParam = false;
     const filters: Record<string, string> = {};
 
@@ -130,33 +130,33 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     if (hasFilterParam) {
       return filters;
     }
-    return null;
+    return undefined;
   },
   parseSlideshowSortKey = function parseSlideshowSortKey(
     value: unknown,
-  ): string | null {
+  ): string | undefined {
     const normalized = textValue(value ?? "").trim();
     if (validSortKeys.has(normalized)) {
       return normalized;
     }
-    return null;
+    return undefined;
   },
   parseSlideshowSortDirection = function parseSlideshowSortDirection(
     value: unknown,
-  ): SortDirection | null {
+  ): SortDirection | undefined {
     const normalized = textValue(value ?? "")
       .trim()
       .toLowerCase();
     if (normalized === "asc" || normalized === "desc") {
       return normalized;
     }
-    return null;
+    return undefined;
   },
   parseSlideshowQuery = function parseSlideshowQuery(
     value: unknown,
-  ): string | null {
+  ): string | undefined {
     const normalized = textValue(value ?? "").trim();
-    return normalized || null;
+    return normalized || undefined;
   },
   parseTableHash = function parseTableHash(hash: string): TableRoute {
     const normalizedHash = String(hash).replace(/^#/, "");
@@ -168,7 +168,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     {
       const editedNoteId = parseNoteEditorHash(normalizedHash);
 
-      if (editedNoteId != null) {
+      if (editedNoteId != undefined) {
         return {
           ...emptyTableRoute(),
           kind: "edit",
@@ -208,13 +208,13 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
               segments[PREVIEW_KIND_SEGMENT_INDEX],
             ).toLowerCase();
           } else {
-            previewKind = null;
+            previewKind = undefined;
           }
 
           if (params.has("fc")) {
             slideshowConditionsValue = parseConditionsParam(params.get("fc"));
           } else {
-            slideshowConditionsValue = null;
+            slideshowConditionsValue = undefined;
           }
           return {
             ...emptyTableRoute(),
@@ -241,7 +241,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     return emptyTableRoute();
   },
   buildTableHash = function buildTableHash(
-    route: TableRouteInput | null,
+    route: TableRouteInput | undefined,
   ): string {
     if (!route || route.kind === "table") {
       return "";
@@ -321,19 +321,19 @@ export { previewKinds, validPreviewKinds };
 type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
 export interface TableRoute {
-  afterId: number | null;
-  beforeId: number | null;
+  afterId: number | undefined;
+  beforeId: number | undefined;
   kind: TableRouteKind;
-  noteId: number | null;
+  noteId: number | undefined;
   overlayCreate: boolean;
   overlayEdit: boolean;
-  previewKind: string | null;
-  slideshowCollectionId: number | null;
-  slideshowConditions: FilterCondition[] | null;
-  slideshowFilters: Record<string, string> | null;
-  slideshowQuery: string | null;
-  slideshowSortDirection: SortDirection | null;
-  slideshowSortKey: string | null;
+  previewKind: string | undefined;
+  slideshowCollectionId: number | undefined;
+  slideshowConditions: FilterCondition[] | undefined;
+  slideshowFilters: Record<string, string> | undefined;
+  slideshowQuery: string | undefined;
+  slideshowSortDirection: SortDirection | undefined;
+  slideshowSortKey: string | undefined;
 }
 
 /** A route input: any subset of the full route plus the one required kind. */

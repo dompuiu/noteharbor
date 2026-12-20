@@ -10,26 +10,26 @@ interface FocusCursor {
 interface UseTableFocusGlueOptions {
   allVisibleSelected: boolean;
   clearRowCursor: () => void;
-  collectionId: number | null;
+  collectionId: number | undefined;
   conditions: FilterCondition[];
   cursor: FocusCursor;
   deferredAnchorFocusRef: RefObject<boolean>;
-  deferredRowFocusNoteIdRef: RefObject<number | null>;
-  editorCloseFocusRef: RefObject<{ noteId: number | null } | null>;
+  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
+  editorCloseFocusRef: RefObject<{ noteId: number | undefined } | undefined>;
   editorOverlayOpen: boolean;
-  escapeResumeNoteIdRef: RefObject<number | null>;
-  focusRestoreNoteIdRef: RefObject<number | null>;
+  escapeResumeNoteIdRef: RefObject<number | undefined>;
+  focusRestoreNoteIdRef: RefObject<number | undefined>;
   focusRowByNoteId: (
     noteId: number,
     options?: { after?: () => void; pinToTop?: boolean },
   ) => void;
   focusTableAnchor: () => void;
-  lastRowFocusNoteIdRef: RefObject<number | null>;
+  lastRowFocusNoteIdRef: RefObject<number | undefined>;
   loading: boolean;
-  notesCollectionIdRef: RefObject<number | null>;
+  notesCollectionIdRef: RefObject<number | undefined>;
   orderedNotes: Note[];
-  pendingHighlightNoteIdsRef: RefObject<number[] | null>;
-  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | null>;
+  pendingHighlightNoteIdsRef: RefObject<number[] | undefined>;
+  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
   resetColumnScroll: () => void;
   rowVirtualizer: { scrollToOffset: (offset: number) => void };
   rowsPending: boolean;
@@ -38,7 +38,7 @@ interface UseTableFocusGlueOptions {
   slideshowRouteActive: boolean;
   someVisibleSelected: boolean;
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
   tableFocusAnchorRef: RefObject<HTMLElement | null>;
   tableScrollRef: RefObject<HTMLElement | null>;
 }
@@ -127,11 +127,11 @@ export const useTableFocusGlue = function useTableFocusGlue({
   {
     const clearOrderScopedFocus = useEffectEvent(() => {
       cursor.cancelPendingFocus();
-      deferredRowFocusNoteIdRef.current = null;
+      deferredRowFocusNoteIdRef.current = undefined;
       deferredAnchorFocusRef.current = false;
-      pendingSlideshowLandingRef.current = null;
-      editorCloseFocusRef.current = null;
-      lastRowFocusNoteIdRef.current = null;
+      pendingSlideshowLandingRef.current = undefined;
+      editorCloseFocusRef.current = undefined;
+      lastRowFocusNoteIdRef.current = undefined;
       clearRowCursor();
     });
 
@@ -148,8 +148,8 @@ export const useTableFocusGlue = function useTableFocusGlue({
     const landDeferredFocus = useEffectEvent(() => {
       const noteId = deferredRowFocusNoteIdRef.current;
 
-      if (noteId != null) {
-        deferredRowFocusNoteIdRef.current = null;
+      if (noteId != undefined) {
+        deferredRowFocusNoteIdRef.current = undefined;
 
         if (orderedNotes.some((note) => note.id === noteId)) {
           focusRowByNoteId(noteId);
@@ -201,11 +201,11 @@ export const useTableFocusGlue = function useTableFocusGlue({
             // The destination settled without these notes (deleted by someone else,
             // Or moved on again). Drop the hand-off rather than let a later reload
             // In this collection scroll to rows the collector did not just move.
-            pendingHighlightNoteIdsRef.current = null;
+            pendingHighlightNoteIdsRef.current = undefined;
             return undefined;
           }
 
-          pendingHighlightNoteIdsRef.current = null;
+          pendingHighlightNoteIdsRef.current = undefined;
 
           // Pinning the first moved note to the top shows the whole moved block;
           // Scrolling just far enough would stop with the first row at the bottom
@@ -229,9 +229,12 @@ export const useTableFocusGlue = function useTableFocusGlue({
 
     {
       const restoreSlideshowFocus = useEffectEvent(() => {
-        if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
+        if (
+          !slideshowRouteActive &&
+          focusRestoreNoteIdRef.current != undefined
+        ) {
           const noteId = focusRestoreNoteIdRef.current;
-          focusRestoreNoteIdRef.current = null;
+          focusRestoreNoteIdRef.current = undefined;
           focusRowByNoteId(noteId);
         }
       });
@@ -250,9 +253,9 @@ export const useTableFocusGlue = function useTableFocusGlue({
         return;
       }
 
-      editorCloseFocusRef.current = null;
+      editorCloseFocusRef.current = undefined;
 
-      if (request.noteId == null) {
+      if (request.noteId == undefined) {
         focusTableAnchor();
       } else {
         focusRowByNoteId(request.noteId);
@@ -303,7 +306,7 @@ export const useTableFocusGlue = function useTableFocusGlue({
 
       if (event.target !== tableFocusAnchorRef.current) {
         // Any other focus target ends the "resume after Escape" intent.
-        escapeResumeNoteIdRef.current = null;
+        escapeResumeNoteIdRef.current = undefined;
       }
 
       if (event.target.closest("tr.table-row-link")) {

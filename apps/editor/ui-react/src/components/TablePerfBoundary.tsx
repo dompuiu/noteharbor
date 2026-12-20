@@ -9,7 +9,7 @@ let TablePerfOverlay, perfReadoutRequested;
 if (import.meta.env.DEV) {
   TablePerfOverlay = lazy(() => import("./TablePerfOverlay"));
 } else {
-  TablePerfOverlay = null;
+  TablePerfOverlay = undefined;
 }
 
 perfReadoutRequested = function perfReadoutRequested(search: string): boolean {

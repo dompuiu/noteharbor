@@ -3,14 +3,14 @@ import type { JsonValue } from "../../types/domain";
 import { textValue } from "../../lib/text";
 
 interface ScrapedDetailsPanelProps {
-  scrapeDetails: JsonValue | null;
+  scrapeDetails: JsonValue | undefined;
 }
 
 export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
   scrapeDetails,
 }: ScrapedDetailsPanelProps) {
   if (!scrapeDetails) {
-    return null;
+    return undefined;
   }
 
   const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);
@@ -20,7 +20,7 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
       <h2 className="scraped-details-title">Scraped details</h2>
       <dl className="scraped-details-grid scraped-details-grid--form">
         {scrapedDetailEntries
-          .filter(([, value]) => value != null && value !== "")
+          .filter(([, value]) => value != undefined && value !== "")
           .map(([key, value]) => {
             let content;
             if (key === "source_url" && typeof value === "string") {

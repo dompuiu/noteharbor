@@ -56,7 +56,7 @@ const NOTE_ID = 3,
     return makeShowcaseNode({
       children: [],
       id,
-      name: null,
+      name: undefined,
       node_type: "note",
     });
   },
@@ -176,9 +176,9 @@ describe("findNodeById", () => {
     expect(findNodeById(tree(), SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
   });
 
-  test("returns null for a missing node", () => {
+  test("returns undefined for a missing node", () => {
     expect.hasAssertions();
-    expect(findNodeById(tree(), MISSING_ID)).toBeNull();
+    expect(findNodeById(tree(), MISSING_ID)).toBeUndefined();
   });
 });
 
@@ -212,8 +212,8 @@ describe("removeNodeTree", () => {
 
     const after = removeNodeTree(tree(), 2);
 
-    expect(findNodeById(after, 2)).toBeNull();
-    expect(findNodeById(after, SEEN_NOTE_ID)).toBeNull();
+    expect(findNodeById(after, 2)).toBeUndefined();
+    expect(findNodeById(after, SEEN_NOTE_ID)).toBeUndefined();
     expect(findNodeById(after, NOTE_ID)?.id).toBe(NOTE_ID);
   });
 });
@@ -244,10 +244,10 @@ describe("applyChildOrder", () => {
 });
 
 describe("reorderNodeTree", () => {
-  test("reorders the top level when the parent is null", () => {
+  test("reorders the top level when the parent is undefined", () => {
     expect.hasAssertions();
 
-    const after = reorderNodeTree(tree(), null, [TOP_CATEGORY_ID, 1]);
+    const after = reorderNodeTree(tree(), undefined, [TOP_CATEGORY_ID, 1]);
 
     expect(after.map((node) => node.id)).toEqual([TOP_CATEGORY_ID, 1]);
   });
@@ -315,7 +315,7 @@ describe("moveNodeTree", () => {
   test("moves a grouping to the top level", () => {
     expect.hasAssertions();
 
-    const after = moveNodeTree(tree(), 2, null, 0);
+    const after = moveNodeTree(tree(), 2, undefined, 0);
 
     expect(after.map((node) => node.id)).toEqual([2, 1, TOP_CATEGORY_ID]);
     expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([
@@ -437,8 +437,8 @@ describe("nodeCatalogState", () => {
     expect.hasAssertions();
     expect(nodeCatalogState(entryNode(FIRST_SHELL_ID))).toBe("unseen");
     expect(nodeCatalogState(noteLeaf(NOTE_ID, true))).toBe("owned");
-    expect(nodeCatalogState(category(1))).toBeNull();
-    expect(nodeCatalogState(grouping(2))).toBeNull();
+    expect(nodeCatalogState(category(1))).toBeUndefined();
+    expect(nodeCatalogState(grouping(2))).toBeUndefined();
   });
 });
 
@@ -560,9 +560,9 @@ describe("filterCatalogTree", () => {
     const filtered = filterCatalogTree(catalogTree(), "owned");
 
     expect(findNodeById(filtered, NOTE_ID)?.id).toBe(NOTE_ID);
-    expect(findNodeById(filtered, 2)).toBeNull();
-    expect(findNodeById(filtered, FIRST_SHELL_ID)).toBeNull();
-    expect(findNodeById(filtered, TOP_CATEGORY_ID)).toBeNull();
+    expect(findNodeById(filtered, 2)).toBeUndefined();
+    expect(findNodeById(filtered, FIRST_SHELL_ID)).toBeUndefined();
+    expect(findNodeById(filtered, TOP_CATEGORY_ID)).toBeUndefined();
   });
 
   test("keeps every shell and drops the note leaves", () => {
@@ -575,8 +575,8 @@ describe("filterCatalogTree", () => {
       FIRST_SHELL_ID,
       SECOND_SHELL_ID,
     ]);
-    expect(findNodeById(filtered, NOTE_ID)).toBeNull();
-    expect(findNodeById(filtered, SEEN_NOTE_ID)).toBeNull();
+    expect(findNodeById(filtered, NOTE_ID)).toBeUndefined();
+    expect(findNodeById(filtered, SEEN_NOTE_ID)).toBeUndefined();
   });
 
   test("keeps seen note leaves", () => {
@@ -585,8 +585,8 @@ describe("filterCatalogTree", () => {
     const filtered = filterCatalogTree(catalogTree(), "seen");
 
     expect(findNodeById(filtered, SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
-    expect(findNodeById(filtered, NESTED_GROUP_ID)).toBeNull();
-    expect(findNodeById(filtered, NOTE_ID)).toBeNull();
+    expect(findNodeById(filtered, NESTED_GROUP_ID)).toBeUndefined();
+    expect(findNodeById(filtered, NOTE_ID)).toBeUndefined();
   });
 
   test("returns an empty tree when nothing matches", () => {
@@ -642,7 +642,7 @@ describe("catalogEntryCaption", () => {
   test("falls back to the identity when the entry carries no details", () => {
     expect.hasAssertions();
     expect(catalogEntryCaption({})).toBe("Unidentified");
-    expect(catalogEntryCaption(null)).toBe("Unidentified");
+    expect(catalogEntryCaption(undefined)).toBe("Unidentified");
   });
 });
 
@@ -698,8 +698,8 @@ describe("showcaseCountLabel", () => {
 
   test("a payload without counts falls back", () => {
     expect.hasAssertions();
-    expect(showcaseCountLabel({ name: "Draft" })).toBeNull();
-    expect(showcaseCountLabel(null)).toBeNull();
+    expect(showcaseCountLabel({ name: "Draft" })).toBeUndefined();
+    expect(showcaseCountLabel(undefined)).toBeUndefined();
   });
 });
 
@@ -712,7 +712,7 @@ describe("findNodeIdForNote", () => {
     ];
 
     expect(findNodeIdForNote(tree, NOTE_RECORD_ID)).toBe(NOTE_ID);
-    expect(findNodeIdForNote(tree, MISSING_ID)).toBeNull();
+    expect(findNodeIdForNote(tree, MISSING_ID)).toBeUndefined();
   });
 });
 

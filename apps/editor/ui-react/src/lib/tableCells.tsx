@@ -27,7 +27,7 @@ let highlightPatternCacheLimit = 200,
   // Every header and body cell. The stylesheet owns the actual text-align, so
   // Hidden and reordered columns cannot drift out of alignment.
   alignmentClass = function alignmentClass(
-    column: TableColumn | null | undefined,
+    column: TableColumn | undefined,
   ): string {
     return `align-${column?.align ?? "left"}`;
   },
@@ -44,15 +44,15 @@ let highlightPatternCacheLimit = 200,
   stickyCellClass = function stickyCellClass(
     column: TableColumn,
     baseClassName: string,
-    lastStickyColumnKey: string | null,
-    firstPinnedEndColumnKey: string | null,
+    lastStickyColumnKey: string | undefined,
+    firstPinnedEndColumnKey: string | undefined,
   ): string {
     if (column.pin === "end") {
       let value;
       if (column.key === firstPinnedEndColumnKey) {
         value = "table-sticky-end-right";
       } else {
-        value = null;
+        value = undefined;
       }
       return [
         baseClassName,
@@ -72,7 +72,7 @@ let highlightPatternCacheLimit = 200,
     if (column.key === lastStickyColumnKey) {
       value2 = "table-sticky-end";
     } else {
-      value2 = null;
+      value2 = undefined;
     }
     return [baseClassName, "table-sticky-cell", value2]
       .filter(Boolean)
@@ -81,7 +81,7 @@ let highlightPatternCacheLimit = 200,
   stickyCellStyle = function stickyCellStyle(
     column: TableColumn,
     stickyLeftByColumn: Record<string, number>,
-    stickyRightByColumn: Record<string, number> | null = null,
+    stickyRightByColumn?: Record<string, number>,
   ): StickyStyle | undefined {
     if (column.pin === "end") {
       return {
@@ -101,11 +101,11 @@ let highlightPatternCacheLimit = 200,
     note: Note,
     type: string,
     variant = "full",
-  ): string | null {
+  ): string | undefined {
     const imagePath =
       note.images.find(
         (image) => image.type === type && image.variant === variant,
-      )?.localPath ?? null;
+      )?.localPath ?? undefined;
 
     return versionedImagePath(imagePath, note.updated_at);
   },
@@ -114,7 +114,7 @@ let highlightPatternCacheLimit = 200,
   pickFirstAvailableImage = function pickFirstAvailableImage(
     note: Note,
     slots: readonly (readonly [string, string])[],
-  ): { path: string; type: string; variant: string } | null {
+  ): { path: string; type: string; variant: string } | undefined {
     for (const [type, variant] of slots) {
       const imagePath = pickImage(note, type, variant);
 
@@ -123,7 +123,7 @@ let highlightPatternCacheLimit = 200,
       }
     }
 
-    return null;
+    return undefined;
   };
 
 // Header and body cells build their classes from the same column model, so a
@@ -152,15 +152,15 @@ export const cellClass = function cellClass(column: TableColumn): string {
     column: TableColumn,
     baseClassName: string,
     {
-      firstPinnedEndColumnKey = null,
+      firstPinnedEndColumnKey,
       lastStickyColumnKey,
       stickyLeftByColumn,
-      stickyRightByColumn = null,
+      stickyRightByColumn,
     }: {
-      firstPinnedEndColumnKey?: string | null;
-      lastStickyColumnKey: string | null;
+      firstPinnedEndColumnKey?: string;
+      lastStickyColumnKey: string | undefined;
       stickyLeftByColumn: Record<string, number>;
-      stickyRightByColumn?: Record<string, number> | null;
+      stickyRightByColumn?: Record<string, number>;
     },
   ): StickyCellAttributes {
     if (column.pin !== "end" && !column.sticky) {
@@ -180,17 +180,17 @@ export const cellClass = function cellClass(column: TableColumn): string {
       style: stickyCellStyle(column, stickyLeftByColumn, stickyRightByColumn),
     };
   },
-  // The matcher for a query, or null when there is nothing to mark — the empty
+  // The matcher for a query, or undefined when there is nothing to mark — the empty
   // Case returns before any allocation so an unfiltered table pays nothing.
   compileHighlightTerms = function compileHighlightTerms(
-    terms: readonly string[] | null | undefined,
-  ): RegExp | null {
+    terms: readonly string[] | undefined,
+  ): RegExp | undefined {
     const needles = [
       ...new Set((terms ?? []).filter(Boolean).map(String)),
     ].sort((left, right) => right.length - left.length);
 
     if (needles.length === 0) {
-      return null;
+      return undefined;
     }
 
     {
@@ -222,7 +222,7 @@ export const cellClass = function cellClass(column: TableColumn): string {
   // Than on every parent commit.
   highlightTerms = function highlightTerms(
     text: unknown,
-    terms: readonly string[] | null | undefined,
+    terms: readonly string[] | undefined,
   ): ReactNode {
     const raw = textValue(text ?? ""),
       pattern = compileHighlightTerms(terms);
@@ -247,11 +247,11 @@ export const cellClass = function cellClass(column: TableColumn): string {
     }
   },
   versionedImagePath = function versionedImagePath(
-    path: string | null | undefined,
-    version: string | null | undefined,
-  ): string | null {
+    path: string | undefined,
+    version: string | undefined,
+  ): string | undefined {
     if (!path) {
-      return null;
+      return undefined;
     }
 
     let separator;
@@ -270,6 +270,10 @@ export const cellClass = function cellClass(column: TableColumn): string {
   // Every note in the painted list; the screens that can talk about a note
   // Outside that list (a delete confirmation opened from the slideshow) ask for
   // It directly instead of keeping a second copy of the preference order.
-  noteThumbnailPath = function noteThumbnailPath(note: Note): string | null {
-    return pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? null;
+  noteThumbnailPath = function noteThumbnailPath(
+    note: Note,
+  ): string | undefined {
+    return (
+      pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? undefined
+    );
   };

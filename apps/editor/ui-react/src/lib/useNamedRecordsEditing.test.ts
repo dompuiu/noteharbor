@@ -64,7 +64,7 @@ describe("useNamedRecordsEditing validation", () => {
     act(() => result.current.cancelEdit({ refocus: true }));
 
     expect(options.requestFocus).toHaveBeenCalledWith({ id: 1 });
-    expect(result.current.editingId).toBeNull();
+    expect(result.current.editingId).toBeUndefined();
 
     act(() => result.current.cancelAdd());
 
@@ -156,7 +156,7 @@ describe("useNamedRecordsEditing failures and guards", () => {
       );
     });
 
-    expect(result.current.editingId).toBeNull();
+    expect(result.current.editingId).toBeUndefined();
   });
 
   test("deletes with focus on the neighbour or anchor", async () => {

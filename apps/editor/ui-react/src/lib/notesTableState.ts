@@ -84,7 +84,7 @@ export const tableStateStorageKey = function tableStateStorageKey(
         {
           const storageKey = tableStateStorageKey(collectionId);
 
-          if (window.localStorage.getItem(storageKey) !== null) {
+          if (window.localStorage.getItem(storageKey) != undefined) {
             continue;
           }
 

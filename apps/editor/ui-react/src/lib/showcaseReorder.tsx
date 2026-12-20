@@ -43,7 +43,7 @@ const EDGE_RATIO = 0.24,
   // Otherwise offer two drop lines for one destination.
   isNoopMove = function isNoopMove(
     nodes: ShowcaseNode[],
-    sourceId: number | null,
+    sourceId: number | undefined,
     targetId: number,
     placement: string,
   ): boolean {
@@ -72,15 +72,15 @@ const EDGE_RATIO = 0.24,
   // Server's final-index contract.
   indexForDrop = function indexForDrop(
     children: ShowcaseNode[],
-    sourceId: number | null,
+    sourceId: number | undefined,
     targetId: number,
     placement: string,
-  ): number | null {
+  ): number | undefined {
     const withoutSource = children.filter((child) => child.id !== sourceId),
       at = withoutSource.findIndex((child) => child.id === targetId);
 
     if (at === -1) {
-      return null;
+      return undefined;
     }
 
     let value;
@@ -101,18 +101,22 @@ const EDGE_RATIO = 0.24,
     onMove,
   }: {
     nodes: ShowcaseNode[];
-    onDragState?: (state: ShowcaseDragState | null) => void;
+    onDragState?: (state: ShowcaseDragState | undefined) => void;
     onReorder?: (orderedIds: number[]) => void;
     onMove?: (sourceId: number, parentId: number, index: number) => void;
   }) {
-    const [draggedId, setDraggedId] = useState<number | null>(null),
-      [dropTarget, setDropTarget] = useState<ReorderDropTarget | null>(null),
-      [drawerId, setDrawerId] = useState<number | null>(null),
-      [springId, setSpringId] = useState<number | null>(null),
-      [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget | null>(
-        null,
+    const [draggedId, setDraggedId] = useState<number | undefined>(undefined),
+      [dropTarget, setDropTarget] = useState<ReorderDropTarget | undefined>(
+        undefined,
       ),
-      springTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
+      [drawerId, setDrawerId] = useState<number | undefined>(undefined),
+      [springId, setSpringId] = useState<number | undefined>(undefined),
+      [drawerTarget, setDrawerTarget] = useState<
+        ReorderDrawerTarget | undefined
+      >(undefined),
+      springTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+      ),
       latestNodes = useRef(nodes);
 
     useEffect(() => {
@@ -124,7 +128,7 @@ const EDGE_RATIO = 0.24,
         if (springTimer.current) {
           clearTimeout(springTimer.current);
         }
-        onDragState?.(null);
+        onDragState?.(undefined);
       },
       [onDragState],
     );
@@ -144,24 +148,24 @@ const EDGE_RATIO = 0.24,
     let clearSpring = function clearSpring() {
         if (springTimer.current) {
           clearTimeout(springTimer.current);
-          springTimer.current = null;
+          springTimer.current = undefined;
         }
-        setSpringId(null);
+        setSpringId(undefined);
       },
       clear = function clear() {
         clearSpring();
-        setDraggedId(null);
-        setDropTarget(null);
-        setDrawerId(null);
-        setDrawerTarget(null);
+        setDraggedId(undefined);
+        setDropTarget(undefined);
+        setDrawerId(undefined);
+        setDrawerTarget(undefined);
       },
       // The canvas scrolls inside `.screen-body`, not in the window: the columns
       // Are a viewport and the page never grows. Autoscroll therefore has to find
       // The scrollable ancestor under the pointer instead of asking `window`.
       scrollableAncestor = function scrollableAncestor(
-        element: HTMLElement | null,
-      ): HTMLElement | null {
-        let node: HTMLElement | null = element;
+        element: HTMLElement | undefined,
+      ): HTMLElement | undefined {
+        let node: HTMLElement | undefined = element;
 
         while (node && node !== document.body) {
           const style = getComputedStyle(node);
@@ -173,10 +177,10 @@ const EDGE_RATIO = 0.24,
             return node;
           }
 
-          node = node.parentElement;
+          node = node.parentElement ?? undefined;
         }
 
-        return null;
+        return undefined;
       },
       // A drag near a scroller's edge nudges it so a destination above or below the
       // Viewport is reachable without letting go.
@@ -220,9 +224,9 @@ const EDGE_RATIO = 0.24,
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", String(nodeId));
         setDraggedId(nodeId);
-        setDropTarget(null);
-        setDrawerId(null);
-        setDrawerTarget(null);
+        setDropTarget(undefined);
+        setDrawerId(undefined);
+        setDrawerTarget(undefined);
         clearSpring();
       },
       startSpring = function startSpring(nodeId: number) {
@@ -232,11 +236,11 @@ const EDGE_RATIO = 0.24,
         // The open drawer stays put while the new spring fills. Swapping it the
         // Moment the pointer touches another card unmounts the rows the collector
         // May still be aiming at; the 450 ms timer is the only swap point.
-        setDrawerTarget(null);
+        setDrawerTarget(undefined);
         setSpringId(nodeId);
         springTimer.current = setTimeout(() => {
-          springTimer.current = null;
-          setSpringId(null);
+          springTimer.current = undefined;
+          setSpringId(undefined);
           setDrawerId(nodeId);
         }, SPRING_DELAY_MS);
       },
@@ -245,7 +249,7 @@ const EDGE_RATIO = 0.24,
         nodeId: number,
         { container = false }: { container?: boolean } = {},
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -261,7 +265,7 @@ const EDGE_RATIO = 0.24,
             startSpring(nodeId);
           }
 
-          setDrawerTarget(null);
+          setDrawerTarget(undefined);
           setDropTarget({ nodeId, placement: "into" });
           return;
         }
@@ -274,7 +278,7 @@ const EDGE_RATIO = 0.24,
           clearSpring();
         }
 
-        setDrawerTarget(null);
+        setDrawerTarget(undefined);
 
         {
           const placement = placementForEvent(event, bounds),
@@ -289,20 +293,20 @@ const EDGE_RATIO = 0.24,
             targetIndex !== latestNodes.current.length - 1
           ) {
             setDropTarget((current) => {
-              if (current == null) {
+              if (current == undefined) {
                 return current;
               }
-              return null;
+              return undefined;
             });
             return;
           }
 
           if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
             setDropTarget((current) => {
-              if (current == null) {
+              if (current == undefined) {
                 return current;
               }
-              return null;
+              return undefined;
             });
             return;
           }
@@ -339,10 +343,10 @@ const EDGE_RATIO = 0.24,
         // Card and its rows, and a leave fired there must not unmount the list the
         // Collector is aiming at. The bridge pseudo-element keeps that gap inside
         // The drawer, so a real leave only clears this cell's highlight.
-        setDrawerTarget(null);
+        setDrawerTarget(undefined);
         setDropTarget((current) => {
           if (current?.nodeId === nodeId) {
-            return null;
+            return undefined;
           }
           return current;
         });
@@ -397,7 +401,7 @@ const EDGE_RATIO = 0.24,
 
         clear();
 
-        if (sourceId == null) {
+        if (sourceId == undefined) {
           return;
         }
 
@@ -421,11 +425,11 @@ const EDGE_RATIO = 0.24,
           parentId: targetParent,
           children,
         }: {
-          parentId: number | null;
+          parentId: number | undefined;
           children: ShowcaseNode[];
         },
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -444,7 +448,7 @@ const EDGE_RATIO = 0.24,
 
         index = indexForDrop(children, draggedId, childId, placement);
 
-        if (index == null) {
+        if (index == undefined) {
           return;
         }
 
@@ -466,11 +470,11 @@ const EDGE_RATIO = 0.24,
           parentId: targetParent,
           children,
         }: {
-          parentId: number | null;
+          parentId: number | undefined;
           children: ShowcaseNode[];
         },
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -495,7 +499,7 @@ const EDGE_RATIO = 0.24,
 
         clear();
 
-        if (index == null || targetParent == null) {
+        if (index == undefined || targetParent == undefined) {
           return;
         }
 
@@ -508,7 +512,7 @@ const EDGE_RATIO = 0.24,
         event: DragEvent<HTMLElement>,
         _options: { children?: ShowcaseNode[] } = {},
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -517,20 +521,21 @@ const EDGE_RATIO = 0.24,
         event.dataTransfer.dropEffect = "move";
         setDrawerTarget((current) => {
           if (
-            current?.childId == null &&
-            current?.parentId === drawerId &&
+            current != undefined &&
+            current.childId == undefined &&
+            current.parentId === drawerId &&
             current.placement === "into"
           ) {
             return current;
           }
-          return { childId: null, parentId: drawerId, placement: "into" };
+          return { childId: undefined, parentId: drawerId, placement: "into" };
         });
       },
       handleDrawerSurfaceDrop = function handleDrawerSurfaceDrop(
         event: DragEvent<HTMLElement>,
         { children = [] }: { children?: ShowcaseNode[] } = {},
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -541,7 +546,7 @@ const EDGE_RATIO = 0.24,
 
         clear();
 
-        if (targetParent != null) {
+        if (targetParent != undefined) {
           onMove?.(
             sourceId,
             targetParent,
@@ -553,7 +558,7 @@ const EDGE_RATIO = 0.24,
         event: DragEvent<HTMLElement>,
         parentId: number,
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -577,7 +582,7 @@ const EDGE_RATIO = 0.24,
         parentId: number,
         { children = [] }: { children?: ShowcaseNode[] } = {},
       ) {
-        if (draggedId == null) {
+        if (draggedId == undefined) {
           return;
         }
 
@@ -595,7 +600,7 @@ const EDGE_RATIO = 0.24,
     // On), then the drag itself. The browser still ends the native drag, but
     // Nothing is left armed in the canvas.
     useEffect(() => {
-      if (draggedId == null) {
+      if (draggedId == undefined) {
         return;
       }
 
@@ -606,10 +611,10 @@ const EDGE_RATIO = 0.24,
 
         event.preventDefault();
 
-        if (drawerId != null) {
-          setDrawerId(null);
-          setDrawerTarget(null);
-          setDropTarget(null);
+        if (drawerId != undefined) {
+          setDrawerId(undefined);
+          setDrawerTarget(undefined);
+          setDropTarget(undefined);
           return;
         }
 
@@ -648,17 +653,17 @@ interface ReorderDropTarget {
 }
 
 interface ReorderDrawerTarget {
-  childId: number | null;
-  parentId: number | null;
+  childId: number | undefined;
+  parentId: number | undefined;
   placement: ReorderPlacement;
 }
 
 interface ShowcaseDragState {
-  sourceId: number | null;
-  target: ReorderDropTarget | null;
-  drawerId: number | null;
-  drawerTarget: ReorderDrawerTarget | null;
-  springId: number | null;
+  sourceId: number | undefined;
+  target: ReorderDropTarget | undefined;
+  drawerId: number | undefined;
+  drawerTarget: ReorderDrawerTarget | undefined;
+  springId: number | undefined;
 }
 
 export { useShowcaseReorder };

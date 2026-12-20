@@ -6,11 +6,11 @@ let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
 // Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
 export const shiftArrowDirection = function shiftArrowDirection(
     event: KeyboardEvent,
-  ): number | null {
+  ): number | undefined {
     if (event.shiftKey) {
-      return SHIFT_ARROW_DIRECTIONS[event.key] ?? null;
+      return SHIFT_ARROW_DIRECTIONS[event.key] ?? undefined;
     }
-    return null;
+    return undefined;
   },
   // Shift is part of Shift+Tab and the Shift+↑/↓ row jump, which the rail
   // Handles; every other shifted key is left to the browser.
@@ -25,7 +25,7 @@ export const shiftArrowDirection = function shiftArrowDirection(
       return false;
     }
 
-    return shiftArrowDirection(event) == null;
+    return shiftArrowDirection(event) == undefined;
   },
   // What a key means to the rail, given where focus sits. Escape is handled
   // Before this because it can both end a drag and close the cursor, and a

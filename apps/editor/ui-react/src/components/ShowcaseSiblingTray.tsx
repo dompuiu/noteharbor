@@ -59,7 +59,7 @@ const traySubtitle = function traySubtitle({
     if (alreadyHere) {
       value = `${alreadyHere} already in this showcase`;
     } else {
-      value = null;
+      value = undefined;
     }
     return [
       `${siblings.length} ${text}`,
@@ -89,13 +89,13 @@ const traySubtitle = function traySubtitle({
   }: ShowcaseSiblingTrayProps) {
     const titleId = useId(),
       panelRef = useRef<HTMLElement | null>(null),
-      previewReturnRef = useRef<HTMLElement | null>(null),
+      previewReturnRef = useRef<HTMLElement | undefined>(undefined),
       replaceButtonRef = useRef<HTMLButtonElement | null>(null),
-      [selectedId, setSelectedId] = useState<number | null>(null),
-      [previewIndex, setPreviewIndex] = useState<number | null>(null),
+      [selectedId, setSelectedId] = useState<number | undefined>(undefined),
+      [previewIndex, setPreviewIndex] = useState<number | undefined>(undefined),
       [replacing, setReplacing] = useState(false),
-      note = node.note ?? null,
-      noteId = note?.id ?? null,
+      note = node.note ?? undefined,
+      noteId = note?.id ?? undefined,
       {
         data: siblings,
         loading,
@@ -103,8 +103,8 @@ const traySubtitle = function traySubtitle({
         reload: reloadSiblings,
       } = useAsyncResource<Note[]>(
         () => {
-          if (noteId == null) {
-            return null;
+          if (noteId == undefined) {
+            return undefined;
           }
           return getNoteSiblings(noteId);
         },
@@ -113,7 +113,7 @@ const traySubtitle = function traySubtitle({
           clearOnError: true,
           errorFallback: "Could not load the siblings.",
           initial: [],
-          onStart: () => setSelectedId(null),
+          onStart: () => setSelectedId(undefined),
         },
       ),
       previewItems = useMemo(
@@ -121,10 +121,10 @@ const traySubtitle = function traySubtitle({
         [siblings],
       );
     let previewItem, selectSibling;
-    if (previewIndex == null) {
-      previewItem = null;
+    if (previewIndex == undefined) {
+      previewItem = undefined;
     } else {
-      previewItem = previewItems[previewIndex] ?? null;
+      previewItem = previewItems[previewIndex] ?? undefined;
     }
 
     useShowcaseSiblingTrayKeyboard({
@@ -151,7 +151,7 @@ const traySubtitle = function traySubtitle({
     };
 
     if (!note) {
-      return null;
+      return undefined;
     }
 
     {
@@ -159,7 +159,7 @@ const traySubtitle = function traySubtitle({
         available = siblings.filter((sibling) => !inShowcase.has(sibling.id)),
         alreadyHere = siblings.length - available.length,
         selected =
-          siblings.find((sibling) => sibling.id === selectedId) ?? null,
+          siblings.find((sibling) => sibling.id === selectedId) ?? undefined,
         subtitle = traySubtitle({
           alreadyHere,
           available,
@@ -171,7 +171,7 @@ const traySubtitle = function traySubtitle({
       let openPreview = function openPreview(
           sibling: Note,
           kind: "front" | "back",
-          trigger: HTMLElement | null,
+          trigger: HTMLElement | undefined,
         ) {
           const index = findShowcasePreviewIndex(
             previewItems,
@@ -183,16 +183,16 @@ const traySubtitle = function traySubtitle({
             return;
           }
 
-          previewReturnRef.current = trigger ?? null;
+          previewReturnRef.current = trigger ?? undefined;
           setPreviewIndex(index);
         },
         closePreview = function closePreview() {
-          setPreviewIndex(null);
+          setPreviewIndex(undefined);
           requestAnimationFrame(() => previewReturnRef.current?.focus());
         },
         stepPreview = function stepPreview(offset: number) {
           setPreviewIndex((current) => {
-            if (current == null) {
+            if (current == undefined) {
               return current;
             }
             return (

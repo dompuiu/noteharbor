@@ -29,11 +29,11 @@ interface ShowcasePreviewItem {
 
 // Depth-first visible notes. Returns [{ nodeId, note }] in display order.
 const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
   ): ShowcasePreviewNote[] {
     const out: ShowcasePreviewNote[] = [];
 
-    let walk = function walk(list: ShowcaseNode[] | null | undefined) {
+    let walk = function walk(list: ShowcaseNode[] | undefined) {
       for (const node of list ?? []) {
         if (node.node_type === "note") {
           if (node.note) {
@@ -70,7 +70,7 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
   // Flattened front/back items over the whole showcase. Missing sides are
   // Skipped (no `includeMissingSides`): imageless notes yield zero items.
   getShowcasePreviewItems = function getShowcasePreviewItems(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [];
 
@@ -83,7 +83,7 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
   // The tray's sibling filmstrip: the same front/back queue over a plain Note
   // List, because siblings need not be Showcase nodes and never enter the URL.
   getSiblingPreviewItems = function getSiblingPreviewItems(
-    notes: Note[] | null | undefined,
+    notes: Note[] | undefined,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [];
 
@@ -154,22 +154,22 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
   },
   parseShowcasePreviewParam = function parseShowcasePreviewParam(
     value: unknown,
-  ): { kind: "front" | "back"; nodeId: number } | null {
+  ): { kind: "front" | "back"; nodeId: number } | undefined {
     if (typeof value !== "string" || !value.trim()) {
-      return null;
+      return undefined;
     }
 
     const [rawId, rawKind] = value.split(":");
 
     if (rawKind !== "front" && rawKind !== "back") {
-      return null;
+      return undefined;
     }
 
     {
       const nodeId = Number(rawId);
 
       if (!Number.isInteger(nodeId)) {
-        return null;
+        return undefined;
       }
 
       return { kind: rawKind, nodeId };
@@ -190,16 +190,16 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
     previewKind,
   }: {
     node?: unknown;
-    previewNodeId?: number | null;
-    previewKind?: string | null;
+    previewNodeId?: number;
+    previewKind?: string;
   }): string {
     const params = new URLSearchParams();
 
-    if (node != null && textValue(node).trim() !== "") {
+    if (node != undefined && textValue(node).trim() !== "") {
       params.set("node", textValue(node).trim());
     }
 
-    if (previewNodeId != null && previewKind != null) {
+    if (previewNodeId != undefined && previewKind != undefined) {
       params.set(
         "preview",
         formatShowcasePreviewParam(previewNodeId, previewKind),
@@ -215,17 +215,17 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
     }
   },
   // The drilled level containing the preview node: the deepest grouping
-  // Ancestor, or null for the expanded root (top-level notes and notes under a
+  // Ancestor, or undefined for the expanded root (top-level notes and notes under a
   // Category). Categories never have their own level.
   getShowcasePreviewContainingLevelId =
     function getShowcasePreviewContainingLevelId(
       nodes: ShowcaseNode[],
       previewNodeId: number,
-    ): number | null {
+    ): number | undefined {
       const path = findNodeIdPath(nodes, previewNodeId);
 
       if (path.length === 0) {
-        return null;
+        return undefined;
       }
 
       {
@@ -240,12 +240,12 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
         }
       }
 
-      return null;
+      return undefined;
     },
   // The note's identity for the popover's visible heading: the side lives in the
   // Front | Back toggle beside it, never in this string.
   showcasePreviewLabel = function showcasePreviewLabel(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     const parts = showcaseNoteDisplayParts(note);
     if (parts.length > 0) {

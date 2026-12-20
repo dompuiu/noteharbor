@@ -29,15 +29,19 @@ export const useNoteImages = function useNoteImages({
     [generatedThumbnails, setGeneratedThumbnails] = useState<
       Record<ThumbSide, boolean>
     >(emptyGeneratedThumbnails),
-    [activePasteSlot, setActivePasteSlot] = useState<string | null>(null),
-    // The slot whose full scan the Image popover has open, or null. The popover
+    [activePasteSlot, setActivePasteSlot] = useState<string | undefined>(
+      undefined,
+    ),
+    // The slot whose full scan the Image popover has open, or undefined. The popover
     // Is the editor's read-only way to inspect an image: it never writes, so the
     // Slot preview underneath stays the place edits are made.
-    [imagePreviewKey, setImagePreviewKey] = useState<string | null>(null),
+    [imagePreviewKey, setImagePreviewKey] = useState<string | undefined>(
+      undefined,
+    ),
     [pendingScrapedImages, setPendingScrapedImages] = useState<
-      Record<string, string | null | undefined>
+      Record<string, string | undefined>
     >({}),
-    imagePreviewTriggerRef = useRef<HTMLButtonElement | null>(null),
+    imagePreviewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
     imagePreviews = useMemo<Record<string, string>>(() => {
       const nextPreviews: Record<string, string> = {};
 
@@ -61,7 +65,9 @@ export const useNoteImages = function useNoteImages({
   // What a slot currently paints: a pending file, a scraped image, or the
   // Stored scan. An empty string means there is nothing to show (the slot is
   // Empty or marked for deletion), which is the same test the card applies.
-  let slotPreviewSrc = function slotPreviewSrc(slot: ImageSlot | null): string {
+  let slotPreviewSrc = function slotPreviewSrc(
+    slot: ImageSlot | undefined,
+  ): string {
     if (!slot || deletedSlots[slot.key]) {
       return "";
     }
@@ -136,7 +142,7 @@ export const useNoteImages = function useNoteImages({
     if (imagePreviewIndex !== -1) {
       imagePreviewItem = imagePreviewItems[imagePreviewIndex];
     } else {
-      imagePreviewItem = null;
+      imagePreviewItem = undefined;
     }
 
     canPageImagePreview = imagePreviewItems.length > 1;
@@ -144,20 +150,20 @@ export const useNoteImages = function useNoteImages({
     // A slot edit can remove the image the popover was showing; the key then
     // Names no page. The layer is gone, so its guard on the editor's shortcuts
     // Must go with it.
-    if (imagePreviewKey != null && imagePreviewIndex === -1) {
-      setImagePreviewKey(null);
+    if (imagePreviewKey != undefined && imagePreviewIndex === -1) {
+      setImagePreviewKey(undefined);
     }
 
     // Closing the popover hands focus back to the View action that opened it,
     // So keyboard work continues where it left off instead of dropping to the
     // Page.
     useEffect(() => {
-      if (imagePreviewKey != null) {
+      if (imagePreviewKey != undefined) {
         return;
       }
 
       const trigger = imagePreviewTriggerRef.current;
-      imagePreviewTriggerRef.current = null;
+      imagePreviewTriggerRef.current = undefined;
 
       if (!trigger?.isConnected) {
         return;
@@ -220,11 +226,11 @@ export const useNoteImages = function useNoteImages({
       }
     };
     closeImagePreview = function closeImagePreview(): void {
-      setImagePreviewKey(null);
+      setImagePreviewKey(undefined);
     };
     setSlotFile = function setSlotFile(
       slot: ImageSlot,
-      file: File | null | undefined,
+      file: File | undefined,
     ): void {
       if (!file || !file.type.startsWith("image/")) {
         return;
@@ -281,8 +287,8 @@ export const useNoteImages = function useNoteImages({
       setPendingImages({});
       setDeletedSlots({});
       setGeneratedThumbnails(emptyGeneratedThumbnails());
-      setActivePasteSlot(null);
-      setImagePreviewKey(null);
+      setActivePasteSlot(undefined);
+      setImagePreviewKey(undefined);
       setPendingScrapedImages({});
     };
 

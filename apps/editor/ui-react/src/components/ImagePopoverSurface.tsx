@@ -11,8 +11,8 @@ interface ImagePopoverSurfaceProps {
   onPrevious: () => void;
   panZoom: ImagePanZoom;
   placeholderText?: string;
-  src: string | null;
-  thumb: string | null;
+  src: string | undefined;
+  thumb: string | undefined;
 }
 
 export const ImagePopoverSurface = function ImagePopoverSurface({

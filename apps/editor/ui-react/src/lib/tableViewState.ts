@@ -5,31 +5,32 @@ import type { NoteHarborDesktop, TableStateRecord } from "../types/desktop";
 // Hidden, what a saved list normalizes to, and which one field column must
 // Stay visible. The storage shape stays with each screen; this module only
 // Owns the rules.
-let getDesktopTableStateBridge =
-  function getDesktopTableStateBridge(): DesktopTableStateBridge | null {
-    if (typeof window === "undefined") {
-      return null;
-    }
+let getDesktopTableStateBridge = function getDesktopTableStateBridge():
+  | DesktopTableStateBridge
+  | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
 
-    const bridge = window.noteHarborDesktop;
+  const bridge = window.noteHarborDesktop;
 
-    if (
-      !bridge ||
-      typeof bridge.getTableStates !== "function" ||
-      typeof bridge.setTableState !== "function" ||
-      typeof bridge.removeTableState !== "function" ||
-      typeof bridge.clearCollectionTableStates !== "function"
-    ) {
-      return null;
-    }
+  if (
+    !bridge ||
+    typeof bridge.getTableStates !== "function" ||
+    typeof bridge.setTableState !== "function" ||
+    typeof bridge.removeTableState !== "function" ||
+    typeof bridge.clearCollectionTableStates !== "function"
+  ) {
+    return undefined;
+  }
 
-    return {
-      clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
-      getTableStates: () => bridge.getTableStates!(),
-      removeTableState: (key) => bridge.removeTableState!(key),
-      setTableState: (key, state) => bridge.setTableState!(key, state),
-    };
+  return {
+    clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
+    getTableStates: () => bridge.getTableStates!(),
+    removeTableState: (key) => bridge.removeTableState!(key),
+    setTableState: (key, state) => bridge.setTableState!(key, state),
   };
+};
 
 export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     columns: readonly TableColumn[],
@@ -73,7 +74,7 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
   lastVisibleDataColumnKeyIn = function lastVisibleDataColumnKeyIn(
     columns: readonly TableColumn[],
     visibleColumnKeys: readonly string[],
-  ): string | null {
+  ): string | undefined {
     const visibleDataKeys = columns
       .filter(
         (column) =>
@@ -86,22 +87,22 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     if (visibleDataKeys.length === 1) {
       return visibleDataKeys[0];
     }
-    return null;
+    return undefined;
   },
   // Reads a stored table record without interpreting it. The caller owns the
   // Record's shape (sort + columns, or columns alone).
   readStoredTableState = function readStoredTableState(
     storageKey: string,
-  ): StoredTableState | null {
+  ): StoredTableState | undefined {
     if (typeof window === "undefined") {
-      return null;
+      return undefined;
     }
 
     try {
       const rawValue = window.localStorage.getItem(storageKey);
 
       if (!rawValue) {
-        return null;
+        return undefined;
       }
 
       {
@@ -115,7 +116,7 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
       }
     } catch {
       window.localStorage.removeItem(storageKey);
-      return null;
+      return undefined;
     }
   },
   writeStoredTableState = function writeStoredTableState(
@@ -128,29 +129,27 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
 
     window.localStorage.setItem(storageKey, JSON.stringify(value));
   },
-  readDesktopTableStates =
-    async function readDesktopTableStates(): Promise<Record<
-      string,
-      TableStateRecord
-    > | null> {
-      const bridge = getDesktopTableStateBridge();
+  readDesktopTableStates = async function readDesktopTableStates(): Promise<
+    Record<string, TableStateRecord> | undefined
+  > {
+    const bridge = getDesktopTableStateBridge();
 
-      if (!bridge) {
-        return null;
+    if (!bridge) {
+      return undefined;
+    }
+
+    try {
+      const states: unknown = await bridge.getTableStates();
+
+      if (!states || typeof states !== "object" || Array.isArray(states)) {
+        return undefined;
       }
 
-      try {
-        const states: unknown = await bridge.getTableStates();
-
-        if (!states || typeof states !== "object" || Array.isArray(states)) {
-          return null;
-        }
-
-        return states as Record<string, TableStateRecord>;
-      } catch {
-        return null;
-      }
-    },
+      return states as Record<string, TableStateRecord>;
+    } catch {
+      return undefined;
+    }
+  },
   writeDesktopTableState = function writeDesktopTableState(
     key: string,
     value: TableStateRecord,

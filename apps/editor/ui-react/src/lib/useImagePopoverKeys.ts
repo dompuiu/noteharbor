@@ -169,7 +169,7 @@ export const useImagePopoverKeys = function useImagePopoverKeys(
         return;
       }
 
-      if (trapTabKey(event, current.overlayRef.current)) {
+      if (trapTabKey(event, current.overlayRef.current ?? undefined)) {
         return;
       }
 

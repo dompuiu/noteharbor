@@ -230,10 +230,10 @@ describe("Note editor keyboard navigation", () => {
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
-        nextNoteId: null,
+        nextNoteId: undefined,
         onNavigateNext,
         onNavigatePrevious,
-        previousNoteId: null,
+        previousNoteId: undefined,
       }),
       user = userEvent.setup();
 

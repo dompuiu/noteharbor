@@ -14,19 +14,19 @@ import type { ActionsMenuHandle } from "../types/tableView";
 // Which key belongs to which surface. Decomposed into one function per key
 // Group so each rule stays readable.
 interface UseTableShortcutsOptions {
-  activeNoteId: number | null;
-  announceReorderBlock: (message: string | null) => void;
+  activeNoteId: number | undefined;
+  announceReorderBlock: (message: string | undefined) => void;
   bulkBarRef: RefObject<HTMLDivElement | null>;
   canRenameCollection: boolean;
   canReorder: boolean;
   clearRowCursor: () => void;
   clearSelection: () => void;
-  collection: Collection | null;
-  collectionId: number | null;
+  collection: Collection | undefined;
+  collectionId: number | undefined;
   cancelCollectionRename: () => void;
   confirmOpenRef: RefObject<boolean>;
   editorOverlayOpen: boolean;
-  escapeResumeNoteIdRef: RefObject<number | null>;
+  escapeResumeNoteIdRef: RefObject<number | undefined>;
   focusFilterBar: () => void;
   findHandleShortcut: (event: KeyboardEvent) => boolean;
   focusRowByNoteId: (
@@ -34,7 +34,7 @@ interface UseTableShortcutsOptions {
     options?: { after?: () => void; pinToTop?: boolean },
   ) => void;
   focusTableAnchor: () => void;
-  focusedRowIdRef: RefObject<number | null>;
+  focusedRowIdRef: RefObject<number | undefined>;
   handleCopyNoteDetails: (note: Note) => void;
   handleDeleteNote: (noteId: number) => Promise<boolean> | void;
   handleKeyboardReorder: (direction: number) => void;
@@ -46,11 +46,11 @@ interface UseTableShortcutsOptions {
     onAfterFocus?: (noteId: number) => void,
   ) => void;
   noCollections: boolean;
-  onCancelCollectionEdit?: (() => void) | null;
+  onCancelCollectionEdit?: () => void;
   openCreateNote: () => void;
   openCreateNoteAfter: (referenceNoteId: number) => void;
   openEditor: (noteId: number) => void;
-  openSlideshow: (noteId?: number | null) => void;
+  openSlideshow: (noteId?: number) => void;
   orderedNotes: Note[];
   pageTable: (
     direction: number,
@@ -59,7 +59,7 @@ interface UseTableShortcutsOptions {
   panColumnsBy: (delta: number) => boolean;
   panColumnsToEdge: (toEnd: boolean) => boolean;
   renamingCollection: boolean;
-  reorderHint: string | null;
+  reorderHint: string | undefined;
   reorderRail: boolean;
   reorderSaveInFlightRef: RefObject<boolean>;
   rowActionsMenuMapRef: RefObject<Map<number, ActionsMenuHandle>>;
@@ -86,14 +86,14 @@ interface KeyContext {
 }
 
 let isPageBackgroundTarget = function isPageBackgroundTarget(
-    target: EventTarget | null,
+    target: EventTarget | undefined,
   ): boolean {
     // A click on non-focusable chrome leaves the document's active element on
     // <body> / <html>.
     return target === document.body || target === document.documentElement;
   },
   overlayOwnsReorderKeys = function overlayOwnsReorderKeys(
-    target: EventTarget | null,
+    target: EventTarget | undefined,
   ): boolean {
     // A row menu or any other open menu/listbox claims the arrows while it is on
     // Screen, even if focus has returned to its trigger. Modal surfaces (row
@@ -170,19 +170,19 @@ export const useTableShortcuts = function useTableShortcuts(
       // Home/End jump, and a held Shift rests where it is. Returns whether the
       // Key was one of them.
       const armSelectionTabForRowMove = function armSelectionTabForRowMove(
-          noteId: number | null,
+          noteId: number | undefined,
         ) {
           // With a selection on screen, moving the row cursor makes the bar the
           // Next Tab stop again. The cursor calls this after the target row has
           // Focus, including a virtualized row that had to mount first.
-          if (noteId == null || selectedIdsRef.current.length === 0) {
+          if (noteId == undefined || selectedIdsRef.current.length === 0) {
             return;
           }
 
           selectionTabArmedRef.current = true;
         },
         isScreenChromeTarget = function isScreenChromeTarget(
-          target: EventTarget | null,
+          target: EventTarget | undefined,
         ): boolean {
           // Escape above the table must still reach the table's state. The page
           // Background counts, and so does the screen's own chrome (title row,
@@ -209,7 +209,7 @@ export const useTableShortcuts = function useTableShortcuts(
           // First arrow press paints the row the pointer last touched rather
           // Than walking from the top of the table.
           if (
-            escapeResumeNoteIdRef.current != null &&
+            escapeResumeNoteIdRef.current != undefined &&
             document.activeElement === tableFocusAnchorRef.current &&
             !event.shiftKey &&
             (event.key === "ArrowDown" ||
@@ -218,7 +218,7 @@ export const useTableShortcuts = function useTableShortcuts(
               event.key === "k")
           ) {
             const resumeNoteId = escapeResumeNoteIdRef.current;
-            escapeResumeNoteIdRef.current = null;
+            escapeResumeNoteIdRef.current = undefined;
             event.preventDefault();
             focusRowByNoteId(resumeNoteId);
             return true;
@@ -297,7 +297,7 @@ export const useTableShortcuts = function useTableShortcuts(
           return true;
         },
         focusBulkBarExitTarget = function focusBulkBarExitTarget(
-          mouseOnlyResumeId: number | null,
+          mouseOnlyResumeId: number | undefined,
         ) {
           // The bar unmounts with the selection, so hand focus back before it
           // Goes. With a live row cursor (the painted highlight, not just the
@@ -306,20 +306,20 @@ export const useTableShortcuts = function useTableShortcuts(
           // Only sensible place left.
           let cursorId;
           if (
-            activeNoteId != null &&
+            activeNoteId != undefined &&
             orderedNotes.some((note) => note.id === activeNoteId)
           ) {
             cursorId = activeNoteId;
           } else {
-            cursorId = null;
+            cursorId = undefined;
           }
 
-          if (cursorId != null) {
+          if (cursorId != undefined) {
             focusRowByNoteId(cursorId);
             return;
           }
 
-          if (mouseOnlyResumeId != null) {
+          if (mouseOnlyResumeId != undefined) {
             escapeResumeNoteIdRef.current = mouseOnlyResumeId;
           }
 
@@ -375,10 +375,10 @@ export const useTableShortcuts = function useTableShortcuts(
             // Arrow press can paint it once the user is back on the keyboard.
             {
               let mouseOnlyResumeId;
-              if (activeNoteId == null) {
-                mouseOnlyResumeId = selectedIdsRef.current.at(-1) ?? null;
+              if (activeNoteId == undefined) {
+                mouseOnlyResumeId = selectedIdsRef.current.at(-1) ?? undefined;
               } else {
-                mouseOnlyResumeId = null;
+                mouseOnlyResumeId = undefined;
               }
 
               event.preventDefault();
@@ -389,7 +389,7 @@ export const useTableShortcuts = function useTableShortcuts(
                 return true;
               }
 
-              if (mouseOnlyResumeId != null && !isSelectAll) {
+              if (mouseOnlyResumeId != undefined && !isSelectAll) {
                 escapeResumeNoteIdRef.current = mouseOnlyResumeId;
               }
 
@@ -398,7 +398,7 @@ export const useTableShortcuts = function useTableShortcuts(
                 // Anchor so the next Escape can clear filters and the remembered
                 // Mouse row is still there for the arrow keys.
                 focusTableAnchor();
-              } else if (inRow && mouseOnlyResumeId != null) {
+              } else if (inRow && mouseOnlyResumeId != undefined) {
                 // No painted cursor to keep, so drop the focus ring too: a
                 // Keyboard Escape would otherwise make the mouse-focused
                 // Checkbox focus-visible and repaint the row.
@@ -425,13 +425,13 @@ export const useTableShortcuts = function useTableShortcuts(
             if (event.key === "ArrowDown") {
               reorderDirection = 1;
             } else {
-              reorderDirection = null;
+              reorderDirection = undefined;
             }
           }
 
           if (
             !tableKeysActive ||
-            reorderDirection == null ||
+            reorderDirection == undefined ||
             !event.altKey ||
             event.metaKey ||
             event.ctrlKey ||
@@ -595,11 +595,13 @@ export const useTableShortcuts = function useTableShortcuts(
           event: KeyboardEvent,
         ): boolean {
           const onAnchor = event.target === tableFocusAnchorRef.current,
-            pageBackgroundFocused = isPageBackgroundTarget(event.target);
+            pageBackgroundFocused = isPageBackgroundTarget(
+              event.target ?? undefined,
+            );
 
           if (
             event.key !== "Escape" ||
-            !(onAnchor || isScreenChromeTarget(event.target))
+            !(onAnchor || isScreenChromeTarget(event.target ?? undefined))
           ) {
             return false;
           }
@@ -640,7 +642,7 @@ export const useTableShortcuts = function useTableShortcuts(
           // So the shortcut still works from an empty focus state or right after
           // The row cursor was cleared. This matches the row menu's
           // "Insert note below" item, which advertises the same shortcut.
-          if (focusWithinFocusedRow && focusedRowIdRef.current != null) {
+          if (focusWithinFocusedRow && focusedRowIdRef.current != undefined) {
             openCreateNoteAfter(focusedRowIdRef.current);
           } else {
             openCreateNote();
@@ -655,7 +657,7 @@ export const useTableShortcuts = function useTableShortcuts(
           if (
             event.key !== "o" ||
             !focusWithinFocusedRow ||
-            focusedRowIdRef.current == null
+            focusedRowIdRef.current == undefined
           ) {
             return false;
           }
@@ -758,7 +760,7 @@ export const useTableShortcuts = function useTableShortcuts(
             event.key !== "j" &&
             event.key !== "k"
           ) {
-            escapeResumeNoteIdRef.current = null;
+            escapeResumeNoteIdRef.current = undefined;
           }
         },
         // A checkbox is a form control but has no caret or text of its own, so it
@@ -792,7 +794,7 @@ export const useTableShortcuts = function useTableShortcuts(
           // Sidebar and the filter field. Menus, dialogs and the editor still win.
           if (
             tableKeysActive &&
-            !overlayOwnsReorderKeys(event.target) &&
+            !overlayOwnsReorderKeys(event.target ?? undefined) &&
             findHandleShortcut(event)
           ) {
             return true;
@@ -882,24 +884,24 @@ export const useTableShortcuts = function useTableShortcuts(
         ): void {
           const focusedRowId = focusedRowIdRef.current,
             focusedRowElement =
-              (focusedRowId != null &&
+              (focusedRowId != undefined &&
                 focusedRowId !== 0 &&
                 rowElementMapRef.current.get(focusedRowId)) ||
-              null,
+              undefined,
             { activeElement } = document,
             // A row checkbox is a nested control with no text of its own. Treat it
             // Like the row for the single-key shortcuts, while Space keeps toggling
             // The selection and the arrow keys keep walking the table.
             rowCheckboxFocused =
               context.tableCheckboxFocused &&
-              focusedRowElement != null &&
+              focusedRowElement != undefined &&
               focusedRowElement.contains(activeElement),
             // Focusing any control inside a row bubbles focus to the row, so the
             // Row cursor can still be "on" a row while a nested button holds focus.
             // `contains` keeps `a` inserting after that row instead of treating it
             // As no row at all.
             focusWithinFocusedRow =
-              focusedRowElement != null &&
+              focusedRowElement != undefined &&
               focusedRowElement.contains(activeElement),
             rowHasFocus =
               Boolean(focusedRowElement) &&

@@ -8,7 +8,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
   },
   ShowcaseGhostAdd = function ShowcaseGhostAdd({
     ariaLabel,
-    hint = null,
+    hint,
     label,
     onClick,
     variant = "bar",
@@ -53,7 +53,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
 // Entry points.
 interface ShowcaseGhostAddProps {
   ariaLabel: string;
-  hint?: string | null;
+  hint?: string;
   label: string;
   onClick?: () => void;
   variant?: GhostAddVariant;

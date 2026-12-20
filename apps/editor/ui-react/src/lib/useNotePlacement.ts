@@ -9,10 +9,10 @@ import { chooseLazy } from "./chooseLazy";
 interface UseNotePlacementOptions {
   collections: Collection[];
   initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | null;
+  initialPositionReferenceId: number | undefined;
   isCreateMode: boolean;
-  noteId: number | string | null;
-  selectedCollectionId: number | null;
+  noteId: number | string | undefined;
+  selectedCollectionId: number | undefined;
   setError: (message: string) => void;
   setSuggestions: (tags: string[]) => void;
 }
@@ -34,21 +34,23 @@ export const useNotePlacement = function useNotePlacement({
         () => initialPositionMode,
       ),
     ),
-    [positionReferenceId, setPositionReferenceId] = useState<number | null>(
+    [positionReferenceId, setPositionReferenceId] = useState<
+      number | undefined
+    >(
       chooseLazy(
         noteId,
-        () => null,
+        () => undefined,
         () => initialPositionReferenceId,
       ),
     ),
     [destinationCollectionId, setDestinationCollectionId] = useState<
-      number | null
+      number | undefined
     >(selectedCollectionId),
     [showCollectionAfterSave, setShowCollectionAfterSave] = useState(true),
     [allNotes, setAllNotes] = useState<Note[]>([]),
     [destinationNotesOverride, setDestinationNotesOverride] = useState<
-      Note[] | null
-    >(null),
+      Note[] | undefined
+    >(undefined),
     [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
     [destinationNotesError, setDestinationNotesError] = useState(""),
     destinationRequestRef = useRef(0),
@@ -65,7 +67,8 @@ export const useNotePlacement = function useNotePlacement({
 
   {
     const positionNeedsReference = needsPositionReference(positionMode),
-      positionInvalid = positionNeedsReference && positionReferenceId === null,
+      positionInvalid =
+        positionNeedsReference && positionReferenceId == undefined,
       movingToDifferentCollection =
         !isCreateMode && destinationCollectionId !== selectedCollectionId,
       targetCollectionId = destinationCollectionId ?? selectedCollectionId,
@@ -73,7 +76,7 @@ export const useNotePlacement = function useNotePlacement({
       targetCollection =
         collections.find(
           (collection) => collection.id === targetCollectionId,
-        ) ?? null;
+        ) ?? undefined;
     // The caption names the note's Collection. In edit mode that stays the one
     // The note was loaded from until a save actually moves it; a new note has no
     // Home yet, so its chosen destination is the honest caption.
@@ -90,7 +93,7 @@ export const useNotePlacement = function useNotePlacement({
       captionCollection =
         collections.find(
           (collection) => collection.id === selectedCollectionId,
-        ) ?? null;
+        ) ?? undefined;
     }
 
     // While moving to a different collection, the position picker reflects that
@@ -112,11 +115,11 @@ export const useNotePlacement = function useNotePlacement({
           isCurrentRequest = () => destinationRequestRef.current === requestId;
 
         setDestinationCollectionId(nextCollectionId);
-        setPositionReferenceId(null);
+        setPositionReferenceId(undefined);
         setPositionMode("end");
 
         if (nextCollectionId === selectedCollectionId) {
-          setDestinationNotesOverride(null);
+          setDestinationNotesOverride(undefined);
           setDestinationNotesLoading(false);
           setDestinationNotesError("");
           let value: PositionMode;
@@ -176,7 +179,7 @@ export const useNotePlacement = function useNotePlacement({
       mode: PositionMode,
     ): void {
       setPositionMode(mode);
-      setPositionReferenceId(null);
+      setPositionReferenceId(undefined);
     };
     reset = function reset(): void {
       let value: PositionMode, value2;
@@ -188,13 +191,13 @@ export const useNotePlacement = function useNotePlacement({
       setPositionMode(value);
 
       if (noteId) {
-        value2 = null;
+        value2 = undefined;
       } else {
         value2 = initialPositionReferenceId;
       }
       setPositionReferenceId(value2);
       setDestinationCollectionId(selectedCollectionId);
-      setDestinationNotesOverride(null);
+      setDestinationNotesOverride(undefined);
       setDestinationNotesLoading(false);
       setDestinationNotesError("");
       setShowCollectionAfterSave(true);

@@ -97,7 +97,7 @@ const {
         `noteharbor.notesTableState.${collectionId}`,
       );
 
-      if (raw == null) {
+      if (raw == undefined) {
         throw new Error("missing saved table state");
       }
 
@@ -184,7 +184,7 @@ const {
     window.localStorage.clear();
     // The table reads a cold-open slideshow route from the real hash, not the
     // MemoryRouter's entry, so each test starts without one.
-    window.history.replaceState(null, "", "/");
+    window.history.replaceState(undefined, "", "/");
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",

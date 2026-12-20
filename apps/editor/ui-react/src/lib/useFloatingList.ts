@@ -18,8 +18,10 @@ export const useFloatingList = function useFloatingList(
   isOpen: boolean,
   anchorRef: RefObject<HTMLElement | null>,
   contentHeight: number,
-): FloatingListPosition | null {
-  const [position, setPosition] = useState<FloatingListPosition | null>(null);
+): FloatingListPosition | undefined {
+  const [position, setPosition] = useState<FloatingListPosition | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -44,5 +46,5 @@ export const useFloatingList = function useFloatingList(
   if (isOpen) {
     return position;
   }
-  return null;
+  return undefined;
 };

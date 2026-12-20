@@ -25,7 +25,7 @@ import { textValue } from "./text";
 // In NotesTable.jsx; it moved here unchanged so every screen reads one
 // Definition of filter and sort semantics.
 
-type ColumnLookup = (key: string) => TableColumn | null;
+type ColumnLookup = (key: string) => TableColumn | undefined;
 
 // One shared collator: same result as String.localeCompare with these
 // Options, without rebuilding the collator on every comparison.
@@ -46,7 +46,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
   },
   parseFilterValue = function parseFilterValue(
     rawValue: unknown,
-    normalizeValue: ((value: string) => string) | null | undefined,
+    normalizeValue: ((value: string) => string) | undefined,
   ): { negated: boolean; value: string } {
     const normalized = textValue(rawValue ?? "")
       .trim()
@@ -78,7 +78,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
   },
   parseScalarFilters = function parseScalarFilters(
     rawFilterValue: unknown,
-    normalizeValue?: ((value: string) => string) | null,
+    normalizeValue?: (value: string) => string,
   ): { negated: boolean; value: string }[] {
     return textValue(rawFilterValue ?? "")
       .split(",")
@@ -124,7 +124,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
   // Showcase note picker adds its cross-collection scope). A caller that passes
   // `columns` resolves through them; everyone else keeps the table model.
   makeColumnLookup = function makeColumnLookup(
-    columns: readonly TableColumn[] | null | undefined,
+    columns: readonly TableColumn[] | undefined,
   ): ColumnLookup {
     if (!columns) {
       return getTableColumn;
@@ -135,7 +135,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
     );
 
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
-    return (key) => byKey.get(key) ?? null;
+    return (key) => byKey.get(key) ?? undefined;
   },
   matchesFilterValue = function matchesFilterValue(
     noteValue: string,
@@ -143,7 +143,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
     matchMode: MatchMode = "includes",
     options: {
       multiple?: boolean;
-      normalizeFilterValue?: ((value: string) => string) | null;
+      normalizeFilterValue?: (value: string) => string;
     } = {},
   ): boolean {
     const normalizedNoteValue = String(noteValue).toLowerCase();
@@ -210,7 +210,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
   // Filter chips: one field, one value, optionally negated. Values inside a
   // Field are ORed; different fields are ANDed; a negation must not match.
   groupConditions = function groupConditions(
-    conditions: readonly FilterCondition[] | null | undefined,
+    conditions: readonly FilterCondition[] | undefined,
   ): Map<FilterField, FilterCondition[]> {
     const groups = new Map<FilterField, FilterCondition[]>();
 
@@ -285,7 +285,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
   };
 
 export const serializeConditions = function serializeConditions(
-    conditions: readonly FilterCondition[] | null | undefined,
+    conditions: readonly FilterCondition[] | undefined,
   ): string {
     return (conditions ?? [])
       .map((condition) => {
@@ -346,9 +346,9 @@ export const serializeConditions = function serializeConditions(
   },
   filterNotesByConditions = function filterNotesByConditions(
     noteList: Note[],
-    conditions: readonly FilterCondition[] | null | undefined,
+    conditions: readonly FilterCondition[] | undefined,
     searchColumns: readonly TableColumn[],
-    { columns = null }: { columns?: readonly TableColumn[] | null } = {},
+    { columns }: { columns?: readonly TableColumn[] } = {},
   ): Note[] {
     if (!conditions?.length) {
       return noteList;
@@ -387,7 +387,7 @@ export const serializeConditions = function serializeConditions(
   // Leaving the collector to guess why a row is there.
   marksForNote = function marksForNote(
     note: Note,
-    conditions: readonly FilterCondition[] | null | undefined,
+    conditions: readonly FilterCondition[] | undefined,
     searchColumns: readonly TableColumn[],
     { normalized = false }: { normalized?: boolean } = {},
   ): Record<string, string[]> {
@@ -444,11 +444,11 @@ export const serializeConditions = function serializeConditions(
     noteList: Note[],
     key: string,
     direction: SortDirection,
-    { columns = null }: { columns?: readonly TableColumn[] | null } = {},
+    { columns }: { columns?: readonly TableColumn[] } = {},
   ): Note[] {
     const getColumn = makeColumnLookup(columns),
       candidate = getColumn(key);
-    let sortable = candidate != null && candidate.sortable !== false,
+    let sortable = candidate != undefined && candidate.sortable !== false,
       sortKey = defaultSortKey,
       sortDirection: SortDirection;
 
@@ -477,7 +477,7 @@ export const serializeConditions = function serializeConditions(
     }
 
     {
-      const sortValue = getColumn(sortKey)?.sortValue ?? null,
+      const sortValue = getColumn(sortKey)?.sortValue ?? undefined,
         // Ordering on the printed text is wrong the moment a column carries a
         // Number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
         // A column that can be read declares its own comparable value. Read both
@@ -488,7 +488,7 @@ export const serializeConditions = function serializeConditions(
           if (sortValue) {
             valueValue = sortValue(note);
           } else {
-            valueValue = null;
+            valueValue = undefined;
           }
           return {
             note,
@@ -502,13 +502,13 @@ export const serializeConditions = function serializeConditions(
           rightValue = right.value;
 
         if (
-          leftValue == null ||
+          leftValue == undefined ||
           Number.isNaN(leftValue) ||
-          rightValue == null ||
+          rightValue == undefined ||
           Number.isNaN(rightValue)
         ) {
-          const leftMissing = leftValue == null || Number.isNaN(leftValue),
-            rightMissing = rightValue == null || Number.isNaN(rightValue);
+          const leftMissing = leftValue == undefined || Number.isNaN(leftValue),
+            rightMissing = rightValue == undefined || Number.isNaN(rightValue);
 
           if (leftMissing && rightMissing) {
             // Both unreadable: fall back to the printed text, in the same
@@ -553,23 +553,23 @@ export const serializeConditions = function serializeConditions(
   applyNoteView = function applyNoteView(
     noteList: Note[],
     {
-      collectionId = null,
-      collectionSortKey = null,
+      collectionId,
+      collectionSortKey,
       conditions = [],
       searchColumns = dataColumns,
       sortDirection = "asc",
-      sortKey = defaultSortKey,
+      sortKey,
     }: {
-      collectionId?: number | null;
-      collectionSortKey?: string | null;
+      collectionId?: number;
+      collectionSortKey?: string;
       conditions?: readonly FilterCondition[];
       searchColumns?: readonly TableColumn[];
       sortDirection?: SortDirection;
-      sortKey?: string | null;
+      sortKey?: string;
     } = {},
   ): Note[] {
     let scoped, filtered;
-    if (collectionId == null) {
+    if (collectionId == undefined) {
       scoped = noteList;
     } else {
       scoped = noteList.filter((note) => note.collection_id === collectionId);
@@ -578,8 +578,8 @@ export const serializeConditions = function serializeConditions(
     filtered = filterNotesByConditions(scoped, conditions, searchColumns);
 
     if (
-      collectionSortKey != null &&
-      (!sortKey || sortKey === collectionSortKey)
+      collectionSortKey != undefined &&
+      (sortKey == undefined || sortKey === collectionSortKey)
     ) {
       return sortNotesByCollection(filtered, sortDirection);
     }

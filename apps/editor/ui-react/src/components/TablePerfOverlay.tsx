@@ -65,7 +65,7 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
       // The profiler callback can run before the panel's refs are attached on the
       // First commit, so keep the latest numbers here and paint them after mount.
       latestRef = useRef({ duration: "-", rows: "- rows" }),
-      burstRef = useRef<CommitBurst | null>(null);
+      burstRef = useRef<CommitBurst | undefined>(undefined);
 
     let paint = function paint() {
         if (durationRef.current) {

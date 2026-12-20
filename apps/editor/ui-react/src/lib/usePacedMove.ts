@@ -23,9 +23,13 @@ const DEFAULT_INTERVAL_MS = 200,
   }: UsePacedMoveOptions = {}): UsePacedMoveResult {
     const lastMoveAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
       lastRequestAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
-      pendingMoveRef = useRef<PendingMove | null>(null),
-      moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null),
-      settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null),
+      pendingMoveRef = useRef<PendingMove | undefined>(undefined),
+      moveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+      ),
+      settleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+      ),
       [walking, setWalking] = useState<boolean>(false);
     {
       const runMove = useCallback(
@@ -45,7 +49,7 @@ const DEFAULT_INTERVAL_MS = 200,
             value = discreteSettleMs;
           }
           settleTimerRef.current = setTimeout(() => {
-            settleTimerRef.current = null;
+            settleTimerRef.current = undefined;
             setWalking(false);
           }, value);
         },
@@ -61,11 +65,11 @@ const DEFAULT_INTERVAL_MS = 200,
             lastRequestAtRef.current = now;
 
             if (remaining <= 0) {
-              pendingMoveRef.current = null;
+              pendingMoveRef.current = undefined;
 
               if (moveTimerRef.current) {
                 clearTimeout(moveTimerRef.current);
-                moveTimerRef.current = null;
+                moveTimerRef.current = undefined;
               }
 
               runMove(move, continuous);
@@ -78,9 +82,9 @@ const DEFAULT_INTERVAL_MS = 200,
 
             if (!moveTimerRef.current) {
               moveTimerRef.current = setTimeout(() => {
-                moveTimerRef.current = null;
+                moveTimerRef.current = undefined;
                 const pending = pendingMoveRef.current;
-                pendingMoveRef.current = null;
+                pendingMoveRef.current = undefined;
 
                 if (pending) {
                   runMove(pending.move, pending.continuous);
@@ -92,11 +96,11 @@ const DEFAULT_INTERVAL_MS = 200,
         );
         {
           const cancelPendingMove = useCallback((): void => {
-            pendingMoveRef.current = null;
+            pendingMoveRef.current = undefined;
 
             if (moveTimerRef.current) {
               clearTimeout(moveTimerRef.current);
-              moveTimerRef.current = null;
+              moveTimerRef.current = undefined;
             }
           }, []);
 

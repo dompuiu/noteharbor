@@ -27,21 +27,21 @@ export const noteRowLabel = function noteRowLabel(note: Note): string {
   buildNoteRowModel = function buildNoteRowModel({
     columnWidths,
     columns,
-    firstPinnedEndColumnKey = null,
+    firstPinnedEndColumnKey,
     lastStickyColumnKey,
     marks,
     note,
     stickyLeftByColumn,
-    stickyRightByColumn = null,
+    stickyRightByColumn,
   }: {
     columnWidths: Record<string, number>;
     columns: readonly TableColumn[];
-    firstPinnedEndColumnKey?: string | null;
-    lastStickyColumnKey: string | null;
-    marks?: Record<string, string[]> | null;
+    firstPinnedEndColumnKey?: string;
+    lastStickyColumnKey: string | undefined;
+    marks?: Record<string, string[]>;
     note: Note;
     stickyLeftByColumn: Record<string, number>;
-    stickyRightByColumn?: Record<string, number> | null;
+    stickyRightByColumn?: Record<string, number>;
   }) {
     const cells = new Map<string, ReturnType<typeof stickyCellAttributes>>(),
       tagsWidth = columnWidths[tagsColumnKey] ?? 0,
@@ -77,7 +77,7 @@ export const noteRowLabel = function noteRowLabel(note: Note): string {
       if (tagsColumn) {
         tagPlanValue = computeVisibleTagPlan(note.tags, tagsAvailableWidth);
       } else {
-        tagPlanValue = null;
+        tagPlanValue = undefined;
       }
       return {
         cells,

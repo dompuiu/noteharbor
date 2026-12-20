@@ -10,26 +10,29 @@ import type { Note } from "../types/domain";
 // Over the pinned photo and each selectable sibling. Disabled cards (already
 // In this Showcase) are not stops, so the arrows never land on a dead control.
 let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
-  trayStops = function trayStops(panel: HTMLElement | null) {
+  trayStops = function trayStops(panel: HTMLElement | undefined) {
     if (!panel) {
       return [];
     }
 
     return [...panel.querySelectorAll<HTMLElement>(TRAY_STOP)];
   },
-  focusTrayStop = function focusTrayStop(stop: HTMLElement | null) {
+  focusTrayStop = function focusTrayStop(stop: HTMLElement | undefined) {
     if (!stop) {
       return;
     }
 
     stop.focus({ preventScroll: true });
-    scrollIntoViewIfSupported(stop.closest(".showcase-tray-card"), {
-      block: "nearest",
-      inline: "nearest",
-    });
+    scrollIntoViewIfSupported(
+      stop.closest(".showcase-tray-card") ?? undefined,
+      {
+        block: "nearest",
+        inline: "nearest",
+      },
+    );
   },
   focusTrayStopAt = function focusTrayStopAt(
-    panel: HTMLElement | null,
+    panel: HTMLElement | undefined,
     index: number,
   ) {
     const stops = trayStops(panel);
@@ -47,7 +50,7 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   // The footer jump back to the filmstrip, so the selected sibling stays one key
   // Away after focus moves to Replace note.
   moveTrayFocus = function moveTrayFocus(
-    panel: HTMLElement | null,
+    panel: HTMLElement | undefined,
     offset: number,
   ) {
     const stops = trayStops(panel);
@@ -93,7 +96,7 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   },
   handleTrayArrow = function handleTrayArrow(
     event: KeyboardEvent,
-    panel: HTMLElement | null,
+    panel: HTMLElement | undefined,
   ) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return false;
@@ -131,7 +134,7 @@ export const useShowcaseSiblingTrayKeyboard =
     previewOpen,
     siblings,
   }: UseShowcaseSiblingTrayKeyboardOptions) {
-    const previewShown = previewIndex != null || previewOpen;
+    const previewShown = previewIndex != undefined || previewOpen;
     useEffect(() => {
       panelRef.current?.focus({ preventScroll: true });
     }, [panelRef]);
@@ -191,7 +194,7 @@ export const useShowcaseSiblingTrayKeyboard =
             return;
           }
 
-          handleTrayArrow(event, panelRef.current);
+          handleTrayArrow(event, panelRef.current ?? undefined);
         },
         focusTrap,
       ]);
@@ -202,7 +205,7 @@ interface UseShowcaseSiblingTrayKeyboardOptions {
   loading: boolean;
   onClose: () => void;
   panelRef: RefObject<HTMLElement | null>;
-  previewIndex: number | null;
+  previewIndex: number | undefined;
   previewOpen: boolean;
   siblings: Note[];
 }

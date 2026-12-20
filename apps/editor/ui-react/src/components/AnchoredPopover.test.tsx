@@ -237,7 +237,9 @@ describe("AnchoredPopover", () => {
     const user = userEvent.setup();
     render(
       <Harness
-        initialFocus={(openPanel) => openPanel.querySelector("input")}
+        initialFocus={(openPanel) =>
+          openPanel.querySelector("input") ?? undefined
+        }
       />,
     );
 
@@ -250,7 +252,7 @@ describe("AnchoredPopover", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    render(<Harness initialFocus={() => null} />);
+    render(<Harness initialFocus={() => undefined} />);
 
     await user.click(trigger());
 

@@ -51,7 +51,9 @@ const DEFAULT_NOTE_ID = 100,
       ...overrides,
     });
   },
-  requireElement = function requireElement(element: Element | null): Element {
+  requireElement = function requireElement(
+    element: Element | null | undefined,
+  ): Element {
     if (!element) {
       throw new Error("expected element");
     }

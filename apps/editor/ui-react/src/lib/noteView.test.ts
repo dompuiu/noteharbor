@@ -153,7 +153,7 @@ describe("applyNoteView", () => {
       ],
       result = applyNoteView(notes, {
         collectionSortKey: "collection",
-        sortKey: null as unknown as string,
+        sortKey: undefined,
       });
 
     expect(result.map((entry) => entry.id)).toEqual([2, 1]);

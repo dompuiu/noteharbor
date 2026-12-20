@@ -63,7 +63,7 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
     }
     content = <p className="muted showcase-picker-empty">{content2}</p>;
   } else {
-    content = null;
+    content = undefined;
   }
 
   if (!loading && !loadError && visible.length > 0) {
@@ -77,7 +77,7 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
             const note = visible.at(virtualRow.index);
 
             if (!note) {
-              return null;
+              return undefined;
             }
 
             // Each virtual row is translated, which creates its own
@@ -139,7 +139,7 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
       });
     }
   } else {
-    content3 = null;
+    content3 = undefined;
   }
   return (
     <div
@@ -148,7 +148,7 @@ export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
         // Tab or a click outside the list drops the keyboard cursor
         // Memory; moving between rows keeps it.
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          onSetActiveRow(null);
+          onSetActiveRow(undefined);
         }
       }}
       onKeyDown={list.handleListKeyDown}
@@ -183,7 +183,7 @@ interface ShowcaseNotePickerListProps {
   selectedIds: Set<number>;
   visible: Note[];
   onHidePreview: (noteId: number) => void;
-  onSetActiveRow: (noteId: number | null) => void;
+  onSetActiveRow: (noteId: number | undefined) => void;
   onShowPreview: (noteId: number) => void;
   onToggle: (noteId: number) => void;
 }

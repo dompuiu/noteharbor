@@ -17,10 +17,10 @@ interface ConfirmOptions {
 
 let createSlotFor = function createSlotFor(
     list: Note[],
-    referenceId: number | null,
+    referenceId: number | undefined,
     mode: "after" | "before" | "end",
   ): number {
-    if (referenceId == null) {
+    if (referenceId == undefined) {
       return list.length;
     }
 
@@ -36,8 +36,8 @@ let createSlotFor = function createSlotFor(
     return referenceIndex;
   },
   createPositionModeFor = function createPositionModeFor(
-    createAfterId: number | null,
-    createPositionReferenceId: number | null,
+    createAfterId: number | undefined,
+    createPositionReferenceId: number | undefined,
   ): "after" | "before" | "end" {
     if (createAfterId) {
       return "after";
@@ -63,7 +63,7 @@ let createSlotFor = function createSlotFor(
   ): EditorNeighbours {
     if (createSlotIndex >= 0) {
       if (list.length === 0) {
-        return { next: null, previous: null };
+        return { next: undefined, previous: undefined };
       }
 
       // The incoming Note would sit at `createSlotIndex`; "next" is the note
@@ -81,7 +81,7 @@ let createSlotFor = function createSlotFor(
       };
     }
 
-    return { next: null, previous: null };
+    return { next: undefined, previous: undefined };
   };
 
 // The Note editor's navigation: which URL opens which note, the discard guard
@@ -112,7 +112,7 @@ export const useNoteEditorController = function useNoteEditorController({
     editingNoteId = chooseLazy(
       isEditNoteRoute(currentRoute),
       () => currentRoute.noteId,
-      () => null,
+      () => undefined,
     ),
     // The editor is a modal overlay: while it is open, the table and the
     // Slideshow behind it must not be reachable, so a stray Tab cannot click
@@ -123,21 +123,21 @@ export const useNoteEditorController = function useNoteEditorController({
         currentRoute.afterId &&
         notes.some((note) => note.id === currentRoute.afterId),
       () => currentRoute.afterId,
-      () => null,
+      () => undefined,
     ),
     createBeforeId = chooseLazy(
       creatingNote &&
         currentRoute.beforeId &&
         notes.some((note) => note.id === currentRoute.beforeId),
       () => currentRoute.beforeId,
-      () => null,
+      () => undefined,
     ),
     createOverlayReferenceId = chooseLazy(
       creatingNote &&
         currentRoute.overlayCreate &&
         slideshowNotes.some((note) => note.id === currentRoute.noteId),
       () => currentRoute.noteId,
-      () => null,
+      () => undefined,
     ),
     createPositionReferenceId =
       createAfterId ?? createBeforeId ?? createOverlayReferenceId,
@@ -182,13 +182,13 @@ export const useNoteEditorController = function useNoteEditorController({
     currentEditingNotePosition = chooseLazy(
       editingNoteIndex >= 0,
       () => editingNoteIndex + 1,
-      () => null,
+      () => undefined,
     ),
     totalNotesInEditorList = editorList.length,
     editorDirtyRef = useRef<boolean>(false),
     // Whether the Note editor's Image popover is the layer holding Escape.
     editorImagePreviewOpenRef = useRef<boolean>(false),
-    closeEditorRef = useRef<(() => void) | null>(null);
+    closeEditorRef = useRef<(() => void) | undefined>(undefined);
   {
     const handleEditorDirtyChange = useCallback((dirty: boolean) => {
         editorDirtyRef.current = dirty;
@@ -218,7 +218,7 @@ export const useNoteEditorController = function useNoteEditorController({
         }
 
         setActionError("");
-        navigateToTableRoute({ beforeId: null, kind: "create" });
+        navigateToTableRoute({ beforeId: undefined, kind: "create" });
       },
       openCreateNoteBefore = function openCreateNoteBefore(
         referenceNoteId: number,
@@ -295,7 +295,7 @@ export const useNoteEditorController = function useNoteEditorController({
         });
       },
       navigateToAdjacentEdit = function navigateToAdjacentEdit(
-        nextNoteId: number | null,
+        nextNoteId: number | undefined,
       ) {
         if (!nextNoteId) {
           return;
@@ -337,13 +337,13 @@ export const useNoteEditorController = function useNoteEditorController({
         const preferred = editingNoteId ?? lastRowFocusNoteIdRef.current;
 
         if (
-          preferred != null &&
+          preferred != undefined &&
           orderedNotes.some((note) => note.id === preferred)
         ) {
           return preferred;
         }
 
-        return orderedNotes[0]?.id ?? null;
+        return orderedNotes[0]?.id;
       },
       closeEditor = function closeEditor() {
         editorDirtyRef.current = false;
@@ -371,10 +371,10 @@ export const useNoteEditorController = function useNoteEditorController({
       },
       handleSaveEditedNote = function handleSaveEditedNote(
         updatedNote: Note,
-        reorderedNotes: Note[] | null,
-        movedToCollection: Collection | null | undefined,
+        reorderedNotes: Note[] | undefined,
+        movedToCollection: Collection | undefined,
         intent: "return" | "stay" = "return",
-        toastMessage: string | null = null,
+        toastMessage?: string,
       ) {
         editorDirtyRef.current = false;
 
@@ -454,7 +454,7 @@ export const useNoteEditorController = function useNoteEditorController({
       // Effect move there, so the delete never races the effect with a second
       // Route write.
       handleDeleteEditingNote = async function handleDeleteEditingNote() {
-        if (editingNoteId == null) {
+        if (editingNoteId == undefined) {
           return;
         }
 
@@ -478,7 +478,7 @@ export const useNoteEditorController = function useNoteEditorController({
       // Form discards unsaved changes, so it goes through the same guard as the
       // Other exits.
       handleAddBeforeEditingNote = function handleAddBeforeEditingNote() {
-        if (editingNoteId == null) {
+        if (editingNoteId == undefined) {
           return;
         }
 
@@ -590,22 +590,22 @@ export const useNoteEditorController = function useNoteEditorController({
 };
 
 interface EditorNeighbours {
-  next: number | null;
-  previous: number | null;
+  next: number | undefined;
+  previous: number | undefined;
 }
 
 interface UseNoteEditorControllerOptions {
   confirmOpenRef: RefObject<boolean>;
   currentRoute: TableRoute;
-  deferredRowFocusNoteIdRef: RefObject<number | null>;
-  editorCloseFocusRef: RefObject<{ noteId: number | null } | null>;
+  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
+  editorCloseFocusRef: RefObject<{ noteId: number | undefined } | undefined>;
   editorOverlayRef: RefObject<HTMLElement | null>;
   handleDeleteNote: (
     noteId: number,
     options?: { fromSlideshow?: boolean },
   ) => Promise<boolean>;
   isNewCollection: boolean;
-  lastRowFocusNoteIdRef: RefObject<number | null>;
+  lastRowFocusNoteIdRef: RefObject<number | undefined>;
   navigateToTableRoute: (
     route: TableRouteInput,
     options?: { replace?: boolean },
@@ -620,7 +620,7 @@ interface UseNoteEditorControllerOptions {
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
   showToast: (message: ReactNode) => void;
   slideshowRoute: (
-    noteId: number | null,
+    noteId: number | undefined,
     overrides?: Partial<TableRoute>,
   ) => TableRouteInput;
   slideshowNotes: Note[];

@@ -17,14 +17,14 @@ const UPDATED_NOTE_COUNT = 4,
         makeCollection({ id: 2, name: "Archive", note_count: 0 }),
       ],
       collectionsError: "",
-      collectionsErrorReason: null,
-      connectionLostReason: null,
+      collectionsErrorReason: undefined,
+      connectionLostReason: undefined,
       createCollection: vi.fn(),
       deleteCollection: vi.fn(),
       discardPendingCollection: vi.fn(),
       loadingCollections: false,
       markDisconnected: vi.fn(),
-      pendingCollection: null,
+      pendingCollection: undefined,
       refreshCollections: vi.fn().mockResolvedValue(undefined),
       renameCollection: vi.fn(),
       reorderCollections: vi.fn().mockResolvedValue([]),
@@ -38,7 +38,7 @@ const UPDATED_NOTE_COUNT = 4,
   ): ConfirmationApi {
     return {
       confirm: vi.fn().mockResolvedValue(false),
-      dialog: null,
+      dialog: undefined,
       isOpen: false,
       ...overrides,
     };
@@ -348,7 +348,7 @@ describe("CollectionScreen view mode", () => {
     const user = userEvent.setup(),
       context = collectionsContext();
     vi.mocked(context.deleteCollection).mockResolvedValue({
-      nextCollectionId: null,
+      nextCollectionId: undefined,
     });
     vi.mocked(useCollections).mockReturnValue(context);
 
@@ -538,7 +538,10 @@ describe("CollectionScreen new draft", () => {
 
     const beginPendingCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
-      collectionsContext({ beginPendingCollection, pendingCollection: null }),
+      collectionsContext({
+        beginPendingCollection,
+        pendingCollection: undefined,
+      }),
     );
     renderEdit("new");
 

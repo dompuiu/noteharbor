@@ -102,7 +102,7 @@ const TOP_NOTE_NODE_ID = 11,
     updated_at: "2024-06-01",
   }),
   requireElement = function requireElement<E extends Element>(
-    element: E | null,
+    element: E | null | undefined,
   ): E {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -121,18 +121,18 @@ const TOP_NOTE_NODE_ID = 11,
     id,
     name,
     children = [],
-    coverNote = null,
+    coverNote,
   }: {
     id: number;
     name: string;
     children?: ShowcaseNode[];
-    coverNote?: Note | null;
+    coverNote?: Note;
   }): ShowcaseNode {
     let coverNoteIdValue;
     if (coverNote) {
       coverNoteIdValue = coverNote.id;
     } else {
-      coverNoteIdValue = null;
+      coverNoteIdValue = undefined;
     }
     return makeShowcaseNode({
       children,
@@ -149,8 +149,8 @@ const TOP_NOTE_NODE_ID = 11,
   // That also holds a note so drill navigation can reach it in view mode (empty
   // Groupings stay hidden there).
   summerTree = function summerTree({
-    coverNote = null,
-  }: { coverNote?: Note | null } = {}): ShowcaseNode {
+    coverNote,
+  }: { coverNote?: Note } = {}): ShowcaseNode {
     const sub = groupingNode({
       children: [
         noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
@@ -730,7 +730,7 @@ describe("setting a grouping cover from the canvas", () => {
       showcase_id: 1,
     });
     vi.mocked(updateNode).mockResolvedValue({
-      node: groupingNode({ coverNote: null, id: 20, name: "Sub" }),
+      node: groupingNode({ coverNote: undefined, id: 20, name: "Sub" }),
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -741,7 +741,7 @@ describe("setting a grouping cover from the canvas", () => {
 
     await waitFor(() => {
       expect(updateNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID, {
-        cover_note_id: null,
+        cover_note_id: undefined,
       });
     });
   });

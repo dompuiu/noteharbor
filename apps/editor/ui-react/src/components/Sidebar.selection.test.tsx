@@ -113,7 +113,7 @@ beforeEach(() => {
         issue_date: "",
         serial: "",
         tags: [],
-        url: null,
+        url: undefined,
       });
     }),
   });

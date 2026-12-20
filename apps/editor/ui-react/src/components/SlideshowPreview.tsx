@@ -10,16 +10,16 @@ interface SlideshowPreviewProps {
   collectionName: string;
   counterPosition: number;
   counterTotal: number;
-  note: Note | null;
+  note: Note | undefined;
   onClose: () => void;
   onEdit?: (noteId: number) => void;
   onJumpPreview?: (position: number) => void;
   onMovePreview?: (offset: number) => void;
   onPreviewEnd?: () => boolean | void;
   onPreviewStart?: () => boolean | void;
-  previewItem: PreviewSequenceItem | null;
+  previewItem: PreviewSequenceItem | undefined;
   previewItems: PreviewItem[];
-  previewKind: string | null;
+  previewKind: string | undefined;
   readOnly: boolean;
   requestPreviewMove: (move: () => void) => void;
 }
@@ -47,7 +47,7 @@ export const SlideshowPreview = function SlideshowPreview({
   requestPreviewMove,
 }: SlideshowPreviewProps) {
   if (!previewItem || !note) {
-    return null;
+    return undefined;
   }
 
   const noteId = note.id,

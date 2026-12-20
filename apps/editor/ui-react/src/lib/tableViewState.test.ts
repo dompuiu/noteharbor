@@ -19,13 +19,13 @@ const column = function column(
       isTags: false,
       kind: "data",
       label: overrides.key,
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: true,
       sticky: false,
-      width: null,
+      width: undefined,
       ...overrides,
     };
   },
@@ -64,7 +64,7 @@ describe("tableViewState", () => {
       "denomination",
       "grade",
     ]);
-    expect(normalizeVisibleColumnKeysFor(columns, null)).toEqual([
+    expect(normalizeVisibleColumnKeysFor(columns, undefined)).toEqual([
       "catalog",
       "denomination",
       "grade",
@@ -82,7 +82,7 @@ describe("tableViewState", () => {
     expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
     expect(
       lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
   test("round-trips a stored record and removes invalid JSON", () => {
@@ -96,7 +96,7 @@ describe("tableViewState", () => {
 
     window.localStorage.setItem("test.broken", "{not json");
 
-    expect(readStoredTableState("test.broken")).toBeNull();
+    expect(readStoredTableState("test.broken")).toBeUndefined();
     expect(window.localStorage.getItem("test.broken")).toBeNull();
   });
 });

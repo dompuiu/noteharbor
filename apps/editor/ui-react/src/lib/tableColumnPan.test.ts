@@ -171,6 +171,6 @@ describe("isColumnPanShadowVisible", () => {
   test("treats a missing offset as not scrolled", () => {
     expect.hasAssertions();
     expect(isColumnPanShadowVisible(undefined)).toBe(false);
-    expect(isColumnPanShadowVisible(null)).toBe(false);
+    expect(isColumnPanShadowVisible(undefined)).toBe(false);
   });
 });

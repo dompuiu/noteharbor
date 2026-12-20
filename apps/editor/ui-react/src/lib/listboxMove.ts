@@ -26,7 +26,7 @@ export const resolveListboxMove = function resolveListboxMove(
     page = false,
     shiftSteps = true,
   }: ResolveListboxMoveOptions = {},
-): ListboxMove | null {
+): ListboxMove | undefined {
   if (event.key === "Home") {
     return { edge: "start", type: "edge" };
   }
@@ -44,14 +44,14 @@ export const resolveListboxMove = function resolveListboxMove(
   }
 
   if (event.shiftKey && !shiftSteps) {
-    return null;
+    return undefined;
   }
 
   // A shifted letter is not one of the aliases here: the sites that accept
   // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
   // Spells the same key uppercase, and that was never a step either.
   if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
-    return null;
+    return undefined;
   }
 
   const direction = directionOf(event);
@@ -64,5 +64,5 @@ export const resolveListboxMove = function resolveListboxMove(
     return { delta: -1, type: "step" };
   }
 
-  return null;
+  return undefined;
 };

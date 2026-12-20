@@ -112,9 +112,9 @@ const SpringMeter = function SpringMeter() {
   //   Identity rail right with the folder-led GROUPING kicker, name, contents and
   //   The large count, and the same action row under both columns.
   ShowcaseGroupingCard = function ShowcaseGroupingCard({
-    grip = null,
+    grip,
     layout = "labels",
-    menu = null,
+    menu,
     node,
     onOpen,
     springing = false,
@@ -194,7 +194,7 @@ const SpringMeter = function SpringMeter() {
           </span>
         );
       } else {
-        content2 = null;
+        content2 = undefined;
       }
       content = (
         <>

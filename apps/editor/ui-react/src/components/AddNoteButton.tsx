@@ -1,7 +1,7 @@
 interface AddNoteButtonProps {
   disabled?: boolean;
   onClick?: () => void;
-  shortcut?: string | null;
+  shortcut?: string;
 }
 
 // The rail's one create action. The Table screen and the All notes screen
@@ -9,13 +9,13 @@ interface AddNoteButtonProps {
 export const AddNoteButton = function AddNoteButton({
   disabled = false,
   onClick,
-  shortcut = "a",
+  shortcut,
 }: AddNoteButtonProps) {
   return (
     <button
       aria-label="Add note"
       className="button button-primary"
-      data-shortcut={shortcut ?? undefined}
+      data-shortcut={shortcut}
       disabled={disabled}
       onClick={onClick}
       type="button"

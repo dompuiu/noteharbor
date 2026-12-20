@@ -5,13 +5,13 @@ import type { ShowcaseNode } from "../types/domain";
 type DrawerPlacement = "before" | "after" | "into";
 
 interface DrawerTarget {
-  childId: number | null;
-  parentId: number | null;
+  childId: number | undefined;
+  parentId: number | undefined;
   placement: DrawerPlacement;
 }
 
 interface DrawerRowOptions {
-  parentId: number | null;
+  parentId: number | undefined;
   children: ShowcaseNode[];
 }
 
@@ -20,10 +20,10 @@ interface DrawerSurfaceOptions {
 }
 
 interface ShowcaseSpringDrawerProps {
-  drawerTarget: DrawerTarget | null;
-  draggedId: number | null;
+  drawerTarget: DrawerTarget | undefined;
+  draggedId: number | undefined;
   items: ShowcaseNode[];
-  label: string | null;
+  label: string | undefined;
   onDragOverSurface?: (
     event: ReactDragEvent<HTMLElement>,
     options?: DrawerSurfaceOptions,
@@ -79,7 +79,7 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
 
   surfaceTarget =
     !empty &&
-    drawerTarget?.childId == null &&
+    drawerTarget?.childId == undefined &&
     drawerTarget?.parentId === parentId &&
     drawerTarget.placement === "into";
 
@@ -112,7 +112,7 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
           ) {
             placement = drawerTarget.placement;
           } else {
-            placement = null;
+            placement = undefined;
           }
 
           if (placement) {
@@ -151,7 +151,7 @@ const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
               </span>
             );
           } else {
-            content = null;
+            content = undefined;
           }
           return (
             <li

@@ -5,12 +5,12 @@ import { fileNameFromPath } from "./slideshowPreview";
 
 interface FailedImage {
   file: string;
-  src: string | null;
+  src: string | undefined;
 }
 
 export interface PopoverImage {
-  displayedSrc: string | null;
-  failImage: (source: string | null | undefined) => void;
+  displayedSrc: string | undefined;
+  failImage: (source: string | undefined) => void;
   fileName: string;
   fullLoaded: boolean;
   hasImage: boolean;
@@ -27,14 +27,16 @@ export const usePopoverImage = function usePopoverImage({
   src,
   thumb,
 }: {
-  src: string | null;
-  thumb: string | null;
+  src: string | undefined;
+  thumb: string | undefined;
 }): PopoverImage {
   const requestSeqRef = useRef(0),
     shownSeqRef = useRef(0),
     keyHeldRef = useRef(false),
-    [displayedSrc, setDisplayedSrc] = useState<string | null>(null),
-    [failedImage, setFailedImage] = useState<FailedImage | null>(null),
+    [displayedSrc, setDisplayedSrc] = useState<string | undefined>(undefined),
+    [failedImage, setFailedImage] = useState<FailedImage | undefined>(
+      undefined,
+    ),
     hasSource = Boolean(src),
     fullLoaded = hasSource && displayedSrc === src,
     // A scan whose row exists but whose file has gone renders the browser's
@@ -58,7 +60,7 @@ export const usePopoverImage = function usePopoverImage({
 
         if (seq > shownSeqRef.current && (latest || keyHeldRef.current)) {
           shownSeqRef.current = seq;
-          setDisplayedSrc(src || null);
+          setDisplayedSrc(src || undefined);
         }
       };
 
@@ -125,12 +127,12 @@ export const usePopoverImage = function usePopoverImage({
   // Late error from the previous page cannot mark the incoming one missing.
   // Only the current page's own scan or thumbnail can fail it, and the
   // Failure is keyed to the canonical full scan the empty state names.
-  let failImage = function failImage(source: string | null | undefined): void {
+  let failImage = function failImage(source: string | undefined): void {
       if (!source || (source !== src && source !== thumb)) {
         return;
       }
 
-      setFailedImage({ file: fileNameFromPath(source), src: src || null });
+      setFailedImage({ file: fileNameFromPath(source), src: src || undefined });
     },
     // A held key repeats faster than slow machines decode, so repeats wait for
     // The current image. Otherwise the queued repeats keep paging after release.
@@ -152,7 +154,7 @@ export const usePopoverImage = function usePopoverImage({
     },
     fileNameValue;
 
-  if (imageFailed) {
+  if (imageFailed && failedImage) {
     fileNameValue = failedImage.file;
   } else {
     fileNameValue = "";

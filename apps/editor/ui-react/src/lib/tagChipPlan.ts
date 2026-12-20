@@ -11,34 +11,35 @@ const tableTagClass = "tag table-tag",
   tagChipFallbackCharWidth = 8,
   measurementCacheLimit = 500,
   chipWidthCache = new Map<string, number>(),
-  getTagTextMeasureContext =
-    function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
-      if (tagTextMeasureContext || typeof document === "undefined") {
-        return tagTextMeasureContext;
-      }
-
-      const probe = document.createElement("button");
-      probe.className = tableTagClass;
-      probe.style.position = "absolute";
-      probe.style.visibility = "hidden";
-      probe.style.pointerEvents = "none";
-      probe.textContent = "x";
-      document.body.append(probe);
-      {
-        const computed = window.getComputedStyle(probe),
-          canvas = document.createElement("canvas"),
-          context = canvas.getContext("2d");
-
-        if (context) {
-          context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-        }
-
-        probe.remove();
-
-        tagTextMeasureContext = context;
-      }
+  getTagTextMeasureContext = function getTagTextMeasureContext():
+    | CanvasRenderingContext2D
+    | undefined {
+    if (tagTextMeasureContext || typeof document === "undefined") {
       return tagTextMeasureContext;
-    },
+    }
+
+    const probe = document.createElement("button");
+    probe.className = tableTagClass;
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.textContent = "x";
+    document.body.append(probe);
+    {
+      const computed = window.getComputedStyle(probe),
+        canvas = document.createElement("canvas"),
+        context = canvas.getContext("2d");
+
+      if (context) {
+        context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+      }
+
+      probe.remove();
+
+      tagTextMeasureContext = context ?? undefined;
+    }
+    return tagTextMeasureContext;
+  },
   // Text measurement is the expensive part of a chip plan, and the same tag
   // Names repeat across rows. Cache the widths in a bounded map so a screen of
   // Notes with many shared tags measures each name and padding pair once.
@@ -49,7 +50,7 @@ const tableTagClass = "tag table-tag",
     const cacheKey = `${horizontalPadding}:${text}`,
       cached = chipWidthCache.get(cacheKey);
 
-    if (cached != null) {
+    if (cached != undefined) {
       return cached;
     }
 
@@ -128,6 +129,6 @@ const tableTagClass = "tag table-tag",
   };
 export { tableTagClass };
 
-let tagTextMeasureContext: CanvasRenderingContext2D | null = null;
+let tagTextMeasureContext: CanvasRenderingContext2D | undefined = undefined;
 
 export { computeVisibleTagPlan };

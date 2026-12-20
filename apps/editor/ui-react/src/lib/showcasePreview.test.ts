@@ -46,7 +46,7 @@ const ROOT_CATEGORY_ID = 10,
     return makeShowcaseNode({
       children,
       id,
-      name: null,
+      name: undefined,
       node_type: "note",
       note: theNote,
     });
@@ -185,8 +185,8 @@ describe("preview param", () => {
       kind: "back",
       nodeId: 410,
     });
-    expect(parseShowcasePreviewParam("410:side")).toBeNull();
-    expect(parseShowcasePreviewParam(null)).toBeNull();
+    expect(parseShowcasePreviewParam("410:side")).toBeUndefined();
+    expect(parseShowcasePreviewParam(undefined)).toBeUndefined();
     expect(
       buildShowcasePreviewSearch({
         node: "20",
@@ -196,7 +196,7 @@ describe("preview param", () => {
     ).toBe("?node=20&preview=410%3Afront");
     expect(
       buildShowcasePreviewSearch({
-        node: null,
+        node: undefined,
         previewKind: "front",
         previewNodeId: 410,
       }),
@@ -205,7 +205,7 @@ describe("preview param", () => {
 });
 
 describe("containing level", () => {
-  test("returns the deepest grouping ancestor or null at root", () => {
+  test("returns the deepest grouping ancestor or undefined at root", () => {
     expect.hasAssertions();
 
     const nodes = [
@@ -224,10 +224,10 @@ describe("containing level", () => {
     ).toBe(NESTED_GROUPING_NODE_ID);
     expect(
       getShowcasePreviewContainingLevelId(nodes, FIRST_NOTE_NODE_ID),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(
       getShowcasePreviewContainingLevelId(nodes, MISSING_NODE_ID),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 });
 

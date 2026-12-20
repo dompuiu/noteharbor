@@ -55,11 +55,11 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     await chooseFilterField(user, label);
     await user.type(filterInput(label), `${value}{Enter}`);
   },
-  rowLabels = function rowLabels(dialog: HTMLElement): (string | null)[] {
+  rowLabels = function rowLabels(dialog: HTMLElement): (string | undefined)[] {
     return within(dialog)
       .getAllByRole("checkbox")
       .filter((box) => box.closest(".showcase-note-row"))
-      .map((box) => box.getAttribute("aria-label"));
+      .map((box) => box.getAttribute("aria-label") ?? undefined);
   },
   // The mode control's name gains a `Flip:` prefix while the field has a draft,
   // So both states are found by the part that names the target mode.

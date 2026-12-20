@@ -23,7 +23,7 @@ interface UseShowcasePreviewOptions {
   loading: boolean;
   nodes: ShowcaseNode[];
   sectionRef: RefObject<HTMLElement | null>;
-  siblingTrayNodeId: number | null;
+  siblingTrayNodeId: number | undefined;
 }
 
 // The Image popover over the note leaves, and the presentation room over the
@@ -42,7 +42,7 @@ export const useShowcasePreview = function useShowcasePreview({
   if (previewParamRaw) {
     previewRequest = parseShowcasePreviewParam(previewParamRaw);
   } else {
-    previewRequest = null;
+    previewRequest = undefined;
   }
 
   {
@@ -52,7 +52,7 @@ export const useShowcasePreview = function useShowcasePreview({
     );
     let previewIndex: number,
       previewOpen,
-      activePreviewItem: ShowcasePreviewItem | null;
+      activePreviewItem: ShowcasePreviewItem | undefined;
     if (previewRequest) {
       previewIndex = findShowcasePreviewIndex(
         previewItems,
@@ -63,11 +63,11 @@ export const useShowcasePreview = function useShowcasePreview({
       previewIndex = -1;
     }
 
-    previewOpen = previewRequest != null && previewIndex >= 0;
+    previewOpen = previewRequest != undefined && previewIndex >= 0;
     if (previewOpen) {
-      activePreviewItem = previewItems[previewIndex] ?? null;
+      activePreviewItem = previewItems[previewIndex] ?? undefined;
     } else {
-      activePreviewItem = null;
+      activePreviewItem = undefined;
     }
 
     {
@@ -80,7 +80,9 @@ export const useShowcasePreview = function useShowcasePreview({
       useImagePreload(neighbouringPreviewImages, { delay: 120 });
     }
     {
-      const restorePreviewFocusNodeIdRef = useRef<number | null>(null),
+      const restorePreviewFocusNodeIdRef = useRef<number | undefined>(
+          undefined,
+        ),
         wasPreviewOpenRef = useRef(false),
         // One slide per owned card: a catalog entry uses its primary, a note leaf
         // Its own Note. Seen and unseen cards are skipped. A presentation-only
@@ -89,11 +91,13 @@ export const useShowcasePreview = function useShowcasePreview({
           () => catalogPresentationNotes(nodes),
           [nodes],
         ),
-        [presentIndex, setPresentIndex] = useState<number | null>(null),
-        presentReturnNodeIdRef = useRef<number | null>(null);
+        [presentIndex, setPresentIndex] = useState<number | undefined>(
+          undefined,
+        ),
+        presentReturnNodeIdRef = useRef<number | undefined>(undefined);
 
       let openShowcasePreview = function openShowcasePreview(
-          node: ShowcaseNode | null,
+          node: ShowcaseNode | undefined,
           kind: PreviewKind,
         ) {
           if (node?.node_type !== "note") {
@@ -204,7 +208,7 @@ export const useShowcasePreview = function useShowcasePreview({
           const params = new URLSearchParams(location.search),
             nodeRaw = params.get("node"),
             nodeResolves =
-              nodeRaw == null ||
+              nodeRaw == undefined ||
               findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
 
           if (nodeResolves) {
@@ -222,13 +226,13 @@ export const useShowcasePreview = function useShowcasePreview({
 
           {
             let levelId;
-            if (activePreviewItem != null) {
+            if (activePreviewItem != undefined) {
               levelId = getShowcasePreviewContainingLevelId(
                 nodes,
                 activePreviewItem.nodeId,
               );
             } else {
-              levelId = null;
+              levelId = undefined;
             }
 
             void navigate(
@@ -237,15 +241,13 @@ export const useShowcasePreview = function useShowcasePreview({
             );
           }
         },
-        openPresentation = function openPresentation(
-          nodeId: number | null = null,
-        ) {
+        openPresentation = function openPresentation(nodeId?: number) {
           if (presentationNotes.length === 0) {
             return;
           }
 
           let index, resolved;
-          if (nodeId == null) {
+          if (nodeId == undefined) {
             index = 0;
           } else {
             index = presentationNotes.findIndex(
@@ -256,11 +258,11 @@ export const useShowcasePreview = function useShowcasePreview({
           resolved = Math.max(index, 0);
 
           presentReturnNodeIdRef.current =
-            presentationNotes[resolved]?.nodeId ?? null;
+            presentationNotes[resolved]?.nodeId ?? undefined;
           setPresentIndex(resolved);
         },
         closePresentation = function closePresentation() {
-          setPresentIndex(null);
+          setPresentIndex(undefined);
         },
         changePresentIndex = function changePresentIndex(
           updater: number | ((current: number) => number),
@@ -274,26 +276,26 @@ export const useShowcasePreview = function useShowcasePreview({
         };
 
       useEffect(() => {
-        if (presentIndex != null) {
+        if (presentIndex != undefined) {
           return;
         }
 
         const nodeId = presentReturnNodeIdRef.current;
 
-        if (nodeId == null) {
+        if (nodeId == undefined) {
           return;
         }
 
-        presentReturnNodeIdRef.current = null;
+        presentReturnNodeIdRef.current = undefined;
         focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
       }, [presentIndex, sectionRef]);
 
       useEffect(() => {
         if (wasPreviewOpenRef.current && !previewOpen) {
           const nodeId = restorePreviewFocusNodeIdRef.current;
-          restorePreviewFocusNodeIdRef.current = null;
+          restorePreviewFocusNodeIdRef.current = undefined;
 
-          if (nodeId != null && siblingTrayNodeId != null) {
+          if (nodeId != undefined && siblingTrayNodeId != undefined) {
             // The current Note's photo in the tray opened this preview, so the
             // Popover returns focus there, not to the card behind the tray.
             requestAnimationFrame(() => {
@@ -301,7 +303,7 @@ export const useShowcasePreview = function useShowcasePreview({
                 ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
                 ?.focus();
             });
-          } else if (nodeId != null) {
+          } else if (nodeId != undefined) {
             focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
           }
         }
@@ -312,11 +314,11 @@ export const useShowcasePreview = function useShowcasePreview({
       // A `?preview=` that no longer resolves falls back to the same level without
       // The popover, so a stale link never leaves a blank overlay.
       useEffect(() => {
-        if (loading || previewParamRaw == null || previewOpen) {
+        if (loading || previewParamRaw == undefined || previewOpen) {
           return;
         }
 
-        if (previewRequest == null || previewIndex < 0) {
+        if (previewRequest == undefined || previewIndex < 0) {
           const params = new URLSearchParams(location.search);
           params.delete("preview");
           {

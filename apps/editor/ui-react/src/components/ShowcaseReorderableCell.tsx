@@ -7,9 +7,9 @@ interface ReorderDropTarget {
 }
 
 interface ShowcaseReorderHandle {
-  draggedId: number | null;
-  dropTarget: ReorderDropTarget | null;
-  drawerId: number | null;
+  draggedId: number | undefined;
+  dropTarget: ReorderDropTarget | undefined;
+  drawerId: number | undefined;
   clear: () => void;
   handleDragStart: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
   handleDragLeave: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
@@ -32,9 +32,9 @@ interface ReorderableCellRender {
 
 interface ShowcaseReorderableCellProps {
   nodeId: number;
-  label: string | null;
-  title?: string | null;
-  reorder?: ShowcaseReorderHandle | null;
+  label: string | undefined;
+  title?: string;
+  reorder?: ShowcaseReorderHandle;
   menu?: ReactNode;
   children: ReactNode | ((render: ReorderableCellRender) => ReactNode);
   embedded?: boolean;
@@ -60,17 +60,17 @@ interface ShowcaseReorderableCellProps {
 const ShowcaseReorderableCell = function ShowcaseReorderableCell({
   nodeId,
   label,
-  title = null,
+  title,
   reorder,
-  menu = null,
+  menu,
   children,
   embedded = false,
   container = false,
-  drawer = null,
+  drawer,
   targetChildren = [],
   springing = false,
 }: ShowcaseReorderableCellProps) {
-  const enabled = reorder != null,
+  const enabled = reorder != undefined,
     {
       draggedId,
       dropTarget,
@@ -107,7 +107,7 @@ const ShowcaseReorderableCell = function ShowcaseReorderableCell({
   if (enabled && dropTarget?.nodeId === nodeId) {
     placement = dropTarget.placement;
   } else {
-    placement = null;
+    placement = undefined;
   }
 
   if (enabled) {
@@ -181,7 +181,7 @@ const ShowcaseReorderableCell = function ShowcaseReorderableCell({
       </span>
     );
   } else {
-    grip = null;
+    grip = undefined;
   }
 
   if (enabled) {

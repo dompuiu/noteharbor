@@ -4,8 +4,8 @@ import { textValue } from "./text";
 const extractPmgDescriptionFields = function extractPmgDescriptionFields(
   value: unknown,
 ): {
-  denomination?: string | null;
-  issueDate?: string | null;
+  denomination?: string;
+  issueDate?: string;
 } {
   const normalized = textValue(value ?? "")
     .replaceAll(/\s+/g, " ")
@@ -29,7 +29,7 @@ const extractPmgDescriptionFields = function extractPmgDescriptionFields(
       .replace(/(\b(?:\d{3,4}|ND\s*\([^)]*\)))\s+-\s+(?!\d).+$/i, "$1")
       .trim();
 
-    let issueDate: string | null = null,
+    let issueDate: string | undefined = undefined,
       denominationSource = cleaned;
     {
       const ndMatch = /\bND\s*\(([^)]+)\)\s*$/i.exec(cleaned);
@@ -64,7 +64,7 @@ const extractPmgDescriptionFields = function extractPmgDescriptionFields(
           /(\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
             denominationSource,
           ),
-        denomination = denominationMatch?.[1]?.trim() || null;
+        denomination = denominationMatch?.[1]?.trim() || undefined;
 
       return {
         denomination,

@@ -54,8 +54,10 @@ const defaultFilterField: FilterField = "catalog_number",
     }
     return `${condition.field}:${text}${condition.value.toLowerCase()}`;
   },
-  // Returns the values a token expands to, or null when its range is too wide.
-  expandRangeValue = function expandRangeValue(value: string): string[] | null {
+  // Returns the values a token expands to, or undefined when its range is too wide.
+  expandRangeValue = function expandRangeValue(
+    value: string,
+  ): string[] | undefined {
     const endpoints = value.split("-");
 
     if (endpoints.length !== 2) {
@@ -76,7 +78,7 @@ const defaultFilterField: FilterField = "catalog_number",
           count = high - low + 1;
 
         if (count > maxRangeValues) {
-          return null;
+          return undefined;
         }
 
         // One zero-padded side pads both, to the wider digit count.
@@ -173,7 +175,7 @@ const defaultFilterField: FilterField = "catalog_number",
             values = [value];
           }
 
-          if (values === null) {
+          if (values == undefined) {
             return { conditions: [], tooWide: true };
           }
 

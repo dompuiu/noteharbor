@@ -28,7 +28,7 @@ import { textValue } from "../lib/text";
 // - `isSelected`, `isActive`, `isDragging`, `isFindCurrent`, `dropPlacement`:
 //   The row-level facts the table owns. `isFindCurrent` marks the note the
 //   Transient find bar is on.
-// - `findMarks`: the terms the find query matched in this row, or null. It is
+// - `findMarks`: the terms the find query matched in this row, or undefined. It is
 //   Kept outside `model` so a find keystroke only reaches the rows whose marks
 //   Changed; the row merges it with the filter marks before painting cells.
 // - `model`: everything derived from the note and the table geometry — filter
@@ -67,8 +67,8 @@ interface NoteRowProps {
   canMoveUp: boolean;
   canReorder: boolean;
   columns: TableColumn[];
-  dropPlacement: DropPlacement | null;
-  findMarks: Record<string, string[]> | null;
+  dropPlacement: DropPlacement | undefined;
+  findMarks: Record<string, string[]> | undefined;
   handlers: RowHandlers & DragRowHandlers;
   index: number;
   isActive: boolean;
@@ -139,8 +139,11 @@ export const NoteRow = memo(function NoteRow({
     // Out of a 56px box is worse than the dash every other empty cell shows.
     // Remembering the failed source instead of a boolean lets a refetched note
     // (whose image path carries a new version) try again.
-    [failedThumbSrc, setFailedThumbSrc] = useState<string | null>(null),
-    thumbFailed = failedThumbSrc != null && failedThumbSrc === model.frontThumb,
+    [failedThumbSrc, setFailedThumbSrc] = useState<string | undefined>(
+      undefined,
+    ),
+    thumbFailed =
+      failedThumbSrc != undefined && failedThumbSrc === model.frontThumb,
     rowRef = useCallback(
       (element: HTMLTableRowElement | null) =>
         handlers.onRowElement(note.id, element),
@@ -219,7 +222,7 @@ export const NoteRow = memo(function NoteRow({
     },
     renderOrderCell = function renderOrderCell(column: TableColumn) {
       let orderTitle;
-      if (note.display_order == null) {
+      if (note.display_order == undefined) {
         orderTitle = undefined;
       } else {
         orderTitle = String(note.display_order);
@@ -469,7 +472,7 @@ export const NoteRow = memo(function NoteRow({
           return renderActionsCell(column);
         }
         default: {
-          return null;
+          return undefined;
         }
       }
     },
@@ -478,31 +481,31 @@ export const NoteRow = memo(function NoteRow({
       if (zebra) {
         value = "table-row-link--zebra";
       } else {
-        value = null;
+        value = undefined;
       }
 
       if (isDragging) {
         value2 = "table-row-link--dragging";
       } else {
-        value2 = null;
+        value2 = undefined;
       }
 
       if (isSelected) {
         value3 = "table-row-link--selected";
       } else {
-        value3 = null;
+        value3 = undefined;
       }
 
       if (isActive) {
         value4 = "table-row-link--active";
       } else {
-        value4 = null;
+        value4 = undefined;
       }
 
       if (isFindCurrent) {
         value5 = "table-row-link--find-current";
       } else {
-        value5 = null;
+        value5 = undefined;
       }
       return ["table-row-link", value, value2, value3, value4, value5]
         .filter(Boolean)

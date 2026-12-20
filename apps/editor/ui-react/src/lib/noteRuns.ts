@@ -31,7 +31,7 @@ export const rowRunAt = function rowRunAt(
   selectedRunFor = function selectedRunFor(
     notes: Note[],
     selectedIdSet: Set<number>,
-  ): NoteRun | null {
+  ): NoteRun | undefined {
     let first = -1,
       last = -1,
       count = 0;
@@ -50,7 +50,7 @@ export const rowRunAt = function rowRunAt(
     });
 
     if (count === 0 || last - first + 1 !== count) {
-      return null;
+      return undefined;
     }
 
     return {
@@ -62,20 +62,20 @@ export const rowRunAt = function rowRunAt(
     };
   },
   // One step of a run: past its predecessor for up, past its successor for down.
-  // A run at the boundary has nowhere to go and returns null, which the callers
+  // A run at the boundary has nowhere to go and returns undefined, which the callers
   // Read as a no-op (no save, no request).
   moveNotesRun = function moveNotesRun(
     notes: Note[],
-    run: NoteRun | null,
+    run: NoteRun | undefined,
     direction: number,
-  ): Note[] | null {
+  ): Note[] | undefined {
     if (!run) {
-      return null;
+      return undefined;
     }
 
     if (direction < 0) {
       if (!run.canMoveUp) {
-        return null;
+        return undefined;
       }
 
       return [
@@ -87,7 +87,7 @@ export const rowRunAt = function rowRunAt(
     }
 
     if (!run.canMoveDown) {
-      return null;
+      return undefined;
     }
 
     return [

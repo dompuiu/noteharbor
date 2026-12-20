@@ -61,19 +61,20 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
       typeof bridge.setShowcasePhotoSize === "function"
     );
   },
-  getDesktopPhotoSizeBridge =
-    function getDesktopPhotoSizeBridge(): PhotoSizeBridge | null {
-      if (typeof window === "undefined") {
-        return null;
-      }
+  getDesktopPhotoSizeBridge = function getDesktopPhotoSizeBridge():
+    | PhotoSizeBridge
+    | undefined {
+    if (typeof window === "undefined") {
+      return undefined;
+    }
 
-      const bridge = window.noteHarborDesktop;
-      if (!bridge || !hasPhotoSizeBridgeMethods(bridge)) {
-        return null;
-      }
+    const bridge = window.noteHarborDesktop;
+    if (!bridge || !hasPhotoSizeBridgeMethods(bridge)) {
+      return undefined;
+    }
 
-      return bridge;
-    },
+    return bridge;
+  },
   // Read the remembered size once, then persist every change, so the choice
   // Survives a reload and applies in both view and edit mode.
   usePhotoSize = function usePhotoSize(): [
@@ -106,7 +107,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
             return;
           }
           // A change made before hydration finished wins over the stored value.
-          if (value !== null) {
+          if (value != undefined) {
             const normalized = normalizePhotoSize(value);
             if (
               photoSizeRef.current === initialPhotoSizeRef.current &&

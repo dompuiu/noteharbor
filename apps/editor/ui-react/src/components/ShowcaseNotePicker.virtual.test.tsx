@@ -22,10 +22,10 @@ const {
     end: number;
     scrollToIndex:
       | ((index: number, options?: { align?: string }) => void)
-      | null;
+      | undefined;
   } = {
     end: 10,
-    scrollToIndex: null,
+    scrollToIndex: undefined,
     start: 0,
   };
   return {
@@ -105,7 +105,7 @@ import type { Note } from "../types/domain";
       );
     },
     requireHtmlElement = function requireHtmlElement(
-      element: Element | null,
+      element: Element | null | undefined,
     ): HTMLElement {
       if (!(element instanceof HTMLElement)) {
         throw new TypeError("expected HTMLElement");
@@ -212,7 +212,7 @@ import type { Note } from "../types/domain";
             const first = within(dialog)
               .getAllByRole("checkbox")
               .find((box) => box.closest(".showcase-note-row"));
-            await user.click(requireHtmlElement(first ?? null));
+            await user.click(requireHtmlElement(first ?? undefined));
           }
 
           expect(

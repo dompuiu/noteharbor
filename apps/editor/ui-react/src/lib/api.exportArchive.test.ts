@@ -5,8 +5,8 @@ import { exportArchive } from "./api";
 const FIRST_SHOWCASE_ID = 10,
   SECOND_SHOWCASE_ID = 11,
   archiveResponse = function archiveResponse({
-    omittedHeader = null,
-  }: { omittedHeader?: string | null } = {}) {
+    omittedHeader,
+  }: { omittedHeader?: string } = {}) {
     return {
       blob: async () => new Blob(["zip"]),
       headers: {
@@ -17,7 +17,7 @@ const FIRST_SHOWCASE_ID = 10,
           if (name === "x-noteharbor-omitted-showcases") {
             return omittedHeader;
           }
-          return null;
+          return undefined;
         },
       },
       ok: true,
@@ -73,18 +73,38 @@ describe("exportArchive", () => {
     expect(download).not.toHaveBeenCalled();
   });
 
-  test("passes a cancelled save dialog through as null", async () => {
+  test("normalizes a cancelled save dialog from wire null to undefined", async () => {
     expect.hasAssertions();
+
+    const wireNull = JSON.parse("null") as null;
 
     window.noteHarborDesktop = {
       exportArchive: vi.fn(
         async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
-          null,
+          wireNull,
       ),
     };
 
-    await expect(exportArchive([1], [])).resolves.toBeNull();
+    await expect(exportArchive([1], [])).resolves.toBeUndefined();
     expect(download).not.toHaveBeenCalled();
+  });
+
+  test("sends an explicit wire null when the collection filter is omitted", async () => {
+    expect.hasAssertions();
+
+    const saveArchive = vi.fn(
+      async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
+        filename: "noteharbor-archive-2026-01-01.zip",
+        omittedShowcases: [],
+      }),
+    );
+    window.noteHarborDesktop = { exportArchive: saveArchive };
+
+    await expect(exportArchive()).resolves.toEqual({
+      filename: "noteharbor-archive-2026-01-01.zip",
+      omittedShowcases: [],
+    });
+    expect(saveArchive.mock.calls[0][0]).toBeNull();
   });
 
   test("falls back to the browser download when the bridge is absent", async () => {

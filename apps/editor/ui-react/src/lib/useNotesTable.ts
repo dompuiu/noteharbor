@@ -34,8 +34,8 @@ let minTableWidth = 1200,
     columnWidths: Record<string, number>;
     columns: readonly TableColumn[];
     conditions: readonly FilterCondition[];
-    firstPinnedEndColumnKey: string | null;
-    lastStickyColumnKey: string | null;
+    firstPinnedEndColumnKey: string | undefined;
+    lastStickyColumnKey: string | undefined;
     notesById: Map<number, Note>;
     searchColumns: readonly TableColumn[];
     stickyLeftByColumn: Record<string, number>;
@@ -64,7 +64,7 @@ let minTableWidth = 1200,
             if (conditions.length > 0) {
               marksValue = marksForNote(note, conditions, searchColumns);
             } else {
-              marksValue = null;
+              marksValue = undefined;
             }
             model = buildNoteRowModel({
               columnWidths,
@@ -90,7 +90,7 @@ export const useNotesTable = function useNotesTable({
   columns,
   conditions,
   hasActiveFilters,
-  indexRows = null,
+  indexRows,
   measureDeps = [],
   onFocusAnchor,
   onPanEnd,
@@ -101,14 +101,17 @@ export const useNotesTable = function useNotesTable({
 }: UseNotesTableOptions) {
   const cursor = useTableCursor({ indexRows, rows }),
     measureVersion = useDependencyVersion(measureDeps),
-    [tableWidth, setTableWidth] = useState<number | null>(null),
+    [tableWidth, setTableWidth] = useState<number | undefined>(undefined),
     [vScrollVisible, setVScrollVisible] = useState<boolean>(false),
     focusRows = indexRows ?? rows,
     find = useTableFind({
       allRows,
       hasActiveFilters,
       onCloseFocus: (noteId) => {
-        if (noteId != null && focusRows.some((note) => note.id === noteId)) {
+        if (
+          noteId != undefined &&
+          focusRows.some((note) => note.id === noteId)
+        ) {
           cursor.focusRowByNoteId(noteId);
         } else {
           onFocusAnchor?.();
@@ -260,7 +263,7 @@ interface UseNotesTableOptions {
   columns: readonly TableColumn[];
   conditions: readonly FilterCondition[];
   hasActiveFilters: boolean;
-  indexRows?: readonly Note[] | null;
+  indexRows?: readonly Note[];
   measureDeps?: readonly unknown[];
   onFocusAnchor?: () => void;
   onPanEnd?: () => void;

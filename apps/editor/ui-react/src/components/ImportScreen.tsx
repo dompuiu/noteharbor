@@ -36,9 +36,9 @@ const ImportScreen = function ImportScreen({
     showcasesError = "",
     loadingShowcases = false,
   }: ImportScreenProps) {
-    const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(
-        null,
-      ),
+    const [archiveResult, setArchiveResult] = useState<
+        ArchiveResult | undefined
+      >(undefined),
       [error, setError] = useState(""),
       // The transfer flags live here because the operation poll follows them; the
       // Import and export hooks receive them back with their setters.
@@ -55,7 +55,7 @@ const ImportScreen = function ImportScreen({
           `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`,
         () => "",
       ),
-      clearResult = () => setArchiveResult(null),
+      clearResult = () => setArchiveResult(undefined),
       importTransfer = useArchiveImport({
         busyMessage,
         isBusy,
@@ -283,7 +283,7 @@ const ImportScreen = function ImportScreen({
             Collections included: {result.selectedCount ?? collectionCount} ·
             Showcases included: {result.selectedShowcaseCount ?? 0}
           </p>
-          {result.omittedShowcases != null &&
+          {result.omittedShowcases != undefined &&
             result.omittedShowcases.length > 0 && (
               <p className="warning-text">
                 Omitted showcases (they use notes outside the selection):{" "}
@@ -384,7 +384,7 @@ interface TransferProgressOverlayProps {
   exporting: boolean;
   importing: boolean;
   showcaseCount: number;
-  uploadProgress: { percent: number | null; phase: string } | null;
+  uploadProgress: { percent: number | undefined; phase: string } | undefined;
 }
 
 export { ImportScreen };

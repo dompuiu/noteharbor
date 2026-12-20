@@ -18,12 +18,14 @@ export const useShowcasePickerList = function useShowcasePickerList({
   listRef,
   resetKey,
 }: UseShowcasePickerListOptions) {
-  const [thumbPreview, setThumbPreview] = useState<ThumbPreview | null>(null),
+  const [thumbPreview, setThumbPreview] = useState<ThumbPreview | undefined>(
+      undefined,
+    ),
     [scrollbarWidth, setScrollbarWidth] = useState(0),
     rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map()),
     thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map()),
-    pendingFocusRef = useRef<number | null>(null),
-    activeNoteIdRef = useRef<number | null>(null),
+    pendingFocusRef = useRef<number | undefined>(undefined),
+    activeNoteIdRef = useRef<number | undefined>(undefined),
     rowVirtualizer = useVirtualizer({
       count: visible.length,
       estimateSize: () => ROW_ESTIMATE,
@@ -65,8 +67,8 @@ export const useShowcasePickerList = function useShowcasePickerList({
   {
     const resetPickerScroll = useEffectEvent(() => {
       rowVirtualizer.scrollToOffset(0);
-      pendingFocusRef.current = null;
-      activeNoteIdRef.current = null;
+      pendingFocusRef.current = undefined;
+      activeNoteIdRef.current = undefined;
     });
 
     useEffect(() => {
@@ -80,12 +82,12 @@ export const useShowcasePickerList = function useShowcasePickerList({
     hideThumbPreview = function hideThumbPreview(noteId: number): void {
       setThumbPreview((current) => {
         if (current?.noteId === noteId) {
-          return null;
+          return undefined;
         }
         return current;
       });
     },
-    setActiveRow = function setActiveRow(noteId: number | null): void {
+    setActiveRow = function setActiveRow(noteId: number | undefined): void {
       activeNoteIdRef.current = noteId;
     },
     // The focused row is the cursor. Moving it scrolls the row into the list
@@ -143,7 +145,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
     },
     registerRowElement = function registerRowElement(
       noteId: number,
-      element: HTMLDivElement | null,
+      element: HTMLDivElement | null | undefined,
     ): void {
       if (!element) {
         rowElementsRef.current.delete(noteId);
@@ -156,7 +158,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
         return;
       }
 
-      pendingFocusRef.current = null;
+      pendingFocusRef.current = undefined;
       const checkbox = element.querySelector<HTMLInputElement>(
         'input[type="checkbox"]:not(:disabled)',
       );
@@ -169,7 +171,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
     },
     registerThumbElement = function registerThumbElement(
       noteId: number,
-      element: HTMLElement | null,
+      element: HTMLElement | null | undefined,
     ): void {
       if (!element) {
         thumbElementsRef.current.delete(noteId);
@@ -218,7 +220,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
 
       // Up from the first row hands focus back to the filter, like the Table.
       if (offset < 0 && currentIndex === 0) {
-        setActiveRow(null);
+        setActiveRow(undefined);
         filterBarRef.current?.focus();
         return;
       }
@@ -367,7 +369,7 @@ export const useShowcasePickerList = function useShowcasePickerList({
         thumbElement = thumbElementsRef.current.get(preview.noteId);
 
       if (!shellElement || !thumbElement) {
-        setThumbPreview(null);
+        setThumbPreview(undefined);
         return;
       }
 

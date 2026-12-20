@@ -50,7 +50,7 @@ import type { Note } from "../types/domain";
 
 {
   let requireElement = function requireElement(
-      value: Element | null,
+      value: Element | null | undefined,
       message: string,
     ): HTMLElement {
       if (!value) {
@@ -91,13 +91,13 @@ import type { Note } from "../types/domain";
 
   const availableStatus = {
       available: true,
-      error: null,
+      error: undefined,
       launching: false,
       supported: true,
     },
     unavailableStatus = {
       available: false,
-      error: null,
+      error: undefined,
       launching: false,
       supported: true,
     };

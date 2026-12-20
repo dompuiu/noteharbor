@@ -43,11 +43,11 @@ vi.mock("./components/NoteEditForm", () => ({
     noteId,
     selectedCollectionId,
   }: {
-    noteId?: number | null;
-    selectedCollectionId?: number | null;
+    noteId?: number;
+    selectedCollectionId?: number;
   }) => {
     let resolvedDataNoteId;
-    if (noteId === null) {
+    if (noteId == undefined) {
       resolvedDataNoteId = "new";
     } else {
       resolvedDataNoteId = String(noteId);
@@ -192,7 +192,10 @@ describe("Catalog route prefixes", () => {
 
     renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
-    expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
+    expect(await screen.findByText("Note editor screen")).toHaveAttribute(
+      "data-note-id",
+      String(EDITED_NOTE_ID),
+    );
     expect(currentPath()).toBe("/catalog/notes/7/edit");
   });
 });

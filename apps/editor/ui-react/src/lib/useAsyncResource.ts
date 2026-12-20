@@ -32,10 +32,10 @@ export interface AsyncResource<T> {
 
 // The fetch/loading/error/cancel shape the screens repeat: start clean, cancel
 // The in-flight request when the dependencies change, and let the last reply
-// Win. A loader that returns null says there is nothing to fetch at all, so
+// Win. A loader that returns undefined says there is nothing to fetch at all, so
 // The resource clears instead of asking an empty collection list for notes.
 export const useAsyncResource = function useAsyncResource<T>(
-  load: () => Promise<T> | null,
+  load: () => Promise<T> | undefined,
   deps: DependencyList,
   options: UseAsyncResourceOptions<T>,
 ): AsyncResource<T> {
@@ -58,7 +58,7 @@ export const useAsyncResource = function useAsyncResource<T>(
     const runtime = latest.current,
       request = runtime.load();
 
-    if (request == null) {
+    if (request == undefined) {
       setData(runtime.initial);
       setError("");
       setLoading(false);

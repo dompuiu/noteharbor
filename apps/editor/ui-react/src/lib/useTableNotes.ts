@@ -7,10 +7,10 @@ import type { ApiError } from "../types/api";
 import type { Collection, Note } from "../types/domain";
 
 interface UseTableNotesOptions {
-  collectionId: number | null;
+  collectionId: number | undefined;
   collections: Collection[];
   loadingCollections: boolean;
-  onNoteCountChange?: ((collectionId: number, count: number) => void) | null;
+  onNoteCountChange?: (collectionId: number, count: number) => void;
 }
 
 // The Table screen's rows: the fetch, its retry, the owner marker that says
@@ -33,7 +33,7 @@ export const useTableNotes = function useTableNotes({
   // Hand-off reveal waits for this to name the destination before it looks
   // For the moved notes.
   {
-    const notesCollectionIdRef = useRef<number | null>(null),
+    const notesCollectionIdRef = useRef<number | undefined>(undefined),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumped by the load-error panel's Try again. It is the effect's only
@@ -45,14 +45,14 @@ export const useTableNotes = function useTableNotes({
     // Rows belong to" marker can never drift from the rows themselves.
     let showNotes = function showNotes(
         nextNotes: Note[],
-        ownerCollectionId: number | null,
+        ownerCollectionId: number | undefined,
       ) {
         notesCollectionIdRef.current = ownerCollectionId;
         setNotes(nextNotes);
       },
       loadNotes = async function loadNotes() {
         if (!Number.isInteger(collectionId)) {
-          showNotes([], null);
+          showNotes([], undefined);
           return [];
         }
 
@@ -72,7 +72,7 @@ export const useTableNotes = function useTableNotes({
       ) {
         const destination =
           collections.find((entry) => entry.id === destinationCollectionId) ??
-          null;
+          undefined;
 
         if (destination) {
           onNoteCountChange?.(
@@ -84,7 +84,9 @@ export const useTableNotes = function useTableNotes({
 
     {
       const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`,
-        [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+        [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
+          undefined,
+        );
       if (preparedLoadKey !== loadKey) {
         setPreparedLoadKey(loadKey);
         if (!loadingCollections) {
@@ -105,7 +107,7 @@ export const useTableNotes = function useTableNotes({
       }
 
       if (!Number.isInteger(collectionId)) {
-        notesCollectionIdRef.current = null;
+        notesCollectionIdRef.current = undefined;
         return;
       }
 
@@ -113,7 +115,7 @@ export const useTableNotes = function useTableNotes({
       // The new collection's list has not landed yet. A route change renders
       // Once with the new id and the previous collection's notes, and a reveal
       // Must not read that stale list as the destination's.
-      notesCollectionIdRef.current = null;
+      notesCollectionIdRef.current = undefined;
 
       getNotes(collectionId)
         .then((notesPayload) => {
@@ -156,7 +158,7 @@ export const useTableNotes = function useTableNotes({
     // The new one during a switch.
     useEffect(() => {
       if (
-        collectionId == null ||
+        collectionId == undefined ||
         !Number.isInteger(collectionId) ||
         notesCollectionIdRef.current !== collectionId
       ) {

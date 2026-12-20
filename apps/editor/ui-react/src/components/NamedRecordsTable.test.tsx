@@ -103,7 +103,9 @@ const INITIAL_CREATED_RECORD_ID = 100,
       />
     );
   },
-  requireElement = function requireElement(value: Element | null): HTMLElement {
+  requireElement = function requireElement(
+    value: Element | null | undefined,
+  ): HTMLElement {
     if (!value) {
       throw new Error("Expected element to exist");
     }

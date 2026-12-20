@@ -45,8 +45,8 @@ describe("shiftArrowDirection", () => {
 
   test("ignores unshifted arrows and other shifted keys", () => {
     expect.hasAssertions();
-    expect(shiftArrowDirection(key("ArrowDown"))).toBeNull();
-    expect(shiftArrowDirection(key("Tab", { shiftKey: true }))).toBeNull();
+    expect(shiftArrowDirection(key("ArrowDown"))).toBeUndefined();
+    expect(shiftArrowDirection(key("Tab", { shiftKey: true }))).toBeUndefined();
   });
 });
 

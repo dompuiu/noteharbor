@@ -38,7 +38,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
       const options = {
         canMoveNotes: true,
         clearSelection: vi.fn(),
-        collectionId: 1 as number | null,
+        collectionId: 1 as number | undefined,
         loadNotes: vi.fn(async () => selectedNotes),
         onNotesRemoved: vi.fn(),
         orderedNotes: selectedNotes,
@@ -67,7 +67,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
       const blocked = setup({ canMoveNotes: false });
       act(() => blocked.result.current.openMoveForSelection());
 
-      expect(blocked.result.current.moveRequest).toBeNull();
+      expect(blocked.result.current.moveRequest).toBeUndefined();
 
       blocked.unmount();
 
@@ -141,7 +141,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     test("ignores empty writes and reports refresh failures after success", async () => {
       expect.hasAssertions();
 
-      const noCollection = setup({ collectionId: null });
+      const noCollection = setup({ collectionId: undefined });
       await act(async () => {
         await noCollection.result.current.applyTags({ add: ["a"], remove: [] });
         await noCollection.result.current.applyOwnership(true);
@@ -206,7 +206,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
 
       const { result, options } = setup();
 
-      act(() => result.current.handleMoveStayed(null));
+      act(() => result.current.handleMoveStayed(undefined));
 
       expect(options.clearSelection).toHaveBeenCalledTimes(1);
       expect(options.showToast).not.toHaveBeenCalled();

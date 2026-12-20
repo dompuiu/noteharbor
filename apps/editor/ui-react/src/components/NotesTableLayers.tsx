@@ -58,8 +58,8 @@ export const NotesTableLayers = function NotesTableLayers({
     <>
       {confirmDialog}
 
-      {thumbPreview?.top != null &&
-        thumbPreview.left != null &&
+      {thumbPreview?.top != undefined &&
+        thumbPreview.left != undefined &&
         createPortal(
           <span
             className={floatingThumbClass}
@@ -134,33 +134,33 @@ interface NotesTableLayersProps {
   ) => void;
   closePreview: (noteId: number) => void;
   closeSlideshow: () => void;
-  collection: Collection | null;
-  collectionId: number | null;
+  collection: Collection | undefined;
+  collectionId: number | undefined;
   confirmDialog: ReactNode;
   createPositionMode: "after" | "before" | "end";
-  createPositionReferenceId: number | null;
-  currentEditingNotePosition: number | null;
-  currentPreviewKind: string | null;
+  createPositionReferenceId: number | undefined;
+  currentEditingNotePosition: number | undefined;
+  currentPreviewKind: string | undefined;
   editorOverlayOpen: boolean;
   editorOverlayRef: RefObject<HTMLElement | null>;
-  editingNoteId: number | null;
+  editingNoteId: number | undefined;
   filterConditions: FilterCondition[];
-  frontThumb: string | null | undefined;
+  frontThumb: string | undefined;
   handleAddBeforeEditingNote: () => void;
   handleDeleteEditingNote: () => void | Promise<void>;
   handleEditorDirtyChange: (dirty: boolean) => void;
   handleEditorImagePreviewChange: (open: boolean) => void;
   handleSaveEditedNote: (
     note: Note,
-    reorderedNotes: Note[] | null,
-    movedToCollection: Collection | null | undefined,
+    reorderedNotes: Note[] | undefined,
+    movedToCollection: Collection | undefined,
     intent?: "return" | "stay",
-    toastMessage?: string | null,
+    toastMessage?: string,
   ) => void;
   jumpPreview: (edge: "start" | "end") => boolean;
   jumpToPreview: (position: number) => void;
   movePreview: (offset: number) => void;
-  nextEditingNoteId: number | null;
+  nextEditingNoteId: number | undefined;
   notes: Note[];
   onAdd: (noteId: number) => void;
   onCancelEditor: () => void;
@@ -172,14 +172,16 @@ interface NotesTableLayersProps {
   onNavigatePrevious: () => void;
   onOpenPreview: (noteId: number, kind: string) => void;
   onThumbPreviewError: () => void;
-  previousEditingNoteId: number | null;
+  previousEditingNoteId: number | undefined;
   shortcutsDisabled: boolean;
   slideshowIndex: number;
   slideshowOpen: boolean;
-  thumbPreview: {
-    left: number | null;
-    noteId: number;
-    top: number | null;
-  } | null;
+  thumbPreview:
+    | {
+        left: number | undefined;
+        noteId: number;
+        top: number | undefined;
+      }
+    | undefined;
   totalNotesInEditorList: number;
 }

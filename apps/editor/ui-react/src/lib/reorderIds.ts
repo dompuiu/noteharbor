@@ -5,24 +5,24 @@ interface Identified {
 }
 
 // The order a list takes after one row is dropped above or below another.
-// Returns null when the drop changes nothing: an unknown row, a drop on the
+// Returns undefined when the drop changes nothing: an unknown row, a drop on the
 // Row's own edge, or an order that lands the same. The caller hands the ids to
 // The provider and lets the server's order paint.
 export const droppedOrder = function droppedOrder<T extends Identified>(
     records: T[],
-    draggedId: T["id"] | null | undefined,
+    draggedId: T["id"] | undefined,
     targetId: T["id"],
     placement: DropPlacement,
-  ): T["id"][] | null {
-    if (draggedId == null) {
-      return null;
+  ): T["id"][] | undefined {
+    if (draggedId == undefined) {
+      return undefined;
     }
 
     const startIndex = records.findIndex((record) => record.id === draggedId),
       targetIndex = records.findIndex((record) => record.id === targetId);
 
     if (startIndex === -1 || targetIndex === -1) {
-      return null;
+      return undefined;
     }
 
     {
@@ -41,7 +41,7 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
         (placement === "before" && startIndex === targetIndex) ||
         (placement === "after" && startIndex === targetIndex + 1)
       ) {
-        return null;
+        return undefined;
       }
 
       {
@@ -58,7 +58,7 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
 
         // A drop further away can still resolve to the same order.
         if (next.every((record, index) => record.id === records[index].id)) {
-          return null;
+          return undefined;
         }
 
         return next.map((record) => record.id);
@@ -69,14 +69,14 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
   // `direction` places, or straight to the matching edge with `jump`.
   steppedOrder = function steppedOrder<T extends Identified>(
     records: T[],
-    id: T["id"] | null | undefined,
+    id: T["id"] | undefined,
     direction: number,
     { jump = false }: { jump?: boolean } = {},
-  ): T["id"][] | null {
+  ): T["id"][] | undefined {
     const index = records.findIndex((record) => record.id === id);
 
     if (index === -1) {
-      return null;
+      return undefined;
     }
 
     {
@@ -96,7 +96,7 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
         targetIndex < 0 ||
         targetIndex >= records.length
       ) {
-        return null;
+        return undefined;
       }
 
       {

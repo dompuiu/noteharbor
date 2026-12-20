@@ -30,8 +30,10 @@ export const useNoteScrape = function useNoteScrape({
   setPendingScrapedImages,
 }: UseNoteScrapeOptions) {
   const [scraping, setScraping] = useState(false),
-    [scrapeToast, setScrapeToast] = useState<string | null>(null),
-    [scrapeDetails, setScrapeDetails] = useState<JsonValue | null>(null),
+    [scrapeToast, setScrapeToast] = useState<string | undefined>(undefined),
+    [scrapeDetails, setScrapeDetails] = useState<JsonValue | undefined>(
+      undefined,
+    ),
     [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
     [scrapeConflictSelections, setScrapeConflictSelections] = useState<
       Record<string, ConflictDecision>
@@ -41,11 +43,19 @@ export const useNoteScrape = function useNoteScrape({
       count: 0,
       source: "",
     }),
-    [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(null),
-    [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(null),
-    scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    scrapeBrowserPollTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
-    scrapeBrowserReadyPromise = useRef<Promise<boolean> | null>(null),
+    [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(
+      undefined,
+    ),
+    [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | undefined>(
+      undefined,
+    ),
+    scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
+    scrapeBrowserPollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
+    scrapeBrowserReadyPromise = useRef<Promise<boolean> | undefined>(undefined),
     scrapeBrowserAvailable = useRef(false),
     desktopBridge = getDesktopBridge(),
     hasDesktopScrapeLauncher = isDesktopRuntime;
@@ -56,14 +66,14 @@ export const useNoteScrape = function useNoteScrape({
       }
       setScrapeToast(message);
       scrapeToastTimer.current = setTimeout(
-        () => setScrapeToast(null),
+        () => setScrapeToast(undefined),
         SCRAPE_TOAST_MS,
       );
     },
     resetScrapeResult = function resetScrapeResult(): void {
       setScrapeProgress({ count: 0, source: "" });
-      setScrapeSummary(null);
-      setScrapeUndo(null);
+      setScrapeSummary(undefined);
+      setScrapeUndo(undefined);
     },
     reportScrapeResult = function reportScrapeResult(
       reason: ScrapeSummaryReason = "match",
@@ -116,8 +126,8 @@ export const useNoteScrape = function useNoteScrape({
       delete nextUndo[fieldName];
 
       if (Object.keys(nextUndo).length === 0) {
-        setScrapeSummary(null);
-        setScrapeUndo(null);
+        setScrapeSummary(undefined);
+        setScrapeUndo(undefined);
         return;
       }
 
@@ -130,8 +140,8 @@ export const useNoteScrape = function useNoteScrape({
 
       const restoredValues = { ...scrapeUndo };
       setForm((current) => ({ ...current, ...restoredValues }));
-      setScrapeUndo(null);
-      setScrapeSummary(null);
+      setScrapeUndo(undefined);
+      setScrapeSummary(undefined);
     },
     selectionsFor = function selectionsFor(
       conflicts: ScrapeConflict[],
@@ -228,7 +238,7 @@ export const useNoteScrape = function useNoteScrape({
     clearScrapeBrowserPollTimer = function clearScrapeBrowserPollTimer(): void {
       if (scrapeBrowserPollTimer.current) {
         clearTimeout(scrapeBrowserPollTimer.current);
-        scrapeBrowserPollTimer.current = null;
+        scrapeBrowserPollTimer.current = undefined;
       }
     },
     pollForScrapeBrowserAvailability =
@@ -313,7 +323,7 @@ export const useNoteScrape = function useNoteScrape({
             return false;
           }
         })().finally(() => {
-          scrapeBrowserReadyPromise.current = null;
+          scrapeBrowserReadyPromise.current = undefined;
         });
 
         scrapeBrowserReadyPromise.current = readyPromise;
@@ -322,10 +332,10 @@ export const useNoteScrape = function useNoteScrape({
       },
     scrapePage = async function scrapePage(
       url: string,
-    ): Promise<ScrapePreviewResult | null> {
+    ): Promise<ScrapePreviewResult | undefined> {
       const browserReady = await ensureScrapeBrowserReady();
       if (!browserReady) {
-        return null;
+        return undefined;
       }
 
       try {
@@ -342,11 +352,11 @@ export const useNoteScrape = function useNoteScrape({
         }
 
         scrapeBrowserAvailable.current = false;
-        scrapeBrowserReadyPromise.current = null;
+        scrapeBrowserReadyPromise.current = undefined;
         clearScrapeBrowserPollTimer();
         const relaunched = await ensureScrapeBrowserReady();
         if (!relaunched) {
-          return null;
+          return undefined;
         }
 
         return scrapePreview(url, {
@@ -398,7 +408,7 @@ export const useNoteScrape = function useNoteScrape({
       url: string,
     ): Promise<void> {
       setScraping(true);
-      setScrapeToast(null);
+      setScrapeToast(undefined);
       resetScrapeResult();
 
       try {
@@ -431,8 +441,8 @@ export const useNoteScrape = function useNoteScrape({
     // Render for a new note; the form's load effect cleanup stops browser polls.
     reset = function reset(): void {
       setScraping(false);
-      setScrapeToast(null);
-      setScrapeDetails(null);
+      setScrapeToast(undefined);
+      setScrapeDetails(undefined);
       setScrapeConflicts([]);
       setScrapeConflictSelections({});
       setScrapeConflictOverlayOpen(false);
@@ -490,7 +500,7 @@ interface UseNoteScrapeOptions {
   formRef: MutableRefObject<NoteFormState>;
   setForm: Dispatch<SetStateAction<NoteFormState>>;
   setPendingScrapedImages: Dispatch<
-    SetStateAction<Record<string, string | null | undefined>>
+    SetStateAction<Record<string, string | undefined>>
   >;
 }
 

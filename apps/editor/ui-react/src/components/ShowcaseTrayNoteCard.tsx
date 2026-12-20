@@ -15,7 +15,10 @@ export interface TrayNoteCardProps {
   current?: boolean;
   inShowcase?: boolean;
   note: Note;
-  onOpenPhoto?: (trigger: HTMLElement | null, image: NoteImage | null) => void;
+  onOpenPhoto?: (
+    trigger: HTMLElement | undefined,
+    image: NoteImage | undefined,
+  ) => void;
   onSelect?: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
   selected?: boolean;
 }
@@ -23,13 +26,13 @@ export interface TrayNoteCardProps {
 let text = function text(value: unknown) {
     return textValue(value ?? "").trim();
   },
-  gradeLabel = function gradeLabel(note: Note | null | undefined) {
+  gradeLabel = function gradeLabel(note: Note | undefined) {
     const grade = text(note?.grade),
       company = text(note?.grading_company);
 
     return [grade, company].filter(Boolean).join(" ") || "No grade";
   },
-  tagNames = function tagNames(note: Note | null | undefined): string[] {
+  tagNames = function tagNames(note: Note | undefined): string[] {
     let value: Note["tags"];
     if (Array.isArray(note?.tags)) {
       value = note.tags;
@@ -46,11 +49,11 @@ let text = function text(value: unknown) {
       .filter((tag): tag is string => Boolean(tag));
   };
 
-export const noteLabel = function noteLabel(note: Note | null | undefined) {
+export const noteLabel = function noteLabel(note: Note | undefined) {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
   },
   collectionName = function collectionName(
-    collections: Collection[] | null | undefined,
+    collections: Collection[] | undefined,
     id: number | undefined,
   ) {
     return (
@@ -69,7 +72,7 @@ export const noteLabel = function noteLabel(note: Note | null | undefined) {
     onSelect,
     selected = false,
   }: TrayNoteCardProps) {
-    const image: NoteImage | null = firstAvailableNoteImage(note),
+    const image: NoteImage | undefined = firstAvailableNoteImage(note),
       label = noteLabel(note),
       tags = tagNames(note);
     let body,

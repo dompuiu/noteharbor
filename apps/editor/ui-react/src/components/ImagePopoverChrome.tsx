@@ -79,7 +79,7 @@ export const POPOVER_SIDES = [
         </div>
       );
     } else {
-      content = null;
+      content = undefined;
     }
 
     if (hasSource) {
@@ -164,7 +164,7 @@ export const POPOVER_SIDES = [
         </div>
       );
     } else {
-      content2 = null;
+      content2 = undefined;
     }
 
     if (zoomed) {
@@ -195,7 +195,7 @@ export const POPOVER_SIDES = [
               countNoun="Image"
               jumpLabel="Image position"
               onJump={(position) => {
-                if (position != null) {
+                if (position != undefined) {
                   onJump(position);
                 }
               }}
@@ -233,7 +233,7 @@ interface ImagePopoverChromeProps {
   onJump: (position: number) => void;
   onSelectSide?: (kind: string) => void;
   panZoom: ImagePanZoom;
-  side: string | null;
+  side: string | undefined;
   statusId: string;
   titleId: string;
 }

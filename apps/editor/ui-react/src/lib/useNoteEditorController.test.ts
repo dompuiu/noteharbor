@@ -19,12 +19,12 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
       options = {
         confirmOpenRef: { current: false },
         currentRoute,
-        deferredRowFocusNoteIdRef: { current: null },
-        editorCloseFocusRef: { current: null },
+        deferredRowFocusNoteIdRef: { current: undefined },
+        editorCloseFocusRef: { current: undefined },
         editorOverlayRef: { current: document.createElement("section") },
         handleDeleteNote: vi.fn(async () => true),
         isNewCollection: false,
-        lastRowFocusNoteIdRef: { current: null },
+        lastRowFocusNoteIdRef: { current: undefined },
         navigateToTableRoute: vi.fn(),
         notes,
         orderedNotes: notes,
@@ -35,7 +35,7 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
         showToast: vi.fn(),
         slideshowNotes: [],
         slideshowRoute: vi.fn(
-          (noteId: number | null, overrides?: Partial<TableRoute>) => ({
+          (noteId: number | undefined, overrides?: Partial<TableRoute>) => ({
             kind: "slideshow",
             noteId,
             ...overrides,
@@ -118,7 +118,7 @@ describe("useNoteEditorController navigation", () => {
       slideshowRouteActive: true,
     });
 
-    act(() => result.current.navigateToAdjacentEdit(null));
+    act(() => result.current.navigateToAdjacentEdit(undefined));
 
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
@@ -151,7 +151,7 @@ describe("useNoteEditorController navigation", () => {
     expect.hasAssertions();
 
     const { result } = setup(
-      route({ afterId: 1, beforeId: null, kind: "create" }),
+      route({ afterId: 1, beforeId: undefined, kind: "create" }),
       { orderedNotes: [] },
     );
 
@@ -187,7 +187,7 @@ describe("useNoteEditorController effects and saves", () => {
     act(() => {
       result.current.handleSaveEditedNote(
         updated,
-        null,
+        undefined,
         makeCollection({ id: 2, name: "Other" }),
       );
     });
@@ -202,13 +202,13 @@ describe("useNoteEditorController effects and saves", () => {
     expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
 
     act(() => {
-      result.current.handleSaveEditedNote(reordered, [reordered], null);
+      result.current.handleSaveEditedNote(reordered, [reordered], undefined);
     });
 
     expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
 
     act(() => {
-      result.current.handleSaveEditedNote(reordered, null, null);
+      result.current.handleSaveEditedNote(reordered, undefined, undefined);
     });
     {
       const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (

@@ -17,10 +17,10 @@ interface NoteCounterProps {
   countNoun?: string;
   jumpLabel?: string;
   nextLabel?: string;
-  onJump?: (position: number | null) => void;
+  onJump?: (position: number | undefined) => void;
   onNext?: () => void;
   onPrevious?: () => void;
-  position?: number | null;
+  position?: number;
   previousLabel?: string;
   separator?: string;
   showArrows?: boolean;
@@ -32,9 +32,9 @@ interface NoteCounterProps {
 const clampPosition = function clampPosition(
     value: number,
     total: number,
-  ): number | null {
+  ): number | undefined {
     if (!Number.isFinite(value)) {
-      return null;
+      return undefined;
     }
 
     return Math.min(Math.max(value, 1), total);
@@ -50,7 +50,7 @@ const clampPosition = function clampPosition(
     onJump,
     onNext,
     onPrevious,
-    position = null,
+    position,
     previousLabel = "Edit previous note",
     separator = " / ",
     showArrows = true,
@@ -67,7 +67,7 @@ const clampPosition = function clampPosition(
     if (addMode) {
       currentPosition = "?";
     } else {
-      if (position == null) {
+      if (position == undefined) {
         currentPosition = "-";
       } else {
         currentPosition = String(position);
@@ -150,13 +150,13 @@ const clampPosition = function clampPosition(
       if (variant === "light") {
         value2 = "note-nav-counter";
       } else {
-        value2 = null;
+        value2 = undefined;
       }
 
       if (addMode) {
         value3 = "note-counter-value--add";
       } else {
-        value3 = null;
+        value3 = undefined;
       }
       valueClassName = [value2, "note-counter-value", value3]
         .filter(Boolean)
@@ -173,7 +173,7 @@ const clampPosition = function clampPosition(
           "aria-valuetext": `${position ?? 1} of ${total}`,
         };
       } else {
-        spinbuttonProps = null;
+        spinbuttonProps = undefined;
       }
 
       if (editable && !editing) {
@@ -187,7 +187,7 @@ const clampPosition = function clampPosition(
           tabIndex: 0,
         };
       } else {
-        editableProps = null;
+        editableProps = undefined;
       }
 
       if (editing) {

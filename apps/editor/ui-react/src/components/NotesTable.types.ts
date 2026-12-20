@@ -6,34 +6,34 @@ import type {
 import type { Collection } from "../types/domain";
 
 export interface NotesTableProps {
-  collection: Collection | null;
+  collection: Collection | undefined;
   /** Null on the unsaved-collection draft route. */
-  collectionId: number | null;
+  collectionId: number | undefined;
   collections: Collection[];
   collectionsError: string;
   loadingCollections: boolean;
-  onNoteCountChange?: ((collectionId: number, count: number) => void) | null;
+  onNoteCountChange?: (collectionId: number, count: number) => void;
   isNewCollection?: boolean;
   newCollectionName?: string;
-  onNewCollectionNameChange?: ((name: string) => void) | null;
-  onSaveNewCollection?: (() => void | Promise<void>) | null;
-  onCancelNewCollection?: (() => void) | null;
+  onNewCollectionNameChange?: (name: string) => void;
+  onSaveNewCollection?: () => void | Promise<void>;
+  onCancelNewCollection?: () => void;
   savingNewCollection?: boolean;
   newCollectionError?: string;
-  onRenameCollection?: ((name: string) => void | Promise<void>) | null;
-  onDeleteCollection?: (() => void | Promise<void>) | null;
+  onRenameCollection?: (name: string) => void | Promise<void>;
+  onDeleteCollection?: () => void | Promise<void>;
   isCollectionEditing?: boolean;
   collectionEditName?: string;
-  onCollectionEditNameChange?: ((name: string) => void) | null;
-  onCollectionEditNameBlur?: (() => void) | null;
-  onCollectionEditNameKeyDown?:
-    | ((event: ReactKeyboardEvent<HTMLInputElement>) => void)
-    | null;
-  collectionEditFieldRef?: RefObject<HTMLInputElement | null> | null;
+  onCollectionEditNameChange?: (name: string) => void;
+  onCollectionEditNameBlur?: () => void;
+  onCollectionEditNameKeyDown?: (
+    event: ReactKeyboardEvent<HTMLInputElement>,
+  ) => void;
+  collectionEditFieldRef?: RefObject<HTMLInputElement | null>;
   collectionEditError?: string;
-  onSaveCollectionEdit?: (() => void | Promise<void>) | null;
-  onCancelCollectionEdit?: (() => void) | null;
-  onDeleteCollectionEdit?: (() => void) | null;
+  onSaveCollectionEdit?: () => void | Promise<void>;
+  onCancelCollectionEdit?: () => void;
+  onDeleteCollectionEdit?: () => void;
   savingCollectionEdit?: boolean;
   deletingCollectionEdit?: boolean;
   canSaveCollectionEdit?: boolean;

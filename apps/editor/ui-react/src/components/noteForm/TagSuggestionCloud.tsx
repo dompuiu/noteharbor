@@ -29,7 +29,7 @@ export const TagSuggestionCloud = function TagSuggestionCloud({
   }, [limit, query, selected, vocabulary]);
 
   if (items.length === 0) {
-    return null;
+    return undefined;
   }
 
   return (

@@ -65,7 +65,7 @@ const findNodePath = function findNodePath(
   // Every Category Placement or Grouping in preorder, each with the names that
   // Lead to it, so same-named Groupings at different levels stay distinct.
   containerNodes = function containerNodes(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
     trail: string[] = [],
   ): { id: number; path: string[] }[] {
     const found: { id: number; path: string[] }[] = [];
@@ -84,7 +84,7 @@ const findNodePath = function findNodePath(
   findNodeById = function findNodeById(
     nodes: ShowcaseNode[],
     nodeId: number,
-  ): ShowcaseNode | null {
+  ): ShowcaseNode | undefined {
     for (const node of nodes) {
       if (node.id === nodeId) {
         return node;
@@ -97,12 +97,12 @@ const findNodePath = function findNodePath(
       }
     }
 
-    return null;
+    return undefined;
   },
   // One label for a card of any kind, shared by drag announcements, the spring
   // Drawer, and the move dialog. Catalog entries and notes have no `name`.
   showcaseNodeLabel = function showcaseNodeLabel(
-    node: ShowcaseNode | null | undefined,
+    node: ShowcaseNode | undefined,
   ): string {
     if (!node) {
       return "item";
@@ -119,7 +119,7 @@ const findNodePath = function findNodePath(
     return node.name ?? "item";
   },
   showcaseNodeTypeLabel = function showcaseNodeTypeLabel(
-    node: ShowcaseNode | null | undefined,
+    node: ShowcaseNode | undefined,
   ): string {
     if (!node) {
       return "Item";
@@ -138,12 +138,12 @@ const findNodePath = function findNodePath(
     }
     return "Category";
   },
-  // The parent id of a node, or null for a top-level node (and for an id that is
+  // The parent id of a node, or undefined for a top-level node (and for an id that is
   // Not in this tree). Insert-after and remove focus both need it.
   findParentId = function findParentId(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
     nodeId: number,
-  ): number | null {
+  ): number | undefined {
     for (const node of nodes ?? []) {
       if (node.children.some((child) => child.id === nodeId)) {
         return node.id;
@@ -151,19 +151,19 @@ const findNodePath = function findNodePath(
 
       const nested = findParentId(node.children, nodeId);
 
-      if (nested != null) {
+      if (nested != undefined) {
         return nested;
       }
     }
 
-    return null;
+    return undefined;
   },
   // The card node that displays a Note. Ownership is per Note, so a mark repaints
-  // The tree at this node; `null` when the Note is not in this Showcase.
+  // The tree at this node; `undefined` when the Note is not in this Showcase.
   findNodeIdForNote = function findNodeIdForNote(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
     noteId: number,
-  ): number | null {
+  ): number | undefined {
     for (const node of nodes ?? []) {
       if (node.node_type === "note" && node.note?.id === noteId) {
         return node.id;
@@ -171,12 +171,12 @@ const findNodePath = function findNodePath(
 
       const nested = findNodeIdForNote(node.children, noteId);
 
-      if (nested != null) {
+      if (nested != undefined) {
         return nested;
       }
     }
 
-    return null;
+    return undefined;
   },
   // Replace one node anywhere in the tree, keeping the same references when the
   // Id is not present so React does not re-render untouched branches.
@@ -277,13 +277,13 @@ const findNodePath = function findNodePath(
     }
   },
   // Apply a reorder to the local tree without refetching: the top level when the
-  // Parent is null, otherwise the matching parent's children.
+  // Parent is undefined, otherwise the matching parent's children.
   reorderNodeTree = function reorderNodeTree(
     nodes: ShowcaseNode[],
-    parentId: number | null,
+    parentId: number | undefined,
     orderedIds: number[],
   ): ShowcaseNode[] {
-    if (parentId == null) {
+    if (parentId == undefined) {
       return applyChildOrder(nodes, orderedIds);
     }
 
@@ -293,14 +293,14 @@ const findNodePath = function findNodePath(
     }));
   },
   // Insert one already-removed node under a parent at `index` (the final
-  // Zero-based position). The top level is `parentId == null`.
+  // Zero-based position). The top level is `parentId == undefined`.
   insertNodeTree = function insertNodeTree(
     nodes: ShowcaseNode[],
-    parentId: number | null,
+    parentId: number | undefined,
     index: number,
     node: ShowcaseNode,
   ): ShowcaseNode[] {
-    if (parentId == null) {
+    if (parentId == undefined) {
       const next = [...nodes];
       next.splice(Math.max(0, Math.min(index, next.length)), 0, node);
       return next;
@@ -319,7 +319,7 @@ const findNodePath = function findNodePath(
   moveNodeTree = function moveNodeTree(
     nodes: ShowcaseNode[],
     nodeId: number,
-    parentId: number | null,
+    parentId: number | undefined,
     index: number,
   ): ShowcaseNode[] {
     const node = findNodeById(nodes, nodeId);
@@ -328,7 +328,7 @@ const findNodePath = function findNodePath(
       return nodes;
     }
 
-    if (parentId != null) {
+    if (parentId != undefined) {
       const targetPath = findNodeIdPath(nodes, parentId);
 
       if (targetPath.includes(nodeId)) {
@@ -342,7 +342,7 @@ const findNodePath = function findNodePath(
   // It. The server's `position` counts the list after the source is removed, so
   // Both drag drops and the move dialog share this one calculation.
   appendPositionFor = function appendPositionFor(
-    children: ShowcaseNode[] | null | undefined,
+    children: ShowcaseNode[] | undefined,
     nodeId: number,
   ): number {
     return (children ?? []).filter((child) => child.id !== nodeId).length;
@@ -352,12 +352,12 @@ const findNodePath = function findNodePath(
   // Every Note id presented by a Note leaf. Grouping covers do not count: the
   // Tray's "in this showcase" rule is about cards, not decorations.
   collectShowcaseNoteIds = function collectShowcaseNoteIds(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
   ): number[] {
     const ids: number[] = [];
 
     for (const node of nodes ?? []) {
-      if (node.node_type === "note" && node.note_id != null) {
+      if (node.node_type === "note" && node.note_id != undefined) {
         ids.push(node.note_id);
       }
 
@@ -410,13 +410,11 @@ const findNodePath = function findNodePath(
     );
   },
   isCatalogEntry = function isCatalogEntry(
-    node: ShowcaseNode | null | undefined,
+    node: ShowcaseNode | undefined,
   ): boolean {
     return node?.node_type === "catalog_entry";
   },
-  isNoteNode = function isNoteNode(
-    node: ShowcaseNode | null | undefined,
-  ): boolean {
+  isNoteNode = function isNoteNode(node: ShowcaseNode | undefined): boolean {
     return node?.node_type === "note";
   },
   // A Placeholder is one planned position: it holds no note, so it is always
@@ -427,17 +425,17 @@ const findNodePath = function findNodePath(
   // A note leaf has no unseen state: it is the library record, so its own flag
   // Is the whole answer.
   showcaseNoteState = function showcaseNoteState(
-    node: ShowcaseNode | null | undefined,
+    node: ShowcaseNode | undefined,
   ): OwnershipState {
     if (node?.note?.owned) {
       return "owned";
     }
     return "seen";
   },
-  // The card state for a node, or null for containers (categories, groupings).
+  // The card state for a node, or undefined for containers (categories, groupings).
   nodeCatalogState = function nodeCatalogState(
-    node: ShowcaseNode | null | undefined,
-  ): OwnershipState | null {
+    node: ShowcaseNode | undefined,
+  ): OwnershipState | undefined {
     if (isCatalogEntry(node)) {
       return catalogEntryState();
     }
@@ -446,17 +444,17 @@ const findNodePath = function findNodePath(
       return showcaseNoteState(node);
     }
 
-    return null;
+    return undefined;
   },
   // Presentation order for a catalog: one slide per owned note leaf, in tree
   // Order. Seen and unseen cards are skipped, and a planned position never
   // Presents because it holds no note.
   catalogPresentationNotes = function catalogPresentationNotes(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
   ): { nodeId: number; note: Note }[] {
     const out: { nodeId: number; note: Note }[] = [];
 
-    let walk = function walk(list: ShowcaseNode[] | null | undefined) {
+    let walk = function walk(list: ShowcaseNode[] | undefined) {
       for (const node of list ?? []) {
         const state = nodeCatalogState(node);
 
@@ -476,11 +474,11 @@ const findNodePath = function findNodePath(
     return out;
   },
   catalogCounts = function catalogCounts(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
   ): CatalogCounts {
     const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 };
 
-    let visit = function visit(list: ShowcaseNode[] | null | undefined) {
+    let visit = function visit(list: ShowcaseNode[] | undefined) {
       for (const node of list ?? []) {
         const state = nodeCatalogState(node);
 
@@ -505,13 +503,13 @@ const findNodePath = function findNodePath(
   // Renders bare. `all` hands the tree back untouched.
   filterCatalogTree = function filterCatalogTree(
     nodes: ShowcaseNode[],
-    filter: string | null | undefined,
+    filter: string | undefined,
   ): ShowcaseNode[] {
     if (!filter || filter === "all") {
       return nodes;
     }
 
-    const keep = (list: ShowcaseNode[] | null | undefined): ShowcaseNode[] => {
+    const keep = (list: ShowcaseNode[] | undefined): ShowcaseNode[] => {
       const result: ShowcaseNode[] = [];
 
       for (const node of list ?? []) {
@@ -542,7 +540,7 @@ const findNodePath = function findNodePath(
   // The entry's shortest identity, for the empty well and a manager's heading:
   // The catalog value, else the denomination, else "Unidentified".
   catalogEntryIdentity = function catalogEntryIdentity(
-    entry: Partial<CatalogEntry> | null | undefined,
+    entry: Partial<CatalogEntry> | undefined,
   ): string {
     return (
       formatShowcaseCatalogNumber(entry?.catalog_number) ||
@@ -555,7 +553,7 @@ const findNodePath = function findNodePath(
   // Carries no details.
   // `compact` is the small card's `P17` form of the catalog value.
   catalogEntryCaption = function catalogEntryCaption(
-    entry: Partial<CatalogEntry> | null | undefined,
+    entry: Partial<CatalogEntry> | undefined,
     options: { compact?: boolean } = {},
   ): string {
     return (
@@ -567,7 +565,7 @@ const findNodePath = function findNodePath(
   // Metadata, because the position and the record are independent. Falls back to
   // The denomination, then to "Unidentified".
   catalogEntryLabel = function catalogEntryLabel(
-    entry: Partial<CatalogEntry> | null | undefined,
+    entry: Partial<CatalogEntry> | undefined,
   ): string {
     const catalog = formatShowcaseCatalogNumber(entry?.catalog_number),
       denomination = String(entry?.denomination ?? "").trim(),
@@ -588,7 +586,7 @@ const findNodePath = function findNodePath(
   // Strings. A partial entry feeds it. Notes are the entry's own reminder, never
   // The linked Note's notes field.
   normalizeCatalogEntry = function normalizeCatalogEntry(
-    entry: Partial<CatalogEntry> | null | undefined,
+    entry: Partial<CatalogEntry> | undefined,
   ): CatalogEntry {
     const text = (value: unknown): string => textValue(value).trim();
 
@@ -603,8 +601,8 @@ const findNodePath = function findNodePath(
   // Metadata equality ignores surrounding whitespace, the only difference the
   // Form can introduce without meaning a change.
   sameCatalogEntry = function sameCatalogEntry(
-    left: Partial<CatalogEntry> | null | undefined,
-    right: Partial<CatalogEntry> | null | undefined,
+    left: Partial<CatalogEntry> | undefined,
+    right: Partial<CatalogEntry> | undefined,
   ): boolean {
     const normalizedLeft = normalizeCatalogEntry(left),
       normalizedRight = normalizeCatalogEntry(right);
@@ -618,7 +616,7 @@ const findNodePath = function findNodePath(
   // In every Showcase that displays the same note.
   // Returns the same tree when the note is absent or already carries the flag.
   setNoteOwned = function setNoteOwned(
-    nodes: ShowcaseNode[] | null | undefined,
+    nodes: ShowcaseNode[] | undefined,
     noteId: number,
     owned: boolean,
   ): ShowcaseNode[] {
@@ -659,7 +657,7 @@ const findNodePath = function findNodePath(
   ): boolean | undefined {
     const nodeId = findNodeIdForNote(nodes, noteId);
 
-    if (nodeId == null) {
+    if (nodeId == undefined) {
       return undefined;
     }
 
@@ -674,7 +672,7 @@ const findNodePath = function findNodePath(
     }
   },
   // The showcase list row's sidebar count. A catalog showcase prints owned over
-  // Total entries; a presentation-only showcase keeps its note count. `null`
+  // Total entries; a presentation-only showcase keeps its note count. `undefined`
   // Lets the sidebar fall back to initials when the payload has no count yet.
   showcaseCountLabel = function showcaseCountLabel(
     showcase:
@@ -683,11 +681,10 @@ const findNodePath = function findNodePath(
           "catalog_entry_count" | "owned_count" | "entry_count" | "note_count"
         >
       | Record<string, unknown>
-      | null
       | undefined,
-  ): string | null {
+  ): string | undefined {
     if (!showcase) {
-      return null;
+      return undefined;
     }
 
     const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
@@ -711,7 +708,7 @@ const findNodePath = function findNodePath(
     if (Number.isFinite(showcase.note_count)) {
       return String(showcase.note_count);
     }
-    return null;
+    return undefined;
   };
 
 // ── Catalog state ─────────────────────────────────────────────────────────

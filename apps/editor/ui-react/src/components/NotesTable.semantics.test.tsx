@@ -24,7 +24,7 @@ const ROW_HEIGHT = 43,
     return found;
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
   ): T {
     if (!element) {
       throw new Error("Expected element to exist");

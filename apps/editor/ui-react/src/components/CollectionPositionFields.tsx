@@ -27,18 +27,18 @@ interface SelectFieldOption {
 // Therefore when the checkbox's default returns).
 interface CollectionPositionFieldsProps {
   collections: Collection[];
-  currentCollectionId: number | null;
-  emptyPositionMessage?: string | null;
+  currentCollectionId: number | undefined;
+  emptyPositionMessage?: string;
   onCollectionChange: (collectionId: number) => void;
   onPositionModeChange: (mode: PositionMode) => void;
-  onPositionReferenceChange: (id: number | null) => void;
+  onPositionReferenceChange: (id: number | undefined) => void;
   onShowCollectionAfterChange: (checked: boolean) => void;
   positionError?: string;
   positionLoading?: boolean;
   positionMode: PositionMode;
   positionNotes: Note[];
-  positionReferenceId: number | null;
-  selectedCollectionId: number | null;
+  positionReferenceId: number | undefined;
+  selectedCollectionId: number | undefined;
   showAfterAction: string;
   showCollectionAfter: boolean;
   showKeepPosition?: boolean;
@@ -47,7 +47,7 @@ interface CollectionPositionFieldsProps {
 const CollectionPositionFields = function CollectionPositionFields({
   collections,
   currentCollectionId,
-  emptyPositionMessage = null,
+  emptyPositionMessage,
   onCollectionChange,
   onPositionModeChange,
   onPositionReferenceChange,
@@ -66,9 +66,9 @@ const CollectionPositionFields = function CollectionPositionFields({
     targetCollection =
       collections.find(
         (collection) => collection.id === selectedCollectionId,
-      ) ?? null,
+      ) ?? undefined,
     hasCollection =
-      selectedCollectionId != null && String(selectedCollectionId) !== "",
+      selectedCollectionId != undefined && String(selectedCollectionId) !== "",
     choosingDifferentCollection =
       hasCollection && selectedCollectionId !== currentCollectionId,
     positionNeedsReference = needsPositionReference(positionMode),
@@ -120,7 +120,9 @@ const CollectionPositionFields = function CollectionPositionFields({
           options={positionOptions}
           value={positionMode}
         />
-        {Boolean(positionNeedsReference && positionReferenceId === null) && (
+        {Boolean(
+          positionNeedsReference && positionReferenceId == undefined,
+        ) && (
           <p className="error-text">
             Select a reference note from the list below.
           </p>
@@ -140,7 +142,7 @@ const CollectionPositionFields = function CollectionPositionFields({
       <p className="muted field-block full-span">{emptyPositionMessage}</p>
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <>

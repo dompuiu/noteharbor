@@ -20,7 +20,7 @@ interface UseNoteViewOptions {
   notes: Note[];
   removedNoteIds?: readonly number[];
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
   visibleColumnKeys: string[];
 }
 
@@ -57,7 +57,7 @@ export const useNoteView = function useNoteView({
       if (visibleDataKeys.length === 1) {
         return visibleDataKeys[0];
       }
-      return null;
+      return undefined;
     }, [visibleColumnKeys]);
   {
     const orderedNotes = useMemo(
@@ -118,7 +118,7 @@ export const useNoteView = function useNoteView({
           sortLabel = getTableColumn(defaultSortKey)?.label ?? "#";
         let reorderHint;
         if (deferredOrderedNotes.length === 0) {
-          reorderHint = null;
+          reorderHint = undefined;
         } else {
           if (reorderRail) {
             reorderHint = "Drag the handle or press Alt+Up/Down to reorder";

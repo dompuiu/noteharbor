@@ -25,12 +25,12 @@ const PICKER_COLUMN_BASE: TableColumn = {
     label: "",
     matchMode: "includes",
     multiple: false,
-    normalize: null,
+    normalize: undefined,
     slideshowFilter: false,
-    sortValue: null,
+    sortValue: undefined,
     sortable: true,
     sticky: false,
-    width: null,
+    width: undefined,
   },
   pickerColumn = (
     key: string,
@@ -49,8 +49,8 @@ const PICKER_COLUMN_BASE: TableColumn = {
         base.matchMode ??
         "includes") as TableColumn["matchMode"],
       multiple: false,
-      normalize: base.normalize ?? null,
-      sortValue: overrides.sortValue ?? base.sortValue ?? null,
+      normalize: base.normalize ?? undefined,
+      sortValue: overrides.sortValue ?? base.sortValue ?? undefined,
       sortable: true,
     };
   },
@@ -60,7 +60,7 @@ const PICKER_COLUMN_BASE: TableColumn = {
         if (Number.isFinite(Number(note.collection_order))) {
           return Number(note.collection_order);
         }
-        return null;
+        return undefined;
       },
     }),
     // The picker keeps the catalog-family rule it has always used: 22 matches
@@ -155,7 +155,7 @@ export { pickerColumns, defaultPickerSortKey };
 
 interface PickerColumnOverrides {
   matchMode?: TableColumn["matchMode"];
-  sortValue?: ((note: Note) => number | null) | null;
+  sortValue?: (note: Note) => number | undefined;
 }
 
 export { applyPickerView };

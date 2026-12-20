@@ -30,12 +30,12 @@ export const SlideImages = function SlideImages({
   if (hasSlideImages) {
     content = items.map((item) => {
       const { thumb } = item,
-        plateFailed = thumb != null && failedSources.has(thumb);
+        plateFailed = thumb != undefined && failedSources.has(thumb);
       let plateFileName, resolvedAriaLabel, resolvedTitle, content;
       if (plateFailed) {
         plateFileName = fileNameFromPath(thumb) || "Image file";
       } else {
-        plateFileName = null;
+        plateFileName = undefined;
       }
 
       if (plateFailed) {

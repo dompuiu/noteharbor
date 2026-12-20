@@ -35,25 +35,25 @@ import type { Collection, Note } from "../types/domain";
 
 type SaveSuccessHandler = (
   note: Note,
-  reorderedNotes: Note[] | null,
-  collection?: Collection | null,
+  reorderedNotes: Note[] | undefined,
+  collection?: Collection,
   intent?: SaveIntent,
-  message?: string | null,
+  message?: string,
 ) => void;
 
 interface UseNoteFormOptions {
   initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | null;
-  noteId: number | string | null;
+  initialPositionReferenceId: number | undefined;
+  noteId: number | string | undefined;
   onDirtyChange?: (dirty: boolean) => void;
   onImagePreviewChange?: (open: boolean) => void;
   onReady?: () => void;
   onSaveSuccess?: SaveSuccessHandler;
-  selectedCollectionId: number | null;
+  selectedCollectionId: number | undefined;
 }
 
 let collectionCancelHref = function collectionCancelHref(
-  selectedCollectionId: number | null,
+  selectedCollectionId: number | undefined,
 ): string {
   if (isCollectionId(selectedCollectionId)) {
     return CATALOG_ROUTES.collection(selectedCollectionId);
@@ -126,13 +126,15 @@ export const useNoteForm = function useNoteForm({
 
   {
     const currentSignature = editorSnapshot(),
-      [baselineSignature, setBaselineSignature] = useState<string | null>(null),
+      [baselineSignature, setBaselineSignature] = useState<string | undefined>(
+        undefined,
+      ),
       [baselineLoading, setBaselineLoading] = useState(loading);
     if (baselineLoading !== loading) {
       setBaselineLoading(loading);
       let value2;
       if (loading) {
-        value2 = null;
+        value2 = undefined;
       } else {
         value2 = currentSignature;
       }
@@ -141,7 +143,7 @@ export const useNoteForm = function useNoteForm({
     {
       const dirty =
         !loading &&
-        baselineSignature != null &&
+        baselineSignature != undefined &&
         currentSignature !== baselineSignature;
 
       // The scrape resolves asynchronously, so it reads the latest form from a
@@ -160,7 +162,7 @@ export const useNoteForm = function useNoteForm({
       // Layers above the editor, so the press that closes it must not also close
       // The screen (and its draft) underneath.
       useEffect(() => {
-        onImagePreviewChange?.(images.imagePreviewKey != null);
+        onImagePreviewChange?.(images.imagePreviewKey != undefined);
       }, [images.imagePreviewKey, onImagePreviewChange]);
 
       useEffect(
@@ -170,7 +172,9 @@ export const useNoteForm = function useNoteForm({
 
       {
         const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`,
-          [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+          [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
+            undefined,
+          );
         if (preparedLoadKey !== loadKey) {
           setPreparedLoadKey(loadKey);
           setLoading(true);
@@ -186,7 +190,7 @@ export const useNoteForm = function useNoteForm({
       {
         const applyLoadedNote = useEffectEvent(
             (
-              notePayload: { note?: Note } | null,
+              notePayload: { note?: Note } | undefined,
               tags: { tags: { name: string }[] },
               notesPayload: { notes: Note[] },
             ) => {
@@ -231,7 +235,7 @@ export const useNoteForm = function useNoteForm({
             ]);
           } else {
             dataPromise = Promise.all([
-              Promise.resolve(null),
+              Promise.resolve(undefined),
               tagsPromise,
               notesPromise,
             ]);
@@ -310,7 +314,7 @@ export const useNoteForm = function useNoteForm({
             if (formElementRef.current) {
               formData = new FormData(formElementRef.current);
             } else {
-              formData = null;
+              formData = undefined;
             }
 
             fieldValue = (name: string, fallback = ""): string => {
@@ -406,7 +410,7 @@ export const useNoteForm = function useNoteForm({
           note,
           removing = false,
         }: {
-          collection: Collection | null;
+          collection: Collection | undefined;
           collectionId: number;
           message: string;
           note: Note;
@@ -424,7 +428,7 @@ export const useNoteForm = function useNoteForm({
           if (onSaveSuccess) {
             onSaveSuccess(
               note,
-              null,
+              undefined,
               collection,
               saveIntentRef.current,
               message,
@@ -450,10 +454,10 @@ export const useNoteForm = function useNoteForm({
 
           const sourceCollectionId = selectedCollectionId;
 
-          if (removing && sourceCollectionId != null) {
+          if (removing && sourceCollectionId != undefined) {
             const source =
               collections.find((entry) => entry.id === sourceCollectionId) ??
-              null;
+              undefined;
 
             if (source) {
               setCollectionNoteCount(
@@ -465,7 +469,8 @@ export const useNoteForm = function useNoteForm({
 
           {
             const destination =
-              collections.find((entry) => entry.id === collectionId) ?? null;
+              collections.find((entry) => entry.id === collectionId) ??
+              undefined;
 
             if (destination) {
               setCollectionNoteCount(
@@ -489,7 +494,7 @@ export const useNoteForm = function useNoteForm({
             return;
           }
 
-          if (placement.targetCollectionId === null) {
+          if (placement.targetCollectionId == undefined) {
             return;
           }
 
@@ -522,7 +527,7 @@ export const useNoteForm = function useNoteForm({
               intent = saveIntentRef.current;
 
             if (result.moved) {
-              if (placement.destinationCollectionId === null) {
+              if (placement.destinationCollectionId == undefined) {
                 setError("Select a collection before saving the note.");
                 setSaving(false);
                 return;

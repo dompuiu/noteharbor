@@ -23,13 +23,15 @@ interface ShowcasesContextValue {
   createShowcase: (name?: string) => Promise<Showcase>;
   deleteShowcase: (
     showcaseId: number,
-  ) => Promise<{ nextShowcaseId: number | null }>;
+  ) => Promise<{ nextShowcaseId: number | undefined }>;
   refreshShowcases: () => Promise<void>;
   renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
   reorderShowcases: (ids: number[]) => Promise<Showcase[]>;
 }
 
-const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
+const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
+    undefined,
+  ),
   requestShowcases = function requestShowcases(): Promise<ShowcasesLoad> {
     return getShowcases().then(
       (payload) => ({
@@ -114,7 +116,7 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
               // Refetching every showcase. A full refresh flips `loadingShowcases`, which
               // Would blank the sidebar and the screen mid-edit.
               applyShowcaseRow = useCallback(
-                (updatedShowcase: Showcase | null | undefined): void => {
+                (updatedShowcase: Showcase | undefined): void => {
                   if (!updatedShowcase) {
                     return;
                   }
@@ -163,19 +165,20 @@ const ShowcasesContext = createContext<ShowcasesContextValue | null>(null),
                 handleDeleteShowcase = useCallback(
                   async (
                     showcaseId: number,
-                  ): Promise<{ nextShowcaseId: number | null }> => {
+                  ): Promise<{ nextShowcaseId: number | undefined }> => {
                     const index = showcases.findIndex(
                         (showcase) => showcase.id === showcaseId,
                       ),
                       nextShowcase =
-                        (showcases[index + 1] as Showcase | undefined) ?? null;
+                        (showcases[index + 1] as Showcase | undefined) ??
+                        undefined;
 
                     await deleteShowcaseRequest(showcaseId);
                     setShowcases((current) =>
                       current.filter((showcase) => showcase.id !== showcaseId),
                     );
 
-                    return { nextShowcaseId: nextShowcase?.id ?? null };
+                    return { nextShowcaseId: nextShowcase?.id ?? undefined };
                   },
                   [showcases],
                 );

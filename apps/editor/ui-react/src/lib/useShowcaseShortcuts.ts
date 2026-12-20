@@ -16,7 +16,7 @@ type CardShortcut =
   | "escape";
 
 interface UseShowcaseShortcutsOptions {
-  sectionRef: RefObject<HTMLElement | null>;
+  sectionRef: RefObject<HTMLElement | null | undefined>;
   nodesRef: RefObject<ShowcaseNode[]>;
   enabled: boolean;
   drillDepth: number;
@@ -30,7 +30,7 @@ interface UseShowcaseShortcutsOptions {
 // Disagree with the help sheet.
 let cardShortcut = function cardShortcut(
     event: KeyboardEvent,
-  ): CardShortcut | null {
+  ): CardShortcut | undefined {
     if (event.key === "ArrowDown" || event.key === "j") {
       return "next";
     }
@@ -71,7 +71,7 @@ let cardShortcut = function cardShortcut(
       return "escape";
     }
 
-    return null;
+    return undefined;
   },
   pageStep = function pageStep(cards: HTMLElement[]) {
     if (cards.length < 2) {
@@ -123,14 +123,14 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
 
       return [...root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR)];
     },
-    focusedCard = function focusedCard(): HTMLElement | null {
+    focusedCard = function focusedCard(): HTMLElement | undefined {
       const active = document.activeElement;
 
       if (
         !(active instanceof Element) ||
         !sectionRef.current?.contains(active)
       ) {
-        return null;
+        return undefined;
       }
 
       return (
@@ -138,7 +138,7 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
         active
           .closest<HTMLElement>(".showcase-reorder-cell, .showcase-cell")
           ?.querySelector<HTMLElement>(".showcase-card") ??
-        null
+        undefined
       );
     },
     focusCardAt = function focusCardAt(index: number) {
@@ -208,26 +208,26 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
     addAfterFocusedCard = function addAfterFocusedCard(): boolean {
       const card = focusedCard();
       let nodeId, node, parentId, parent;
-      if (card?.dataset.showcaseNodeId != null) {
+      if (card?.dataset.showcaseNodeId != undefined) {
         nodeId = Number(card.dataset.showcaseNodeId);
       } else {
-        nodeId = null;
+        nodeId = undefined;
       }
 
       if (Number.isInteger(nodeId)) {
         node = findNodeById(nodesRef.current, nodeId);
       } else {
-        node = null;
+        node = undefined;
       }
 
       if (node) {
         parentId = findParentId(nodesRef.current, node.id);
       } else {
-        parentId = null;
+        parentId = undefined;
       }
 
-      if (parentId == null) {
-        parent = null;
+      if (parentId == undefined) {
+        parent = undefined;
       } else {
         parent = findNodeById(nodesRef.current, parentId);
       }

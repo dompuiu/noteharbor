@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { createRef } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
 import { HighlightMatch, TagsField } from "./TagsField";
@@ -35,13 +36,11 @@ describe("TagsField behaviors", () => {
 
     const onChange = vi.fn(),
       onCreate = vi.fn(),
-      ref = {
-        current: null as {
-          focus: () => void;
-          select: () => void;
-          add: (raw: string) => void;
-        } | null,
-      },
+      ref = createRef<{
+        focus: () => void;
+        select: () => void;
+        add: (raw: string) => void;
+      }>(),
       select = vi
         .spyOn(HTMLInputElement.prototype, "select")
         .mockImplementation(() => {});

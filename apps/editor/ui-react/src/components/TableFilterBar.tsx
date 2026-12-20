@@ -58,13 +58,13 @@ const asFilterField = function asFilterField(value: string): FilterField {
   TableFilterBar = forwardRef<TableFilterBarHandle, TableFilterBarProps>(
     function TableFilterBar(
       {
-        availableWidth = null,
-        chipUnits: chipUnitsProp = null,
+        availableWidth,
+        chipUnits: chipUnitsProp,
         conditions,
         defaultField = defaultFilterField,
         hasRows,
         onConditionsChange,
-        onEscape = null,
+        onEscape,
         onFirstRow,
         popoverClassName = "",
         searchColumns,
@@ -77,14 +77,17 @@ const asFilterField = function asFilterField(value: string): FilterField {
         [rangeRefused, setRangeRefused] = useState(false),
         [tagSuggestionOpen, setTagSuggestionOpen] = useState(false),
         [tagSuggestionIndex, setTagSuggestionIndex] = useState(-1),
-        [tagSuggestionPosition, setTagSuggestionPosition] = useState<{
-          top: number;
-          left: number;
-          width: number;
-        } | null>(null),
-        [editingConditionId, setEditingConditionId] = useState<string | null>(
-          null,
-        ),
+        [tagSuggestionPosition, setTagSuggestionPosition] = useState<
+          | {
+              top: number;
+              left: number;
+              width: number;
+            }
+          | undefined
+        >(undefined),
+        [editingConditionId, setEditingConditionId] = useState<
+          string | undefined
+        >(undefined),
         [conditionDraft, setConditionDraft] = useState(""),
         [commitMode, setCommitMode] = useState(loadFilterCommitMode),
         [modeAnnouncement, setModeAnnouncement] = useState(""),
@@ -194,7 +197,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
           visibleTagSuggestionPosition = chooseLazy(
             tagListVisible,
             () => tagSuggestionPosition,
-            () => null,
+            () => undefined,
           ),
           // The chips are one line. Each unit is one connector (or field label) plus
           // Its chip, in table order. The Table screen hands the list down so the row
@@ -219,7 +222,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
             reset() {
               setFilterDraft("");
               setRangeRefused(false);
-              setEditingConditionId(null);
+              setEditingConditionId(undefined);
               setConditionDraft("");
               setFilterField(defaultField);
               setTagSuggestionOpen(false);
@@ -333,17 +336,17 @@ const asFilterField = function asFilterField(value: string): FilterField {
               setConditionDraft(`${text}${condition.value}`);
             },
             cancelConditionEdit = function cancelConditionEdit() {
-              setEditingConditionId(null);
+              setEditingConditionId(undefined);
               setConditionDraft("");
             },
             commitConditionEdit = function commitConditionEdit() {
-              if (editingConditionId == null) {
+              if (editingConditionId == undefined) {
                 return;
               }
 
               const id = editingConditionId,
                 raw = conditionDraft.trim();
-              setEditingConditionId(null);
+              setEditingConditionId(undefined);
               setConditionDraft("");
 
               onConditionsChange((current) => {
@@ -704,11 +707,11 @@ const asFilterField = function asFilterField(value: string): FilterField {
                 document.body,
               );
             } else {
-              content4 = null;
+              content4 = undefined;
             }
 
             if (chipUnits.length > 0) {
-              content5 = null;
+              content5 = undefined;
             } else {
               let content6;
               if (commitMode === "add") {
@@ -737,7 +740,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
                   <AnchoredPopover
                     className={`table-filter-chips--popover${resolvedClassName3}`}
                     initialFocus={(panel) =>
-                      panel.querySelector("button:not([disabled])")
+                      panel.querySelector("button:not([disabled])") ?? undefined
                     }
                     panelLabel="More filters"
                     renderTrigger={({ open, triggerProps }) => {
@@ -776,7 +779,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
                   </AnchoredPopover>
                 );
               } else {
-                content8 = null;
+                content8 = undefined;
               }
               content7 = (
                 <div className="table-filter-chips">
@@ -792,7 +795,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
                 </div>
               );
             } else {
-              content7 = null;
+              content7 = undefined;
             }
             return (
               <>
@@ -909,13 +912,13 @@ type ConditionsUpdater =
   | ((current: FilterCondition[]) => FilterCondition[]);
 
 interface TableFilterBarProps {
-  availableWidth?: number | null;
-  chipUnits?: FilterChipUnit[] | null;
+  availableWidth?: number;
+  chipUnits?: FilterChipUnit[];
   conditions: FilterCondition[];
   defaultField?: FilterField;
   hasRows: boolean;
   onConditionsChange: (updater: ConditionsUpdater) => void;
-  onEscape?: (() => void) | null;
+  onEscape?: () => void;
   onFirstRow?: () => void;
   popoverClassName?: string;
   searchColumns: readonly TableColumn[];

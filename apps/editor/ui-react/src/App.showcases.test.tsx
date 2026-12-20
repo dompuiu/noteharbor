@@ -214,9 +214,9 @@ describe("Showcase view", () => {
           children: [
             makeShowcaseNode({
               children: [],
-              cover_note: null,
+              cover_note: undefined,
               id: 40,
-              name: null,
+              name: undefined,
               node_type: "note",
               note: makeNote({
                 denomination: "1",
@@ -228,9 +228,9 @@ describe("Showcase view", () => {
             }),
             makeShowcaseNode({
               children: [],
-              cover_note: null,
+              cover_note: undefined,
               id: 41,
-              name: null,
+              name: undefined,
               node_type: "note",
               note: makeNote({
                 denomination: "5",
@@ -241,14 +241,14 @@ describe("Showcase view", () => {
               parent_node_id: 10,
             }),
           ],
-          cover_note: null,
-          cover_note_id: null,
+          cover_note: undefined,
+          cover_note_id: undefined,
           id: 10,
           name: "Summer",
           node_type: "category",
-          note: null,
-          note_id: null,
-          parent_node_id: null,
+          note: undefined,
+          note_id: undefined,
+          parent_node_id: undefined,
           position: 1,
         }),
       ],

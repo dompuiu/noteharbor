@@ -40,7 +40,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
           if (selector === "thead") {
             return header;
           }
-          return null;
+          return undefined;
         });
         scroller.querySelector =
           querySelector as unknown as typeof scroller.querySelector;
@@ -49,7 +49,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     }
   },
   renderScrollbar = function renderScrollbar(
-    scroller: HTMLDivElement | null,
+    scroller: HTMLDivElement | undefined,
     overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
   ) {
     const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>,
@@ -108,7 +108,7 @@ describe("TableScrollbar visibility", () => {
   test("stays hidden with no scroller, no overflow, or a short track", () => {
     expect.hasAssertions();
 
-    const noScroller = renderScrollbar(null);
+    const noScroller = renderScrollbar(undefined);
 
     expect(noScroller.container.firstChild).toBeNull();
 
@@ -212,7 +212,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
       { scrollRef } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar");
 
-    scrollRef.current = null;
+    scrollRef.current = undefined as unknown as HTMLDivElement;
     {
       const notCancelled = fireEvent.pointerDown(thumb, { clientY: 50 });
 

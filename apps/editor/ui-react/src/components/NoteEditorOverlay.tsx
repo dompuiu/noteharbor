@@ -3,13 +3,13 @@ import { NoteEditForm } from "./NoteEditForm";
 import type { Collection, Note } from "../types/domain";
 
 interface NoteEditorOverlayProps {
-  collectionId: number | null;
-  currentNotePosition: number | null;
+  collectionId: number | undefined;
+  currentNotePosition: number | undefined;
   editorOverlayRef: RefObject<HTMLElement | null>;
   initialPositionMode: "after" | "before" | "end";
-  initialPositionReferenceId: number | null;
-  nextNoteId: number | null;
-  noteId: number | null;
+  initialPositionReferenceId: number | undefined;
+  nextNoteId: number | undefined;
+  noteId: number | undefined;
   onAddBefore: () => void;
   onCancel: () => void;
   onDelete: () => void | Promise<void>;
@@ -21,12 +21,12 @@ interface NoteEditorOverlayProps {
   onReady: () => void;
   onSaveSuccess: (
     updatedNote: Note,
-    reorderedNotes: Note[] | null,
-    movedToCollection: Collection | null | undefined,
+    reorderedNotes: Note[] | undefined,
+    movedToCollection: Collection | undefined,
     intent?: "return" | "stay",
-    toastMessage?: string | null,
+    toastMessage?: string,
   ) => void;
-  previousNoteId: number | null;
+  previousNoteId: number | undefined;
   shortcutsDisabled: boolean;
   totalNotesInView: number;
 }

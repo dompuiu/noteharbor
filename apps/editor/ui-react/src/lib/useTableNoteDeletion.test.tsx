@@ -43,13 +43,13 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
     const options = {
       collectionId: 1,
       deferredRowFocusNoteIdRef: {
-        current: DEFERRED_ROW_FOCUS_NOTE_ID as number | null,
+        current: DEFERRED_ROW_FOCUS_NOTE_ID as number | undefined,
       },
       landFocusAfterDelete: vi.fn(),
       loadNotes: vi.fn(async () => []),
       notes: [note],
       orderedNotes: [note],
-      pendingSlideshowLandingRef: { current: null },
+      pendingSlideshowLandingRef: { current: undefined },
       requestConfirmation: vi.fn(async (_options: unknown) => true),
       selectedIdSet: new Set([1]),
       selectedIds: [1],
@@ -107,7 +107,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
         await result.current.handleBulkDelete();
       });
 
-      expect(options.deferredRowFocusNoteIdRef.current).toBeNull();
+      expect(options.deferredRowFocusNoteIdRef.current).toBeUndefined();
       expect(options.setActionError).toHaveBeenCalledWith("bulk failed");
     });
   });

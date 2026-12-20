@@ -6,7 +6,7 @@ import type { Note } from "../types/domain";
 
 // Never `note.denomination`.
 export const noteDisplayName = function noteDisplayName(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     const catalog = String(note?.catalog_number ?? "").trim(),
       denomination = String(note?.denomination ?? "").trim(),
@@ -15,13 +15,13 @@ export const noteDisplayName = function noteDisplayName(
     return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
   },
   noteIdentityDetails = function noteIdentityDetails(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     let value;
     if (note?.serial) {
       value = `serial ${note.serial}`;
     } else {
-      value = null;
+      value = undefined;
     }
     return [note?.grading_company, note?.grade, value, note?.issue_date]
       .map((part) => String(part ?? "").trim())
@@ -30,7 +30,7 @@ export const noteDisplayName = function noteDisplayName(
   },
   // Where a delete leaves the cursor, resolved against the list the delete is
   // Applied to. `rowNoteId` is the note that slides into the highest removed
-  // Slot, or the new last row when the removals ran past the end; it is null
+  // Slot, or the new last row when the removals ran past the end; it is undefined
   // When no removed note was on screen. `emptiesView` is true when the
   // Deletions take the last visible row, which needs the table anchor instead
   // Of a row. The slot is picked before the delete because a position cannot be
@@ -38,14 +38,14 @@ export const noteDisplayName = function noteDisplayName(
   deleteFocusAfterRemoval = function deleteFocusAfterRemoval(
     noteList: Note[],
     removedIds: number[],
-  ): { rowNoteId: number | null; emptiesView: boolean } {
+  ): { rowNoteId: number | undefined; emptiesView: boolean } {
     const removed = new Set(removedIds),
       remaining = noteList.filter((note) => !removed.has(note.id)),
       firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
 
     let rowNoteIdValue;
     if (firstRemovedIndex === -1 || remaining.length === 0) {
-      rowNoteIdValue = null;
+      rowNoteIdValue = undefined;
     } else {
       rowNoteIdValue =
         remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id;
@@ -63,18 +63,18 @@ export const noteDisplayName = function noteDisplayName(
   slideshowLandingNoteId = function slideshowLandingNoteId(
     noteList: Note[],
     removedId: number,
-  ): number | null {
+  ): number | undefined {
     const removedIndex = noteList.findIndex((note) => note.id === removedId);
 
     if (removedIndex === -1) {
-      return null;
+      return undefined;
     }
 
     {
       const remaining = noteList.filter((note) => note.id !== removedId);
 
       if (remaining.length === 0) {
-        return null;
+        return undefined;
       }
 
       {
@@ -105,7 +105,7 @@ export const noteDisplayName = function noteDisplayName(
       const removedOrders = noteList
           .filter((note) => removed.has(note.id))
           .map((note) => note.display_order)
-          .filter((order): order is number => order != null),
+          .filter((order): order is number => order != undefined),
         remaining = noteList.filter((note) => !removed.has(note.id));
 
       if (removedOrders.length === 0) {
@@ -115,7 +115,7 @@ export const noteDisplayName = function noteDisplayName(
       return remaining.map((note) => {
         const displayOrder = note.display_order;
 
-        if (displayOrder == null) {
+        if (displayOrder == undefined) {
           return note;
         }
 

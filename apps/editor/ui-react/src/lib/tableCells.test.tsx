@@ -12,7 +12,7 @@ const markElements = function markElements(node: ReactNode): MarkElement[] {
   return node.filter(
     (part: unknown): part is MarkElement =>
       typeof part === "object" &&
-      part !== null &&
+      part != undefined &&
       "type" in part &&
       part.type === "mark",
   );
@@ -38,8 +38,8 @@ describe("highlight terms", () => {
 
   test("empty marks short-circuit without compiling a pattern", () => {
     expect.hasAssertions();
-    expect(compileHighlightTerms([])).toBeNull();
-    expect(compileHighlightTerms(undefined)).toBeNull();
+    expect(compileHighlightTerms([])).toBeUndefined();
+    expect(compileHighlightTerms(undefined)).toBeUndefined();
     expect(highlightTerms("NOTE-1", [])).toBe("NOTE-1");
     expect(highlightTerms("NOTE-1", undefined)).toBe("NOTE-1");
   });

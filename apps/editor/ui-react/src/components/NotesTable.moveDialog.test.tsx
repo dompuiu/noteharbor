@@ -81,10 +81,10 @@ import { defaultTableState } from "../lib/notesTableState";
       return found;
     },
     requireElement = function requireElement<T extends Element>(
-      element: T | null,
+      element: T | null | undefined,
       label: string,
     ): T {
-      if (element === null) {
+      if (element == undefined) {
         throw new Error(`missing ${label}`);
       }
 
@@ -92,7 +92,7 @@ import { defaultTableState } from "../lib/notesTableState";
     },
     storedState = function storedState(key: string): string {
       const value = window.localStorage.getItem(key);
-      if (value === null) {
+      if (value == undefined) {
         throw new Error(`missing stored state ${key}`);
       }
 
@@ -338,7 +338,7 @@ import { defaultTableState } from "../lib/notesTableState";
       await waitFor(() => {
         expect(moveNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID], 1, 2, {
           mode: "end",
-          referenceId: null,
+          referenceId: undefined,
         });
         expect(currentRoute()).toBe("/catalog/collections/2/view");
       });
@@ -400,7 +400,7 @@ import { defaultTableState } from "../lib/notesTableState";
       await waitFor(() => {
         expect(moveNotes).toHaveBeenCalledWith([2], 1, 2, {
           mode: "end",
-          referenceId: null,
+          referenceId: undefined,
         });
       });
     });

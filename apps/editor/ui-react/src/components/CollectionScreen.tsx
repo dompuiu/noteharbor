@@ -71,12 +71,13 @@ const TableWithPerfReadout = function TableWithPerfReadout(
       collectionId = Number(id),
       collection = chooseLazy(
         isNew,
-        () => null,
-        () => collections.find((entry) => entry.id === collectionId) ?? null,
+        () => undefined,
+        () =>
+          collections.find((entry) => entry.id === collectionId) ?? undefined,
       ),
       editMode = mode === "edit",
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
-      toastHost: Ref<ToastHandle> | null = useToastHost(),
+      toastHost: Ref<ToastHandle> | undefined = useToastHost(),
       editing = useCollectionEditing({
         beginPendingCollection,
         collection,
@@ -110,8 +111,8 @@ const TableWithPerfReadout = function TableWithPerfReadout(
       return (
         <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
           <TableWithPerfReadout
-            collection={null}
-            collectionId={null}
+            collection={undefined}
+            collectionId={undefined}
             collections={collections}
             collectionsError={collectionsError}
             loadingCollections={loadingCollections}

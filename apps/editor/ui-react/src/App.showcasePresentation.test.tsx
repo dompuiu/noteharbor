@@ -57,8 +57,8 @@ vi.mock("./components/NoteEditForm", () => ({
     onCancel,
     onSaveSuccess,
   }: {
-    noteId?: number | null;
-    selectedCollectionId?: number | null;
+    noteId?: number;
+    selectedCollectionId?: number;
     onCancel?: () => void;
     onSaveSuccess?: (...args: unknown[]) => void;
   }) => (
@@ -69,7 +69,7 @@ vi.mock("./components/NoteEditForm", () => ({
       </button>
       <button
         type="button"
-        onClick={() => onSaveSuccess?.({}, [], null, "return")}
+        onClick={() => onSaveSuccess?.({}, [], undefined, "return")}
       >
         Save and return
       </button>
@@ -97,8 +97,8 @@ import {
 } from "./test/fixtures";
 import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
 
-const required = function required<T>(value: T | null): T {
-    if (value === null) {
+const required = function required<T>(value: T | null | undefined): T {
+    if (value == undefined) {
       throw new Error("Expected element to be present");
     }
     return value;
@@ -159,16 +159,16 @@ const required = function required<T>(value: T | null): T {
     position = 1,
   ): ShowcaseNode {
     return makeShowcaseNode({
-      category_id: null,
+      category_id: undefined,
       children: [],
-      cover_note: null,
-      cover_note_id: null,
+      cover_note: undefined,
+      cover_note_id: undefined,
       id,
-      name: null,
+      name: undefined,
       node_type: "note",
       note: theNote,
       note_id: theNote.id,
-      parent_node_id: null,
+      parent_node_id: undefined,
       position,
     });
   },
@@ -184,15 +184,15 @@ const required = function required<T>(value: T | null): T {
     position?: number;
   }): ShowcaseNode {
     return makeShowcaseNode({
-      category_id: null,
+      category_id: undefined,
       children,
-      cover_note: null,
-      cover_note_id: null,
+      cover_note: undefined,
+      cover_note_id: undefined,
       id,
       name,
       node_type: "grouping",
-      note: null,
-      note_id: null,
+      note: undefined,
+      note_id: undefined,
       parent_node_id: 10,
       position,
     });
@@ -211,14 +211,14 @@ const required = function required<T>(value: T | null): T {
     return makeShowcaseNode({
       category_id: id,
       children,
-      cover_note: null,
-      cover_note_id: null,
+      cover_note: undefined,
+      cover_note_id: undefined,
       id,
       name,
       node_type: "category",
-      note: null,
-      note_id: null,
-      parent_node_id: null,
+      note: undefined,
+      note_id: undefined,
+      parent_node_id: undefined,
       position,
     });
   },
@@ -439,7 +439,7 @@ describe("view-mode URL sync", () => {
   test("each drill is a history entry so the browser Back button works", async () => {
     expect.hasAssertions();
 
-    window.history.replaceState(null, "", SHOWCASE_ROUTES.showcase(1));
+    window.history.replaceState(undefined, "", SHOWCASE_ROUTES.showcase(1));
     render(<BrowserRouter>{shell()}</BrowserRouter>);
     await screen.findByRole("button", { name: "Open grouping Sub" });
 

@@ -1,7 +1,8 @@
-// Wire shapes for the Editor UI. The Rust structs under
-// `apps/editor/server-rust/src` are the source of truth: a serde `Option<T>` is
-// `T | null`, and every collection field (tags, images, children, ids) is an
-// Array, never nullable.
+// UI shapes for the Editor UI. The Rust structs under apps/editor/server-rust
+// Are the source of truth: a serde Option<T> arrives as JSON null and api.ts
+// Maps it to undefined. Every collection field (tags, images, children, ids)
+// Is an Array, never nullable. JsonValue keeps null because arbitrary JSON
+// Values can contain it.
 
 export type JsonValue =
   | string
@@ -34,7 +35,7 @@ export type MatchMode =
   | "catalogPrefix"
   | "catalogFamily"
   | "startsWith"
-  | null;
+  | undefined;
 
 export type FilterField =
   | "all"
@@ -59,7 +60,7 @@ export interface TableColumn {
   key: string;
   label: string;
   kind: ColumnKind;
-  width: number | null;
+  width: number | undefined;
   align: ColumnAlign;
   sortable: boolean;
   sticky: boolean;
@@ -68,10 +69,10 @@ export interface TableColumn {
   filterable: boolean;
   matchMode: MatchMode;
   multiple: boolean;
-  normalize: ((value: string) => string) | null;
+  normalize: ((value: string) => string) | undefined;
   isTags: boolean;
   slideshowFilter: boolean;
-  sortValue?: ((note: Note) => number | null) | null;
+  sortValue?: (note: Note) => number | undefined;
 }
 
 export interface Tag {
@@ -83,28 +84,28 @@ export interface ImageRecord {
   type: string;
   variant: string;
   localPath: string;
-  sourceUrl: string | null;
+  sourceUrl: string | undefined;
   origin: string;
 }
 
 export interface Note {
   id: number;
   collection_id: number;
-  display_order: number | null;
-  denomination: string | null;
-  issue_date: string | null;
-  catalog_number: string | null;
-  grading_company: string | null;
-  grade: string | null;
-  watermark: string | null;
-  serial: string | null;
-  url: string | null;
-  notes: string | null;
+  display_order: number | undefined;
+  denomination: string | undefined;
+  issue_date: string | undefined;
+  catalog_number: string | undefined;
+  grading_company: string | undefined;
+  grade: string | undefined;
+  watermark: string | undefined;
+  serial: string | undefined;
+  url: string | undefined;
+  notes: string | undefined;
   owned: boolean;
-  scraped_data: JsonValue | null;
+  scraped_data: JsonValue | undefined;
   images: ImageRecord[];
-  created_at: string | null;
-  updated_at: string | null;
+  created_at: string | undefined;
+  updated_at: string | undefined;
   tags: Tag[];
   /** Added by the All notes fan-out; never stored on the server. */
   collection?: string;
@@ -115,7 +116,7 @@ export interface Note {
 export interface Collection {
   id: number;
   name: string;
-  display_order: number | null;
+  display_order: number | undefined;
   created_at: string;
   updated_at: string;
   note_count: number;
@@ -124,8 +125,8 @@ export interface Collection {
 export interface Category {
   id: number;
   name: string;
-  created_at: string | null;
-  updated_at: string | null;
+  created_at: string | undefined;
+  updated_at: string | undefined;
   showcase_count: number;
 }
 
@@ -140,14 +141,14 @@ export interface CatalogEntry {
 export interface ShowcaseNode {
   id: number;
   node_type: ShowcaseNodeType;
-  name: string | null;
-  category_id: number | null;
-  parent_node_id: number | null;
-  note_id: number | null;
-  cover_note_id: number | null;
-  position: number | null;
-  note: Note | null;
-  cover_note: Note | null;
+  name: string | undefined;
+  category_id: number | undefined;
+  parent_node_id: number | undefined;
+  note_id: number | undefined;
+  cover_note_id: number | undefined;
+  position: number | undefined;
+  note: Note | undefined;
+  cover_note: Note | undefined;
   sibling_count?: number;
   entry?: CatalogEntry;
   children: ShowcaseNode[];
@@ -156,9 +157,9 @@ export interface ShowcaseNode {
 export interface Showcase {
   id: number;
   name: string;
-  display_order: number | null;
-  created_at: string | null;
-  updated_at: string | null;
+  display_order: number | undefined;
+  created_at: string | undefined;
+  updated_at: string | undefined;
   note_count: number;
   entry_count: number;
   owned_count: number;
@@ -168,7 +169,7 @@ export interface Showcase {
 }
 
 export interface VisibleTableState {
-  sortKey: string | null;
+  sortKey: string | undefined;
   sortDirection: SortDirection;
   visibleColumnKeys: string[];
 }

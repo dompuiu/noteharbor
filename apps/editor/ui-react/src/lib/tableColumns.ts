@@ -12,6 +12,7 @@
 // Weight: tableColumnWidths() shares the viewport leftover between the data
 // Columns in those proportions, so only the control columns are fixed.
 
+import { textValue } from "./text";
 import type { Note, TableColumn } from "../types/domain";
 
 // ── Sort values ──────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Denominations are stored with thousands separators (`$1,000`), so a filter
   // Typed as `1000` has to be normalised before it can match.
   normalizeDenominationFilterValue = function normalizeDenominationFilterValue(
-    value: string | null | undefined,
+    value: string | undefined,
   ): string {
     const trimmed = String(value ?? "").trim(),
       match = /^(\d[\d,]*)(\.\d+)?(.*)$/.exec(trimmed);
@@ -53,12 +54,12 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Value is a year, not a missing date: it sorts as the first day of that
   // Year instead of being pushed to the end of the list.
   parseNoteDate = function parseNoteDate(
-    value: string | null | undefined,
-  ): number | null {
+    value: string | undefined,
+  ): number | undefined {
     const raw = String(value ?? "").trim();
 
     if (!raw) {
-      return null;
+      return undefined;
     }
 
     if (YEAR_ONLY.test(raw)) {
@@ -76,7 +77,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       match = ISO_DATE.exec(raw);
 
       if (!match) {
-        return null;
+        return undefined;
       }
 
       [, year, month, day] = match;
@@ -93,7 +94,7 @@ const addThousandsSeparators = function addThousandsSeparators(
         dayNumber < 1 ||
         dayNumber > DATE_MAX_DAY
       ) {
-        return null;
+        return undefined;
       }
 
       return (
@@ -107,20 +108,20 @@ const addThousandsSeparators = function addThousandsSeparators(
   // `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
   // Above `100 Lei` (10000). The unit is part of the value, not a label.
   parseDenominationValue = function parseDenominationValue(
-    value: string | null | undefined,
-  ): number | null {
+    value: string | undefined,
+  ): number | undefined {
     const raw = String(value ?? "").trim(),
       match = DENOMINATION_PATTERN.exec(raw);
 
     if (!match) {
-      return null;
+      return undefined;
     }
 
     {
       const amount = Number.parseFloat(match[1].replaceAll(",", ""));
 
       if (!Number.isFinite(amount)) {
-        return null;
+        return undefined;
       }
 
       {
@@ -144,12 +145,12 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
   // By the display string rather than by the alphabet.
   parseGradeValue = function parseGradeValue(
-    value: string | null | undefined,
-  ): number | null {
+    value: string | undefined,
+  ): number | undefined {
     const match = GRADE_NUMBER.exec(String(value ?? ""));
 
     if (!match) {
-      return null;
+      return undefined;
     }
 
     {
@@ -158,17 +159,17 @@ const addThousandsSeparators = function addThousandsSeparators(
       if (Number.isFinite(numeric)) {
         return numeric;
       }
-      return null;
+      return undefined;
     }
   },
   // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
   // And circulated below that. A readable grade with no match reads as `none`.
   gradeTier = function gradeTier(
-    value: string | null | undefined,
+    value: string | undefined,
   ): "none" | "unc" | "choice" | "circulated" {
     const numeric = parseGradeValue(value);
 
-    if (numeric == null) {
+    if (numeric == undefined) {
       return "none";
     }
 
@@ -181,8 +182,10 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
     return "circulated";
   },
-  getTableColumn = function getTableColumn(key: string): TableColumn | null {
-    return byKey.get(key) ?? null;
+  getTableColumn = function getTableColumn(
+    key: string,
+  ): TableColumn | undefined {
+    return byKey.get(key) ?? undefined;
   },
   // Permanent columns always render; a hideable column renders only while the
   // Collector's per-collection choice includes it.
@@ -216,12 +219,12 @@ const addThousandsSeparators = function addThousandsSeparators(
       return note.tags.map((tag) => String(tag.name).trim()).join(" ");
     }
 
-    return String(noteField(note, column.key));
+    return textValue(noteField(note, column.key) ?? "");
   },
   columnSearchMatches = function columnSearchMatches(
     note: Note,
     column: TableColumn,
-    term: string | null | undefined,
+    term: string | undefined,
   ): boolean {
     const needle = String(term ?? "")
       .trim()
@@ -247,7 +250,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   },
   matchesSearchQuery = function matchesSearchQuery(
     note: Note,
-    query: string | null | undefined,
+    query: string | undefined,
     columns: readonly TableColumn[] = dataColumns,
   ): boolean {
     const terms = String(query ?? "")
@@ -339,7 +342,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       TableColumn,
       "key" | "sticky" | "width"
     >[] = tableColumns,
-    widths: Record<string, number> | null = null,
+    widths?: Record<string, number>,
   ): Record<string, number> {
     const offsets: Record<string, number> = {};
     let left = 0;
@@ -363,14 +366,14 @@ const addThousandsSeparators = function addThousandsSeparators(
       TableColumn,
       "key" | "sticky"
     >[] = tableColumns,
-  ): string | null {
+  ): string | undefined {
     for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
       if (visibleColumns[index].sticky) {
         return visibleColumns[index].key;
       }
     }
 
-    return null;
+    return undefined;
   },
   // Pinned-end columns stay put against the card's right edge while the data
   // Columns pan underneath them. Each needs the sum of the declared widths of
@@ -379,7 +382,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
       pin?: TableColumn["pin"];
     })[] = tableColumns,
-    widths: Record<string, number> | null = null,
+    widths?: Record<string, number>,
   ): Record<string, number> {
     const offsets: Record<string, number> = {};
     let right = 0;
@@ -404,14 +407,14 @@ const addThousandsSeparators = function addThousandsSeparators(
     visibleColumns: readonly (Pick<TableColumn, "key"> & {
       pin?: TableColumn["pin"];
     })[] = tableColumns,
-  ): string | null {
+  ): string | undefined {
     for (const column of visibleColumns) {
       if (column.pin === "end") {
         return column.key;
       }
     }
 
-    return null;
+    return undefined;
   },
   MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
   ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/,
@@ -440,18 +443,18 @@ const addThousandsSeparators = function addThousandsSeparators(
     label,
     matchMode: "includes",
     multiple: false,
-    normalize: null,
+    normalize: undefined,
     slideshowFilter: true,
-    // Optional `(note) => number | null`: the ordering value, when the printed
+    // Optional `(note) => number | undefined`: the ordering value, when the printed
     // Text is not the sort the collector means (see parseNoteDate).
-    sortValue: null,
+    sortValue: undefined,
     sortable: true,
     sticky: false,
     // For data columns `width` is a preferred share of the viewport rather than a
     // Pixel width: the shares are close to the space each field needs, so the
     // Table stretches evenly instead of one short-code column swallowing the
     // Slack. The whole row still fills the viewport at every width.
-    width: null,
+    width: undefined,
     ...overrides,
   }),
   tableColumns = [
@@ -463,9 +466,9 @@ const addThousandsSeparators = function addThousandsSeparators(
       key: "reorder",
       kind: "reorder",
       label: "",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: false,
       // The drag cell is the row's outer left edge, so it pins with the
@@ -484,9 +487,9 @@ const addThousandsSeparators = function addThousandsSeparators(
       key: "selection",
       kind: "selection",
       label: "",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: false,
       sticky: true,
@@ -502,9 +505,9 @@ const addThousandsSeparators = function addThousandsSeparators(
       // Display order, not the note id: the `#` label keeps collectors from
       // Reading this column as a database identifier.
       label: "#",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: true,
       // Display order is part of the row's identity: pin it with the selection
@@ -523,9 +526,9 @@ const addThousandsSeparators = function addThousandsSeparators(
       key: "thumbnail",
       kind: "thumbnail",
       label: "Front",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       slideshowFilter: false,
       sortable: false,
       sticky: true,
@@ -583,9 +586,9 @@ const addThousandsSeparators = function addThousandsSeparators(
       // The header renders no visible label (the three-dot button explains
       // Itself); the string is only the column's accessible name.
       label: "ACTIONS",
-      matchMode: null,
+      matchMode: undefined,
       multiple: false,
-      normalize: null,
+      normalize: undefined,
       pin: "end",
       slideshowFilter: false,
       sortable: false,

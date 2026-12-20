@@ -24,7 +24,7 @@ describe("useShowcaseNameField guards and failures", () => {
   test("ignores rename start and submit without a showcase", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup({ showcase: null });
+    const { result, options } = setup({ showcase: undefined });
 
     act(() => result.current.startRename());
 

@@ -18,7 +18,7 @@ import type { Category, ShowcaseNode } from "../types/domain";
 interface UseShowcaseTreeOptions {
   showcaseId: number;
   refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<ToastHandle | null> | null;
+  toastHost: RefObject<ToastHandle | null> | undefined;
 }
 
 // The tree the canvas renders, plus the writes every action shares: one place
@@ -44,7 +44,9 @@ export const useShowcaseTree = function useShowcaseTree({
       [actionError, setActionError] = useState(""),
       [announcement, setAnnouncement] = useState(""),
       loadKey = `${showcaseId}:${loadAttempt}`,
-      [preparedLoadKey, setPreparedLoadKey] = useState<string | null>(null);
+      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
+        undefined,
+      );
     if (preparedLoadKey !== loadKey) {
       setPreparedLoadKey(loadKey);
       if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
@@ -113,8 +115,8 @@ export const useShowcaseTree = function useShowcaseTree({
       // The end of the parent. The server appends on create, so an insert-after is
       // A follow-up reorder of the whole sibling list.
       placeCreated = async function placeCreated(
-        parentId: number | null,
-        afterId: number | null,
+        parentId: number | undefined,
+        afterId: number | undefined,
         created: ShowcaseNode[],
       ) {
         if (created.length === 0) {
@@ -123,13 +125,13 @@ export const useShowcaseTree = function useShowcaseTree({
 
         const createdIds = created.map((node) => node.id);
         let parent, siblings, existingIds, anchor, insertAt, desired;
-        if (parentId == null) {
-          parent = null;
+        if (parentId == undefined) {
+          parent = undefined;
         } else {
           parent = findNodeById(nodesRef.current, parentId);
         }
 
-        if (parentId == null) {
+        if (parentId == undefined) {
           siblings = nodesRef.current;
         } else {
           siblings = parent?.children ?? [];
@@ -138,7 +140,7 @@ export const useShowcaseTree = function useShowcaseTree({
         existingIds = siblings
           .map((node) => node.id)
           .filter((nodeId) => !createdIds.includes(nodeId));
-        if (afterId == null) {
+        if (afterId == undefined) {
           anchor = -1;
         } else {
           anchor = existingIds.indexOf(afterId);
@@ -156,7 +158,7 @@ export const useShowcaseTree = function useShowcaseTree({
           ...existingIds.slice(insertAt),
         ];
 
-        if (afterId != null) {
+        if (afterId != undefined) {
           try {
             await reorderNodes(showcaseId, parentId, desired);
           } catch (error) {
@@ -176,7 +178,7 @@ export const useShowcaseTree = function useShowcaseTree({
 
         setNodes((current) => {
           let next;
-          if (parentId == null) {
+          if (parentId == undefined) {
             next = current;
           } else {
             next = appendChildren(current, parentId, created);

@@ -4,7 +4,7 @@ import type { Note } from "../types/domain";
 interface SlideshowTurnProps {
   direction: "previous" | "next";
   edgeCopy: string;
-  note: Note | null;
+  note: Note | undefined;
   onTurn: () => void;
 }
 

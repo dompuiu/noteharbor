@@ -12,16 +12,16 @@ import { minWidthForPhotoSize, normalizePhotoSize } from "../lib/photoSize";
 // A catalog Showcase also passes `catalogLayout`. It is exposed as
 // `data-catalog-layout`, so the card chrome and the rail's column counts can
 // Respond without reading the preference again. Presentation-only showcases
-// Leave it null and keep the plain photo-size grid.
+// Leave it undefined and keep the plain photo-size grid.
 interface ShowcaseGridProps {
-  catalogLayout?: string | null;
+  catalogLayout?: string;
   children: ReactNode;
   className?: string;
   size?: string;
 }
 
 const ShowcaseGrid = function ShowcaseGrid({
-  catalogLayout = null,
+  catalogLayout,
   children,
   className = "",
   size = "small",
@@ -30,7 +30,7 @@ const ShowcaseGrid = function ShowcaseGrid({
   if (catalogLayout) {
     layout = normalizeCatalogLayout(catalogLayout);
   } else {
-    layout = null;
+    layout = undefined;
   }
 
   minWidth = minWidthForPhotoSize(size);

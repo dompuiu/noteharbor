@@ -6,9 +6,9 @@ let TRANSFER_POLL_INTERVAL_MS = 500,
   IDLE_POLL_INTERVAL_MS = 2000,
   IDLE_STATUS: OperationStatus = {
     currentOperation: "idle",
-    details: null,
+    details: undefined,
     isBusy: false,
-    startedAt: null,
+    startedAt: undefined,
   };
 
 // The server reports one long operation at a time. A transfer in flight polls

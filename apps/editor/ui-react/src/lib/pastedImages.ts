@@ -7,9 +7,9 @@ import { textValue } from "./text";
 const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg",
   shouldConvertPastedImage = function shouldConvertPastedImage(
-    file: File | null | undefined,
+    file: File | undefined,
   ): boolean {
-    return file != null && file.type === "image/png";
+    return file != undefined && file.type === "image/png";
   },
   pastedFileNameToJpeg = function pastedFileNameToJpeg(name: unknown): string {
     const base = textValue(name ?? "").trim();
@@ -22,26 +22,31 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return `${stem}.jpg`;
     }
   },
-  defaultCreateCanvas =
-    function defaultCreateCanvas(): HTMLCanvasElement | null {
-      if (
-        typeof document === "undefined" ||
-        typeof document.createElement !== "function"
-      ) {
-        return null;
-      }
-      return document.createElement("canvas");
-    },
+  defaultCreateCanvas = function defaultCreateCanvas():
+    | HTMLCanvasElement
+    | undefined {
+    if (
+      typeof document === "undefined" ||
+      typeof document.createElement !== "function"
+    ) {
+      return undefined;
+    }
+    return document.createElement("canvas");
+  },
   canvasToJpegBlob = function canvasToJpegBlob(
     canvas: CanvasWithConvert,
     quality: number,
-  ): Promise<Blob | null> {
+  ): Promise<Blob | undefined> {
     if (typeof canvas.convertToBlob === "function") {
       return canvas.convertToBlob({ quality, type: "image/jpeg" });
     }
     return new Promise((resolve, reject) => {
       try {
-        canvas.toBlob((blob) => resolve(blob), "image/jpeg", quality);
+        canvas.toBlob(
+          (blob) => resolve(blob ?? undefined),
+          "image/jpeg",
+          quality,
+        );
       } catch (error) {
         reject(error);
       }
@@ -57,12 +62,12 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
 
     let createImageBitmapFn = dependencies.createImageBitmap;
 
-    if (createImageBitmapFn == null && typeof window !== "undefined") {
+    if (createImageBitmapFn == undefined && typeof window !== "undefined") {
       createImageBitmapFn = window.createImageBitmap;
     }
 
     if (
-      createImageBitmapFn == null &&
+      createImageBitmapFn == undefined &&
       typeof createImageBitmap !== "undefined"
     ) {
       createImageBitmapFn = createImageBitmap;
@@ -125,8 +130,8 @@ interface CanvasWithConvert extends HTMLCanvasElement {
 }
 
 interface PastedImageDependencies {
-  createImageBitmap?: typeof createImageBitmap | null;
-  createCanvas?: (() => HTMLCanvasElement | null) | null;
+  createImageBitmap?: typeof createImageBitmap;
+  createCanvas?: () => HTMLCanvasElement | undefined;
 }
 
 export {

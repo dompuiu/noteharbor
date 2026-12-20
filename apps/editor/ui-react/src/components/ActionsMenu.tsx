@@ -42,7 +42,7 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
         className="row-actions-menu"
         closeOnRouteChange
         initialFocus={(panel) =>
-          panel.querySelector('[role="menuitem"]:not(:disabled)')
+          panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
         }
         onKeyDown={(event, panel) =>
           handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')

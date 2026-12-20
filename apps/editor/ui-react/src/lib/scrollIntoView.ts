@@ -6,8 +6,8 @@ interface ScrollableElement {
 }
 
 export const scrollIntoViewIfSupported = function scrollIntoViewIfSupported(
-  element: Element | null | undefined,
+  element: Element | undefined,
   options: ScrollIntoViewOptions,
 ): void {
-  (element as ScrollableElement | null | undefined)?.scrollIntoView?.(options);
+  (element as ScrollableElement | undefined)?.scrollIntoView?.(options);
 };

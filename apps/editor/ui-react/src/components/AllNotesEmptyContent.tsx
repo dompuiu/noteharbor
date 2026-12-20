@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { CATALOG_ROUTES } from "../lib/routes";
 
 interface AllNotesEmptyContentProps {
-  collectionName: string | null;
+  collectionName: string | undefined;
   emptyLibrary: boolean;
   onClearFilters: () => void;
 }

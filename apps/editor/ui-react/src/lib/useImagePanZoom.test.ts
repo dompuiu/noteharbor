@@ -46,7 +46,7 @@ const IMAGE_FIT_WIDTH = 500,
             fullLoaded,
             hasImage,
           }: {
-            displayedSrc: string | null;
+            displayedSrc: string | undefined;
             fullLoaded: boolean;
             hasImage: boolean;
           }) =>
@@ -57,11 +57,11 @@ const IMAGE_FIT_WIDTH = 500,
               noteKey: 1,
               overlayRef,
               src: displayedSrc,
-              thumb: null,
+              thumb: undefined,
             }),
           {
             initialProps: {
-              displayedSrc: null as string | null,
+              displayedSrc: undefined as string | undefined,
               fullLoaded: true,
               hasImage: true,
             },

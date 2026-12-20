@@ -55,30 +55,30 @@ const NotesTable = function NotesTable({
   collections,
   collectionsError,
   loadingCollections,
-  onNoteCountChange = null,
+  onNoteCountChange,
   isNewCollection = false,
   newCollectionName = "",
-  onNewCollectionNameChange = null,
-  onSaveNewCollection = null,
-  onCancelNewCollection = null,
+  onNewCollectionNameChange,
+  onSaveNewCollection,
+  onCancelNewCollection,
   savingNewCollection = false,
   newCollectionError = "",
-  onRenameCollection = null,
-  onDeleteCollection = null,
+  onRenameCollection,
+  onDeleteCollection,
   isCollectionEditing = false,
   collectionEditName = "",
-  onCollectionEditNameChange = null,
-  onCollectionEditNameBlur = null,
-  onCollectionEditNameKeyDown = null,
-  collectionEditFieldRef = null,
+  onCollectionEditNameChange,
+  onCollectionEditNameBlur,
+  onCollectionEditNameKeyDown,
+  collectionEditFieldRef,
   collectionEditError = "",
-  onSaveCollectionEdit = null,
-  onCancelCollectionEdit = null,
-  onDeleteCollectionEdit = null,
+  onSaveCollectionEdit,
+  onCancelCollectionEdit,
+  onDeleteCollectionEdit,
   savingCollectionEdit = false,
   deletingCollectionEdit = false,
   canSaveCollectionEdit = false,
-  collectionEditDialog = null,
+  collectionEditDialog,
 }: NotesTableProps) {
   const initialRoute = useMemo<TableRoute>(() => {
       if (typeof window === "undefined") {
@@ -170,21 +170,23 @@ const NotesTable = function NotesTable({
       // The shell host's ref may be a ref object or a callback; the table only
       // Reads `.current`, so narrow it at the boundary.
       toastRef: RefObject<ToastHandle | null> =
-        (shellToastRef as RefObject<ToastHandle | null> | null) ??
+        (shellToastRef as RefObject<ToastHandle | null> | undefined) ??
         localToastRef,
       // A hand-off from another table (a move or create that redirected here):
       // The notes to reveal, in the order the move saw them, once this table's
       // Own list has landed. The first id is the one that takes focus.
-      pendingHighlightNoteIdsRef = useRef<number[] | null>(null),
+      pendingHighlightNoteIdsRef = useRef<number[] | undefined>(undefined),
       // A move or a create that switched collections lands here with a one-shot
       // Hand-off: the toast to show on this table, and the notes to reveal. It
       // Also reopens the destination fresh: default sort, no filters, no search.
       // The route state is cleared at once so a refresh or a back-navigation does
       // Not replay it.
-      handoffState = location.state as {
-        toast?: ReactNode;
-        highlightNoteIds?: number[];
-      } | null,
+      handoffState = location.state as
+        | {
+            toast?: ReactNode;
+            highlightNoteIds?: number[];
+          }
+        | undefined,
       consumeHandoff = useEffectEvent(() => {
         if (!handoffState) {
           return;
@@ -198,7 +200,7 @@ const NotesTable = function NotesTable({
         if (highlightedIds.length > 0) {
           pendingHighlightNoteIdsRef.current = highlightedIds;
         } else {
-          pendingHighlightNoteIdsRef.current = null;
+          pendingHighlightNoteIdsRef.current = undefined;
         }
 
         resetSort();
@@ -207,7 +209,7 @@ const NotesTable = function NotesTable({
           `${location.pathname}${location.search}${location.hash}`,
           {
             replace: true,
-            state: null,
+            state: undefined,
           },
         );
       });
@@ -374,8 +376,8 @@ const NotesTable = function NotesTable({
                 // Together so the highlight can never outlive its focus target or
                 // Vice versa. The last-focused-row memory is deliberately left alone —
                 // It is what lets the editor overlay hand the cursor back on close.
-                focusedRowIdRef.current = null;
-                setActiveNoteId(null);
+                focusedRowIdRef.current = undefined;
+                setActiveNoteId(undefined);
               }, [focusedRowIdRef, setActiveNoteId]),
               {
                 changeSlideshowIndex,
@@ -564,7 +566,7 @@ const NotesTable = function NotesTable({
                 if (reorderRail) {
                   return selectedRunFor(notes, selectedIdSet);
                 }
-                return null;
+                return undefined;
               }, [notes, reorderRail, selectedIdSet]),
               { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
                 applyTagFilter,
@@ -695,15 +697,15 @@ const NotesTable = function NotesTable({
                   thumbPreviewState.noteId,
                 )?.frontThumb;
               } else {
-                resolvedFrontThumb = null;
+                resolvedFrontThumb = undefined;
               }
 
-              if (moveRequest && collectionId != null) {
+              if (moveRequest && collectionId != undefined) {
                 resolvedMove = {
                   collections,
                   currentCollectionId: collectionId,
                   noteIds: moveRequest.noteIds,
-                  onClose: () => setMoveRequest(null),
+                  onClose: () => setMoveRequest(undefined),
                   onMoved: (destinationId: number, movedCount: number) => {
                     // Both sides of the move: this table drops the rows and the
                     // Destination gains them, whether the move stays here or
@@ -717,7 +719,7 @@ const NotesTable = function NotesTable({
                   onStayed: handleMoveStayed,
                 };
               } else {
-                resolvedMove = null;
+                resolvedMove = undefined;
               }
 
               if (reorderHint) {
@@ -725,7 +727,7 @@ const NotesTable = function NotesTable({
                   <span className="table-footer-segment">{reorderHint}</span>
                 );
               } else {
-                footerHintValue = null;
+                footerHintValue = undefined;
               }
 
               if (reorderLoading) {
@@ -750,7 +752,7 @@ const NotesTable = function NotesTable({
                   </span>
                 );
               } else {
-                footerStatusValue = null;
+                footerStatusValue = undefined;
               }
 
               if (!isCollectionEditing && !showingNewCollectionForm) {
@@ -758,10 +760,11 @@ const NotesTable = function NotesTable({
                   <AddNoteButton
                     disabled={noCollections || isNewCollection}
                     onClick={openCreateNote}
+                    shortcut="a"
                   />
                 );
               } else {
-                railStartValue = null;
+                railStartValue = undefined;
               }
               return (
                 <section className="screen-stack" ref={tableScreenRef}>
@@ -812,7 +815,7 @@ const NotesTable = function NotesTable({
                       )
                     }
                     onOpenPreview={openPreview}
-                    onThumbPreviewError={() => setThumbPreviewState(null)}
+                    onThumbPreviewError={() => setThumbPreviewState(undefined)}
                     previousEditingNoteId={previousEditingNoteId}
                     shortcutsDisabled={confirmOpen}
                     slideshowIndex={slideshowIndex}
@@ -850,7 +853,7 @@ const NotesTable = function NotesTable({
                       ownershipSaving,
                       reorderLoading,
                       selectedCount: selectedIds.length,
-                      selectionContiguous: selectionReorderRun != null,
+                      selectionContiguous: selectionReorderRun != undefined,
                       tagsOpen,
                       tagsSaving,
                     }}

@@ -14,7 +14,7 @@ import { matchesSearchQuery } from "./tableColumns";
 interface UseTableFindOptions {
   allRows: readonly Note[];
   hasActiveFilters?: boolean;
-  onCloseFocus?: (noteId: number | null) => void;
+  onCloseFocus?: (noteId: number | undefined) => void;
   onRevealMatch?: (noteId: number) => void;
   onSearchAll?: () => void;
   resetKey?: unknown;
@@ -46,7 +46,7 @@ export const useTableFind = function useTableFind({
   const inputRef = useRef<HTMLInputElement | null>(null),
     [isOpen, setIsOpen] = useState<boolean>(false),
     [query, setQuery] = useState<string>(""),
-    [currentId, setCurrentId] = useState<number | null>(null),
+    [currentId, setCurrentId] = useState<number | undefined>(undefined),
     // Defer the query like the painted view: typing must not rebuild every row
     // Model or the virtualizer in the urgent render.
     deferredQuery = useDeferredValue(query),
@@ -82,7 +82,7 @@ export const useTableFind = function useTableFind({
     if (currentIndex >= 0) {
       currentMatchId = matches[currentIndex].id;
     } else {
-      currentMatchId = null;
+      currentMatchId = undefined;
     }
 
     // Keep the marks apart from the row models: an unmatchable row keeps its
@@ -124,7 +124,7 @@ export const useTableFind = function useTableFind({
 
       let reset = function reset(): void {
           setQuery("");
-          setCurrentId(null);
+          setCurrentId(undefined);
         },
         focusInput = function focusInput(): void {
           inputRef.current?.focus();
@@ -167,14 +167,14 @@ export const useTableFind = function useTableFind({
           // Hid the match, keeps the query, and lets the reconcile effect land on
           // The first match. Focus returns to the bar at once.
           onSearchAll?.();
-          setCurrentId(null);
+          setCurrentId(undefined);
           focusInput();
         };
 
       // The window key handler re-subscribes on many unrelated state changes, so
       // Keep this stable and read the latest render through the ref.
       {
-        const shortcutImplRef = useRef<ShortcutImpl | null>(null);
+        const shortcutImplRef = useRef<ShortcutImpl | undefined>(undefined);
         useEffect(() => {
           shortcutImplRef.current = { close, isOpen, open, step };
         });
@@ -226,8 +226,8 @@ export const useTableFind = function useTableFind({
 
           // Keep the stored current match honest: a filter, sort or column change
           // Can remove it, in which case find falls back to the first match.
-          if (isOpen && matches.length === 0 && currentId !== null) {
-            setCurrentId(null);
+          if (isOpen && matches.length === 0 && currentId != undefined) {
+            setCurrentId(undefined);
           } else if (
             isOpen &&
             matches.length > 0 &&
@@ -244,7 +244,7 @@ export const useTableFind = function useTableFind({
             useEffect(() => {
               // Reveal the current match after it lands. Focus stays in the input, so no
               // Row cursor is painted and typing is never interrupted.
-              if (!isOpen || currentMatchId == null) {
+              if (!isOpen || currentMatchId == undefined) {
                 return;
               }
 
@@ -276,7 +276,7 @@ export const useTableFind = function useTableFind({
               if (resetKey !== undefined) {
                 setIsOpen(false);
                 setQuery("");
-                setCurrentId(null);
+                setCurrentId(undefined);
               }
             }
           }

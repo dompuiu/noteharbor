@@ -41,6 +41,6 @@ export const useFocusTrap = function useFocusTrap(
       return;
     }
 
-    trapTabKey(event, containerRef.current, { visibleOnly });
+    trapTabKey(event, containerRef.current ?? undefined, { visibleOnly });
   };
 };

@@ -14,7 +14,7 @@ import { textValue } from "../lib/text";
 // Identity and the card grid passes no identity.
 const ShowcaseCatalogWellView =
     ShowcaseCatalogWell as unknown as ComponentType<{
-      identity?: string | null;
+      identity?: string;
     }>,
   // Shared by the merged Add dialog and the Edit details dialog. A catalog shell
   // Is only a planned position: catalog metadata and its own reminder, never a
@@ -26,13 +26,13 @@ const ShowcaseCatalogWellView =
       .filter(Boolean);
   },
   ShowcaseCatalogShellForm = function ShowcaseCatalogShellForm({
-    entry = null,
+    entry,
     onAdd,
     onClose,
     parentLabel = "this Category or Grouping",
     submitLabel = "Add placeholders",
   }: ShowcaseCatalogShellFormProps) {
-    const editing = entry != null,
+    const editing = entry != undefined,
       [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
       [denomination, setDenomination] = useState(entry?.denomination ?? ""),
       [issueDate, setIssueDate] = useState(entry?.issue_date ?? ""),
@@ -277,7 +277,7 @@ const ShowcaseCatalogWellView =
   };
 
 interface ShowcaseCatalogShellFormProps {
-  entry?: CatalogEntry | null;
+  entry?: CatalogEntry;
   onAdd?: (entries: CatalogEntry[]) => Promise<void> | void;
   onClose?: () => void;
   parentLabel?: string;

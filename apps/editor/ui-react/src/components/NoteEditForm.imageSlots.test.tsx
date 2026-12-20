@@ -45,7 +45,9 @@ const SLOT_LABELS = [
         <Routes>
           <Route
             path="/catalog/notes/:id"
-            element={<NoteEditForm selectedCollectionId={1} {...props} />}
+            element={
+              <NoteEditForm noteId={1} selectedCollectionId={1} {...props} />
+            }
           />
         </Routes>
       </MemoryRouter>,

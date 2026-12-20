@@ -12,7 +12,7 @@ let noteCaption = function noteCaption(note: Note): string {
   },
   // A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
   // Companies, so the company that graded the note leads its grade.
-  noteGrading = function noteGrading(note: Note | null | undefined): string {
+  noteGrading = function noteGrading(note: Note | undefined): string {
     const company = String(note?.grading_company ?? "").trim(),
       grade = String(note?.grade ?? "").trim();
 
@@ -117,7 +117,7 @@ export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
       </span>
     );
   } else {
-    content2 = null;
+    content2 = undefined;
   }
   return (
     <label

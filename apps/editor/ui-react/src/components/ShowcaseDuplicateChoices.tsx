@@ -6,7 +6,7 @@ interface ShowcaseDuplicateChoicesProps {
   busy: boolean;
   headingId: string;
   isGrouping: boolean;
-  selectedId: number | null;
+  selectedId: number | undefined;
   showcases: Showcase[];
   source: ShowcaseNode;
   onSelect: (showcaseId: number) => void;
@@ -146,7 +146,7 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
 interface ShowcaseDuplicateParentsProps {
   busy: boolean;
   headingId: string;
-  parentId: number | null;
+  parentId: number | undefined;
   selectedShowcaseName?: string;
   tree: DuplicateTreeState;
   onRetry: () => void;

@@ -19,7 +19,11 @@ export const useTableDragScroll = function useTableDragScroll({
     const shell = tableShellRef.current,
       scroller = tableScrollRef.current;
 
-    if (!shell || !scroller || dragStateRef.current.draggedNoteId === null) {
+    if (
+      !shell ||
+      !scroller ||
+      dragStateRef.current.draggedNoteId == undefined
+    ) {
       return;
     }
 

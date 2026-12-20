@@ -23,7 +23,7 @@ const ROW_HEIGHT = 48,
     });
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
   ): T {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -53,7 +53,7 @@ const ROW_HEIGHT = 48,
   },
   bodyDenominations = function bodyDenominations(
     container: HTMLElement,
-  ): (string | null | undefined)[] {
+  ): (string | undefined)[] {
     return within(requireElement(container.querySelector("tbody")))
       .getAllByRole("row")
       .map((row) => row.querySelector(".table-col-denomination")?.textContent)

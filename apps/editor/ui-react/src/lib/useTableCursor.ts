@@ -12,17 +12,17 @@ let DEFAULT_OVERSCAN = 4,
 // Focus behaviour arrives as `after` callbacks so the cursor stays one
 // Mechanism.
 export const useTableCursor = function useTableCursor({
-  indexRows = null,
+  indexRows,
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
   rows,
 }: UseTableCursorOptions) {
   const scrollRef = useRef<HTMLDivElement | null>(null),
     rowElementMapRef = useRef<Map<number, HTMLElement>>(new Map()),
-    focusedRowIdRef = useRef<number | null>(null),
-    lastActiveNoteIdRef = useRef<number | null>(null),
-    pendingFocusRef = useRef<PendingFocus | null>(null),
-    [activeNoteId, setActiveNoteId] = useState<number | null>(null),
+    focusedRowIdRef = useRef<number | undefined>(undefined),
+    lastActiveNoteIdRef = useRef<number | undefined>(undefined),
+    pendingFocusRef = useRef<PendingFocus | undefined>(undefined),
+    [activeNoteId, setActiveNoteId] = useState<number | undefined>(undefined),
     navigationRows = indexRows ?? rows,
     rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
       count: rows.length,
@@ -107,17 +107,17 @@ export const useTableCursor = function useTableCursor({
   };
   clearRowCursor = function clearRowCursor(): void {
     // The keyboard cursor is focus memory plus paint: both must drop together.
-    focusedRowIdRef.current = null;
-    setActiveNoteId(null);
+    focusedRowIdRef.current = undefined;
+    setActiveNoteId(undefined);
   };
   cancelPendingFocus = function cancelPendingFocus(): void {
-    pendingFocusRef.current = null;
+    pendingFocusRef.current = undefined;
   };
   requestFocus = function requestFocus(
-    noteId: number | null,
-    { after, pinToTop = false, selector = null }: FocusRequestOptions = {},
+    noteId: number | undefined,
+    { after, pinToTop = false, selector }: FocusRequestOptions = {},
   ): void {
-    if (noteId == null) {
+    if (noteId == undefined) {
       return;
     }
 
@@ -162,7 +162,7 @@ export const useTableCursor = function useTableCursor({
     }
   };
   focusRowByNoteId = function focusRowByNoteId(
-    noteId: number | null,
+    noteId: number | undefined,
     options: FocusRequestOptions = {},
   ): void {
     requestFocus(noteId, options);
@@ -193,7 +193,7 @@ export const useTableCursor = function useTableCursor({
     const pending = pendingFocusRef.current;
 
     if (pending?.noteId === noteId) {
-      pendingFocusRef.current = null;
+      pendingFocusRef.current = undefined;
       let control;
       if (pending.selector) {
         control = element.querySelector<HTMLElement>(pending.selector);
@@ -223,9 +223,9 @@ export const useTableCursor = function useTableCursor({
   moveRowFocus = function moveRowFocus(
     offset: number,
     { onAfterFocus, onBeforeFirst }: MoveRowFocusOptions = {},
-  ): number | null {
+  ): number | undefined {
     if (navigationRows.length === 0) {
-      return null;
+      return undefined;
     }
 
     const focusedRowId = focusedRowIdRef.current,
@@ -233,15 +233,15 @@ export const useTableCursor = function useTableCursor({
         (note) => note.id === focusedRowId,
       );
     let currentElement;
-    if (currentIndex === 0 && focusedRowId != null) {
-      currentElement = rowElementMapRef.current.get(focusedRowId) ?? null;
+    if (currentIndex === 0 && focusedRowId != undefined) {
+      currentElement = rowElementMapRef.current.get(focusedRowId) ?? undefined;
     } else {
-      currentElement = null;
+      currentElement = undefined;
     }
 
     if (
       shouldHandOffToFilters({
-        activeElement: document.activeElement,
+        activeElement: document.activeElement ?? undefined,
         currentIndex,
         offset,
         rowElement: currentElement,
@@ -249,7 +249,7 @@ export const useTableCursor = function useTableCursor({
     ) {
       clearRowCursor();
       onBeforeFirst?.();
-      return null;
+      return undefined;
     }
 
     {
@@ -284,11 +284,11 @@ export const useTableCursor = function useTableCursor({
   pageRows = function pageRows(
     direction: number,
     { onAfterFocus }: PageRowsOptions = {},
-  ): number | null {
+  ): number | undefined {
     const scroller = scrollRef.current;
 
     if (!scroller || navigationRows.length === 0) {
-      return null;
+      return undefined;
     }
 
     {
@@ -335,7 +335,7 @@ export const useTableCursor = function useTableCursor({
         });
       }
 
-      return target?.id ?? null;
+      return target?.id ?? undefined;
     }
   };
   revealRow = function revealRow(noteId: number): void {
@@ -387,14 +387,14 @@ export const useTableCursor = function useTableCursor({
 interface FocusRequestOptions {
   after?: () => void;
   pinToTop?: boolean;
-  selector?: string | null;
+  selector?: string;
 }
 
 interface PendingFocus {
   after?: () => void;
   noteId: number;
   pinToTop: boolean;
-  selector: string | null;
+  selector: string | undefined;
 }
 
 interface MoveRowFocusOptions {
@@ -407,7 +407,7 @@ interface PageRowsOptions {
 }
 
 interface UseTableCursorOptions {
-  indexRows?: readonly Note[] | null;
+  indexRows?: readonly Note[];
   overscan?: number;
   rowHeight?: number;
   rows: readonly Note[];

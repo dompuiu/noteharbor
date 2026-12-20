@@ -35,10 +35,10 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     });
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
     label: string,
   ): T {
-    if (element === null) {
+    if (element == undefined) {
       throw new Error(`missing ${label}`);
     }
 
@@ -69,7 +69,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     if (connectionLostReason) {
       return <p>{`shell:${connectionLostReason}`}</p>;
     }
-    return null;
+    return undefined;
   },
   renderTableInsideShell = function renderTableInsideShell() {
     return render(

@@ -21,7 +21,7 @@ describe("shouldConvertPastedImage", () => {
         new File(["x"], "photo.jpg", { type: "image/jpeg" }),
       ),
     ).toBe(false);
-    expect(shouldConvertPastedImage(null)).toBe(false);
+    expect(shouldConvertPastedImage(undefined)).toBe(false);
   });
 });
 
@@ -31,7 +31,7 @@ describe("pastedFileNameToJpeg", () => {
     expect(pastedFileNameToJpeg("image.png")).toBe("image.jpg");
     expect(pastedFileNameToJpeg("photo.PNG")).toBe("photo.jpg");
     expect(pastedFileNameToJpeg("")).toBe("pasted-image.jpg");
-    expect(pastedFileNameToJpeg(null)).toBe("pasted-image.jpg");
+    expect(pastedFileNameToJpeg(undefined)).toBe("pasted-image.jpg");
   });
 });
 
@@ -105,7 +105,7 @@ describe("normalizePastedImageFile", () => {
     const png = new File(["png"], "image.png", { type: "image/png" });
 
     await expect(
-      normalizePastedImageFile(png, { createImageBitmap: null }),
+      normalizePastedImageFile(png, { createImageBitmap: undefined }),
     ).resolves.toBe(png);
     await expect(
       normalizePastedImageFile(png, {

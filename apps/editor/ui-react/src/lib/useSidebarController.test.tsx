@@ -44,8 +44,8 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
         collections,
         createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
         discardPendingCollection: vi.fn(() => true),
-        pageFocusRef: { current: null },
-        pendingCollection: null,
+        pageFocusRef: { current: undefined },
+        pendingCollection: undefined,
         reorderCollections: vi.fn(async () => {}),
         reorderShowcases: vi.fn(async () => {}),
         showcases,
@@ -116,7 +116,7 @@ describe("useSidebarController cursor", () => {
         key("Escape", nav);
       });
 
-      expect(result.current.cursorIndex).toBeNull();
+      expect(result.current.cursorIndex).toBeUndefined();
       expect(pageButton).toHaveFocus();
 
       act(() => {
@@ -168,7 +168,7 @@ describe("useSidebarController cursor", () => {
       key("Enter", nav);
     });
 
-    expect(result.current.cursorIndex).toBeNull();
+    expect(result.current.cursorIndex).toBeUndefined();
   });
 
   test("leaves and blurs when no page focus target exists", () => {
@@ -222,7 +222,7 @@ describe("useSidebarController drag and reorder", () => {
       result.current.leaveDropTarget("collection", 2);
     });
 
-    expect(result.current.dropTarget).toBeNull();
+    expect(result.current.dropTarget).toBeUndefined();
   });
 
   test("drops only a dragged row from the same scope", async () => {
@@ -244,7 +244,7 @@ describe("useSidebarController drag and reorder", () => {
     });
 
     expect(options.reorderCollections).not.toHaveBeenCalled();
-    expect(result.current.draggedRow).toBeNull();
+    expect(result.current.draggedRow).toBeUndefined();
   });
 
   test("commits a drop and skips a second request while one is in flight", async () => {
@@ -333,7 +333,7 @@ describe("useSidebarController drag and reorder", () => {
       key("ArrowDown", nav, { shiftKey: true });
     });
 
-    expect(result.current.cursorIndex).toBeNull();
+    expect(result.current.cursorIndex).toBeUndefined();
   });
 
   test("pointer down inside the rail does not cancel an active drag", () => {

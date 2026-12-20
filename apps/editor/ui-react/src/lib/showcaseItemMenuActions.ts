@@ -37,7 +37,7 @@ export interface ShowcaseItemMenuActionsInput {
   isShell?: boolean;
   isNote?: boolean;
   isCategory?: boolean;
-  owned?: boolean | null;
+  owned?: boolean;
   onToggleOwned?: () => void;
 }
 
@@ -47,7 +47,7 @@ export interface ShowcaseItemMenuActionsInput {
 let noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
     const actions: ShowcaseMenuItemAction[] = [];
 
-    if (input.owned != null && input.onToggleOwned) {
+    if (input.owned != undefined && input.onToggleOwned) {
       let label = "Mark this note owned",
         icon = "circle";
       if (input.owned) {

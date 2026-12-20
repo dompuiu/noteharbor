@@ -26,7 +26,11 @@ describe("PositionPicker", () => {
     expect.hasAssertions();
 
     render(
-      <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,
+      <PositionPicker
+        notes={notes}
+        onSelect={vi.fn()}
+        selectedId={undefined}
+      />,
     );
 
     expect(
@@ -41,7 +45,11 @@ describe("PositionPicker", () => {
 
     const user = userEvent.setup();
     render(
-      <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,
+      <PositionPicker
+        notes={notes}
+        onSelect={vi.fn()}
+        selectedId={undefined}
+      />,
     );
 
     await user.type(

@@ -20,7 +20,7 @@ export interface NamedRecordsColumn<T extends NamedRecord> {
 export interface FocusRequest {
   add?: boolean;
   anchor?: boolean;
-  id?: number | null;
+  id?: number;
 }
 
 // The edge a drag hovers on one record row.
@@ -41,7 +41,7 @@ let PAGE_FALLBACK_ROWS = 10,
 // Last row going up, so the first press is never a no-op.
 export const nextFocusIndex = function nextFocusIndex(
     recordIds: number[],
-    focusedId: number | null,
+    focusedId: number | undefined,
     offset: number,
   ): number {
     if (recordIds.length === 0) {
@@ -67,7 +67,7 @@ export const nextFocusIndex = function nextFocusIndex(
   // PgUp/PgDn move one viewport of rows. The viewport is the scroll region
   // Minus its (sticky) header, measured in rows; when it cannot be measured (a
   // Zero-height box) a fixed page keeps the keys useful.
-  pageRowCount = function pageRowCount(wrap: HTMLElement | null): number {
+  pageRowCount = function pageRowCount(wrap: HTMLElement | undefined): number {
     const headerHeight =
         wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
       rowHeight =
@@ -80,15 +80,15 @@ export const nextFocusIndex = function nextFocusIndex(
     }
     return PAGE_FALLBACK_ROWS;
   },
-  // Which side of a row shows the drop line, or null when no drag hovers it.
+  // Which side of a row shows the drop line, or undefined when no drag hovers it.
   placeholderSide = function placeholderSide(
-    dropTarget: NamedRecordDropTarget | null,
+    dropTarget: NamedRecordDropTarget | undefined,
     recordId: number,
-  ): DropPlacement | null {
+  ): DropPlacement | undefined {
     if (dropTarget?.recordId === recordId) {
       return dropTarget.placement;
     }
-    return null;
+    return undefined;
   },
   // The table shows its empty line only when it has nothing to show at all: not
   // Loading, not adding, and no records.

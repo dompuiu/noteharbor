@@ -91,7 +91,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
       overrides: {
         nodes?: ShowcaseNode[];
         dialogs?: Record<string, unknown>;
-        displayNode?: ShowcaseNode | null;
+        displayNode?: ShowcaseNode;
         urlDrillIds?: number[];
         confirm?: () => Promise<boolean>;
       } = {},
@@ -114,14 +114,18 @@ import { useShowcaseActions } from "./useShowcaseActions";
           };
           {
             const dialogs: Record<string, unknown> = {
-              addTarget: { afterId: null, mode: "notes", parent: nodes[1] },
-              duplicateSourceId: null,
-              editShellId: null,
-              nameDialog: null,
-              replaceNodeId: null,
+              addTarget: {
+                afterId: undefined,
+                mode: "notes",
+                parent: nodes[1],
+              },
+              duplicateSourceId: undefined,
+              editShellId: undefined,
+              nameDialog: undefined,
+              replaceNodeId: undefined,
               setReplaceNodeId: vi.fn(),
               setSiblingTrayNodeId: vi.fn(),
-              siblingTrayNodeId: null,
+              siblingTrayNodeId: undefined,
               ...overrides.dialogs,
             };
             {
@@ -133,10 +137,10 @@ import { useShowcaseActions } from "./useShowcaseActions";
                   {
                     let options, displayNodeValue;
 
-                    if (overrides.displayNode === undefined) {
-                      displayNodeValue = nodes[1];
-                    } else {
+                    if (Object.hasOwn(overrides, "displayNode")) {
                       displayNodeValue = overrides.displayNode;
+                    } else {
+                      displayNodeValue = nodes[1];
                     }
                     options = {
                       cardFilter: "all" as const,
@@ -234,7 +238,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
       api.reorderNodes.mockRejectedValueOnce(new Error("boom"));
 
       await act(async () => {
-        await result.current.actions.handleReorder(null, [
+        await result.current.actions.handleReorder(undefined, [
           ROOT_NOTE_NODE_ID,
           2,
           CATEGORY_NODE_ID,
@@ -274,7 +278,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         const [category, grouping, note] = buildNodes();
 
         await expect(
-          result.current.actions.handleMoveNode(UNKNOWN_NODE_ID, null, 0),
+          result.current.actions.handleMoveNode(UNKNOWN_NODE_ID, undefined, 0),
         ).resolves.toBe(false);
 
         expect(
@@ -296,7 +300,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         );
 
         expect(
-          await result.current.actions.handleMoveNode(note.id, null, 0),
+          await result.current.actions.handleMoveNode(note.id, undefined, 0),
         ).toBe(false);
         expect(tree.setActionError).toHaveBeenLastCalledWith(
           "That card needs a category or grouping.",
@@ -405,7 +409,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
       const notes = [note30, note31];
       {
-        const noTarget = setup({ dialogs: { addTarget: null } });
+        const noTarget = setup({ dialogs: { addTarget: undefined } });
 
         await expect(
           noTarget.result.current.actions.handleAddNotes([note30.id], notes),
@@ -499,7 +503,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
       const { result, dialogs, tree } = setup();
 
       await act(async () => {
-        await result.current.actions.handleRemove(null);
+        await result.current.actions.handleRemove(undefined);
       });
 
       {
@@ -522,7 +526,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
         expect(result.current.location.search).toBe("");
 
-        dialogs.nameDialog = null;
+        dialogs.nameDialog = undefined;
         {
           const drilled = setup({
             nodes: buildNodes(),
@@ -551,7 +555,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     test("covers, clears, and edits shells report failures", async () => {
       expect.hasAssertions();
 
-      const none = setup({ displayNode: null });
+      const none = setup({ displayNode: undefined });
       await act(async () => {
         await none.result.current.actions.handleSetCover(buildNodes()[2]);
       });
@@ -724,7 +728,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await result.current.actions.handleSiblingReplace(note31);
       });
 
-      expect(dialogs.setSiblingTrayNodeId).toHaveBeenCalledWith(null);
+      expect(dialogs.setSiblingTrayNodeId).toHaveBeenCalledWith(undefined);
 
       {
         const toastCall = toastShow.mock.calls.find(

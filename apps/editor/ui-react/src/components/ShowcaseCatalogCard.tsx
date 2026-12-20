@@ -42,19 +42,23 @@ interface SiblingChipProps {
 interface StateLabelProps {
   label: string;
   node: ShowcaseNode;
-  note: Note | null;
-  onToggleOwned?: (note: Note | null, owned: boolean, nodeId: number) => void;
+  note: Note | undefined;
+  onToggleOwned?: (
+    note: Note | undefined,
+    owned: boolean,
+    nodeId: number,
+  ) => void;
   state: OwnershipState;
 }
 
 interface CatalogGradeProps {
-  grade: CatalogGradeValue | null;
+  grade: CatalogGradeValue | undefined;
   layout: string;
 }
 
 interface CardPhotoProps {
-  backPath: string | null;
-  image: CatalogCardImage | null;
+  backPath: string | undefined;
+  image: CatalogCardImage | undefined;
   label: string;
   onFlipToggle: (viaPointer: boolean) => void;
   showFlip: boolean;
@@ -62,7 +66,7 @@ interface CardPhotoProps {
 }
 
 interface CatalogCardFrameProps {
-  buttonRef?: Ref<HTMLButtonElement> | null;
+  buttonRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
   describedBy?: string;
   label: string;
@@ -77,14 +81,18 @@ interface CatalogCardFrameProps {
 
 interface ShowcaseCatalogCardProps {
   node: ShowcaseNode;
-  grip?: ReactNode | null;
+  grip?: ReactNode;
   layout?: string;
-  menu?: ReactNode | null;
+  menu?: ReactNode;
   onOpenFinder?: (node: ShowcaseNode) => void;
   onOpenNote?: (node: ShowcaseNode, side: "front" | "back") => void;
   onOpenSiblings?: (node: ShowcaseNode) => void;
   onPresent?: (node: ShowcaseNode) => void;
-  onToggleOwned?: (note: Note | null, owned: boolean, nodeId: number) => void;
+  onToggleOwned?: (
+    note: Note | undefined,
+    owned: boolean,
+    nodeId: number,
+  ) => void;
 }
 
 // One card in a catalog Showcase. A note leaf is owned or seen; a catalog shell
@@ -116,7 +124,7 @@ interface ShowcaseCatalogCardProps {
 // The identity rail. A note's text is its record's notes; a placeholder's is
 // The reminder the collector wrote while planning the card.
 const noteLabel = function noteLabel(
-    note: { catalog_number?: string | null } | null | undefined,
+    note: { catalog_number?: string } | undefined,
   ) {
     return formatShowcaseCatalogNumber(note?.catalog_number, { compact: true });
   },
@@ -132,11 +140,13 @@ const noteLabel = function noteLabel(
     return textValue(value).trim();
   },
   // The grade belongs to the note. An entry holds no note, so it has none.
-  gradeOf = function gradeOf(note: Note | null): CatalogGradeValue | null {
+  gradeOf = function gradeOf(
+    note: Note | undefined,
+  ): CatalogGradeValue | undefined {
     const grade = text(note?.grade);
 
     if (!grade) {
-      return null;
+      return undefined;
     }
 
     return { company: text(note?.grading_company), value: grade };
@@ -195,7 +205,7 @@ const noteLabel = function noteLabel(
     const value = Number(count) || 0;
 
     if (value <= 0) {
-      return null;
+      return undefined;
     }
 
     let resolvedAriaLabel, resolvedTitle, content;
@@ -286,7 +296,7 @@ const noteLabel = function noteLabel(
   },
   CatalogGrade = function CatalogGrade({ grade, layout }: CatalogGradeProps) {
     if (!grade) {
-      return null;
+      return undefined;
     }
 
     return (
@@ -316,7 +326,7 @@ const noteLabel = function noteLabel(
     if (image?.type === "front") {
       frontPath = image.path;
     } else {
-      frontPath = null;
+      frontPath = undefined;
     }
 
     soleBack = image?.type === "back";
@@ -354,7 +364,7 @@ const noteLabel = function noteLabel(
         />
       );
     } else {
-      content = null;
+      content = undefined;
     }
 
     if (backPath) {
@@ -391,7 +401,7 @@ const noteLabel = function noteLabel(
         />
       );
     } else {
-      content2 = null;
+      content2 = undefined;
     }
     return (
       <span className="showcase-card-image showcase-catalog-photo">
@@ -405,7 +415,7 @@ const noteLabel = function noteLabel(
     );
   },
   CatalogCardFrame = function CatalogCardFrame({
-    buttonRef = null,
+    buttonRef,
     children,
     describedBy,
     label,
@@ -450,9 +460,9 @@ const noteLabel = function noteLabel(
   },
   ShowcaseCatalogCard = function ShowcaseCatalogCard({
     node,
-    grip = null,
+    grip,
     layout = "labels",
-    menu = null,
+    menu,
     onOpenFinder,
     onOpenNote,
     onOpenSiblings,
@@ -465,12 +475,12 @@ const noteLabel = function noteLabel(
       // The card button a pointer click on the flip control parked focus on. On
       // Pointer leave we blur only that button, so a mouse click never leaves the
       // Chip behind, while a keyboard-focused card keeps it.
-      pointerFocusRef = useRef<HTMLButtonElement | null>(null),
+      pointerFocusRef = useRef<HTMLButtonElement | undefined>(undefined),
       cardButtonRef = useRef<HTMLButtonElement | null>(null),
       notesId = useId(),
       entry = isCatalogEntry(node),
       // Cards render catalog entries and notes only; a container never reaches
-      // This component, so the null state never reaches the DOM.
+      // This component, so the undefined state never reaches the DOM.
       state: OwnershipState = nodeCatalogState(node) ?? "unseen",
       { note } = node,
       image = firstAvailableNoteImage(note),
@@ -529,7 +539,7 @@ const noteLabel = function noteLabel(
       if (pointerFocused && pointerFocused === document.activeElement) {
         pointerFocused.blur();
       }
-      pointerFocusRef.current = null;
+      pointerFocusRef.current = undefined;
     };
     handleFocus = function handleFocus() {
       setFocused(true);
@@ -544,7 +554,7 @@ const noteLabel = function noteLabel(
         return;
       }
 
-      pointerFocusRef.current = null;
+      pointerFocusRef.current = undefined;
       setFocused(false);
       setFlipped(false);
     };
@@ -561,7 +571,7 @@ const noteLabel = function noteLabel(
 
       const cardButton = cardButtonRef.current;
       cardButton?.focus();
-      pointerFocusRef.current = cardButton;
+      pointerFocusRef.current = cardButton ?? undefined;
     };
     handleKeyDown = function handleKeyDown(
       event: ReactKeyboardEvent<HTMLButtonElement>,

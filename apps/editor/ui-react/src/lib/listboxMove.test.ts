@@ -22,8 +22,8 @@ describe("resolveListboxMove", () => {
 
   test("leaves the horizontal aliases to lists that opt in", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("ArrowRight"))).toBeNull();
-    expect(resolveListboxMove(key("h"))).toBeNull();
+    expect(resolveListboxMove(key("ArrowRight"))).toBeUndefined();
+    expect(resolveListboxMove(key("h"))).toBeUndefined();
     expect(resolveListboxMove(key("ArrowRight"), { horizontal: true })).toEqual(
       { delta: 1, type: "step" },
     );
@@ -51,7 +51,7 @@ describe("resolveListboxMove", () => {
 
   test("pages only when the list asks for it", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("PageDown"))).toBeNull();
+    expect(resolveListboxMove(key("PageDown"))).toBeUndefined();
     expect(resolveListboxMove(key("PageDown"), { page: true })).toEqual({
       delta: 1,
       type: "page",
@@ -70,7 +70,7 @@ describe("resolveListboxMove", () => {
     });
     expect(
       resolveListboxMove(key("ArrowDown", true), { shiftSteps: false }),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(
       resolveListboxMove(key("Home", true), { shiftSteps: false }),
     ).toEqual({ edge: "start", type: "edge" });
@@ -84,16 +84,18 @@ describe("resolveListboxMove", () => {
 
   test("ignores every other key", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("Enter"))).toBeNull();
-    expect(resolveListboxMove(key("Tab"))).toBeNull();
-    expect(resolveListboxMove(key("a"))).toBeNull();
+    expect(resolveListboxMove(key("Enter"))).toBeUndefined();
+    expect(resolveListboxMove(key("Tab"))).toBeUndefined();
+    expect(resolveListboxMove(key("a"))).toBeUndefined();
   });
 
   test("reads only the lowercase letter as its alias", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("J", true))).toBeNull();
-    expect(resolveListboxMove(key("J"))).toBeNull();
+    expect(resolveListboxMove(key("J", true))).toBeUndefined();
+    expect(resolveListboxMove(key("J"))).toBeUndefined();
     expect(resolveListboxMove(key("j"))).toEqual({ delta: 1, type: "step" });
-    expect(resolveListboxMove(key("J", true), { horizontal: true })).toBeNull();
+    expect(
+      resolveListboxMove(key("J", true), { horizontal: true }),
+    ).toBeUndefined();
   });
 });

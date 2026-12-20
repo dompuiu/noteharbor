@@ -19,7 +19,7 @@ import { TableRows } from "./TableRows";
 import { TableScrollbar } from "./TableScrollbar";
 
 interface TableSurfaceProps {
-  activeNoteId: number | null;
+  activeNoteId: number | undefined;
   allVisibleSelected: boolean;
   ariaBusy: boolean;
   ariaLabel?: string;
@@ -33,7 +33,7 @@ interface TableSurfaceProps {
   emptyContent: ReactNode;
   emptyView: boolean;
   findBar?: ReactNode;
-  findCurrentNoteId: number | null;
+  findCurrentNoteId: number | undefined;
   findMarksByNoteId: {
     get: (noteId: number) => Record<string, string[]> | undefined;
   };
@@ -45,7 +45,7 @@ interface TableSurfaceProps {
   onLastRow: () => void;
   onPage: (direction: number) => void;
   onReorder: (
-    draggedNoteId: number | null,
+    draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: DropPlacement,
   ) => void | Promise<void>;
@@ -53,7 +53,7 @@ interface TableSurfaceProps {
   onVisibleChange: (visible: boolean) => void;
   reorderRail: boolean;
   rowCount: number;
-  rowElementFor: (noteId: number) => HTMLTableRowElement | null;
+  rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
   rowHeight: number;
   rowModelsByNoteId: { get: (noteId: number) => NoteRowModel | undefined };
   scrollHandlers: HTMLAttributes<HTMLDivElement>;
@@ -62,7 +62,7 @@ interface TableSurfaceProps {
   selectedIdSet: { has: (noteId: number) => boolean };
   showGutter: boolean;
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
   tableCellAttributes: (
     column: TableColumn,
   ) => ThHTMLAttributes<HTMLTableCellElement>;
@@ -92,7 +92,7 @@ export const TableSurface = function TableSurface({
   dragStateRef,
   emptyContent,
   emptyView,
-  findBar = null,
+  findBar,
   findCurrentNoteId,
   findMarksByNoteId,
   gutterWidth,

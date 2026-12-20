@@ -167,7 +167,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     const onExported = vi.fn();
-    vi.mocked(exportArchive).mockResolvedValue(null);
+    vi.mocked(exportArchive).mockResolvedValue(undefined);
     {
       const { result } = renderHook(() =>
         useArchiveExport(options({ onExported })),

@@ -49,27 +49,28 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
       normalizeCatalogLayout(catalogLayout),
     );
   },
-  getDesktopCatalogLayoutBridge =
-    function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
-      if (typeof window === "undefined") {
-        return null;
-      }
+  getDesktopCatalogLayoutBridge = function getDesktopCatalogLayoutBridge():
+    | DesktopCatalogLayoutBridge
+    | undefined {
+    if (typeof window === "undefined") {
+      return undefined;
+    }
 
-      const bridge = window.noteHarborDesktop;
-      if (
-        !bridge ||
-        typeof bridge.getShowcaseCatalogLayout !== "function" ||
-        typeof bridge.setShowcaseCatalogLayout !== "function"
-      ) {
-        return null;
-      }
+    const bridge = window.noteHarborDesktop;
+    if (
+      !bridge ||
+      typeof bridge.getShowcaseCatalogLayout !== "function" ||
+      typeof bridge.setShowcaseCatalogLayout !== "function"
+    ) {
+      return undefined;
+    }
 
-      return {
-        getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
-        setShowcaseCatalogLayout: (layout) =>
-          bridge.setShowcaseCatalogLayout!(layout),
-      };
-    },
+    return {
+      getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
+      setShowcaseCatalogLayout: (layout) =>
+        bridge.setShowcaseCatalogLayout!(layout),
+    };
+  },
   // Read the remembered layout once, then persist every change, so the choice
   // Survives a reload and applies in both view and edit mode.
   useCatalogLayout = function useCatalogLayout(): [
@@ -102,7 +103,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
             return;
           }
           // A change made before hydration finished wins over the stored value.
-          if (value == null) {
+          if (value == undefined) {
             return;
           }
 

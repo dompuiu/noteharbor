@@ -20,8 +20,8 @@ const ROW_HEIGHT = 43,
       <MemoryRouter>
         <HashProbe />
         <NotesTable
-          collection={null}
-          collectionId={null}
+          collection={undefined}
+          collectionId={undefined}
           collections={[]}
           collectionsError=""
           loadingCollections={false}

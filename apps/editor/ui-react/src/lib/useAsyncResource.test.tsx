@@ -168,10 +168,10 @@ describe("useAsyncResource", () => {
     expect(result.current.reloadToken).toBeGreaterThan(0);
   });
 
-  test("a null request clears the resource and stops loading", async () => {
+  test("an undefined request clears the resource and stops loading", async () => {
     expect.hasAssertions();
 
-    const load = vi.fn(() => null),
+    const load = vi.fn(() => undefined),
       { result } = renderHook(() =>
         useAsyncResource<string[]>(load, [], { initial: [] }),
       );

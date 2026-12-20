@@ -38,11 +38,11 @@ interface UseSidebarControllerOptions {
   createShowcase: (name?: string) => Promise<Showcase>;
   discardPendingCollection: () => boolean;
   pageFocusRef?: RefObject<HTMLElement | null>;
-  pendingCollection: { name: string } | null;
+  pendingCollection: { name: string } | undefined;
   reorderCollections: (ids: number[]) => Promise<unknown>;
   reorderShowcases: (ids: number[]) => Promise<unknown>;
   showcases: Showcase[];
-  toastHost: RefObject<ToastHandle | null> | null;
+  toastHost: RefObject<ToastHandle | null> | undefined;
 }
 
 // The rail's behaviour: the keyboard cursor, the drag-to-reorder state and the
@@ -65,12 +65,14 @@ export const useSidebarController = function useSidebarController({
     { pinned, togglePinned } = useSidebarPin(),
     // The keyboard cursor, distinct from DOM focus. Null means the rail is not
     // Being navigated by keyboard.
-    [cursorIndex, setCursorIndex] = useState<number | null>(null),
+    [cursorIndex, setCursorIndex] = useState<number | undefined>(undefined),
     // Drag-and-drop state for reordering rows. One row drags at a time; the
     // Scope says which provider owns the order.
-    [draggedRow, setDraggedRow] = useState<RowTarget | null>(null),
-    [dropTarget, setDropTarget] = useState<SidebarDropTarget | null>(null),
-    dragActive = draggedRow != null,
+    [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(undefined),
+    [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(
+      undefined,
+    ),
+    dragActive = draggedRow != undefined,
     // One reorder request at a time: a second request built from the same list
     // Would overwrite the first with a stale order when both land.
     reorderInFlightRef = useRef(false),
@@ -79,11 +81,11 @@ export const useSidebarController = function useSidebarController({
     // The control that held focus when "b" opened the rail. Escape hands focus
     // Back to it so opening the menu never loses the page's place, whether that
     // Was a table row, the selection bar, or another control.
-    returnFocusRef = useRef<HTMLElement | null>(null),
+    returnFocusRef = useRef<HTMLElement | undefined>(undefined),
     // After a keyboard move or jump the provider reconciles the order, which
     // Rebuilds the stops. Park the moved row so the next render can land the
     // Cursor on that row's link in its new place.
-    pendingMoveFocusRef = useRef<RowTarget | null>(null),
+    pendingMoveFocusRef = useRef<RowTarget | undefined>(undefined),
     groups = sidebarGroups({ collections, pendingCollection, showcases }),
     cursorStops: CursorStop[] = cursorStopsFor(groups),
     stopIndexByKey = new Map(
@@ -106,9 +108,9 @@ export const useSidebarController = function useSidebarController({
         // Editable view. There is no draft route to save.
         try {
           const created = await createShowcase(),
-            createdId = created.id as number | null | undefined;
+            createdId = created.id as number | undefined;
 
-          if (createdId != null) {
+          if (createdId != undefined) {
             void navigate(SHOWCASE_ROUTES.showcase(createdId));
           }
         } catch (error) {
@@ -144,16 +146,16 @@ export const useSidebarController = function useSidebarController({
       leaveCursor = function leaveCursor({
         restoreFocus = false,
       }: { restoreFocus?: boolean } = {}): void {
-        setCursorIndex(null);
+        setCursorIndex(undefined);
 
         let returnFocus;
         if (restoreFocus) {
           returnFocus = returnFocusRef.current;
         } else {
-          returnFocus = null;
+          returnFocus = undefined;
         }
 
-        returnFocusRef.current = null;
+        returnFocusRef.current = undefined;
 
         if (returnFocus?.isConnected) {
           returnFocus.focus({ preventScroll: true });
@@ -189,12 +191,12 @@ export const useSidebarController = function useSidebarController({
         ) {
           returnFocusRef.current = active;
         } else {
-          returnFocusRef.current = null;
+          returnFocusRef.current = undefined;
         }
 
         navRef.current?.focus({ preventScroll: true });
 
-        if (cursorIndex !== null) {
+        if (cursorIndex != undefined) {
           return;
         }
 
@@ -228,7 +230,7 @@ export const useSidebarController = function useSidebarController({
           return;
         }
 
-        if (cursorIndex === null) {
+        if (cursorIndex == undefined) {
           linksRef.current[nextIndex]?.focus({ preventScroll: true });
           return;
         }
@@ -246,7 +248,7 @@ export const useSidebarController = function useSidebarController({
         scope: RowScope,
         rowId: number | string | undefined,
       ): void {
-        pendingMoveFocusRef.current = null;
+        pendingMoveFocusRef.current = undefined;
         toast(REORDER_FAILURE_MESSAGE, "danger");
 
         const active = document.activeElement,
@@ -260,8 +262,8 @@ export const useSidebarController = function useSidebarController({
         }
       },
       clearDrag = function clearDrag() {
-        setDraggedRow(null);
-        setDropTarget(null);
+        setDraggedRow(undefined);
+        setDropTarget(undefined);
       },
       startDrag = function startDrag(
         scope: RowScope,
@@ -304,21 +306,21 @@ export const useSidebarController = function useSidebarController({
       ): void {
         setDropTarget((current) => {
           if (sameRow(current, scope, id)) {
-            return null;
+            return undefined;
           }
           return current;
         });
       },
       // One request at a time: a second order built from the same list would
       // Otherwise overwrite the first in flight. Answers true when the server
-      // Took the order, false when it refused it, and null when the request was
+      // Took the order, false when it refused it, and undefined when the request was
       // Skipped — a skipped request has nothing to report.
       requestReorder = async function requestReorder(
         ids: number[],
         reorder: (ids: number[]) => Promise<unknown>,
-      ): Promise<boolean | null> {
+      ): Promise<boolean | undefined> {
         if (reorderInFlightRef.current) {
-          return null;
+          return undefined;
         }
 
         reorderInFlightRef.current = true;
@@ -411,7 +413,7 @@ export const useSidebarController = function useSidebarController({
           // The parked focus; report it and drop the parked row before a later
           // Update steals focus.
           if (landed !== true) {
-            pendingMoveFocusRef.current = null;
+            pendingMoveFocusRef.current = undefined;
 
             if (landed === false) {
               reportReorderFailure(scope, id);
@@ -436,49 +438,47 @@ export const useSidebarController = function useSidebarController({
           canMoveUp: index > 0,
         };
       },
-      keyboardReorderStop =
-        function keyboardReorderStop(): CursorItemStop | null {
-          if (cursorIndex != null) {
-            const stop = cursorStops.at(cursorIndex);
+      keyboardReorderStop = function keyboardReorderStop():
+        | CursorItemStop
+        | undefined {
+        if (cursorIndex != undefined) {
+          const stop = cursorStops.at(cursorIndex);
 
-            if (stop?.kind === "item") {
-              return stop;
-            }
-            return null;
+          if (stop?.kind === "item") {
+            return stop;
+          }
+          return undefined;
+        }
+
+        const active = document.activeElement;
+
+        if (!(active instanceof Element) || !navRef.current?.contains(active)) {
+          return undefined;
+        }
+
+        {
+          const link = active
+            .closest(".sidebar-row")
+            ?.querySelector<HTMLElement>(".sidebar-link");
+          let index, stop;
+          if (link) {
+            index = Number(link.dataset.sidebarIndex);
+          } else {
+            index = Number.NaN;
           }
 
-          const active = document.activeElement;
-
-          if (
-            !(active instanceof Element) ||
-            !navRef.current?.contains(active)
-          ) {
-            return null;
+          if (Number.isInteger(index)) {
+            stop = cursorStops[index];
+          } else {
+            stop = undefined;
           }
 
-          {
-            const link = active
-              .closest(".sidebar-row")
-              ?.querySelector<HTMLElement>(".sidebar-link");
-            let index, stop;
-            if (link) {
-              index = Number(link.dataset.sidebarIndex);
-            } else {
-              index = Number.NaN;
-            }
-
-            if (Number.isInteger(index)) {
-              stop = cursorStops[index];
-            } else {
-              stop = null;
-            }
-
-            if (stop?.kind === "item") {
-              return stop;
-            }
-            return null;
+          if (stop?.kind === "item") {
+            return stop;
           }
-        },
+          return undefined;
+        }
+      },
       handleEscape = function handleEscape(
         event: KeyboardEvent,
         inSidebar: boolean,
@@ -490,7 +490,7 @@ export const useSidebarController = function useSidebarController({
           event.preventDefault();
           clearDrag();
 
-          if (!inSidebar || cursorIndex === null) {
+          if (!inSidebar || cursorIndex == undefined) {
             return;
           }
         }
@@ -539,7 +539,7 @@ export const useSidebarController = function useSidebarController({
           }
 
           setCursorIndex((current) => {
-            if (current === null) {
+            if (current == undefined) {
               return 0;
             }
             return (current + step + count) % count;
@@ -547,7 +547,7 @@ export const useSidebarController = function useSidebarController({
         }
       },
       activateCursorStop = function activateCursorStop(): void {
-        if (cursorIndex === null) {
+        if (cursorIndex == undefined) {
           return;
         }
 
@@ -565,13 +565,13 @@ export const useSidebarController = function useSidebarController({
         inSidebar: boolean,
       ): void {
         const command = sidebarKeyCommand(event, {
-          cursorOpen: cursorIndex !== null,
+          cursorOpen: cursorIndex != undefined,
           inSidebar,
         });
 
         if (command === "open") {
           // Text-entry controls keep the letter for typing.
-          if (ownsPrintableShortcut(document.activeElement)) {
+          if (ownsPrintableShortcut(document.activeElement ?? undefined)) {
             return;
           }
 
@@ -608,7 +608,7 @@ export const useSidebarController = function useSidebarController({
     // Each arrow press can scroll the navigating list, visibly shifting every
     // Row's text.
     useEffect(() => {
-      if (cursorIndex === null) {
+      if (cursorIndex == undefined) {
         return;
       }
 
@@ -617,7 +617,7 @@ export const useSidebarController = function useSidebarController({
 
     // The stops rebuild when the order reconciles. Clamp a cursor left past the
     // End so it never points at a stop that no longer exists.
-    if (cursorIndex !== null && cursorIndex >= cursorStops.length) {
+    if (cursorIndex != undefined && cursorIndex >= cursorStops.length) {
       setCursorIndex(cursorStops.length - 1);
     }
 
@@ -626,12 +626,12 @@ export const useSidebarController = function useSidebarController({
     // The parked row and reports instead.
     {
       const landPendingMoveFocus = useEffectEvent(() => {
-        if (pendingMoveFocusRef.current == null) {
+        if (pendingMoveFocusRef.current == undefined) {
           return;
         }
 
         const moved = pendingMoveFocusRef.current;
-        pendingMoveFocusRef.current = null;
+        pendingMoveFocusRef.current = undefined;
         focusRowAfterMove(moved.scope, moved.id);
       });
 
@@ -658,7 +658,7 @@ export const useSidebarController = function useSidebarController({
         {
           const jump = shiftArrowDirection(event);
 
-          if (jump != null && inSidebar) {
+          if (jump != undefined && inSidebar) {
             if (handleJump(jump)) {
               event.preventDefault();
             }

@@ -83,7 +83,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
             </div>
           );
         } else {
-          childrenValue = null;
+          childrenValue = undefined;
         }
         confirmed = await requestConfirmation({
           body: "This cannot be undone.",
@@ -117,7 +117,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       } catch (actionError) {
         // A failed bulk action must not leave a focus request behind for the
         // Next list change to pick up.
-        deferredRowFocusNoteIdRef.current = null;
+        deferredRowFocusNoteIdRef.current = undefined;
         setActionError((actionError as ApiError).message);
       }
     },
@@ -128,7 +128,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       const note =
         notes.find((entry) => entry.id === noteId) ??
         slideshowNotes.find((entry) => entry.id === noteId) ??
-        null;
+        undefined;
       // The row model carries this for every note in the painted list, but a
       // Delete opened from the slideshow can name a note a filter has hidden
       // From the table, so the confirmation asks the shared derivation.
@@ -136,7 +136,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       if (note) {
         thumbnail = noteThumbnailPath(note);
       } else {
-        thumbnail = null;
+        thumbnail = undefined;
       }
 
       if (note) {
@@ -173,7 +173,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
           </div>
         );
       } else {
-        childrenValue = null;
+        childrenValue = undefined;
       }
       confirmed = await requestConfirmation({
         body: "This cannot be undone.",
@@ -197,7 +197,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
       {
         let removal, slideshowLanding;
         if (fromSlideshow) {
-          removal = null;
+          removal = undefined;
         } else {
           removal = deleteFocusAfterRemoval(orderedNotes, [noteId]);
         }
@@ -217,7 +217,7 @@ export const useTableNoteDeletion = function useTableNoteDeletion({
             // It move the slideshow on rather than race it with a second route
             // Write here.
             pendingSlideshowLandingRef.current = {
-              landingId: slideshowLanding ?? null,
+              landingId: slideshowLanding ?? undefined,
               removedId: noteId,
             };
           }
@@ -256,19 +256,22 @@ interface ConfirmOptions {
 }
 
 interface UseTableNoteDeletionOptions {
-  collectionId: number | null;
-  deferredRowFocusNoteIdRef: RefObject<number | null>;
+  collectionId: number | undefined;
+  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
   landFocusAfterDelete: (focus: {
-    rowNoteId: number | null;
+    rowNoteId: number | undefined;
     emptiesView: boolean;
   }) => void;
   loadNotes: () => Promise<Note[]>;
   notes: Note[];
   orderedNotes: Note[];
-  pendingSlideshowLandingRef: RefObject<{
-    removedId: number;
-    landingId: number | null;
-  } | null>;
+  pendingSlideshowLandingRef: RefObject<
+    | {
+        removedId: number;
+        landingId: number | undefined;
+      }
+    | undefined
+  >;
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
   selectedIdSet: Set<number>;
   selectedIds: number[];

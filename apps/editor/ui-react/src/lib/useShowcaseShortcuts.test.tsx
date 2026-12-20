@@ -286,7 +286,7 @@ describe("useShowcaseShortcuts", () => {
         onAddAfter: vi.fn(),
         onNavigateUp: vi.fn(),
         onShowHelp: vi.fn(),
-        sectionRef: { current: null },
+        sectionRef: { current: undefined },
       }),
     );
 

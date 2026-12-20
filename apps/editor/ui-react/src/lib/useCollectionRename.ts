@@ -12,14 +12,14 @@ interface ConfirmOptions {
 }
 
 interface UseCollectionRenameOptions {
-  collection: Collection | null;
-  collectionId: number | null;
+  collection: Collection | undefined;
+  collectionId: number | undefined;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   isNewCollection: boolean;
-  onCancelNewCollection?: (() => void) | null;
-  onDeleteCollection?: (() => void | Promise<void>) | null;
-  onRenameCollection?: ((name: string) => void | Promise<void>) | null;
-  onSaveNewCollection?: (() => void | Promise<void>) | null;
+  onCancelNewCollection?: () => void;
+  onDeleteCollection?: () => void | Promise<void>;
+  onRenameCollection?: (name: string) => void | Promise<void>;
+  onSaveNewCollection?: () => void | Promise<void>;
 }
 
 // The heading's own state: the inline rename draft, the new-collection form

@@ -11,7 +11,7 @@ export interface ToastAction {
 }
 
 export interface ToastHandle {
-  show(message: ReactNode, tone?: ToastTone, action?: ToastAction | null): void;
+  show(message: ReactNode, tone?: ToastTone, action?: ToastAction): void;
 }
 
 export interface ConfirmationOptions {

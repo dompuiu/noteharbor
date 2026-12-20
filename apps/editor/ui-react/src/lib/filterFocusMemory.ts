@@ -9,15 +9,15 @@ export const shouldHandOffToFilters = function shouldHandOffToFilters({
   offset,
   rowElement,
 }: {
-  activeElement: Element | null;
+  activeElement: Element | undefined;
   currentIndex: number;
   offset: number;
-  rowElement: HTMLElement | null;
+  rowElement: HTMLElement | undefined;
 }): boolean {
   return (
     offset < 0 &&
     currentIndex === 0 &&
-    rowElement != null &&
+    rowElement != undefined &&
     rowElement === activeElement
   );
 };

@@ -27,15 +27,15 @@ interface PendingCollection {
 export interface CollectionsContextValue {
   collections: Collection[];
   collectionsError: string;
-  collectionsErrorReason: ConnectionReason | null;
-  connectionLostReason: ConnectionReason | null;
+  collectionsErrorReason: ConnectionReason | undefined;
+  connectionLostReason: ConnectionReason | undefined;
   createCollection: (name?: string) => Promise<Collection>;
   deleteCollection: (
     collectionId: number,
-  ) => Promise<{ nextCollectionId: number | null }>;
+  ) => Promise<{ nextCollectionId: number | undefined }>;
   loadingCollections: boolean;
   markDisconnected: (reason: unknown) => void;
-  pendingCollection: PendingCollection | null;
+  pendingCollection: PendingCollection | undefined;
   beginPendingCollection: () => void;
   updatePendingCollectionName: (name: string) => void;
   discardPendingCollection: () => boolean;
@@ -45,7 +45,9 @@ export interface CollectionsContextValue {
   setCollectionNoteCount: (collectionId: number, count: number) => void;
 }
 
-const CollectionsContext = createContext<CollectionsContextValue | null>(null),
+const CollectionsContext = createContext<CollectionsContextValue | undefined>(
+    undefined,
+  ),
   requestCollections = function requestCollections(): Promise<CollectionsLoad> {
     return getCollections().then(
       (payload) => ({
@@ -87,26 +89,29 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
       // Why the last load failed, in the shell's connection vocabulary ('server',
       // 'database', 'generic'). The shell reads its connection state from this load
       // Instead of running a separate health probe before the first paint.
-      [collectionsErrorReason, setCollectionsErrorReason] =
-        useState<ConnectionReason | null>(null),
+      [collectionsErrorReason, setCollectionsErrorReason] = useState<
+        ConnectionReason | undefined
+      >(undefined),
       // A connection failure reported by a screen's load after boot. Unlike
       // `collectionsErrorReason` it is not tied to this provider's own load, so a
       // Dead server on a route change reaches the same card as a dead server at
       // Boot. Only server/database failures qualify; everything else stays with
       // The screen that failed.
-      [connectionLostReason, setConnectionLostReason] =
-        useState<ConnectionReason | null>(null),
+      [connectionLostReason, setConnectionLostReason] = useState<
+        ConnectionReason | undefined
+      >(undefined),
       // A not-yet-saved collection started from `+ New collection`. It renders as
       // A draft row in the sidebar and an empty edit canvas; Save POSTs it, while
       // Cancel or leaving the `new` route discards it without a request.
-      [pendingCollection, setPendingCollection] =
-        useState<PendingCollection | null>(null),
+      [pendingCollection, setPendingCollection] = useState<
+        PendingCollection | undefined
+      >(undefined),
       // The staged row as it stands right now, kept in step by the handlers below
       // Rather than derived on render. A Save clears the state and navigates in
       // One batch, so the route-change effect still sees a stale `pendingCollection`;
       // This ref lets it tell "saved" from "discarded" and announce only the real
       // Discard.
-      pendingCollectionRef = useRef<PendingCollection | null>(null),
+      pendingCollectionRef = useRef<PendingCollection | undefined>(undefined),
       // Each reported connection failure outranks an older in-flight load's
       // Success: only a load started after the last failure may clear it.
       connectionFailureVersionRef = useRef(0);
@@ -128,7 +133,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
               // A load that lands proves the connection is back unless a newer
               // Failure arrived while this request was in flight.
               if (connectionFailureVersionRef.current === failureVersion) {
-                setConnectionLostReason(null);
+                setConnectionLostReason(undefined);
               }
             } else {
               const reason = collectionErrorReason(result.error);
@@ -150,7 +155,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
             const refreshCollections = useCallback(async (): Promise<void> => {
               setLoadingCollections(true);
               setCollectionsError("");
-              setCollectionsErrorReason(null);
+              setCollectionsErrorReason(undefined);
               await loadCollections();
             }, [loadCollections]);
 
@@ -185,7 +190,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
             // Of which a one-row change should do.
             {
               const applyCollectionRow = useCallback(
-                  (updatedCollection: Collection | null | undefined): void => {
+                  (updatedCollection: Collection | undefined): void => {
                     if (!updatedCollection) {
                       return;
                     }
@@ -250,7 +255,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                 // One writer for the staged row: the ref answers synchronously (a discard is
                 // One-shot) and the state is what the rail renders, so they never drift.
                 stagePendingCollection = useCallback(
-                  (next: PendingCollection | null): void => {
+                  (next: PendingCollection | undefined): void => {
                     pendingCollectionRef.current = next;
                     setPendingCollection(next);
                   },
@@ -269,7 +274,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                         // A pending draft (if any) is now real; drop it so the sidebar shows
                         // Only the server row. Clearing both says the draft was saved, not
                         // Discarded.
-                        stagePendingCollection(null);
+                        stagePendingCollection(undefined);
                       }
 
                       return createdCollection!;
@@ -302,7 +307,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                       return false;
                     }
 
-                    stagePendingCollection(null);
+                    stagePendingCollection(undefined);
                     return true;
                   }, [stagePendingCollection]),
                   handleRenameCollection = useCallback(
@@ -336,7 +341,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                   handleDeleteCollection = useCallback(
                     async (
                       collectionId: number,
-                    ): Promise<{ nextCollectionId: number | null }> => {
+                    ): Promise<{ nextCollectionId: number | undefined }> => {
                       const index = collections.findIndex(
                           (collection) => collection.id === collectionId,
                         ),
@@ -350,7 +355,7 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                           collections.find(
                             (collection) => collection.id !== collectionId,
                           ) ??
-                          null;
+                          undefined;
 
                       await deleteCollection(collectionId);
 
@@ -361,7 +366,9 @@ const CollectionsContext = createContext<CollectionsContextValue | null>(null),
                         setCollections(remaining);
                       }
 
-                      return { nextCollectionId: nextCollection?.id ?? null };
+                      return {
+                        nextCollectionId: nextCollection?.id ?? undefined,
+                      };
                     },
                     [collections],
                   );

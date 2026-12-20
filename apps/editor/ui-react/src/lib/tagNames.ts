@@ -4,7 +4,7 @@ import type { Note } from "../types/domain";
 // Suggestion list. Screens that filter or edit tags share this one walk so a
 // Change to the note shape lands in one place.
 export const collectTagNames = function collectTagNames(
-  notes: readonly Note[] | null | undefined,
+  notes: readonly Note[] | undefined,
 ): string[] {
   const seen = new Map<string, string>();
 

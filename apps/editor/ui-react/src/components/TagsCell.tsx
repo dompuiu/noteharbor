@@ -38,18 +38,25 @@ export const TagsCell = function TagsCell({
   const containerRef = useRef<HTMLDivElement | null>(null),
     triggerRef = useRef<HTMLButtonElement | null>(null),
     popoverRef = useRef<HTMLDivElement | null>(null),
-    openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null),
-    closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null),
+    openTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
+    closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
     [isOpen, setIsOpen] = useState(false),
-    [popoverPosition, setPopoverPosition] = useState<{
-      top: number;
-      left: number;
-    } | null>(null),
-    popoverHeightRef = useRef<number | null>(null);
+    [popoverPosition, setPopoverPosition] = useState<
+      | {
+          top: number;
+          left: number;
+        }
+      | undefined
+    >(undefined),
+    popoverHeightRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!isOpen) {
-      popoverHeightRef.current = null;
+      popoverHeightRef.current = undefined;
       return;
     }
 
@@ -144,13 +151,13 @@ export const TagsCell = function TagsCell({
   let cancelScheduledOpen = function cancelScheduledOpen() {
       if (openTimeoutRef.current) {
         clearTimeout(openTimeoutRef.current);
-        openTimeoutRef.current = null;
+        openTimeoutRef.current = undefined;
       }
     },
     cancelScheduledClose = function cancelScheduledClose() {
       if (closeTimeoutRef.current) {
         clearTimeout(closeTimeoutRef.current);
-        closeTimeoutRef.current = null;
+        closeTimeoutRef.current = undefined;
       }
     },
     handleTriggerMouseEnter = function handleTriggerMouseEnter() {
@@ -298,7 +305,7 @@ export const TagsCell = function TagsCell({
         </span>
       );
     } else {
-      content = null;
+      content = undefined;
     }
     return (
       <div className="tag-list tag-list-clip" ref={containerRef}>
@@ -330,6 +337,6 @@ interface TagPlan {
 
 interface TagsCellProps {
   onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
-  tagPlan: TagPlan | null;
+  tagPlan: TagPlan | undefined;
   tags: Tag[];
 }

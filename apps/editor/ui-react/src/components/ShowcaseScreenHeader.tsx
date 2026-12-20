@@ -15,7 +15,7 @@ interface ShowcaseScreenHeaderProps {
   nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
   renamingName: boolean;
   savingName: boolean;
-  showcase: Showcase | null;
+  showcase: Showcase | undefined;
   showcaseName: string;
   onCancelRename: () => void;
   onDraftChange: (value: string) => void;

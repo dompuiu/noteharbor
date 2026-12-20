@@ -6,7 +6,7 @@ import type { ConfirmationOptions } from "../types/ui";
 
 interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
   confirm: (options: ConfirmationOptions) => Promise<boolean>;
-  onCreate: (name: string) => Promise<T | null> | T | null;
+  onCreate: (name: string) => Promise<T | undefined> | T | undefined;
   onDelete: (id: number) => void | Promise<void>;
   onSetDefault: (id: number) => void | Promise<void>;
   onUpdate: (id: number, name: string) => void | Promise<void>;
@@ -29,20 +29,20 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
   records,
   requestFocus,
 }: UseNamedRecordsEditingOptions<T>) {
-  const [editingId, setEditingId] = useState<number | null>(null),
+  const [editingId, setEditingId] = useState<number | undefined>(undefined),
     [draftName, setDraftName] = useState(""),
     [isAdding, setIsAdding] = useState(false),
-    [busyId, setBusyId] = useState<number | null>(null),
+    [busyId, setBusyId] = useState<number | undefined>(undefined),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
-  // The trimmed draft, or null after reporting a missing name. Both commit
+  // The trimmed draft, or undefined after reporting a missing name. Both commit
   // Paths (a row edit and the add row) open with the same guard.
-  let readDraftName = function readDraftName(): string | null {
+  let readDraftName = function readDraftName(): string | undefined {
       const name = draftName.trim();
 
       if (!name) {
         setError("A name is required.");
-        return null;
+        return undefined;
       }
 
       setError("");
@@ -60,7 +60,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
     cancelEdit = function cancelEdit({
       refocus = false,
     }: { refocus?: boolean } = {}) {
-      setEditingId(null);
+      setEditingId(undefined);
       setDraftName("");
 
       if (refocus) {
@@ -83,13 +83,13 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
 
       try {
         await onUpdate(record.id, name);
-        setEditingId(null);
+        setEditingId(undefined);
         setDraftName("");
         requestFocus({ id: record.id });
       } catch (updateError: unknown) {
         setError(errorMessage(updateError));
       }
-      setBusyId(null);
+      setBusyId(undefined);
     },
     beginAdd = function beginAdd() {
       setIsAdding(true);
@@ -115,7 +115,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
         setIsAdding(false);
         setDraftName("");
         let value;
-        if (created?.id != null) {
+        if (created?.id != undefined) {
           value = { id: created.id };
         } else {
           value = { add: true };
@@ -139,7 +139,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
 
       {
         const index = records.findIndex((entry) => entry.id === record.id),
-          neighbour = records.at(index + 1) ?? null;
+          neighbour = records.at(index + 1) ?? undefined;
 
         setBusyId(record.id);
         setError("");
@@ -157,7 +157,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
           setError(errorMessage(deleteError));
         }
       }
-      setBusyId(null);
+      setBusyId(undefined);
     },
     setDefault = async function setDefault(record: T) {
       if (record.isDefault) {
@@ -172,7 +172,7 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
       } catch (defaultError: unknown) {
         setError(errorMessage(defaultError));
       }
-      setBusyId(null);
+      setBusyId(undefined);
     },
     handleRowKeyDown = function handleRowKeyDown(
       event: ReactKeyboardEvent<HTMLTableRowElement>,

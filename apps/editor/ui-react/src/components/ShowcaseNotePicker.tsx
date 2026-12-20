@@ -68,16 +68,16 @@ import type {
 // Three out.
 
 interface ShowcaseNotePickerProps {
-  node: ShowcaseNode | null;
+  node: ShowcaseNode | undefined;
   collections?: Collection[];
   embedded?: boolean;
-  excludeNoteIds?: number[] | null;
+  excludeNoteIds?: number[];
   mode?: string;
   notice?: string;
   singleSelect?: boolean;
   onAdd: (ids: number[], notes: Note[], mode: string) => Promise<void> | void;
   onClose: () => void;
-  onModeChange?: ((mode: string) => void) | null;
+  onModeChange?: (mode: string) => void;
 }
 
 const ShowcaseNotePicker = function ShowcaseNotePicker({
@@ -90,7 +90,7 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
   singleSelect = false,
   onAdd,
   onClose,
-  onModeChange = null,
+  onModeChange,
 }: ShowcaseNotePickerProps) {
   const [conditions, setConditions] = useState<FilterCondition[]>([]),
     [sortKey, setSortKey] = useState(defaultPickerSortKey),
@@ -113,7 +113,7 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
             (payload) => payload.notes,
           );
         }
-        return null;
+        return undefined;
       },
       [collectionKey],
       {
@@ -144,7 +144,7 @@ const ShowcaseNotePicker = function ShowcaseNotePicker({
           (node?.children ?? [])
             .filter((child) => child.node_type === "note")
             .map((child) => child.note_id)
-            .filter((noteId): noteId is number => noteId != null),
+            .filter((noteId): noteId is number => noteId != undefined),
         ),
       [node],
     );

@@ -59,7 +59,9 @@ const EDITED_NOTE_ID = 7,
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
-  requireElement = function requireElement(element: Element | null): Element {
+  requireElement = function requireElement(
+    element: Element | null | undefined,
+  ): Element {
     if (!element) {
       throw new Error("expected element");
     }
@@ -67,7 +69,7 @@ const EDITED_NOTE_ID = 7,
     return element;
   },
   requireHtmlElement = function requireHtmlElement(
-    element: Element | null,
+    element: Element | null | undefined,
   ): HTMLElement {
     if (!(element instanceof HTMLElement)) {
       throw new TypeError("expected HTMLElement");
@@ -129,7 +131,7 @@ const EDITED_NOTE_ID = 7,
   },
   showcaseLabels = function showcaseLabels(
     container: Element,
-  ): (string | null)[] {
+  ): (string | undefined)[] {
     return Array.from(
       container.querySelectorAll(
         '.sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
@@ -139,7 +141,7 @@ const EDITED_NOTE_ID = 7,
   },
   collectionLabels = function collectionLabels(
     container: Element,
-  ): (string | null)[] {
+  ): (string | undefined)[] {
     return Array.from(
       container.querySelectorAll(
         '.sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
@@ -461,7 +463,7 @@ describe("Sidebar collapsed identity", () => {
         makeCollection({
           id: 1,
           name: "Default",
-          note_count: null as unknown as number,
+          note_count: undefined as unknown as number,
         }),
         makeCollection({
           id: 2,
@@ -1224,7 +1226,11 @@ describe("Sidebar keyboard cursor", () => {
 interface TestDataTransfer {
   effectAllowed: string;
   setData: (format: string, data: string) => void;
-  setDragImage: (image: Element | null, x: number, y: number) => void;
+  setDragImage: (
+    image: Element | null | undefined,
+    x: number,
+    y: number,
+  ) => void;
   getData: (format: string) => string;
 }
 

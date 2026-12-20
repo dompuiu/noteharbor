@@ -66,7 +66,7 @@ let retainIds = function retainIds(
     const [selectedIds, setSelectedIds] = useState<number[]>([]),
       usableIdsNow = usableIds(records),
       usableKey = usableIdsNow.join(","),
-      [previousKey, setPreviousKey] = useState<string | null>(null);
+      [previousKey, setPreviousKey] = useState<string>();
     if (previousKey !== usableKey) {
       setPreviousKey(usableKey);
       setSelectedIds((current) => retainIds(usableIdsNow, current));

@@ -24,7 +24,7 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     return {
       localPath: "/api/images/notes/1/front-full.jpg",
       origin: "uploaded",
-      sourceUrl: null,
+      sourceUrl: undefined,
       type: "front",
       variant: "full",
       ...overrides,
@@ -34,7 +34,7 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     return {
       catalog_number: "",
       collection_id: 1,
-      created_at: null,
+      created_at: undefined,
       denomination: "",
       display_order: 1,
       grade: "",
@@ -44,10 +44,10 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
       issue_date: "",
       notes: "",
       owned: true,
-      scraped_data: null,
+      scraped_data: undefined,
       serial: "",
       tags: [],
-      updated_at: null,
+      updated_at: undefined,
       url: "",
       watermark: "",
       ...overrides,
@@ -70,11 +70,11 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     overrides: Partial<Category> = {},
   ): Category {
     return {
-      created_at: null,
+      created_at: undefined,
       id: 1,
       name: "Category",
       showcase_count: 0,
-      updated_at: null,
+      updated_at: undefined,
       ...overrides,
     };
   },
@@ -94,16 +94,16 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     overrides: Partial<ShowcaseNode> = {},
   ): ShowcaseNode {
     return {
-      category_id: null,
+      category_id: undefined,
       children: [],
-      cover_note: null,
-      cover_note_id: null,
+      cover_note: undefined,
+      cover_note_id: undefined,
       id: 1,
-      name: null,
+      name: undefined,
       node_type: "note",
-      note: null,
-      note_id: null,
-      parent_node_id: null,
+      note: undefined,
+      note_id: undefined,
+      parent_node_id: undefined,
       position: 1,
       ...overrides,
     };
@@ -114,7 +114,7 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     return {
       catalog_entry_count: 0,
       category_ids: [],
-      created_at: null,
+      created_at: undefined,
       display_order: 1,
       entry_count: 0,
       id: 1,
@@ -122,7 +122,7 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
       note_count: 0,
       owned_count: 0,
       required_collection_ids: [],
-      updated_at: null,
+      updated_at: undefined,
       ...overrides,
     };
   },

@@ -60,7 +60,7 @@ vi.mock("./components/NoteEditForm", () => ({
     showCounter,
   }: {
     noteId: number;
-    selectedCollectionId: number | null;
+    selectedCollectionId: number | undefined;
     showCounter: boolean;
   }) => (
     <div
@@ -103,7 +103,7 @@ import {
 } from "./test/fixtures";
 
 const requireElement = function requireElement<E extends Element>(
-    element: E | null,
+    element: E | null | undefined,
   ): E {
     if (!element) {
       throw new Error("Expected element to exist");

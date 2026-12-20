@@ -102,7 +102,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
     resolvedClassName = "";
   }
 
-  if (cursorIndex !== null || dragActive) {
+  if (cursorIndex != undefined || dragActive) {
     resolvedClassName2 = "sidebar-dock--open";
   } else {
     resolvedClassName2 = "";
@@ -157,8 +157,8 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
           focusLeft =
             !(next instanceof Node) || !event.currentTarget.contains(next);
 
-          if (cursorIndex !== null && focusLeft) {
-            setCursorIndex(null);
+          if (cursorIndex != undefined && focusLeft) {
+            setCursorIndex(undefined);
           }
         }}
         ref={navRef}
@@ -177,7 +177,7 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
             className={`sidebar-pin${resolvedClassName3}${resolvedClassName4}`}
             data-sidebar-index={pinIndex}
             onClick={() => {
-              if (cursorIndex !== null) {
+              if (cursorIndex != undefined) {
                 setCursorIndex(pinIndex);
               }
 

@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import type { RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
@@ -128,18 +129,29 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
         target,
       } as never;
     },
-    setup = function setup({
-      visible = [makeNote({ id: 1 }), makeNote({ id: 2 })],
-      addedIds = new Set<number>(),
-      list = makeShell(),
-    }: {
-      visible?: Note[];
-      addedIds?: Set<number>;
-      list?: HTMLDivElement | null;
-    } = {}) {
-      const filterBarRef = { current: { focus: vi.fn() } };
+    setup = function setup(
+      overrides: {
+        visible?: Note[];
+        addedIds?: Set<number>;
+        list?: HTMLDivElement;
+      } = {},
+    ) {
+      const visible = overrides.visible ?? [
+          makeNote({ id: 1 }),
+          makeNote({ id: 2 }),
+        ],
+        addedIds = overrides.addedIds ?? new Set<number>(),
+        filterBarRef = { current: { focus: vi.fn() } };
+      let listValue: HTMLDivElement | undefined;
+      if (Object.hasOwn(overrides, "list")) {
+        listValue = overrides.list;
+      } else {
+        listValue = makeShell();
+      }
       {
-        const listRef = { current: list };
+        const listRef = {
+          current: listValue,
+        } as RefObject<HTMLDivElement | null>;
         {
           const { result } = renderHook(() =>
             useShowcasePickerList({
@@ -172,7 +184,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     test("handles a missing scroll shell and missing row checkboxes", () => {
       expect.hasAssertions();
 
-      const { result } = setup({ list: null });
+      const { result } = setup({ list: undefined });
       {
         const { row, checkbox } = makeRow();
 
@@ -267,7 +279,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
         act(() => result.current.showThumbPreview(1));
 
-        expect(result.current.thumbPreview).toBeNull();
+        expect(result.current.thumbPreview).toBeUndefined();
 
         {
           const thumb = document.createElement("div");
@@ -289,14 +301,14 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
           act(() => result.current.hideThumbPreview(1));
 
-          expect(result.current.thumbPreview).toBeNull();
+          expect(result.current.thumbPreview).toBeUndefined();
 
-          listRef.current = null;
+          listRef.current = undefined as unknown as HTMLDivElement;
           act(() => result.current.registerThumbElement(1, thumb));
         }
         act(() => result.current.showThumbPreview(1));
 
-        expect(result.current.thumbPreview).toBeNull();
+        expect(result.current.thumbPreview).toBeUndefined();
       }
     });
   });
@@ -440,12 +452,12 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
         act(() => {
           result.current.registerRowElement(1, row);
-          result.current.registerRowElement(1, null);
-          result.current.registerThumbElement(1, null);
+          result.current.registerRowElement(1, undefined);
+          result.current.registerThumbElement(1, undefined);
         });
       }
 
-      expect(result.current.thumbPreview).toBeNull();
+      expect(result.current.thumbPreview).toBeUndefined();
     });
   });
 }

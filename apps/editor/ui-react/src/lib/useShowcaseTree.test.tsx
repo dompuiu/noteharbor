@@ -25,7 +25,7 @@ describe("useShowcaseTree loading", () => {
     expect.hasAssertions();
 
     const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 0, toastHost: null }),
+      useShowcaseTree({ showcaseId: 0, toastHost: undefined }),
     );
 
     expect(result.current.loading).toBe(false);
@@ -46,7 +46,7 @@ describe("useShowcaseTree loading", () => {
     });
     {
       const { result } = renderHook(() =>
-        useShowcaseTree({ showcaseId: 1, toastHost: null }),
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
 
       await waitFor(() => expect(result.current.loading).toBe(false));
@@ -64,7 +64,7 @@ describe("useShowcaseTree loading", () => {
     api.getCategories.mockResolvedValueOnce({ categories: [] });
     {
       const late = renderHook(() =>
-        useShowcaseTree({ showcaseId: 2, toastHost: null }),
+        useShowcaseTree({ showcaseId: 2, toastHost: undefined }),
       );
       late.unmount();
     }
@@ -80,7 +80,7 @@ describe("useShowcaseTree loading", () => {
 
     api.getShowcaseTree.mockRejectedValueOnce("offline");
     const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: null }),
+      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
     );
 
     await waitFor(() =>
@@ -107,7 +107,7 @@ describe("useShowcaseTree writes", () => {
     });
     {
       const { result } = renderHook(() =>
-        useShowcaseTree({ showcaseId: 1, toastHost: null }),
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
       await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -127,12 +127,12 @@ describe("useShowcaseTree writes", () => {
     expect.hasAssertions();
 
     const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: null }),
+      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
     );
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(async () => {
-      await result.current.placeCreated(null, null, []);
+      await result.current.placeCreated(undefined, undefined, []);
     });
 
     expect(api.reorderNodes).not.toHaveBeenCalled();
@@ -140,7 +140,7 @@ describe("useShowcaseTree writes", () => {
     {
       const created = makeShowcaseNode({ id: 7, node_type: "note" });
       await act(async () => {
-        await result.current.placeCreated(null, null, [created]);
+        await result.current.placeCreated(undefined, undefined, [created]);
       });
 
       expect(result.current.nodes).toEqual([created]);
@@ -173,7 +173,7 @@ describe("useShowcaseTree writes", () => {
       await waitFor(() => expect(result.current.loading).toBe(false));
 
       await act(async () => {
-        await result.current.placeCreated(null, 2, [created]);
+        await result.current.placeCreated(undefined, 2, [created]);
       });
 
       expect(toastShow).toHaveBeenCalledWith("reorder failed", "danger");
@@ -192,12 +192,12 @@ describe("useShowcaseTree writes", () => {
       .mockRejectedValueOnce(new Error("refetch failed"));
     {
       const { result } = renderHook(() =>
-        useShowcaseTree({ showcaseId: 1, toastHost: null }),
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
       await waitFor(() => expect(result.current.loading).toBe(false));
 
       await act(async () => {
-        await result.current.placeCreated(null, 1, [created]);
+        await result.current.placeCreated(undefined, 1, [created]);
       });
 
       expect(result.current.actionError).toBe("reorder failed");
@@ -211,7 +211,7 @@ describe("useShowcaseTree writes", () => {
       .mockResolvedValueOnce({ categories: [] })
       .mockRejectedValueOnce(new Error("pool down"));
     const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: null }),
+      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
     );
     await waitFor(() => expect(result.current.loading).toBe(false));
 

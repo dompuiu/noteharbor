@@ -25,7 +25,7 @@ interface NamedRecordsTableProps<T extends NamedRecord> {
   extraColumns?: NamedRecordsColumn<T>[];
   itemLabel?: string;
   loading?: boolean;
-  onCreate: (name: string) => Promise<T | null> | T | null;
+  onCreate: (name: string) => Promise<T | undefined> | T | undefined;
   onDelete: (id: number) => void | Promise<void>;
   onReorder?: (ids: number[]) => void | Promise<void>;
   onSetDefault: (id: number) => void | Promise<void>;
@@ -82,16 +82,18 @@ const DropPlaceholder = function DropPlaceholder({
       // Reads it without re-subscribing on every keystroke, and a mouse press
       // (which must not paint the highlight) still records where the keyboard
       // Would resume.
-      focusedIdRef = useRef<number | null>(null),
+      focusedIdRef = useRef<number | undefined>(undefined),
       // True between a row's mousedown and mouseup, so clicking a row focuses it
       // Without claiming the keyboard cursor highlight.
       mouseFocusSuppressRef = useRef(false),
-      [focusedId, setFocusedId] = useState<number | null>(null),
+      [focusedId, setFocusedId] = useState<number | undefined>(undefined),
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
       // A focus intent that has to wait for `records` to reflect the change that
       // Produced it (a created row, a deleted row's neighbour). A missing row
       // Means "not yet", not "give up", so the request survives until it lands.
-      [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null),
+      [focusRequest, setFocusRequest] = useState<FocusRequest | undefined>(
+        undefined,
+      ),
       editing = useNamedRecordsEditing({
         confirm,
         onCreate,
@@ -152,7 +154,7 @@ const DropPlaceholder = function DropPlaceholder({
       }, [isAdding]);
 
       useEffect(() => {
-        if (editingId == null) {
+        if (editingId == undefined) {
           return;
         }
 
@@ -164,7 +166,9 @@ const DropPlaceholder = function DropPlaceholder({
       }, [editingId]);
 
       {
-        const handledFocusRequestRef = useRef<FocusRequest | null>(null);
+        const handledFocusRequestRef = useRef<FocusRequest | undefined>(
+          undefined,
+        );
         useEffect(() => {
           if (
             !focusRequest ||
@@ -185,7 +189,7 @@ const DropPlaceholder = function DropPlaceholder({
             return;
           }
 
-          if (focusRequest.id == null) {
+          if (focusRequest.id == undefined) {
             return;
           }
 
@@ -223,8 +227,8 @@ const DropPlaceholder = function DropPlaceholder({
             }
           },
           clearCursor = function clearCursor() {
-            focusedIdRef.current = null;
-            setFocusedId(null);
+            focusedIdRef.current = undefined;
+            setFocusedId(undefined);
           },
           moveFocus = function moveFocus(offset: number) {
             const nextIndex = nextFocusIndex(
@@ -238,7 +242,9 @@ const DropPlaceholder = function DropPlaceholder({
             }
           },
           pageFocus = function pageFocus(direction: number) {
-            moveFocus(direction * pageRowCount(tableWrapRef.current));
+            moveFocus(
+              direction * pageRowCount(tableWrapRef.current ?? undefined),
+            );
           },
           handleRowBlur = function handleRowBlur(
             record: T,
@@ -249,12 +255,12 @@ const DropPlaceholder = function DropPlaceholder({
             }
 
             if (focusedIdRef.current === record.id) {
-              focusedIdRef.current = null;
+              focusedIdRef.current = undefined;
             }
 
             setFocusedId((current) => {
               if (current === record.id) {
-                return null;
+                return undefined;
               }
               return current;
             });
@@ -267,7 +273,7 @@ const DropPlaceholder = function DropPlaceholder({
         {
           const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
             handleNamedRecordsKey(event, {
-              anchor: anchorRef.current,
+              anchor: anchorRef.current ?? undefined,
               clearCursor,
               confirmOpen,
               focusRow,
@@ -279,7 +285,7 @@ const DropPlaceholder = function DropPlaceholder({
               onEdit: beginEdit,
               pageFocus,
               records,
-              rowFor: (id: number) => rowRefs.current.get(id) ?? null,
+              rowFor: (id: number) => rowRefs.current.get(id) ?? undefined,
             });
           });
 

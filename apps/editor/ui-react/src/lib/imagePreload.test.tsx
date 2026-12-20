@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const NON_STRING_SOURCE = 42,
   PRELOAD_DELAY_MS = 200,
   requireImage = function requireImage(
-    image: HTMLImageElement | null,
+    image: HTMLImageElement | undefined,
   ): FakeImage {
     if (!image) {
       throw new Error("expected a preloaded image");
@@ -39,7 +39,7 @@ class FakeImage {
   decoding = "";
   fetchPriority = "";
   src = "";
-  onerror: (() => void) | null = null;
+  onerror: (() => void) | undefined = undefined;
 
   constructor() {
     createdImages.push(this);
@@ -89,7 +89,7 @@ describe("preloadImage", () => {
   test("ignores empty and non-string sources", () => {
     expect.hasAssertions();
 
-    module.preloadImage(null);
+    module.preloadImage(undefined);
     module.preloadImage("");
     module.preloadImage(NON_STRING_SOURCE);
 
@@ -134,8 +134,10 @@ describe("getPreloadedImage", () => {
       image = module.preloadImage(src);
 
     expect(module.getPreloadedImage(src)).toBe(image);
-    expect(module.getPreloadedImage(src, { cache: "thumbnail" })).toBeNull();
-    expect(module.getPreloadedImage(null)).toBeNull();
+    expect(
+      module.getPreloadedImage(src, { cache: "thumbnail" }),
+    ).toBeUndefined();
+    expect(module.getPreloadedImage(undefined)).toBeUndefined();
   });
 });
 
@@ -147,7 +149,7 @@ describe("preloadImages", () => {
       "/api/images/notes/1/front-thumbnail.jpg?v=1",
       "/api/images/notes/1/back-thumbnail.jpg?v=1",
       "/api/images/notes/1/front-thumbnail.jpg?v=1",
-      null,
+      undefined,
     ]);
 
     expect(createdImages).toHaveLength(2);
@@ -179,7 +181,7 @@ describe("neighbouringImageSources", () => {
     expect.hasAssertions();
     expect(
       module.neighbouringImageSources(
-        [{ src: "/only?v=1" }, { src: null }, { src: "/only?v=1" }],
+        [{ src: "/only?v=1" }, { src: undefined }, { src: "/only?v=1" }],
         0,
       ),
     ).toEqual([]);
@@ -201,7 +203,7 @@ describe("useImagePreload", () => {
     options?: PreloadHookOptions;
   }) {
     module.useImagePreload(srcs, options);
-    return null;
+    return undefined;
   };
 
   beforeEach(() => {

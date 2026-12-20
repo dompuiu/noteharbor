@@ -12,8 +12,8 @@ import type { Note } from "../types/domain";
 import type { ApiError } from "../types/api";
 
 let REORDER_SAVE_DEBOUNCE_MS = 250,
-  clearTimer = function clearTimer(timer: number | null): void {
-    if (timer != null) {
+  clearTimer = function clearTimer(timer: number | undefined): void {
+    if (timer != undefined) {
       window.clearTimeout(timer);
     }
   };
@@ -39,20 +39,22 @@ export const useTableReorder = function useTableReorder({
     // The order to restore, not the order on screen, and the committed ids are
     // Kept so a later delete, move or create invalidates it instead of offering
     // An order the server no longer has.
-    [reorderUndo, setReorderUndo] = useState<ReorderUndo | null>(null),
+    [reorderUndo, setReorderUndo] = useState<ReorderUndo | undefined>(
+      undefined,
+    ),
     // Reorder feedback — a landed position or a blocked move — explains itself
     // Through this polite live region instead of failing silently.
     [reorderAnnouncement, setReorderAnnouncement] = useState(""),
-    reorderAnnouncementTimerRef = useRef<number | null>(null),
+    reorderAnnouncementTimerRef = useRef<number | undefined>(undefined),
     // Keyboard moves apply locally at once and save once the burst settles.
     // `pendingReorderRef` holds the order still to post, so a move that lands
     // While a save is in flight queues behind it instead of being dropped.
-    reorderSaveTimerRef = useRef<number | null>(null),
+    reorderSaveTimerRef = useRef<number | undefined>(undefined),
     reorderSaveInFlightRef = useRef<boolean>(false),
-    pendingReorderRef = useRef<PendingReorder | null>(null),
+    pendingReorderRef = useRef<PendingReorder | undefined>(undefined),
     // The order before a keyboard burst began: the one rollback restores when
     // Any save in the burst fails.
-    reorderRollbackRef = useRef<ReorderRollback | null>(null),
+    reorderRollbackRef = useRef<ReorderRollback | undefined>(undefined),
     // A save in flight only stops the grips from taking a drop; it must not
     // Unmount them, or every reorder would blank the whole reorder rail for the
     // Length of the round trip.
@@ -63,7 +65,7 @@ export const useTableReorder = function useTableReorder({
     // Collector cannot see or the server cannot have any more.
     reorderUndoAvailable = useMemo(
       () =>
-        reorderUndo != null &&
+        reorderUndo != undefined &&
         reorderRail &&
         notes.length === reorderUndo.committedIds.length &&
         notes.every(
@@ -76,14 +78,14 @@ export const useTableReorder = function useTableReorder({
     [reorderCollectionId, setReorderCollectionId] = useState(collectionId);
   if (reorderCollectionId !== collectionId) {
     setReorderCollectionId(collectionId);
-    setReorderUndo(null);
+    setReorderUndo(undefined);
   }
 
   useEffect(() => {
     clearTimer(reorderSaveTimerRef.current);
-    reorderSaveTimerRef.current = null;
-    pendingReorderRef.current = null;
-    reorderRollbackRef.current = null;
+    reorderSaveTimerRef.current = undefined;
+    pendingReorderRef.current = undefined;
+    reorderRollbackRef.current = undefined;
   }, [collectionId]);
 
   useEffect(
@@ -93,7 +95,7 @@ export const useTableReorder = function useTableReorder({
       clearTimer(reorderSaveTimerRef.current);
       clearTimer(reorderAnnouncementTimerRef.current);
       const pending = pendingReorderRef.current;
-      pendingReorderRef.current = null;
+      pendingReorderRef.current = undefined;
 
       if (pending) {
         void saveNotesOrder(
@@ -109,7 +111,7 @@ export const useTableReorder = function useTableReorder({
   // Press all see it before the save round trip.
   let applyReorderLocally = function applyReorderLocally(
       nextNotes: Note[],
-      movedNoteId: number | null,
+      movedNoteId: number | undefined,
     ) {
       const reorderedNotes = withDisplayOrder(nextNotes);
 
@@ -117,7 +119,7 @@ export const useTableReorder = function useTableReorder({
       setActionError("");
       setNotes(reorderedNotes);
 
-      if (movedNoteId != null) {
+      if (movedNoteId != undefined) {
         // Focus follows the moved row: its key is stable, so React moves the
         // Same DOM node and focus travels with it.
         focusRowByNoteId(movedNoteId);
@@ -130,12 +132,12 @@ export const useTableReorder = function useTableReorder({
       setReorderAnnouncement("");
       clearTimer(reorderAnnouncementTimerRef.current);
       reorderAnnouncementTimerRef.current = window.setTimeout(() => {
-        reorderAnnouncementTimerRef.current = null;
+        reorderAnnouncementTimerRef.current = undefined;
         setReorderAnnouncement(message);
       }, 0);
     },
     announceReorderBlock = function announceReorderBlock(
-      message: string | null,
+      message: string | undefined,
     ) {
       if (message) {
         announceReorder(message);
@@ -147,14 +149,14 @@ export const useTableReorder = function useTableReorder({
     recordCommittedReorder = function recordCommittedReorder(
       committedNotes: Note[],
       previousNotes: Note[],
-      positionNoteId: number | null,
+      positionNoteId: number | undefined,
       offerUndo: boolean,
     ) {
       const position =
         committedNotes.findIndex((note) => note.id === positionNoteId) + 1;
 
       let value;
-      if (offerUndo && position > 0 && positionNoteId != null) {
+      if (offerUndo && position > 0 && positionNoteId != undefined) {
         value = {
           committedIds: committedNotes.map((note) => note.id),
           noteId: positionNoteId,
@@ -162,7 +164,7 @@ export const useTableReorder = function useTableReorder({
           previousNotes,
         };
       } else {
-        value = null;
+        value = undefined;
       }
       setReorderUndo(value);
 
@@ -181,9 +183,9 @@ export const useTableReorder = function useTableReorder({
       previousNotes: Note[],
       ownerCollectionId: number,
       {
-        positionNoteId = null,
+        positionNoteId,
         offerUndo = true,
-      }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
+      }: { positionNoteId?: number; offerUndo?: boolean } = {},
     ): Promise<{ notes: Note[]; ok: boolean }> {
       setReorderLoading(true);
       let outcome: { notes: Note[]; ok: boolean };
@@ -227,13 +229,15 @@ export const useTableReorder = function useTableReorder({
     scheduleReorderSave = function scheduleReorderSave() {
       clearTimer(reorderSaveTimerRef.current);
       reorderSaveTimerRef.current = window.setTimeout(() => {
-        reorderSaveTimerRef.current = null;
+        reorderSaveTimerRef.current = undefined;
         void flushPendingReorder();
       }, REORDER_SAVE_DEBOUNCE_MS);
     },
     // Reads the ref fresh: an assignment inside this module narrows the ref's
-    // Type to `null` across awaits, which the queued-save hand-off must escape.
-    readPendingReorder = function readPendingReorder(): PendingReorder | null {
+    // Type to `undefined` across awaits, which the queued-save hand-off must escape.
+    readPendingReorder = function readPendingReorder():
+      | PendingReorder
+      | undefined {
       return pendingReorderRef.current;
     },
     flushPendingReorder = async function flushPendingReorder() {
@@ -247,7 +251,7 @@ export const useTableReorder = function useTableReorder({
         return;
       }
 
-      pendingReorderRef.current = null;
+      pendingReorderRef.current = undefined;
       reorderSaveInFlightRef.current = true;
 
       {
@@ -269,12 +273,12 @@ export const useTableReorder = function useTableReorder({
           // One just rolled back. A different collection's burst can survive — it
           // Did not share this rollback baseline.
           if (!queued || queued.collectionId === pending.collectionId) {
-            queued = null;
-            pendingReorderRef.current = null;
-            reorderRollbackRef.current = null;
+            queued = undefined;
+            pendingReorderRef.current = undefined;
+            reorderRollbackRef.current = undefined;
           }
         } else if (!queued) {
-          reorderRollbackRef.current = null;
+          reorderRollbackRef.current = undefined;
         } else if (queued.collectionId === pending.collectionId) {
           // Move the baseline to what the server just acknowledged, so a later
           // Failure in the same burst cannot discard this save. A queued burst in
@@ -294,13 +298,13 @@ export const useTableReorder = function useTableReorder({
     // Than waiting for a burst to settle.
     commitOrder = async function commitOrder(
       nextNotes: Note[],
-      movedNoteId: number | null,
+      movedNoteId: number | undefined,
       {
         positionNoteId = movedNoteId,
         offerUndo = true,
-      }: { positionNoteId?: number | null; offerUndo?: boolean } = {},
+      }: { positionNoteId?: number; offerUndo?: boolean } = {},
     ) {
-      if (collectionId == null) {
+      if (collectionId == undefined) {
         return;
       }
 
@@ -308,9 +312,9 @@ export const useTableReorder = function useTableReorder({
         reorderRollbackRef.current?.notes ?? notesRef.current;
 
       clearTimer(reorderSaveTimerRef.current);
-      reorderSaveTimerRef.current = null;
-      pendingReorderRef.current = null;
-      reorderRollbackRef.current = null;
+      reorderSaveTimerRef.current = undefined;
+      pendingReorderRef.current = undefined;
+      reorderRollbackRef.current = undefined;
 
       {
         const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
@@ -382,18 +386,18 @@ export const useTableReorder = function useTableReorder({
       // The bar's arrow keeps focus, so a repeated press lands on the same
       // Control. The announcement names the top of the run, which both the bar
       // And Alt+Up/Down move.
-      void commitOrder(nextNotes, null, {
+      void commitOrder(nextNotes, undefined, {
         positionNoteId: currentNotes[run.start].id,
       });
     },
     handleKeyboardReorder = function handleKeyboardReorder(direction: number) {
-      if (collectionId == null) {
+      if (collectionId == undefined) {
         return;
       }
 
       const currentNotes = notesRef.current,
         selectedIds = selectedIdsRef.current;
-      let run: NoteRun | null, focusNoteId: number | null;
+      let run: NoteRun | undefined, focusNoteId: number | undefined;
 
       if (selectedIds.length > 0) {
         // A selection is the command's scope, exactly like the bar.
@@ -456,11 +460,11 @@ export const useTableReorder = function useTableReorder({
     // The rows hand the drag back here once the drop lands; they own the
     // Placeholder and the preview, so all that is left is the reorder itself.
     handleReorder = async function handleReorder(
-      draggedNoteId: number | null,
-      targetNoteId: number | null,
+      draggedNoteId: number | undefined,
+      targetNoteId: number | undefined,
       placement: "before" | "after",
     ) {
-      if (!canReorder || draggedNoteId === null) {
+      if (!canReorder || draggedNoteId == undefined) {
         return;
       }
 
@@ -552,11 +556,11 @@ interface ReorderRollback {
 }
 
 interface UseTableReorderOptions {
-  collectionId: number | null;
+  collectionId: number | undefined;
   focusRowByNoteId: (noteId: number) => void;
-  focusedRowIdRef: RefObject<number | null>;
+  focusedRowIdRef: RefObject<number | undefined>;
   notes: Note[];
-  notesCollectionIdRef: RefObject<number | null>;
+  notesCollectionIdRef: RefObject<number | undefined>;
   notesRef: RefObject<Note[]>;
   reorderRail: boolean;
   selectedIdsRef: RefObject<number[]>;

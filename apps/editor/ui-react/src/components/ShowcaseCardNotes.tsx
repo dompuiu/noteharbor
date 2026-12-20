@@ -7,7 +7,7 @@
 interface ShowcaseCardNotesProps {
   id?: string;
   layout?: string;
-  text: string | null | undefined;
+  text: string | undefined;
 }
 
 const ShowcaseCardNotes = function ShowcaseCardNotes({
@@ -16,7 +16,7 @@ const ShowcaseCardNotes = function ShowcaseCardNotes({
   text,
 }: ShowcaseCardNotesProps) {
   if (!text) {
-    return null;
+    return undefined;
   }
 
   return (

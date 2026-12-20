@@ -31,7 +31,7 @@ let scrapedDetailCuration = [
     return /^https?:\/\//i.test(textValue(value ?? "").trim());
   },
   getScrapePanelTitle = function getScrapePanelTitle(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     const company = String(note?.grading_company ?? "").trim();
     if (company) {
@@ -83,9 +83,7 @@ let scrapedDetailCuration = [
       more: entries.filter(([key]) => !consumed.has(key)),
     };
   },
-  getSourceHost = function getSourceHost(
-    value: JsonValue | null | undefined,
-  ): string {
+  getSourceHost = function getSourceHost(value: JsonValue | undefined): string {
     try {
       return new URL(textValue(value)).host || "View source page";
     } catch {
@@ -93,9 +91,9 @@ let scrapedDetailCuration = [
     }
   },
   getScrapedDetailEntries = function getScrapedDetailEntries(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): [string, JsonValue][] {
-    const scrapedData = note?.scraped_data ?? null;
+    const scrapedData = note?.scraped_data ?? undefined;
 
     if (!scrapedData || typeof scrapedData !== "object") {
       return [];
@@ -116,7 +114,7 @@ let scrapedDetailCuration = [
           return false;
         }
 
-        if (value === null) {
+        if (value == undefined) {
           return false;
         }
 
@@ -137,7 +135,7 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
       getScrapedDetailSections(scrapedDetailEntries);
 
   if (scrapedDetailEntries.length === 0) {
-    return null;
+    return undefined;
   }
 
   let content, content2;
@@ -168,7 +166,7 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
       </div>
     );
   } else {
-    content = null;
+    content = undefined;
   }
 
   if (moreScrapedDetails.length > 0) {
@@ -216,7 +214,7 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
       </details>
     );
   } else {
-    content2 = null;
+    content2 = undefined;
   }
   return (
     <div className="scraped-details-panel">

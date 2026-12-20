@@ -11,12 +11,12 @@ type MenuBarBridge = Omit<NoteHarborDesktop, "toggleMenuBar"> & {
 };
 
 interface AttachMenuBarToggleOptions {
-  bridge?: MenuBarBridge | null;
+  bridge?: MenuBarBridge;
   platformLabel?: unknown;
 }
 
 const isUnmodifiedAltPress = function isUnmodifiedAltPress(
-    event: KeyboardEvent | null | undefined,
+    event: KeyboardEvent | undefined,
   ): boolean {
     return (
       event?.key === "Alt" &&
@@ -35,13 +35,13 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       blur(): void {
         armed = false;
       },
-      keyDown(event: KeyboardEvent | null | undefined): void {
+      keyDown(event: KeyboardEvent | undefined): void {
         if (event?.repeat) {
           return;
         }
         armed = isUnmodifiedAltPress(event);
       },
-      keyUp(event: KeyboardEvent | null | undefined): boolean {
+      keyUp(event: KeyboardEvent | undefined): boolean {
         const shouldToggle = armed && event?.key === "Alt";
         armed = false;
         return shouldToggle;
@@ -74,19 +74,20 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   ): bridge is MenuBarBridge {
     return typeof bridge.toggleMenuBar === "function";
   },
-  getMenuBarToggleBridge =
-    function getMenuBarToggleBridge(): MenuBarBridge | null {
-      if (typeof window === "undefined") {
-        return null;
-      }
+  getMenuBarToggleBridge = function getMenuBarToggleBridge():
+    | MenuBarBridge
+    | undefined {
+    if (typeof window === "undefined") {
+      return undefined;
+    }
 
-      const bridge = window.noteHarborDesktop;
-      if (!bridge || !hasMenuBarBridgeMethod(bridge)) {
-        return null;
-      }
+    const bridge = window.noteHarborDesktop;
+    if (!bridge || !hasMenuBarBridgeMethod(bridge)) {
+      return undefined;
+    }
 
-      return bridge;
-    },
+    return bridge;
+  },
   // Listens for solitary Alt presses on `target` (normally `window`) and
   // Invokes the desktop toggle. Returns a detach function; without a bridge or
   // On an unsupported platform it attaches nothing.

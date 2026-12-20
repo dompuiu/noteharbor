@@ -34,7 +34,7 @@ const ROW_HEIGHT = 43,
     return event;
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
     what: string,
   ): T {
     if (!element) {

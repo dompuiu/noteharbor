@@ -7,7 +7,7 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
     const __hoisted1 = function __hoisted1() {
         return {
-          bridge: null as Record<string, unknown> | null,
+          bridge: undefined as Record<string, unknown> | undefined,
           desktop: false,
         };
       },
@@ -83,7 +83,7 @@ import type { NoteFormState } from "./noteForm";
   beforeEach(() => {
     vi.clearAllMocks();
     state.desktop = false;
-    state.bridge = null;
+    state.bridge = undefined;
   });
 
   afterEach(() => {
@@ -112,7 +112,7 @@ import type { NoteFormState } from "./noteForm";
         vi.advanceTimersByTime(SCRAPE_TOAST_MS);
       });
 
-      expect(result.current.scrapeToast).toBeNull();
+      expect(result.current.scrapeToast).toBeUndefined();
     });
 
     test("warns when the scrape maps only a grading company", async () => {
@@ -129,7 +129,7 @@ import type { NoteFormState } from "./noteForm";
       });
 
       expect(result.current.scrapeToast).toMatch("No fields were found");
-      expect(result.current.scrapeDetails).toBeNull();
+      expect(result.current.scrapeDetails).toBeUndefined();
     });
 
     test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
@@ -199,8 +199,8 @@ import type { NoteFormState } from "./noteForm";
 
       act(() => result.current.handleFieldEdited("denomination"));
 
-      expect(result.current.scrapeUndo).toBeNull();
-      expect(result.current.scrapeSummary).toBeNull();
+      expect(result.current.scrapeUndo).toBeUndefined();
+      expect(result.current.scrapeSummary).toBeUndefined();
 
       act(() => result.current.handleUndoScrape());
     });
@@ -261,7 +261,7 @@ import type { NoteFormState } from "./noteForm";
       expect.hasAssertions();
 
       state.desktop = true;
-      state.bridge = null;
+      state.bridge = undefined;
       const { result } = setup();
 
       await act(async () => {
@@ -315,7 +315,7 @@ import type { NoteFormState } from "./noteForm";
 
       state.bridge = {
         getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
-        openScrapeBrowser: vi.fn().mockRejectedValueOnce(null),
+        openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
       };
       {
         const third = setup();
@@ -463,7 +463,7 @@ import type { NoteFormState } from "./noteForm";
         await result.current.handleAutoPopulate("https://example.com");
       });
       act(() => result.current.reset());
-      await waitFor(() => expect(result.current.scrapeSummary).toBeNull());
+      await waitFor(() => expect(result.current.scrapeSummary).toBeUndefined());
     });
   });
 }

@@ -18,7 +18,7 @@ interface MoveNotesDialogProps {
   noteIds: number[];
   onClose: () => void;
   onMoved?: (destinationCollectionId: number, movedCount: number) => void;
-  onStayed?: (message: string | null, movedIds: number[]) => void;
+  onStayed?: (message: string | undefined, movedIds: number[]) => void;
 }
 
 const errorMessage = function errorMessage(error: unknown): string {
@@ -34,11 +34,11 @@ const errorMessage = function errorMessage(error: unknown): string {
   firstOtherCollection = function firstOtherCollection(
     collections: Collection[],
     currentCollectionId: number,
-  ): Collection | null {
+  ): Collection | undefined {
     return (
       collections.find((collection) => collection.id !== currentCollectionId) ??
       (collections[0] as Collection | undefined) ??
-      null
+      undefined
     );
   },
   MoveNotesDialog = function MoveNotesDialog({
@@ -56,12 +56,12 @@ const errorMessage = function errorMessage(error: unknown): string {
       targetRequestRef = useRef(0),
       initialTarget = firstOtherCollection(collections, currentCollectionId),
       [destinationCollectionId, setDestinationCollectionId] = useState<
-        number | null
-      >(initialTarget?.id ?? null),
+        number | undefined
+      >(initialTarget?.id ?? undefined),
       [positionMode, setPositionMode] = useState<PositionMode>("end"),
-      [positionReferenceId, setPositionReferenceId] = useState<number | null>(
-        null,
-      ),
+      [positionReferenceId, setPositionReferenceId] = useState<
+        number | undefined
+      >(undefined),
       [showCollectionAfter, setShowCollectionAfter] = useState(true),
       [targetNotes, setTargetNotes] = useState<Note[]>([]),
       [saving, setSaving] = useState(false),
@@ -69,10 +69,11 @@ const errorMessage = function errorMessage(error: unknown): string {
       targetCollection =
         collections.find(
           (collection) => collection.id === destinationCollectionId,
-        ) ?? null,
+        ) ?? undefined,
       sameCollection = destinationCollectionId === currentCollectionId,
       positionInvalid =
-        needsPositionReference(positionMode) && positionReferenceId === null,
+        needsPositionReference(positionMode) &&
+        positionReferenceId == undefined,
       title = chooseLazy(
         noteIds.length === 1,
         () => "Move note",
@@ -86,14 +87,14 @@ const errorMessage = function errorMessage(error: unknown): string {
         () => "same",
         () => "other",
       )}:${noteIds.join(",")}`,
-      [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(
-        null,
-      );
+      [preparedRequestKey, setPreparedRequestKey] = useState<
+        string | undefined
+      >(undefined);
     if (preparedRequestKey !== requestKey) {
       setPreparedRequestKey(requestKey);
-      setPositionReferenceId(null);
+      setPositionReferenceId(undefined);
       setError("");
-      if (destinationCollectionId == null || sameCollection) {
+      if (destinationCollectionId == undefined || sameCollection) {
         setTargetNotes([]);
       }
     }
@@ -101,7 +102,7 @@ const errorMessage = function errorMessage(error: unknown): string {
     useEffect(() => {
       const requestId = ++targetRequestRef.current;
 
-      if (destinationCollectionId == null || sameCollection) {
+      if (destinationCollectionId == undefined || sameCollection) {
         return () => {
           targetRequestRef.current += 1;
         };
@@ -160,8 +161,8 @@ const errorMessage = function errorMessage(error: unknown): string {
 
         // Moving to the collection the notes already live in is a no-op: no
         // Request, no toast and no navigation, only the selection clears.
-        if (sameCollection || destinationCollectionId == null) {
-          onStayed?.(null, []);
+        if (sameCollection || destinationCollectionId == undefined) {
+          onStayed?.(undefined, []);
           onClose();
           return;
         }
@@ -250,7 +251,7 @@ const errorMessage = function errorMessage(error: unknown): string {
               onCollectionChange={handleCollectionChange}
               onPositionModeChange={(mode) => {
                 setPositionMode(mode);
-                setPositionReferenceId(null);
+                setPositionReferenceId(undefined);
               }}
               onPositionReferenceChange={setPositionReferenceId}
               onShowCollectionAfterChange={setShowCollectionAfter}

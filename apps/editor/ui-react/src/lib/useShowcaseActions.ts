@@ -60,12 +60,12 @@ interface UseShowcaseActionsOptions {
     confirmLabel?: string;
     cancelLabel?: string;
   }) => Promise<boolean>;
-  toastHost: RefObject<ToastHandle | null> | null;
+  toastHost: RefObject<ToastHandle | null> | undefined;
   sectionRef: RefObject<HTMLElement | null>;
   tree: ShowcaseTree;
   dialogs: ShowcaseDialogs;
   urlDrillIds: number[];
-  displayNode: ShowcaseNode | null;
+  displayNode: ShowcaseNode | undefined;
   loading: boolean;
   cardFilter: CardFilter;
 }
@@ -104,10 +104,13 @@ export const useShowcaseActions = function useShowcaseActions(
       placeCreated,
       refreshCategoryPool,
     } = tree,
-    ownershipFocusRef = useRef<{
-      nodeId: number | null;
-      role: "check" | "ownership";
-    } | null>(null),
+    ownershipFocusRef = useRef<
+      | {
+          nodeId: number | undefined;
+          role: "check" | "ownership";
+        }
+      | undefined
+    >(undefined),
     {
       addTarget,
       nameDialog,
@@ -165,7 +168,7 @@ export const useShowcaseActions = function useShowcaseActions(
       refreshShowcases?.().catch(() => {});
     },
     handleReorder = async function handleReorder(
-      parentId: number | null,
+      parentId: number | undefined,
       orderedIds: number[],
     ) {
       const previous = nodesRef.current;
@@ -185,7 +188,7 @@ export const useShowcaseActions = function useShowcaseActions(
     // Authority for anything this cannot see.
     movePlacementError = function movePlacementError(
       sourceId: number,
-      parentId: number | null,
+      parentId: number | undefined,
     ) {
       const source = findNodeById(nodesRef.current, sourceId);
 
@@ -193,15 +196,15 @@ export const useShowcaseActions = function useShowcaseActions(
         return "The card is no longer here.";
       }
 
-      if (source.node_type === "category" && parentId != null) {
+      if (source.node_type === "category" && parentId != undefined) {
         return "A category placement stays at the top level.";
       }
 
-      if (source.node_type !== "category" && parentId == null) {
+      if (source.node_type !== "category" && parentId == undefined) {
         return "That card needs a category or grouping.";
       }
 
-      if (parentId != null) {
+      if (parentId != undefined) {
         const parent = findNodeById(nodesRef.current, parentId);
 
         if (
@@ -228,15 +231,15 @@ export const useShowcaseActions = function useShowcaseActions(
   {
     const handleMoveNode = async (
       sourceId: number,
-      parentId: number | null,
+      parentId: number | undefined,
       position: number,
       { silent = false }: { silent?: boolean } = {},
     ) => {
       const previous = nodesRef.current,
         source = findNodeById(previous, sourceId);
       let destination, placementError;
-      if (parentId == null) {
-        destination = null;
+      if (parentId == undefined) {
+        destination = undefined;
       } else {
         destination = findNodeById(previous, parentId);
       }
@@ -255,12 +258,12 @@ export const useShowcaseActions = function useShowcaseActions(
       }
 
       {
-        const previousParentId: number | null = findParentId(
+        const previousParentId: number | undefined = findParentId(
           previous,
           sourceId,
         );
         let previousSiblings: ShowcaseNode[], previousIndex;
-        if (previousParentId == null) {
+        if (previousParentId == undefined) {
           previousSiblings = previous;
         } else {
           previousSiblings =
@@ -302,7 +305,7 @@ export const useShowcaseActions = function useShowcaseActions(
             },
           });
 
-          if (parentId != null) {
+          if (parentId != undefined) {
             focusShowcaseControl(
               sectionRef,
               `[data-showcase-node-id="${parentId}"]`,
@@ -324,9 +327,9 @@ export const useShowcaseActions = function useShowcaseActions(
     // Their menu never offers it.
     let handleMoveOut = function handleMoveOut(node: ShowcaseNode) {
         const { current } = nodesRef,
-          parentId: number | null = findParentId(current, node.id);
+          parentId: number | undefined = findParentId(current, node.id);
 
-        if (parentId == null) {
+        if (parentId == undefined) {
           return;
         }
 
@@ -339,9 +342,12 @@ export const useShowcaseActions = function useShowcaseActions(
         }
 
         {
-          const destinationId: number | null = findParentId(current, parentId);
+          const destinationId: number | undefined = findParentId(
+            current,
+            parentId,
+          );
 
-          if (destinationId == null) {
+          if (destinationId == undefined) {
             return;
           }
 
@@ -460,11 +466,11 @@ export const useShowcaseActions = function useShowcaseActions(
       },
       handleDuplicateNode = async function handleDuplicateNode(
         targetShowcaseId: number,
-        parentId?: number | null,
+        parentId?: number,
       ) {
         let source;
-        if (duplicateSourceId == null) {
-          source = null;
+        if (duplicateSourceId == undefined) {
+          source = undefined;
         } else {
           source = findNodeById(nodesRef.current, duplicateSourceId);
         }
@@ -514,9 +520,11 @@ export const useShowcaseActions = function useShowcaseActions(
           ids[index] = ids[nextIndex];
           ids[nextIndex] = currentId;
         }
-        await handleReorder(null, ids);
+        await handleReorder(undefined, ids);
       },
-      handleRemove = async function handleRemove(node: ShowcaseNode | null) {
+      handleRemove = async function handleRemove(
+        node: ShowcaseNode | undefined,
+      ) {
         if (!node) {
           return;
         }
@@ -543,7 +551,7 @@ export const useShowcaseActions = function useShowcaseActions(
         }
 
         {
-          const parentId: number | null = findParentId(
+          const parentId: number | undefined = findParentId(
             nodesRef.current,
             node.id,
           );
@@ -569,7 +577,7 @@ export const useShowcaseActions = function useShowcaseActions(
           return;
         }
 
-        const coverNoteId = noteNode.note_id ?? noteNode.note?.id ?? null;
+        const coverNoteId = noteNode.note_id ?? noteNode.note?.id ?? undefined;
 
         try {
           const { node } = await updateNode(displayNode.id, {
@@ -586,7 +594,7 @@ export const useShowcaseActions = function useShowcaseActions(
       ) {
         try {
           const { node } = await updateNode(groupingNode.id, {
-            cover_note_id: null,
+            cover_note_id: undefined,
           });
           replaceServerNode(node);
           setActionError("");
@@ -598,8 +606,8 @@ export const useShowcaseActions = function useShowcaseActions(
         entries: CatalogEntry[],
       ) {
         let target;
-        if (editShellId == null) {
-          target = null;
+        if (editShellId == undefined) {
+          target = undefined;
         } else {
           target = findNodeById(nodesRef.current, editShellId);
         }
@@ -639,11 +647,11 @@ export const useShowcaseActions = function useShowcaseActions(
         if (node.node_type === "note" && node.note_id === noteId) {
           replaced = node;
         } else {
-          replaced = null;
+          replaced = undefined;
         }
 
         if (!replaced) {
-          const tree = await getShowcaseTree(showcaseId).catch(() => null);
+          const tree = await getShowcaseTree(showcaseId).catch(() => undefined);
 
           if (tree) {
             setNodes(tree.nodes);
@@ -670,15 +678,15 @@ export const useShowcaseActions = function useShowcaseActions(
       },
       handleReplaceNode = async function handleReplaceNode(noteIds: number[]) {
         let target, noteId;
-        if (replaceNodeId == null) {
-          target = null;
+        if (replaceNodeId == undefined) {
+          target = undefined;
         } else {
           target = findNodeById(nodesRef.current, replaceNodeId);
         }
 
         noteId = noteIds.at(0);
 
-        if (!target || noteId == null) {
+        if (!target || noteId == undefined) {
           return;
         }
 
@@ -687,7 +695,7 @@ export const useShowcaseActions = function useShowcaseActions(
 
           try {
             await swapNodeNote(target.id, noteId, { fromShell: wasShell });
-            setReplaceNodeId(null);
+            setReplaceNodeId(undefined);
             setActionError("");
             refreshShowcases?.().catch(() => {});
             let value;
@@ -715,12 +723,12 @@ export const useShowcaseActions = function useShowcaseActions(
         note: Note,
         owned: boolean,
         {
-          nodeId = null,
+          nodeId,
           announce = true,
-        }: { nodeId?: number | null; announce?: boolean } = {},
+        }: { nodeId?: number; announce?: boolean } = {},
       ) => {
         const previous = noteOwnedInTree(nodes, note.id) ?? note.owned,
-          targetNodeId: number | null =
+          targetNodeId: number | undefined =
             nodeId ?? findNodeIdForNote(nodes, note.id),
           label = showcaseNoteDisplayParts(note).join(" · ") || "Note";
 
@@ -773,9 +781,9 @@ export const useShowcaseActions = function useShowcaseActions(
       };
 
       let handleOwnershipToggle = function handleOwnershipToggle(
-          note: Note | null,
+          note: Note | undefined,
           owned: boolean,
-          nodeId: number | null = null,
+          nodeId?: number,
         ) {
           if (note) {
             void applyNoteOwnership(note, owned, { nodeId });
@@ -787,7 +795,7 @@ export const useShowcaseActions = function useShowcaseActions(
           const target = findNodeById(nodesRef.current, siblingTrayNodeId),
             previousNoteId = target?.note_id;
 
-          if (!target || previousNoteId == null) {
+          if (!target || previousNoteId == undefined) {
             return;
           }
 
@@ -799,7 +807,7 @@ export const useShowcaseActions = function useShowcaseActions(
 
             try {
               await swapNodeNote(target.id, sibling.id);
-              setSiblingTrayNodeId(null);
+              setSiblingTrayNodeId(undefined);
               setActionError("");
               refreshShowcases?.().catch(() => {});
               const undoSwap = () => {
@@ -829,11 +837,11 @@ export const useShowcaseActions = function useShowcaseActions(
       useEffect(() => {
         const target = ownershipFocusRef.current;
 
-        if (!target || target.nodeId == null || loading) {
+        if (!target || target.nodeId == undefined || loading) {
           return;
         }
 
-        ownershipFocusRef.current = null;
+        ownershipFocusRef.current = undefined;
         {
           const targetSelector =
             `.showcase-catalog-cell[data-showcase-node-id="${target.nodeId}"] ` +

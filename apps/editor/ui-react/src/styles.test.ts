@@ -22,11 +22,11 @@ const requireMatch = function requireMatch(
 
     return match;
   },
-  atRule = function atRule(source: string, header: string): string | null {
+  atRule = function atRule(source: string, header: string): string | undefined {
     const start = source.indexOf(header);
 
     if (start === -1) {
-      return null;
+      return undefined;
     }
 
     let depth = 0;
@@ -47,7 +47,7 @@ const requireMatch = function requireMatch(
       }
     }
 
-    return null;
+    return undefined;
   };
 
 // Vite dev serves each CSS module on its own, so a file that ends inside a
@@ -875,7 +875,7 @@ describe("table styles", () => {
     // So no rail query hides half of them any more.
     expect(
       atRule(styles, "@container table-shell (max-width: 1079px)"),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(styles).not.toMatch(/\.table-status-count/);
 
     // The old 1120 order hack is gone, and no query forces the chip row: the
@@ -4308,7 +4308,7 @@ describe("showcase picker scroll bodies", () => {
       let sides = function sides(block: string, property: string): number[] {
         const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1];
 
-        if (value == null) {
+        if (value == undefined) {
           throw new Error(`Expected ${property} on the rule`);
         }
 
@@ -4571,12 +4571,12 @@ describe("image popover styles", () => {
   // (or last) block with that header.
   const popoverWidthRule = function popoverWidthRule(
       header: string,
-    ): string | null {
+    ): string | undefined {
       for (let from = 0; ; from += header.length) {
         from = styles.indexOf(header, from);
 
         if (from < 0) {
-          return null;
+          return undefined;
         }
 
         const block = atRule(styles.slice(from), header);
@@ -4595,7 +4595,7 @@ describe("image popover styles", () => {
     } {
       const narrow = popoverWidthRule(header);
 
-      if (narrow == null) {
+      if (narrow == undefined) {
         throw new Error(`Expected a popover width rule for ${header}`);
       }
 

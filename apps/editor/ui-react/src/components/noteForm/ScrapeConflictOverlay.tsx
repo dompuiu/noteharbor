@@ -22,7 +22,7 @@ export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
       </p>
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <section className="edit-note-overlay scrape-conflict-overlay">

@@ -269,8 +269,8 @@
     "unicorn/no-nested-ternary": "off",
     "unicorn/no-new-array": "error",
     "unicorn/no-new-buffer": "error",
-    // The app uses null in API and DOM contracts.
-    "unicorn/no-null": "off",
+    // UI models carry undefined; api.ts maps wire nulls at the boundary.
+    "unicorn/no-null": "error",
     "unicorn/no-object-as-default-parameter": "error",
     "unicorn/no-process-exit": "error",
     "unicorn/no-single-promise-in-promise-methods": "error",
@@ -773,6 +773,8 @@
         "no-ternary": "off",
         // Node CLI scripts keep declarations; func-style targets editor UI.
         "func-style": "off",
+        // Node scripts use null for process, stream, and child_process contracts.
+        "unicorn/no-null": "off",
         "unicorn/import-style": "off",
         "unicorn/no-process-exit": "off",
         "unicorn-js/no-exports-in-scripts": "off",

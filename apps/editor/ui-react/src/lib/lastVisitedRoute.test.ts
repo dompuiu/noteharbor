@@ -61,48 +61,48 @@ describe("normalizeLastVisitedRoute", () => {
 
   test("rejects the root, unknown, note-editor, and draft addresses", () => {
     expect.hasAssertions();
-    expect(normalizeLastVisitedRoute(null)).toBeNull();
-    expect(normalizeLastVisitedRoute("")).toBeNull();
-    expect(normalizeLastVisitedRoute("/")).toBeNull();
-    expect(normalizeLastVisitedRoute("/settings/advanced")).toBeNull();
-    expect(normalizeLastVisitedRoute("/api/health")).toBeNull();
+    expect(normalizeLastVisitedRoute(undefined)).toBeUndefined();
+    expect(normalizeLastVisitedRoute("")).toBeUndefined();
+    expect(normalizeLastVisitedRoute("/")).toBeUndefined();
+    expect(normalizeLastVisitedRoute("/settings/advanced")).toBeUndefined();
+    expect(normalizeLastVisitedRoute("/api/health")).toBeUndefined();
     // The standalone note editor names no collection to restore.
-    expect(normalizeLastVisitedRoute("/catalog/notes/7/edit")).toBeNull();
+    expect(normalizeLastVisitedRoute("/catalog/notes/7/edit")).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("/catalog/collections/abc/view"),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("/catalog/collections/1/view/extra"),
-    ).toBeNull();
-    expect(normalizeLastVisitedRoute("/portfolio/showcases")).toBeNull();
+    ).toBeUndefined();
+    expect(normalizeLastVisitedRoute("/portfolio/showcases")).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("/portfolio/showcases/2/view/extra"),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("/catalog/collections/new/edit"),
-    ).toBeNull();
+    ).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("/portfolio/showcases/new/edit"),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
   test("rejects absolute urls and suspicious values", () => {
     expect.hasAssertions();
-    expect(normalizeLastVisitedRoute("https://example.com/")).toBeNull();
-    expect(normalizeLastVisitedRoute("//catalog/x")).toBeNull();
-    expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeNull();
-    expect(normalizeLastVisitedRoute(String.raw`/catalog/\x`)).toBeNull();
-    expect(normalizeLastVisitedRoute(`"/catalog/x"`)).toBeNull();
+    expect(normalizeLastVisitedRoute("https://example.com/")).toBeUndefined();
+    expect(normalizeLastVisitedRoute("//catalog/x")).toBeUndefined();
+    expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeUndefined();
+    expect(normalizeLastVisitedRoute(String.raw`/catalog/\x`)).toBeUndefined();
+    expect(normalizeLastVisitedRoute(`"/catalog/x"`)).toBeUndefined();
     expect(
       normalizeLastVisitedRoute("a".repeat(OVERSIZED_ROUTE_LENGTH)),
-    ).toBeNull();
+    ).toBeUndefined();
   });
 });
 
 describe("stored last visited route", () => {
   test("round-trips through localStorage", () => {
     expect.hasAssertions();
-    expect(readStoredLastVisitedRoute()).toBeNull();
+    expect(readStoredLastVisitedRoute()).toBeUndefined();
 
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
 
@@ -118,7 +118,7 @@ describe("stored last visited route", () => {
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
     writeStoredLastVisitedRoute("/");
 
-    expect(readStoredLastVisitedRoute()).toBeNull();
+    expect(readStoredLastVisitedRoute()).toBeUndefined();
   });
 
   test("routeFromLocation collapses to the first level", () => {
@@ -146,7 +146,7 @@ describe("stored last visited route", () => {
     ).toBe("/catalog/collections/1/view");
     expect(
       routeFromLocation({ hash: "", pathname: "/", search: "" }),
-    ).toBeNull();
-    expect(routeFromLocation(null)).toBeNull();
+    ).toBeUndefined();
+    expect(routeFromLocation(undefined)).toBeUndefined();
   });
 });

@@ -84,10 +84,10 @@ import { getNotes, reorderNotes } from "../lib/api";
       return screen.getByTestId("route-hash").textContent;
     },
     requireElement = function requireElement<T extends Element>(
-      element: T | null,
+      element: T | null | undefined,
       label: string,
     ): T {
-      if (element === null) {
+      if (element == undefined) {
         throw new Error(`missing ${label}`);
       }
 

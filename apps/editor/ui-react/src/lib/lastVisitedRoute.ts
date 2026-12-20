@@ -17,11 +17,11 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   // (`/catalog/collections/:id/view`), a showcase on its root view - never a
   // Slideshow / preview hash, a `?node=` drill, an edit canvas, or the
   // Standalone note editor. Query and hash are always dropped, and anything
-  // Without a first-level screen normalizes to `null` so the app boots on the
+  // Without a first-level screen normalizes to `undefined` so the app boots on the
   // Default destination instead.
   collapseLastVisitedPathname = function collapseLastVisitedPathname(
     pathname: string,
-  ): string | null {
+  ): string | undefined {
     if (pathname === "/catalog/collections") {
       return "/catalog/collections";
     }
@@ -41,7 +41,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       if (/^[1-9][0-9]*$/.test(id)) {
         return `/catalog/collections/${id}/view`;
       }
-      return null;
+      return undefined;
     }
     {
       const showcaseMatch =
@@ -51,27 +51,27 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
         if (/^[1-9][0-9]*$/.test(id)) {
           return `/portfolio/showcases/${id}/view`;
         }
-        return null;
+        return undefined;
       }
     }
-    return null;
+    return undefined;
   },
   normalizeLastVisitedRoute = function normalizeLastVisitedRoute(
     value: unknown,
-  ): string | null {
+  ): string | undefined {
     if (typeof value !== "string") {
-      return null;
+      return undefined;
     }
     const raw = value.trim();
     if (!raw || raw.length > MAX_LAST_VISITED_ROUTE_LENGTH) {
-      return null;
+      return undefined;
     }
     if (!raw.startsWith("/") || raw.startsWith("//")) {
-      return null;
+      return undefined;
     }
     // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u001F\u007F \\"<>`]/.test(raw)) {
-      return null;
+      return undefined;
     }
     {
       const pathEnd = raw.search(/[?#]/);
@@ -83,16 +83,16 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       }
 
       if (pathname.split("/").includes("new")) {
-        return null;
+        return undefined;
       }
       return collapseLastVisitedPathname(pathname);
     }
   },
   readStoredLastVisitedRoute = function readStoredLastVisitedRoute():
     | string
-    | null {
+    | undefined {
     if (typeof window === "undefined") {
-      return null;
+      return undefined;
     }
     return normalizeLastVisitedRoute(
       window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
@@ -105,7 +105,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return;
     }
     const normalized = normalizeLastVisitedRoute(route);
-    if (normalized === null) {
+    if (normalized == undefined) {
       window.localStorage.removeItem(LAST_VISITED_ROUTE_STORAGE_KEY);
       return;
     }
@@ -120,21 +120,23 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     );
   },
   getDesktopLastVisitedRouteBridge =
-    function getDesktopLastVisitedRouteBridge(): LastVisitedRouteBridge | null {
+    function getDesktopLastVisitedRouteBridge():
+      | LastVisitedRouteBridge
+      | undefined {
       if (typeof window === "undefined") {
-        return null;
+        return undefined;
       }
       const bridge = window.noteHarborDesktop;
       if (!bridge || !hasLastVisitedRouteBridgeMethods(bridge)) {
-        return null;
+        return undefined;
       }
       return bridge;
     },
   routeFromLocation = function routeFromLocation(
-    location: VisitedLocation | null | undefined,
-  ): string | null {
+    location: VisitedLocation | undefined,
+  ): string | undefined {
     if (!location) {
-      return null;
+      return undefined;
     }
     const pathname = location.pathname ?? "",
       search = location.search ?? "",
@@ -149,11 +151,11 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     const location = useLocation(),
       navigate = useNavigate(),
       restoredRef = useRef(false),
-      lastWrittenRouteRef = useRef<string | null>(null),
+      lastWrittenRouteRef = useRef<string | undefined>(undefined),
       route = routeFromLocation(location);
 
     useEffect(() => {
-      if (route === null) {
+      if (route == undefined) {
         return;
       }
 
@@ -200,13 +202,13 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       }
     }, [location.pathname, navigate]);
 
-    return null;
+    return undefined;
   };
 
 interface VisitedLocation {
-  pathname?: string | null;
-  search?: string | null;
-  hash?: string | null;
+  pathname?: string;
+  search?: string;
+  hash?: string;
 }
 
 type LastVisitedRouteBridge = NoteHarborDesktop & {

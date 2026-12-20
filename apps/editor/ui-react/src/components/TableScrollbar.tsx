@@ -27,10 +27,13 @@ export const TableScrollbar = function TableScrollbar({
 }: TableScrollbarProps) {
   const [scroll, setScroll] = useState(hiddenScroll),
     metricsRef = useRef({ max: 0, range: 0, thumbHeight: 0 }),
-    thumbDragRef = useRef<{
-      startScrollTop: number;
-      startY: number;
-    } | null>(null);
+    thumbDragRef = useRef<
+      | {
+          startScrollTop: number;
+          startY: number;
+        }
+      | undefined
+    >(undefined);
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -188,7 +191,7 @@ export const TableScrollbar = function TableScrollbar({
           ((event.clientY - drag.startY) * metrics.max) / metrics.range;
       },
       handleThumbPointerEnd = function handleThumbPointerEnd() {
-        thumbDragRef.current = null;
+        thumbDragRef.current = undefined;
       },
       handleTrackPointerDown = function handleTrackPointerDown(
         event: React.PointerEvent<HTMLDivElement>,
@@ -254,7 +257,7 @@ export const TableScrollbar = function TableScrollbar({
       };
 
     if (!visible) {
-      return null;
+      return undefined;
     }
 
     return (

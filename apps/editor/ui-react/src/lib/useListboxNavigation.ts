@@ -36,7 +36,7 @@ interface UseListboxNavigationOptions {
 
 interface ListboxNavigation {
   handleKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => boolean;
-  scrollOptionIntoView: (element: HTMLElement | null) => void;
+  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
 }
 
 // The combobox key map the three suggestion lists share: ArrowUp/Down walk
@@ -147,7 +147,7 @@ export const useListboxNavigation = function useListboxNavigation({
   return {
     handleKeyDown,
     scrollOptionIntoView: (element) => {
-      scrollIntoViewIfSupported(element, { block: "nearest" });
+      scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
     },
   };
 };

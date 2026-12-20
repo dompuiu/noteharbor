@@ -14,7 +14,9 @@ import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 // Owns both the message and the timer, so showing or dismissing a toast
 // Commits the toast alone and never the screen behind it.
 const TOAST_DURATION_MS = 4000,
-  ToastContext = createContext<RefObject<ToastHandle | null> | null>(null),
+  ToastContext = createContext<RefObject<ToastHandle | null> | undefined>(
+    undefined,
+  ),
   // One shape for every transient confirmation and failure: a floating card in
   // The bottom-right corner, ruled by its tone's semantic edge. Success and
   // Information stay polite; a failure is assertive so it is announced at once.
@@ -63,18 +65,21 @@ const TOAST_DURATION_MS = 4000,
     );
   },
   ToastHost = function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
-    const [toast, setToast] = useState<StoredToast | null>(null),
-      timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [toast, setToast] = useState<StoredToast | undefined>(undefined),
+      timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     let clearTimer = function clearTimer() {
         if (timerRef.current) {
           clearTimeout(timerRef.current);
-          timerRef.current = null;
+          timerRef.current = undefined;
         }
       },
       startTimer = function startTimer() {
         clearTimer();
-        timerRef.current = setTimeout(() => setToast(null), TOAST_DURATION_MS);
+        timerRef.current = setTimeout(
+          () => setToast(undefined),
+          TOAST_DURATION_MS,
+        );
       },
       pauseTimer = function pauseTimer() {
         if (toast) {
@@ -95,7 +100,7 @@ const TOAST_DURATION_MS = 4000,
         show(
           message: ReactNode,
           tone: ToastTone = "success",
-          action: ToastAction | null = null,
+          action?: ToastAction,
         ) {
           clearTimer();
           let actionValue;
@@ -104,12 +109,12 @@ const TOAST_DURATION_MS = 4000,
               label: action.label,
               onClick: () => {
                 clearTimer();
-                setToast(null);
+                setToast(undefined);
                 action.onClick();
               },
             };
           } else {
-            actionValue = null;
+            actionValue = undefined;
           }
           setToast({
             action: actionValue,
@@ -123,7 +128,7 @@ const TOAST_DURATION_MS = 4000,
     );
 
     if (!toast) {
-      return null;
+      return undefined;
     }
 
     return (
@@ -156,7 +161,7 @@ const TOAST_DURATION_MS = 4000,
       </ToastContext.Provider>
     );
   },
-  // The shell's host, or null when the calling surface renders on its own (a
+  // The shell's host, or undefined when the calling surface renders on its own (a
   // Test or an isolated preview). A surface uses this host when there is one,
   // And mounts its own otherwise, so the app never renders two at once.
   useToastHost = function useToastHost() {
@@ -165,7 +170,7 @@ const TOAST_DURATION_MS = 4000,
 export { TOAST_DURATION_MS };
 
 interface ToastProps {
-  action?: ToastAction | null;
+  action?: ToastAction;
   onBlur?: () => void;
   onFocus?: () => void;
   onMouseEnter?: () => void;
@@ -175,7 +180,7 @@ interface ToastProps {
 }
 
 interface StoredToast {
-  action: ToastAction | null;
+  action: ToastAction | undefined;
   message: ReactNode;
   tone: ToastTone;
 }

@@ -27,13 +27,13 @@ export interface SelectOption {
   ariaLabel?: string;
 }
 
-type SelectValue = string | number | null | undefined;
+type SelectValue = string | number | undefined;
 
 interface SelectFieldProps {
   ariaLabel?: string;
   autoFocus?: boolean;
   freeText?: boolean;
-  listboxLabel?: string | null;
+  listboxLabel?: string;
   onDeleteOption?: (option: SelectOption) => void;
   options?: SelectOption[];
   onChange?: (value: string | number) => void;
@@ -88,7 +88,7 @@ export const SelectField = function SelectField({
       () => String(value ?? ""),
       () => input,
     ),
-    position: CSSProperties | null = useFloatingList(
+    position: CSSProperties | undefined = useFloatingList(
       isOpen,
       containerRef,
       estimatedListHeight(filtered.length),
@@ -334,7 +334,7 @@ export const SelectField = function SelectField({
         document.body,
       );
     } else {
-      content = null;
+      content = undefined;
     }
     return (
       <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>

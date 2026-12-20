@@ -40,7 +40,7 @@ describe("versionedImagePath", () => {
 
   test("returns an empty string for a missing path", () => {
     expect.hasAssertions();
-    expect(versionedImagePath(null, "7")).toBe("");
+    expect(versionedImagePath(undefined, "7")).toBe("");
     expect(versionedImagePath("", "7")).toBe("");
   });
 });
@@ -93,9 +93,9 @@ describe("firstAvailableNoteImage", () => {
     });
   });
 
-  test("returns null when the note has no images", () => {
+  test("returns undefined when the note has no images", () => {
     expect.hasAssertions();
-    expect(firstAvailableNoteImage(makeNote({ images: [] }))).toBeNull();
+    expect(firstAvailableNoteImage(makeNote({ images: [] }))).toBeUndefined();
   });
 });
 

@@ -31,7 +31,7 @@ import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
 const requireRootElement = function requireRootElement(
-    element: Element | null,
+    element: Element | undefined,
   ): Element {
     if (!element) {
       throw new Error("Root element not found");
@@ -47,7 +47,7 @@ const requireRootElement = function requireRootElement(
     );
   },
   container = document.querySelector("#root"),
-  root = ReactDOM.createRoot(requireRootElement(container));
+  root = ReactDOM.createRoot(requireRootElement(container ?? undefined));
 
 // The desktop shell's `localStorage` origin changes with the embedded server's
 // Port, so the saved table structures are restored from the file-backed

@@ -79,10 +79,10 @@ describe("formatNoteAsTsvRow", () => {
         makeNote({
           tags: [
             "plain",
-            null,
+            undefined,
             { id: 3, name: "named" },
             { id: 4 },
-            { id: 5, name: null },
+            { id: 5, name: undefined },
           ] as unknown as Note["tags"],
         }),
       ),
@@ -131,7 +131,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
     expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
       "expected format",
     );
-    expect(() => parseNoteDetailsFromClipboardText(null)).toThrow(
+    expect(() => parseNoteDetailsFromClipboardText(undefined)).toThrow(
       "expected format",
     );
     expect(() => parseNoteDetailsFromClipboardText("a\nb")).toThrow(

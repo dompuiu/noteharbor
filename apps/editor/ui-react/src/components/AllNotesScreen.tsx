@@ -40,13 +40,13 @@ import type {
 } from "../types/domain";
 
 interface ViewInputs {
-  collectionId: number | null;
+  collectionId: number | undefined;
   collectionSortKey: string;
   conditions: FilterCondition[];
   notes: Note[];
   searchColumns: TableColumn[];
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
 }
 
 export const AllNotesScreen = function AllNotesScreen() {
@@ -57,10 +57,13 @@ export const AllNotesScreen = function AllNotesScreen() {
       refreshCollections,
     } = useCollections(),
     [creatingNote, setCreatingNote] = useState(false),
-    [editingNote, setEditingNote] = useState<{
-      id: number;
-      collectionId: number;
-    } | null>(null),
+    [editingNote, setEditingNote] = useState<
+      | {
+          id: number;
+          collectionId: number;
+        }
+      | undefined
+    >(undefined),
     imagePreviewOpenRef = useRef(false),
     editorDirtyRef = useRef(false),
     toastHostRef = useToastHost(),
@@ -89,8 +92,9 @@ export const AllNotesScreen = function AllNotesScreen() {
       sortKey,
     } = route,
     selectedCollection =
-      collections.find((entry) => entry.id === route.rawCollection) ?? null,
-    selectedCollectionId = selectedCollection?.id ?? null;
+      collections.find((entry) => entry.id === route.rawCollection) ??
+      undefined,
+    selectedCollectionId = selectedCollection?.id ?? undefined;
   {
     const visibleColumns = useMemo<TableColumn[]>(
         () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
@@ -152,11 +156,11 @@ export const AllNotesScreen = function AllNotesScreen() {
         // The heading's subtitle: the counts and the scope, as they read above the
         // Card.
         subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
-        canResetView = hasActiveFilters || sortKey != null,
+        canResetView = hasActiveFilters || sortKey != undefined,
         lastVisibleDataColumnKey =
           lastVisibleAllNotesDataColumnKey(visibleColumnKeys),
         slideshowIndex = visibleNotes.findIndex(
-          (note) => slideshowNoteId != null && note.id === slideshowNoteId,
+          (note) => slideshowNoteId != undefined && note.id === slideshowNoteId,
         ),
         // A collections refresh replaces the rows the detail cache was filled from,
         // So the cache key covers both the reload counter and the collection set.
@@ -207,7 +211,7 @@ export const AllNotesScreen = function AllNotesScreen() {
             // The sorted column is about to disappear: fall back to the screen's
             // Default collection order so the active sort always names a header.
             if (sortKey === key) {
-              setSavedSort({ sortDirection: "asc", sortKey: null });
+              setSavedSort({ sortDirection: "asc", sortKey: undefined });
               route.clearSortParam();
             }
 
@@ -241,7 +245,7 @@ export const AllNotesScreen = function AllNotesScreen() {
       {
         const handleCloseEditNote = useCallback(() => {
           imagePreviewOpenRef.current = false;
-          setEditingNote(null);
+          setEditingNote(undefined);
         }, [setEditingNote]);
         {
           const guardEditNoteExit = useCallback(
@@ -326,8 +330,8 @@ export const AllNotesScreen = function AllNotesScreen() {
 
           let handleEditNoteSaved = function handleEditNoteSaved(
               _savedNote: Note,
-              _reorderedNotes: Note[] | null,
-              _movedToCollection: Collection | null | undefined,
+              _reorderedNotes: Note[] | undefined,
+              _movedToCollection: Collection | undefined,
               intent: "return" | "stay" = "return",
             ) {
               if (intent !== "stay") {
@@ -372,7 +376,7 @@ export const AllNotesScreen = function AllNotesScreen() {
                 paintedConditions={deferredConditions}
                 emptyContent={
                   <AllNotesEmptyContent
-                    collectionName={selectedCollection?.name ?? null}
+                    collectionName={selectedCollection?.name ?? undefined}
                     emptyLibrary={emptyLibrary}
                     onClearFilters={route.handleClearFilters}
                   />
@@ -427,14 +431,14 @@ export const AllNotesScreen = function AllNotesScreen() {
                   <div className="edit-note-overlay-frame">
                     <NoteEditForm
                       cancelLabel="Close"
-                      noteId={null}
+                      noteId={undefined}
                       onCancel={handleCloseCreateNote}
                       onImagePreviewChange={(open: boolean) => {
                         imagePreviewOpenRef.current = open;
                       }}
                       onSaveSuccess={handleCreateNoteSaved}
                       overlay
-                      selectedCollectionId={null}
+                      selectedCollectionId={undefined}
                       showCounter={false}
                     />
                   </div>

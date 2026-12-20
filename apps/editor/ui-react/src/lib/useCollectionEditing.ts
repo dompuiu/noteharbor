@@ -12,7 +12,7 @@ import { chooseLazy } from "./chooseLazy";
 
 interface UseCollectionEditingOptions {
   beginPendingCollection: () => void;
-  collection: Collection | null;
+  collection: Collection | undefined;
   collectionId: number;
   collections: Collection[];
   confirm: (options: ConfirmationOptions) => Promise<boolean>;
@@ -23,9 +23,9 @@ interface UseCollectionEditingOptions {
   editMode: boolean;
   isNew: boolean;
   loadingCollections: boolean;
-  pendingCollection: { name: string } | null;
+  pendingCollection: { name: string } | undefined;
   renameCollection: CollectionsContextValue["renameCollection"];
-  toastHost: RefObject<ToastHandle | null> | null;
+  toastHost: RefObject<ToastHandle | null> | undefined;
   updatePendingCollectionName: (name: string) => void;
 }
 
@@ -153,7 +153,7 @@ export const useCollectionEditing = function useCollectionEditing({
           toastHost?.current?.show(COLLECTION_DRAFT_DISCARDED, "info");
         }
 
-        const lastCollection = collections.at(-1) ?? null;
+        const lastCollection = collections.at(-1) ?? undefined;
 
         let value;
         if (lastCollection) {
@@ -247,9 +247,9 @@ export const useCollectionEditing = function useCollectionEditing({
             value = trimmedName;
           }
           created = await createCollection(value);
-          createdId = created.id as number | null | undefined;
+          createdId = created.id as number | undefined;
 
-          if (createdId == null) {
+          if (createdId == undefined) {
             setSaveError("Could not save the collection.");
             setSaving(false);
             return;
@@ -279,10 +279,10 @@ export const useCollectionEditing = function useCollectionEditing({
       return collection;
     };
     landAfterDelete = function landAfterDelete(
-      nextCollectionId: number | null,
+      nextCollectionId: number | undefined,
     ): void {
       let value;
-      if (nextCollectionId != null) {
+      if (nextCollectionId != undefined) {
         value = CATALOG_ROUTES.collection(nextCollectionId);
       } else {
         value = DEFAULT_DESTINATION;

@@ -5,7 +5,7 @@ import { ColumnMenuBody } from "./ColumnPicker";
 interface TableOverflowMenuProps {
   canResetView: boolean;
   columns: TableColumn[];
-  disabledColumnKey: string | null;
+  disabledColumnKey: string | undefined;
   onResetView?: () => void;
   onToggleColumn: (key: string) => void;
   resetTitle: string;
@@ -30,7 +30,7 @@ export const TableOverflowMenu = function TableOverflowMenu({
       align="end"
       className="table-columns-menu table-overflow-menu"
       initialFocus={(panel) =>
-        panel.querySelector("button, input:not(:disabled)")
+        panel.querySelector("button, input:not(:disabled)") ?? undefined
       }
       panelLabel="View options"
       renderTrigger={({ open, triggerProps }) => {

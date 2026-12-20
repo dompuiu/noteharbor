@@ -20,12 +20,12 @@ const FIRST_NOTE_ID = 10,
   setup = function setup({
     initialEntry = "/all-notes",
     previewKinds = ["front", "back"],
-    savedSort = { sortDirection: "asc" as const, sortKey: null },
+    savedSort = { sortDirection: "asc" as const, sortKey: undefined },
   }: {
     initialEntry?: string;
     previewKinds?: string[];
     savedSort?: {
-      sortKey: string | null;
+      sortKey: string | undefined;
       sortDirection: "asc" | "desc";
     };
   } = {}) {
@@ -79,7 +79,7 @@ describe("useAllNotesRoute filters and sort", () => {
       savedSort: { sortDirection: "desc", sortKey: "owned" },
     });
 
-    expect(result.current.route.sortKey).toBeNull();
+    expect(result.current.route.sortKey).toBeUndefined();
     expect(result.current.route.sortDirection).toBe("asc");
 
     act(() => result.current.route.handleCollectionChange(""));
@@ -151,7 +151,7 @@ describe("useAllNotesRoute filters and sort", () => {
 
     expect(setSavedSort).toHaveBeenCalledWith({
       sortDirection: "asc",
-      sortKey: null,
+      sortKey: undefined,
     });
     expect(result.current.location.search).toBe("");
   });
@@ -168,7 +168,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
     expect(result.current.location.hash).toBe("#slideshow/20");
     expect(result.current.route.slideshowActive).toBe(true);
     expect(result.current.route.slideshowNoteId).toBe(SECOND_NOTE_ID);
-    expect(result.current.route.previewKind).toBeNull();
+    expect(result.current.route.previewKind).toBeUndefined();
 
     act(() =>
       result.current.route.handleChangeSlideshowIndex(

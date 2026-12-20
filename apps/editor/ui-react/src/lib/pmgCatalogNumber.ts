@@ -7,10 +7,10 @@ import { textValue } from "./text";
 const extractCatalogNumberFromPmNote = function extractCatalogNumberFromPmNote(
   noteValue: unknown,
   regionValue?: unknown,
-): string | null {
+): string | undefined {
   const normalized = textValue(noteValue ?? "").trim();
   if (!normalized) {
-    return null;
+    return undefined;
   }
 
   {
@@ -30,7 +30,7 @@ const extractCatalogNumberFromPmNote = function extractCatalogNumberFromPmNote(
     if (match) {
       return match[1];
     }
-    return null;
+    return undefined;
   }
 };
 

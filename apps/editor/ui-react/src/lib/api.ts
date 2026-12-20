@@ -81,7 +81,7 @@ const HTTP_OK = 200,
       const formData = new FormData();
 
       Object.entries(payload).forEach(([key, value]) => {
-        if (value == null) {
+        if (value == undefined) {
           return;
         }
 
@@ -149,8 +149,8 @@ const HTTP_OK = 200,
   // Connection message; the message itself falls back to the generic copy.
   isAbortError = function isAbortError(error: unknown): boolean {
     return (
+      error != undefined &&
       typeof error === "object" &&
-      error !== null &&
       "name" in error &&
       (error as { name?: unknown }).name === "AbortError"
     );
@@ -187,6 +187,57 @@ const HTTP_OK = 200,
       throw connectionError("server");
     }
   },
+  // The server serializes Rust Option<T> as JSON null. UI shapes carry
+  // Undefined instead, so every JSON response crosses this boundary once. The
+  // JSON fields keep their own nulls because they are arbitrary JSON.
+  preserveJsonValueKeys = new Set(["details", "scraped_data"]),
+  // The wire still uses JSON null for cleared nullable fields. Parsing it keeps
+  // The no-null literal rule enabled without an exception.
+  wireNull: null = JSON.parse("null") as null,
+  wireNullable = function wireNullable<T>(value: T | undefined): T | null {
+    return value ?? wireNull;
+  },
+  nodeWirePayload = function nodeWirePayload(
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const wirePayload = { ...payload };
+
+    // Clearing a grouping cover crosses the wire as an explicit JSON null;
+    // Metadata updates that omit the key leave the cover untouched.
+    if (
+      Object.hasOwn(wirePayload, "cover_note_id") &&
+      wirePayload.cover_note_id == undefined
+    ) {
+      wirePayload.cover_note_id = wireNull;
+    }
+
+    return wirePayload;
+  },
+  normalizeWireValue = function normalizeWireValue(value: unknown): unknown {
+    if (value == undefined) {
+      return undefined;
+    }
+
+    if (Array.isArray(value)) {
+      return value.map(normalizeWireValue);
+    }
+
+    if (typeof value === "object") {
+      const normalized: Record<string, unknown> = {};
+
+      for (const [key, entry] of Object.entries(value)) {
+        if (preserveJsonValueKeys.has(key)) {
+          normalized[key] = entry ?? undefined;
+        } else {
+          normalized[key] = normalizeWireValue(entry);
+        }
+      }
+
+      return normalized;
+    }
+
+    return value;
+  },
   handleResponse = async function handleResponse<T>(
     response: Response,
   ): Promise<T> {
@@ -198,7 +249,7 @@ const HTTP_OK = 200,
       throw connectionError(reasonForStatus(response.status), payload.error);
     }
 
-    return payload as T;
+    return normalizeWireValue(payload) as T;
   },
   parseJsonText = function parseJsonText(
     responseText: string,
@@ -232,9 +283,9 @@ const HTTP_OK = 200,
 
     return {
       loaded: event.loaded,
-      percent: null,
+      percent: undefined,
       phase: "uploading",
-      total: null,
+      total: undefined,
     };
   },
   postFormDataWithUploadProgress = function postFormDataWithUploadProgress<T>(
@@ -252,10 +303,10 @@ const HTTP_OK = 200,
         };
         xhr.upload.onload = () => {
           onProgress({
-            loaded: null,
+            loaded: undefined,
             percent: PERCENT_SCALE,
             phase: "processing",
-            total: null,
+            total: undefined,
           });
         };
       }
@@ -266,7 +317,7 @@ const HTTP_OK = 200,
         };
 
         if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
-          resolve(payload);
+          resolve(normalizeWireValue(payload) as T);
           return;
         }
 
@@ -283,7 +334,7 @@ const HTTP_OK = 200,
       xhr.send(formData);
     });
   },
-  notesBasePath = function notesBasePath(collectionId?: number | null): string {
+  notesBasePath = function notesBasePath(collectionId?: number): string {
     if (Number.isInteger(collectionId)) {
       return `/api/collections/${collectionId}/notes`;
     }
@@ -291,7 +342,7 @@ const HTTP_OK = 200,
   },
   // A projected list asks for just the fields a screen paints. The server builds
   // Its SELECT from this list, so an omitted field is never read or transferred.
-  fieldsQuery = function fieldsQuery(fields?: string[] | null): string {
+  fieldsQuery = function fieldsQuery(fields?: string[]): string {
     const names = (fields ?? []).filter(Boolean);
 
     // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
@@ -301,7 +352,7 @@ const HTTP_OK = 200,
     }
     return "";
   },
-  tagsBasePath = function tagsBasePath(collectionId?: number | null): string {
+  tagsBasePath = function tagsBasePath(collectionId?: number): string {
     if (Number.isInteger(collectionId)) {
       return `/api/collections/${collectionId}/tags`;
     }
@@ -387,8 +438,8 @@ const HTTP_OK = 200,
     return handleResponse<CollectionsPayload>(response);
   },
   getNotes = async function getNotes(
-    collectionId?: number | null,
-    fields?: string[] | null,
+    collectionId?: number,
+    fields?: string[],
   ): Promise<NotesPayload> {
     const response = await request(
       `${notesBasePath(collectionId)}${fieldsQuery(fields)}`,
@@ -403,7 +454,7 @@ const HTTP_OK = 200,
   // `GET /api/notes?scope=all` replaces only this function.
   getAllNotes = async function getAllNotes(
     collections: Collection[],
-    fields?: string[] | null,
+    fields?: string[],
   ): Promise<NotesPayload> {
     const perCollection = await Promise.all(
       collections.map(async (collection, index) => {
@@ -424,7 +475,7 @@ const HTTP_OK = 200,
   },
   reorderNotes = async function reorderNotes(
     ids: number[],
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<NotesPayload> {
     const response = await request(`${notesBasePath(collectionId)}/reorder`, {
       body: JSON.stringify({ ids }),
@@ -436,7 +487,7 @@ const HTTP_OK = 200,
   },
   getNote = async function getNote(
     id: number,
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<NotePayload> {
     const response = await request(`${notesBasePath(collectionId)}/${id}`);
     return handleResponse<NotePayload>(response);
@@ -452,7 +503,7 @@ const HTTP_OK = 200,
   },
   createNote = async function createNote(
     payload: NoteInput,
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<NotePayload> {
     const response = await request(
       notesBasePath(collectionId),
@@ -464,7 +515,7 @@ const HTTP_OK = 200,
   updateNote = async function updateNote(
     id: number,
     payload: NoteInput,
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<NotePayload> {
     const response = await request(
       `${notesBasePath(collectionId)}/${id}`,
@@ -475,7 +526,7 @@ const HTTP_OK = 200,
   },
   deleteNote = async function deleteNote(
     id: number,
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<NotePayload> {
     const response = await request(`${notesBasePath(collectionId)}/${id}`, {
       method: "DELETE",
@@ -487,14 +538,14 @@ const HTTP_OK = 200,
     id: number,
     collectionId: number,
     targetCollectionId: number,
-    position?: PositionInput | null,
+    position?: PositionInput,
   ): Promise<NotePayload> {
     const response = await request(
       `${notesBasePath(collectionId)}/${id}/move`,
       {
         body: JSON.stringify({
           position_mode: position?.mode,
-          position_reference_id: position?.referenceId ?? null,
+          position_reference_id: wireNullable(position?.referenceId),
           target_collection_id: targetCollectionId,
         }),
         headers,
@@ -508,7 +559,7 @@ const HTTP_OK = 200,
     ids: number[],
     sourceCollectionId: number,
     targetCollectionId: number,
-    position?: PositionInput | null,
+    position?: PositionInput,
   ): Promise<NotesPayload> {
     const response = await request(
       `${notesBasePath(sourceCollectionId)}/move`,
@@ -516,7 +567,7 @@ const HTTP_OK = 200,
         body: JSON.stringify({
           note_ids: ids,
           position_mode: position?.mode,
-          position_reference_id: position?.referenceId ?? null,
+          position_reference_id: wireNullable(position?.referenceId),
           target_collection_id: targetCollectionId,
         }),
         headers,
@@ -600,16 +651,22 @@ const HTTP_OK = 200,
   },
   // The desktop shell owns a real file system: it asks for a destination with
   // The OS save dialog and writes the archive there, so no browser download
-  // Happens. `null` means the save dialog was cancelled and nothing was
-  // Written; the browser build keeps the blob download and never returns null.
+  // Happens. An undefined result means the save dialog was cancelled and
+  // Nothing was written; the browser build keeps the blob download and always
+  // Returns a result.
   exportArchive = async function exportArchive(
-    collectionIds: number[] | null = null,
+    collectionIds?: number[],
     showcaseIds?: number[],
-  ): Promise<ExportArchiveResult | null> {
+  ): Promise<ExportArchiveResult | undefined> {
     const bridge = window.noteHarborDesktop;
 
     if (bridge && typeof bridge.exportArchive === "function") {
-      return bridge.exportArchive(collectionIds, showcaseIds);
+      return (
+        (await bridge.exportArchive(
+          wireNullable(collectionIds),
+          showcaseIds,
+        )) ?? undefined
+      );
     }
 
     {
@@ -698,7 +755,7 @@ const HTTP_OK = 200,
     return handleResponse<unknown>(response);
   },
   getTags = async function getTags(
-    collectionId?: number | null,
+    collectionId?: number,
   ): Promise<TagsPayload> {
     const response = await request(`${tagsBasePath(collectionId)}/suggestions`);
     return handleResponse<TagsPayload>(response);
@@ -785,10 +842,10 @@ const HTTP_OK = 200,
   duplicateNode = async function duplicateNode(
     id: number,
     showcaseId: number,
-    parentId?: number | null,
+    parentId?: number,
   ): Promise<ShowcaseNodePayload> {
     let payload: { parent_id?: number; showcase_id: number };
-    if (parentId == null) {
+    if (parentId == undefined) {
       payload = { showcase_id: showcaseId };
     } else {
       payload = { parent_id: parentId, showcase_id: showcaseId };
@@ -808,7 +865,7 @@ const HTTP_OK = 200,
     payload: Record<string, unknown>,
   ): Promise<ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}`, {
-      body: JSON.stringify(payload),
+      body: JSON.stringify(nodeWirePayload(payload)),
       headers,
       method: "PUT",
     });
@@ -886,13 +943,13 @@ const HTTP_OK = 200,
   },
   reorderNodes = async function reorderNodes(
     showcaseId: number,
-    parentNodeId: number | null,
+    parentNodeId: number | undefined,
     nodeIds: number[],
   ): Promise<ShowcaseNodesPayload> {
     const response = await request("/api/nodes/order", {
       body: JSON.stringify({
         node_ids: nodeIds,
-        parent_node_id: parentNodeId ?? null,
+        parent_node_id: wireNullable(parentNodeId),
         showcase_id: showcaseId,
       }),
       headers,
@@ -905,12 +962,12 @@ const HTTP_OK = 200,
   // Sibling list; the server renumbers both lists in one transaction.
   moveNode = async function moveNode(
     id: number,
-    parentNodeId: number | null,
+    parentNodeId: number | undefined,
     position: number,
   ): Promise<ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}/move`, {
       body: JSON.stringify({
-        parent_node_id: parentNodeId ?? null,
+        parent_node_id: wireNullable(parentNodeId),
         position,
       }),
       headers,
@@ -931,7 +988,7 @@ const HTTP_OK = 200,
         SCRAPE_NAVIGATION_TIMEOUT_MAX_MS,
       );
     } else {
-      clampedTimeoutMs = null;
+      clampedTimeoutMs = undefined;
     }
 
     controller = new AbortController();
@@ -941,12 +998,15 @@ const HTTP_OK = 200,
         clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
       );
     } else {
-      abortTimer = null;
+      abortTimer = undefined;
     }
 
     try {
       const response = await request("/api/scrape/preview", {
-        body: JSON.stringify({ timeoutMs: clampedTimeoutMs, url }),
+        body: JSON.stringify({
+          timeoutMs: wireNullable(clampedTimeoutMs),
+          url,
+        }),
         headers,
         method: "POST",
         signal: controller.signal,

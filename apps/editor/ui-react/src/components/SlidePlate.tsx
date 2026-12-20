@@ -6,8 +6,8 @@ interface SlidePlateProps {
   failed?: boolean;
   holdFull?: boolean;
   onError: () => void;
-  src: string | null;
-  thumb: string | null;
+  src: string | undefined;
+  thumb: string | undefined;
 }
 
 // The slide paints the 500px thumbnail immediately and only reveals the crisp
@@ -30,13 +30,15 @@ export const SlidePlate = function SlidePlate({
   src,
   thumb,
 }: SlidePlateProps) {
-  const [loadedFullSrc, setLoadedFullSrc] = useState<string | null>(null),
-    [failedFullSrc, setFailedFullSrc] = useState<string | null>(null);
+  const [loadedFullSrc, setLoadedFullSrc] = useState<string | undefined>(
+      undefined,
+    ),
+    [failedFullSrc, setFailedFullSrc] = useState<string | undefined>(undefined);
   let fullSrc, fullLoaded, fullBroken, showFull, content;
   if (src && src !== thumb) {
     fullSrc = src;
   } else {
-    fullSrc = null;
+    fullSrc = undefined;
   }
 
   fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc;
@@ -82,7 +84,7 @@ export const SlidePlate = function SlidePlate({
       </>
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <span className="slide-plate">

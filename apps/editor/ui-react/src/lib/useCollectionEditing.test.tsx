@@ -17,12 +17,12 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
       confirm: vi.fn(async () => true),
       confirmOpen: false,
       createCollection: vi.fn(async () => makeCollection({ id: 2 })),
-      deleteCollection: vi.fn(async () => ({ nextCollectionId: null })),
+      deleteCollection: vi.fn(async () => ({ nextCollectionId: undefined })),
       discardPendingCollection: vi.fn(() => true),
       editMode: true,
       isNew: false,
       loadingCollections: false,
-      pendingCollection: null,
+      pendingCollection: undefined,
       renameCollection: vi.fn(async () => makeCollection()),
       toastHost: { current: { show: toastShow } },
       updatePendingCollectionName: vi.fn(),
@@ -100,7 +100,7 @@ describe("useCollectionEditing name draft", () => {
     expect.hasAssertions();
 
     const { result } = setup({
-      collection: null,
+      collection: undefined,
       editMode: true,
       isNew: false,
     });
@@ -113,7 +113,7 @@ describe("useCollectionEditing name draft", () => {
     expect.hasAssertions();
 
     const { result, options } = setup({
-      collection: null,
+      collection: undefined,
       editMode: true,
       isNew: true,
       pendingCollection: { name: "Collection" },
@@ -175,7 +175,7 @@ describe("useCollectionEditing save and delete", () => {
   test("creates a draft collection and reports a missing created id", async () => {
     expect.hasAssertions();
 
-    const view = setup({ collection: null, isNew: true });
+    const view = setup({ collection: undefined, isNew: true });
     await act(async () => {
       await view.result.current.editing.handleSave();
     });
@@ -185,8 +185,8 @@ describe("useCollectionEditing save and delete", () => {
     view.unmount();
     {
       const broken = setup({
-        collection: null,
-        createCollection: vi.fn(async () => ({ id: null })),
+        collection: undefined,
+        createCollection: vi.fn(async () => ({ id: undefined })),
         isNew: true,
       });
       await act(async () => {
@@ -204,7 +204,7 @@ describe("useCollectionEditing save and delete", () => {
 
     const pending = deferred<ReturnType<typeof makeCollection>>(),
       { result, options } = setup({
-        collection: null,
+        collection: undefined,
         createCollection: vi.fn(() => pending.promise),
         isNew: true,
       });
@@ -232,7 +232,7 @@ describe("useCollectionEditing save and delete", () => {
     expect.hasAssertions();
 
     const view = setup({
-      collection: null,
+      collection: undefined,
       collections: [makeCollection({ id: 4 })],
       isNew: true,
     });
@@ -247,7 +247,7 @@ describe("useCollectionEditing save and delete", () => {
     view.unmount();
     {
       const empty = setup({
-        collection: null,
+        collection: undefined,
         collections: [],
         discardPendingCollection: vi.fn(() => false),
         isNew: true,
@@ -263,7 +263,7 @@ describe("useCollectionEditing save and delete", () => {
   test("requires a collection for inline rename and delete", async () => {
     expect.hasAssertions();
 
-    const { result } = setup({ collection: null, isNew: false });
+    const { result } = setup({ collection: undefined, isNew: false });
 
     await expect(
       result.current.editing.handleInlineRename("Name"),
@@ -292,7 +292,7 @@ describe("useCollectionEditing save and delete", () => {
   test("delete skips without a collection or confirmation and reports failures", async () => {
     expect.hasAssertions();
 
-    const none = setup({ collection: null, isNew: false });
+    const none = setup({ collection: undefined, isNew: false });
     await act(async () => {
       await none.result.current.editing.handleDelete();
     });
@@ -330,7 +330,7 @@ describe("useCollectionEditing save and delete", () => {
   test("a second delete while one is running is ignored", async () => {
     expect.hasAssertions();
 
-    const pending = deferred<{ nextCollectionId: number | null }>(),
+    const pending = deferred<{ nextCollectionId: number | undefined }>(),
       { result, options } = setup({
         deleteCollection: vi.fn(() => pending.promise),
       });
@@ -349,7 +349,7 @@ describe("useCollectionEditing save and delete", () => {
     expect(options.deleteCollection).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      pending.resolve({ nextCollectionId: null });
+      pending.resolve({ nextCollectionId: undefined });
       await first;
     });
   });

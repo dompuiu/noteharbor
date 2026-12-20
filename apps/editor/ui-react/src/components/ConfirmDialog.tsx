@@ -126,9 +126,11 @@ const ConfirmDialog = function ConfirmDialog({
   // Resolves true when the user confirms and false when they cancel or
   // Dismiss. Render `dialog` somewhere in the tree.
   useConfirmation = function useConfirmation(): ConfirmationApi {
-    const [request, setRequest] = useState<ConfirmationRequest | null>(null),
-      requestRef = useRef<ConfirmationRequest | null>(null),
-      restoreFocusRef = useRef<HTMLElement | null>(null);
+    const [request, setRequest] = useState<ConfirmationRequest | undefined>(
+        undefined,
+      ),
+      requestRef = useRef<ConfirmationRequest | undefined>(undefined),
+      restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
 
     {
       const confirm = useCallback(
@@ -140,7 +142,7 @@ const ConfirmDialog = function ConfirmDialog({
             if (document.activeElement instanceof HTMLElement) {
               restoreFocusRef.current = document.activeElement;
             } else {
-              restoreFocusRef.current = null;
+              restoreFocusRef.current = undefined;
             }
 
             requestRef.current = { options, resolve };
@@ -154,9 +156,9 @@ const ConfirmDialog = function ConfirmDialog({
         const settle = useCallback((result: boolean) => {
           const { current } = requestRef,
             previousFocus = restoreFocusRef.current;
-          requestRef.current = null;
-          restoreFocusRef.current = null;
-          setRequest(null);
+          requestRef.current = undefined;
+          restoreFocusRef.current = undefined;
+          setRequest(undefined);
 
           if (previousFocus?.isConnected) {
             previousFocus.focus();
@@ -175,7 +177,7 @@ const ConfirmDialog = function ConfirmDialog({
             />
           );
         } else {
-          dialogValue = null;
+          dialogValue = undefined;
         }
         return {
           confirm,

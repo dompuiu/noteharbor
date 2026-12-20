@@ -30,7 +30,7 @@ const collectionId = 7,
   storedJson = function storedJson(key: string): unknown {
     const rawValue = window.localStorage.getItem(key);
 
-    if (rawValue === null) {
+    if (rawValue == undefined) {
       throw new Error(`Missing stored value for ${key}`);
     }
 
@@ -155,7 +155,7 @@ describe("notes table state storage", () => {
   test("does nothing without a saved collection id", () => {
     expect.hasAssertions();
 
-    const missingCollectionId = null as unknown as number;
+    const missingCollectionId = undefined as unknown as number;
 
     saveTableState(missingCollectionId, {
       sortDirection: "desc",
@@ -243,7 +243,7 @@ describe("desktop-backed table states", () => {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
       getTableStates: vi.fn().mockResolvedValue({}),
       removeTableState: vi.fn().mockResolvedValue(undefined),
-      setTableState: vi.fn().mockResolvedValue(null),
+      setTableState: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
 

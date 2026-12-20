@@ -7,10 +7,10 @@ export interface ShowcaseGridActionProps {
   catalogLayout?: string;
   photoSize: string;
   reorderEnabled?: boolean;
-  onReorder: (parentId: number | null, orderedIds: number[]) => void;
+  onReorder: (parentId: number | undefined, orderedIds: number[]) => void;
   onMove: (
     sourceId: number,
-    parentId: number | null,
+    parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | void;
   onMoveOut?: (node: ShowcaseNode) => void;
@@ -18,10 +18,19 @@ export interface ShowcaseGridActionProps {
   onDragState?: (state: unknown) => void;
   onDuplicate?: (node: ShowcaseNode) => void;
   canDuplicate?: boolean;
-  onAdd: (parent: ShowcaseNode | null) => void;
-  onAddNoteAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
-  onAddGroupingAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
-  onAddShellAfter: (parent: ShowcaseNode | null, node: ShowcaseNode) => void;
+  onAdd: (parent: ShowcaseNode | undefined) => void;
+  onAddNoteAfter: (
+    parent: ShowcaseNode | undefined,
+    node: ShowcaseNode,
+  ) => void;
+  onAddGroupingAfter: (
+    parent: ShowcaseNode | undefined,
+    node: ShowcaseNode,
+  ) => void;
+  onAddShellAfter: (
+    parent: ShowcaseNode | undefined,
+    node: ShowcaseNode,
+  ) => void;
   onEditShell: (node: ShowcaseNode) => void;
   onEditNote?: (note: Note, nodeId: number) => void;
   onReplaceNote?: (node: ShowcaseNode) => void;
@@ -30,7 +39,7 @@ export interface ShowcaseGridActionProps {
   onOpenSiblings?: (node: ShowcaseNode) => void;
   onOpenShell: (node: ShowcaseNode) => void;
   onOwnershipToggle?: (
-    note: Note | null,
+    note: Note | undefined,
     owned: boolean,
     nodeId: number,
   ) => void;

@@ -1,7 +1,7 @@
 import type { Collection } from "../types/domain";
 
 interface CollectionRouteInput {
-  collection: Collection | null;
+  collection: Collection | undefined;
   collectionId: number;
   collectionsError: string;
   isNew: boolean;

@@ -83,7 +83,7 @@ import {
 } from "./test/fixtures";
 
 const requireElement = function requireElement<E extends Element>(
-    element: E | null,
+    element: E | null | undefined,
   ): E {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -110,10 +110,10 @@ const requireElement = function requireElement<E extends Element>(
     id: number,
     theNote: Note,
     position = 1,
-    siblingCount: number | null = null,
+    siblingCount?: number,
   ): ShowcaseNode {
     let value;
-    if (siblingCount == null) {
+    if (siblingCount == undefined) {
       value = {};
     } else {
       value = { sibling_count: siblingCount };

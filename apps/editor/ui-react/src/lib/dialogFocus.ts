@@ -9,7 +9,7 @@ let FOCUSABLE_SELECTOR = [
     "[tabindex]:not([tabindex='-1'])",
   ].join(","),
   focusableWithin = function focusableWithin(
-    container: HTMLElement | null,
+    container: HTMLElement | undefined,
     visibleOnly: boolean,
   ): HTMLElement[] {
     if (!container) {
@@ -19,9 +19,10 @@ let FOCUSABLE_SELECTOR = [
     return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
       .filter(
         (element) =>
-          element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
+          element.closest("[hidden], [aria-hidden='true'], [inert]") ==
+          undefined,
       )
-      .filter((element) => !visibleOnly || element.offsetParent !== null);
+      .filter((element) => !visibleOnly || element.offsetParent != undefined);
   };
 
 // Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
@@ -32,7 +33,7 @@ let FOCUSABLE_SELECTOR = [
 // Themselves.
 export const trapTabKey = function trapTabKey(
   event: KeyboardEvent,
-  container: HTMLElement | null,
+  container: HTMLElement | undefined,
   { visibleOnly = false }: { visibleOnly?: boolean } = {},
 ): boolean {
   if (event.key !== "Tab") {

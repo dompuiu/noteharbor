@@ -28,7 +28,7 @@ const THIRD_NODE_ID = 3,
   ): ShowcaseNode {
     return makeShowcaseNode({
       children,
-      cover_note: null,
+      cover_note: undefined,
       id,
       name: `Group ${id}`,
       node_type: "grouping",
@@ -37,9 +37,9 @@ const THIRD_NODE_ID = 3,
   };
 
 describe("resolveGroupingCover", () => {
-  test("returns null when the grouping has no notes beneath it", () => {
+  test("returns undefined when the grouping has no notes beneath it", () => {
     expect.hasAssertions();
-    expect(resolveGroupingCover(grouping(1))).toBeNull();
+    expect(resolveGroupingCover(grouping(1))).toBeUndefined();
   });
 
   test("returns the first own note", () => {
@@ -90,7 +90,7 @@ describe("resolveGroupingCover", () => {
     expect.hasAssertions();
 
     const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
-      cover_note: null,
+      cover_note: undefined,
     });
 
     expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));

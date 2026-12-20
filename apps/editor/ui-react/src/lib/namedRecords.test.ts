@@ -16,13 +16,13 @@ const THIRD_RECORD_ID = 3,
 describe("nextFocusIndex", () => {
   test("has nowhere to go in an empty table", () => {
     expect.hasAssertions();
-    expect(nextFocusIndex([], null, 1)).toBe(-1);
+    expect(nextFocusIndex([], undefined, 1)).toBe(-1);
   });
 
   test("starts at the first row from either direction", () => {
     expect.hasAssertions();
-    expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, 1)).toBe(0);
-    expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, -1)).toBe(0);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, undefined, 1)).toBe(0);
+    expect(nextFocusIndex(SAMPLE_RECORD_IDS, undefined, -1)).toBe(0);
   });
 
   test("stops at the ends instead of wrapping", () => {
@@ -46,7 +46,7 @@ describe("nextFocusIndex", () => {
 describe("pageRowCount", () => {
   test("falls back to a fixed page when the viewport cannot be measured", () => {
     expect.hasAssertions();
-    expect(pageRowCount(null)).toBe(PAGE_SIZE);
+    expect(pageRowCount(undefined)).toBe(PAGE_SIZE);
   });
 });
 
@@ -57,8 +57,8 @@ describe("placeholderSide", () => {
     const target = { placement: "after" as const, recordId: 2 };
 
     expect(placeholderSide(target, 2)).toBe("after");
-    expect(placeholderSide(target, 1)).toBeNull();
-    expect(placeholderSide(null, 2)).toBeNull();
+    expect(placeholderSide(target, 1)).toBeUndefined();
+    expect(placeholderSide(undefined, 2)).toBeUndefined();
   });
 });
 

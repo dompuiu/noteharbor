@@ -119,8 +119,8 @@ const rankTagSuggestions = function rankTagSuggestions(
       onSearch,
       placeholder = "Type a tag and press Enter",
       showClearAll = true,
-      suggestionCounts = null,
-      suggestionTotal = null,
+      suggestionCounts,
+      suggestionTotal,
       value = [],
       vocabulary = [],
     },
@@ -129,10 +129,13 @@ const rankTagSuggestions = function rankTagSuggestions(
     const [input, setInput] = useState(""),
       [isOpen, setIsOpen] = useState(false),
       [highlighted, setHighlighted] = useState(-1),
-      [notice, setNotice] = useState<{
-        kind: "error" | "duplicate";
-        text: string;
-      } | null>(null),
+      [notice, setNotice] = useState<
+        | {
+            kind: "error" | "duplicate";
+            text: string;
+          }
+        | undefined
+      >(undefined),
       containerRef = useRef<HTMLDivElement | null>(null),
       dropdownRef = useRef<HTMLDivElement | null>(null),
       inputRef = useRef<HTMLInputElement | null>(null),
@@ -186,7 +189,7 @@ const rankTagSuggestions = function rankTagSuggestions(
             !selectedKeys.has(trimmed.toLowerCase()) &&
             !vocabularyKeys.has(trimmed.toLowerCase()),
           navList = tagNavList(filtered, trimmed, showCreate),
-          position: CSSProperties | null = useFloatingList(
+          position: CSSProperties | undefined = useFloatingList(
             isOpen,
             containerRef,
             estimatedListHeight(navList.length),
@@ -228,7 +231,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                   batchKeys = new Set();
                 for (const part of parts) {
                   const key = part.toLowerCase();
-                  if (maxLength != null && part.length > maxLength) {
+                  if (maxLength != undefined && part.length > maxLength) {
                     setNotice({
                       kind: "error",
                       text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
@@ -243,7 +246,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                     continue;
                   }
                   if (
-                    maxTags != null &&
+                    maxTags != undefined &&
                     value.length + fresh.length >= maxTags
                   ) {
                     setNotice({
@@ -258,7 +261,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                 if (fresh.length === 0) {
                   return;
                 }
-                setNotice(null);
+                setNotice(undefined);
                 onChange([...value, ...fresh]);
                 {
                   const unknown = fresh.filter(
@@ -384,12 +387,12 @@ const rankTagSuggestions = function rankTagSuggestions(
                 >
                   {label}
                   {value.length > 0 &&
-                    maxTags != null &&
+                    maxTags != undefined &&
                     ` · ${value.length}/${maxTags}`}
                 </label>
               );
             } else {
-              content = null;
+              content = undefined;
             }
 
             if (value.length > 0) {
@@ -454,7 +457,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                   </button>
                 );
               } else {
-                content4 = null;
+                content4 = undefined;
               }
               content3 = createPortal(
                 <div
@@ -513,7 +516,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                 document.body,
               );
             } else {
-              content3 = null;
+              content3 = undefined;
             }
 
             if (notice) {
@@ -533,7 +536,7 @@ const rankTagSuggestions = function rankTagSuggestions(
                 </p>
               );
             } else {
-              content5 = null;
+              content5 = undefined;
             }
             return (
               <div>
@@ -624,9 +627,9 @@ interface TagsFieldProps {
   emptyText?: string;
   inputProps?: InputHTMLAttributes<HTMLInputElement>;
   label?: string;
-  maxLength?: number | null;
+  maxLength?: number;
   maxSuggestions?: number;
-  maxTags?: number | null;
+  maxTags?: number;
   onArrowDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   onChange: (value: string[]) => void;
   onCreate?: (tags: string[]) => void;
@@ -634,8 +637,8 @@ interface TagsFieldProps {
   onSearch?: (query: string) => void;
   placeholder?: string;
   showClearAll?: boolean;
-  suggestionCounts?: Record<string, number> | null;
-  suggestionTotal?: number | null;
+  suggestionCounts?: Record<string, number>;
+  suggestionTotal?: number;
   value?: string[];
   vocabulary?: string[];
 }

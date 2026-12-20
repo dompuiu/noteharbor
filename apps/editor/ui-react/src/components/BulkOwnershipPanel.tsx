@@ -26,7 +26,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
 }: BulkOwnershipPanelProps) {
   const firstOptionRef = useRef<HTMLInputElement | null>(null),
     groupId = useId(),
-    [staged, setStaged] = useState<boolean | null>(null),
+    [staged, setStaged] = useState<boolean | undefined>(undefined),
     selectedCount = notes.length,
     ownedCount = notes.filter((note) => note.owned).length,
     unownedCount = selectedCount - ownedCount;
@@ -48,13 +48,13 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
     text = "s";
   }
   selectedNoun = `${selectedCount} selected note${text}`;
-  canApply = !saving && staged != null;
+  canApply = !saving && staged != undefined;
   options = [
     { count: ownedCount, key: "owned", label: "Owned", value: true },
     { count: unownedCount, key: "unowned", label: "Unowned", value: false },
   ];
 
-  if (staged == null) {
+  if (staged == undefined) {
     resolvedAnnouncer = "";
   } else {
     let text2;
@@ -80,7 +80,7 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
       id="bulk-ownership-panel"
       onClose={onClose}
       onPrimary={() => {
-        if (staged != null) {
+        if (staged != undefined) {
           onApply(staged);
         }
       }}

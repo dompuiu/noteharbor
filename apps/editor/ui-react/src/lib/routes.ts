@@ -31,11 +31,11 @@ export const CATALOG_ROUTES = {
   // Collections), so the catch-all and any future default agree.
   DEFAULT_DESTINATION = CATALOG_ROUTES.collections,
   // View-mode drill is URL-synced through a single query parameter: the current
-  // Node is `?node=<id>` and the root has no parameter. A null id clears it.
+  // Node is `?node=<id>` and the root has no parameter. An undefined id clears it.
   showcaseNodeSearch = function showcaseNodeSearch(
-    nodeId: number | string | null | undefined,
+    nodeId: number | string | undefined,
   ): string {
-    if (nodeId == null) {
+    if (nodeId == undefined) {
       return "";
     }
     return `?node=${nodeId}`;
@@ -46,10 +46,10 @@ export const CATALOG_ROUTES = {
   noteEditorHash = function noteEditorHash(noteId: number | string): string {
     return `#edit/${noteId}`;
   },
-  // The Note id in a `#edit/<noteId>` hash, or null for any other hash.
+  // The Note id in a `#edit/<noteId>` hash, or undefined for any other hash.
   parseNoteEditorHash = function parseNoteEditorHash(
     hash: unknown,
-  ): number | null {
+  ): number | undefined {
     const [path] = textValue(hash ?? "")
         .replace(/^#/, "")
         .split("?"),
@@ -64,5 +64,5 @@ export const CATALOG_ROUTES = {
     if (Number.isSafeInteger(noteId) && noteId > 0) {
       return noteId;
     }
-    return null;
+    return undefined;
   };

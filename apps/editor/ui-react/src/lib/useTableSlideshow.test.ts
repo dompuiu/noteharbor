@@ -22,7 +22,7 @@ const notes: Note[] = [
         collectionId: 1,
         conditions: [],
         currentRoute: initialRoute,
-        focusRestoreNoteIdRef: { current: null },
+        focusRestoreNoteIdRef: { current: undefined },
         loading: false,
         navigate,
         notes,
@@ -31,7 +31,7 @@ const notes: Note[] = [
         resetColumnScroll: vi.fn(),
         setActiveNoteId: vi.fn(),
         sortDirection: "asc" as const,
-        sortKey: null,
+        sortKey: undefined,
         ...overrides,
       },
       { result, rerender, unmount } = renderHook(
@@ -66,7 +66,7 @@ describe("useTableSlideshow route guards", () => {
     expect.hasAssertions();
 
     const { navigate } = setup(
-      route({ afterId: 999, beforeId: null, kind: "create" }),
+      route({ afterId: 999, beforeId: undefined, kind: "create" }),
     );
 
     expect(navigate).toHaveBeenCalledWith("/catalog/collections/1/view#new", {

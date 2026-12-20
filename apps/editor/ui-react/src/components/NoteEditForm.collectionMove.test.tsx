@@ -178,7 +178,7 @@ import {
       expect.hasAssertions();
 
       const user = userEvent.setup();
-      renderEditor({ noteId: null });
+      renderEditor({ noteId: undefined });
 
       await screen.findByLabelText("Denomination");
       await user.type(screen.getByLabelText("Denomination"), "NEW");
@@ -232,7 +232,7 @@ import {
       const user = userEvent.setup();
       {
         const onSaveSuccess = vi.fn();
-        renderEditor({ noteId: null, onSaveSuccess });
+        renderEditor({ noteId: undefined, onSaveSuccess });
 
         await screen.findByLabelText("Denomination");
         await user.type(screen.getByLabelText("Denomination"), "NEW");

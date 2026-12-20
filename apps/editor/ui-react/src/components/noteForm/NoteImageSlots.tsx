@@ -24,10 +24,10 @@ interface NoteImageSlotCardProps {
 
 let getPastedImageFile = function getPastedImageFile(
     event: ClipboardEvent<HTMLButtonElement>,
-  ): File | null {
+  ): File | undefined {
     const items = [...event.clipboardData.items],
       imageItem = items.find((item) => item.type.startsWith("image/"));
-    return imageItem?.getAsFile() ?? null;
+    return imageItem?.getAsFile() ?? undefined;
   },
   slotMetaText = function slotMetaText({
     hasExistingImage,
@@ -214,7 +214,7 @@ let getPastedImageFile = function getPastedImageFile(
           onBlur={() =>
             images.setActivePasteSlot((current) => {
               if (current === slot.key) {
-                return null;
+                return undefined;
               }
               return current;
             })

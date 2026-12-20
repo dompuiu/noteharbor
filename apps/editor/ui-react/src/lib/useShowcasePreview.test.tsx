@@ -68,7 +68,7 @@ const OUT_OF_RANGE_INDEX = 99,
     initialEntry = "/showcases/1",
     nodes: ShowcaseNode[] = buildNodes(),
     loading = false,
-    siblingTrayNodeId: number | null = null,
+    siblingTrayNodeId?: number,
   ) {
     const section = document.createElement("section"),
       sectionRef = { current: section },
@@ -287,7 +287,7 @@ describe("useShowcasePreview presentation", () => {
     act(() => result.current.preview.changePresentIndex((index) => index + 1));
     act(() => result.current.preview.closePresentation());
 
-    expect(result.current.preview.presentIndex).toBeNull();
+    expect(result.current.preview.presentIndex).toBeUndefined();
   });
 
   test("does not open presentation when the tree has no notes", () => {
@@ -296,7 +296,7 @@ describe("useShowcasePreview presentation", () => {
     const { result } = setup("/showcases/1", []);
     act(() => result.current.preview.openPresentation(1));
 
-    expect(result.current.preview.presentIndex).toBeNull();
+    expect(result.current.preview.presentIndex).toBeUndefined();
   });
 
   test("clamps a functional presentation update from a closed state", () => {

@@ -58,7 +58,9 @@ const NOTE_NODE_ID = 20,
       position: 1,
     });
   },
-  requireElement = function requireElement(element: Element | null): Element {
+  requireElement = function requireElement(
+    element: Element | null | undefined,
+  ): Element {
     if (!element) {
       throw new Error("expected element");
     }

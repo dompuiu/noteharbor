@@ -89,10 +89,10 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     return found;
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
     label: string,
   ): T {
-    if (element === null) {
+    if (element == undefined) {
       throw new Error(`missing ${label}`);
     }
 

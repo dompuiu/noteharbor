@@ -11,22 +11,22 @@ import type { RefObject, ReactNode } from "react";
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
 
 interface ShowcaseScreenOverlaysProps {
-  activePreviewItem: ShowcasePreviewItem | null;
+  activePreviewItem: ShowcasePreviewItem | undefined;
   collectionNames: Record<number, string>;
   collections?: Collection[];
   confirmDialog: ReactNode;
   confirmOpen: boolean;
-  editingNote: EditingNote | null;
+  editingNote: EditingNote | undefined;
   noteEditorOverlayRef: RefObject<HTMLElement | null>;
   presentationNotes: PresentationNote[];
-  presentIndex: number | null;
+  presentIndex: number | undefined;
   previewIndex: number;
   previewItems: ShowcasePreviewItem[];
   previewOpen: boolean;
   showcaseName: string;
   showcaseNoteIds: number[];
   showShortcutsHelp: boolean;
-  siblingTrayNode: ShowcaseNode | null;
+  siblingTrayNode: ShowcaseNode | undefined;
   onBrowseAllSiblings: (node: ShowcaseNode) => void;
   onCloseNoteEditor: () => void;
   onClosePresentation: () => void;
@@ -37,8 +37,8 @@ interface ShowcaseScreenOverlaysProps {
   onNoteDirtyChange: (dirty: boolean) => void;
   onNoteSaved: (
     note: Note,
-    reorderedNotes: Note[] | null,
-    collection: Collection | null | undefined,
+    reorderedNotes: Note[] | undefined,
+    collection: Collection | undefined,
     intent?: string,
   ) => Promise<void>;
   onOpenCurrentImage: (node: ShowcaseNode) => void;
@@ -91,7 +91,7 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
 }: ShowcaseScreenOverlaysProps) {
   return (
     <>
-      {presentIndex != null && presentationNotes[presentIndex] && (
+      {presentIndex != undefined && presentationNotes[presentIndex] && (
         <Slideshow
           collectionName={showcaseName}
           collectionNames={collectionNames}
@@ -126,7 +126,7 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
         <KeyboardShortcutsHelp onClose={() => onShowShortcutsHelp(false)} />
       )}
 
-      {siblingTrayNode != null &&
+      {siblingTrayNode != undefined &&
         siblingTrayNode.node_type === "note" &&
         siblingTrayNode.note && (
           <ShowcaseSiblingTray

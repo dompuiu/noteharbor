@@ -3,7 +3,7 @@
 // Callers probe `typeof bridge.method === "function"` before using one.
 
 export interface TableStateRecord {
-  sortKey?: string | null;
+  sortKey?: string;
   sortDirection?: string;
   visibleColumnKeys?: string[];
   [key: string]: unknown;
@@ -14,7 +14,7 @@ interface ScrapeBrowserStatus {
   supported: boolean;
   available: boolean;
   launching: boolean;
-  error: string | null;
+  error: string | undefined;
 }
 
 /** The legacy selection-only context menu payload the editor still sends. */
@@ -37,14 +37,14 @@ export interface NoteHarborDesktop {
   removeTableState?(key: string): Promise<void>;
   clearCollectionTableStates?(): Promise<void>;
 
-  getLastVisitedRoute?(): Promise<string | null>;
-  setLastVisitedRoute?(route: string | null): Promise<void>;
+  getLastVisitedRoute?(): Promise<string | undefined>;
+  setLastVisitedRoute?(route: string | undefined): Promise<void>;
 
-  getShowcasePhotoSize?(): Promise<string | null>;
-  setShowcasePhotoSize?(size: string | null): Promise<void>;
+  getShowcasePhotoSize?(): Promise<string | undefined>;
+  setShowcasePhotoSize?(size: string | undefined): Promise<void>;
 
-  getShowcaseCatalogLayout?(): Promise<string | null>;
-  setShowcaseCatalogLayout?(layout: string | null): Promise<void>;
+  getShowcaseCatalogLayout?(): Promise<string | undefined>;
+  setShowcaseCatalogLayout?(layout: string | undefined): Promise<void>;
 
   toggleMenuBar?(): void;
 

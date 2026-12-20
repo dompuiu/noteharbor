@@ -14,11 +14,11 @@ describe("the note editor hash", () => {
 
   test("ignores any other hash", () => {
     expect.hasAssertions();
-    expect(parseNoteEditorHash("")).toBeNull();
-    expect(parseNoteEditorHash("#edit")).toBeNull();
-    expect(parseNoteEditorHash("#edit/0")).toBeNull();
-    expect(parseNoteEditorHash("#edit/abc")).toBeNull();
-    expect(parseNoteEditorHash("#new")).toBeNull();
-    expect(parseNoteEditorHash("#slideshow/7")).toBeNull();
+    expect(parseNoteEditorHash("")).toBeUndefined();
+    expect(parseNoteEditorHash("#edit")).toBeUndefined();
+    expect(parseNoteEditorHash("#edit/0")).toBeUndefined();
+    expect(parseNoteEditorHash("#edit/abc")).toBeUndefined();
+    expect(parseNoteEditorHash("#new")).toBeUndefined();
+    expect(parseNoteEditorHash("#slideshow/7")).toBeUndefined();
   });
 });

@@ -32,14 +32,14 @@ import { useTableReorder } from "./useTableReorder";
       {
         const notesRef = { current: initial };
         {
-          const notesCollectionIdRef = { current: 1 as number | null };
+          const notesCollectionIdRef = { current: 1 as number | undefined };
           {
-            const focusedRowIdRef = { current: 1 as number | null };
+            const focusedRowIdRef = { current: 1 as number | undefined };
             {
               const selectedIdsRef = { current: [] as number[] };
               {
                 const options = {
-                  collectionId: 1 as number | null,
+                  collectionId: 1 as number | undefined,
                   focusRowByNoteId: vi.fn(),
                   focusedRowIdRef,
                   notes: initial,
@@ -108,7 +108,7 @@ import { useTableReorder } from "./useTableReorder";
       expect(options.setNotes).not.toHaveBeenCalled();
 
       act(() => {
-        void result.current.handleReorder(null, 2, "before");
+        void result.current.handleReorder(undefined, 2, "before");
         void result.current.handleReorder(MISSING_NOTE_ID, 2, "before");
         void result.current.handleReorder(1, 1, "before");
         void result.current.handleReorder(2, 1, "after");
@@ -120,7 +120,7 @@ import { useTableReorder } from "./useTableReorder";
     test("does nothing for keyboard moves without a collection or focused row", () => {
       expect.hasAssertions();
 
-      const noCollection = setup({ collectionId: null });
+      const noCollection = setup({ collectionId: undefined });
       act(() => {
         noCollection.result.current.handleKeyboardReorder(1);
         noCollection.result.current.handleRowReorder(1, 1);
@@ -134,7 +134,7 @@ import { useTableReorder } from "./useTableReorder";
       {
         const noFocus = setup();
         act(() => {
-          noFocus.focusedRowIdRef.current = null;
+          noFocus.focusedRowIdRef.current = undefined;
           noFocus.result.current.handleKeyboardReorder(1);
         });
       }

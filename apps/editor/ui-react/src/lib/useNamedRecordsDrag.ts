@@ -29,21 +29,23 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
   releaseFocusLatch,
   rowRefs,
 }: UseNamedRecordsDragOptions<T>) {
-  const [draggedId, setDraggedId] = useState<number | null>(null),
-    [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(null),
+  const [draggedId, setDraggedId] = useState<number | undefined>(undefined),
+    [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | undefined>(
+      undefined,
+    ),
     // The floating clone shown under the pointer while a row is dragged.
-    dragPreviewRef = useRef<HTMLElement | null>(null);
+    dragPreviewRef = useRef<HTMLElement | undefined>(undefined);
 
   let clearPreview = function clearPreview() {
       if (dragPreviewRef.current) {
         dragPreviewRef.current.remove();
-        dragPreviewRef.current = null;
+        dragPreviewRef.current = undefined;
       }
     },
     clearDrag = function clearDrag() {
       clearPreview();
-      setDraggedId(null);
-      setDropTarget(null);
+      setDraggedId(undefined);
+      setDropTarget(undefined);
       // A drag can end without a mouseup over the row (Escape, a release
       // Outside the window), so release the press-suppresses-highlight latch
       // Here too.
@@ -118,7 +120,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
 
       setDropTarget((current) => {
         if (current?.recordId === recordId) {
-          return null;
+          return undefined;
         }
         return current;
       });
@@ -129,7 +131,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       targetRecordId: number,
       placement: DropPlacement,
     ) {
-      if (!canReorder || !onReorder || draggedId == null) {
+      if (!canReorder || !onReorder || draggedId == undefined) {
         clearDrag();
         return;
       }
@@ -165,7 +167,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       if (
         event.defaultPrevented ||
         !canReorder ||
-        draggedId === null ||
+        draggedId == undefined ||
         !dropTarget
       ) {
         return;
@@ -177,7 +179,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
     handleBodyDragOver = function handleBodyDragOver(
       event: ReactDragEvent<HTMLTableSectionElement>,
     ) {
-      if (!canReorder || draggedId === null) {
+      if (!canReorder || draggedId == undefined) {
         return;
       }
 
@@ -187,7 +189,7 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
       recordId: number,
       event: ReactDragEvent<HTMLTableRowElement>,
     ) {
-      if (!canReorder || draggedId === null) {
+      if (!canReorder || draggedId == undefined) {
         return;
       }
 

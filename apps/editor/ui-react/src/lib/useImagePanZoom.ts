@@ -49,12 +49,15 @@ export const useImagePanZoom = function useImagePanZoom({
 }: Options): ImagePanZoom {
   const imageRef = useRef<HTMLImageElement | null>(null),
     imageWrapRef = useRef<HTMLDivElement | null>(null),
-    dragRef = useRef<{
-      offset: Offset;
-      pointerId: number;
-      x: number;
-      y: number;
-    } | null>(null),
+    dragRef = useRef<
+      | {
+          offset: Offset;
+          pointerId: number;
+          x: number;
+          y: number;
+        }
+      | undefined
+    >(undefined),
     offsetRef = useRef<Offset>({ x: 0, y: 0 }),
     zoomScaleRef = useRef(0),
     [isDragging, setIsDragging] = useState(false),
@@ -236,13 +239,13 @@ export const useImagePanZoom = function useImagePanZoom({
             measureFitBox(image, natural);
           }
         },
-        wrapRect = function wrapRect(): DOMRect | null {
+        wrapRect = function wrapRect(): DOMRect | undefined {
           const rect = imageWrapRef.current?.getBoundingClientRect();
 
           if (rect?.width && rect.height) {
             return rect;
           }
-          return null;
+          return undefined;
         },
         syncViewportSize = function syncViewportSize(
           nextViewportSize: Size,
@@ -268,11 +271,11 @@ export const useImagePanZoom = function useImagePanZoom({
         },
         anchorInViewport = function anchorInViewport(
           event: ViewportPoint,
-        ): Offset | null {
+        ): Offset | undefined {
           const imageWrapRect = wrapRect();
 
           if (!imageWrapRect) {
-            return null;
+            return undefined;
           }
 
           return {
@@ -292,7 +295,7 @@ export const useImagePanZoom = function useImagePanZoom({
           setZoomScale(0);
           setOffset({ x: 0, y: 0 });
           setIsDragging(false);
-          dragRef.current = null;
+          dragRef.current = undefined;
         },
         getNextZoomScale = function getNextZoomScale(
           direction: number,
@@ -320,10 +323,7 @@ export const useImagePanZoom = function useImagePanZoom({
             return lowerScale ?? 0;
           }
         },
-        zoomTo = function zoomTo(
-          nextScale: number,
-          anchor: Offset | null = null,
-        ): void {
+        zoomTo = function zoomTo(nextScale: number, anchor?: Offset): void {
           if (!hasImage) {
             return;
           }
@@ -395,7 +395,7 @@ export const useImagePanZoom = function useImagePanZoom({
         },
         changeZoom = function changeZoom(
           direction: number,
-          anchor: Offset | null = null,
+          anchor?: Offset,
         ): void {
           zoomTo(getNextZoomScale(direction), anchor);
         },
@@ -484,7 +484,7 @@ export const useImagePanZoom = function useImagePanZoom({
           if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
-          dragRef.current = null;
+          dragRef.current = undefined;
           setIsDragging(false);
         };
 
@@ -538,7 +538,7 @@ export const useImagePanZoom = function useImagePanZoom({
         }
       }
       useLayoutEffect(() => {
-        dragRef.current = null;
+        dragRef.current = undefined;
       }, [noteKey]);
 
       // Measuring is only needed for zoom and the level readout, so let the new
@@ -547,7 +547,7 @@ export const useImagePanZoom = function useImagePanZoom({
       // Beside the well: zooming pins the well's height, and the observer catches
       // Any size change after a face switch or a window resize.
       {
-        const lastMeasuredSrcRef = useRef<string | null>(null),
+        const lastMeasuredSrcRef = useRef<string | undefined>(undefined),
           measurePlate = useEffectEvent((includeImage: boolean) => {
             measureViewport();
             if (includeImage) {
@@ -556,7 +556,7 @@ export const useImagePanZoom = function useImagePanZoom({
           });
         useEffect(() => {
           if (!displayedSrc) {
-            lastMeasuredSrcRef.current = null;
+            lastMeasuredSrcRef.current = undefined;
             return;
           }
 
@@ -656,16 +656,16 @@ export interface ImagePanZoom {
   zoomIn: () => void;
   zoomOut: () => void;
   zoomPercent: number;
-  zoomTo: (nextScale: number, anchor?: Offset | null) => void;
+  zoomTo: (nextScale: number, anchor?: Offset) => void;
   zoomed: boolean;
 }
 
 interface Options {
-  displayedSrc: string | null;
+  displayedSrc: string | undefined;
   fullLoaded: boolean;
   hasImage: boolean;
   noteKey: number;
   overlayRef: RefObject<HTMLElement | null>;
-  src: string | null;
-  thumb: string | null;
+  src: string | undefined;
+  thumb: string | undefined;
 }

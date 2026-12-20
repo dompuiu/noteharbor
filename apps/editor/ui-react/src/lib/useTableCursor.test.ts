@@ -120,11 +120,11 @@ describe("useTableCursor", () => {
         targetId = result.current.moveRowFocus(-1, { onBeforeFirst });
       });
 
-      expect(targetId).toBeNull();
+      expect(targetId).toBeUndefined();
       expect(onBeforeFirst).toHaveBeenCalledTimes(1);
     }
 
-    expect(result.current.activeNoteId).toBeNull();
+    expect(result.current.activeNoteId).toBeUndefined();
   });
 
   test("pages from the focused row and pins the target to the top", () => {
@@ -185,7 +185,7 @@ describe("useTableCursor", () => {
 
     act(() => result.current.clearRowCursor());
 
-    expect(result.current.activeNoteId).toBeNull();
-    expect(result.current.focusedRowIdRef.current).toBeNull();
+    expect(result.current.activeNoteId).toBeUndefined();
+    expect(result.current.focusedRowIdRef.current).toBeUndefined();
   });
 });

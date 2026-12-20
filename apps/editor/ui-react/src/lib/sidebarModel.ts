@@ -82,13 +82,13 @@ const ICONS = {
   // One reorderable row, named by the provider's own id, in the shape both the
   // Parked focus and the failure hand-back use.
   rowTarget = function rowTarget(item: SidebarItem): RowTarget {
-    if (item.showcaseId != null) {
+    if (item.showcaseId != undefined) {
       return { id: item.showcaseId, scope: "showcase" };
     }
     return { id: item.collectionId ?? "", scope: "collection" };
   },
   sameRow = function sameRow(
-    target: RowTarget | null | undefined,
+    target: RowTarget | undefined,
     scope: RowScope,
     id: number | string,
   ): boolean {
@@ -98,7 +98,7 @@ const ICONS = {
   // Shows its loaded note count, in tabular figures so the marks line up; a row
   // With no count (a draft, or a list payload without the field) falls back to
   // The name's two-character initials so no row is anonymous.
-  initialsOf = function initialsOf(name: string | null | undefined): string {
+  initialsOf = function initialsOf(name: string | undefined): string {
     const words = String(name ?? "")
       .trim()
       .split(/\s+/)
@@ -137,7 +137,7 @@ const ICONS = {
     // Showcase label is a string here; a collection's count stays numeric (or
     // Falls back to initials when its payload omitted one).
     if (
-      item.showcaseId != null &&
+      item.showcaseId != undefined &&
       typeof item.count === "string" &&
       item.count.trim()
     ) {
@@ -153,7 +153,7 @@ const ICONS = {
       return false;
     }
 
-    return item.showcaseId != null || item.collectionId != null;
+    return item.showcaseId != undefined || item.collectionId != undefined;
   },
   // The collection rows sit inside the Catalog group, above Import / Export.
   // A collection row stays highlighted in both of its modes: view and edit are
@@ -161,7 +161,7 @@ const ICONS = {
   // As a draft row that vanishes on Cancel or on leaving its route.
   collectionSidebarItems = function collectionSidebarItems(
     collections: Collection[],
-    pendingCollection: { name: string } | null,
+    pendingCollection: { name: string } | undefined,
   ): SidebarItem[] {
     const items: SidebarItem[] = collections.map((collection: Collection) => ({
       collectionId: collection.id,
@@ -216,7 +216,7 @@ const ICONS = {
     showcases,
   }: {
     collections: Collection[];
-    pendingCollection: { name: string } | null;
+    pendingCollection: { name: string } | undefined;
     showcases: Showcase[];
   }): SidebarGroup[] {
     return [
@@ -288,16 +288,16 @@ const ICONS = {
       return stop.item.collectionId === rowId;
     });
   },
-  // The edge marker a row shows while a drag hovers it, or null.
+  // The edge marker a row shows while a drag hovers it, or undefined.
   dropPlacementFor = function dropPlacementFor(
-    target: SidebarDropTarget | null,
+    target: SidebarDropTarget | undefined,
     scope: RowScope,
     id: number | string,
-  ): DropPlacement | null {
+  ): DropPlacement | undefined {
     if (target && sameRow(target, scope, id)) {
       return target.placement;
     }
-    return null;
+    return undefined;
   };
 export { REORDER_FAILURE_MESSAGE };
 
@@ -315,7 +315,7 @@ export interface SidebarItem {
   label: string;
   to?: string;
   ariaLabel?: string;
-  count?: number | string | null;
+  count?: number | string;
   matches?: (pathname: string) => boolean;
   collectionId?: number | string;
   showcaseId?: number;

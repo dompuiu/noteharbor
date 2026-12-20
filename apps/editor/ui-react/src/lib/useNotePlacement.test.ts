@@ -38,8 +38,8 @@ import { useNotePlacement } from "./useNotePlacement";
           initialPositionMode: "before",
           initialPositionReferenceId: 5,
           isCreateMode: true,
-          noteId: null,
-          selectedCollectionId: 1 as number | null,
+          noteId: undefined,
+          selectedCollectionId: 1 as number | undefined,
           setError,
           setSuggestions,
           ...overrides,
@@ -167,7 +167,7 @@ import { useNotePlacement } from "./useNotePlacement";
           .mockReturnValueOnce(secondTags.promise);
         {
           const { result, setSuggestions } = setup({
-            selectedCollectionId: null,
+            selectedCollectionId: undefined,
           });
 
           act(() => result.current.handleDestinationCollectionChange(2));

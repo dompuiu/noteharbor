@@ -71,7 +71,7 @@ const NOTE_FIELD_LABELS = {
     return TEXT_FIELD_NAMES.has(name);
   },
   isCollectionId = function isCollectionId(
-    value: number | null,
+    value: number | undefined,
   ): value is number {
     return Number.isInteger(value);
   },
@@ -84,7 +84,7 @@ const NOTE_FIELD_LABELS = {
     return `edit-note-${name}`;
   },
   jsonObjectEntries = function jsonObjectEntries(
-    value: JsonValue | null,
+    value: JsonValue | undefined,
   ): [string, JsonValue][] {
     if (!value || typeof value !== "object") {
       return [];
@@ -111,11 +111,9 @@ const NOTE_FIELD_LABELS = {
     images: ImageRecord[],
     type: string,
     variant: string,
-  ): ImageRecord | null {
-    return (
-      images.find(
-        (image) => image.type === type && image.variant === variant,
-      ) ?? null
+  ): ImageRecord | undefined {
+    return images.find(
+      (image) => image.type === type && image.variant === variant,
     );
   },
   // The editor's card descriptor for a type and variant. It is the slot the
@@ -124,19 +122,16 @@ const NOTE_FIELD_LABELS = {
     slots: ImageSlot[],
     type: string,
     variant: string,
-  ): ImageSlot | null {
-    return (
-      slots.find((slot) => slot.type === type && slot.variant === variant) ??
-      null
-    );
+  ): ImageSlot | undefined {
+    return slots.find((slot) => slot.type === type && slot.variant === variant);
   },
   hasEffectiveImage = function hasEffectiveImage({
     currentImage,
     pendingImage,
     isDeleted,
   }: {
-    currentImage: ImageRecord | null;
-    pendingImage: File | null | undefined;
+    currentImage: ImageRecord | undefined;
+    pendingImage: File | undefined;
     isDeleted: boolean;
   }): boolean {
     if (pendingImage) {
@@ -182,7 +177,7 @@ const NOTE_FIELD_LABELS = {
 
     return JSON.stringify({
       deletedSlots,
-      destinationCollectionId: state.destinationCollectionId ?? null,
+      destinationCollectionId: state.destinationCollectionId,
       form: state.form,
       generatedThumbnails: state.generatedThumbnails,
       images: state.currentImages
@@ -193,8 +188,8 @@ const NOTE_FIELD_LABELS = {
         .sort(),
       pendingScrapedImages: Object.keys(state.pendingScrapedImages).sort(),
       positionMode: state.positionMode,
-      positionReferenceId: state.positionReferenceId ?? null,
-      scrapeDetails: state.scrapeDetails ?? null,
+      positionReferenceId: state.positionReferenceId,
+      scrapeDetails: state.scrapeDetails,
     });
   },
   buildNotePayload = function buildNotePayload({
@@ -206,7 +201,7 @@ const NOTE_FIELD_LABELS = {
     scrapeDetails,
   }: Omit<NoteDraftImages, "currentImages"> & {
     form: NoteFormState;
-    scrapeDetails: JsonValue | null;
+    scrapeDetails: JsonValue | undefined;
   }): NoteInput {
     const payload: NoteInput = {
       ...form,
@@ -240,13 +235,13 @@ const NOTE_FIELD_LABELS = {
   validateNoteDraft = function validateNoteDraft({
     targetCollectionId,
   }: {
-    targetCollectionId: number | null;
-  }): string | null {
+    targetCollectionId: number | undefined;
+  }): string | undefined {
     if (!isCollectionId(targetCollectionId)) {
       return "Select a collection before saving the note.";
     }
 
-    return null;
+    return undefined;
   },
   orderNotesAfterSave = async function orderNotesAfterSave({
     collectionId,
@@ -256,11 +251,11 @@ const NOTE_FIELD_LABELS = {
   }: {
     collectionId: number;
     positionMode: PositionMode;
-    positionReferenceId: number | null;
+    positionReferenceId: number | undefined;
     savedNoteId: number;
-  }): Promise<Note[] | null> {
+  }): Promise<Note[] | undefined> {
     if (positionMode === "keep") {
-      return null;
+      return undefined;
     }
 
     // Re-fetch to avoid using a stale snapshot from form-open time.
@@ -277,7 +272,7 @@ const NOTE_FIELD_LABELS = {
       nextOrder = [...withoutSaved, savedNoteId];
     } else {
       let referenceIndex;
-      if (positionReferenceId == null) {
+      if (positionReferenceId == undefined) {
         referenceIndex = -1;
       } else {
         referenceIndex = withoutSaved.indexOf(positionReferenceId);
@@ -329,7 +324,10 @@ const NOTE_FIELD_LABELS = {
     }
 
     if (!isCreateMode && movingToDifferentCollection) {
-      if (selectedCollectionId === null || destinationCollectionId === null) {
+      if (
+        selectedCollectionId == undefined ||
+        destinationCollectionId == undefined
+      ) {
         throw new Error("Select a collection before saving the note.");
       }
 
@@ -340,7 +338,7 @@ const NOTE_FIELD_LABELS = {
         { mode: positionMode, referenceId: positionReferenceId },
       );
 
-      return { moved: true, note: moved.note, reorderedNotes: null };
+      return { moved: true, note: moved.note, reorderedNotes: undefined };
     }
 
     {
@@ -385,36 +383,36 @@ export interface NoteDraftImages {
   deletedSlots: Record<string, boolean | undefined>;
   generatedThumbnails: Record<ThumbSide, boolean>;
   pendingImages: Record<string, File | undefined>;
-  pendingScrapedImages: Record<string, string | null | undefined>;
+  pendingScrapedImages: Record<string, string | undefined>;
 }
 
 export interface EditorState extends NoteDraftImages {
-  destinationCollectionId: number | null;
+  destinationCollectionId: number | undefined;
   form: NoteFormState;
   positionMode: PositionMode;
-  positionReferenceId: number | null;
-  scrapeDetails: JsonValue | null;
+  positionReferenceId: number | undefined;
+  scrapeDetails: JsonValue | undefined;
 }
 
 interface SaveNoteDraftInput {
-  destinationCollectionId: number | null;
+  destinationCollectionId: number | undefined;
   draft: Omit<NoteDraftImages, "currentImages"> & {
     form: NoteFormState;
-    scrapeDetails: JsonValue | null;
+    scrapeDetails: JsonValue | undefined;
   };
   isCreateMode: boolean;
   movingToDifferentCollection: boolean;
-  noteId: number | string | null;
+  noteId: number | string | undefined;
   positionMode: PositionMode;
-  positionReferenceId: number | null;
-  selectedCollectionId: number | null;
+  positionReferenceId: number | undefined;
+  selectedCollectionId: number | undefined;
   targetCollectionId: number;
 }
 
 interface SaveNoteDraftResult {
   moved: boolean;
   note: Note;
-  reorderedNotes: Note[] | null;
+  reorderedNotes: Note[] | undefined;
 }
 
 export {

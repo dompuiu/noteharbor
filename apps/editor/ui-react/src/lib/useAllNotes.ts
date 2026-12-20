@@ -31,7 +31,7 @@ export const useAllNotes = function useAllNotes({
           (payload) => payload.notes,
         );
       }
-      return null;
+      return undefined;
     },
     [collections],
     {
@@ -43,7 +43,9 @@ export const useAllNotes = function useAllNotes({
       suppressError: (error) =>
         // An unreachable server is the shell's card, not this screen's: skip
         // The local message so the one recovery stays visible.
-        reportConnectionFailure((error as Partial<ApiError> | null)?.reason),
+        reportConnectionFailure(
+          (error as Partial<ApiError> | undefined)?.reason,
+        ),
     },
   );
 

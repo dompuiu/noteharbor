@@ -6,7 +6,7 @@ let noteText = function noteText(value: unknown): string {
 };
 
 export const getNoteDisplayLabel = function getNoteDisplayLabel(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     const denomination = noteText(note?.denomination),
       catalogNumber = noteText(note?.catalog_number);
@@ -17,14 +17,14 @@ export const getNoteDisplayLabel = function getNoteDisplayLabel(
 
     return denomination || catalogNumber || "Untitled note";
   },
-  getNoteTitle = function getNoteTitle(note: Note | null | undefined): string {
+  getNoteTitle = function getNoteTitle(note: Note | undefined): string {
     return noteText(note?.denomination) || "Untitled note";
   },
   // A neighbour turn names the note the way a catalogue page does: the
   // Denomination and its issue year, not the internal index or the catalog
   // Number the entry column already carries.
   getNeighbourLabel = function getNeighbourLabel(
-    note: Note | null | undefined,
+    note: Note | undefined,
   ): string {
     const denomination = noteText(note?.denomination),
       issueDate = noteText(note?.issue_date);

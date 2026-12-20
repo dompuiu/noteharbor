@@ -3,7 +3,7 @@ import type { ShowcaseNode } from "../types/domain";
 interface ShowcaseDragDockProps {
   displayPath: ShowcaseNode[];
   outcomeLabel: string;
-  onDropAtLevel: (levelId: number | null) => void;
+  onDropAtLevel: (levelId: number | undefined) => void;
 }
 
 // The canvas-level drag readout and the ancestor rail. The rail is the only

@@ -8,8 +8,8 @@ interface NoteEditorHeaderProps {
   canNavigatePrevious: boolean;
   cancelHref: string;
   cancelLabel: string;
-  captionCollection: Collection | null;
-  currentNotePosition: number | null;
+  captionCollection: Collection | undefined;
+  currentNotePosition: number | undefined;
   hasTargetCollection: boolean;
   isCreateMode: boolean;
   onAddBefore?: () => void;
@@ -70,7 +70,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
           counterTitle={resolvedCounterTitle}
           jumpLabel="Current note position"
           onJump={(position) => {
-            if (position != null) {
+            if (position != undefined) {
               onJumpToPosition?.(position);
             }
           }}
@@ -81,7 +81,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
         />
       );
     } else {
-      content2 = null;
+      content2 = undefined;
     }
     content = (
       <div className="note-editor-position">
@@ -100,7 +100,7 @@ export const NoteEditorHeader = function NoteEditorHeader({
       </div>
     );
   } else {
-    content = null;
+    content = undefined;
   }
 
   if (onCancel) {

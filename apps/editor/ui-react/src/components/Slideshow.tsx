@@ -30,7 +30,7 @@ import type { FilterCondition, Note } from "../types/domain";
 
 interface SlideshowProps {
   collectionName?: string;
-  collectionNames?: Record<number, string> | null;
+  collectionNames?: Record<number, string>;
   currentIndex: number;
   filterConditions?: FilterCondition[];
   keyboardDisabled?: boolean;
@@ -48,20 +48,23 @@ interface SlideshowProps {
   onPreviewEnd?: () => boolean | void;
   onPreviewStart?: () => boolean | void;
   perNoteCollection?: boolean;
-  previewKind?: string | null;
+  previewKind?: string;
   readOnly?: boolean;
 }
 
-let itemAt = function itemAt<T>(items: readonly T[], index: number): T | null {
+let itemAt = function itemAt<T>(
+  items: readonly T[],
+  index: number,
+): T | undefined {
   if (index >= 0) {
     return items[index];
   }
-  return null;
+  return undefined;
 };
 
 const Slideshow = function Slideshow({
   collectionName = "Notes",
-  collectionNames = null,
+  collectionNames,
   currentIndex,
   filterConditions = [],
   keyboardDisabled = false,
@@ -79,7 +82,7 @@ const Slideshow = function Slideshow({
   onPreviewEnd,
   onPreviewStart,
   perNoteCollection = false,
-  previewKind = null,
+  previewKind,
   readOnly = false,
 }: SlideshowProps) {
   const note = notes[currentIndex],
@@ -106,7 +109,7 @@ const Slideshow = function Slideshow({
       shellToastRef = useToastHost(),
       // The thumbnail the popover was opened from, so closing it returns the
       // Keyboard to that control rather than the room's section.
-      previewTriggerRef = useRef<HTMLButtonElement | null>(null),
+      previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
       wasPreviewRef = useRef(Boolean(previewKind)),
       // The room walk and the popover paging keep separate budgets: opening the
       // Preview right after a note move must not defer the first page.
@@ -239,10 +242,10 @@ const Slideshow = function Slideshow({
           if (wasPreview) {
             trigger = previewTriggerRef.current;
           } else {
-            trigger = null;
+            trigger = undefined;
           }
 
-          previewTriggerRef.current = null;
+          previewTriggerRef.current = undefined;
 
           if (trigger?.isConnected) {
             trigger.focus({ preventScroll: true });
@@ -275,7 +278,7 @@ const Slideshow = function Slideshow({
     });
 
     if (notes.length === 0) {
-      return null;
+      return undefined;
     }
 
     {

@@ -25,9 +25,9 @@ interface ImagePopoverProps {
   onPreviewStart?: () => boolean | void;
   onSelectSide?: (kind: string) => void;
   placeholderText?: string;
-  side?: string | null;
-  src: string | null;
-  thumb: string | null;
+  side?: string;
+  src: string | undefined;
+  thumb: string | undefined;
 }
 
 const ImagePopover = function ImagePopover({
@@ -49,7 +49,7 @@ const ImagePopover = function ImagePopover({
   onPreviewStart,
   onSelectSide,
   placeholderText,
-  side = null,
+  side,
   src,
   thumb,
 }: ImagePopoverProps) {
@@ -112,12 +112,12 @@ const ImagePopover = function ImagePopover({
 
   {
     const sideLabel =
-      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? null;
-    let positionAnnouncement, availability: string | null;
+      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? undefined;
+    let positionAnnouncement, availability: string | undefined;
     if (counterPosition && counterTotal) {
       positionAnnouncement = `image ${counterPosition} of ${counterTotal}`;
     } else {
-      positionAnnouncement = null;
+      positionAnnouncement = undefined;
     }
 
     // A page with nothing to paint says so: the empty state is static content,
@@ -127,7 +127,7 @@ const ImagePopover = function ImagePopover({
     if (image.imageFailed) {
       availability = "image unavailable";
     } else if (image.hasSource) {
-      availability = null;
+      availability = undefined;
     }
 
     {

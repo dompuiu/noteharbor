@@ -73,7 +73,7 @@ export const TableBulkBar = function TableBulkBar({
   moveReason = function moveReason(
     direction: "up" | "down",
     canMove: boolean,
-  ): string | null {
+  ): string | undefined {
     if (!selectionContiguous) {
       return "Select a continuous range to reorder";
     }
@@ -83,7 +83,7 @@ export const TableBulkBar = function TableBulkBar({
     }
 
     if (canMove) {
-      return null;
+      return undefined;
     }
     let text;
     if (direction === "up") {
@@ -97,8 +97,8 @@ export const TableBulkBar = function TableBulkBar({
   {
     const moveUpReason = moveReason("up", canMoveSelectionUp),
       moveDownReason = moveReason("down", canMoveSelectionDown),
-      moveUpDisabled = busy || moveUpReason != null,
-      moveDownDisabled = busy || moveDownReason != null;
+      moveUpDisabled = busy || moveUpReason != undefined,
+      moveDownDisabled = busy || moveDownReason != undefined;
 
     let handleDelete = async function handleDelete() {
         // The disabled button already blocks a second click, but the flag makes the
@@ -277,7 +277,7 @@ export const TableBulkBar = function TableBulkBar({
         </>
       );
     } else {
-      content = null;
+      content = undefined;
     }
 
     if (tagsOpen) {

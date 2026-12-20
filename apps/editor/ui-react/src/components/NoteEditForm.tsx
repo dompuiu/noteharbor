@@ -1,6 +1,5 @@
 import { useId, useRef } from "react";
 import type { InputHTMLAttributes } from "react";
-import { useParams } from "react-router-dom";
 import { handleNoteEditorTextContextMenu } from "../lib/desktopBridge";
 import { formatScrapeSummary } from "../lib/noteScrape";
 import { useNoteEditorShortcuts } from "../lib/useNoteEditorShortcuts";
@@ -22,15 +21,14 @@ import type { TagsFieldHandle } from "./noteForm/NoteTagsSection";
 import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
 import { ScrapeConflictOverlay } from "./noteForm/ScrapeConflictOverlay";
 import type { Collection, Note } from "../types/domain";
-import { chooseLazy } from "../lib/chooseLazy";
 
 interface NoteEditFormProps {
   cancelLabel?: string;
-  currentNotePosition?: number | null;
+  currentNotePosition?: number;
   initialPositionMode?: PositionMode;
-  initialPositionReferenceId?: number | null;
-  nextNoteId?: number | null;
-  noteId?: number | null;
+  initialPositionReferenceId?: number;
+  nextNoteId?: number;
+  noteId?: number | string;
   onAddBefore?: () => void;
   onCancel?: () => void;
   onDelete?: () => void;
@@ -42,14 +40,14 @@ interface NoteEditFormProps {
   onReady?: () => void;
   onSaveSuccess?: (
     note: Note,
-    reorderedNotes: Note[] | null,
-    collection?: Collection | null,
+    reorderedNotes: Note[] | undefined,
+    collection?: Collection,
     intent?: SaveIntent,
-    message?: string | null,
+    message?: string,
   ) => void;
   overlay?: boolean;
-  previousNoteId?: number | null;
-  selectedCollectionId?: number | null;
+  previousNoteId?: number;
+  selectedCollectionId?: number;
   showCounter?: boolean;
   shortcutsDisabled?: boolean;
   totalNotesInView?: number;
@@ -57,11 +55,11 @@ interface NoteEditFormProps {
 
 const NoteEditForm = function NoteEditForm({
   cancelLabel = "Cancel",
-  currentNotePosition = null,
+  currentNotePosition,
   initialPositionMode = "end",
-  initialPositionReferenceId = null,
-  nextNoteId = null,
-  noteId: noteIdProp,
+  initialPositionReferenceId,
+  nextNoteId,
+  noteId,
   onAddBefore,
   onCancel,
   onDelete,
@@ -73,26 +71,14 @@ const NoteEditForm = function NoteEditForm({
   onReady,
   onSaveSuccess,
   overlay = false,
-  previousNoteId = null,
-  selectedCollectionId = null,
+  previousNoteId,
+  selectedCollectionId,
   showCounter = true,
   shortcutsDisabled = false,
   totalNotesInView = 0,
 }: NoteEditFormProps) {
-  const { id: routeNoteId } = useParams<{ id: string }>(),
-    imagesGroupId = useId(),
+  const imagesGroupId = useId(),
     tagsFieldRef = useRef<TagsFieldHandle | null>(null),
-    // An explicit null noteId means "create a new note" (the table overlay
-    // Passes null for create, a note id for edit). Only fall back to the route
-    // Param when no prop was given at all (the standalone /catalog/notes/:id
-    // Route). Using `??` here would mistake the collection id in
-    // /catalog/collections/:id/view for a note id and open the first note for
-    // Edit instead of a blank form.
-    noteId: number | string | null = chooseLazy<number | string | null>(
-      noteIdProp !== undefined,
-      () => noteIdProp ?? null,
-      () => routeNoteId ?? null,
-    ),
     editor = useNoteForm({
       initialPositionMode,
       initialPositionReferenceId,
@@ -206,7 +192,7 @@ const NoteEditForm = function NoteEditForm({
   useNoteEditorShortcuts({
     canNavigateNext,
     canNavigatePrevious,
-    imagePreviewOpen: imagePreviewKey != null,
+    imagePreviewOpen: imagePreviewKey != undefined,
     isCreateMode,
     loading,
     onAddBefore,
@@ -241,7 +227,7 @@ const NoteEditForm = function NoteEditForm({
     resolvedEmptyPositionMessage =
       "This note will be the only one in the destination collection.";
   } else {
-    resolvedEmptyPositionMessage = null;
+    resolvedEmptyPositionMessage = undefined;
   }
   return (
     <section className={wrapperClassName}>

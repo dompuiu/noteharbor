@@ -3,7 +3,7 @@ import { filterFieldLabel, groupConditions } from "./tableFilters";
 
 let chipTextMeasureContexts = new Map<
     string,
-    CanvasRenderingContext2D | null
+    CanvasRenderingContext2D | undefined
   >(),
   chipWidthCache = new Map<string, number>(),
   measurementCacheLimit = 500,
@@ -49,14 +49,14 @@ let chipTextMeasureContexts = new Map<
     const cacheKey = `${className}:${text}`,
       cached = chipWidthCache.get(cacheKey);
 
-    if (cached != null) {
+    if (cached != undefined) {
       return cached;
     }
 
     let context = chipTextMeasureContexts.get(className);
 
     if (context === undefined) {
-      context = null;
+      context = undefined;
 
       if (typeof document !== "undefined") {
         const probe = document.createElement("span");
@@ -162,26 +162,30 @@ export const filterChipUnits = function filterChipUnits(
   // The trailing cluster is measured the answer is "unknown", which the plan
   // Reads as "show everything" and the stylesheet as "wrap if you must".
   computeFilterChipBudget = function computeFilterChipBudget({
-    actionsWidth = null,
-    railWidth = null,
+    actionsWidth,
+    railWidth,
     units,
   }: {
-    actionsWidth?: number | null;
-    railWidth?: number | null;
+    actionsWidth?: number;
+    railWidth?: number;
     units: readonly FilterChipUnit[];
-  }): { availableWidth: number | null; ownLine: boolean } {
-    if (railWidth == null || !Number.isFinite(railWidth) || railWidth <= 0) {
-      return { availableWidth: null, ownLine: false };
+  }): { availableWidth: number | undefined; ownLine: boolean } {
+    if (
+      railWidth == undefined ||
+      !Number.isFinite(railWidth) ||
+      railWidth <= 0
+    ) {
+      return { availableWidth: undefined, ownLine: false };
     }
 
     const innerWidth = railWidth - railChipPadding;
 
     if (
-      actionsWidth == null ||
+      actionsWidth == undefined ||
       !Number.isFinite(actionsWidth) ||
       actionsWidth <= 0
     ) {
-      return { availableWidth: null, ownLine: false };
+      return { availableWidth: undefined, ownLine: false };
     }
 
     {

@@ -141,20 +141,20 @@ describe("menuToggleSupportedOnPlatform", () => {
 });
 
 describe("getMenuBarToggleBridge", () => {
-  test("returns null without a desktop bridge", () => {
+  test("returns undefined without a desktop bridge", () => {
     expect.hasAssertions();
 
     delete window.noteHarborDesktop;
 
-    expect(getMenuBarToggleBridge()).toBeNull();
+    expect(getMenuBarToggleBridge()).toBeUndefined();
   });
 
-  test("returns null when the bridge has no toggle", () => {
+  test("returns undefined when the bridge has no toggle", () => {
     expect.hasAssertions();
 
     window.noteHarborDesktop = {};
 
-    expect(getMenuBarToggleBridge()).toBeNull();
+    expect(getMenuBarToggleBridge()).toBeUndefined();
   });
 
   test("returns the bridge when it can toggle", () => {
@@ -173,7 +173,7 @@ describe("attachMenuBarToggle", () => {
 
     const target = stubTarget(),
       detach = attachMenuBarToggle(target as unknown as Window, {
-        bridge: null,
+        bridge: undefined,
         platformLabel: "Windows",
       });
 

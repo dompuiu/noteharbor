@@ -601,7 +601,7 @@ describe("the showcase category canvas", () => {
     await user.click(screen.getByRole("menuitem", { name: "Move down" }));
 
     await waitFor(() => {
-      expect(reorderNodes).toHaveBeenCalledWith(1, null, [
+      expect(reorderNodes).toHaveBeenCalledWith(1, undefined, [
         WINTER_NODE_ID,
         SUMMER_NODE.id,
       ]);

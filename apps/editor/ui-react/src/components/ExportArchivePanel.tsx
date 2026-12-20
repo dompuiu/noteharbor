@@ -11,7 +11,7 @@ interface ExportSelectionListProps {
   label: string;
   onToggle: (id: number, checked: boolean) => void;
   selectedIds: number[];
-  help?: string | null;
+  help?: string;
 }
 
 /* One record picker: the collections list and the showcases list are the same

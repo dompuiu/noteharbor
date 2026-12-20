@@ -10,7 +10,7 @@ import { validSortKeys } from "./tableColumns";
 import type { FilterCondition, SortDirection } from "../types/domain";
 
 interface SavedSort {
-  sortKey: string | null;
+  sortKey: string | undefined;
   sortDirection: SortDirection;
 }
 
@@ -22,24 +22,24 @@ interface UseAllNotesRouteOptions {
 
 let slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
   normalizeSortKey = function normalizeSortKey(
-    raw: string | null,
-  ): string | null {
+    raw: string | undefined,
+  ): string | undefined {
     if (raw === allNotesDefaultSortKey) {
       return allNotesDefaultSortKey;
     }
 
-    if (raw !== null && validSortKeys.has(raw)) {
+    if (raw != undefined && validSortKeys.has(raw)) {
       return raw;
     }
-    return null;
+    return undefined;
   },
   parseSlideshowHash = function parseSlideshowHash(
-    hash: string | null,
-  ): { noteId: number; previewKind: string | null } | null {
+    hash: string | undefined,
+  ): { noteId: number; previewKind: string | undefined } | undefined {
     const match = slideshowHashPattern.exec(String(hash ?? ""));
 
     if (!match) {
-      return null;
+      return undefined;
     }
 
     return {
@@ -65,7 +65,7 @@ export const useAllNotesRoute = function useAllNotesRoute({
       [conditionsParam],
     ),
     rawCollection = Number.parseInt(searchParams.get("collection") ?? "", 10),
-    routeSortKey = normalizeSortKey(searchParams.get("sort")),
+    routeSortKey = normalizeSortKey(searchParams.get("sort") ?? undefined),
     hasRouteSort = searchParams.has("sort");
   let sortKey,
     sortDirection: SortDirection,
@@ -107,13 +107,13 @@ export const useAllNotesRoute = function useAllNotesRoute({
   };
   updateParam = function updateParam(
     name: string,
-    value: string | number | null | undefined,
+    value: string | number | undefined,
   ) {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
 
-        if (value == null || value === "") {
+        if (value == undefined || value === "") {
           next.delete(name);
         } else {
           next.set(name, String(value));
@@ -153,14 +153,14 @@ export const useAllNotesRoute = function useAllNotesRoute({
     );
   };
   handleSort = function handleSort(key: string) {
-    let nextSortKey: string | null = key,
+    let nextSortKey: string | undefined = key,
       nextSortDirection: SortDirection = "asc";
 
     if (sortKey === key) {
       if (sortDirection === "asc") {
         nextSortDirection = "desc";
       } else {
-        nextSortKey = null;
+        nextSortKey = undefined;
       }
     }
 
@@ -172,7 +172,7 @@ export const useAllNotesRoute = function useAllNotesRoute({
       (current) => {
         const next = new URLSearchParams(current);
 
-        if (nextSortKey === null) {
+        if (nextSortKey == undefined) {
           next.delete("sort");
           next.delete("dir");
         } else {
@@ -208,7 +208,7 @@ export const useAllNotesRoute = function useAllNotesRoute({
     );
   };
   handleResetView = function handleResetView() {
-    setSavedSort({ sortDirection: "asc", sortKey: null });
+    setSavedSort({ sortDirection: "asc", sortKey: undefined });
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -237,9 +237,9 @@ export const useAllNotesRoute = function useAllNotesRoute({
   // Popover. Walking the room replaces the entry so Back returns to the list.
   {
     const slideshowRoute = parseSlideshowHash(location.hash),
-      slideshowNoteId = slideshowRoute?.noteId ?? null,
-      previewKind = slideshowRoute?.previewKind ?? null,
-      slideshowActive = slideshowNoteId != null;
+      slideshowNoteId = slideshowRoute?.noteId ?? undefined,
+      previewKind = slideshowRoute?.previewKind ?? undefined,
+      slideshowActive = slideshowNoteId != undefined;
 
     let openSlideshow = function openSlideshow(noteId: number) {
         void navigate(allNotesUrl(`#slideshow/${noteId}`));

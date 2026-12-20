@@ -32,12 +32,12 @@ const DEFAULT_ROW_HEIGHT = 40,
   dragEvent = function dragEvent({
     clientY = DEFAULT_CLIENT_Y,
     currentTarget = document.createElement("tr"),
-    relatedTarget = null,
+    relatedTarget,
     defaultPrevented = false,
   }: {
     clientY?: number;
     currentTarget?: HTMLElement;
-    relatedTarget?: EventTarget | null;
+    relatedTarget?: EventTarget;
     defaultPrevented?: boolean;
   } = {}) {
     currentTarget.getBoundingClientRect = () => rect();
@@ -153,13 +153,13 @@ describe("useNamedRecordsDrag", () => {
       });
     }
 
-    expect(result.current.dropTarget).toBeNull();
+    expect(result.current.dropTarget).toBeUndefined();
 
     act(() => {
       result.current.clearDrag();
     });
 
-    expect(result.current.draggedId).toBeNull();
+    expect(result.current.draggedId).toBeUndefined();
     expect(releaseFocusLatch).toHaveBeenCalled();
     expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
       0,
@@ -226,6 +226,6 @@ describe("useNamedRecordsDrag", () => {
       result.current.handleRowDrop(2, dragEvent() as never);
     });
 
-    expect(result.current.draggedId).toBeNull();
+    expect(result.current.draggedId).toBeUndefined();
   });
 });

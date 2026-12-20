@@ -23,13 +23,13 @@ import type {
 } from "../types/domain";
 
 export interface TableView {
-  sortKey: string | null;
+  sortKey: string | undefined;
   sortDirection: SortDirection;
   visibleColumnKeys: string[];
 }
 
 interface UseTableViewStateOptions {
-  collectionId: number | null;
+  collectionId: number | undefined;
   collections: Collection[];
   collectionsError: string;
   initialRoute: TableRoute;
@@ -40,13 +40,13 @@ interface UseTableViewStateOptions {
 // A slideshow URL that carries sort context owns the sort for the render it
 // Opens on; a plain visit uses the collection's saved structure.
 let initialTableView = function initialTableView(
-  collectionId: number | null,
+  collectionId: number | undefined,
   route: TableRoute,
 ): TableView {
   // No saved structure exists for the unsaved-collection draft route, so it
   // Opens on the defaults exactly as a fresh collection would.
   let savedState;
-  if (collectionId == null) {
+  if (collectionId == undefined) {
     savedState = defaultTableState();
   } else {
     savedState = loadTableState(collectionId);
@@ -94,20 +94,20 @@ export const useTableViewState = function useTableViewState({
   const [tableView, setTableView] = useState<TableView>(() =>
       initialTableView(collectionId, initialRoute),
     ),
-    [tableViewCollectionId, setTableViewCollectionId] = useState<number | null>(
-      collectionId,
-    ),
+    [tableViewCollectionId, setTableViewCollectionId] = useState<
+      number | undefined
+    >(collectionId),
     // The payload the table is currently showing, so the save effect can tell a
     // User change from a collection switch or the initial load.
     savedTableViewRef = useRef<{
-      collectionId: number | null;
+      collectionId: number | undefined;
       tableView: TableView;
     }>({ collectionId, tableView });
 
   if (tableViewCollectionId !== collectionId) {
     setTableViewCollectionId(collectionId);
     let value;
-    if (collectionId == null) {
+    if (collectionId == undefined) {
       value = defaultTableState();
     } else {
       value = loadTableState(collectionId);
@@ -146,7 +146,7 @@ export const useTableViewState = function useTableViewState({
       // The first load and a collection switch adopt what storage already says;
       // Only a user change is written back. That keeps a slideshow link's sort
       // From rewriting the collection's saved one.
-      if (switchedCollection || unchanged || collectionId == null) {
+      if (switchedCollection || unchanged || collectionId == undefined) {
         return;
       }
 

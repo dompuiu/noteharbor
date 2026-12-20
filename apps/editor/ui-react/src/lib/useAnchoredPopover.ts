@@ -52,7 +52,7 @@ let menuOffset = 6,
   // Menu opens they record the reveal rather than the collector panning away
   // From it.
   moveAnchorIntoView = function moveAnchorIntoView(
-    anchor: HTMLElement | null,
+    anchor: HTMLElement | undefined,
   ): Set<EventTarget> {
     const targets = new Set<EventTarget>();
 
@@ -93,7 +93,9 @@ let menuOffset = 6,
 
     return targets;
   },
-  isNode = function isNode(target: EventTarget | null): target is Node {
+  isNode = function isNode(
+    target: EventTarget | null | undefined,
+  ): target is Node {
     return target instanceof Node;
   };
 
@@ -103,7 +105,7 @@ export const useAnchoredPopover = function useAnchoredPopover({
   revealOnOpen = false,
 }: UseAnchoredPopoverOptions = {}) {
   const [open, setOpen] = useState<boolean>(false),
-    [position, setPosition] = useState<PopoverPosition | null>(null),
+    [position, setPosition] = useState<PopoverPosition | undefined>(undefined),
     buttonRef = useRef<HTMLButtonElement | null>(null),
     menuRef = useRef<HTMLDivElement | null>(null),
     revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
@@ -115,7 +117,7 @@ export const useAnchoredPopover = function useAnchoredPopover({
     const openPopover = useCallback(() => {
         if (revealOnOpen) {
           revealScrollTargetsRef.current = moveAnchorIntoView(
-            buttonRef.current,
+            buttonRef.current ?? undefined,
           );
         } else {
           revealScrollTargetsRef.current = new Set<EventTarget>();
@@ -230,7 +232,7 @@ export const useAnchoredPopover = function useAnchoredPopover({
     if (open) {
       positionValue = position;
     } else {
-      positionValue = null;
+      positionValue = undefined;
     }
     return {
       buttonRef,

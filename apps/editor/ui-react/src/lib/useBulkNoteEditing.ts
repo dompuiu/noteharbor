@@ -17,7 +17,7 @@ interface ConfirmOptions {
 interface UseBulkNoteEditingOptions {
   canMoveNotes: boolean;
   clearSelection: () => void;
-  collectionId: number | null;
+  collectionId: number | undefined;
   loadNotes: () => Promise<Note[]>;
   onNotesRemoved?: (noteIds: number[]) => void;
   orderedNotes: Note[];
@@ -50,9 +50,9 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
   // The one Move dialog, opened by the bulk bar or a row menu. It holds the
   // Notes as an ordered list, because a bulk move keeps the order the
   // Collector sees in the table.
-  const [moveRequest, setMoveRequest] = useState<{ noteIds: number[] } | null>(
-      null,
-    ),
+  const [moveRequest, setMoveRequest] = useState<
+      { noteIds: number[] } | undefined
+    >(undefined),
     // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
     // The write; the panel only stages an add/remove set against the selection.
     [tagsOpen, setTagsOpen] = useState(false),
@@ -81,23 +81,23 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
 
   {
     const tagFetchKey = chooseLazy(
-        tagsOpen && collectionId != null && Number.isInteger(collectionId),
+        tagsOpen && collectionId != undefined && Number.isInteger(collectionId),
         () => `${collectionId}`,
-        () => null,
+        () => undefined,
       ),
-      [previousTagFetchKey, setPreviousTagFetchKey] = useState<string | null>(
-        null,
-      );
+      [previousTagFetchKey, setPreviousTagFetchKey] = useState<
+        string | undefined
+      >(undefined);
     if (previousTagFetchKey !== tagFetchKey) {
       setPreviousTagFetchKey(tagFetchKey);
-      if (tagFetchKey != null) {
+      if (tagFetchKey != undefined) {
         setTagVocabularyLoading(true);
         setTagVocabularyError("");
       }
     }
 
     useEffect(() => {
-      if (tagFetchKey == null || collectionId == null) {
+      if (tagFetchKey == undefined || collectionId == undefined) {
         return;
       }
 
@@ -203,7 +203,7 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       remove: string[];
     }) {
       if (
-        collectionId == null ||
+        collectionId == undefined ||
         tagsSaving ||
         (add.length === 0 && remove.length === 0)
       ) {
@@ -245,7 +245,7 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
       requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
     },
     applyOwnership = async function applyOwnership(owned: boolean) {
-      if (ownershipSaving || collectionId == null) {
+      if (ownershipSaving || collectionId == undefined) {
         return;
       }
 
@@ -324,7 +324,7 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
     // With them, and the toast names the destination. A same-collection no-op
     // Passes no ids, so nothing leaves the table.
     handleMoveStayed = function handleMoveStayed(
-      message: ReactNode | null,
+      message: ReactNode | undefined,
       movedIds: number[] = [],
     ) {
       if (movedIds.length > 0) {

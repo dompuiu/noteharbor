@@ -16,7 +16,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     });
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
   ): T {
     if (!element) {
       throw new Error("Expected element to exist");

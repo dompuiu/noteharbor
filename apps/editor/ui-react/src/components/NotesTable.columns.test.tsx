@@ -74,7 +74,7 @@ import { getNotes } from "../lib/api";
         `noteharbor.notesTableState.${collectionId}`,
       );
 
-      if (raw == null) {
+      if (raw == undefined) {
         throw new Error("missing saved table state");
       }
 

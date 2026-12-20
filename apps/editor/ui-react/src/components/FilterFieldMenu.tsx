@@ -38,7 +38,8 @@ export const FilterFieldMenu = function FilterFieldMenu({
       // Land keyboard focus on the checked field, so arrows move from the
       // Current choice rather than the top of the list.
       initialFocus={(panel) =>
-        panel.querySelector('[role="menuitemradio"][aria-checked="true"]')
+        panel.querySelector('[role="menuitemradio"][aria-checked="true"]') ??
+        undefined
       }
       panelLabel="Filter field"
       onKeyDown={(event, panel) =>

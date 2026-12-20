@@ -187,7 +187,7 @@ describe("useTableFind", () => {
     act(() => result.current.searchAll());
 
     expect(onSearchAll).toHaveBeenCalledTimes(1);
-    expect(result.current.currentMatchId).toBeNull();
+    expect(result.current.currentMatchId).toBeUndefined();
     expect(input).toHaveFocus();
   });
 

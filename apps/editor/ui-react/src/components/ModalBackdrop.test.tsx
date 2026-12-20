@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { ModalBackdrop } from "./ModalBackdrop";
 
 const requireElement = function requireElement(
-    value: Node | null,
+    value: Node | null | undefined,
   ): HTMLElement {
     if (!value) {
       throw new Error("Expected element to exist");

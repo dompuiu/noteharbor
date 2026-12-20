@@ -3,7 +3,7 @@ import { collectionRouteNotFound } from "./collectionRoute";
 import { makeCollection } from "../test/fixtures";
 
 const base = {
-  collection: null,
+  collection: undefined,
   collectionId: 1,
   collectionsError: "",
   isNew: false,

@@ -17,9 +17,11 @@ export interface DuplicateTreeState {
 // Rule.
 export const placesCategory = function placesCategory(
     showcase: Showcase,
-    categoryId: number | null | undefined,
+    categoryId: number | undefined,
   ) {
-    return categoryId != null && showcase.category_ids.includes(categoryId);
+    return (
+      categoryId != undefined && showcase.category_ids.includes(categoryId)
+    );
   },
   entryCountLabel = function entryCountLabel(showcase: Showcase) {
     let count, text;

@@ -69,7 +69,7 @@ describe("NoteCounter", () => {
   test("an empty list drops the arrows", () => {
     expect.hasAssertions();
 
-    renderCounter({ position: null, showArrows: true, total: 0 });
+    renderCounter({ position: undefined, showArrows: true, total: 0 });
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
@@ -102,7 +102,7 @@ describe("NoteCounter", () => {
 
     const { container } = renderCounter({
         addMode: true,
-        position: null,
+        position: undefined,
         total: 4,
       }),
       counter = renderedValue(container);
@@ -197,7 +197,7 @@ describe("NoteCounter's editable number", () => {
 
     const { onJump, user } = await openEditable({
         addMode: true,
-        position: null,
+        position: undefined,
       }),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",

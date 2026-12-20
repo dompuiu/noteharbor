@@ -19,8 +19,8 @@ interface GroupingNameFormProps {
 
 interface ShowcaseAddDialogProps {
   collections?: Collection[];
-  parent: ShowcaseNode | null;
-  afterId?: number | null;
+  parent: ShowcaseNode | undefined;
+  afterId?: number;
   initialMode?: string;
   onAddNotes: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
   onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
@@ -35,7 +35,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     embedded?: boolean;
     excludeNoteIds?: number[];
     mode?: string;
-    node: ShowcaseNode | null;
+    node: ShowcaseNode | undefined;
     notice?: string;
     singleSelect?: boolean;
     onAdd: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
@@ -45,7 +45,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
   // One add surface for a showcase level. Notes, catalog shells, and groupings
   // Used to be separate edit-mode flows; they are one dialog with tabs now
   // Because all three add a card to the same place. The caller passes the
-  // Insertion point: `afterId` names the item the menu was opened on, or null for
+  // Insertion point: `afterId` names the item the menu was opened on, or undefined for
   // "at the end".
   GroupingNameForm = function GroupingNameForm({
     onAdd,
@@ -118,7 +118,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
   ShowcaseAddDialog = function ShowcaseAddDialog({
     collections = [],
     parent,
-    afterId = null,
+    afterId,
     initialMode = "notes",
     onAddNotes,
     onAddShells,
@@ -137,7 +137,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     {
       const parentLabel = parent?.name ?? "this Category or Grouping";
       let afterLabel, content;
-      if (afterId == null) {
+      if (afterId == undefined) {
         afterLabel = "at the end";
       } else {
         afterLabel = "after the chosen item";

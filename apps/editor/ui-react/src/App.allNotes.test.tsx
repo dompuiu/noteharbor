@@ -33,17 +33,17 @@ vi.mock("./lib/useVirtualizer", async () => {
 vi.mock("./components/NoteEditForm", () => ({
   NoteEditForm: (props: {
     cancelLabel?: string;
-    noteId?: number | null;
+    noteId?: number;
     onCancel?: () => void;
     onDirtyChange?: (dirty: boolean) => void;
     onImagePreviewChange?: (open: boolean) => void;
     onSaveSuccess?: (
       note: { id: number },
-      reorderedNotes: null,
-      movedToCollection: null,
+      reorderedNotes: undefined,
+      movedToCollection: undefined,
       intent: "return" | "stay",
     ) => void;
-    selectedCollectionId?: number | null;
+    selectedCollectionId?: number;
     shortcutsDisabled?: boolean;
   }) => (
     <div
@@ -66,7 +66,12 @@ vi.mock("./components/NoteEditForm", () => ({
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.({ id: props.noteId ?? 1 }, null, null, "return")
+          props.onSaveSuccess?.(
+            { id: props.noteId ?? 1 },
+            undefined,
+            undefined,
+            "return",
+          )
         }
         type="button"
       >
@@ -74,7 +79,12 @@ vi.mock("./components/NoteEditForm", () => ({
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.({ id: props.noteId ?? 1 }, null, null, "stay")
+          props.onSaveSuccess?.(
+            { id: props.noteId ?? 1 },
+            undefined,
+            undefined,
+            "stay",
+          )
         }
         type="button"
       >
@@ -109,8 +119,8 @@ import type { NotesPayload } from "./types/api";
 import { chooseFilterField, filterFieldButton } from "./test/filterBar";
 import { chooseSelectOption, openSelect } from "./test/selectField";
 
-const required = function required<T>(value: T | null): T {
-    if (value === null) {
+const required = function required<T>(value: T | null | undefined): T {
+    if (value == undefined) {
       throw new Error("Expected value to be present");
     }
     return value;
@@ -139,7 +149,7 @@ const required = function required<T>(value: T | null): T {
       id,
       issue_date: "",
       serial: "",
-      url: null,
+      url: undefined,
       ...overrides,
     });
   },
@@ -691,6 +701,9 @@ describe("All notes screen", () => {
 
     expect(await screen.findByText("No notes yet")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add note" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Add note" }),
+    ).not.toHaveAttribute("data-shortcut");
   });
 
   test("no matches names the filters, not an empty library, and clears in one action", async () => {

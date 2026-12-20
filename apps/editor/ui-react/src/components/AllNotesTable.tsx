@@ -36,8 +36,8 @@ interface CollectionOption {
 }
 
 interface DragState {
-  draggedNoteId: number | null;
-  dropTarget: string | null;
+  draggedNoteId: number | undefined;
+  dropTarget: string | undefined;
 }
 
 interface RowHandlersImpl {
@@ -112,7 +112,7 @@ interface NotesTableViewProps {
   footerSummary: ReactNode;
   handlers: RowHandlers;
   hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
+  lastVisibleDataColumnKey: string | undefined;
   onCloseShortcuts: () => void;
   onResetView: () => void;
   onToggleColumn: (key: string) => void;
@@ -142,7 +142,7 @@ interface SelectFieldProps {
 interface AddNoteButtonProps {
   disabled?: boolean;
   onClick: () => void;
-  shortcut?: string | null;
+  shortcut?: string;
 }
 
 // The shared table view, the select and the add button are still untyped JS
@@ -171,7 +171,7 @@ let TypedNotesTableView =
     return `${count} ${text}`;
   },
   isInteractiveTarget = function isInteractiveTarget(
-    target: EventTarget | null,
+    target: EventTarget | undefined,
   ): boolean {
     return Boolean(
       target instanceof Element &&
@@ -220,10 +220,10 @@ export const AllNotesTable = function AllNotesTable({
     tableFocusAnchorRef = useRef<HTMLElement | null>(null),
     previousSlideshowActiveRef = useRef(slideshowActive),
     dragStateRef = useRef<DragState>({
-      draggedNoteId: null,
-      dropTarget: null,
+      draggedNoteId: undefined,
+      dropTarget: undefined,
     }),
-    rowHandlerImplRef = useRef<RowHandlersImpl | null>(null),
+    rowHandlerImplRef = useRef<RowHandlersImpl | undefined>(undefined),
     [showShortcutsHelp, setShowShortcutsHelp] = useState(false),
     table = useNotesTable({
       allRows: allNotes,
@@ -372,7 +372,10 @@ export const AllNotesTable = function AllNotesTable({
         {
           const noteId = cursor.lastActiveNoteIdRef.current;
 
-          if (noteId == null || !notes.some((note) => note.id === noteId)) {
+          if (
+            noteId == undefined ||
+            !notes.some((note) => note.id === noteId)
+          ) {
             return;
           }
 
@@ -396,7 +399,7 @@ export const AllNotesTable = function AllNotesTable({
 
     useEffect(() => {
       const overlayOwnsKeys = function overlayOwnsKeys(
-          target: EventTarget | null,
+          target: EventTarget | undefined,
         ): boolean {
           return (
             (target instanceof Element &&
@@ -413,7 +416,7 @@ export const AllNotesTable = function AllNotesTable({
             return;
           }
 
-          if (overlayOwnsKeys(event.target)) {
+          if (overlayOwnsKeys(event.target ?? undefined)) {
             return;
           }
 
@@ -451,7 +454,7 @@ export const AllNotesTable = function AllNotesTable({
           }
 
           if (event.key === "Escape") {
-            if (cursor.activeNoteId != null) {
+            if (cursor.activeNoteId != undefined) {
               event.preventDefault();
               cursor.clearRowCursor();
               tableFocusAnchorRef.current?.focus({ preventScroll: true });
@@ -580,7 +583,6 @@ export const AllNotesTable = function AllNotesTable({
               <TypedAddNoteButton
                 disabled={collectionCount === 0}
                 onClick={onAddNote}
-                shortcut={null}
               />
               {collectionPicker}
             </>
@@ -622,7 +624,7 @@ interface AllNotesTableProps {
   emptyContent: ReactNode;
   hasActiveFilters: boolean;
   hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
+  lastVisibleDataColumnKey: string | undefined;
   notes: Note[];
   onAddNote: () => void;
   onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
@@ -637,11 +639,11 @@ interface AllNotesTableProps {
   paintedConditions?: FilterCondition[];
   rowsPending?: boolean;
   searchColumns: TableColumn[];
-  selectedCollectionId: number | null;
+  selectedCollectionId: number | undefined;
   showToolbar?: boolean;
   slideshowActive: boolean;
   sortDirection: SortDirection;
-  sortKey: string | null;
+  sortKey: string | undefined;
   tagNames: string[];
   totalCount: number;
   visibleColumnKeys: string[];

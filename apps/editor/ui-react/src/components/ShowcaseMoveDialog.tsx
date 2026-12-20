@@ -10,8 +10,8 @@ import { ShowcaseDialog } from "./ShowcaseDialog";
 import type { ShowcaseNode } from "../types/domain";
 
 interface MoveDestinationRow {
-  id: number | null;
-  name: string | null;
+  id: number | undefined;
+  name: string | undefined;
   depth: number;
   kind: string;
   disabled?: boolean;
@@ -23,7 +23,7 @@ interface ShowcaseMoveDialogProps {
   onClose: () => void;
   onMove: (
     sourceId: number,
-    parentId: number | null,
+    parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | boolean;
   source: ShowcaseNode;
@@ -34,9 +34,14 @@ const destinationRows = function destinationRows(
     source: ShowcaseNode,
   ): MoveDestinationRow[] {
     const rows: MoveDestinationRow[] = [
-        { depth: 0, id: null, kind: "Level", name: "Showcase (top level)" },
+        {
+          depth: 0,
+          id: undefined,
+          kind: "Level",
+          name: "Showcase (top level)",
+        },
       ],
-      walk = (level: ShowcaseNode[] | null | undefined, depth: number) => {
+      walk = (level: ShowcaseNode[] | undefined, depth: number) => {
         for (const node of level ?? []) {
           if (node.node_type !== "category" && node.node_type !== "grouping") {
             continue;
@@ -77,7 +82,7 @@ const destinationRows = function destinationRows(
     walk(nodes, 0);
 
     return rows.map((row) => {
-      if (row.id == null) {
+      if (row.id == undefined) {
         let disabledValue, whyValue;
         if (source.node_type === "category") {
           disabledValue = false;
@@ -135,14 +140,14 @@ const destinationRows = function destinationRows(
       const data = new FormData(event.currentTarget),
         raw = data.get("showcase-move-destination");
       let parentId, parent, position;
-      if (raw === "" || raw == null) {
-        parentId = null;
+      if (raw === "" || raw == undefined) {
+        parentId = undefined;
       } else {
         parentId = Number(raw);
       }
 
-      if (parentId == null) {
-        parent = null;
+      if (parentId == undefined) {
+        parent = undefined;
       } else {
         parent = findNodeById(nodes, parentId);
       }

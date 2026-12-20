@@ -17,12 +17,15 @@ let panelGap = 6,
   // Anchors the panel's bottom edge just above the selection bar, centred over
   // It and clamped to the viewport. Using `bottom` rather than a measured `top`
   // Keeps the panel attached when its content grows or shrinks.
-  panelLayout = function panelLayout(anchor: Element | null, width: number) {
+  panelLayout = function panelLayout(
+    anchor: Element | undefined,
+    width: number,
+  ) {
     const clampedWidth = Math.min(
         width,
         window.innerWidth - viewportMargin * 2,
       ),
-      barBox = anchor?.getBoundingClientRect() ?? null;
+      barBox = anchor?.getBoundingClientRect() ?? undefined;
     let centre, left, bottom, available;
     if (barBox) {
       centre = barBox.left + barBox.width / 2;
@@ -80,16 +83,17 @@ export const BulkPanel = function BulkPanel({
   primaryLabel,
   saving = false,
   scope = "",
-  secondary = null,
+  secondary,
   title,
   width = defaultPanelWidth,
 }: BulkPanelProps) {
   const panelRef = useRef<HTMLDivElement | null>(null),
     titleId = useId(),
-    [layout, setLayout] = useState(() => panelLayout(null, width));
+    [layout, setLayout] = useState(() => panelLayout(undefined, width));
 
   useLayoutEffect(() => {
-    const update = () => setLayout(panelLayout(anchorRef.current, width));
+    const update = () =>
+      setLayout(panelLayout(anchorRef.current ?? undefined, width));
 
     update();
     window.addEventListener("resize", update);

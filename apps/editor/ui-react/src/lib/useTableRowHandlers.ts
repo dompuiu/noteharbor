@@ -12,19 +12,19 @@ import type { Note } from "../types/domain";
 
 interface UseTableRowHandlersOptions {
   applyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  focusedRowIdRef: RefObject<number | null>;
+  focusedRowIdRef: RefObject<number | undefined>;
   handleCopyNoteDetails: (note: Note) => void;
   handleDeleteNote: (noteId: number) => Promise<boolean>;
   handleRowReorder: (noteId: number, direction: number) => void;
   hideThumbPreview: (noteId: number) => void;
-  lastRowFocusNoteIdRef: RefObject<number | null>;
+  lastRowFocusNoteIdRef: RefObject<number | undefined>;
   mouseFocusSuppressRef: RefObject<boolean>;
   openCreateNoteAfter: (referenceNoteId: number) => void;
   openEditor: (noteId: number) => void;
   openMoveForNote: (noteId: number) => void;
-  openSlideshow: (noteId?: number | null) => void;
+  openSlideshow: (noteId?: number) => void;
   registerRowElement: (noteId: number, element: HTMLElement | null) => void;
-  setActiveNoteId: Dispatch<SetStateAction<number | null>>;
+  setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
   showThumbPreview: (noteId: number) => void;
   thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
   toggleNote: (noteId: number) => void;
@@ -53,7 +53,7 @@ export const useTableRowHandlers = function useTableRowHandlers({
   toggleNote,
 }: UseTableRowHandlersOptions) {
   const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>()),
-    rowHandlerImplRef = useRef<RowHandlers | null>(null);
+    rowHandlerImplRef = useRef<RowHandlers | undefined>(undefined);
 
   let handleRowFocus = function handleRowFocus(note: Note) {
       focusedRowIdRef.current = note.id;
@@ -86,12 +86,12 @@ export const useTableRowHandlers = function useTableRowHandlers({
         !event.currentTarget.contains(event.relatedTarget)
       ) {
         if (focusedRowIdRef.current === note.id) {
-          focusedRowIdRef.current = null;
+          focusedRowIdRef.current = undefined;
         }
 
         setActiveNoteId((current) => {
           if (current === note.id) {
-            return null;
+            return undefined;
           }
           return current;
         });

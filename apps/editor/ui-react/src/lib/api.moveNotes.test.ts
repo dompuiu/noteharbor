@@ -60,11 +60,17 @@ describe("moveNotes", () => {
       mode: "end",
     });
 
-    expect(JSON.parse(textValue(fetchMock.mock.calls[0][1]?.body))).toEqual({
-      note_ids: [1],
-      position_mode: "end",
-      position_reference_id: null,
-      target_collection_id: TARGET_COLLECTION_ID,
-    });
+    {
+      const body = JSON.parse(
+        textValue(fetchMock.mock.calls[0][1]?.body),
+      ) as Record<string, unknown>;
+
+      expect(body).toMatchObject({
+        note_ids: [1],
+        position_mode: "end",
+        target_collection_id: TARGET_COLLECTION_ID,
+      });
+      expect(body.position_reference_id).toBeNull();
+    }
   });
 });

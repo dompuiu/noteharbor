@@ -6,7 +6,7 @@ import {
 import type { SortDirection } from "../types/domain";
 
 interface SavedSort {
-  sortKey: string | null;
+  sortKey: string | undefined;
   sortDirection: SortDirection;
 }
 

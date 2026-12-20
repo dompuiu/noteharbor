@@ -28,7 +28,7 @@ describe("formatShowcaseCatalogNumber", () => {
     expect.hasAssertions();
     expect(formatShowcaseCatalogNumber("  17  ")).toBe("Pick 17");
     expect(formatShowcaseCatalogNumber("")).toBe("");
-    expect(formatShowcaseCatalogNumber(null)).toBe("");
+    expect(formatShowcaseCatalogNumber(undefined)).toBe("");
   });
 
   test("compact shortens the prefix for a small card", () => {

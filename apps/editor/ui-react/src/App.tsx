@@ -35,7 +35,7 @@ import { chooseLazy } from "./lib/chooseLazy";
 
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
-  selectedCollectionId: number | null;
+  selectedCollectionId: number | undefined;
 }
 
 // The note editor can't open onto a collection that doesn't exist, so an empty
@@ -44,6 +44,8 @@ const NoteEditorDestination = function NoteEditorDestination({
     emptyLibrary,
     selectedCollectionId,
   }: NoteEditorDestinationProps) {
+    const { id: noteId } = useParams<{ id: string }>();
+
     if (emptyLibrary) {
       return (
         <section className="screen-stack narrow-stack">
@@ -63,7 +65,12 @@ const NoteEditorDestination = function NoteEditorDestination({
       );
     }
 
-    return <NoteEditForm selectedCollectionId={selectedCollectionId} />;
+    return (
+      <NoteEditForm
+        noteId={noteId}
+        selectedCollectionId={selectedCollectionId}
+      />
+    );
   },
   // The collections home has no canvas of its own: it resolves to the first
   // Collection in sidebar order, or to the empty-library prompt when there is
@@ -83,7 +90,7 @@ const NoteEditorDestination = function NoteEditorDestination({
     }
 
     {
-      const target = collections.at(0) ?? null;
+      const target = collections.at(0) ?? undefined;
 
       if (!target) {
         return (
@@ -159,7 +166,9 @@ const NoteEditorDestination = function NoteEditorDestination({
       // The connection state is read from the collections load the provider already
       // Performs on mount, so no health probe sits in front of the first paint.
       // A failed manual retry can pin its own reason until the next successful load.
-      [retryReason, setRetryReason] = useState<ConnectionReason | null>(null),
+      [retryReason, setRetryReason] = useState<ConnectionReason | undefined>(
+        undefined,
+      ),
       [checkingConnection, setCheckingConnection] = useState(false),
       // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
       // Rather than on <body>. Inert and visually hidden; Tab skips past it.
@@ -170,7 +179,7 @@ const NoteEditorDestination = function NoteEditorDestination({
       loadReason = chooseLazy(
         collectionsError,
         () => collectionsErrorReason ?? "generic",
-        () => null,
+        () => undefined,
       ),
       disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
       // Route changes and regaining focus are the two cheap moments to ask
@@ -217,8 +226,12 @@ const NoteEditorDestination = function NoteEditorDestination({
 
       // A failed retry pins its reason; a collections load that later succeeds
       // Proves the connection is back, so drop the pin.
-      if (retryReason !== null && !collectionsError && !loadingCollections) {
-        setRetryReason(null);
+      if (
+        retryReason != undefined &&
+        !collectionsError &&
+        !loadingCollections
+      ) {
+        setRetryReason(undefined);
       }
 
       let handleRetry = async function handleRetry() {
@@ -231,7 +244,7 @@ const NoteEditorDestination = function NoteEditorDestination({
               return;
             }
 
-            setRetryReason(null);
+            setRetryReason(undefined);
             await refreshCollections();
           })
           .finally(() => {
@@ -249,7 +262,7 @@ const NoteEditorDestination = function NoteEditorDestination({
           // First collection in sidebar order — the same destination the home
           // Resolves to.
           noteEditorCollection =
-            (collections[0] as Collection | undefined) ?? null;
+            (collections[0] as Collection | undefined) ?? undefined;
 
         let content;
         if (disconnectedReason) {
@@ -302,7 +315,7 @@ const NoteEditorDestination = function NoteEditorDestination({
                 element={
                   <NoteEditorDestination
                     emptyLibrary={showEmptyLibrary}
-                    selectedCollectionId={noteEditorCollection?.id ?? null}
+                    selectedCollectionId={noteEditorCollection?.id ?? undefined}
                   />
                 }
                 path={CATALOG_ROUTES.noteEdit(":id")}

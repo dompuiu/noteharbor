@@ -23,8 +23,8 @@ const {
 } = vi.hoisted(() => {
   const virtualizerCalls: {
       scrollToIndex: (index: number, options?: { align?: string }) => void;
-      windowed: number[] | null;
-    } = { scrollToIndex: vi.fn(), windowed: null },
+      windowed: number[] | undefined;
+    } = { scrollToIndex: vi.fn(), windowed: undefined },
     THIRD_NOTE_ID = 3,
     FOURTH_NOTE_ID = 4,
     FIFTH_NOTE_ID = 5,
@@ -211,9 +211,9 @@ import { getNotes } from "../lib/api";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    virtualizerCalls.windowed = null;
+    virtualizerCalls.windowed = undefined;
     window.localStorage.clear();
-    window.history.replaceState(null, "", "/");
+    window.history.replaceState(undefined, "", "/");
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,

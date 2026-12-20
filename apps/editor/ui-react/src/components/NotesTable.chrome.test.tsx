@@ -74,7 +74,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return row;
   },
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
     what: string,
   ): T {
     if (!element) {

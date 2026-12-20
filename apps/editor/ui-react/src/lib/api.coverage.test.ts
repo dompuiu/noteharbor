@@ -138,7 +138,7 @@ describe("note form payloads", () => {
         image_back_full: back,
         image_extra_url: "https://example.invalid/extra.jpg",
         image_front_full: file,
-        image_front_thumbnail: null,
+        image_front_thumbnail: undefined,
       };
 
     await createNote(payload as never, COLLECTION_ID);
@@ -416,7 +416,7 @@ describe("misc API calls", () => {
       REPLACEMENT_NOTE_ID,
     );
     await deleteNode(DELETED_NODE_ID);
-    await reorderNodes(2, null, TOP_LEVEL_NODE_IDS);
+    await reorderNodes(2, undefined, TOP_LEVEL_NODE_IDS);
     await reorderNodes(2, NESTED_PARENT_NODE_ID, NESTED_NODE_IDS);
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -440,15 +440,21 @@ describe("misc API calls", () => {
     expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toEqual({
       method: "DELETE",
     });
-    expect(fetchMock.mock.calls[TOP_LEVEL_REORDER_CALL_INDEX][1]).toMatchObject(
-      {
-        body: JSON.stringify({
-          node_ids: TOP_LEVEL_NODE_IDS,
-          parent_node_id: null,
-          showcase_id: 2,
-        }),
-      },
-    );
+
+    {
+      const options = fetchMock.mock.calls[
+          TOP_LEVEL_REORDER_CALL_INDEX
+        ][1] as RequestInit,
+        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+
+      expect(options.method).toBe("PUT");
+      expect(body).toMatchObject({
+        node_ids: TOP_LEVEL_NODE_IDS,
+        showcase_id: 2,
+      });
+      expect(body.parent_node_id).toBeNull();
+    }
+
     expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
       body: JSON.stringify({
         node_ids: NESTED_NODE_IDS,
@@ -506,8 +512,18 @@ describe("archive import", () => {
 
       expect(progressEvents).toEqual([
         { loaded: 50, percent: 50, phase: "uploading", total: 100 },
-        { loaded: 10, percent: null, phase: "uploading", total: null },
-        { loaded: null, percent: 100, phase: "processing", total: null },
+        {
+          loaded: 10,
+          percent: undefined,
+          phase: "uploading",
+          total: undefined,
+        },
+        {
+          loaded: undefined,
+          percent: 100,
+          phase: "processing",
+          total: undefined,
+        },
       ]);
 
       xhr.status = 201;
@@ -593,7 +609,7 @@ describe("export archive edge cases", () => {
             if (name === "x-noteharbor-omitted-showcases") {
               return "not-json";
             }
-            return null;
+            return undefined;
           },
         },
         ok: true,

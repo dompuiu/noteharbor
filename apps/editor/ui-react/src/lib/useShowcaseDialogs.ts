@@ -41,28 +41,34 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
   onDeleteSuggestion,
 }: UseShowcaseDialogsOptions) {
   // The merged add dialog's insertion point. `parent` is the container whose
-  // Grid the add tile or item menu belongs to; `afterId` null means append.
-  const [addTarget, setAddTarget] = useState<AddTarget | null>(null),
+  // Grid the add tile or item menu belongs to; `afterId` undefined means append.
+  const [addTarget, setAddTarget] = useState<AddTarget | undefined>(undefined),
     // A catalog shell or note card waiting for the one library note that
     // Replaces it in place.
-    [replaceNodeId, setReplaceNodeId] = useState<number | null>(null),
+    [replaceNodeId, setReplaceNodeId] = useState<number | undefined>(undefined),
     // The Note card whose Compare tray is open.
-    [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(null),
-    siblingTrayReturnNodeIdRef = useRef<number | null>(null),
+    [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | undefined>(
+      undefined,
+    ),
+    siblingTrayReturnNodeIdRef = useRef<number | undefined>(undefined),
     // The name dialog: adding a grouping after an item, or renaming a node.
-    [nameDialog, setNameDialog] = useState<NameDialogState | null>(null),
+    [nameDialog, setNameDialog] = useState<NameDialogState | undefined>(
+      undefined,
+    ),
     // The catalog shell whose metadata is being edited.
-    [editShellId, setEditShellId] = useState<number | null>(null),
+    [editShellId, setEditShellId] = useState<number | undefined>(undefined),
     // The card whose "Move into…" dialog is open.
-    [moveTargetId, setMoveTargetId] = useState<number | null>(null),
+    [moveTargetId, setMoveTargetId] = useState<number | undefined>(undefined),
     // The Category or Grouping whose subtree is being copied to another Showcase.
-    [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(null),
+    [duplicateSourceId, setDuplicateSourceId] = useState<number | undefined>(
+      undefined,
+    ),
     // Card whose menu opened the duplicate dialog; it takes focus back on close.
-    duplicateReturnNodeIdRef = useRef<number | null>(null);
+    duplicateReturnNodeIdRef = useRef<number | undefined>(undefined);
 
   let openAdd = function openAdd(
-      parent: ShowcaseNode | null,
-      afterId: number | null = null,
+      parent: ShowcaseNode | undefined,
+      afterId?: number,
       mode: AddMode = "notes",
     ) {
       if (!parent) {
@@ -84,8 +90,8 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
   {
     const addAfter =
       (mode: AddMode) =>
-      (parent: ShowcaseNode | null, node?: ShowcaseNode | null) =>
-        openAdd(parent, node?.id ?? null, mode);
+      (parent: ShowcaseNode | undefined, node?: ShowcaseNode) =>
+        openAdd(parent, node?.id ?? undefined, mode);
 
     let openRename = function openRename(node: ShowcaseNode) {
         const isCategory = node.node_type === "category";
@@ -124,7 +130,7 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
         setDuplicateSourceId(node.id);
       },
       closeDuplicate = function closeDuplicate() {
-        setDuplicateSourceId(null);
+        setDuplicateSourceId(undefined);
       },
       openReplaceFinder = function openReplaceFinder(node: ShowcaseNode) {
         setReplaceNodeId(node.id);
@@ -132,11 +138,11 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
 
     {
       const closeSiblingTray = useCallback(() => {
-        setSiblingTrayNodeId(null);
+        setSiblingTrayNodeId(undefined);
       }, []);
 
       let openSiblingTray = function openSiblingTray(
-          node: ShowcaseNode | null,
+          node: ShowcaseNode | undefined,
         ) {
           if (!node || !isNoteNode(node) || !node.note) {
             return;
@@ -147,25 +153,25 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
         },
         browseAllSiblings = function browseAllSiblings(node: ShowcaseNode) {
           // The picker takes focus, so the tray must not pull it back to the chip.
-          siblingTrayReturnNodeIdRef.current = null;
-          setSiblingTrayNodeId(null);
+          siblingTrayReturnNodeIdRef.current = undefined;
+          setSiblingTrayNodeId(undefined);
           setReplaceNodeId(node.id);
         };
 
       // Closing the duplicate dialog returns focus to the menu trigger that opened
       // It, so keyboard flow is not lost with the overlay.
       useEffect(() => {
-        if (duplicateSourceId != null) {
+        if (duplicateSourceId != undefined) {
           return;
         }
 
         const nodeId = duplicateReturnNodeIdRef.current;
 
-        if (nodeId == null) {
+        if (nodeId == undefined) {
           return;
         }
 
-        duplicateReturnNodeIdRef.current = null;
+        duplicateReturnNodeIdRef.current = undefined;
 
         {
           const card = sectionRef.current?.querySelector<HTMLElement>(
@@ -185,17 +191,17 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
       // Count that dropped to zero falls back to the card itself. Browse all notes
       // Clears the return id so the picker keeps focus.
       useEffect(() => {
-        if (siblingTrayNodeId != null) {
+        if (siblingTrayNodeId != undefined) {
           return;
         }
 
         const nodeId = siblingTrayReturnNodeIdRef.current;
 
-        if (nodeId == null) {
+        if (nodeId == undefined) {
           return;
         }
 
-        siblingTrayReturnNodeIdRef.current = null;
+        siblingTrayReturnNodeIdRef.current = undefined;
         requestAnimationFrame(() => {
           const cell = sectionRef.current?.querySelector<HTMLElement>(
             `.showcase-catalog-cell[data-showcase-node-id="${nodeId}"]`,
@@ -210,10 +216,10 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
 
       {
         const maybeFindNode = function maybeFindNode(
-            id: number | null,
-          ): ShowcaseNode | null {
-            if (id == null) {
-              return null;
+            id: number | undefined,
+          ): ShowcaseNode | undefined {
+            if (id == undefined) {
+              return undefined;
             }
             return findNodeById(nodes, id);
           },
@@ -229,7 +235,7 @@ export const useShowcaseDialogs = function useShowcaseDialogs({
           placedCategoryIds = new Set(
             nodes
               .map((node) => node.category_id)
-              .filter((categoryId) => categoryId != null),
+              .filter((categoryId) => categoryId != undefined),
           ),
           placedCategoryNames = new Set(
             nodes

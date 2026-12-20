@@ -9,11 +9,14 @@ import { styles } from "./test/stylesSource";
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
-const atRule = function atRule(source: string, header: string): string | null {
+const atRule = function atRule(
+    source: string,
+    header: string,
+  ): string | undefined {
     const start = source.indexOf(header);
 
     if (start === -1) {
-      return null;
+      return undefined;
     }
 
     let depth = 0;
@@ -34,7 +37,7 @@ const atRule = function atRule(source: string, header: string): string | null {
       }
     }
 
-    return null;
+    return undefined;
   },
   requireMatch = function requireMatch(
     source: string,

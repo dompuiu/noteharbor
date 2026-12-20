@@ -151,7 +151,7 @@ describe("ShowcasesProvider", () => {
       result = await context.deleteShowcase(2);
     });
 
-    expect(result).toEqual({ nextShowcaseId: null });
+    expect(result).toEqual({ nextShowcaseId: undefined });
     expect(screen.getByTestId("names")).toHaveTextContent("Summer");
   });
 

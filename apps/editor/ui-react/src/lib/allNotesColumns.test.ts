@@ -14,7 +14,7 @@ const installBridge = function installBridge(overrides = {}) {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
       getTableStates: vi.fn().mockResolvedValue({}),
       removeTableState: vi.fn().mockResolvedValue(undefined),
-      setTableState: vi.fn().mockResolvedValue(null),
+      setTableState: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     };
 
@@ -23,7 +23,7 @@ const installBridge = function installBridge(overrides = {}) {
   storedJson = function storedJson(key: string): unknown {
     const rawValue = window.localStorage.getItem(key);
 
-    if (rawValue === null) {
+    if (rawValue == undefined) {
       throw new Error(`Missing stored value for ${key}`);
     }
 
@@ -40,7 +40,7 @@ describe("all notes table state", () => {
     expect.hasAssertions();
     expect(loadAllNotesTableState()).toEqual({
       sortDirection: "asc",
-      sortKey: null,
+      sortKey: undefined,
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
     expect(defaultAllNotesTableState()).toEqual(loadAllNotesTableState());
@@ -88,7 +88,7 @@ describe("all notes table state", () => {
       }),
     );
 
-    expect(loadAllNotesTableState().sortKey).toBeNull();
+    expect(loadAllNotesTableState().sortKey).toBeUndefined();
   });
 
   test("ignores an unknown sort key", () => {
@@ -105,14 +105,14 @@ describe("all notes table state", () => {
 
     expect(loadAllNotesTableState()).toMatchObject({
       sortDirection: "asc",
-      sortKey: null,
+      sortKey: undefined,
     });
   });
 
   test("mirrors every save through the desktop bridge", () => {
     expect.hasAssertions();
 
-    const setTableState = vi.fn().mockResolvedValue(null);
+    const setTableState = vi.fn().mockResolvedValue(undefined);
     installBridge({ setTableState });
 
     saveAllNotesTableState({

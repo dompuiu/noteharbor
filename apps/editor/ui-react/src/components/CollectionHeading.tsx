@@ -208,7 +208,7 @@ let CollectionCommitPair = function CollectionCommitPair({
         onSelect: startCollectionRename,
       };
     } else {
-      value = null;
+      value = undefined;
     }
 
     if (onDeleteCollection) {
@@ -221,10 +221,10 @@ let CollectionCommitPair = function CollectionCommitPair({
         separated: Boolean(onRenameCollection),
       };
     } else {
-      value2 = null;
+      value2 = undefined;
     }
     collectionActionItems = [value, value2].filter(
-      (item): item is NonNullable<typeof item> => item != null,
+      (item): item is NonNullable<typeof item> => item != undefined,
     );
 
     if (collection && onRenameCollection && !isNewCollection) {
@@ -308,7 +308,7 @@ export const CollectionHeading = function CollectionHeading(
       </div>
     );
   } else {
-    headingActions = null;
+    headingActions = undefined;
   }
 
   // The error a collection form owns, computed once: only one of the three
@@ -339,7 +339,7 @@ export const CollectionHeading = function CollectionHeading(
         </p>
       );
     } else {
-      content = null;
+      content = undefined;
     }
     headingNotice = (
       <>
@@ -349,7 +349,7 @@ export const CollectionHeading = function CollectionHeading(
       </>
     );
   } else {
-    headingNotice = null;
+    headingNotice = undefined;
   }
 
   return (
@@ -365,11 +365,11 @@ export const CollectionHeading = function CollectionHeading(
 
 export interface CollectionHeadingProps {
   canSaveCollectionEdit: boolean;
-  collection: Collection | null;
+  collection: Collection | undefined;
   collectionActionError: string;
   collectionEditDialog: ReactNode;
   collectionEditError: string;
-  collectionEditFieldRef?: RefObject<HTMLInputElement | null> | null;
+  collectionEditFieldRef?: RefObject<HTMLInputElement | null>;
   collectionEditName: string;
   collectionNameFieldRef: RefObject<HTMLInputElement | null>;
   collectionRenameDraft: string;
@@ -390,18 +390,18 @@ export interface CollectionHeadingProps {
   loadingCollections: boolean;
   newCollectionError: string;
   newCollectionName: string;
-  onCancelCollectionEdit?: (() => void) | null;
-  onCancelNewCollection?: (() => void) | null;
-  onCollectionEditNameBlur?: (() => void) | null;
-  onCollectionEditNameChange?: ((name: string) => void) | null;
-  onCollectionEditNameKeyDown?:
-    | ((event: ReactKeyboardEvent<HTMLInputElement>) => void)
-    | null;
-  onDeleteCollection?: (() => void | Promise<void>) | null;
-  onDeleteCollectionEdit?: (() => void | Promise<void>) | null;
-  onNewCollectionNameChange?: ((name: string) => void) | null;
-  onRenameCollection?: ((name: string) => void | Promise<void>) | null;
-  onSaveCollectionEdit?: (() => void | Promise<void>) | null;
+  onCancelCollectionEdit?: () => void;
+  onCancelNewCollection?: () => void;
+  onCollectionEditNameBlur?: () => void;
+  onCollectionEditNameChange?: (name: string) => void;
+  onCollectionEditNameKeyDown?: (
+    event: ReactKeyboardEvent<HTMLInputElement>,
+  ) => void;
+  onDeleteCollection?: () => void | Promise<void>;
+  onDeleteCollectionEdit?: () => void | Promise<void>;
+  onNewCollectionNameChange?: (name: string) => void;
+  onRenameCollection?: (name: string) => void | Promise<void>;
+  onSaveCollectionEdit?: () => void | Promise<void>;
   renamingCollection: boolean;
   savingCollectionEdit: boolean;
   savingCollectionRename: boolean;

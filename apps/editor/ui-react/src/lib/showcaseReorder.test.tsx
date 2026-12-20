@@ -32,12 +32,12 @@ const rect = function rect({
     clientX = 0,
     clientY = 0,
     currentTarget = document.createElement("div"),
-    relatedTarget = null,
+    relatedTarget,
   }: {
     clientX?: number;
     clientY?: number;
     currentTarget?: HTMLElement;
-    relatedTarget?: EventTarget | null;
+    relatedTarget?: EventTarget;
   } = {}) {
     const element = currentTarget;
     element.getBoundingClientRect = () => rect();
@@ -158,7 +158,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
-    expect(result.current.draggedId).toBeNull();
+    expect(result.current.draggedId).toBeUndefined();
   });
 
   test("closes an open drawer on Escape before cancelling the drag", () => {
@@ -188,14 +188,14 @@ describe("useShowcaseReorder drag lifecycle", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
-    expect(result.current.drawerId).toBeNull();
+    expect(result.current.drawerId).toBeUndefined();
     expect(result.current.draggedId).toBe(1);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
-    expect(result.current.draggedId).toBeNull();
+    expect(result.current.draggedId).toBeUndefined();
   });
 
   test("handles edge drops, non-last after drops, and no-op leaves", () => {
@@ -211,7 +211,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
       result.current.handleDragOver(dragEvent({ clientX: 120 }), 2);
     });
 
-    expect(result.current.dropTarget).toBeNull();
+    expect(result.current.dropTarget).toBeUndefined();
 
     act(() => {
       result.current.handleDragOver(dragEvent({ clientX: 80 }), THIRD_NODE_ID);
@@ -273,7 +273,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
       });
     });
 
-    expect(result.current.springId).toBeNull();
+    expect(result.current.springId).toBeUndefined();
 
     act(() => {
       result.current.handleDragOver(dragEvent({ clientX: 50 }), FIFTH_NODE_ID, {
@@ -284,7 +284,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
       result.current.handleDragLeave(dragEvent(), FIFTH_NODE_ID);
     });
 
-    expect(result.current.springId).toBeNull();
+    expect(result.current.springId).toBeUndefined();
 
     act(() => {
       result.current.handleDragOver(dragEvent({ clientX: 50 }), FIFTH_NODE_ID, {
@@ -311,7 +311,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
       });
     }
 
-    expect(result.current.springId).toBeNull();
+    expect(result.current.springId).toBeUndefined();
     expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
   });
 });

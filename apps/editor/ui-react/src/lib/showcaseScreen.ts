@@ -26,21 +26,21 @@ type DragPlacement = "into" | "after" | "before";
 interface DragTarget {
   placement: DragPlacement;
   nodeId?: number;
-  parentId?: number | null;
+  parentId?: number;
   childId?: number;
 }
 
 export interface DragState {
   sourceId: number;
-  springId?: number | null;
-  drawerId?: number | null;
-  drawerTarget?: DragTarget | null;
-  target?: DragTarget | null;
+  springId?: number;
+  drawerId?: number;
+  drawerTarget?: DragTarget;
+  target?: DragTarget;
 }
 
 export interface AddTarget {
   parent: ShowcaseNode;
-  afterId: number | null;
+  afterId: number | undefined;
   mode: AddMode;
 }
 
@@ -50,7 +50,7 @@ export interface NameDialogBase {
   label: string;
   initialValue: string;
   submitLabel: string;
-  suggestionsLabel?: string | null;
+  suggestionsLabel?: string;
   onDeleteSuggestion?: (category: Category) => Promise<void>;
 }
 
@@ -64,7 +64,7 @@ export type NameDialogState =
 
 export interface EditingNote {
   id: number;
-  collectionId: number | null;
+  collectionId: number | undefined;
   nodeId: number;
 }
 
@@ -132,13 +132,13 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       value: "unseen",
     },
   ],
-  // Narrow the shared walker's id to the screen's non-null state.
+  // Narrow the shared walker's id to the screen's non-undefined state.
   findNodeById = function findNodeById(
     nodes: ShowcaseNode[],
-    nodeId: number | null | undefined,
-  ): ShowcaseNode | null {
-    if (nodeId == null) {
-      return null;
+    nodeId: number | undefined,
+  ): ShowcaseNode | undefined {
+    if (nodeId == undefined) {
+      return undefined;
     }
     return findNodeByIdRaw(nodes, nodeId);
   },
@@ -147,7 +147,7 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   isDragState = function isDragState(value: unknown): value is DragState {
     return (
       typeof value === "object" &&
-      value !== null &&
+      value != undefined &&
       "sourceId" in value &&
       typeof (value as { sourceId?: unknown }).sourceId === "number"
     );
@@ -189,7 +189,7 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // The canvas-level outcome line for an in-flight drag. It reads the tree that
   // Is on screen, so a level that vanished mid-drag falls back to a plain label.
   dragOutcomeLabel = function dragOutcomeLabel(
-    state: DragState | null,
+    state: DragState | undefined,
     nodes: ShowcaseNode[],
   ): string {
     if (!state) {
@@ -199,7 +199,7 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     const source = findNodeById(nodes, state.sourceId),
       sourceName = showcaseNodeLabel(source);
 
-    if (state.springId != null) {
+    if (state.springId != undefined) {
       return `Hold to open “${showcaseNodeLabel(findNodeById(nodes, state.springId))}” · release appends`;
     }
 
@@ -221,7 +221,7 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       } “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.childId))}”`;
     }
 
-    if (state.drawerId != null && state.target == null) {
+    if (state.drawerId != undefined && state.target == undefined) {
       return `Inside “${showcaseNodeLabel(findNodeById(nodes, state.drawerId))}” · between rows to place precisely`;
     }
 
@@ -282,7 +282,7 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       issue_date: note.issue_date ?? "",
       notes: note.notes ?? "",
       owned,
-      scraped_data: note.scraped_data ?? null,
+      scraped_data: note.scraped_data ?? undefined,
       serial: note.serial ?? "",
       tags: tagsValue
         .map((tag) => {

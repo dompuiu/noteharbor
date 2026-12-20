@@ -40,7 +40,7 @@ describe("isArchiveFile", () => {
       false,
     );
     expect(isArchiveFile(file("notes.txt", "text/plain"))).toBe(false);
-    expect(isArchiveFile(null)).toBe(false);
+    expect(isArchiveFile(undefined)).toBe(false);
     expect(isArchiveFile(undefined)).toBe(false);
   });
 });
@@ -58,10 +58,12 @@ describe("getDroppedArchiveFile", () => {
     ).toBe(dropped);
   });
 
-  test("returns null when the drop holds no archive", () => {
+  test("returns undefined when the drop holds no archive", () => {
     expect.hasAssertions();
-    expect(getDroppedArchiveFile(dropEvent([file("photo.png")]))).toBeNull();
-    expect(getDroppedArchiveFile(dropEvent([]))).toBeNull();
+    expect(
+      getDroppedArchiveFile(dropEvent([file("photo.png")])),
+    ).toBeUndefined();
+    expect(getDroppedArchiveFile(dropEvent([]))).toBeUndefined();
   });
 });
 
@@ -94,7 +96,7 @@ describe("formatFileSize", () => {
 
   test("has no label for a missing or impossible size", () => {
     expect.hasAssertions();
-    expect(formatFileSize(null)).toBe("");
+    expect(formatFileSize(undefined)).toBe("");
     expect(formatFileSize(undefined)).toBe("");
     expect(formatFileSize(-1)).toBe("");
     expect(formatFileSize(Number.NaN)).toBe("");

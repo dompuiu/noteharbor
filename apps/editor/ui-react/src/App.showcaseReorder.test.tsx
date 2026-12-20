@@ -102,7 +102,7 @@ const CATEGORY_NODE_ID = 10,
     issue_date: "1990",
   }),
   requireElement = function requireElement<E extends Element>(
-    element: E | null,
+    element: E | null | undefined,
   ): E {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -190,7 +190,7 @@ const CATEGORY_NODE_ID = 10,
       .map((card) => card.getAttribute("aria-label"))
       .filter(
         (label): label is string =>
-          label != null &&
+          label != undefined &&
           ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
       );
   },

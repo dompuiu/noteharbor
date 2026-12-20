@@ -18,8 +18,8 @@ const DATE_JAN_1_1917 = 19_170_101,
   // Table orders on. A column that reads as a date or a number must never be
   // Sorted as a string: `1917` and `01/01/1917` are the same year, and
   // `1,000 Lei` is ten times `100 Lei`, not a word beginning with "1,0".
-  numberOrFail = function numberOrFail(value: number | null): number {
-    if (value == null) {
+  numberOrFail = function numberOrFail(value: number | undefined): number {
+    if (value == undefined) {
       throw new Error("Expected a sort value");
     }
 
@@ -47,12 +47,12 @@ describe("parseNoteDate", () => {
     expect(parseNoteDate("1938-12-21")).toBe(DATE_DEC_21_1938);
   });
 
-  test("returns null for what it cannot read", () => {
+  test("returns undefined for what it cannot read", () => {
     expect.hasAssertions();
-    expect(parseNoteDate("")).toBeNull();
-    expect(parseNoteDate("circa 1917")).toBeNull();
-    expect(parseNoteDate("13/45/1917")).toBeNull();
-    expect(parseNoteDate(undefined)).toBeNull();
+    expect(parseNoteDate("")).toBeUndefined();
+    expect(parseNoteDate("circa 1917")).toBeUndefined();
+    expect(parseNoteDate("13/45/1917")).toBeUndefined();
+    expect(parseNoteDate(undefined)).toBeUndefined();
   });
 });
 
@@ -74,10 +74,10 @@ describe("parseDenominationValue", () => {
     expect(parseDenominationValue("100 Lei")).toBe(DENOMINATION_100_LEI);
   });
 
-  test("returns null for something that is not a denomination", () => {
+  test("returns undefined for something that is not a denomination", () => {
     expect.hasAssertions();
-    expect(parseDenominationValue("")).toBeNull();
-    expect(parseDenominationValue("Uncut sheet")).toBeNull();
+    expect(parseDenominationValue("")).toBeUndefined();
+    expect(parseDenominationValue("Uncut sheet")).toBeUndefined();
   });
 });
 
@@ -90,9 +90,9 @@ describe("parseGradeValue", () => {
     expect(parseGradeValue("58 EPQ")).toBe(GRADE_58);
   });
 
-  test("returns null when a grade carries no number", () => {
+  test("returns undefined when a grade carries no number", () => {
     expect.hasAssertions();
-    expect(parseGradeValue("")).toBeNull();
-    expect(parseGradeValue("Uncirculated")).toBeNull();
+    expect(parseGradeValue("")).toBeUndefined();
+    expect(parseGradeValue("Uncirculated")).toBeUndefined();
   });
 });

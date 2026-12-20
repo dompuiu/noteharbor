@@ -99,7 +99,7 @@ describe("scraped field mapping", () => {
 
   test("keeps the scraped identity separate from the page URL", () => {
     expect.hasAssertions();
-    expect(inferGradingCompany("https://example.com/note")).toBeNull();
+    expect(inferGradingCompany("https://example.com/note")).toBeUndefined();
     expect(urlHostname("https://www.example.com/note")).toBe("example.com");
     expect(urlHostname("not a url")).toBe("");
   });
@@ -183,7 +183,7 @@ describe("scrape conflict decisions", () => {
 
     expect(plan.mappedUpdates).toEqual({ grading_company: "PMG" });
     expect(plan.pageFieldNames).toEqual([]);
-    expect(plan.details).toBeNull();
+    expect(plan.details).toBeUndefined();
   });
 
   test("turns preview images into slot URLs", () => {
@@ -191,10 +191,10 @@ describe("scrape conflict decisions", () => {
     expect(
       pendingScrapedImagesFromPreview([
         { sourceUrl: "front.jpg", type: "front", variant: "full" },
-        { sourceUrl: null, type: "back", variant: "thumbnail" },
+        { sourceUrl: undefined, type: "back", variant: "thumbnail" },
       ]),
     ).toEqual({
-      image_back_thumbnail: null,
+      image_back_thumbnail: undefined,
       image_front_full: "front.jpg",
     });
   });

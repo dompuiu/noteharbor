@@ -122,7 +122,7 @@ let escapeRule = function escapeRule(
 
     // A focused control owns Enter/Space: the browser activates it instead of
     // The slideshow opening the preview.
-    if (isNativeControl(event.target)) {
+    if (isNativeControl(event.target ?? undefined)) {
       return true;
     }
 
@@ -177,7 +177,7 @@ export const useSlideshowKeys = function useSlideshowKeys(
       }
 
       // Tab stays in the room; a sibling dialog keeps its own walk.
-      if (trapTabKey(event, current.screenRef.current)) {
+      if (trapTabKey(event, current.screenRef.current ?? undefined)) {
         return;
       }
 
@@ -220,7 +220,7 @@ export interface SlideshowKeyOptions {
   enabled: boolean;
   failedPlateSources: Set<string>;
   move: (offset: number) => void;
-  note: Note | null;
+  note: Note | undefined;
   notesLength: number;
   onAdd?: (noteId: number) => void;
   onChangeIndex: (position: number) => void;

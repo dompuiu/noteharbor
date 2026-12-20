@@ -31,7 +31,7 @@ describe("shouldHandOffToFilters", () => {
       shouldHandOffToFilters({
         ...base,
         currentIndex: -1,
-        rowElement: null,
+        rowElement: undefined,
       }),
     ).toBe(false);
   });

@@ -16,12 +16,12 @@ interface ShowcaseNameOption extends SelectOption {
 }
 
 interface ShowcaseNameFieldProps {
-  deletingSuggestionId?: number | null;
+  deletingSuggestionId?: number;
   label: string;
   onChange: (name: string) => void;
   onDelete?: (suggestion: Category) => void;
   suggestions?: Category[];
-  suggestionsLabel?: string | null;
+  suggestionsLabel?: string;
   value: string;
 }
 
@@ -41,7 +41,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
     return suggestion.name;
   },
   ShowcaseNameField = function ShowcaseNameField({
-    deletingSuggestionId = null,
+    deletingSuggestionId,
     label,
     onChange,
     onDelete,
@@ -74,7 +74,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
         if (
           !suggestion ||
           !canDelete(suggestion) ||
-          (deletingSuggestionId != null &&
+          (deletingSuggestionId != undefined &&
             deletingSuggestionId === suggestion.id)
         ) {
           return;
@@ -86,7 +86,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
         const suggestion = suggestionFor(option);
 
         if (!suggestion) {
-          return null;
+          return undefined;
         }
 
         if (canDelete(suggestion)) {
@@ -95,7 +95,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
               aria-keyshortcuts="Delete"
               aria-label={`Delete ${suggestion.name} from the category pool`}
               className="showcase-name-suggestion-delete"
-              disabled={deletingSuggestionId != null}
+              disabled={deletingSuggestionId != undefined}
               onClick={(event) => {
                 event.stopPropagation();
                 deleteSuggestion(option);
@@ -120,7 +120,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
           );
         }
 
-        return null;
+        return undefined;
       },
       resolvedOnDeleteOption,
       resolvedRenderOptionAction;

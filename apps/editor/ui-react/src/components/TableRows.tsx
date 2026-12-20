@@ -12,25 +12,25 @@ import { NoteRow } from "./NoteRow";
 import { DRAG_PREVIEW_OFFSET } from "../lib/dragPreview";
 
 interface TableRowsProps {
-  activeNoteId: number | null;
+  activeNoteId: number | undefined;
   canMove: boolean;
   canReorder: boolean;
   columns: TableColumn[];
   dragStateRef: RefObject<DragState>;
   emptyContent: ReactNode;
-  findCurrentNoteId: number | null;
+  findCurrentNoteId: number | undefined;
   findMarksByNoteId: {
     get: (noteId: number) => Record<string, string[]> | undefined;
   };
   handlers: RowHandlers;
   notes: Note[];
   onReorder: (
-    draggedNoteId: number | null,
+    draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: DropPlacement,
   ) => void | Promise<void>;
   reorderRail: boolean;
-  rowElementFor: (noteId: number) => HTMLTableRowElement | null;
+  rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
   rowModelsByNoteId: { get: (noteId: number) => NoteRowModel | undefined };
   selectedIdSet: { has: (noteId: number) => boolean };
   showGutter: boolean;
@@ -75,10 +75,10 @@ export const TableRows = function TableRows({
   virtualRows,
 }: TableRowsProps) {
   const [drag, setDrag] = useState<DragState>(() => ({
-      draggedNoteId: null,
-      dropTarget: null,
+      draggedNoteId: undefined,
+      dropTarget: undefined,
     })),
-    dragPreviewRef = useRef<HTMLTableElement | null>(null),
+    dragPreviewRef = useRef<HTMLTableElement | undefined>(undefined),
     // The drag handlers have to keep their identity for the row memo boundary to
     // Hold, so they read the latest props and drag state through refs instead of
     // Closing over them.
@@ -96,7 +96,7 @@ export const TableRows = function TableRows({
       const clearDragPreview = function clearDragPreview() {
           if (dragPreviewRef.current) {
             dragPreviewRef.current.remove();
-            dragPreviewRef.current = null;
+            dragPreviewRef.current = undefined;
           }
         },
         setDragState = function setDragState(next: DragState) {
@@ -105,7 +105,7 @@ export const TableRows = function TableRows({
         },
         clearDrag = function clearDrag() {
           clearDragPreview();
-          setDragState({ draggedNoteId: null, dropTarget: null });
+          setDragState({ draggedNoteId: undefined, dropTarget: undefined });
         },
         moveDropTarget = function moveDropTarget(
           noteId: number,
@@ -185,7 +185,7 @@ export const TableRows = function TableRows({
         ) {
           if (
             !latestPropsRef.current.canReorder ||
-            dragStateRef.current.draggedNoteId === null
+            dragStateRef.current.draggedNoteId == undefined
           ) {
             return;
           }
@@ -217,7 +217,7 @@ export const TableRows = function TableRows({
 
           setDragState({
             draggedNoteId: dragStateRef.current.draggedNoteId,
-            dropTarget: null,
+            dropTarget: undefined,
           });
         },
         reorderOver = function reorderOver(
@@ -261,7 +261,7 @@ export const TableRows = function TableRows({
         ) {
           if (
             !latestPropsRef.current.canReorder ||
-            dragStateRef.current.draggedNoteId === null
+            dragStateRef.current.draggedNoteId == undefined
           ) {
             return;
           }
@@ -277,7 +277,7 @@ export const TableRows = function TableRows({
           if (
             event.defaultPrevented ||
             !latestPropsRef.current.canReorder ||
-            draggedNoteId === null ||
+            draggedNoteId == undefined ||
             !dropTarget
           ) {
             return;
@@ -333,7 +333,7 @@ export const TableRows = function TableRows({
               if (drag.dropTarget && drag.dropTarget.noteId === note.id) {
                 dropPlacement = drag.dropTarget.placement;
               } else {
-                dropPlacement = null;
+                dropPlacement = undefined;
               }
 
               return (
@@ -344,7 +344,7 @@ export const TableRows = function TableRows({
                   canReorder={canReorder}
                   columns={columns}
                   dropPlacement={dropPlacement}
-                  findMarks={findMarksByNoteId.get(note.id) ?? null}
+                  findMarks={findMarksByNoteId.get(note.id) ?? undefined}
                   handlers={rowHandlers}
                   index={virtualRow.index}
                   isActive={activeNoteId === note.id}

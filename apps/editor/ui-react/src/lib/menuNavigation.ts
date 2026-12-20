@@ -11,7 +11,7 @@ type MenuItem = HTMLElement & { disabled?: boolean };
 
 export const handleMenuNavigation = function handleMenuNavigation(
   event: KeyboardEvent,
-  panel: Element | null | undefined,
+  panel: Element | undefined,
   itemSelector: string,
 ): void {
   // A disabled item is not a stop: native focus() refuses it, which would

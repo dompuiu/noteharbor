@@ -50,10 +50,10 @@ export const useShowcaseView = function useShowcaseView({
       () => [],
     ),
     currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds),
-    currentNode: ShowcaseNode | null = currentPath.at(-1) ?? null,
+    currentNode: ShowcaseNode | undefined = currentPath.at(-1) ?? undefined,
     displayNode = chooseLazy(
       currentNode?.node_type === "category",
-      () => null,
+      () => undefined,
       () => currentNode,
     ),
     displayPath: ShowcaseNode[] = chooseLazy(
@@ -68,7 +68,7 @@ export const useShowcaseView = function useShowcaseView({
       () => filterCatalogTree(displayChildren, cardFilter),
       () => displayChildren,
     ),
-    isRootExpanded = displayNode == null,
+    isRootExpanded = displayNode == undefined,
     // An empty Showcase already has its own invitation; a filter on it must not
     // Stack a second empty box on top.
     filterEmpty =
@@ -92,10 +92,10 @@ export const useShowcaseView = function useShowcaseView({
       () => levelTotals.total,
     ),
     // Card to refocus after a drill or a level jump.
-    restoreFocusNodeIdRef = useRef<number | null>(null),
+    restoreFocusNodeIdRef = useRef<number | undefined>(undefined),
     drillKey = urlDrillIds.join("/");
 
-  let openNode = function openNode(node: ShowcaseNode | null) {
+  let openNode = function openNode(node: ShowcaseNode | undefined) {
       if (!node || node.node_type === "category") {
         return;
       }
@@ -104,22 +104,22 @@ export const useShowcaseView = function useShowcaseView({
       void navigate({ search: showcaseNodeSearch(node.id) });
     },
     navigateTo = function navigateTo(targetIndex: number) {
-      restoreFocusNodeIdRef.current = displayNode?.id ?? null;
+      restoreFocusNodeIdRef.current = displayNode?.id ?? undefined;
       let rawTargetId, target, targetId;
       if (targetIndex < 0) {
-        rawTargetId = null;
+        rawTargetId = undefined;
       } else {
-        rawTargetId = urlDrillIds[targetIndex] ?? null;
+        rawTargetId = urlDrillIds[targetIndex] ?? undefined;
       }
 
-      if (rawTargetId == null) {
-        target = null;
+      if (rawTargetId == undefined) {
+        target = undefined;
       } else {
         target = findNodeById(nodes, rawTargetId);
       }
 
       if (target?.node_type === "category") {
-        targetId = null;
+        targetId = undefined;
       } else {
         targetId = rawTargetId;
       }
@@ -218,11 +218,11 @@ export const useShowcaseView = function useShowcaseView({
 
     const nodeId = restoreFocusNodeIdRef.current;
 
-    if (nodeId == null) {
+    if (nodeId == undefined) {
       return;
     }
 
-    restoreFocusNodeIdRef.current = null;
+    restoreFocusNodeIdRef.current = undefined;
 
     {
       const card = sectionRef.current?.querySelector<HTMLElement>(

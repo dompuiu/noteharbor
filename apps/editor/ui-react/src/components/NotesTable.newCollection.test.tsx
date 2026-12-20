@@ -14,7 +14,7 @@ vi.mock("../lib/api", () => ({
 
 const ROW_HEIGHT = 43,
   requireElement = function requireElement<T extends Element>(
-    element: T | null,
+    element: T | null | undefined,
   ): T {
     if (!element) {
       throw new Error("Expected element to exist");
@@ -27,8 +27,8 @@ const ROW_HEIGHT = 43,
     return render(
       <MemoryRouter>
         <NotesTable
-          collection={null}
-          collectionId={null}
+          collection={undefined}
+          collectionId={undefined}
           collections={[makeCollection({ id: 1, name: "Default" })]}
           collectionsError=""
           loadingCollections={false}

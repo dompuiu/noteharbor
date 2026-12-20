@@ -22,16 +22,16 @@ import type {
 } from "../types/domain";
 
 interface ShowcaseScreenDialogsProps {
-  addTarget: AddTarget | null;
+  addTarget: AddTarget | undefined;
   collections?: Collection[];
-  duplicateSourceNode: ShowcaseNode | null;
-  editShellNode: ShowcaseNode | null;
-  moveTargetNode: ShowcaseNode | null;
-  nameDialog: NameDialogState | null;
+  duplicateSourceNode: ShowcaseNode | undefined;
+  editShellNode: ShowcaseNode | undefined;
+  moveTargetNode: ShowcaseNode | undefined;
+  nameDialog: NameDialogState | undefined;
   nameDialogSuggestions: Category[];
   nodes: ShowcaseNode[];
   otherShowcases: Showcase[];
-  replaceNode: ShowcaseNode | null;
+  replaceNode: ShowcaseNode | undefined;
   onAddGrouping: (name: string) => Promise<void> | void;
   onAddNotes: (noteIds: number[], notes: Note[]) => Promise<void> | void;
   onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
@@ -41,14 +41,11 @@ interface ShowcaseScreenDialogsProps {
   onCloseMove: () => void;
   onCloseName: () => void;
   onCloseReplace: () => void;
-  onDuplicate: (
-    showcaseId: number,
-    parentId?: number | null,
-  ) => Promise<void> | void;
+  onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
   onEditShell: (entries: CatalogEntry[]) => Promise<void> | void;
   onMove: (
     sourceId: number,
-    parentId: number | null,
+    parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | boolean;
   onReplaceNode: (noteIds: number[]) => Promise<void> | void;
@@ -86,7 +83,7 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
   let content;
   if (replaceNode && (isCatalogEntry(replaceNode) || isNoteNode(replaceNode))) {
     let resolvedExcludeNoteIds, nameValue;
-    if (isNoteNode(replaceNode) && replaceNode.note_id != null) {
+    if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
       resolvedExcludeNoteIds = [replaceNode.note_id];
     } else {
       resolvedExcludeNoteIds = undefined;
@@ -112,7 +109,7 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
       />
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <>
@@ -172,7 +169,7 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
           title="Edit placeholder"
         >
           <ShowcaseCatalogShellForm
-            entry={editShellNode.entry ?? null}
+            entry={editShellNode.entry ?? undefined}
             onAdd={onEditShell}
             onClose={onCloseEditShell}
             submitLabel="Save details"

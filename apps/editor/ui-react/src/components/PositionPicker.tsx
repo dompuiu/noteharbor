@@ -5,7 +5,7 @@ import type { Note } from "../types/domain";
 interface PositionPickerProps {
   notes: Note[];
   onSelect: (id: number) => void;
-  selectedId: number | null;
+  selectedId: number | undefined;
 }
 
 const PositionPicker = function PositionPicker({
@@ -16,7 +16,7 @@ const PositionPicker = function PositionPicker({
   const filterLabel = "Filter by denomination or catalog number",
     [filter, setFilter] = useState(""),
     listRef = useRef<HTMLDivElement>(null),
-    selectedButtonRef = useRef<HTMLButtonElement>(null),
+    selectedButtonRef = useRef<HTMLButtonElement | null>(null),
     hasAutoScrolledRef = useRef(false),
     filteredNotes = useMemo(() => {
       const term = filter.trim().toLowerCase();
@@ -62,7 +62,7 @@ const PositionPicker = function PositionPicker({
     content = <p className="muted position-picker-empty">No notes match.</p>;
   } else {
     content = filteredNotes.map((note) => {
-      const thumb: string | null = noteThumbnailPath(note),
+      const thumb: string | undefined = noteThumbnailPath(note),
         isSelected = note.id === selectedId;
       let resolvedClassName, resolvedRef, content;
       if (isSelected) {
@@ -74,7 +74,7 @@ const PositionPicker = function PositionPicker({
       if (isSelected) {
         resolvedRef = selectedButtonRef;
       } else {
-        resolvedRef = null;
+        resolvedRef = undefined;
       }
 
       if (thumb) {

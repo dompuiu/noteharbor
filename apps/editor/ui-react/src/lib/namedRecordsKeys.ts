@@ -2,11 +2,11 @@ import { isEditableElement } from "./editableElement";
 import type { NamedRecord } from "./namedRecords";
 
 interface NamedRecordsKeyContext<T extends NamedRecord> {
-  anchor: HTMLElement | null;
+  anchor: HTMLElement | undefined;
   clearCursor: () => void;
   confirmOpen: boolean;
   focusRow: (id: number) => void;
-  focusedId: number | null;
+  focusedId: number | undefined;
   isAdding: boolean;
   moveFocus: (offset: number) => void;
   onAdd: () => void;
@@ -14,7 +14,7 @@ interface NamedRecordsKeyContext<T extends NamedRecord> {
   onEdit: (record: T) => void;
   pageFocus: (direction: number) => void;
   records: T[];
-  rowFor: (id: number) => HTMLTableRowElement | null;
+  rowFor: (id: number) => HTMLTableRowElement | undefined;
 }
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
@@ -23,14 +23,14 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
     return (
       isEditableElement(event.target) ||
       (event.target instanceof Element &&
-        event.target.closest("#app-sidebar") !== null)
+        event.target.closest("#app-sidebar") != undefined)
     );
   },
   focusedRow = function focusedRow<T extends NamedRecord>(
     context: NamedRecordsKeyContext<T>,
-  ): HTMLTableRowElement | null {
-    if (context.focusedId == null) {
-      return null;
+  ): HTMLTableRowElement | undefined {
+    if (context.focusedId == undefined) {
+      return undefined;
     }
     return context.rowFor(context.focusedId);
   },
@@ -83,7 +83,7 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
       if (event.key === "End") {
         target = context.records.at(-1);
       } else {
-        target = null;
+        target = undefined;
       }
     }
 

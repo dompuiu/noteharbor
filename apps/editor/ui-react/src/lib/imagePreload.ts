@@ -22,7 +22,7 @@ interface PreloadHookOptions extends PreloadOptions {
 }
 
 interface ImageSource {
-  src?: string | null;
+  src?: string;
 }
 
 // Full-size plate scans run to several megabytes, and a decoded frame is much
@@ -55,13 +55,13 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       const oldestSrc = cache.keys().next().value;
       // Dropping the reference lets the browser reclaim the decoded frame.
       // Clearing `src` would risk firing another request for the current page.
-      if (oldestSrc != null) {
+      if (oldestSrc != undefined) {
         cache.delete(oldestSrc);
       }
     }
   },
   decodeInBackground = function decodeInBackground(
-    image: HTMLImageElement | null | undefined,
+    image: HTMLImageElement | undefined,
   ): void {
     if (typeof image?.decode === "function") {
       image.decode().catch(() => {});
@@ -70,9 +70,9 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   preloadImage = function preloadImage(
     src: unknown,
     { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
-  ): HTMLImageElement | null {
+  ): HTMLImageElement | undefined {
     if (!src || typeof src !== "string" || typeof Image === "undefined") {
-      return null;
+      return undefined;
     }
 
     let kind: CacheKind, images, cached;
@@ -122,7 +122,7 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
     }
   },
   preloadImages = function preloadImages(
-    srcs: readonly unknown[] | null | undefined,
+    srcs: readonly unknown[] | undefined,
     options?: PreloadOptions,
   ): void {
     (srcs ?? []).forEach((src) => preloadImage(src, options));
@@ -132,9 +132,9 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   getPreloadedImage = function getPreloadedImage(
     src: unknown,
     { cache = "full" }: { cache?: CacheKind } = {},
-  ): HTMLImageElement | null {
+  ): HTMLImageElement | undefined {
     if (!src || typeof src !== "string") {
-      return null;
+      return undefined;
     }
 
     let kind: CacheKind, images, image;
@@ -151,13 +151,13 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       rememberImage(src, image, kind);
     }
 
-    return image ?? null;
+    return image ?? undefined;
   },
   // The previous/next sources in a wrapping image sequence, skipping a
   // Neighbour that is the same image as the open one (a note with only one
   // Side) and any missing source.
   neighbouringImageSources = function neighbouringImageSources(
-    items: readonly ImageSource[] | null | undefined,
+    items: readonly ImageSource[] | undefined,
     index: number,
   ): string[] {
     if (!items || items.length < 2 || index < 0) {
@@ -182,7 +182,7 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   // Waits that long before asking for an idle slot, so a held arrow key does not
   // Queue a fetch for every note it skips past.
   useImagePreload = function useImagePreload(
-    srcs: readonly unknown[] | null | undefined,
+    srcs: readonly unknown[] | undefined,
     {
       cache = "full",
       decode = false,
@@ -206,8 +206,9 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       }
 
       let cancelled = false,
-        idleHandle: ReturnType<typeof requestIdleCallback> | null = null,
-        timer: ReturnType<typeof setTimeout> | null = null;
+        idleHandle: ReturnType<typeof requestIdleCallback> | undefined =
+          undefined,
+        timer: ReturnType<typeof setTimeout> | undefined = undefined;
       const run = () => {
           if (!cancelled) {
             preloadCurrentUrls();
@@ -234,11 +235,14 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
       return () => {
         cancelled = true;
 
-        if (idleHandle != null && typeof cancelIdleCallback === "function") {
+        if (
+          idleHandle != undefined &&
+          typeof cancelIdleCallback === "function"
+        ) {
           cancelIdleCallback(idleHandle);
         }
 
-        if (timer != null) {
+        if (timer != undefined) {
           clearTimeout(timer);
         }
       };

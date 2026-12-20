@@ -51,11 +51,11 @@ interface BulkBarModel {
 
 interface MoveModel {
   collections: Collection[];
-  currentCollectionId: number | null;
+  currentCollectionId: number | undefined;
   noteIds: number[];
   onClose: () => void;
   onMoved: (destinationId: number, movedCount: number) => void;
-  onStayed: (message: ReactNode | null, movedIds?: number[]) => void;
+  onStayed: (message: ReactNode | undefined, movedIds?: number[]) => void;
 }
 
 interface PanelsModel {
@@ -95,15 +95,15 @@ interface TableModel {
   footerHint: ReactNode;
   footerStatus: ReactNode;
   hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
+  lastVisibleDataColumnKey: string | undefined;
   loading: boolean;
   onCloseShortcuts: () => void;
   onConditionsChange: (next: ConditionsUpdater) => void;
   onDragOver: (event: React.DragEvent<HTMLElement>) => void;
   onResetView: () => void;
   onReorder: (
-    draggedNoteId: number | null,
-    targetNoteId: number | null,
+    draggedNoteId: number | undefined,
+    targetNoteId: number | undefined,
     placement: "before" | "after",
   ) => void | Promise<void>;
   onToggleColumn: (key: string) => void;
@@ -119,7 +119,7 @@ interface TableModel {
   shellRef: RefObject<HTMLDivElement | null>;
   showShortcutsHelp: boolean;
   sortDirection: "asc" | "desc";
-  sortKey: string | null;
+  sortKey: string | undefined;
   table: NotesTableController;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
@@ -150,7 +150,7 @@ interface NotesTableBodyProps {
   heading: CollectionHeadingProps;
   inert: boolean;
   localToastRef: RefObject<ToastHandle | null>;
-  move: MoveModel | null;
+  move: MoveModel | undefined;
   panels: PanelsModel;
   showLocalToastHost: boolean;
   table: TableModel;
@@ -172,7 +172,7 @@ let TableCardBody = function TableCardBody({
     }
 
     if (!container.loadError) {
-      return null;
+      return undefined;
     }
 
     return (
@@ -190,7 +190,7 @@ let TableCardBody = function TableCardBody({
     loadingNotes: boolean,
   ) {
     if (!loadingNotes && !container.loadError) {
-      return null;
+      return undefined;
     }
 
     return <TableCardBody container={container} loadingNotes={loadingNotes} />;
@@ -240,7 +240,7 @@ export const NotesTableBody = function NotesTableBody({
   if (table.sortKey) {
     value = getTableColumn(table.sortKey)?.label;
   } else {
-    value = null;
+    value = undefined;
   }
   sortLabel = value ?? "#";
   if (table.sortDirection === "asc") {
@@ -270,7 +270,7 @@ export const NotesTableBody = function NotesTableBody({
       />
     );
   } else {
-    emptyContent = null;
+    emptyContent = undefined;
   }
 
   if (bulk.selectedCount) {
@@ -302,7 +302,7 @@ export const NotesTableBody = function NotesTableBody({
       />
     );
   } else {
-    resolvedBulkBar = null;
+    resolvedBulkBar = undefined;
   }
 
   if (container.notesCount === 1) {
@@ -324,7 +324,7 @@ export const NotesTableBody = function NotesTableBody({
       )}
       {Boolean(showLocalToastHost) && <ToastHost toastRef={localToastRef} />}
 
-      {move && move.currentCollectionId != null && (
+      {move && move.currentCollectionId != undefined && (
         <MoveNotesDialog
           collections={move.collections}
           currentCollectionId={move.currentCollectionId}

@@ -7,11 +7,11 @@ import type { ConditionsUpdater } from "../types/tableView";
 import type { FilterCondition } from "../types/domain";
 
 interface UseTableFiltersOptions {
-  collectionId: number | null;
+  collectionId: number | undefined;
   currentRoute: TableRoute;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
   initialConditions: () => FilterCondition[];
-  resetColumnScrollRef: RefObject<(() => void) | null>;
+  resetColumnScrollRef: RefObject<(() => void) | undefined>;
 }
 
 // The Table screen's filter chips: the state, the two resets they answer to,

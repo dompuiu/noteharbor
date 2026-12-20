@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { textValue } from "./text";
 import {
   createCatalogEntry,
   createShowcase,
@@ -156,17 +157,22 @@ describe("showcase API calls", () => {
     expect.hasAssertions();
 
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: null } }),
+      jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: undefined } }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await moveNode(NODE_ID, null, 0);
+    await moveNode(NODE_ID, undefined, 0);
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/nodes/7/move", {
-      body: JSON.stringify({ parent_node_id: null, position: 0 }),
-      headers: { "Content-Type": "application/json" },
-      method: "PUT",
-    });
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+
+      expect(url).toBe("/api/nodes/7/move");
+      expect(options.headers).toEqual({ "Content-Type": "application/json" });
+      expect(options.method).toBe("PUT");
+      expect(body).toMatchObject({ position: 0 });
+      expect(body.parent_node_id).toBeNull();
+    }
   });
 });
 

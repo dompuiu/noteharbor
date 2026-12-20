@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import type { Note } from "../types/domain";
 
 interface DeleteFocus {
-  rowNoteId: number | null;
+  rowNoteId: number | undefined;
   emptiesView: boolean;
 }
 
@@ -14,10 +14,10 @@ interface FocusCursor {
 }
 
 interface UseTableCommandsOptions {
-  activeNoteId: number | null;
+  activeNoteId: number | undefined;
   cursor: FocusCursor;
   deferredAnchorFocusRef: RefObject<boolean>;
-  deferredRowFocusNoteIdRef: RefObject<number | null>;
+  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
   focusTableAnchor: () => void;
   moveCursorFocus: (
@@ -55,7 +55,7 @@ export const useTableCommands = function useTableCommands({
       rowNoteId,
       emptiesView,
     }: DeleteFocus) {
-      if (rowNoteId != null) {
+      if (rowNoteId != undefined) {
         deferredRowFocusNoteIdRef.current = rowNoteId;
       } else if (emptiesView) {
         deferredAnchorFocusRef.current = true;
@@ -66,21 +66,24 @@ export const useTableCommands = function useTableCommands({
     // Selection array, which is also the checkbox the user touched last).
     bulkBarExitNoteId = function bulkBarExitNoteId() {
       if (
-        activeNoteId != null &&
+        activeNoteId != undefined &&
         orderedNotes.some((note) => note.id === activeNoteId)
       ) {
         return activeNoteId;
       }
 
       const ids = selectedIdsRef.current;
-      return ids.at(-1) ?? null;
+      return ids.at(-1) ?? undefined;
     },
     focusRowControlByNoteId = function focusRowControlByNoteId(
-      noteId: number | null,
+      noteId: number | undefined,
       selector: string,
       after?: () => void,
     ) {
-      if (noteId == null || !orderedNotes.some((note) => note.id === noteId)) {
+      if (
+        noteId == undefined ||
+        !orderedNotes.some((note) => note.id === noteId)
+      ) {
         focusTableAnchor();
         return;
       }
@@ -90,12 +93,12 @@ export const useTableCommands = function useTableCommands({
       cursor.requestFocus(noteId, { after, selector });
     },
     focusRowCheckboxByNoteId = function focusRowCheckboxByNoteId(
-      noteId: number | null,
+      noteId: number | undefined,
     ) {
       focusRowControlByNoteId(noteId, 'input[type="checkbox"]');
     },
     focusRowActionsButtonByNoteId = function focusRowActionsButtonByNoteId(
-      noteId: number | null,
+      noteId: number | undefined,
     ) {
       focusRowControlByNoteId(noteId, 'button[aria-haspopup="menu"]');
     },

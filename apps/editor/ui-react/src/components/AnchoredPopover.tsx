@@ -73,11 +73,11 @@ interface AnchoredPopoverProps {
       }) => ReactNode);
   className: string;
   closeOnRouteChange?: boolean;
-  initialFocus?: (panel: HTMLElement) => Element | null;
+  initialFocus?: (panel: HTMLElement) => Element | undefined;
   panelLabel: string;
   onKeyDown?: (
     event: ReactKeyboardEvent<HTMLDivElement>,
-    panel: HTMLDivElement | null,
+    panel: HTMLDivElement | undefined,
   ) => void;
   renderTrigger: (args: AnchoredPopoverRenderArgs) => ReactNode;
   revealOnOpen?: boolean;
@@ -209,7 +209,7 @@ export const AnchoredPopover = forwardRef<
 
       // The caller navigates inside the panel it was handed; the shell keeps
       // The ref so the trigger's aria can point at the same element.
-      panelKeyDownRef.current?.(event, menuRef.current);
+      panelKeyDownRef.current?.(event, menuRef.current ?? undefined);
     },
     handlePanelBlur = function handlePanelBlur(
       event: ReactFocusEvent<HTMLDivElement>,
@@ -262,7 +262,7 @@ export const AnchoredPopover = forwardRef<
       document.body,
     );
   } else {
-    content = null;
+    content = undefined;
   }
   return (
     <>

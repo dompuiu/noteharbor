@@ -45,18 +45,18 @@ export const useColumnPan = function useColumnPan({
   onPanEnd,
   scrollRef,
 }: UseColumnPanOptions) {
-  const columnPanRef = useRef<ColumnPanState | null>(null),
+  const columnPanRef = useRef<ColumnPanState | undefined>(undefined),
     suppressColumnPanClickRef = useRef<boolean>(false),
     measureVersion = useDependencyVersion(measureDeps),
     [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false);
 
   // Returns the table scroller when the columns actually overflow, so
   // Panning is a no-op on a wide window.
-  let columnScroller = function columnScroller(): HTMLDivElement | null {
+  let columnScroller = function columnScroller(): HTMLDivElement | undefined {
       const scroller = scrollRef.current;
 
       if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 1) {
-        return null;
+        return undefined;
       }
 
       return scroller;
@@ -72,7 +72,7 @@ export const useColumnPan = function useColumnPan({
     // Kept in sync from the scroller's scroll event, because a scroll can arrive
     // From a wheel, a trackpad or a keyboard pan without passing through here.
     syncColumnScroll = function syncColumnScroll(
-      scroller: HTMLDivElement | null,
+      scroller: HTMLDivElement | undefined,
     ): boolean {
       if (!scroller) {
         return false;
@@ -157,7 +157,7 @@ export const useColumnPan = function useColumnPan({
     ): void {
       // Clear first so a missed pointerup cannot leave a stale pending pan
       // That would suppress focus on a later, unrelated press.
-      columnPanRef.current = null;
+      columnPanRef.current = undefined;
       const scroller = columnScroller();
 
       if (
@@ -233,7 +233,7 @@ export const useColumnPan = function useColumnPan({
 
       if (
         !pan ||
-        (event?.pointerId != null && event.pointerId !== pan.pointerId)
+        (event?.pointerId != undefined && event.pointerId !== pan.pointerId)
       ) {
         return;
       }
@@ -248,7 +248,7 @@ export const useColumnPan = function useColumnPan({
         }, 0);
       }
 
-      columnPanRef.current = null;
+      columnPanRef.current = undefined;
       // A pan captures the pointer to the scroller, so the row's mouseup may
       // Never run. Let the screen reset any press flag it keeps.
       onPanEnd?.();

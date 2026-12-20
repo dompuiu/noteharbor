@@ -33,11 +33,11 @@ describe("parseTableHash", () => {
     expect.hasAssertions();
     expect(parseTableHash("#new?after=4")).toMatchObject({
       afterId: 4,
-      beforeId: null,
+      beforeId: undefined,
       kind: "create",
     });
     expect(parseTableHash("#new?before=9")).toMatchObject({
-      afterId: null,
+      afterId: undefined,
       beforeId: 9,
       kind: "create",
     });
@@ -89,7 +89,7 @@ describe("parseTableHash", () => {
 describe("buildTableHash", () => {
   test("the table route has no hash", () => {
     expect.hasAssertions();
-    expect(buildTableHash(null)).toBe("");
+    expect(buildTableHash(undefined)).toBe("");
     expect(buildTableHash({ kind: "table" })).toBe("");
   });
 
@@ -171,7 +171,7 @@ describe("buildTableHash", () => {
 
   test("a slideshow hash with no note id is empty", () => {
     expect.hasAssertions();
-    expect(buildTableHash({ kind: "slideshow", noteId: null })).toBe("");
+    expect(buildTableHash({ kind: "slideshow", noteId: undefined })).toBe("");
   });
 });
 
@@ -179,7 +179,7 @@ describe("hasSlideshowContext", () => {
   test("is false for the table route and a plain slideshow", () => {
     expect.hasAssertions();
     expect(hasSlideshowContext(emptyTableRoute())).toBe(false);
-    expect(hasSlideshowContext(null)).toBe(false);
+    expect(hasSlideshowContext(undefined)).toBe(false);
     expect(hasSlideshowContext(parseTableHash("#slideshow/7"))).toBe(false);
   });
 
