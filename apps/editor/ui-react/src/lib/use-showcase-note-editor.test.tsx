@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 import fixturesModule from "../test/fixtures";
+import useShowcaseNoteEditor from "./use-showcase-note-editor";
 
 let { makeNote, makeShowcaseNode } = fixturesModule;
 
@@ -15,8 +16,6 @@ const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
 }));
 
 vi.mock("./api", () => ({ default: api }));
-
-import useShowcaseNoteEditor from "./use-showcase-note-editor";
 
 {
   const setup = function setup({

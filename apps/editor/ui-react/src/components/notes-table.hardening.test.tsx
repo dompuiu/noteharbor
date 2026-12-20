@@ -10,6 +10,9 @@ import type { ConnectionReason } from "../types/api";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
+import connectionModule from "../lib/connection";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
@@ -131,10 +134,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
-import collectionsModule from "../lib/collections";
-import connectionModule from "../lib/connection";
 
 class FakeResizeObserver {
   observe() {}

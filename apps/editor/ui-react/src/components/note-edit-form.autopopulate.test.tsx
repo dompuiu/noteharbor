@@ -8,7 +8,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import NoteEditForm from "./note-edit-form";
 import type { ScrapePreviewResult } from "../types/api";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
 let { getNote, getNotes, getTags, scrapePreview } = apiModule,
@@ -49,11 +53,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       bridge: value,
     };
   });
-
-import type { Note } from "../types/domain";
-import NoteEditForm from "./note-edit-form";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
 
 {
   let requireElement = function requireElement(

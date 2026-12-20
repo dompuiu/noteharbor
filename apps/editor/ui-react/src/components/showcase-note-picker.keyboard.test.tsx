@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import ShowcaseNotePicker from "./showcase-note-picker";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
@@ -12,11 +16,6 @@ vi.mock("../lib/api", () => ({
     getAllNotes: vi.fn(),
   },
 }));
-
-import type { Note } from "../types/domain";
-import ShowcaseNotePicker from "./showcase-note-picker";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({

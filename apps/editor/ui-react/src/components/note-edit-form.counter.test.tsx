@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 let { getNote, getNotes, getTags } = apiModule,
   { makeNote } = fixturesModule;
@@ -24,10 +27,6 @@ vi.mock("../lib/collections", () => ({
     useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
   },
 }));
-
-import type { Note } from "../types/domain";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
 
 const notePayload = function notePayload(): Note {
     return makeNote({ denomination: "5 Lei", id: 1 });

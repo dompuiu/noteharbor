@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import type NoteRowModelModule from "./note-row-model";
 import fixturesModule from "../test/fixtures";
+import noteRowModelModule from "./note-row-model";
 import { renderHook } from "@testing-library/react";
+import tableColumnsModule from "./table-columns";
+import useNotesTable from "./use-notes-table";
 
 let { makeNote } = fixturesModule,
   { dataColumns, tableColumns } = tableColumnsModule,
@@ -69,10 +72,6 @@ vi.mock("./note-row-model", async (importOriginal) => {
     },
   };
 });
-
-import noteRowModelModule from "./note-row-model";
-import tableColumnsModule from "./table-columns";
-import useNotesTable from "./use-notes-table";
 
 class FakeResizeObserver {
   observe() {}

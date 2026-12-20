@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import selectFieldModule from "../test/select-field";
 import userEvent from "@testing-library/user-event";
@@ -278,8 +279,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
 
 // The collection the table reads from. The CRUD mocks below mutate it so a
 // Post-save refetch (the create flow reorders the note into place) sees the

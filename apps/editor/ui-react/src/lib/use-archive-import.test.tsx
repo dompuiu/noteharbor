@@ -1,5 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./api";
+import notesTableStateModule from "./notes-table-state";
+import useArchiveImport from "./use-archive-import";
 
 let { clearAllTableStates } = notesTableStateModule,
   { importArchive } = apiModule;
@@ -15,10 +18,6 @@ vi.mock("./notes-table-state", () => ({
     clearAllTableStates: vi.fn(),
   },
 }));
-
-import apiModule from "./api";
-import notesTableStateModule from "./notes-table-state";
-import useArchiveImport from "./use-archive-import";
 
 const zipFile = function zipFile(name = "archive.zip"): File {
     return new File(["data"], name, { type: "application/zip" });

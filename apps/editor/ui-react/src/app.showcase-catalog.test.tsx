@@ -1,3 +1,4 @@
+import type { CatalogEntry, Note, ShowcaseNode } from "./types/domain";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   act,
@@ -9,6 +10,12 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 var {
@@ -103,14 +110,6 @@ vi.mock("./components/note-edit-form", () => ({
     </div>
   ),
 }));
-
-import type { CatalogEntry, Note, ShowcaseNode } from "./types/domain";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,

@@ -5,6 +5,7 @@ import type { Note } from "../types/domain";
 import type { NoteInput } from "../types/api";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -150,8 +151,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
 
 let notesDb: Note[] = [],
   openChangedEditor = async function openChangedEditor(

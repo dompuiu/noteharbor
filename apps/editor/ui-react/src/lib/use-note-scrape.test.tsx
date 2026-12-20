@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { NoteFormState } from "./note-form";
 import deferred from "../test/deferred";
 import noteFormModule from "./note-form";
+import useNoteScrape from "./use-note-scrape";
 
 let { emptyNoteForm } = noteFormModule;
 
@@ -44,9 +46,6 @@ vi.mock("./api", () => ({
     scrapeTimeoutMessage: "Autopopulate timed out.",
   },
 }));
-
-import type { NoteFormState } from "./note-form";
-import useNoteScrape from "./use-note-scrape";
 
 {
   const setup = function setup(form: Partial<NoteFormState> = {}) {

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import type { RefObject } from "react";
 import fixturesModule from "../test/fixtures";
+import useShowcasePickerList from "./use-showcase-picker-list";
 
 let { makeNote } = fixturesModule;
 
@@ -49,8 +50,6 @@ vi.mock("./use-virtualizer", () => ({
     scrollToOffset: virtual.scrollToOffset,
   }),
 }));
-
-import useShowcasePickerList from "./use-showcase-picker-list";
 
 {
   const rect = function rect({

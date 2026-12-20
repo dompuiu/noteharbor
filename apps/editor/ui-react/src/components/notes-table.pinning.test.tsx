@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -173,8 +174,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

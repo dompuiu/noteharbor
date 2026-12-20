@@ -2,6 +2,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 let { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
@@ -66,13 +72,6 @@ vi.mock("./components/import-screen", () => ({
 vi.mock("./components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
-
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const CREATED_SHOWCASE_ID = 9,
   LocationProbe = function LocationProbe() {

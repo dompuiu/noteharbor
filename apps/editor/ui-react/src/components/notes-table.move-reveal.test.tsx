@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -48,8 +49,6 @@ vi.mock("../lib/api", () => ({
     updateNote: vi.fn(),
   },
 }));
-
-import apiModule from "../lib/api";
 
 {
   const collections = [

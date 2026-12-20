@@ -7,8 +7,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+import stubImageDecode from "../test/image-decode";
+import testWindow from "../test/window";
 import userEvent from "@testing-library/user-event";
 
 let { getNote, getNotes, getTags, updateNote } = apiModule,
@@ -32,12 +37,6 @@ vi.mock("../lib/collections", () => ({
     useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
   },
 }));
-
-import type { Note } from "../types/domain";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
-import stubImageDecode from "../test/image-decode";
-import testWindow from "../test/window";
 
 const SLOT_LABELS = [
     "Front full",

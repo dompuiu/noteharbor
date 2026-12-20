@@ -1,5 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./api";
+import collectionsModule from "./collections";
+import connectionModule from "./connection";
+import fixturesModule from "../test/fixtures";
 import { useEffect } from "react";
 
 vi.mock("./api", () => ({
@@ -11,11 +15,6 @@ vi.mock("./api", () => ({
     reorderCollections: vi.fn(),
   },
 }));
-
-import apiModule from "./api";
-import collectionsModule from "./collections";
-import connectionModule from "./connection";
-import fixturesModule from "../test/fixtures";
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.

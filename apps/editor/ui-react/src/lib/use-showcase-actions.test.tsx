@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import fixturesModule from "../test/fixtures";
+import useShowcaseActions from "./use-showcase-actions";
 
 let {
   makeCatalogEntry,
@@ -42,8 +43,6 @@ const {
 }));
 
 vi.mock("./api", () => ({ default: api }));
-
-import useShowcaseActions from "./use-showcase-actions";
 
 interface ShowcaseSetupOverrides {
   confirm?: () => Promise<boolean>;

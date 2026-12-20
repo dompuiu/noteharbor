@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import noteRowRenderCounterModule from "../test/note-row-render-counter";
 import selectFieldModule from "../test/select-field";
@@ -69,8 +70,6 @@ vi.mock("../lib/collections", () => ({
     }),
   },
 }));
-
-import apiModule from "../lib/api";
 
 const DEFAULT_SCROLLER_HEIGHT = 600,
   MOVE_TOAST_DURATION_MS = 4000,

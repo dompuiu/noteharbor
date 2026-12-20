@@ -1,7 +1,15 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { CollectionsPayload } from "./types/api";
 import { StrictMode } from "react";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import connectionModule from "./lib/connection";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 var { getCollections, getHealth, getShowcases, reorderCollections } = apiModule,
@@ -72,15 +80,6 @@ vi.mock("./components/note-edit-form", () => ({
     );
   },
 }));
-
-import type { CollectionsPayload } from "./types/api";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import connectionModule from "./lib/connection";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const EDITED_NOTE_ID = 7,
   LocationProbe = function LocationProbe() {

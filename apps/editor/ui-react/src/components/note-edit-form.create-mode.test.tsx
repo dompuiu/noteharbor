@@ -1,7 +1,11 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import type { SaveSuccessHandler, SaveSuccessResult } from "../lib/note-form";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 import selectFieldModule from "../test/select-field";
 import userEvent from "@testing-library/user-event";
 
@@ -32,11 +36,6 @@ vi.mock("../lib/collections", () => ({
     }),
   },
 }));
-
-import type { SaveSuccessHandler, SaveSuccessResult } from "../lib/note-form";
-import type { Note } from "../types/domain";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
 
 const requireElement = function requireElement<T extends Element>(
     value: T | null | undefined,

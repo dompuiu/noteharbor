@@ -1,5 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { Showcase } from "../types/domain";
+import apiModule from "./api";
+import fixturesModule from "../test/fixtures";
+import showcasesModule from "./showcases";
 import { useEffect } from "react";
 
 var { ShowcasesProvider, useShowcases } = showcasesModule,
@@ -21,11 +25,6 @@ vi.mock("./api", () => ({
     reorderShowcases: vi.fn(),
   },
 }));
-
-import type { Showcase } from "../types/domain";
-import apiModule from "./api";
-import fixturesModule from "../test/fixtures";
-import showcasesModule from "./showcases";
 
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   // The provider forwards the optional name to `createShowcase`'s API, which

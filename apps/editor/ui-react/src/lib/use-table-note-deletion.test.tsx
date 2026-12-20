@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 import fixturesModule from "../test/fixtures";
+import useTableNoteDeletion from "./use-table-note-deletion";
 
 let { makeImage, makeNote } = fixturesModule;
 
@@ -13,8 +14,6 @@ const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
 }));
 
 vi.mock("./api", () => ({ default: api }));
-
-import useTableNoteDeletion from "./use-table-note-deletion";
 
 {
   const note = makeNote({

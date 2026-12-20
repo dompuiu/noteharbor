@@ -1,5 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { Note } from "../types/domain";
+import fixturesModule from "../test/fixtures";
+import useTableCursor from "./use-table-cursor";
 
 var { makeNote } = fixturesModule;
 
@@ -40,10 +43,6 @@ vi.mock("./use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import type { Note } from "../types/domain";
-import fixturesModule from "../test/fixtures";
-import useTableCursor from "./use-table-cursor";
 
 interface CursorHarness {
   current: ReturnType<typeof useTableCursor>;

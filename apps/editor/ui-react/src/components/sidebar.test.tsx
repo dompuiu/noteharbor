@@ -1,8 +1,18 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import APP_VERSION from "../lib/version";
+import type { CollectionsPayload } from "../types/api";
 import type { ReactNode } from "react";
+import Sidebar from "./sidebar";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
 import { createRef } from "react";
+import fixturesModule from "../test/fixtures";
+import routesModule from "../lib/routes";
+import showcasesModule from "../lib/showcases";
+import sidebarPinModule from "../lib/sidebar-pin";
+import toastModule from "./toast";
 import userEvent from "@testing-library/user-event";
 
 let { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
@@ -32,17 +42,6 @@ vi.mock("../lib/api", () => ({
     reorderShowcases: vi.fn(),
   },
 }));
-
-import APP_VERSION from "../lib/version";
-import type { CollectionsPayload } from "../types/api";
-import Sidebar from "./sidebar";
-import apiModule from "../lib/api";
-import collectionsModule from "../lib/collections";
-import fixturesModule from "../test/fixtures";
-import routesModule from "../lib/routes";
-import showcasesModule from "../lib/showcases";
-import sidebarPinModule from "../lib/sidebar-pin";
-import toastModule from "./toast";
 
 // The sidebar's destinations: one link per loaded collection, then
 // Import / Export, plus one link per loaded showcase. The `+ New collection`

@@ -1,8 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import NotesTable from "./notes-table";
 import type { ReactNode } from "react";
+import Sidebar from "./sidebar";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
 import { createRef } from "react";
+import fixturesModule from "../test/fixtures";
+import showcasesModule from "../lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 var { getCollections, getNotes, getShowcases } = apiModule,
@@ -87,13 +93,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import NotesTable from "./notes-table";
-import Sidebar from "./sidebar";
-import apiModule from "../lib/api";
-import collectionsModule from "../lib/collections";
-import fixturesModule from "../test/fixtures";
-import showcasesModule from "../lib/showcases";
 
 let selectRowAndOpenRail = async function selectRowAndOpenRail(
     user: ReturnType<typeof userEvent.setup>,

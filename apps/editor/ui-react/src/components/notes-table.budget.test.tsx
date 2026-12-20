@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import noteRowRenderCounterModule from "../test/note-row-render-counter";
@@ -52,8 +53,6 @@ vi.mock("../lib/api", () => ({
     reorderNotes: vi.fn(),
   },
 }));
-
-import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

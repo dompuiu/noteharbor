@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./api";
+import useOperationStatus from "./use-operation-status";
 
 let { getOperationStatus } = apiModule;
 
@@ -8,9 +10,6 @@ vi.mock("./api", () => ({
     getOperationStatus: vi.fn(),
   },
 }));
-
-import apiModule from "./api";
-import useOperationStatus from "./use-operation-status";
 
 const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
   FAST_POLL_INTERVAL_MS = 500,

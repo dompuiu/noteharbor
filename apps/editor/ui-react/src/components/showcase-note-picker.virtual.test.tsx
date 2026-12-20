@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import ShowcaseNotePicker from "./showcase-note-picker";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+import noteFieldsModule from "../lib/note-fields";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeImage, makeNote, makeShowcaseNode } = fixturesModule,
@@ -65,12 +70,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import type { Note } from "../types/domain";
-import ShowcaseNotePicker from "./showcase-note-picker";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
-import noteFieldsModule from "../lib/note-fields";
 
 {
   let note = function note(id: number, overrides: Partial<Note> = {}): Note {

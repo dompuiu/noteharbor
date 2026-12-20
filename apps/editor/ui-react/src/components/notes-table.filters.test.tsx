@@ -5,6 +5,7 @@ import type { MockInstance } from "vitest";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
@@ -37,8 +38,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
 
 const {
   ROW_HEIGHT,

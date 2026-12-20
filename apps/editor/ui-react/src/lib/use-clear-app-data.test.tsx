@@ -1,5 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./api";
+import assignLocation from "./navigation";
+import useClearAppData from "./use-clear-app-data";
 
 let { clearAppData } = apiModule;
 
@@ -12,10 +15,6 @@ vi.mock("./api", () => ({
 vi.mock("./navigation", () => ({
   default: vi.fn(),
 }));
-
-import apiModule from "./api";
-import assignLocation from "./navigation";
-import useClearAppData from "./use-clear-app-data";
 
 const options = function options(
   overrides: Partial<Parameters<typeof useClearAppData>[0]> = {},

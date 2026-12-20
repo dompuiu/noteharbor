@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -115,8 +116,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return cells[2].textContent;
     });
   };
-
-import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

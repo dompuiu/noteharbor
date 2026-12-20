@@ -1,3 +1,4 @@
+import type { Collection, Note } from "./types/domain";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import {
   act,
@@ -8,7 +9,17 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { NotesPayload } from "./types/api";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import filterBarModule from "./test/filter-bar";
+import fixturesModule from "./test/fixtures";
+import noteFieldsModule from "./lib/note-fields";
+import selectFieldModule from "./test/select-field";
+import showcasesModule from "./lib/showcases";
+import testWindow from "./test/window";
 import userEvent from "@testing-library/user-event";
 
 let { chooseFilterField, filterFieldButton } = filterBarModule,
@@ -108,18 +119,6 @@ vi.mock("./components/note-edit-form", () => ({
     </div>
   ),
 }));
-
-import type { Collection, Note } from "./types/domain";
-import type { NotesPayload } from "./types/api";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import filterBarModule from "./test/filter-bar";
-import fixturesModule from "./test/fixtures";
-import noteFieldsModule from "./lib/note-fields";
-import selectFieldModule from "./test/select-field";
-import showcasesModule from "./lib/showcases";
-import testWindow from "./test/window";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {

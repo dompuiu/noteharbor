@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
+import type { SaveSuccessHandler } from "../lib/note-form";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
 var { getNote, getNotes, getTags, updateNote } = apiModule,
@@ -26,11 +30,6 @@ vi.mock("../lib/collections", () => ({
     useCollections: () => ({ collections: [] }),
   },
 }));
-
-import type { Note } from "../types/domain";
-import type { SaveSuccessHandler } from "../lib/note-form";
-import apiModule from "../lib/api";
-import fixturesModule from "../test/fixtures";
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,

@@ -4,7 +4,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import notesTableStateModule from "../lib/notes-table-state";
 import selectFieldModule from "../test/select-field";
 import userEvent from "@testing-library/user-event";
 
@@ -60,9 +62,6 @@ const {
   THIRD_NOTE_ID: 3,
   TRAILING_MENU_ITEM_COUNT: 4,
 }));
-
-import apiModule from "../lib/api";
-import notesTableStateModule from "../lib/notes-table-state";
 
 {
   const collections = [

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import fixturesModule from "../test/fixtures";
+import useTableReorder from "./use-table-reorder";
 
 let { makeNote } = fixturesModule;
 
@@ -20,8 +21,6 @@ vi.mock("./api", () => ({
     reorderNotes: api.reorderNotes,
   },
 }));
-
-import useTableReorder from "./use-table-reorder";
 
 {
   const notes = function notes() {

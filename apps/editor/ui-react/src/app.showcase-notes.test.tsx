@@ -1,6 +1,13 @@
+import type { Note, ShowcaseNode } from "./types/domain";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 let {
@@ -66,14 +73,6 @@ vi.mock("./components/import-screen", () => ({
 vi.mock("./components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
-
-import type { Note, ShowcaseNode } from "./types/domain";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const note = function note(overrides: Partial<Note>): Note {
     return makeNote({

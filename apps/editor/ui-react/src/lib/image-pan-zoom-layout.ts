@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import PERCENT_SCALE from "./percent";
 
 interface Size {
   width: number;
@@ -20,8 +21,6 @@ interface ActualSizeState {
   pressed: boolean;
   title: string;
 }
-
-import PERCENT_SCALE from "./percent";
 
 const ZOOM_ONE_AND_QUARTER = 1.25,
   ZOOM_ONE_AND_HALF = 1.5,

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
+import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -149,9 +151,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import type { Note } from "../types/domain";
-import apiModule from "../lib/api";
 
 let notesDb: Note[];
 

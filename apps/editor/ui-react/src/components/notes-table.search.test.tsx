@@ -4,6 +4,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type NotesTableProps from "./notes-table.types";
+import apiModule from "../lib/api";
+import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -221,9 +223,6 @@ vi.mock("../lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-import apiModule from "../lib/api";
-import filterBarModule from "../test/filter-bar";
 
 class FakeResizeObserver {
   observe() {}

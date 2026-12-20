@@ -1,8 +1,14 @@
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import CollectionScreen from "./collection-screen";
 import type { ComponentProps } from "react";
 import type NotesTable from "./notes-table";
+import collectionsModule from "../lib/collections";
+import confirmDialogModule from "./confirm-dialog";
+import fixturesModule from "../test/fixtures";
+import routesModule from "../lib/routes";
+import toastModule from "./toast";
 import userEvent from "@testing-library/user-event";
 
 let { CATALOG_ROUTES } = routesModule,
@@ -270,13 +276,6 @@ vi.mock("./notes-table", () => ({
     );
   },
 }));
-
-import CollectionScreen from "./collection-screen";
-import collectionsModule from "../lib/collections";
-import confirmDialogModule from "./confirm-dialog";
-import fixturesModule from "../test/fixtures";
-import routesModule from "../lib/routes";
-import toastModule from "./toast";
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;

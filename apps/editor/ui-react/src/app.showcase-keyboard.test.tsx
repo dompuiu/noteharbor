@@ -1,4 +1,5 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
+import type { Note, ShowcaseNode } from "./types/domain";
 import {
   act,
   configure,
@@ -9,6 +10,12 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 let {
@@ -72,14 +79,6 @@ vi.mock("./components/import-screen", () => ({
 vi.mock("./components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
-
-import type { Note, ShowcaseNode } from "./types/domain";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const NOTE_WITH_BACK_ID = 100,
   FIRST_CARD_NODE_ID = 400,

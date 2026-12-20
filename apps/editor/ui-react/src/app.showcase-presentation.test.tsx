@@ -1,4 +1,5 @@
 import { BrowserRouter, MemoryRouter, useLocation } from "react-router-dom";
+import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
 import {
   act,
   fireEvent,
@@ -8,6 +9,12 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import apiModule from "./lib/api";
+import appModule from "./app";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
 var {
@@ -92,14 +99,6 @@ vi.mock("./components/note-edit-form", () => ({
     </div>
   ),
 }));
-
-import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
-import apiModule from "./lib/api";
-import appModule from "./app";
-import collectionsModule from "./lib/collections";
-import fixturesModule from "./test/fixtures";
-import routesModule from "./lib/routes";
-import showcasesModule from "./lib/showcases";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {

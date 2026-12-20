@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
@@ -38,8 +39,6 @@ vi.mock("../lib/use-virtualizer", () => ({
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-
-import apiModule from "../lib/api";
 
 {
   class FakeResizeObserver {

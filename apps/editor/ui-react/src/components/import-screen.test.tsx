@@ -4,6 +4,9 @@ import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import ImportScreen from "./import-screen";
 import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../lib/api";
+import assignLocation from "../lib/navigation";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
 let { exportArchive, getOperationStatus, importArchive } = apiModule,
@@ -21,10 +24,6 @@ vi.mock("../lib/api", () => ({
 vi.mock("../lib/navigation", () => ({
   default: vi.fn(),
 }));
-
-import apiModule from "../lib/api";
-import assignLocation from "../lib/navigation";
-import fixturesModule from "../test/fixtures";
 
 const EXPORTED_SHOWCASE_ID = 10,
   collections = [

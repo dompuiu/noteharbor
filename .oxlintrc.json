@@ -109,9 +109,9 @@
     "no-ternary": "error",
     // no-ternary forbids nested ternaries too; the nested checks are redundant.
     "eslint/no-nested-ternary": "off",
-    // Imports sort within blocks separated by a blank line, comment, or code.
+    // Imports sort within blocks separated by a blank line or comment.
     // Inside a block they sort by member syntax group, then first local name.
-    // Tests keep imports after vi.mock and main.tsx keeps its stylesheet block.
+    // main.tsx keeps its stylesheet imports in a separate block.
     "sort-imports": ["error", { "allowSeparatedGroups": true }],
     // Loops and early returns declare values when needed.
     "init-declarations": "off",
@@ -127,8 +127,6 @@
     // Exports sit at the end of each module, after its runtime code.
     "import/exports-last": "error",
     "import/prefer-default-export": "off",
-    // Tests declare vi.mock before importing mocked modules.
-    "import/first": "off",
     // vite.config.ts and test helpers import Node builtins on purpose.
     "import/no-nodejs-modules": "off",
     // Wrapper components pass props through with spreads deliberately.
