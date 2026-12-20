@@ -73,6 +73,10 @@ describe("normalizeLastVisitedRoute", () => {
     expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeUndefined();
     expect(normalizeLastVisitedRoute(String.raw`/catalog/\x`)).toBeUndefined();
     expect(normalizeLastVisitedRoute(`"/catalog/x"`)).toBeUndefined();
+  });
+
+  test("rejects oversized routes", () => {
+    expect.hasAssertions();
     expect(
       normalizeLastVisitedRoute("a".repeat(OVERSIZED_ROUTE_LENGTH)),
     ).toBeUndefined();

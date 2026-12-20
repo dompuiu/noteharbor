@@ -10,6 +10,25 @@ import {
 } from "./noteScrape";
 import { emptyNoteForm } from "./noteForm";
 
+const planExampleScrape = function planExampleScrape() {
+  return planScrapeResult({
+    currentForm: {
+      ...emptyNoteForm,
+      denomination: "1 Dollar",
+      grade: "",
+    },
+    result: {
+      images: [{ sourceUrl: "front.jpg", type: "front", variant: "full" }],
+      scraped_data: {
+        denomination: "2 Dollars",
+        grade: "65 EPQ",
+        serial_number: "123",
+      },
+    },
+    url: "https://www.pmgnotes.com/certlookup/123456",
+  });
+};
+
 describe("scraped field mapping", () => {
   test("maps a PMG certificate, including its description fields", () => {
     expect.hasAssertions();
@@ -133,25 +152,10 @@ describe("scrape conflict decisions", () => {
     ]);
   });
 
-  test("plans one scrape preview into fills, conflicts, details and images", () => {
+  test("plans one scrape preview into fills and conflicts", () => {
     expect.hasAssertions();
 
-    const plan = planScrapeResult({
-      currentForm: {
-        ...emptyNoteForm,
-        denomination: "1 Dollar",
-        grade: "",
-      },
-      result: {
-        images: [{ sourceUrl: "front.jpg", type: "front", variant: "full" }],
-        scraped_data: {
-          denomination: "2 Dollars",
-          grade: "65 EPQ",
-          serial_number: "123",
-        },
-      },
-      url: "https://www.pmgnotes.com/certlookup/123456",
-    });
+    const plan = planExampleScrape();
 
     expect(plan.source).toBe("PMG");
     expect(plan.autoFillUpdates).toEqual({
@@ -167,6 +171,13 @@ describe("scrape conflict decisions", () => {
         scrapedValue: "2 Dollars",
       },
     ]);
+  });
+
+  test("plans scrape details, images, and page fields", () => {
+    expect.hasAssertions();
+
+    const plan = planExampleScrape();
+
     expect(plan.details).toMatchObject({ grade: "65 EPQ" });
     expect(plan.pendingImages).toEqual({ image_front_full: "front.jpg" });
     expect(plan.pageFieldNames).toEqual(["grade", "serial", "denomination"]);

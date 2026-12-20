@@ -161,27 +161,6 @@ import { useNoteScrape } from "./useNoteScrape";
         expect(result.current.scrapeConflictOverlayOpen).toBe(false);
         expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
       },
-    exerciseUndoEntries = function exerciseUndoEntries(
-      result: ReturnType<typeof setup>["result"],
-    ) {
-      act(() => result.current.handleFieldEdited("serial"));
-
-      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
-      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
-
-      act(() => result.current.handleFieldEdited("issue_date"));
-
-      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
-
-      act(() => result.current.handleFieldEdited("grading_company"));
-
-      expect(result.current.scrapeUndo).toHaveProperty("denomination");
-
-      act(() => result.current.handleFieldEdited("denomination"));
-
-      expect(result.current.scrapeUndo).toBeUndefined();
-      expect(result.current.scrapeSummary).toBeUndefined();
-    },
     exerciseConcurrentScrapes = async function exerciseConcurrentScrapes(
       status: ReturnType<typeof deferred<{ available: boolean }>>,
     ) {
@@ -256,13 +235,47 @@ import { useNoteScrape } from "./useNoteScrape";
       expect(result.current.scrapeDetails).toBeUndefined();
     });
 
-    test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
+    test("fills fields, opens conflicts, and applies selections", async () => {
       expect.hasAssertions();
 
       const { result } = await openConflictScrape();
 
       exerciseConflictSelectionActions(result);
-      exerciseUndoEntries(result);
+    });
+
+    test("drops edited fields from scrape undo", async () => {
+      expect.hasAssertions();
+
+      const { result } = await openConflictScrape();
+
+      exerciseConflictSelectionActions(result);
+      act(() => result.current.handleFieldEdited("serial"));
+
+      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
+      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
+
+      act(() => result.current.handleFieldEdited("issue_date"));
+
+      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+
+      act(() => result.current.handleFieldEdited("grading_company"));
+
+      expect(result.current.scrapeUndo).toHaveProperty("denomination");
+    });
+
+    test("clears scrape undo and summary after the last field edit", async () => {
+      expect.hasAssertions();
+
+      const { result } = await openConflictScrape();
+
+      exerciseConflictSelectionActions(result);
+      act(() => result.current.handleFieldEdited("serial"));
+      act(() => result.current.handleFieldEdited("issue_date"));
+      act(() => result.current.handleFieldEdited("grading_company"));
+      act(() => result.current.handleFieldEdited("denomination"));
+
+      expect(result.current.scrapeUndo).toBeUndefined();
+      expect(result.current.scrapeSummary).toBeUndefined();
 
       act(() => result.current.handleUndoScrape());
     });

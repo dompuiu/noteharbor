@@ -131,8 +131,12 @@ const ROW_HEIGHT = 43,
       expect(hoard).toHaveTextContent("3/3");
       expect(within(hoard).getByText("3/3")).toHaveClass("is-all");
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/3");
-      expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
     },
+  expectForSaleCoverage = function expectForSaleCoverage(
+    panel: HTMLElement,
+  ): void {
+    expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
+  },
   expectTagSuggestionsOpenWithCoverage =
     async function expectTagSuggestionsOpenWithCoverage(
       user: UserEvent,
@@ -495,6 +499,7 @@ const ROW_HEIGHT = 43,
         const panel = await openTagsPanel(user);
 
         expectCoverageCountsForAllNotesSelection(panel);
+        expectForSaleCoverage(panel);
         await expectTagSuggestionsOpenWithCoverage(user, panel);
       }
     });

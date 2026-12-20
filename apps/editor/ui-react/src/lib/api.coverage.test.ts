@@ -119,44 +119,29 @@ class FakeXMLHttpRequest {
   }
 }
 
-let expectMultipartImageFields = function expectMultipartImageFields(
-    form: FormData,
-  ): void {
-    expect(form.getAll("tags")).toEqual(["silver", "rare"]);
-    expect(form.get("image_front_full")).toBeInstanceOf(File);
-    expect((form.get("image_front_full") as File).name).toBe("front.png");
-    expect((form.get("image_back_full") as File).name).toBe(
-      "image_back_full.png",
-    );
-    expect(form.has("image_front_thumbnail")).toBe(false);
-    expect(form.get("delete_image_front_full")).toBe("true");
-    expect(form.get("delete_image_back_full")).toBe("false");
-    expect(form.get("generate_image_front_thumbnail_from_full")).toBe("true");
-    expect(form.get("generate_image_back_thumbnail_from_full")).toBe("false");
-  },
-  expectMultipartTextFields = function expectMultipartTextFields(
-    form: FormData,
-  ): void {
-    expect(form.get("scraped_data")).toBe(JSON.stringify({ catalog: "Fr. 1" }));
-    expect(form.get("image_extra_url")).toBe(
-      "https://example.invalid/extra.jpg",
-    );
-  },
-  expectMultipartNotePayload = function expectMultipartNotePayload(
-    fetchMock: ReturnType<typeof stubJson>,
-  ): void {
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+let submitMultipartNote = async function submitMultipartNote(): Promise<
+    ReturnType<typeof stubJson>
+  > {
+    const fetchMock = stubJson({ note: { id: 1 } }),
+      file = new File(["front"], "front.png", { type: "image/png" }),
+      back = new Blob(["back"], { type: "image/png" }),
+      payload = {
+        ...makeNoteInput({
+          scraped_data: { catalog: "Fr. 1" },
+          tags: ["silver", "rare"],
+        }),
+        delete_image_back_full: false,
+        delete_image_front_full: true,
+        generate_image_back_thumbnail_from_full: false,
+        generate_image_front_thumbnail_from_full: true,
+        image_back_full: back,
+        image_extra_url: "https://example.invalid/extra.jpg",
+        image_front_full: file,
+        image_front_thumbnail: undefined,
+      };
 
-    expect(url).toBe("/api/collections/7/notes");
-    expect(options.method).toBe("POST");
-    expect(options.headers).toBeUndefined();
-
-    {
-      const form = options.body as FormData;
-
-      expectMultipartImageFields(form);
-      expectMultipartTextFields(form);
-    }
+    await createNote(payload as never, COLLECTION_ID);
+    return fetchMock;
   },
   expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
     fetchMock: ReturnType<typeof stubJson>,
@@ -391,30 +376,49 @@ let expectMultipartImageFields = function expectMultipartImageFields(
   };
 
 describe("note form payloads", () => {
-  test("builds multipart form data for file and url payloads", async () => {
+  test("builds multipart note route with text fields", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubJson({ note: { id: 1 } }),
-      file = new File(["front"], "front.png", { type: "image/png" }),
-      back = new Blob(["back"], { type: "image/png" }),
-      payload = {
-        ...makeNoteInput({
-          scraped_data: { catalog: "Fr. 1" },
-          tags: ["silver", "rare"],
-        }),
-        delete_image_back_full: false,
-        delete_image_front_full: true,
-        generate_image_back_thumbnail_from_full: false,
-        generate_image_front_thumbnail_from_full: true,
-        image_back_full: back,
-        image_extra_url: "https://example.invalid/extra.jpg",
-        image_front_full: file,
-        image_front_thumbnail: undefined,
-      };
+    const fetchMock = await submitMultipartNote(),
+      [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+      form = options.body as FormData;
 
-    await createNote(payload as never, COLLECTION_ID);
+    expect(url).toBe("/api/collections/7/notes");
+    expect(options.method).toBe("POST");
+    expect(options.headers).toBeUndefined();
+    expect(form.get("scraped_data")).toBe(JSON.stringify({ catalog: "Fr. 1" }));
+    expect(form.get("image_extra_url")).toBe(
+      "https://example.invalid/extra.jpg",
+    );
+  });
 
-    expectMultipartNotePayload(fetchMock);
+  test("builds multipart image fields and omits the thumbnail", async () => {
+    expect.hasAssertions();
+
+    const fetchMock = await submitMultipartNote(),
+      [, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+      form = options.body as FormData;
+
+    expect(form.getAll("tags")).toEqual(["silver", "rare"]);
+    expect(form.get("image_front_full")).toBeInstanceOf(File);
+    expect((form.get("image_front_full") as File).name).toBe("front.png");
+    expect((form.get("image_back_full") as File).name).toBe(
+      "image_back_full.png",
+    );
+    expect(form.has("image_front_thumbnail")).toBe(false);
+  });
+
+  test("builds multipart image flag fields", async () => {
+    expect.hasAssertions();
+
+    const fetchMock = await submitMultipartNote(),
+      [, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+      form = options.body as FormData;
+
+    expect(form.get("delete_image_front_full")).toBe("true");
+    expect(form.get("delete_image_back_full")).toBe("false");
+    expect(form.get("generate_image_front_thumbnail_from_full")).toBe("true");
+    expect(form.get("generate_image_back_thumbnail_from_full")).toBe("false");
   });
 
   test("ignores non-file image fields and uses JSON without file fields", async () => {
@@ -496,7 +500,7 @@ describe("collection API calls", () => {
     ]);
   });
 
-  test("notes mutations send the expected route and body", async () => {
+  test("notes mutations send reorder, delete, and move requests", async () => {
     expect.hasAssertions();
 
     const fetchMock = await exerciseNoteMutations();
@@ -525,6 +529,13 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
+  });
+
+  test("notes mutations send tag, ownership, and clear requests", async () => {
+    expect.hasAssertions();
+
+    const fetchMock = await exerciseNoteMutations();
+
     expect(fetchMock.mock.calls[UPDATE_TAGS_CALL_INDEX]).toEqual([
       "/api/collections/7/notes/tags",
       {

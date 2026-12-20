@@ -237,6 +237,9 @@ import { getNotes } from "../lib/api";
         expect(
           screen.getByRole("columnheader", { name: "ACTIONS" }),
         ).toBeInTheDocument();
+      },
+    assertPermanentRowControlsRendered =
+      function assertPermanentRowControlsRendered(): void {
         expect(
           screen.getByRole("checkbox", { name: "Select all visible rows" }),
         ).toBeInTheDocument();
@@ -520,6 +523,7 @@ import { getNotes } from "../lib/api";
       ]);
 
       assertPermanentColumnsRendered();
+      assertPermanentRowControlsRendered();
     });
 
     test("hiding a filtered column clears its filter and chip", async () => {

@@ -54,6 +54,8 @@ const NOTE = makeNote({
     expect(screen.getByLabelText("Serial")).toHaveValue("SER-2");
     expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
     expect(screen.getByText("silver")).toBeInTheDocument();
+  },
+  expectPastedDraftTags = function expectPastedDraftTags() {
     expect(screen.getByText("proof")).toBeInTheDocument();
     expect(screen.queryByText("rare")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -145,6 +147,7 @@ describe("Note editor clipboard actions", () => {
     );
 
     await expectPastedDraft();
+    expectPastedDraftTags();
   });
 
   test("reports clipboard text in the wrong format", async () => {

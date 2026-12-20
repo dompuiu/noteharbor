@@ -83,9 +83,11 @@ const requireElement = function requireElement<T extends Element>(
           "Select a collection to set the note’s position and save.",
         ),
       ).toBeInTheDocument();
-      expect(getNotes).not.toHaveBeenCalled();
-      expect(getTags).not.toHaveBeenCalled();
     },
+  expectAddBlockedSkipsLoads = function expectAddBlockedSkipsLoads(): void {
+    expect(getNotes).not.toHaveBeenCalled();
+    expect(getTags).not.toHaveBeenCalled();
+  },
   expectAddEnabledWithPosition = function expectAddEnabledWithPosition(): void {
     expect(
       screen.getByRole("combobox", { name: "Position in collection" }),
@@ -277,6 +279,7 @@ describe("Note editor create mode over the table", () => {
     await screen.findByLabelText("Denomination");
 
     expectAddBlockedWithoutCollection();
+    expectAddBlockedSkipsLoads();
 
     await chooseSelectOption(user, "Collection", "Second");
 

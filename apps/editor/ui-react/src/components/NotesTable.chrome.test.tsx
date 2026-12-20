@@ -138,9 +138,6 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       shell = requireElement(
         container.querySelector<HTMLElement>(".table-shell"),
         "table shell",
-      ),
-      hint = screen.getByText(
-        /Drag the handle or press Alt\+Up\/Down to reorder/,
       );
 
     expect(summary).toHaveTextContent(
@@ -150,6 +147,19 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     expect(summary.closest(".table-footer-hint")).not.toBeNull();
     expect(shell.contains(summary)).toBe(false);
     expect(container.querySelector(".table-rail-status")).toBeNull();
+  },
+  assertFooterSummaryOutsideRail = function assertFooterSummaryOutsideRail(
+    container: HTMLElement,
+  ): void {
+    const summary = screen.getByText(/^Showing /),
+      shell = requireElement(
+        container.querySelector<HTMLElement>(".table-shell"),
+        "table shell",
+      ),
+      hint = screen.getByText(
+        /Drag the handle or press Alt\+Up\/Down to reorder/,
+      );
+
     expect(
       requireElement(
         container.querySelector(".table-rail"),
@@ -191,7 +201,10 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     expect(
       within(dialog).getAllByText("Toggle this help").length,
     ).toBeGreaterThan(0);
-
+  },
+  assertShortcutDialogColumns = function assertShortcutDialogColumns(
+    dialog: HTMLElement,
+  ): void {
     // The long Table and Showcase groups each hold a column of their own,
     // Instead of stacking every section on one side.
     const columns = dialog.querySelectorAll(".shortcuts-column");
@@ -221,6 +234,8 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     expect(
       screen.getByRole("checkbox", { name: "Select AAAA" }),
     ).not.toBeChecked();
+  },
+  assertResetViewKeepsColumns = function assertResetViewKeepsColumns(): void {
     expect(
       screen.queryByRole("region", { name: "Selection actions" }),
     ).not.toBeInTheDocument();
@@ -304,8 +319,11 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     ).toBeInTheDocument();
     expect(document.querySelector(".table-search")).toBeNull();
     expect(document.querySelector(".table-rail-actions")).toBeNull();
-    expect(document.querySelector(".table-footer-hint")).toBeNull();
-  };
+  },
+  assertLoadingTableFooterHidden =
+    function assertLoadingTableFooterHidden(): void {
+      expect(document.querySelector(".table-footer-hint")).toBeNull();
+    };
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -421,6 +439,7 @@ describe("NotesTable chrome", () => {
     // The sentence is the visible line again, in the band below the card, with
     // The keys on the right; the rail carries the controls only.
     assertFooterSummaryChrome(container);
+    assertFooterSummaryOutsideRail(container);
   });
 
   test("the footer summary follows the filter and the sort", async () => {
@@ -557,6 +576,7 @@ describe("NotesTable chrome", () => {
       });
 
       assertShortcutDialogContent(dialog);
+      assertShortcutDialogColumns(dialog);
     });
 
     test("Reset view stays hidden on a default view", async () => {
@@ -645,6 +665,7 @@ describe("NotesTable chrome", () => {
       await user.click(screen.getByRole("button", { name: "Reset view" }));
 
       assertResetViewResult();
+      assertResetViewKeepsColumns();
     });
 
     test("the footer surfaces the manual-order save while reordering", async () => {
@@ -702,6 +723,7 @@ describe("NotesTable chrome", () => {
       );
 
       assertLoadingTableChrome(card);
+      assertLoadingTableFooterHidden();
 
       await act(async () => {
         resolveNotes({ notes: collectionNotes });

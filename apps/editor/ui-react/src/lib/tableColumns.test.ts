@@ -48,58 +48,30 @@ const ACTIONS_COLUMN_WIDTH = 54,
 
     return found;
   },
-  expectFilterMatchModes = function expectFilterMatchModes() {
-    expect(column("catalog_number")).toMatchObject({
-      isTags: false,
-      matchMode: "catalogPrefix",
-      multiple: true,
-      normalize: undefined,
-    });
-    expect(column("denomination")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: true,
-      normalize: normalizeDenominationFilterValue,
-    });
-    expect(column("issue_date").multiple).toBe(true);
-    expect(column("grade").multiple).toBe(true);
-    expect(column("grading_company")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: false,
-      normalize: undefined,
-    });
-    expect(column("serial")).toMatchObject({
-      isTags: false,
-      matchMode: "includes",
-      multiple: false,
-      normalize: undefined,
-    });
-    expect(column("tags").isTags).toBe(true);
-  },
-  expectWeightedColumnWidths = function expectWeightedColumnWidths(
-    widths: ReturnType<typeof tableColumnWidths>,
-    available: number,
-    weightTotal: number,
-  ) {
-    expect(widths).toMatchObject({
-      actions: 54,
-      id: 48,
-      reorder: 24,
-      selection: 44,
-      thumbnail: 68,
-    });
-    expect(widths.catalog_number).toBeCloseTo(
-      (available * CATALOG_WEIGHT) / weightTotal,
-    );
-    expect(widths.denomination).toBeCloseTo(
-      (available * DENOMINATION_WEIGHT) / weightTotal,
-    );
-    expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
-    // The row's primary label earns the largest share, so the wide value sits
-    // Where the eye lands first instead of in the narrowest data column.
-    expect(widths.denomination).toBeGreaterThan(widths.tags);
-    expect(widths.denomination).toBeGreaterThan(widths.serial);
+  measureWeightedColumnWidths = function measureWeightedColumnWidths() {
+    const widths = tableColumnWidths(
+        tableColumns,
+        TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      ),
+      available =
+        TABLE_WIDTH -
+        SCROLLBAR_GUTTER_WIDTH -
+        (REORDER_COLUMN_WIDTH +
+          SELECTION_COLUMN_WIDTH +
+          ID_COLUMN_WIDTH +
+          THUMBNAIL_COLUMN_WIDTH +
+          ACTIONS_COLUMN_WIDTH),
+      weightTotal =
+        CATALOG_WEIGHT +
+        DENOMINATION_WEIGHT +
+        ISSUE_DATE_WEIGHT +
+        GRADING_COMPANY_WEIGHT +
+        GRADE_WEIGHT +
+        SERIAL_WEIGHT +
+        TAGS_WEIGHT;
+
+    return { available, weightTotal, widths };
   };
 
 describe("table column model", () => {
@@ -143,7 +115,7 @@ describe("table column model", () => {
     ).toEqual(["actions"]);
   });
 
-  test("keeps today's filter columns and their match modes", () => {
+  test("keeps today's filter columns and prefix match modes", () => {
     expect.hasAssertions();
     expect(filterColumnKeys).toEqual([
       "catalog_number",
@@ -154,8 +126,41 @@ describe("table column model", () => {
       "serial",
       "tags",
     ]);
+    expect(column("catalog_number")).toMatchObject({
+      isTags: false,
+      matchMode: "catalogPrefix",
+      multiple: true,
+      normalize: undefined,
+    });
+    expect(column("denomination")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: true,
+      normalize: normalizeDenominationFilterValue,
+    });
+    expect(column("issue_date").multiple).toBe(true);
+    expect(column("grade").multiple).toBe(true);
+  });
 
-    expectFilterMatchModes();
+  test("marks single-value and tag filter match modes", () => {
+    expect.hasAssertions();
+    expect(column("grading_company")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: false,
+      normalize: undefined,
+    });
+    expect(column("serial")).toMatchObject({
+      isTags: false,
+      matchMode: "includes",
+      multiple: false,
+      normalize: undefined,
+    });
+    expect(column("tags").isTags).toBe(true);
+  });
+
+  test("marks control columns as not filterable", () => {
+    expect.hasAssertions();
 
     for (const key of ["reorder", "selection", "id", "thumbnail", "actions"]) {
       expect(column(key)).toMatchObject({
@@ -178,11 +183,15 @@ describe("table column model", () => {
       "serial",
       "tags",
     ]);
+    expect(column("id").kind).toBe("order");
+    expect(defaultSortKey).toBe("id");
+  });
+
+  test("validates sort key membership", () => {
+    expect.hasAssertions();
     expect(validSortKeys.has("id")).toBe(true);
     expect(validSortKeys.has("thumbnail")).toBe(false);
     expect(validSortKeys.has("reorder")).toBe(false);
-    expect(column("id").kind).toBe("order");
-    expect(defaultSortKey).toBe("id");
   });
 
   test("shares the slideshow filter parameters with the filter columns", () => {
@@ -226,7 +235,9 @@ describe("table column model", () => {
     expect(column("id")).toMatchObject({ width: 48 });
     expect(column("thumbnail")).toMatchObject({ width: 68 });
   });
+});
 
+describe("table column sizing and pinning", () => {
   // The actions header has no visible label, so the column only has to fit
   // The 30px row menu button plus the compact 8px of cell padding.
   test("sizes the actions column for the row menu button", () => {
@@ -267,41 +278,45 @@ describe("table column model", () => {
 });
 
 describe("tableColumnWidths", () => {
-  test("keeps control columns exact and scales data columns by weight", () => {
+  test("keeps control columns exact and fills the table width", () => {
     expect.hasAssertions();
 
-    const widths = tableColumnWidths(
-        tableColumns,
-        TABLE_WIDTH,
-        SCROLLBAR_GUTTER_WIDTH,
-      ),
-      available =
-        TABLE_WIDTH -
-        SCROLLBAR_GUTTER_WIDTH -
-        (REORDER_COLUMN_WIDTH +
-          SELECTION_COLUMN_WIDTH +
-          ID_COLUMN_WIDTH +
-          THUMBNAIL_COLUMN_WIDTH +
-          ACTIONS_COLUMN_WIDTH),
-      weightTotal =
-        CATALOG_WEIGHT +
-        DENOMINATION_WEIGHT +
-        ISSUE_DATE_WEIGHT +
-        GRADING_COMPANY_WEIGHT +
-        GRADE_WEIGHT +
-        SERIAL_WEIGHT +
-        TAGS_WEIGHT;
+    const { widths } = measureWeightedColumnWidths(),
+      total = tableColumns.reduce((sum, column) => sum + widths[column.key], 0);
 
-    expectWeightedColumnWidths(widths, available, weightTotal);
+    expect(widths).toMatchObject({
+      actions: 54,
+      id: 48,
+      reorder: 24,
+      selection: 44,
+      thumbnail: 68,
+    });
+    expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
+  });
 
-    {
-      const total = tableColumns.reduce(
-        (sum, column) => sum + widths[column.key],
-        0,
-      );
+  test("scales data columns by weight", () => {
+    expect.hasAssertions();
 
-      expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
-    }
+    const { available, weightTotal, widths } = measureWeightedColumnWidths();
+
+    expect(widths.catalog_number).toBeCloseTo(
+      (available * CATALOG_WEIGHT) / weightTotal,
+    );
+    expect(widths.denomination).toBeCloseTo(
+      (available * DENOMINATION_WEIGHT) / weightTotal,
+    );
+    expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
+  });
+
+  test("gives the denomination the largest share", () => {
+    expect.hasAssertions();
+
+    const { widths } = measureWeightedColumnWidths();
+
+    // The row's primary label earns the largest share, so the wide value sits
+    // Where the eye lands first instead of in the narrowest data column.
+    expect(widths.denomination).toBeGreaterThan(widths.tags);
+    expect(widths.denomination).toBeGreaterThan(widths.serial);
   });
 
   test("shrinks the data columns but not the control columns on a narrow table", () => {

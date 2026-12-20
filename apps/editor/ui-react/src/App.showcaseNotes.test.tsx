@@ -205,13 +205,19 @@ beforeEach(() => {
 });
 
 describe("the merged add dialog", () => {
-  test("lists notes across collections and keeps the catalog family rule", async () => {
+  test("lists notes across collections", async () => {
     expect.hasAssertions();
 
-    const { user, dialog } = await openAddDialog();
+    await openAddDialog();
 
     expect(await screen.findByText("1 leu · 1917")).toBeInTheDocument();
     expect(screen.getByText("100 lei · 1943")).toBeInTheDocument();
+  });
+
+  test("keeps the catalog family rule when filtering", async () => {
+    expect.hasAssertions();
+
+    const { user, dialog } = await openAddDialog();
 
     await user.type(
       within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),

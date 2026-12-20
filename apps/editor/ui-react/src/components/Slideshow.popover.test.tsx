@@ -159,7 +159,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(fullImage()).toBeNull();
     expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
   },
-  exerciseHeldFullPlate = async function exerciseHeldFullPlate(
+  exerciseHeldFullPlate = function exerciseHeldFullPlate(
     rerender: ReturnType<typeof render>["rerender"],
     element: HTMLImageElement,
   ) {
@@ -169,7 +169,10 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(element).toHaveAttribute("src", FRONT_1);
     expect(thumbImage()).toHaveAttribute("src", THUMB_2);
     expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
-
+  },
+  finishHeldFullPlate = async function finishHeldFullPlate(
+    element: HTMLImageElement,
+  ) {
     await finishDecode(FRONT_2);
 
     expect(fullImage()).toBe(element);
@@ -343,7 +346,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     });
     return image;
   },
-  exerciseLadderAfterClamp = function exerciseLadderAfterClamp(
+  expectBackFaceClamped = function expectBackFaceClamped(
     image: HTMLImageElement,
   ) {
     expect(image.style.width).toBe("800px");
@@ -354,7 +357,10 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       "aria-pressed",
       "false",
     );
-
+  },
+  exerciseLadderAfterClamp = function exerciseLadderAfterClamp(
+    image: HTMLImageElement,
+  ) {
     // The ladder now steps from the back's own fit.
     fireEvent.click(zoomButton("Zoom in"));
 
@@ -405,6 +411,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(image.style.width).toBe("2000px");
     expect(image.style.height).toBe("1000px");
     expect(zoomLevel()).toHaveTextContent("100%");
+  },
+  expectActualSizeStopMarked = function expectActualSizeStopMarked() {
     expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -475,19 +483,21 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(image.style.height).toBe("250px");
     expect(image.style.transform).toBe("translate(150px, 175px)");
     expect(zoomLevel()).toHaveTextContent("125%");
-
-    // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
-    // Size, and its title stops claiming the image already sits there.
-    expect(screen.getByRole("button", { name: "1:1" })).not.toHaveAttribute(
-      "aria-disabled",
-    );
-    expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
-      "title",
-      "Show the image at one image pixel per screen pixel",
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
   },
+  expectActualSizeStopAvailableAgain =
+    function expectActualSizeStopAvailableAgain() {
+      // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
+      // Size, and its title stops claiming the image already sits there.
+      expect(screen.getByRole("button", { name: "1:1" })).not.toHaveAttribute(
+        "aria-disabled",
+      );
+      expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
+        "title",
+        "Show the image at one image pixel per screen pixel",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+    },
   exerciseWheelZoom = function exerciseWheelZoom() {
     const image = fullImage();
     measureStandardPlate(image);
@@ -541,9 +551,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(onClose).not.toHaveBeenCalled();
     expect(image.style.width).toBe("");
   },
-  exerciseDialogAnnouncements = async function exerciseDialogAnnouncements(
-    rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  expectDialogIdentity = function expectDialogIdentity() {
     const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
       announcer = dialog.querySelector(
         '.image-popover-announcer[role="status"]',
@@ -563,6 +571,13 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
 
     expect(announcer).toHaveAttribute("role", "status");
     expect(announcer).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
+
+    return announcer;
+  },
+  exerciseDialogAnnouncements = async function exerciseDialogAnnouncements(
+    rerender: ReturnType<typeof render>["rerender"],
+  ) {
+    const announcer = expectDialogIdentity();
 
     rerender(popover({ side: "back", src: BACK_1, thumb: BACK_THUMB_1 }));
     await finishDecode(BACK_1);
@@ -673,7 +688,8 @@ describe("ImagePopover image loading", () => {
     {
       const element = fullImage();
 
-      await exerciseHeldFullPlate(rerender, element);
+      exerciseHeldFullPlate(rerender, element);
+      await finishHeldFullPlate(element);
     }
 
     expect(thumbImage()).toBeNull();
@@ -884,6 +900,7 @@ describe("ImagePopover image loading", () => {
         {
           const image = await exerciseBackFaceClamp(rerender);
 
+          expectBackFaceClamped(image);
           exerciseLadderAfterClamp(image);
         }
       });
@@ -938,6 +955,7 @@ describe("ImagePopover image loading", () => {
         const image = exerciseZoomInAndFit();
 
         exerciseActualSizeStop(image);
+        expectActualSizeStopMarked();
       });
 
       test("centres the double-clicked point on the first zoom", async () => {
@@ -958,6 +976,7 @@ describe("ImagePopover image loading", () => {
 
         exerciseActualSizeRefusesWhenFitted(image);
         exerciseZoomPastActualSize(image);
+        expectActualSizeStopAvailableAgain();
 
         expect(image.style.width).toBe("");
         expect(zoomLevel()).toHaveTextContent("100%");

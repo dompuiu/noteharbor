@@ -589,19 +589,24 @@ import { getNotes, reorderNotes } from "../lib/api";
         expect(checkboxFor("AAAA")).not.toBeChecked();
         expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
       },
+    verifySpaceSelectsFocusedRow = async function verifySpaceSelectsFocusedRow(
+      user: UserEvent,
+      row: HTMLTableRowElement,
+      denomination: string,
+    ): Promise<void> {
+      row.focus();
+      await user.keyboard(" ");
+
+      expect(checkboxFor(denomination)).toBeChecked();
+      expect(selectionBarRegion()).toBeInTheDocument();
+      expect(row).toHaveClass("table-row-link--active");
+    },
     verifyEscapeClearsSelectionKeepsCursor =
       async function verifyEscapeClearsSelectionKeepsCursor(
         user: UserEvent,
         row: HTMLTableRowElement,
         denomination: string,
       ): Promise<void> {
-        row.focus();
-        await user.keyboard(" ");
-
-        expect(checkboxFor(denomination)).toBeChecked();
-        expect(selectionBarRegion()).toBeInTheDocument();
-        expect(row).toHaveClass("table-row-link--active");
-
         await user.keyboard("{Escape}");
 
         expect(checkboxFor(denomination)).not.toBeChecked();
@@ -609,6 +614,22 @@ import { getNotes, reorderNotes } from "../lib/api";
         expect(row).toHaveFocus();
         expect(row).toHaveClass("table-row-link--active");
       },
+    verifyMouseSelectionShowsBar = async function verifyMouseSelectionShowsBar({
+      rowA,
+      rowB,
+      user,
+    }: {
+      rowA: HTMLTableRowElement;
+      rowB: HTMLTableRowElement;
+      user: UserEvent;
+    }): Promise<void> {
+      await user.click(checkboxFor("AAAA"));
+      await user.click(checkboxFor("BBBB"));
+
+      expect(selectionBarRegion()).toBeInTheDocument();
+      expect(rowA).not.toHaveClass("table-row-link--active");
+      expect(rowB).not.toHaveClass("table-row-link--active");
+    },
     verifyMouseSelectionEscape = async function verifyMouseSelectionEscape({
       container,
       rowA,
@@ -620,13 +641,6 @@ import { getNotes, reorderNotes } from "../lib/api";
       rowB: HTMLTableRowElement;
       user: UserEvent;
     }): Promise<void> {
-      await user.click(checkboxFor("AAAA"));
-      await user.click(checkboxFor("BBBB"));
-
-      expect(selectionBarRegion()).toBeInTheDocument();
-      expect(rowA).not.toHaveClass("table-row-link--active");
-      expect(rowB).not.toHaveClass("table-row-link--active");
-
       await user.keyboard("{Escape}");
 
       expect(selectionBarRegion()).not.toBeInTheDocument();
@@ -1857,6 +1871,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       const { user, view } = setupTableView(),
         row = await rowWithText("AAAA");
 
+      await verifySpaceSelectsFocusedRow(user, row, "AAAA");
       await verifyEscapeClearsSelectionKeepsCursor(user, row, "AAAA");
       await user.keyboard("{Escape}");
 
@@ -1874,6 +1889,7 @@ import { getNotes, reorderNotes } from "../lib/api";
         rowA = await rowWithText("AAAA"),
         rowB = await rowWithText("BBBB");
 
+      await verifyMouseSelectionShowsBar({ rowA, rowB, user });
       await verifyMouseSelectionEscape({
         container: view.container,
         rowA,

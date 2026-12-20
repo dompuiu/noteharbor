@@ -149,7 +149,10 @@
     // Tests use local hooks, multiple assertions, and focused test bodies.
     "vitest/no-hooks": "off",
     "vitest/require-hook": "off",
-    "vitest/max-expects": "off",
+    // UI scenario tests check a rendered panel or interaction with several
+    // DOM facts; the default limit of 5 assertions keeps each test focused,
+    // and longer cases split into smaller tests.
+    "vitest/max-expects": "error",
     // Vitest style: blank-line padding around test blocks and assertions.
     // The umbrella rule activates every padding check; the individual rules
     // stay off so each missing blank line is reported once.

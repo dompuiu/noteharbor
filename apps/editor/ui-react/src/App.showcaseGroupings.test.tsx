@@ -253,9 +253,15 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
         screen.queryByRole("button", { name: "Open grouping Sub" }),
       ).not.toBeInTheDocument();
 
-      const breadcrumb = screen.getByRole("navigation", {
+      return screen.getByRole("navigation", {
         name: "Showcase breadcrumb",
       });
+    },
+  renderAndDrillIntoSub =
+    async function renderAndDrillIntoSub(): Promise<HTMLElement> {
+      renderShowcaseAtOne();
+
+      const breadcrumb = await openSubAndExpectDrilledLevel();
 
       expect(within(breadcrumb).getByText("My showcase")).toBeInTheDocument();
       expect(within(breadcrumb).getByText("Summer")).toBeInTheDocument();
@@ -265,11 +271,6 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
       ).not.toBeInTheDocument();
 
       return breadcrumb;
-    },
-  renderAndDrillIntoSub =
-    async function renderAndDrillIntoSub(): Promise<HTMLElement> {
-      renderShowcaseAtOne();
-      return openSubAndExpectDrilledLevel();
     },
   openAddGroupingDialog = async function openAddGroupingDialog(
     user: UserEvent,
@@ -532,6 +533,23 @@ describe("grouping drill navigation", () => {
     expect(
       within(cell).getByRole("button", { name: "Actions for Sub" }),
     ).toBeInTheDocument();
+  });
+
+  test("a grouping footer carries the contents while the header carries only the name", async () => {
+    expect.hasAssertions();
+
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+
+    const card = await screen.findByRole("button", {
+        name: "Open grouping Sub",
+      }),
+      cell = requireElement(
+        card.closest<HTMLElement>(".showcase-reorder-cell"),
+      ),
+      header = requireElement(
+        cell.querySelector<HTMLElement>(".showcase-grouping-head"),
+      );
+
     // The footer carries the contents; the header carries only the name.
     expect(within(cell).getByText("1 note · 1 grouping")).toBeInTheDocument();
     expect(header).not.toHaveTextContent(/1 note/);

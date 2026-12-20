@@ -156,7 +156,6 @@ describe("NotesTable new collection draft", () => {
   test("shows the same empty table without Add note", async () => {
     expect.hasAssertions();
 
-    const { getNotes } = await import("../lib/api");
     renderNewCollection();
 
     // Same chrome as the view: headers, filter row, empty copy, footer summary.
@@ -173,6 +172,16 @@ describe("NotesTable new collection draft", () => {
     expect(
       screen.queryByRole("button", { name: "Add note" }),
     ).not.toBeInTheDocument();
+  });
+
+  test("omits Delete collection and never loads notes in the draft", async () => {
+    expect.hasAssertions();
+
+    const { getNotes } = await import("../lib/api");
+    renderNewCollection();
+
+    await screen.findByText("Front");
+
     expect(
       screen.queryByRole("button", { name: "Delete collection" }),
     ).not.toBeInTheDocument();

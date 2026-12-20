@@ -60,19 +60,7 @@ const DEFAULT_NOTE_ID = 100,
 
     return element;
   },
-  expectHeaderParts = function expectHeaderParts({
-    card,
-    container,
-    grip,
-    header,
-    menu,
-  }: {
-    card: HTMLElement;
-    container: HTMLElement;
-    grip: HTMLElement;
-    header: Element;
-    menu: HTMLElement;
-  }) {
+  expectHeaderContent = function expectHeaderContent(header: Element) {
     expect(header).not.toBeNull();
     expect(header).toHaveTextContent("1 leu - Tip 1 (1915-1938)");
     // The folder leads the title, on the same x as a catalog code.
@@ -80,6 +68,18 @@ const DEFAULT_NOTE_ID = 100,
     expect(header.querySelector("svg")).toHaveClass(
       "showcase-grouping-head-icon",
     );
+  },
+  expectHeaderPlacement = function expectHeaderPlacement({
+    card,
+    container,
+    grip,
+    menu,
+  }: {
+    card: HTMLElement;
+    container: HTMLElement;
+    grip: HTMLElement;
+    menu: HTMLElement;
+  }) {
     expect(container.querySelector(".showcase-grouping")).toContainElement(
       grip,
     );
@@ -110,20 +110,20 @@ const DEFAULT_NOTE_ID = 100,
       expect(nameText.querySelector("svg")).toBeNull();
     }
   },
-  expectRailFooter = function expectRailFooter({
-    card,
-    container,
-    rail,
-  }: {
-    card: HTMLElement;
-    container: HTMLElement;
-    rail: Element;
-  }) {
+  expectRailFooterCount = function expectRailFooterCount(rail: Element) {
     expect(rail).toHaveTextContent("3 notes");
     expect(
       rail.querySelector(".showcase-grouping-rail-count"),
     ).toHaveTextContent("3");
     expect(rail).toHaveTextContent("items");
+  },
+  expectRailFooterNoHeader = function expectRailFooterNoHeader({
+    card,
+    container,
+  }: {
+    card: HTMLElement;
+    container: HTMLElement;
+  }) {
     expect(container.querySelector(".showcase-grouping-head")).toBeNull();
     expect(container.querySelector(".showcase-grouping-meta")).toBeNull();
     expect(
@@ -172,7 +172,8 @@ describe("ShowcaseGroupingCard folio", () => {
       grip = screen.getByTestId("grouping-grip"),
       menu = screen.getByTestId("grouping-menu");
 
-    expectHeaderParts({ card, container, grip, header, menu });
+    expectHeaderContent(header);
+    expectHeaderPlacement({ card, container, grip, menu });
 
     // The card is tabbed before the actions menu, matching catalog cards.
     {
@@ -278,7 +279,8 @@ describe("ShowcaseGroupingCard rail label", () => {
     expect(card).toHaveClass("showcase-card--grouping-rail");
 
     expectRailParts(rail);
-    expectRailFooter({ card, container, rail });
+    expectRailFooterCount(rail);
+    expectRailFooterNoHeader({ card, container });
   });
 
   test("the rail label still carries the grip and menu outside the button", () => {

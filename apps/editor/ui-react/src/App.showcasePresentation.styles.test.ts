@@ -35,7 +35,7 @@ describe("showcase empty-state styles", () => {
     expect(box[1]).toMatch(/text-align:\s*center/);
   });
 
-  test("the empty box middle-centers its copy and action", () => {
+  test("the empty box stacks its copy and action in a column", () => {
     expect.hasAssertions();
 
     const box = requireMatch(styles, /\n\.showcase-empty-box\s*\{([^}]*)\}/);
@@ -43,6 +43,14 @@ describe("showcase empty-state styles", () => {
     expect(box).not.toBeNull();
     expect(box[1]).toMatch(/display:\s*flex/);
     expect(box[1]).toMatch(/flex-direction:\s*column/);
+  });
+
+  test("the empty box middle-centers its copy and action", () => {
+    expect.hasAssertions();
+
+    const box = requireMatch(styles, /\n\.showcase-empty-box\s*\{([^}]*)\}/);
+
+    expect(box).not.toBeNull();
     expect(box[1]).toMatch(/align-items:\s*center/);
     expect(box[1]).toMatch(/justify-content:\s*center/);
     expect(box[1]).toMatch(/gap:\s*\d/);
@@ -123,49 +131,73 @@ describe("showcase empty-state styles", () => {
 });
 
 describe("showcase note/grouping card heights", () => {
-  test("the folio header takes the catalog card's top-line metrics", () => {
-    expect.hasAssertions();
+  describe("the folio header takes the catalog card's top-line metrics", () => {
+    test("the folio header takes the catalog card's height and rule", () => {
+      expect.hasAssertions();
 
-    const head = requireMatch(
+      const head = requireMatch(
         styles,
         /\n\.showcase-grouping-head\s*\{([^}]*)\}/,
-      ),
-      grip = requireMatch(
-        styles,
-        /\n\.showcase-grouping--grip \.showcase-grouping-head\s*\{([^}]*)\}/,
-      ),
-      menu = requireMatch(
-        styles,
-        /\n\.showcase-grouping--menu \.showcase-grouping-head\s*\{([^}]*)\}/,
       );
 
-    expect(head).not.toBeNull();
-    expect(grip).not.toBeNull();
-    expect(menu).not.toBeNull();
-    expect(head[1]).toMatch(/height:\s*34px/);
-    expect(head[1]).toMatch(/border-bottom:\s*1px solid var\(--border-soft\)/);
-    expect(grip[1]).toMatch(/padding-left:\s*40px/);
-    expect(menu[1]).toMatch(/padding-right:\s*32px/);
+      expect(head).not.toBeNull();
+      expect(head[1]).toMatch(/height:\s*34px/);
+      expect(head[1]).toMatch(
+        /border-bottom:\s*1px solid var\(--border-soft\)/,
+      );
+    });
+
+    test("the grouping header variants inset their labels", () => {
+      expect.hasAssertions();
+
+      const grip = requireMatch(
+          styles,
+          /\n\.showcase-grouping--grip \.showcase-grouping-head\s*\{([^}]*)\}/,
+        ),
+        menu = requireMatch(
+          styles,
+          /\n\.showcase-grouping--menu \.showcase-grouping-head\s*\{([^}]*)\}/,
+        );
+
+      expect(grip).not.toBeNull();
+      expect(menu).not.toBeNull();
+      expect(grip[1]).toMatch(/padding-left:\s*40px/);
+      expect(menu[1]).toMatch(/padding-right:\s*32px/);
+    });
   });
 
-  test("the reorder cell is a window: a bar, then the photo, one frame", () => {
-    expect.hasAssertions();
+  describe("the reorder cell is a window: a bar, then the photo, one frame", () => {
+    test("the reorder cell gives the bar and photo their own frame", () => {
+      expect.hasAssertions();
 
-    const cell = requireMatch(
+      const cell = requireMatch(
         styles,
         /\n\.showcase-reorder-cell\s*\{([^}]*)\}/,
-      ),
-      bar = requireMatch(styles, /\n\.showcase-reorder-bar\s*\{([^}]*)\}/),
-      title = requireMatch(styles, /\n\.showcase-reorder-title\s*\{([^}]*)\}/);
+      );
 
-    expect(cell).not.toBeNull();
-    expect(bar).not.toBeNull();
-    expect(title).not.toBeNull();
-    expect(cell[1]).toMatch(/padding:\s*0 0 6px/);
-    expect(cell[1]).not.toMatch(/padding-top/);
-    expect(bar[1]).toMatch(/height:\s*34px/);
-    expect(bar[1]).toMatch(/border-bottom:\s*1px solid var\(--border-soft\)/);
-    expect(title[1]).toMatch(/text-overflow:\s*ellipsis/);
+      expect(cell).not.toBeNull();
+      expect(cell[1]).toMatch(/padding:\s*0 0 6px/);
+      expect(cell[1]).not.toMatch(/padding-top/);
+    });
+
+    test("the reorder bar and title keep one line", () => {
+      expect.hasAssertions();
+
+      const bar = requireMatch(
+          styles,
+          /\n\.showcase-reorder-bar\s*\{([^}]*)\}/,
+        ),
+        title = requireMatch(
+          styles,
+          /\n\.showcase-reorder-title\s*\{([^}]*)\}/,
+        );
+
+      expect(bar).not.toBeNull();
+      expect(title).not.toBeNull();
+      expect(bar[1]).toMatch(/height:\s*34px/);
+      expect(bar[1]).toMatch(/border-bottom:\s*1px solid var\(--border-soft\)/);
+      expect(title[1]).toMatch(/text-overflow:\s*ellipsis/);
+    });
   });
 
   test("the card fills its reorder cell so cell and content end together", () => {
@@ -199,76 +231,109 @@ describe("showcase note/grouping card heights", () => {
     expect(styles).not.toMatch(/\n\.showcase-add-card\s*\{/);
   });
 
-  test("the grouping cover sits on the catalog photo plate", () => {
-    expect.hasAssertions();
+  describe("the grouping cover sits on the catalog photo plate", () => {
+    test("the grouping cover keeps the catalog plate's phone proportions", () => {
+      expect.hasAssertions();
 
-    const well = requireMatch(
-      styles,
-      /\n\.showcase-grouping-well\s*\{([^}]*)\}/,
-    );
+      const well = requireMatch(
+        styles,
+        /\n\.showcase-grouping-well\s*\{([^}]*)\}/,
+      );
 
-    expect(well).not.toBeNull();
-    expect(well[1]).toMatch(/width:\s*calc\(100% - 20px\)/);
-    expect(well[1]).toMatch(/aspect-ratio:\s*2 \/ 1/);
-    expect(well[1]).toMatch(/margin:\s*10px 10px 0/);
-    expect(well[1]).toMatch(/border:\s*1px solid var\(--border-soft\)/);
-    expect(well[1]).toMatch(/background:\s*var\(--surface-2\)/);
+      expect(well).not.toBeNull();
+      expect(well[1]).toMatch(/width:\s*calc\(100% - 20px\)/);
+      expect(well[1]).toMatch(/aspect-ratio:\s*2 \/ 1/);
+      expect(well[1]).toMatch(/margin:\s*10px 10px 0/);
+    });
+
+    test("the grouping cover wears the catalog plate's rule and ground", () => {
+      expect.hasAssertions();
+
+      const well = requireMatch(
+        styles,
+        /\n\.showcase-grouping-well\s*\{([^}]*)\}/,
+      );
+
+      expect(well).not.toBeNull();
+      expect(well[1]).toMatch(/border:\s*1px solid var\(--border-soft\)/);
+      expect(well[1]).toMatch(/background:\s*var\(--surface-2\)/);
+    });
   });
 
-  test("the contents and action rows mirror catalog metadata and ownership", () => {
-    expect.hasAssertions();
+  describe("the contents and action rows mirror catalog metadata and ownership", () => {
+    test("the contents row mirrors catalog metadata", () => {
+      expect.hasAssertions();
 
-    const meta = requireMatch(
+      const meta = requireMatch(
         styles,
         /\n\.showcase-grouping-meta\s*\{([^}]*)\}/,
-      ),
-      action = requireMatch(
+      );
+
+      expect(meta).not.toBeNull();
+
+      expectGroupingMetaStyles(meta[1]);
+    });
+
+    test("the action row matches catalog ownership metrics", () => {
+      expect.hasAssertions();
+
+      const action = requireMatch(
         styles,
         /\n\.showcase-grouping-action\s*\{([^}]*)\}/,
       );
 
-    expect(meta).not.toBeNull();
-    expect(action).not.toBeNull();
+      expect(action).not.toBeNull();
+      expect(action[1]).toMatch(/min-height:\s*28px/);
+      expect(action[1]).toMatch(/border-top:\s*1px solid var\(--border-soft\)/);
+      expect(action[1]).toMatch(/text-transform:\s*uppercase/);
+      expect(action[1]).toMatch(/color:\s*var\(--text-muted\)/);
+    });
 
-    expectGroupingMetaStyles(meta[1]);
+    test("the action row turns accent on group hover", () => {
+      expect.hasAssertions();
 
-    expect(action[1]).toMatch(/min-height:\s*28px/);
-    expect(action[1]).toMatch(/border-top:\s*1px solid var\(--border-soft\)/);
-    expect(action[1]).toMatch(/text-transform:\s*uppercase/);
-    expect(action[1]).toMatch(/color:\s*var\(--text-muted\)/);
-    expect(styles).toMatch(
-      /\.showcase-card--grouping:hover \.showcase-grouping-action,[\s\S]*?color:\s*var\(--accent-strong\)/,
-    );
+      expect(styles).toMatch(
+        /\.showcase-card--grouping:hover \.showcase-grouping-action,[\s\S]*?color:\s*var\(--accent-strong\)/,
+      );
+    });
   });
 
-  test("the auction rail uses the rail-label split", () => {
-    expect.hasAssertions();
+  describe("the auction rail uses the rail-label split", () => {
+    test("the rail stacks its body under the header", () => {
+      expect.hasAssertions();
 
-    const rail = requireMatch(
-        styles,
-        /\n\.showcase-card--grouping-rail\s*\{([^}]*)\}/,
-      ),
-      body = requireMatch(
-        styles,
-        /\n\.showcase-grouping-rail-body\s*\{([^}]*)\}/,
-      ),
-      count = requireMatch(
-        styles,
-        /\n\.showcase-grouping-rail-count\s*\{([^}]*)\}/,
-      ),
-      handle = requireMatch(
-        styles,
-        /\n\.showcase-grouping--rail > \.showcase-reorder-handle\s*\{([^}]*)\}/,
-      );
+      const rail = requireMatch(
+          styles,
+          /\n\.showcase-card--grouping-rail\s*\{([^}]*)\}/,
+        ),
+        body = requireMatch(
+          styles,
+          /\n\.showcase-grouping-rail-body\s*\{([^}]*)\}/,
+        );
 
-    expect(rail).not.toBeNull();
-    expect(body).not.toBeNull();
-    expect(count).not.toBeNull();
-    expect(handle).not.toBeNull();
-    expect(rail[1]).toMatch(/min-height:\s*176px/);
-    expect(body[1]).toMatch(/flex:\s*0 0 var\(--grouping-rail-width\)/);
-    expect(count[1]).toMatch(/font-size:\s*1\.45rem/);
-    expect(handle[1]).toMatch(/right:\s*calc\(/);
+      expect(rail).not.toBeNull();
+      expect(body).not.toBeNull();
+      expect(rail[1]).toMatch(/min-height:\s*176px/);
+      expect(body[1]).toMatch(/flex:\s*0 0 var\(--grouping-rail-width\)/);
+    });
+
+    test("the rail's count and handle sit in their slots", () => {
+      expect.hasAssertions();
+
+      const count = requireMatch(
+          styles,
+          /\n\.showcase-grouping-rail-count\s*\{([^}]*)\}/,
+        ),
+        handle = requireMatch(
+          styles,
+          /\n\.showcase-grouping--rail > \.showcase-reorder-handle\s*\{([^}]*)\}/,
+        );
+
+      expect(count).not.toBeNull();
+      expect(handle).not.toBeNull();
+      expect(count[1]).toMatch(/font-size:\s*1\.45rem/);
+      expect(handle[1]).toMatch(/right:\s*calc\(/);
+    });
   });
 
   // The identity column is a share of the card, not a fixed strip: a wide
@@ -337,26 +402,32 @@ describe("showcase note-card flip control", () => {
 });
 
 describe("showcase focus: proof frame", () => {
-  test("keyboard focus rules the item instead of drawing a frame ring", () => {
-    expect.hasAssertions();
-    expect(styles).not.toMatch(
-      /\.showcase-reorder-cell:has\(:focus-visible\)\s*\{[^}]*box-shadow:\s*inset 0 0 0 2px var\(--accent\)/,
-    );
-    expect(styles).not.toMatch(/\.showcase-cell-marks/);
-
-    const top = requireMatch(
-        styles,
-        /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
-      ),
-      bottom = requireMatch(
-        styles,
-        /\n\.showcase-reorder-cell::after\s*\{([^}]*)\}/,
+  describe("keyboard focus rules the item instead of drawing a frame ring", () => {
+    test("keyboard focus rules the item instead of drawing a frame ring", () => {
+      expect.hasAssertions();
+      expect(styles).not.toMatch(
+        /\.showcase-reorder-cell:has\(:focus-visible\)\s*\{[^}]*box-shadow:\s*inset 0 0 0 2px var\(--accent\)/,
       );
+      expect(styles).not.toMatch(/\.showcase-cell-marks/);
+    });
 
-    expect(top).not.toBeNull();
-    expect(bottom).not.toBeNull();
-    expect(top[1]).toMatch(/border-top:\s*2px solid var\(--accent\)/);
-    expect(bottom[1]).toMatch(/border-bottom:\s*2px solid var\(--accent\)/);
+    test("keyboard focus draws the proof frame's two rules", () => {
+      expect.hasAssertions();
+
+      const top = requireMatch(
+          styles,
+          /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
+        ),
+        bottom = requireMatch(
+          styles,
+          /\n\.showcase-reorder-cell::after\s*\{([^}]*)\}/,
+        );
+
+      expect(top).not.toBeNull();
+      expect(bottom).not.toBeNull();
+      expect(top[1]).toMatch(/border-top:\s*2px solid var\(--accent\)/);
+      expect(bottom[1]).toMatch(/border-bottom:\s*2px solid var\(--accent\)/);
+    });
   });
 
   test("the top rule follows the cell's rounded corners", () => {

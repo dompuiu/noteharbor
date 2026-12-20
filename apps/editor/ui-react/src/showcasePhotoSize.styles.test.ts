@@ -166,24 +166,32 @@ describe("showcase photo size styles", () => {
   // An unseen placeholder has no photo to size the card, so its well takes the
   // Photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
   // Then stands exactly as tall as the note cards.
-  test("the rail placeholder well keeps the photo's shape", () => {
-    expect.hasAssertions();
+  describe("the rail placeholder well keeps the photo's shape", () => {
+    test("the rail placeholder plate stays centred at its own width", () => {
+      expect.hasAssertions();
 
-    const plates = requireMatch(
+      const plates = requireMatch(
         styles,
         /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
-      ),
-      well = requireMatch(
+      );
+
+      expect(plates).not.toBeNull();
+      expect(plates[1]).toMatch(/align-self:\s*center/);
+      expect(plates[1]).toMatch(/width:\s*auto/);
+    });
+
+    test("the rail placeholder well keeps the photo's 2/1 shape", () => {
+      expect.hasAssertions();
+
+      const well = requireMatch(
         styles,
         /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{([^}]*)\}/,
       );
 
-    expect(plates).not.toBeNull();
-    expect(well).not.toBeNull();
-    expect(plates[1]).toMatch(/align-self:\s*center/);
-    expect(plates[1]).toMatch(/width:\s*auto/);
-    expect(well[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
-    expect(well[1]).not.toMatch(/height:\s*100%/);
+      expect(well).not.toBeNull();
+      expect(well[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
+      expect(well[1]).not.toMatch(/height:\s*100%/);
+    });
   });
 
   test("the rail's column queries measure the canvas, not the viewport", () => {

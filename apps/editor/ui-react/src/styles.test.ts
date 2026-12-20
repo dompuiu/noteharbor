@@ -215,20 +215,33 @@ const findAtRuleEnd = function findAtRuleEnd(
     // Interaction states replace the stripe instead of stacking on it, so a
     // Hovered or focused striped row matches a plain one and its pinned columns.
     // Selection is one of those states.
-    test("hover, focus, the cursor and selection drop the zebra stripe", () => {
-      expect.hasAssertions();
+    describe("hover, focus, the cursor and selection drop the zebra stripe", () => {
+      test("interaction states include hover, focus, the keyboard cursor and selection", () => {
+        expect.hasAssertions();
 
-      const states = requireMatch(
-        styles,
-        /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
-      );
+        const states = requireMatch(
+          styles,
+          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
+        );
 
-      expect(states).not.toBeNull();
-      expect(states[0]).toMatch(/:focus-visible/);
-      expect(states[0]).toMatch(/:has\(:focus-visible\)/);
-      expect(states[0]).toMatch(/\.table-row-link--active/);
-      expect(states[0]).toMatch(/\.table-row-link--selected/);
-      expect(states[1]).toMatch(/background:\s*transparent/);
+        expect(states).not.toBeNull();
+        expect(states[0]).toMatch(/:focus-visible/);
+        expect(states[0]).toMatch(/:has\(:focus-visible\)/);
+        expect(states[0]).toMatch(/\.table-row-link--active/);
+        expect(states[0]).toMatch(/\.table-row-link--selected/);
+      });
+
+      test("interaction states drop the zebra stripe to a transparent ground", () => {
+        expect.hasAssertions();
+
+        const states = requireMatch(
+          styles,
+          /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
+        );
+
+        expect(states).not.toBeNull();
+        expect(states[1]).toMatch(/background:\s*transparent/);
+      });
     });
 
     // A selected row must not lose its wash when the pointer or keyboard cursor
@@ -273,28 +286,41 @@ const findAtRuleEnd = function findAtRuleEnd(
     // Than on the scrolling cells: the stripe is cleared on the row, so the
     // Pinned cells only lay the accent wash over the opaque surface. A stripe
     // Repeated here would make hovered striped rows darker than plain ones.
-    test("hover, focus and the cursor paint one tint on every cell", () => {
-      expect.hasAssertions();
+    describe("hover, focus and the cursor paint one tint on every cell", () => {
+      test("hover, focus and the cursor share the pinned row's state selectors", () => {
+        expect.hasAssertions();
 
-      const pinned = requireMatch(
-        styles,
-        /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
-      );
+        const pinned = requireMatch(
+          styles,
+          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
+        );
 
-      expect(pinned).not.toBeNull();
-      expect(pinned[0]).toMatch(/:focus-visible/);
-      expect(pinned[0]).toMatch(/:has\(:focus-visible\)/);
-      expect(pinned[0]).toMatch(/\.table-row-link--active/);
-      expect(pinned[1]).toMatch(/background-color:\s*var\(--surface\)/);
-      expect(pinned[1]).toMatch(
-        /linear-gradient\(var\(--accent-soft\),\s*var\(--accent-soft\)\)/,
-      );
-      expect(pinned[1]).not.toMatch(/--row-zebra/);
+        expect(pinned).not.toBeNull();
+        expect(pinned[0]).toMatch(/:focus-visible/);
+        expect(pinned[0]).toMatch(/:has\(:focus-visible\)/);
+        expect(pinned[0]).toMatch(/\.table-row-link--active/);
+      });
 
-      // No state-specific pinned rule may reintroduce the stripe.
-      expect(styles).not.toMatch(
-        /\.table-row-link--zebra:hover > \.table-sticky-cell/,
-      );
+      test("the pinned cells paint one tint and no zebra stripe", () => {
+        expect.hasAssertions();
+
+        const pinned = requireMatch(
+          styles,
+          /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
+        );
+
+        expect(pinned).not.toBeNull();
+        expect(pinned[1]).toMatch(/background-color:\s*var\(--surface\)/);
+        expect(pinned[1]).toMatch(
+          /linear-gradient\(var\(--accent-soft\),\s*var\(--accent-soft\)\)/,
+        );
+        expect(pinned[1]).not.toMatch(/--row-zebra/);
+
+        // No state-specific pinned rule may reintroduce the stripe.
+        expect(styles).not.toMatch(
+          /\.table-row-link--zebra:hover > \.table-sticky-cell/,
+        );
+      });
     });
 
     // The accent edge marks the row's outer left edge. It lives on the drag
@@ -918,20 +944,30 @@ const findAtRuleEnd = function findAtRuleEnd(
     });
   },
   registerTableRailStyles = function registerTableRailStyles() {
-    test("find floats over the view instead of taking the rail", () => {
-      expect.hasAssertions();
+    describe("find floats over the view instead of taking the rail", () => {
+      test("find floats in the viewport's corner above the rows", () => {
+        expect.hasAssertions();
 
-      const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
+        const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
 
-      expect(find).not.toBeNull();
-      // A card in the viewport's corner: absolutely placed, capped at 560px and
-      // Lifted off the rows with the shared shadow.
-      expect(find[1]).toMatch(/position:\s*absolute/);
-      expect(find[1]).toMatch(/top:\s*7px/);
-      expect(find[1]).toMatch(/right:\s*12px/);
-      expect(find[1]).toMatch(/z-index:\s*6/);
-      expect(find[1]).toMatch(/width:\s*min\(560px,\s*calc\(100% - 24px\)\)/);
-      expect(find[1]).toMatch(/box-shadow:\s*var\(--shadow-md\)/);
+        expect(find).not.toBeNull();
+        // A card in the viewport's corner: absolutely placed, capped at 560px and
+        // Lifted off the rows with the shared shadow.
+        expect(find[1]).toMatch(/position:\s*absolute/);
+        expect(find[1]).toMatch(/top:\s*7px/);
+        expect(find[1]).toMatch(/right:\s*12px/);
+        expect(find[1]).toMatch(/z-index:\s*6/);
+      });
+
+      test("find caps its width and lifts off the rows with the shared shadow", () => {
+        expect.hasAssertions();
+
+        const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
+
+        expect(find).not.toBeNull();
+        expect(find[1]).toMatch(/width:\s*min\(560px,\s*calc\(100% - 24px\)\)/);
+        expect(find[1]).toMatch(/box-shadow:\s*var\(--shadow-md\)/);
+      });
     });
 
     // A connector names the chip that follows it, so prefix and chip wrap as one
@@ -1208,19 +1244,35 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect(rule[1]).not.toMatch(/^\s*background(?:-color)?\s*:/m);
     });
 
-    test("label-row headers use wide-tracked caps", () => {
-      expect.hasAssertions();
+    describe("label-row headers use wide-tracked caps", () => {
+      test("label-row headers use wide-tracked caps", () => {
+        expect.hasAssertions();
 
-      const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
+        const head = requireMatch(
+          styles,
+          /\.table-shell thead th\s*\{([^}]*)\}/,
+        );
 
-      expect(head).not.toBeNull();
-      expect(head[1]).toMatch(/font-weight:\s*700/);
-      expect(head[1]).toMatch(/font-size:\s*0\.6875rem/);
-      expect(head[1]).toMatch(/letter-spacing:\s*0\.08em/);
-      expect(head[1]).toMatch(/text-transform:\s*uppercase/);
-      // 11px caps are small text, so the caption has to clear 4.5:1 on the
-      // Header band: the umber token does, the prototype's #8a755a did not.
-      expect(head[1]).toMatch(/color:\s*var\(--text-muted\)/);
+        expect(head).not.toBeNull();
+        expect(head[1]).toMatch(/font-weight:\s*700/);
+        expect(head[1]).toMatch(/font-size:\s*0\.6875rem/);
+        expect(head[1]).toMatch(/letter-spacing:\s*0\.08em/);
+        expect(head[1]).toMatch(/text-transform:\s*uppercase/);
+      });
+
+      test("label-row headers use the AA-safe muted tone", () => {
+        expect.hasAssertions();
+
+        const head = requireMatch(
+          styles,
+          /\.table-shell thead th\s*\{([^}]*)\}/,
+        );
+
+        expect(head).not.toBeNull();
+        // 11px caps are small text, so the caption has to clear 4.5:1 on the
+        // Header band: the umber token does, the prototype's #8a755a did not.
+        expect(head[1]).toMatch(/color:\s*var\(--text-muted\)/);
+      });
     });
 
     // A single-class align-* rule is weaker than `.table-shell thead th`, so an
@@ -1586,20 +1638,30 @@ const findAtRuleEnd = function findAtRuleEnd(
 
     // Pinned identity cells: sticky against the pan, opaque so the columns
     // Sliding underneath never show through.
-    test("pins identity cells with an opaque background", () => {
-      expect.hasAssertions();
+    describe("pins identity cells with an opaque background", () => {
+      test("pins identity cells with an opaque background", () => {
+        expect.hasAssertions();
 
-      const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
+        const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
 
-      expect(cell).not.toBeNull();
-      expect(cell[1]).toMatch(/position:\s*sticky/);
-      expect(cell[1]).toMatch(/z-index:\s*2/);
-      expect(cell[1]).toMatch(/background-color:\s*var\(--surface\)/);
-      // The per-column offset is written by the renderer from stickyOffsets().
-      // The table scroller is the scrollport for both axes, so native sticky
-      // Keeps the cell fixed with no scroll offset folded in.
-      expect(cell[1]).toMatch(/left:\s*var\(--table-sticky-left,?\s*0px\)/);
-      expect(cell[1]).not.toMatch(/table-sticky-scroll-x/);
+        expect(cell).not.toBeNull();
+        expect(cell[1]).toMatch(/position:\s*sticky/);
+        expect(cell[1]).toMatch(/z-index:\s*2/);
+        expect(cell[1]).toMatch(/background-color:\s*var\(--surface\)/);
+        // The per-column offset is written by the renderer from stickyOffsets().
+        // The table scroller is the scrollport for both axes, so native sticky
+        // Keeps the cell fixed with no scroll offset folded in.
+        expect(cell[1]).toMatch(/left:\s*var\(--table-sticky-left,?\s*0px\)/);
+      });
+
+      test("pins identity cells without a per-frame scroll offset", () => {
+        expect.hasAssertions();
+
+        const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
+
+        expect(cell).not.toBeNull();
+        expect(cell[1]).not.toMatch(/table-sticky-scroll-x/);
+      });
     });
 
     // The sticky header owns the top of the table: pinned body cells stay
@@ -1727,28 +1789,34 @@ const findAtRuleEnd = function findAtRuleEnd(
     // The handle fills its whole cell in every defined state. Focusing a row
     // Used to inset and round it, which made it narrower and shorter than the
     // Handle on the rows around it.
-    test("the drag handle keeps its full size and square shape when a row is focused", () => {
-      expect.hasAssertions();
+    describe("the drag handle keeps its full size and square shape when a row is focused", () => {
+      test("the drag handle keeps its full size and square shape", () => {
+        expect.hasAssertions();
 
-      // The base handle fills the cell and stays square; no row state may
-      // Override that with an inset or a rounded corner.
-      const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
+        // The base handle fills the cell and stays square; no row state may
+        // Override that with an inset or a rounded corner.
+        const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
 
-      expect(base).not.toBeNull();
-      expect(base[1]).toMatch(/inset:\s*0/);
-      expect(base[1]).toMatch(/border-radius:\s*0/);
-      // The base handle must not open a stacking context that would cover the
-      // Ring painted above it (see the next test).
-      expect(base[1]).not.toMatch(/z-index/);
+        expect(base).not.toBeNull();
+        expect(base[1]).toMatch(/inset:\s*0/);
+        expect(base[1]).toMatch(/border-radius:\s*0/);
+        // The base handle must not open a stacking context that would cover the
+        // Ring painted above it (see the next test).
+        expect(base[1]).not.toMatch(/z-index/);
+      });
 
-      expect(styles).not.toMatch(
-        /\.(?:table-row-link|named-record-row)[^{}]*\.drag-handle[^{]*\{[^}]*(?:inset:|border-radius)/,
-      );
-      // A selected row is one of those states: its accent edge replaces the
-      // Handle shape, it does not round or inset it.
-      expect(styles).not.toMatch(
-        /\.table-row-link--selected[^{}]*\.drag-handle[^{]*\{[^}]*(?:inset:|border-radius)/,
-      );
+      test("row states never resize or round the drag handle", () => {
+        expect.hasAssertions();
+
+        expect(styles).not.toMatch(
+          /\.(?:table-row-link|named-record-row)[^{}]*\.drag-handle[^{]*\{[^}]*(?:inset:|border-radius)/,
+        );
+        // A selected row is one of those states: its accent edge replaces the
+        // Handle shape, it does not round or inset it.
+        expect(styles).not.toMatch(
+          /\.table-row-link--selected[^{}]*\.drag-handle[^{]*\{[^}]*(?:inset:|border-radius)/,
+        );
+      });
     });
 
     // A drag begins with a press. Without this the press can start a text
@@ -1867,20 +1935,33 @@ const findAtRuleEnd = function findAtRuleEnd(
 
     // The handle's opaque fill hides the drag cell's own inset shadow, so the
     // Cell's share of the row ring has to be painted above the handle.
-    test("the drag cell repaints the row ring above the handle", () => {
-      expect.hasAssertions();
+    describe("the drag cell repaints the row ring above the handle", () => {
+      test("the drag cell repaints the row ring on focus and the keyboard cursor", () => {
+        expect.hasAssertions();
 
-      const ring = requireMatch(
-        styles,
-        /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
-      );
+        const ring = requireMatch(
+          styles,
+          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
+        );
 
-      expect(ring).not.toBeNull();
-      expect(ring[0]).toMatch(/:has\(:focus-visible\)/);
-      expect(ring[0]).toMatch(/\.table-row-link--active/);
-      expect(ring[1]).toMatch(/inset 0 1px 0 var\(--accent\)/);
-      expect(ring[1]).toMatch(/inset 0 -1px 0 var\(--accent\)/);
-      expect(ring[1]).toMatch(/inset 1px 0 0 var\(--accent\)/);
+        expect(ring).not.toBeNull();
+        expect(ring[0]).toMatch(/:has\(:focus-visible\)/);
+        expect(ring[0]).toMatch(/\.table-row-link--active/);
+      });
+
+      test("the drag cell paints the row ring's inset edges", () => {
+        expect.hasAssertions();
+
+        const ring = requireMatch(
+          styles,
+          /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
+        );
+
+        expect(ring).not.toBeNull();
+        expect(ring[1]).toMatch(/inset 0 1px 0 var\(--accent\)/);
+        expect(ring[1]).toMatch(/inset 0 -1px 0 var\(--accent\)/);
+        expect(ring[1]).toMatch(/inset 1px 0 0 var\(--accent\)/);
+      });
     });
 
     // The collections table has the same reorder handle and needs the same
@@ -1915,23 +1996,29 @@ const findAtRuleEnd = function findAtRuleEnd(
     // Scanning: alignment comes from the column model, so the stylesheet owns
     // The three hooks and the cells carry the model's choice. Numbers line up
     // Through tabular figures rather than centred text.
-    test("text aligns left, numbers right and control columns centre", () => {
-      expect.hasAssertions();
+    describe("text aligns left, numbers right and control columns centre", () => {
+      test("text aligns left, numbers and columns follow the column model", () => {
+        expect.hasAssertions();
 
-      const base = requireMatch(styles, /th,\s*td\s*\{([^}]*)\}/);
+        const base = requireMatch(styles, /th,\s*td\s*\{([^}]*)\}/);
 
-      expect(base).not.toBeNull();
-      expect(base[1]).toMatch(/text-align:\s*left/);
-      expect(base[1]).toMatch(/font-variant-numeric:\s*tabular-nums/);
+        expect(base).not.toBeNull();
+        expect(base[1]).toMatch(/text-align:\s*left/);
+        expect(base[1]).toMatch(/font-variant-numeric:\s*tabular-nums/);
 
-      expect(styles).toMatch(/\.align-left\s*\{\s*text-align:\s*left/);
-      expect(styles).toMatch(/\.align-right\s*\{\s*text-align:\s*right/);
-      expect(styles).toMatch(/\.align-center\s*\{\s*text-align:\s*center/);
-      // The sort control hugs its label, so the column's alignment is carried by
-      // The cell's text-align plus a compensating pull on the label's own edge.
-      expect(styles).toMatch(
-        /\.align-right \.sort-button\s*\{\s*margin-right:\s*-6px;\s*margin-left:\s*0/,
-      );
+        expect(styles).toMatch(/\.align-left\s*\{\s*text-align:\s*left/);
+        expect(styles).toMatch(/\.align-right\s*\{\s*text-align:\s*right/);
+      });
+
+      test("the center alignment and sort pull finish the alignment hooks", () => {
+        expect.hasAssertions();
+        expect(styles).toMatch(/\.align-center\s*\{\s*text-align:\s*center/);
+        // The sort control hugs its label, so the column's alignment is carried by
+        // The cell's text-align plus a compensating pull on the label's own edge.
+        expect(styles).toMatch(
+          /\.align-right \.sort-button\s*\{\s*margin-right:\s*-6px;\s*margin-left:\s*0/,
+        );
+      });
     });
   },
   registerTableFieldColumnStyles = function registerTableFieldColumnStyles() {
@@ -1997,7 +2084,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect(placeholder[1]).toMatch(/height:\s*auto/);
     });
 
-    test("thumbnails are 56x32 with a hairline ring", () => {
+    test("thumbnails are 56x32 with object-fit contain", () => {
       expect.hasAssertions();
 
       const thumb = requireMatch(styles, /\.table-thumb\s*\{([^}]*)\}/);
@@ -2006,6 +2093,14 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect(thumb[1]).toMatch(/width:\s*56px/);
       expect(thumb[1]).toMatch(/height:\s*32px/);
       expect(thumb[1]).toMatch(/object-fit:\s*contain/);
+    });
+
+    test("thumbnails carry a hairline ring and a 210x118 preview", () => {
+      expect.hasAssertions();
+
+      const thumb = requireMatch(styles, /\.table-thumb\s*\{([^}]*)\}/);
+
+      expect(thumb).not.toBeNull();
       expect(thumb[1]).toMatch(/border-radius:\s*3px/);
       expect(thumb[1]).toMatch(/background:\s*var\(--surface\)/);
       expect(thumb[1]).toMatch(
@@ -2096,7 +2191,7 @@ const findAtRuleEnd = function findAtRuleEnd(
       ).toBeGreaterThan(styles.indexOf(".table-filter-chip-value {"));
     });
 
-    test("the chevron appears on hover and marks the sorted direction", () => {
+    test("the chevron is hidden at rest on every sortable header", () => {
       expect.hasAssertions();
 
       const chevron = requireMatch(styles, /\.sort-chevron\s*\{([^}]*)\}/);
@@ -2105,6 +2200,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect(chevron[1]).toMatch(/flex:\s*0\s+0\s+auto/);
       // Hidden at rest so every sortable header can carry one.
       expect(chevron[1]).toMatch(/opacity:\s*0/);
+    });
+
+    test("the chevron appears on hover, the active sort and descending order", () => {
+      expect.hasAssertions();
       expect(styles).toMatch(
         /\.sort-button:hover\s+\.sort-chevron\s*\{\s*opacity:\s*0\.45/,
       );
@@ -2193,22 +2292,28 @@ const findAtRuleEnd = function findAtRuleEnd(
 
     // The collapsed rail keeps each category's marker while the name drops away,
     // So the sections stay readable as categories rather than anonymous glyphs.
-    test("keeps the category marker visible on the quiet rail when collapsed", () => {
-      expect.hasAssertions();
+    describe("keeps the category marker visible on the quiet rail when collapsed", () => {
+      test("keeps the category marker visible on the quiet rail when collapsed", () => {
+        expect.hasAssertions();
 
-      const marker = requireMatch(styles, /\.sidebar-group-ic\s*\{([^}]*)\}/);
+        const marker = requireMatch(styles, /\.sidebar-group-ic\s*\{([^}]*)\}/);
 
-      expect(marker).not.toBeNull();
-      expect(marker[1]).toMatch(/background:\s*var\(--rail-marker\)/);
-      expect(marker[1]).toMatch(/color:\s*var\(--rail-muted\)/);
-      expect(marker[1]).toMatch(/border-radius:\s*50%/);
-      // The name, not the marker, is what hides.
-      expect(styles).not.toMatch(
-        /\.sidebar-dock \.sidebar-group-label\s*\{[^}]*display:\s*none/,
-      );
-      expect(styles).toMatch(
-        /\.sidebar-dock:not\(\.sidebar-dock--open\):not\(\.sidebar-dock--pinned\):not\(\s*:hover\s*\):not\(:has\(:focus-visible\)\)\s+\.sidebar-group-label[^{]*\{[^}]*justify-content:\s*center/,
-      );
+        expect(marker).not.toBeNull();
+        expect(marker[1]).toMatch(/background:\s*var\(--rail-marker\)/);
+        expect(marker[1]).toMatch(/color:\s*var\(--rail-muted\)/);
+        expect(marker[1]).toMatch(/border-radius:\s*50%/);
+      });
+
+      test("the collapsed rail hides the category name, not the marker", () => {
+        expect.hasAssertions();
+        // The name, not the marker, is what hides.
+        expect(styles).not.toMatch(
+          /\.sidebar-dock \.sidebar-group-label\s*\{[^}]*display:\s*none/,
+        );
+        expect(styles).toMatch(
+          /\.sidebar-dock:not\(\.sidebar-dock--open\):not\(\.sidebar-dock--pinned\):not\(\s*:hover\s*\):not\(:has\(:focus-visible\)\)\s+\.sidebar-group-label[^{]*\{[^}]*justify-content:\s*center/,
+        );
+      });
     });
 
     // Opening the rail must not shift the marker. The label's padding is fixed
@@ -2920,19 +3025,29 @@ const findAtRuleEnd = function findAtRuleEnd(
     });
   },
   registerSlideshowContentStyles = function registerSlideshowContentStyles() {
-    test("a narrow window stacks the note editor's grids and actions", () => {
-      expect.hasAssertions();
+    describe("a narrow window stacks the note editor's grids and actions", () => {
+      test("a narrow window stacks the note editor's grids and actions", () => {
+        expect.hasAssertions();
 
-      const narrow = atRule(styles, "@media (max-width: 900px)");
+        const narrow = atRule(styles, "@media (max-width: 900px)");
 
-      expect(narrow).not.toBeNull();
-      expect(narrow).toContain("#edit-note-form");
-      expect(narrow).toContain(".image-slot-grid");
-      expect(narrow).toContain(".scrape-conflict-values");
-      expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-      expect(narrow).toMatch(
-        /\.scrape-conflict-panel \.inline-actions\s*\{[^}]*flex-wrap:\s*wrap/,
-      );
+        expect(narrow).not.toBeNull();
+        expect(narrow).toContain("#edit-note-form");
+        expect(narrow).toContain(".image-slot-grid");
+        expect(narrow).toContain(".scrape-conflict-values");
+      });
+
+      test("a narrow window relaxes the conflict panel's grid and actions", () => {
+        expect.hasAssertions();
+
+        const narrow = atRule(styles, "@media (max-width: 900px)");
+
+        expect(narrow).not.toBeNull();
+        expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+        expect(narrow).toMatch(
+          /\.scrape-conflict-panel \.inline-actions\s*\{[^}]*flex-wrap:\s*wrap/,
+        );
+      });
     });
 
     test("the image popover scrolls instead of squeezing", () => {
@@ -3610,7 +3725,10 @@ const findAtRuleEnd = function findAtRuleEnd(
       expect(close[1]).toMatch(/background:\s*transparent/);
       expect(close[1]).toMatch(/border-color:\s*transparent/);
       expect(close[1]).toMatch(/color:\s*var\(--on-dark-muted\)/);
+    });
 
+    test("both overlay closes inherit their shared hover pill", () => {
+      expect.hasAssertions();
       // The hover is the shared pill, inherited rather than restated, so the two
       // Closes cannot drift apart.
       expect(styles).not.toMatch(/\.image-popover-close:hover/);
@@ -3950,6 +4068,17 @@ describe("catalog header", () => {
     expect(eyebrow[1]).toMatch(/font-weight:\s*800/);
     expect(eyebrow[1]).toMatch(/letter-spacing:\s*0\.09em/);
     expect(eyebrow[1]).toMatch(/text-transform:\s*uppercase/);
+  });
+
+  test("the Catalog eyebrow uses the faint caption tone", () => {
+    expect.hasAssertions();
+
+    const eyebrow = requireMatch(
+      styles,
+      /\.panel-heading-copy \.collection-eyebrow\s*\{([^}]*)\}/,
+    );
+
+    expect(eyebrow).not.toBeNull();
     expect(eyebrow[1]).toMatch(/color:\s*var\(--text-faint\)/);
   });
 
@@ -4393,6 +4522,12 @@ describe("image popover styles", () => {
     expect(arrow).toMatch(/transform:\s*translateY\(-50%\)/);
     // The arrows ride above the image, its thumbnail and the warming veil.
     expect(arrow).toMatch(/z-index:\s*3/);
+  });
+
+  test("below 700px the arrows sit in the stage's corners", () => {
+    expect.hasAssertions();
+
+    const { narrow } = narrowPopoverRules("@media (max-width: 700px)");
 
     expect(narrow).toMatch(
       /\.image-popover-arrow:first-of-type\s*\{[^}]*left:\s*8px/,

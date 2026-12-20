@@ -207,6 +207,15 @@ import {
       expect(moveNote).not.toHaveBeenCalled();
       expect(route()).toContain("/catalog/collections/2/view");
       expect(route()).toContain('"toast":"Note added to Other."');
+    });
+
+    test("creating into another collection increments the destination rail count", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderEditor({ noteId: undefined });
+      await createNoteInOther(user);
+
       // The destination's rail badge learns about the note even though this
       // Screen leaves for it; the source keeps its count, untouched.
       expect(setCollectionNoteCount).toHaveBeenCalledWith(

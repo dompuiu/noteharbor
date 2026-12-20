@@ -98,19 +98,25 @@ describe("showcase toolbar styles", () => {
     expect(chips[1]).toMatch(/max-width:\s*100%/);
   });
 
-  test("the owned reading shrinks its meter before it wraps", () => {
+  test("the owned reading wraps before it overflows", () => {
     expect.hasAssertions();
 
     const progress = requireMatch(
-        styles,
-        /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
-      ),
-      meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
+      styles,
+      /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
+    );
 
     expect(progress).not.toBeNull();
     expect(progress[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(progress[1]).toMatch(/min-width:\s*0/);
     expect(progress[1]).toMatch(/max-width:\s*100%/);
+  });
+
+  test("the owned meter shrinks before it wraps", () => {
+    expect.hasAssertions();
+
+    const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
+
     expect(meter).not.toBeNull();
     expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
     expect(meter[1]).toMatch(/width:\s*120px/);

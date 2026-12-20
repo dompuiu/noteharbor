@@ -31,21 +31,6 @@ const TAGS_CELL_INDEX = 8,
         removeChild = vi.spyOn(document.body, "removeChild");
       return { appendChild, execCommand, removeChild };
     }
-  },
-  assertFallbackCopy = function assertFallbackCopy({
-    appendChild,
-    execCommand,
-    removeChild,
-  }: ReturnType<typeof setupFallbackClipboard>) {
-    expect(appendChild).toHaveBeenCalled();
-
-    const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
-
-    expect(textArea.value).toBe("fallback text");
-    expect(textArea.getAttribute("readonly")).toBe("");
-    expect(textArea.style.left).toBe("-9999px");
-    expect(execCommand).toHaveBeenCalledWith("copy");
-    expect(removeChild).toHaveBeenCalledWith(textArea);
   };
 
 afterEach(() => {
@@ -198,7 +183,32 @@ describe("clipboard helpers", () => {
 
     await copyTextToClipboard("fallback text");
 
-    assertFallbackCopy(copySetup);
+    expect(copySetup.appendChild).toHaveBeenCalled();
+
+    {
+      const textArea = copySetup.appendChild.mock
+        .calls[0][0] as HTMLTextAreaElement;
+
+      expect(textArea.value).toBe("fallback text");
+      expect(textArea.getAttribute("readonly")).toBe("");
+      expect(textArea.style.left).toBe("-9999px");
+      expect(copySetup.execCommand).toHaveBeenCalledWith("copy");
+    }
+  });
+
+  test("copyTextToClipboard removes the hidden textarea after copying", async () => {
+    expect.hasAssertions();
+
+    const copySetup = setupFallbackClipboard();
+
+    await copyTextToClipboard("fallback text");
+
+    {
+      const textArea = copySetup.appendChild.mock
+        .calls[0][0] as HTMLTextAreaElement;
+
+      expect(copySetup.removeChild).toHaveBeenCalledWith(textArea);
+    }
   });
 
   test("readTextFromClipboard reads when supported and throws otherwise", async () => {

@@ -176,7 +176,7 @@ describe("NotesTable scanning", () => {
   test("exposes the sort state through aria-sort, not arrow text", async () => {
     expect.hasAssertions();
 
-    const { container, user } = await renderLoadedTable();
+    const { user } = await renderLoadedTable();
 
     expect(headerCell("#")).toHaveAttribute("aria-sort", "ascending");
     expect(headerCell("Denomination")).toHaveAttribute("aria-sort", "none");
@@ -195,6 +195,15 @@ describe("NotesTable scanning", () => {
       "aria-sort",
       "descending",
     );
+  });
+
+  test("keeps arrow glyphs out of the header text", async () => {
+    expect.hasAssertions();
+
+    const { container, user } = await renderLoadedTable();
+
+    await user.click(screen.getByRole("button", { name: "Denomination" }));
+    await user.click(screen.getByRole("button", { name: "Denomination" }));
 
     expect(
       requireElement(container.querySelector("thead")).textContent,

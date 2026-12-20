@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
 import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
 
 describe("showcaseTree labels", () => {
-  test("handles missing nodes and catalog entries", () => {
+  test("handles missing nodes and labels", () => {
     expect.hasAssertions();
     expect(containerNodes(undefined)).toEqual([]);
     expect(
@@ -15,6 +15,10 @@ describe("showcaseTree labels", () => {
     ).toEqual([]);
     expect(showcaseNodeLabel(undefined)).toBe("item");
     expect(showcaseNodeTypeLabel(undefined)).toBe("Item");
+  });
+
+  test("labels catalog entries and notes from their data", () => {
+    expect.hasAssertions();
     expect(
       showcaseNodeTypeLabel(
         makeShowcaseNode({

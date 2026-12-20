@@ -330,20 +330,23 @@ let layoutGroup = function layoutGroup() {
     expect(
       screen.getByRole("button", { name: "Owned (1)" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Seen (1)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Unseen (0)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuemax", "2");
-    expect(
-      screen.getByRole("group", { name: "Card layout" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
   },
+  expectPresentationOnlyFilterControls =
+    function expectPresentationOnlyFilterControls(): void {
+      expect(
+        screen.getByRole("button", { name: "Seen (1)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Unseen (0)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("progressbar", { name: "Owned cards" }),
+      ).toHaveAttribute("aria-valuemax", "2");
+      expect(
+        screen.getByRole("group", { name: "Card layout" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
+    },
   expectPresentationOnlyCards = function expectPresentationOnlyCards(
     container: HTMLElement,
   ): void {
@@ -425,13 +428,16 @@ let layoutGroup = function layoutGroup() {
       screen.getByRole("group", { name: "Card filters" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All (0)" })).toBeInTheDocument();
-    expect(screen.getByText("0 of 0 owned")).toBeInTheDocument();
-    // A zero-range bar is decoration, not a progressbar.
-    expect(
-      screen.queryByRole("progressbar", { name: "Owned cards" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Slideshow" })).toBeDisabled();
   },
+  expectEmptyShowcaseCountsAndSlideshow =
+    function expectEmptyShowcaseCountsAndSlideshow(): void {
+      expect(screen.getByText("0 of 0 owned")).toBeInTheDocument();
+      // A zero-range bar is decoration, not a progressbar.
+      expect(
+        screen.queryByRole("progressbar", { name: "Owned cards" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Slideshow" })).toBeDisabled();
+    },
   choosePhotoSizeAndExpect = async function choosePhotoSizeAndExpect(
     user: UserEvent,
     {
@@ -565,15 +571,7 @@ let layoutGroup = function layoutGroup() {
         screen.getByRole("progressbar", { name: "Owned cards" }),
       ).toHaveAttribute("aria-valuemax", "3");
     },
-  expectCatalogCountsAndSummary = function expectCatalogCountsAndSummary(
-    container: HTMLElement,
-  ): void {
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuenow", "2");
-    expect(
-      screen.getByRole("progressbar", { name: "Owned cards" }),
-    ).toHaveAttribute("aria-valuemax", "4");
+  expectCatalogChips = function expectCatalogChips(): void {
     // The filter chips are the one place the three counts appear; the rail
     // Beside them adds only the owned share.
     expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
@@ -586,6 +584,16 @@ let layoutGroup = function layoutGroup() {
     expect(
       screen.getByRole("button", { name: "Unseen (1)" }),
     ).toBeInTheDocument();
+  },
+  expectCatalogMeterAndSummary = function expectCatalogMeterAndSummary(
+    container: HTMLElement,
+  ): void {
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuenow", "2");
+    expect(
+      screen.getByRole("progressbar", { name: "Owned cards" }),
+    ).toHaveAttribute("aria-valuemax", "4");
     expect(summary(container)).toHaveTextContent("50%");
     // Owned: the note's photo and the OWNED state label.
     expect(
@@ -610,6 +618,10 @@ let layoutGroup = function layoutGroup() {
       container.querySelector(".showcase-card-state--seen"),
     ).not.toBeNull();
     expect(container.querySelector(".showcase-card-image--seen")).toBeNull();
+  },
+  expectNoOwnedActionRow = function expectNoOwnedActionRow(
+    container: HTMLElement,
+  ): void {
     // Both labels carry the state; the card no longer paints an action row.
     expect(container.querySelector(".showcase-catalog-foot")).toBeNull();
     expect(screen.queryByText("Mark owned")).not.toBeInTheDocument();
@@ -959,6 +971,7 @@ let layoutGroup = function layoutGroup() {
         const { container } = await openShowcase(presentationOnlyTree());
 
         expectFullToolbarAndFilters(container);
+        expectPresentationOnlyFilterControls();
         expectPresentationOnlyCards(container);
       });
 
@@ -1138,6 +1151,7 @@ let layoutGroup = function layoutGroup() {
         await screen.findByText("This showcase is empty.");
 
         expectEmptyShowcaseChrome(container);
+        expectEmptyShowcaseCountsAndSlideshow();
       });
     },
   registerCatalogChecklistTests = function registerCatalogChecklistTests() {
@@ -1249,8 +1263,10 @@ let layoutGroup = function layoutGroup() {
 
       const { container } = await openShowcase();
 
-      expectCatalogCountsAndSummary(container);
+      expectCatalogChips();
+      expectCatalogMeterAndSummary(container);
       expectOwnedAndSeenCardStates(container);
+      expectNoOwnedActionRow(container);
       expectCompactCatalogIdentity(container);
     });
 
@@ -1293,11 +1309,10 @@ let layoutGroup = function layoutGroup() {
       ).not.toHaveFocus();
     });
 
-    test("keeps the compact catalog code across photo sizes and moves the width", async () => {
+    test("keeps the compact catalog code at the default photo size", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = await openShowcase(),
+      const { container } = await openShowcase(),
         firstCode = () => container.querySelector(".showcase-catalog-code"),
         grid = () =>
           requireElement(
@@ -1310,6 +1325,20 @@ let layoutGroup = function layoutGroup() {
       expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
         "200px",
       );
+    });
+
+    test("keeps the compact catalog code across Large and Medium photo sizes", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        { container } = await openShowcase(),
+        firstCode = () => container.querySelector(".showcase-catalog-code"),
+        grid = () =>
+          requireElement(
+            container.querySelector<HTMLElement>(
+              "[data-testid='showcase-grid']",
+            ),
+          );
 
       await user.click(screen.getByRole("radio", { name: "Large" }));
 
@@ -1588,8 +1617,9 @@ describe("the catalog card layouts", () => {
   test("offers Library label and Auction rail with Library label by default", async () => {
     expect.hasAssertions();
 
-    const { container } = await openShowcase(),
-      group = await screen.findByRole("group", { name: "Card layout" });
+    await openShowcase();
+
+    const group = await screen.findByRole("group", { name: "Card layout" });
 
     expect(
       within(group).getByRole("radio", { name: "Library label" }),
@@ -1599,6 +1629,13 @@ describe("the catalog card layouts", () => {
     ).not.toBeChecked();
     expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
+  });
+
+  test("paints the catalog cells as Library label cards by default", async () => {
+    expect.hasAssertions();
+
+    const { container } = await openShowcase();
+
     expect(
       container.querySelector(".showcase-catalog-cell .showcase-card--labels"),
     ).not.toBeNull();

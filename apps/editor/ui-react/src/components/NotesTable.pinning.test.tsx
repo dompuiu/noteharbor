@@ -102,7 +102,16 @@ let expectPinnedOffsets = function expectPinnedOffsets({
       "116px",
     );
     expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe("184px");
-
+  },
+  expectPinnedEndMarker = function expectPinnedEndMarker({
+    catalog,
+    order,
+    thumbnail,
+  }: {
+    catalog: HTMLElement;
+    order: HTMLElement;
+    thumbnail: HTMLElement;
+  }) {
     // Only the right-most pinned cell carries the pan-shadow marker.
     expect(catalog.classList.contains("table-sticky-end")).toBe(true);
     expect(order.classList.contains("table-sticky-end")).toBe(false);
@@ -288,6 +297,7 @@ describe("NotesTable pinned identity columns", () => {
       catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
 
     expectPinnedOffsets({ catalog, order, reorder, selection, thumbnail });
+    expectPinnedEndMarker({ catalog, order, thumbnail });
   });
 
   test("pins the matching header cells at the same offsets", async () => {

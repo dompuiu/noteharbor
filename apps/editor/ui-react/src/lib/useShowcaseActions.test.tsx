@@ -229,41 +229,6 @@ interface ShowcaseSetupOverrides {
         "danger",
       );
     },
-    assertInvalidMoveNodeRefusals =
-      async function assertInvalidMoveNodeRefusals(
-        result: ReturnType<typeof setup>["result"],
-        tree: ReturnType<typeof setup>["tree"],
-      ) {
-        const [, grouping, note] = buildNodes();
-
-        expect(
-          await result.current.actions.handleMoveNode(note.id, undefined, 0),
-        ).toBe(false);
-        expect(tree.setActionError).toHaveBeenLastCalledWith(
-          "That card needs a category or grouping.",
-        );
-        expect(
-          await result.current.actions.handleMoveNode(
-            note.id,
-            CHILD_NOTE_NODE_ID,
-            0,
-          ),
-        ).toBe(false);
-        expect(tree.setActionError).toHaveBeenLastCalledWith(
-          "That level can't hold items.",
-        );
-        expect(
-          await result.current.actions.handleMoveNode(
-            grouping.id,
-            grouping.id,
-            0,
-          ),
-        ).toBe(false);
-        expect(tree.setActionError).toHaveBeenLastCalledWith(
-          "A grouping can't move inside itself.",
-        );
-        expect(api.moveNode).not.toHaveBeenCalled();
-      },
     exerciseGroupingMoveOut = function exerciseGroupingMoveOut() {
       const underCategory = makeShowcaseNode({
           id: 8,
@@ -504,10 +469,10 @@ interface ShowcaseSetupOverrides {
   });
 
   describe("useShowcaseActions categories and reorder", () => {
-    test("validates and adds categories", async () => {
+    test("validates category names", async () => {
       expect.hasAssertions();
 
-      const { result, tree, refreshShowcases } = setup();
+      const { result } = setup();
 
       await expect(
         result.current.actions.handleAddCategory("  "),
@@ -515,6 +480,12 @@ interface ShowcaseSetupOverrides {
       await expect(
         result.current.actions.handleAddCategory("romania"),
       ).rejects.toThrow("This category is already in the showcase.");
+    });
+
+    test("adds a category and refreshes the showcase", async () => {
+      expect.hasAssertions();
+
+      const { result, tree, refreshShowcases } = setup();
 
       api.createShowcaseNode.mockResolvedValueOnce({
         node: makeShowcaseNode({ id: 9, name: "New", node_type: "category" }),
@@ -571,13 +542,57 @@ interface ShowcaseSetupOverrides {
   });
 
   describe("useShowcaseActions moves and adds", () => {
-    test("validates move placements and reports the refusal", async () => {
+    test("validates category move placements and reports the refusal", async () => {
       expect.hasAssertions();
 
       const { result, tree, toastShow } = setup();
 
       await assertCategoryMoveRefused(result, tree, toastShow);
-      await assertInvalidMoveNodeRefusals(result, tree);
+    });
+
+    test("rejects moves to missing levels and invalid parents", async () => {
+      expect.hasAssertions();
+
+      const { result, tree } = setup(),
+        nodes = buildNodes(),
+        note = nodes[2];
+
+      expect(
+        await result.current.actions.handleMoveNode(note.id, undefined, 0),
+      ).toBe(false);
+      expect(tree.setActionError).toHaveBeenLastCalledWith(
+        "That card needs a category or grouping.",
+      );
+      expect(
+        await result.current.actions.handleMoveNode(
+          note.id,
+          CHILD_NOTE_NODE_ID,
+          0,
+        ),
+      ).toBe(false);
+      expect(tree.setActionError).toHaveBeenLastCalledWith(
+        "That level can't hold items.",
+      );
+    });
+
+    test("rejects moving a grouping inside itself", async () => {
+      expect.hasAssertions();
+
+      const { result, tree } = setup(),
+        nodes = buildNodes(),
+        grouping = nodes[1];
+
+      expect(
+        await result.current.actions.handleMoveNode(
+          grouping.id,
+          grouping.id,
+          0,
+        ),
+      ).toBe(false);
+      expect(tree.setActionError).toHaveBeenLastCalledWith(
+        "A grouping can't move inside itself.",
+      );
+      expect(api.moveNode).not.toHaveBeenCalled();
     });
 
     test("reports a failed node move and restores the tree", async () => {

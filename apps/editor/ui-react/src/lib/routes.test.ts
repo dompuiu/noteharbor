@@ -12,12 +12,16 @@ describe("the note editor hash", () => {
     expect(parseNoteEditorHash("#edit/7?overlay=edit")).toBe(NOTE_ID);
   });
 
-  test("ignores any other hash", () => {
+  test("ignores malformed edit hashes", () => {
     expect.hasAssertions();
     expect(parseNoteEditorHash("")).toBeUndefined();
     expect(parseNoteEditorHash("#edit")).toBeUndefined();
     expect(parseNoteEditorHash("#edit/0")).toBeUndefined();
     expect(parseNoteEditorHash("#edit/abc")).toBeUndefined();
+  });
+
+  test("ignores other route hashes", () => {
+    expect.hasAssertions();
     expect(parseNoteEditorHash("#new")).toBeUndefined();
     expect(parseNoteEditorHash("#slideshow/7")).toBeUndefined();
   });

@@ -6,7 +6,31 @@ import {
 } from "./pastedImages";
 
 const SOURCE_BITMAP_WIDTH = 10,
-  SOURCE_BITMAP_HEIGHT = 8;
+  SOURCE_BITMAP_HEIGHT = 8,
+  convertPngBitmap = async function convertPngBitmap() {
+    const png = new File(["png-bytes-0123456789"], "image.png", {
+        type: "image/png",
+      }),
+      jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" }),
+      bitmap = {
+        close: vi.fn(),
+        height: SOURCE_BITMAP_HEIGHT,
+        width: SOURCE_BITMAP_WIDTH,
+      },
+      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
+      canvas = {
+        convertToBlob: vi.fn(async () => jpegBlob),
+        getContext: vi.fn(() => ctx),
+        height: 0,
+        width: 0,
+      },
+      converted = await normalizePastedImageFile(png, {
+        createCanvas: () => canvas as unknown as HTMLCanvasElement,
+        createImageBitmap: async () => bitmap,
+      });
+
+    return { bitmap, canvas, converted, ctx };
+  };
 
 describe("shouldConvertPastedImage", () => {
   test("converts clipboard PNGs, keeps JPEGs as-is", () => {
@@ -47,32 +71,20 @@ describe("normalizePastedImageFile", () => {
   test("converts PNG clipboard bitmap to smaller JPEG", async () => {
     expect.hasAssertions();
 
-    const png = new File(["png-bytes-0123456789"], "image.png", {
-        type: "image/png",
-      }),
-      jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" }),
-      bitmap = {
-        close: vi.fn(),
-        height: SOURCE_BITMAP_HEIGHT,
-        width: SOURCE_BITMAP_WIDTH,
-      },
-      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
-      canvas = {
-        convertToBlob: vi.fn(async () => jpegBlob),
-        getContext: vi.fn(() => ctx),
-        height: 0,
-        width: 0,
-      },
-      converted = await normalizePastedImageFile(png, {
-        createCanvas: () => canvas as unknown as HTMLCanvasElement,
-        createImageBitmap: async () => bitmap,
-      });
+    const { canvas, converted } = await convertPngBitmap();
 
     expect(converted).toBeInstanceOf(File);
     expect(converted.type).toBe("image/jpeg");
     expect(converted.name).toBe("image.jpg");
     expect(canvas.width).toBe(SOURCE_BITMAP_WIDTH);
     expect(canvas.height).toBe(SOURCE_BITMAP_HEIGHT);
+  });
+
+  test("draws the clipboard bitmap onto the canvas and closes it", async () => {
+    expect.hasAssertions();
+
+    const { bitmap, ctx } = await convertPngBitmap();
+
     expect(ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
     expect(bitmap.close).toHaveBeenCalled();
   });

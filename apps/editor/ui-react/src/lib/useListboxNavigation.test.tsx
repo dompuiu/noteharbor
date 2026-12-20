@@ -215,26 +215,6 @@ describe("useListboxNavigation", () => {
     expectEnterIgnored(STALE_HIGHLIGHT);
   });
 
-  test("dismisses an open list on Escape and closes on Tab", () => {
-    expect.hasAssertions();
-
-    const nav = setup();
-
-    expect(nav.press("Escape").handled).toBe(true);
-    expect(nav.onEscape).toHaveBeenCalledTimes(1);
-    // A field that wants Escape not to reach the surface adds the stop in its
-    // Own callback; the hook only prevents the default.
-    expect(nav.press("Escape").event.stopPropagation).not.toHaveBeenCalled();
-
-    expect(nav.press("Tab").handled).toBe(true);
-    expect(nav.onTab).toHaveBeenCalledTimes(1);
-
-    nav.setOpen(false);
-
-    expect(nav.press("Escape").handled).toBe(false);
-    expect(nav.press("Tab").handled).toBe(false);
-  });
-
   test("scrolls the highlighted option into view without a browser API", () => {
     expect.hasAssertions();
 
@@ -250,5 +230,36 @@ describe("useListboxNavigation", () => {
     expect(() =>
       nav.result.current.scrollOptionIntoView(undefined),
     ).not.toThrow();
+  });
+});
+
+describe("useListboxNavigation dismissal", () => {
+  test("dismisses an open list on Escape and ignores it when closed", () => {
+    expect.hasAssertions();
+
+    const nav = setup();
+
+    expect(nav.press("Escape").handled).toBe(true);
+    expect(nav.onEscape).toHaveBeenCalledTimes(1);
+    // A field that wants Escape not to reach the surface adds the stop in its
+    // Own callback; the hook only prevents the default.
+    expect(nav.press("Escape").event.stopPropagation).not.toHaveBeenCalled();
+
+    nav.setOpen(false);
+
+    expect(nav.press("Escape").handled).toBe(false);
+  });
+
+  test("closes on Tab only while open", () => {
+    expect.hasAssertions();
+
+    const nav = setup();
+
+    expect(nav.press("Tab").handled).toBe(true);
+    expect(nav.onTab).toHaveBeenCalledTimes(1);
+
+    nav.setOpen(false);
+
+    expect(nav.press("Tab").handled).toBe(false);
   });
 });

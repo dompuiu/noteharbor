@@ -202,7 +202,7 @@ const {
     expectUnitLabelsAndConnectors = function expectUnitLabelsAndConnectors(
       units: NodeListOf<Element>,
     ): void {
-      const [first, second, third] = units;
+      const [first, second] = units;
 
       expect(
         first.querySelector(".table-filter-facet-label"),
@@ -213,11 +213,18 @@ const {
       expect(
         second.querySelector(".table-filter-chip-value"),
       ).toHaveTextContent("PCGS");
-      expect(third.querySelector(".table-filter-and")).not.toBeNull();
-      expect(
-        third.querySelector(".table-filter-facet-label"),
-      ).toHaveTextContent("Serial");
     },
+    expectThirdUnitLabelAndConnector =
+      function expectThirdUnitLabelAndConnector(
+        units: NodeListOf<Element>,
+      ): void {
+        const third = units[2];
+
+        expect(third.querySelector(".table-filter-and")).not.toBeNull();
+        expect(
+          third.querySelector(".table-filter-facet-label"),
+        ).toHaveTextContent("Serial");
+      },
     chooseTagsFieldWithClosedSuggestions =
       async function chooseTagsFieldWithClosedSuggestions(
         user: UserEvent,
@@ -384,12 +391,18 @@ const {
       expect(hint).toHaveTextContent("flip");
       expect(hint).toHaveTextContent("⇧⏎");
       expect(keycaps[0]).toHaveTextContent("⏎");
-      expect(keycaps[1]).toHaveTextContent("⇧⏎");
-      expect(hint.querySelector("button")).toHaveTextContent("flip");
-      expect(hint.querySelector("button")).toHaveAccessibleName(
-        "Flip: switch commit mode to Add (currently Replace)",
-      );
     },
+    expectTypingCommitHintKeycapsAndButton =
+      function expectTypingCommitHintKeycapsAndButton(hint: HTMLElement): void {
+        const keycaps = hint.querySelectorAll("kbd"),
+          button = hint.querySelector("button");
+
+        expect(keycaps[1]).toHaveTextContent("⇧⏎");
+        expect(button).toHaveTextContent("flip");
+        expect(button).toHaveAccessibleName(
+          "Flip: switch commit mode to Add (currently Replace)",
+        );
+      },
     expectHiddenDenominationFilter =
       function expectHiddenDenominationFilter(): void {
         expect(
@@ -607,7 +620,7 @@ const {
           await pressKeyAndExpectFocus(user, "{Home}", choices[0]);
         });
 
-        test("Enter commits a chip and filters the rows", async () => {
+        test("Enter commits a chip and clears the draft", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -622,6 +635,13 @@ const {
           // The first chip replaces the idle hint.
           expect(screen.queryByText(/^Pick a field/)).toBeNull();
           expect(filterInput("Company")).toHaveValue("");
+        });
+
+        test("a committed chip filters the rows", async () => {
+          expect.hasAssertions();
+
+          const user = await setupFiltersTable();
+          await commitChip(user, "Company", "PMG");
 
           await waitFor(() => {
             expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -716,6 +736,7 @@ const {
           // The second value of a field leads with "or", the first with its label,
           // And the next field leads with "and" plus its label.
           expectUnitLabelsAndConnectors(units);
+          expectThirdUnitLabelAndConnector(units);
         });
       },
       registerTagAndRangeChipTests = function registerTagAndRangeChipTests() {
@@ -959,6 +980,13 @@ const {
             "Up to 100 values per range",
           );
           expect(document.querySelector(".table-filter-enter")).toBeNull();
+        });
+
+        test("typing after a refused range clears its note", async () => {
+          expect.hasAssertions();
+
+          const user = await setupFiltersTable();
+          await commitRefusedRange(user);
 
           // The next keystroke clears it; the note is about that one draft.
           await user.type(filterInput("Catalog"), "0");
@@ -1657,6 +1685,7 @@ const {
           expect(hint).toHaveTextContent("⏎");
 
           expectTypingCommitHint(hint);
+          expectTypingCommitHintKeycapsAndButton(hint);
         });
       };
     registerReplaceModeTests();

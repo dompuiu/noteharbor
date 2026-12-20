@@ -123,6 +123,10 @@ let selectAllRows = async function selectAllRows(
     expect(listed[0]).toContain("M1");
     expect(listed[1]).toContain("M2");
     expect(listed[2]).toContain("M3");
+  },
+  expectBulkDeleteListingHasNoMore = function expectBulkDeleteListingHasNoMore(
+    dialog: HTMLElement,
+  ): void {
     expect(dialog.textContent).not.toContain("more");
   };
 
@@ -236,5 +240,6 @@ describe("a delete confirmation names the note", () => {
 
     expectBulkDeleteNotStarted(container);
     expectBulkDeleteListedNotes(dialog);
+    expectBulkDeleteListingHasNoMore(dialog);
   });
 });

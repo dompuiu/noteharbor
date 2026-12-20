@@ -406,6 +406,18 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
     expect(block.querySelector(".showcase-card-notes-label")).toHaveTextContent(
       "Note",
     );
+  });
+
+  test("the library notes block sits under the metadata row", () => {
+    expect.hasAssertions();
+
+    render(<ShowcaseCatalogCard node={unseenEntry("Hunt the overprint.")} />);
+
+    const card = screen.getByRole("button", {
+        name: /is unseen\. Replace with note/,
+      }),
+      block = requireElement(card.querySelector(".showcase-card-notes"));
+
     // The block is the note card's block: a sibling under the metadata row,
     // Never inside it.
     expect(block.parentElement).toBe(card);

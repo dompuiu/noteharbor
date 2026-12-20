@@ -283,9 +283,7 @@ const ROW_HEIGHT = 43,
     await dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
     await dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
   },
-  expectDragPreview = function expectDragPreview(
-    dataTransfer: ReturnType<typeof makeDataTransfer>,
-  ) {
+  expectDragPreview = function expectDragPreview() {
     const preview = document.querySelector(".table-drag-preview");
 
     expect(preview?.tagName).toBe("TABLE");
@@ -293,6 +291,12 @@ const ROW_HEIGHT = 43,
     expect(preview?.querySelector("colgroup")).not.toBeNull();
     expect(preview?.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(preview?.textContent).toContain("AAAA");
+  },
+  expectDragPreviewImage = function expectDragPreviewImage(
+    dataTransfer: ReturnType<typeof makeDataTransfer>,
+  ) {
+    const preview = document.querySelector(".table-drag-preview");
+
     expect(dataTransfer.setDragImage).toHaveBeenCalledWith(
       preview,
       DRAG_IMAGE_OFFSET,
@@ -929,7 +933,8 @@ const ROW_HEIGHT = 43,
         dataTransfer = makeDataTransfer();
 
       await dispatchDrag(handle, "dragstart", { dataTransfer });
-      expectDragPreview(dataTransfer);
+      expectDragPreview();
+      expectDragPreviewImage(dataTransfer);
       await dispatchDrag(handle, "dragend", { dataTransfer });
 
       expect(document.querySelector(".table-drag-preview")).toBeNull();

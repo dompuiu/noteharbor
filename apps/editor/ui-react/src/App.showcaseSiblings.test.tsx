@@ -707,6 +707,13 @@ describe("the compare tray", () => {
     expect(within(tray).getAllByText("Alpha").length).toBeGreaterThan(0);
     expect(within(tray).getByText("A.1")).toBeInTheDocument();
     expect(within(tray).getByText("66 EPQ PMG")).toBeInTheDocument();
+  });
+
+  test("lists the current note and the available sibling choices", async () => {
+    expect.hasAssertions();
+
+    const { tray } = await openTray();
+
     expect(within(tray).getByText("Current note")).toBeInTheDocument();
     expect(
       within(tray).getByRole("button", {

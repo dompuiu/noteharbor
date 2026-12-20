@@ -292,7 +292,7 @@ const required = function required<T>(value: T | null | undefined): T {
     await screen.findByText(readyText);
     return { result, user };
   },
-  assertAllNotesRowsAndTotals = function assertAllNotesRowsAndTotals() {
+  assertAllNotesRows = function assertAllNotesRows() {
     const firstRow = screen.getByText("Fr. 2300").closest("tr"),
       secondRow = screen.getByText("P-22a").closest("tr");
 
@@ -300,6 +300,8 @@ const required = function required<T>(value: T | null | undefined): T {
       within(required(firstRow)).getByText("Serban's Notes"),
     ).toBeInTheDocument();
     expect(within(required(secondRow)).getByText("Vault")).toBeInTheDocument();
+  },
+  assertAllNotesTotals = function assertAllNotesTotals() {
     expect(
       screen.queryByText("No notes match these filters."),
     ).not.toBeInTheDocument();
@@ -709,7 +711,8 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
       expect(screen.getByText("P-22a")).toBeInTheDocument();
 
-      assertAllNotesRowsAndTotals();
+      assertAllNotesRows();
+      assertAllNotesTotals();
     });
 
     test("Add note opens a blank Note editor over All notes", async () => {

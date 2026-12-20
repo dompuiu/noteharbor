@@ -179,13 +179,21 @@ const EDITED_NOTE_ID = 7,
     expect(version.closest("#app-sidebar")).not.toBeNull();
     expect(version.closest(".sidebar-foot")).not.toBeNull();
     expect(version.tagName).toBe("SPAN");
-    expect(container.querySelector(".sidebar-foot")).toBeInTheDocument();
 
-    // The footer sits after the scrolling nav, so it stays pinned bottom.
-    expect(
-      requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
-    ).toBe(true);
+    expectVersionFooterPinnedToBottom(nav, container);
   },
+  expectVersionFooterPinnedToBottom =
+    function expectVersionFooterPinnedToBottom(
+      nav: Element,
+      container: Element,
+    ): void {
+      expect(container.querySelector(".sidebar-foot")).toBeInTheDocument();
+
+      // The footer sits after the scrolling nav, so it stays pinned bottom.
+      expect(
+        requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
+      ).toBe(true);
+    },
   expectSidebarPinnedState = function expectSidebarPinnedState(
     container: HTMLElement,
     pinned: boolean,

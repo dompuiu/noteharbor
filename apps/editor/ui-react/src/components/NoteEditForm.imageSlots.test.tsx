@@ -140,6 +140,19 @@ const SLOT_LABELS = [
 
     expect(click).toHaveBeenCalledTimes(1);
   },
+  expectDropzoneArmedForPaste = function expectDropzoneArmedForPaste(
+    dropzone: HTMLElement,
+    click: ReturnType<typeof mockImageClick>,
+  ) {
+    expect(click).not.toHaveBeenCalled();
+    expect(dropzone).toHaveFocus();
+    expect(dropzone).toHaveClass("image-dropzone--active");
+    expect(
+      screen.getByText(
+        "Press Ctrl/Cmd+V to paste, or click again to choose a file",
+      ),
+    ).toBeInTheDocument();
+  },
   assertDropzoneSelectionAndPaste =
     async function assertDropzoneSelectionAndPaste(
       user: UserEvent,
@@ -150,14 +163,7 @@ const SLOT_LABELS = [
       });
       await user.click(dropzone);
 
-      expect(click).not.toHaveBeenCalled();
-      expect(dropzone).toHaveFocus();
-      expect(dropzone).toHaveClass("image-dropzone--active");
-      expect(
-        screen.getByText(
-          "Press Ctrl/Cmd+V to paste, or click again to choose a file",
-        ),
-      ).toBeInTheDocument();
+      expectDropzoneArmedForPaste(dropzone, click);
 
       fireEvent.paste(dropzone, {
         clipboardData: {
@@ -304,6 +310,50 @@ const SLOT_LABELS = [
 
       click.mockRestore();
     });
+  },
+  registerSlotMenuTests = function registerSlotMenuTests() {
+    test("keeps the four secondary actions behind a menu named for its slot", async () => {
+      expect.hasAssertions();
+
+      await renderFormWithFrontFullImage();
+
+      expect(
+        screen.queryByRole("button", { name: "Delete image" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Choose file" }),
+      ).not.toBeInTheDocument();
+      // Empty slots have nothing to clear, delete, or undo, so they carry no
+      // Menu at all; only the slot with a stored image does.
+      expect(
+        screen.getAllByRole("button", { name: / image actions$/ }),
+      ).toHaveLength(1);
+    });
+
+    test("the slot menu exposes its secondary actions with inactive ones disabled", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      await renderFormWithFrontFullImage();
+
+      await user.click(
+        screen.getByRole("button", { name: "Front full image actions" }),
+      );
+
+      expect(
+        await screen.findByRole("menuitem", {
+          name: "Clear new file for Front full image",
+        }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("menuitem", { name: "Delete Front full image" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("menuitem", {
+          name: "Undo delete of Front full image",
+        }),
+      ).toBeDisabled();
+    });
   };
 
 beforeEach(() => {
@@ -337,40 +387,7 @@ describe("Note editor image slots", () => {
     });
   });
 
-  test("keeps the four secondary actions behind a menu named for its slot", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    await renderFormWithFrontFullImage();
-
-    expect(
-      screen.queryByRole("button", { name: "Delete image" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Choose file" }),
-    ).not.toBeInTheDocument();
-    // Empty slots have nothing to clear, delete, or undo, so they carry no
-    // Menu at all; only the slot with a stored image does.
-    expect(
-      screen.getAllByRole("button", { name: / image actions$/ }),
-    ).toHaveLength(1);
-
-    await user.click(
-      screen.getByRole("button", { name: "Front full image actions" }),
-    );
-
-    expect(
-      await screen.findByRole("menuitem", {
-        name: "Clear new file for Front full image",
-      }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("menuitem", { name: "Delete Front full image" }),
-    ).toBeEnabled();
-    expect(
-      screen.getByRole("menuitem", { name: "Undo delete of Front full image" }),
-    ).toBeDisabled();
-  });
+  registerSlotMenuTests();
 
   test("deletes and undoes a stored image from the slot menu", async () => {
     expect.hasAssertions();

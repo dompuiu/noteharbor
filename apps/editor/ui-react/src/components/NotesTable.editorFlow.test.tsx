@@ -431,6 +431,10 @@ let notesDb: Note[] = [],
       "data-shortcut",
       "Esc",
     );
+  },
+  expectEditorActionShortcuts = function expectEditorActionShortcuts(
+    save: HTMLElement,
+  ): void {
     expect(screen.getByRole("button", { name: "Add before" })).toHaveAttribute(
       "data-shortcut",
       "Ctrl+A",
@@ -452,6 +456,7 @@ let notesDb: Note[] = [],
       const save = screen.getByRole("button", { name: "Save" }),
         saveAndClose = screen.getByRole("button", { name: "Save & close" });
       expectSaveButtonShortcuts(save, saveAndClose);
+      expectEditorActionShortcuts(save);
     }
 
     expect(

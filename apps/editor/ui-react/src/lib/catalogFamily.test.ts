@@ -23,6 +23,10 @@ describe("matchesCatalogFamily", () => {
     expect(matchesCatalogFamily("M1", "M")).toBe(true);
     expect(matchesCatalogFamily("M2", "M")).toBe(true);
     expect(matchesCatalogFamily("M10", "M")).toBe(true);
+  });
+
+  test("a letters-only base accepts a single trailing letter", () => {
+    expect.hasAssertions();
     expect(matchesCatalogFamily("M1a", "M")).toBe(true);
     expect(matchesCatalogFamily("MA", "M")).toBe(true);
   });

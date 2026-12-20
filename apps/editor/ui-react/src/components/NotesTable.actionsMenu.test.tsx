@@ -276,7 +276,7 @@ const ROW_HEIGHT = 43,
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   },
   registerRowMenuActions1 = function registerRowMenuActions1(): void {
-    test("each row exposes one actions button and no inline action buttons", async () => {
+    test("each row exposes one actions button with menu attributes", async () => {
       expect.hasAssertions();
 
       renderTable();
@@ -291,6 +291,13 @@ const ROW_HEIGHT = 43,
       expect(
         screen.getByRole("button", { name: "Actions for AAAA" }),
       ).toHaveAttribute("aria-expanded", "false");
+    });
+
+    test("rows avoid inline action buttons", async () => {
+      expect.hasAssertions();
+
+      renderTable();
+      await screen.findByText("AAAA");
 
       expect(
         screen.queryByRole("button", { name: "Copy AAAA" }),

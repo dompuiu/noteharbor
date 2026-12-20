@@ -66,6 +66,10 @@ describe("sidebarKeyCommand", () => {
     expect(sidebarKeyCommand(key("j"), inside)).toBe("next");
     expect(sidebarKeyCommand(key("ArrowUp"), inside)).toBe("previous");
     expect(sidebarKeyCommand(key("k"), inside)).toBe("previous");
+  });
+
+  test("jumps to the first and last cursor stops", () => {
+    expect.hasAssertions();
     expect(sidebarKeyCommand(key("Home"), inside)).toBe("first");
     expect(sidebarKeyCommand(key("End"), inside)).toBe("last");
   });
