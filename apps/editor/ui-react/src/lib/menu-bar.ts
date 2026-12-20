@@ -81,7 +81,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       return undefined;
     }
 
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
     if (!bridge || !hasMenuBarBridgeMethod(bridge)) {
       return undefined;
     }
@@ -97,7 +97,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     return getMenuBarToggleBridge();
   },
   attachMenuBarListeners = function attachMenuBarListeners(
-    target: Window,
+    target: Pick<Window, "addEventListener" | "removeEventListener">,
     bridge: MenuBarBridge,
   ): () => void {
     const toggle = createMenuBarToggle(),
@@ -123,7 +123,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   // Invokes the desktop toggle. Returns a detach function; without a bridge or
   // On an unsupported platform it attaches nothing.
   attachMenuBarToggle = function attachMenuBarToggle(
-    target: Window,
+    target: Pick<Window, "addEventListener" | "removeEventListener">,
     { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
   ): () => void {
     const resolvedBridge = resolveMenuBarToggleBridge(bridge);

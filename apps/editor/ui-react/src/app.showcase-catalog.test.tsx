@@ -287,7 +287,7 @@ const requireElement = function requireElement<E extends Element>(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],
@@ -494,9 +494,9 @@ let layoutGroup = function layoutGroup() {
           ".showcase-catalog-cell .showcase-card--rail",
         ),
       ).not.toBeNull();
-      expect(
-        window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
-      ).toBe("rail");
+      expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+        "rail",
+      );
     },
   expectReloadedLayoutLabels = async function expectReloadedLayoutLabels(
     view: ReturnType<typeof renderAt>,
@@ -1693,7 +1693,7 @@ describe("the catalog card layouts", () => {
   test("an unknown remembered layout falls back to Library label", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem("noteharbor.showcaseCatalogLayout", "gallery");
+    localStorage.setItem("noteharbor.showcaseCatalogLayout", "gallery");
     await openShowcase();
 
     await screen.findByRole("group", { name: "Card layout" });

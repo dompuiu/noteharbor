@@ -18,8 +18,8 @@ const TestHarness = function TestHarness() {
 };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  delete window.noteHarborDesktop;
+  localStorage.clear();
+  delete globalThis.noteHarborDesktop;
   vi.restoreAllMocks();
 });
 
@@ -31,7 +31,7 @@ describe("useCatalogLayout in the desktop app", () => {
       getShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
       setShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
     };
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     render(<TestHarness />);
 
@@ -50,7 +50,7 @@ describe("useCatalogLayout in the desktop app", () => {
         getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
         setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
       };
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     render(<TestHarness />);
     await waitFor(() =>
@@ -63,9 +63,9 @@ describe("useCatalogLayout in the desktop app", () => {
       expect(bridge.setShowcaseCatalogLayout).toHaveBeenCalledWith("rail"),
     );
 
-    expect(
-      window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
-    ).toBe("rail");
+    expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+      "rail",
+    );
   });
 
   test("keeps working with localStorage only when no desktop bridge exists", async () => {
@@ -82,8 +82,8 @@ describe("useCatalogLayout in the desktop app", () => {
       expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
     );
 
-    expect(
-      window.localStorage.getItem("noteharbor.showcaseCatalogLayout"),
-    ).toBe("rail");
+    expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+      "rail",
+    );
   });
 });

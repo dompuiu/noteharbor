@@ -1161,7 +1161,7 @@ beforeEach(() => {
   // Must not outlive it.
   vi.mocked(reorderCollections).mockReset();
   vi.mocked(reorderShowcases).mockReset();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getShowcases).mockResolvedValue({
     showcases: [
       makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
@@ -1418,7 +1418,7 @@ describe("sidebar pin", () => {
     expectSidebarPinState("true");
     expectSidebarPinnedState(container, true);
 
-    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("true");
+    expect(localStorage.getItem(sidebarPinStorageKey)).toBe("true");
 
     unmount();
     await expectReloadedSidebarPinned();
@@ -1428,7 +1428,7 @@ describe("sidebar pin", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    window.localStorage.setItem(sidebarPinStorageKey, "true");
+    localStorage.setItem(sidebarPinStorageKey, "true");
     {
       const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1437,13 +1437,13 @@ describe("sidebar pin", () => {
       expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
     }
 
-    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("false");
+    expect(localStorage.getItem(sidebarPinStorageKey)).toBe("false");
   });
 
   test("restoring the pin does not move keyboard focus", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(sidebarPinStorageKey, "true");
+    localStorage.setItem(sidebarPinStorageKey, "true");
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -1471,7 +1471,7 @@ describe("sidebar pin", () => {
   test("a pinned rail shows saved rows and their grips without hover", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(sidebarPinStorageKey, "true");
+    localStorage.setItem(sidebarPinStorageKey, "true");
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(container.querySelector(".sidebar-dock--pinned")).not.toBeNull();
@@ -1507,9 +1507,7 @@ describe("sidebar keyboard cursor", () => {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // `/` stays with the table filter; firing it must not open the rail.
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, key: "/" }),
-    );
+    dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "/" }));
 
     expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
   });

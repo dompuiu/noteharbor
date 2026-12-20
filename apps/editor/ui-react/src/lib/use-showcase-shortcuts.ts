@@ -332,8 +332,8 @@ const useShowcaseShortcuts = function useShowcaseShortcuts({
   });
 
   useEffect(() => {
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+    addEventListener("keydown", handleGlobalKeyDown);
+    return () => removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
   return { focusCardAt };

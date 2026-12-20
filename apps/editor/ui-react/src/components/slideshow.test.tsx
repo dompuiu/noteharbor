@@ -11,6 +11,7 @@ import type { ComponentProps } from "react";
 import type { Note } from "../types/domain";
 import Slideshow from "./slideshow";
 import fixturesModule from "../test/fixtures";
+import testWindow from "../test/window";
 import toastModule from "./toast";
 import userEvent from "@testing-library/user-event";
 
@@ -593,7 +594,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       expect.hasAssertions();
 
       const decode = vi.fn(() => Promise.resolve());
-      window.HTMLImageElement.prototype.decode = decode;
+      HTMLImageElement.prototype.decode = decode;
 
       try {
         slideshow(
@@ -621,7 +622,7 @@ let plate = function plate(width: number, height: number): DOMRect {
           );
         });
       } finally {
-        Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+        Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
       }
     });
 
@@ -895,12 +896,12 @@ let plate = function plate(width: number, height: number): DOMRect {
 
       expectLastNextTurnInert();
 
-      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(testWindow, { key: "ArrowRight" });
 
       expect(onChangeIndex).not.toHaveBeenCalled();
 
       // Home still reaches the other edge of the set.
-      fireEvent.keyDown(window, { key: "Home" });
+      fireEvent.keyDown(testWindow, { key: "Home" });
 
       expect(onChangeIndex).toHaveBeenCalledWith(0);
     });
@@ -935,7 +936,7 @@ let plate = function plate(width: number, height: number): DOMRect {
         },
       );
 
-      fireEvent.keyDown(window, { key: "End" });
+      fireEvent.keyDown(testWindow, { key: "End" });
 
       expect(onChangeIndex).toHaveBeenCalledWith(2);
     });
@@ -964,7 +965,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       );
 
       fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
-      fireEvent.keyDown(window, { key: "Enter" });
+      fireEvent.keyDown(testWindow, { key: "Enter" });
 
       expect(onOpenPreview).toHaveBeenCalledWith(1, "back");
     });
@@ -1111,12 +1112,12 @@ describe("image popover over the slideshow", () => {
     expect.hasAssertions();
 
     const decode = vi.fn(() => Promise.resolve());
-    window.HTMLImageElement.prototype.decode = decode;
+    HTMLImageElement.prototype.decode = decode;
 
     try {
       await expectZoomKeptAcrossFaces(zoomPreviewNotes());
     } finally {
-      Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
     }
   });
 
@@ -1209,7 +1210,7 @@ describe("slideshow walking", () => {
 
     act(() => {
       for (let press = 0; press < PRESS_COUNT; press += 1) {
-        fireEvent.keyDown(window, { key: "ArrowRight" });
+        fireEvent.keyDown(testWindow, { key: "ArrowRight" });
       }
     });
 
@@ -1245,7 +1246,7 @@ describe("slideshow walking", () => {
       );
 
     act(() => {
-      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(testWindow, { key: "ArrowRight" });
     });
     rerender(
       <Slideshow
@@ -1257,8 +1258,8 @@ describe("slideshow walking", () => {
     );
 
     act(() => {
-      fireEvent.keyDown(window, { key: "ArrowRight" });
-      fireEvent.keyDown(window, { key: "Home" });
+      fireEvent.keyDown(testWindow, { key: "ArrowRight" });
+      fireEvent.keyDown(testWindow, { key: "Home" });
     });
 
     expect(onChangeIndex).toHaveBeenLastCalledWith(0);
@@ -1279,7 +1280,7 @@ describe("slideshow walking", () => {
     expect(document.querySelector(".slide-plate-full")).not.toBeNull();
 
     act(() => {
-      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(testWindow, { key: "ArrowRight" });
     });
     setup.rerender(
       <Slideshow

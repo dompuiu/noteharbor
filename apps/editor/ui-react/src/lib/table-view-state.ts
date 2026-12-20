@@ -12,7 +12,7 @@ let getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return undefined;
     }
 
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
 
     if (
       !bridge ||
@@ -110,7 +110,7 @@ const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     }
 
     try {
-      const rawValue = window.localStorage.getItem(storageKey);
+      const rawValue = localStorage.getItem(storageKey);
 
       if (!rawValue) {
         return undefined;
@@ -118,7 +118,7 @@ const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
 
       return parseStoredTableState(rawValue);
     } catch {
-      window.localStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey);
       return undefined;
     }
   },
@@ -130,7 +130,7 @@ const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
       return;
     }
 
-    window.localStorage.setItem(storageKey, JSON.stringify(value));
+    localStorage.setItem(storageKey, JSON.stringify(value));
   },
   readDesktopTableStates = async function readDesktopTableStates(): Promise<
     Record<string, TableStateRecord> | undefined

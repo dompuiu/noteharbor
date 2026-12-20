@@ -36,8 +36,8 @@ let {
   storedTableStateKeys = function storedTableStateKeys(): string[] {
     const keys: string[] = [];
 
-    for (let index = 0; index < window.localStorage.length; index += 1) {
-      const key = window.localStorage.key(index);
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
 
       if (key?.startsWith(`${tableStateStorageKeyPrefix}.`)) {
         keys.push(key);
@@ -64,11 +64,11 @@ let {
       return;
     }
 
-    if (window.localStorage.getItem(storageKey) != undefined) {
+    if (localStorage.getItem(storageKey) != undefined) {
       return;
     }
 
-    window.localStorage.setItem(storageKey, JSON.stringify(tableState));
+    localStorage.setItem(storageKey, JSON.stringify(tableState));
   },
   parseStoredSortKey = function parseStoredSortKey(value: unknown): string {
     if (typeof value === "string" && validSortKeys.has(value)) {
@@ -200,7 +200,7 @@ const tableStateStorageKey = function tableStateStorageKey(
         continue;
       }
 
-      window.localStorage.removeItem(key);
+      localStorage.removeItem(key);
 
       const collectionId = Number.parseInt(
         key.slice(`${tableStateStorageKeyPrefix}.`.length),
@@ -223,7 +223,7 @@ const tableStateStorageKey = function tableStateStorageKey(
     }
 
     for (const key of storedTableStateKeys()) {
-      window.localStorage.removeItem(key);
+      localStorage.removeItem(key);
     }
 
     clearDesktopCollectionTableStates();
@@ -239,8 +239,8 @@ const tableStateStorageKey = function tableStateStorageKey(
 
     const legacyKeys: string[] = [];
 
-    for (let index = 0; index < window.localStorage.length; index += 1) {
-      const key = window.localStorage.key(index);
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
 
       if (
         key === tableStateStorageKeyPrefix ||
@@ -251,7 +251,7 @@ const tableStateStorageKey = function tableStateStorageKey(
     }
 
     for (const key of legacyKeys) {
-      window.localStorage.removeItem(key);
+      localStorage.removeItem(key);
     }
   },
   notesTableStateModule = {

@@ -3,7 +3,7 @@
 // Test environments forbid. A future shell (e.g. Tauri) can also intercept
 // Here instead of letting every screen hard-navigate the WebView.
 const assignLocation = function assignLocation(url: string): void {
-  window.location.assign(url);
+  location.assign(url);
 };
 
 export default assignLocation;

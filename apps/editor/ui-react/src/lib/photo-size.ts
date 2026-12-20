@@ -31,7 +31,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     }
 
     return normalizePhotoSize(
-      window.localStorage.getItem(SHOWCASE_PHOTO_SIZE_STORAGE_KEY),
+      localStorage.getItem(SHOWCASE_PHOTO_SIZE_STORAGE_KEY),
     );
   },
   writeStoredPhotoSize = function writeStoredPhotoSize(
@@ -41,7 +41,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
       return;
     }
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       SHOWCASE_PHOTO_SIZE_STORAGE_KEY,
       normalizePhotoSize(photoSize),
     );
@@ -68,7 +68,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
       return undefined;
     }
 
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
     if (!bridge || !hasPhotoSizeBridgeMethods(bridge)) {
       return undefined;
     }

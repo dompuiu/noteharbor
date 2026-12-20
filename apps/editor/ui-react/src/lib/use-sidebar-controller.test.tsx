@@ -68,7 +68,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
   },
   key = function key(
     key: string,
-    target: EventTarget = window,
+    target: EventTarget = globalThis,
     init: KeyboardEventInit = {},
   ) {
     const event = new KeyboardEvent("keydown", {
@@ -249,7 +249,7 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
   };
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
 });
 
 afterEach(() => {

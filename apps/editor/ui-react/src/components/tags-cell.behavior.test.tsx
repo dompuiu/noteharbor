@@ -176,7 +176,7 @@ describe("tags cell interactions", () => {
       />,
     );
     act(() => {
-      window.dispatchEvent(new Event("resize"));
+      dispatchEvent(new Event("resize"));
     });
 
     expect(document.querySelector(".tag-popover")).toBeNull();

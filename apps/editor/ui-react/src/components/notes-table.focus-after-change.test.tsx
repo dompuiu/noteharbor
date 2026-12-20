@@ -294,7 +294,7 @@ class FakeResizeObserver {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
   resetNotesTableMocks();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({

@@ -136,7 +136,7 @@ import apiModule from "../lib/api";
         configurable: true,
         value: contentHeight,
       });
-      window.dispatchEvent(new Event("resize"));
+      dispatchEvent(new Event("resize"));
     },
     flushFrame = async function flushFrame() {
       await act(async () => {
@@ -210,7 +210,7 @@ import apiModule from "../lib/api";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
+    localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: viewportHeight,

@@ -55,20 +55,13 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   resolveCreateImageBitmap = function resolveCreateImageBitmap(
     dependencies: PastedImageDependencies,
   ): typeof createImageBitmap | undefined {
-    let createImageBitmapFn = dependencies.createImageBitmap;
-
-    if (createImageBitmapFn == undefined && typeof window !== "undefined") {
-      createImageBitmapFn = window.createImageBitmap;
+    if (dependencies.createImageBitmap != undefined) {
+      return dependencies.createImageBitmap;
     }
-
-    if (
-      createImageBitmapFn == undefined &&
-      typeof createImageBitmap !== "undefined"
-    ) {
-      createImageBitmapFn = createImageBitmap;
+    if (typeof createImageBitmap !== "undefined") {
+      return createImageBitmap;
     }
-
-    return createImageBitmapFn;
+    return undefined;
   },
   flattenBitmapOnCanvas = function flattenBitmapOnCanvas(
     canvas: HTMLCanvasElement,

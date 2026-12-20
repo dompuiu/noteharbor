@@ -16,7 +16,7 @@ const CARD_HEIGHT = 40,
   key = function key(
     key: string,
     init: KeyboardEventInit = {},
-    target: EventTarget = window,
+    target: EventTarget = globalThis,
   ) {
     const event = new KeyboardEvent("keydown", {
       bubbles: true,

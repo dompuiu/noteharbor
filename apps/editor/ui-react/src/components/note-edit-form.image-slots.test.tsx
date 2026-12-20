@@ -37,6 +37,7 @@ import type { Note } from "../types/domain";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import stubImageDecode from "../test/image-decode";
+import testWindow from "../test/window";
 
 const SLOT_LABELS = [
     "Front full",
@@ -285,7 +286,7 @@ const SLOT_LABELS = [
       assertFirstNoteImagePopover();
 
       // The first Escape closes the preview (nothing is zoomed yet).
-      fireEvent.keyDown(window, { key: "Escape" });
+      fireEvent.keyDown(testWindow, { key: "Escape" });
 
       expect(
         screen.queryByRole("dialog", { name: "FIRSTNOTE" }),
@@ -727,16 +728,16 @@ describe("note editor image viewing", () => {
 
     // The press is swallowed, so the desktop WebView cannot read it as
     // History navigation behind the scan.
-    expect(fireEvent.keyDown(window, { altKey: true, key: "ArrowRight" })).toBe(
-      false,
-    );
+    expect(
+      fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
+    ).toBe(false);
     expect(onNavigateNext).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(testWindow, { key: "Escape" });
 
-    expect(fireEvent.keyDown(window, { altKey: true, key: "ArrowRight" })).toBe(
-      false,
-    );
+    expect(
+      fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
+    ).toBe(false);
     expect(onNavigateNext).toHaveBeenCalledTimes(1);
   });
 
@@ -748,12 +749,12 @@ describe("note editor image viewing", () => {
     await renderFullScanForm(["front"]);
 
     await openFrontFullImage(user);
-    fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
+    fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
 
     expect(updateNote).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.keyDown(window, { ctrlKey: true, key: "s" });
+    fireEvent.keyDown(testWindow, { key: "Escape" });
+    fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
   });
 });

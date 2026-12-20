@@ -178,7 +178,7 @@ const note = function note(overrides: Partial<Note>): Note {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [

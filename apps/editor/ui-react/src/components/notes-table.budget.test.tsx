@@ -130,7 +130,7 @@ const ROW_HEIGHT = 45,
       configurable: true,
       value: height,
     });
-    window.dispatchEvent(new Event("resize"));
+    dispatchEvent(new Event("resize"));
   },
   flushFrame = async function flushFrame() {
     await act(async () => {
@@ -553,7 +553,7 @@ const ROW_HEIGHT = 45,
       configurable: true,
       value: RENDER_BUDGET_ROWS * ROW_HEIGHT,
     });
-    window.dispatchEvent(new Event("resize"));
+    dispatchEvent(new Event("resize"));
     await flushFrame();
   },
   expectShortListHidesScrollbar =
@@ -768,7 +768,7 @@ const ROW_HEIGHT = 45,
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   virtualizerStats.renders = 0;
   resetNoteRowRenders();
   // A drag preview is a clone appended to the document body, outside React's

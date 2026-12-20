@@ -167,9 +167,8 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
           mouseFocusSuppressRef.current = false;
         };
 
-      window.addEventListener("mouseup", releaseMouseFocusSuppression);
-      return () =>
-        window.removeEventListener("mouseup", releaseMouseFocusSuppression);
+      addEventListener("mouseup", releaseMouseFocusSuppression);
+      return () => removeEventListener("mouseup", releaseMouseFocusSuppression);
     }, [mouseFocusSuppressRef]);
   },
   useNamedRecordsCursorState = function useNamedRecordsCursorState<
@@ -264,8 +263,8 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     });
 
     useEffect(() => {
-      window.addEventListener("keydown", handleGlobalKeyDown);
-      return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+      addEventListener("keydown", handleGlobalKeyDown);
+      return () => removeEventListener("keydown", handleGlobalKeyDown);
     }, []);
 
     return { handleRowBlur };

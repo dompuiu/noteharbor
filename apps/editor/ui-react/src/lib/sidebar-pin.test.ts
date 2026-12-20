@@ -5,7 +5,7 @@ const { loadSidebarPinned, saveSidebarPinned, sidebarPinStorageKey } =
   sidebarPinModule;
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
 });
 
 describe("sidebar pin preference", () => {
@@ -19,7 +19,7 @@ describe("sidebar pin preference", () => {
 
     saveSidebarPinned(true);
 
-    expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("true");
+    expect(localStorage.getItem(sidebarPinStorageKey)).toBe("true");
     expect(loadSidebarPinned()).toBe(true);
 
     saveSidebarPinned(false);
@@ -33,7 +33,7 @@ describe("sidebar pin preference", () => {
     expect.hasAssertions();
 
     for (const value of ["1", "yes", "TRUE", "", "false"]) {
-      window.localStorage.setItem(sidebarPinStorageKey, value);
+      localStorage.setItem(sidebarPinStorageKey, value);
 
       expect(loadSidebarPinned()).toBe(false);
     }

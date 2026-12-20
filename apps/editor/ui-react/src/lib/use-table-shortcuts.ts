@@ -1279,8 +1279,8 @@ const useTableShortcuts = function useTableShortcuts(
     });
 
   useEffect(() => {
-    window.addEventListener("keydown", runGlobalKeyDown);
-    return () => window.removeEventListener("keydown", runGlobalKeyDown);
+    addEventListener("keydown", runGlobalKeyDown);
+    return () => removeEventListener("keydown", runGlobalKeyDown);
   }, []);
 };
 

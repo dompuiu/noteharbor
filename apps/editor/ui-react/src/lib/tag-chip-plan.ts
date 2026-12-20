@@ -34,7 +34,7 @@ const tableTagClass = "tag table-tag",
   createMeasureContextForProbe = function createMeasureContextForProbe(
     probe: HTMLButtonElement,
   ): CanvasRenderingContext2D | undefined {
-    const computed = window.getComputedStyle(probe),
+    const computed = getComputedStyle(probe),
       canvas = document.createElement("canvas"),
       context = canvas.getContext("2d");
 

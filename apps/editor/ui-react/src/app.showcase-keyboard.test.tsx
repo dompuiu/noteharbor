@@ -300,7 +300,7 @@ const NOTE_WITH_BACK_ID = 100,
       ),
     ];
     stubGridRects(cards, GRID_COLUMN_COUNT, { height: DEFAULT_CARD_HEIGHT });
-    Object.defineProperty(window, "innerHeight", {
+    Object.defineProperty(globalThis, "innerHeight", {
       configurable: true,
       value: VIEWPORT_HEIGHT,
     });
@@ -360,7 +360,7 @@ const NOTE_WITH_BACK_ID = 100,
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],

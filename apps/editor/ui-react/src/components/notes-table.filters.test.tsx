@@ -99,7 +99,7 @@ const {
     readSavedTableState = function readSavedTableState(
       collectionId: number,
     ): SavedTableState {
-      const raw = window.localStorage.getItem(
+      const raw = localStorage.getItem(
         `noteharbor.notesTableState.${collectionId}`,
       );
 
@@ -517,10 +517,10 @@ const {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
+    localStorage.clear();
     // The table reads a cold-open slideshow route from the real hash, not the
     // MemoryRouter's entry, so each test starts without one.
-    window.history.replaceState(undefined, "", "/");
+    history.replaceState(undefined, "", "/");
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",
@@ -951,7 +951,7 @@ const {
           expect.hasAssertions();
 
           const hash = "#slideshow/1?f_catalog_number=M1-M8";
-          window.location.hash = hash;
+          location.hash = hash;
           // The cold-open chips come from the real hash; the live route reads the
           // Router's, so the link has to seed both.
           renderTable(hash);
@@ -1274,7 +1274,7 @@ const {
 
           // Filtering alone is not a structural change, so nothing is saved yet.
           expect(
-            window.localStorage.getItem("noteharbor.notesTableState.1"),
+            localStorage.getItem("noteharbor.notesTableState.1"),
           ).toBeNull();
 
           // A structural change saves the payload, and it still carries no filters.
@@ -1293,7 +1293,7 @@ const {
           });
 
           expect(
-            window.localStorage.getItem("noteharbor.notesTableState.1"),
+            localStorage.getItem("noteharbor.notesTableState.1"),
           ).not.toContain("PMG");
         });
 
@@ -1323,7 +1323,7 @@ const {
         test("a saved filter does not come back on a reload", async () => {
           expect.hasAssertions();
 
-          window.localStorage.setItem(
+          localStorage.setItem(
             "noteharbor.notesTableState.1",
             JSON.stringify({
               filters: { grading_company: "PMG" },

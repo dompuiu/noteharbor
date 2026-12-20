@@ -31,7 +31,7 @@ const collectionId = 7,
     });
   },
   storedJson = function storedJson(key: string): unknown {
-    const rawValue = window.localStorage.getItem(key);
+    const rawValue = localStorage.getItem(key);
 
     if (rawValue == undefined) {
       throw new Error(`Missing stored value for ${key}`);
@@ -41,8 +41,8 @@ const collectionId = 7,
   };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  delete window.noteHarborDesktop;
+  localStorage.clear();
+  delete globalThis.noteHarborDesktop;
 });
 
 let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
@@ -82,10 +82,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("ignores a sort key that no column sorts by", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(
-        storageKey,
-        savedState({ sortKey: "not_a_column" }),
-      );
+      localStorage.setItem(storageKey, savedState({ sortKey: "not_a_column" }));
 
       expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
     });
@@ -93,7 +90,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("normalises an unknown sort direction to ascending", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(
+      localStorage.setItem(
         storageKey,
         savedState({ sortDirection: "sideways" }),
       );
@@ -104,7 +101,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("drops column keys the picker cannot show", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(
+      localStorage.setItem(
         storageKey,
         savedState({
           visibleColumnKeys: [
@@ -125,7 +122,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("falls back to every column when none of the saved ones is a field", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(
+      localStorage.setItem(
         storageKey,
         savedState({ visibleColumnKeys: ["id"] }),
       );
@@ -139,10 +136,10 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("removes a corrupt payload instead of failing", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(storageKey, "{not json");
+      localStorage.setItem(storageKey, "{not json");
 
       expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
-      expect(window.localStorage.getItem(storageKey)).toBeNull();
+      expect(localStorage.getItem(storageKey)).toBeNull();
     });
 
     test("keeps filters, query and selection out of the payload", () => {
@@ -154,7 +151,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
         visibleColumnKeys: ["id", "denomination"],
       });
 
-      const rawValue = window.localStorage.getItem(storageKey);
+      const rawValue = localStorage.getItem(storageKey);
 
       expect(rawValue).not.toContain("filters");
       expect(rawValue).not.toContain("query");
@@ -172,7 +169,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
         visibleColumnKeys: ["id", "denomination"],
       });
 
-      expect(window.localStorage).toHaveLength(0);
+      expect(localStorage).toHaveLength(0);
       expect(loadTableState(missingCollectionId)).toStrictEqual(
         defaultTableState(),
       );
@@ -183,19 +180,17 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
 
       saveTableState(1, defaultTableState());
       saveTableState(2, defaultTableState());
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.lastVisitedRoute",
         "/catalog/collections/2/view",
       );
 
       pruneTableStates([1]);
 
+      expect(localStorage.getItem(tableStateStorageKey(1))).not.toBeNull();
+      expect(localStorage.getItem(tableStateStorageKey(2))).toBeNull();
       expect(
-        window.localStorage.getItem(tableStateStorageKey(1)),
-      ).not.toBeNull();
-      expect(window.localStorage.getItem(tableStateStorageKey(2))).toBeNull();
-      expect(
-        window.localStorage.getItem("noteharbor.lastVisitedRoute"),
+        localStorage.getItem("noteharbor.lastVisitedRoute"),
       ).not.toBeNull();
     });
 
@@ -204,23 +199,23 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
 
       saveTableState(1, defaultTableState());
       saveTableState(2, defaultTableState());
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.notesTableState",
         JSON.stringify({ filters: { denomination: "AAA" } }),
       );
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.notesTableColumns.1",
         JSON.stringify(["id", "denomination"]),
       );
-      window.localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
-      window.localStorage.setItem("noteharbor.showcasePhotoSize", "large");
+      localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
+      localStorage.setItem("noteharbor.showcasePhotoSize", "large");
 
       clearAllTableStates();
 
-      expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
+      expect(localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
         "/elsewhere",
       );
-      expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
+      expect(localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
         "large",
       );
     });
@@ -228,25 +223,21 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("sweeps the legacy global and per-collection keys", () => {
       expect.hasAssertions();
 
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.notesTableState",
         JSON.stringify({ filters: { denomination: "AAA" } }),
       );
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.notesTableColumns.1",
         JSON.stringify(["id", "denomination"]),
       );
-      window.localStorage.setItem(storageKey, savedState());
+      localStorage.setItem(storageKey, savedState());
 
       clearLegacyTableState();
 
-      expect(
-        window.localStorage.getItem("noteharbor.notesTableState"),
-      ).toBeNull();
-      expect(
-        window.localStorage.getItem("noteharbor.notesTableColumns.1"),
-      ).toBeNull();
-      expect(window.localStorage.getItem(storageKey)).toBe(savedState());
+      expect(localStorage.getItem("noteharbor.notesTableState")).toBeNull();
+      expect(localStorage.getItem("noteharbor.notesTableColumns.1")).toBeNull();
+      expect(localStorage.getItem(storageKey)).toBe(savedState());
     });
   };
 
@@ -265,7 +256,7 @@ describe("desktop-backed table states", () => {
       ...overrides,
     };
 
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     return bridge;
   };
@@ -299,18 +290,16 @@ describe("desktop-backed table states", () => {
       visibleColumnKeys: ["id", "denomination"],
     });
     expect(loadTableState(2).sortKey).toBe("grade");
-    expect(window.localStorage.getItem(tableStateStorageKey(0))).toBeNull();
+    expect(localStorage.getItem(tableStateStorageKey(0))).toBeNull();
     expect(
-      window.localStorage.getItem(
-        tableStateStorageKey(nonObjectStateCollectionId),
-      ),
+      localStorage.getItem(tableStateStorageKey(nonObjectStateCollectionId)),
     ).toBeNull();
   });
 
   test("a structure already in localStorage wins over the file", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       storageKey,
       savedState({ sortDirection: "asc", sortKey: "grade" }),
     );

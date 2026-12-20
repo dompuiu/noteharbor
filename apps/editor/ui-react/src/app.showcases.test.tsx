@@ -124,7 +124,7 @@ const CREATED_SHOWCASE_ID = 9,
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],

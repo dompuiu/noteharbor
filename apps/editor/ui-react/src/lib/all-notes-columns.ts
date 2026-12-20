@@ -183,12 +183,12 @@ const noteColumn = (
         !tableState ||
         typeof tableState !== "object" ||
         Array.isArray(tableState) ||
-        window.localStorage.getItem(allNotesTableStateStorageKey) != undefined
+        localStorage.getItem(allNotesTableStateStorageKey) != undefined
       ) {
         return;
       }
 
-      window.localStorage.setItem(
+      localStorage.setItem(
         allNotesTableStateStorageKey,
         JSON.stringify(tableState),
       );

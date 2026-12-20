@@ -39,7 +39,7 @@ const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
 
     try {
       return normalizeFilterCommitMode(
-        window.localStorage.getItem(filterCommitModeStorageKey),
+        localStorage.getItem(filterCommitModeStorageKey),
       );
     } catch {
       return defaultFilterCommitMode;
@@ -55,7 +55,7 @@ const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
     }
 
     try {
-      window.localStorage.setItem(
+      localStorage.setItem(
         filterCommitModeStorageKey,
         normalizeFilterCommitMode(mode),
       );

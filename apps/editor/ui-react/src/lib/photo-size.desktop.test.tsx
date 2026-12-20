@@ -18,8 +18,8 @@ const TestHarness = function TestHarness() {
 };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  delete window.noteHarborDesktop;
+  localStorage.clear();
+  delete globalThis.noteHarborDesktop;
   vi.restoreAllMocks();
 });
 
@@ -33,7 +33,7 @@ describe("usePhotoSize in the desktop app", () => {
       getShowcasePhotoSize: vi.fn().mockResolvedValue("large"),
       setShowcasePhotoSize: vi.fn().mockResolvedValue("large"),
     };
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     render(<TestHarness />);
 
@@ -52,7 +52,7 @@ describe("usePhotoSize in the desktop app", () => {
         getShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
         setShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
       };
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     render(<TestHarness />);
     await waitFor(() => expect(bridge.getShowcasePhotoSize).toHaveBeenCalled());
@@ -63,9 +63,7 @@ describe("usePhotoSize in the desktop app", () => {
       expect(bridge.setShowcasePhotoSize).toHaveBeenCalledWith("medium"),
     );
 
-    expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
-      "medium",
-    );
+    expect(localStorage.getItem("noteharbor.showcasePhotoSize")).toBe("medium");
   });
 
   test("keeps working with localStorage only when no desktop bridge exists", async () => {
@@ -82,8 +80,6 @@ describe("usePhotoSize in the desktop app", () => {
       expect(screen.getByTestId("photo-size").textContent).toBe("medium"),
     );
 
-    expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
-      "medium",
-    );
+    expect(localStorage.getItem("noteharbor.showcasePhotoSize")).toBe("medium");
   });
 });

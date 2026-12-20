@@ -30,8 +30,8 @@ const FIRST_SHOWCASE_ID = 10,
 let download: MockInstance<() => void>;
 
 beforeEach(() => {
-  window.URL.createObjectURL = vi.fn(() => "blob:mock");
-  window.URL.revokeObjectURL = vi.fn();
+  URL.createObjectURL = vi.fn(() => "blob:mock");
+  URL.revokeObjectURL = vi.fn();
   // The browser download path clicks a real anchor; `jsdom` would otherwise
   // Try to navigate the document on every export.
   download = vi
@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.noteHarborDesktop;
+  delete globalThis.noteHarborDesktop;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -56,7 +56,7 @@ describe("exportArchive", () => {
         path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
       }),
     );
-    window.noteHarborDesktop = { exportArchive: saveArchive };
+    globalThis.noteHarborDesktop = { exportArchive: saveArchive };
     {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
@@ -80,7 +80,7 @@ describe("exportArchive", () => {
 
     const wireNull = JSON.parse("null") as null;
 
-    window.noteHarborDesktop = {
+    globalThis.noteHarborDesktop = {
       exportArchive: vi.fn(
         async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
           wireNull,
@@ -100,7 +100,7 @@ describe("exportArchive", () => {
         omittedShowcases: [],
       }),
     );
-    window.noteHarborDesktop = { exportArchive: saveArchive };
+    globalThis.noteHarborDesktop = { exportArchive: saveArchive };
 
     await expect(exportArchive()).resolves.toStrictEqual({
       filename: "noteharbor-archive-2026-01-01.zip",

@@ -190,11 +190,11 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
     noteId: number,
     focusRowByNoteId: UseTableFocusGlueOptions["focusRowByNoteId"],
   ): () => void {
-    const frameId = window.requestAnimationFrame(() => {
+    const frameId = requestAnimationFrame(() => {
       focusRowByNoteId(noteId, { pinToTop: true });
     });
 
-    return () => window.cancelAnimationFrame(frameId);
+    return () => cancelAnimationFrame(frameId);
   },
   revealPendingHighlightNotes = function revealPendingHighlightNotes({
     collectionId,

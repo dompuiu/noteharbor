@@ -884,7 +884,7 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   installCategoryApiMocks();
 });
 

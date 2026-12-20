@@ -1,4 +1,4 @@
-// The desktop bridge the Tauri shell injects as `window.noteHarborDesktop`.
+// The desktop bridge the Tauri shell injects as `globalThis.noteHarborDesktop`.
 // Every method is optional: the browser build has no bridge at all, and the
 // Callers probe `typeof bridge.method === "function"` before using one.
 
@@ -54,9 +54,8 @@ interface NoteHarborDesktop {
 }
 
 declare global {
-  interface Window {
-    noteHarborDesktop?: NoteHarborDesktop;
-  }
+  // The bridge lives on the global object in both browser and test builds.
+  var noteHarborDesktop: NoteHarborDesktop | undefined;
 }
 
 export type { NoteHarborDesktop, TableStateRecord };

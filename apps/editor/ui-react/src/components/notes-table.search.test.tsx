@@ -119,9 +119,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     });
 
     // Chips are view state only: filtering writes no saved table state.
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).toBeNull();
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
 
     return view;
   },
@@ -235,7 +233,7 @@ class FakeResizeObserver {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     bottom: 600,

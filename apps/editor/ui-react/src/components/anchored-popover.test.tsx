@@ -417,11 +417,11 @@ const RouteChanger = function RouteChanger() {
         render(<Harness />);
 
         await user.click(trigger());
-        window.dispatchEvent(new Event("scroll"));
+        dispatchEvent(new Event("scroll"));
         await waitFor(() => expect(panel()).toBeNull());
 
         await user.click(trigger());
-        window.dispatchEvent(new Event("resize"));
+        dispatchEvent(new Event("resize"));
         await waitFor(() => expect(panel()).toBeNull());
       });
 

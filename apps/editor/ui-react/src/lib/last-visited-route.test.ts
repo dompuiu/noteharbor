@@ -19,7 +19,7 @@ const OVERSIZED_ROUTE_LENGTH = 3000,
   };
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
 });
 
 describe("normalizeLastVisitedRoute", () => {
@@ -93,7 +93,7 @@ describe("stored last visited route", () => {
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
 
     expect(readStoredLastVisitedRoute()).toBe("/catalog/collections/1/view");
-    expect(window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
+    expect(localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
       "/catalog/collections/1/view",
     );
   });

@@ -219,7 +219,7 @@ describe("useNoteEditorController effects and saves", () => {
     expect(result.current.editorOverlayOpen).toBe(true);
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
     expect(options.requestConfirmation).not.toHaveBeenCalled();

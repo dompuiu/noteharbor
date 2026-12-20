@@ -283,7 +283,7 @@ type ConfirmationApi = ReturnType<typeof useConfirmation>;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(useCollections).mockReturnValue(collectionsContext());
   vi.mocked(useConfirmation).mockReturnValue(confirmControls());
 });

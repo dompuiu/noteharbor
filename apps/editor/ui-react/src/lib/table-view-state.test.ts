@@ -40,7 +40,7 @@ const column = function column(
 
 describe("tableViewState", () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    localStorage.clear();
   });
 
   test("defaults to the hideable columns in model order", () => {
@@ -96,9 +96,9 @@ describe("tableViewState", () => {
       visibleColumnKeys: ["catalog"],
     });
 
-    window.localStorage.setItem("test.broken", "{not json");
+    localStorage.setItem("test.broken", "{not json");
 
     expect(readStoredTableState("test.broken")).toBeUndefined();
-    expect(window.localStorage.getItem("test.broken")).toBeNull();
+    expect(localStorage.getItem("test.broken")).toBeNull();
   });
 });

@@ -34,7 +34,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
     }
 
     return normalizeCatalogLayout(
-      window.localStorage.getItem(SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY),
+      localStorage.getItem(SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY),
     );
   },
   writeStoredCatalogLayout = function writeStoredCatalogLayout(
@@ -44,7 +44,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
       return;
     }
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY,
       normalizeCatalogLayout(catalogLayout),
     );
@@ -56,7 +56,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
       return undefined;
     }
 
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
     if (
       !bridge ||
       typeof bridge.getShowcaseCatalogLayout !== "function" ||

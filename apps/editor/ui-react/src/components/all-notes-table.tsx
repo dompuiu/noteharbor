@@ -340,10 +340,10 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
     cursor: TableCursor,
     noteId: number,
   ): () => void {
-    const frameId = window.requestAnimationFrame(() => {
+    const frameId = requestAnimationFrame(() => {
       cursor.focusRowByNoteId(noteId);
     });
-    return () => window.cancelAnimationFrame(frameId);
+    return () => cancelAnimationFrame(frameId);
   },
   useAllNotesSlideshowRestore = function useAllNotesSlideshowRestore({
     cursor,
@@ -687,8 +687,8 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
           tableFocusAnchorRef,
         });
 
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
+      addEventListener("keydown", handleKeyDown);
+      return () => removeEventListener("keydown", handleKeyDown);
     }, [
       columnPan,
       cursor,

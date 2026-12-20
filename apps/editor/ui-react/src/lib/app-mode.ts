@@ -12,7 +12,7 @@ const parseBooleanEnv = function parseBooleanEnv(value: unknown): boolean {
       return true;
     }
 
-    if (typeof window !== "undefined" && window.noteHarborDesktop) {
+    if (globalThis.noteHarborDesktop) {
       return true;
     }
 

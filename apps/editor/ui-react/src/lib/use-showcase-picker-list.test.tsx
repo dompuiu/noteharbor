@@ -292,7 +292,7 @@ import useShowcasePickerList from "./use-showcase-picker-list";
         expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
 
         act(() => {
-          window.dispatchEvent(new Event("resize"));
+          dispatchEvent(new Event("resize"));
         });
 
         expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);

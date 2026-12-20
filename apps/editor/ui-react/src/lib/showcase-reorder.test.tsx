@@ -94,10 +94,13 @@ const rect = function rect({
     document.documentElement,
     "scrollHeight",
   ),
-  originalInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight"),
+  originalInnerHeight = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "innerHeight",
+  ),
   pressEscape = function pressEscape(): void {
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
   },
   containerDragOver = function containerDragOver(
@@ -366,7 +369,9 @@ const rect = function rect({
     vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
       DOCUMENT_SCROLL_HEIGHT,
     );
-    vi.spyOn(window, "innerHeight", "get").mockReturnValue(WINDOW_INNER_HEIGHT);
+    vi.spyOn(globalThis, "innerHeight", "get").mockReturnValue(
+      WINDOW_INNER_HEIGHT,
+    );
     return windowScroll;
   },
   autoScrollFixture = function autoScrollFixture() {
@@ -455,9 +460,9 @@ afterEach(() => {
       .scrollHeight;
   }
   if (originalInnerHeight) {
-    Object.defineProperty(window, "innerHeight", originalInnerHeight);
+    Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
   } else {
-    delete (window as unknown as { innerHeight?: number }).innerHeight;
+    delete (globalThis as unknown as { innerHeight?: number }).innerHeight;
   }
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -511,8 +516,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
     );
 
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
 
     expect(result.current.draggedId).toBeUndefined();

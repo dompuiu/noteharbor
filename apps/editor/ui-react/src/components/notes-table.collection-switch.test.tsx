@@ -62,7 +62,7 @@ class FakeResizeObserver {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.mocked(getNotes).mockImplementation((collectionId) => {
     // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
@@ -203,8 +203,8 @@ describe("notes table collection switch scroll reset", () => {
       sortKey: "id",
       visibleColumnKeys: ["id", "denomination"],
     });
-    window.localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
-    window.localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
+    localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
+    localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
 
     {
       const collections = [
@@ -231,13 +231,9 @@ describe("notes table collection switch scroll reset", () => {
     }
 
     await waitFor(() => {
-      expect(
-        window.localStorage.getItem("noteharbor.notesTableState.2"),
-      ).toBeNull();
+      expect(localStorage.getItem("noteharbor.notesTableState.2")).toBeNull();
     });
 
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).not.toBeNull();
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).not.toBeNull();
   });
 });

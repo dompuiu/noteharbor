@@ -731,7 +731,7 @@ const HTTP_OK = 200,
         contentDisposition,
       ),
       filename = filenameMatch?.[1] || "noteharbor-archive.zip",
-      objectUrl = window.URL.createObjectURL(blob),
+      objectUrl = URL.createObjectURL(blob),
       link = document.createElement("a");
 
     link.href = objectUrl;
@@ -739,8 +739,8 @@ const HTTP_OK = 200,
     document.body.append(link);
     link.click();
     link.remove();
-    window.setTimeout(
-      () => window.URL.revokeObjectURL(objectUrl),
+    setTimeout(
+      () => URL.revokeObjectURL(objectUrl),
       OBJECT_URL_REVOKE_DELAY_MS,
     );
     return filename;
@@ -799,7 +799,7 @@ const HTTP_OK = 200,
     collectionIds?: number[],
     showcaseIds?: number[],
   ): Promise<ExportArchiveResult | undefined> {
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
 
     if (bridge && typeof bridge.exportArchive === "function") {
       return (

@@ -13,6 +13,7 @@ import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
 import fixturesModule from "../test/fixtures";
+import testWindow from "../test/window";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
@@ -410,11 +411,11 @@ describe("notes table column keyboard panning", () => {
     await verifyLetterPanKeys(user, scroller);
 
     // Caps Lock spells the alias uppercase without a held Shift; it still pans.
-    fireEvent.keyDown(window, { key: "L" });
+    fireEvent.keyDown(testWindow, { key: "L" });
 
     expect(scroller.scrollLeft).toBe(PAN_STEP);
 
-    fireEvent.keyDown(window, { key: "H" });
+    fireEvent.keyDown(testWindow, { key: "H" });
 
     expect(scroller.scrollLeft).toBe(0);
   });
@@ -455,9 +456,11 @@ describe("notes table column keyboard panning", () => {
     // The mocked scroller reports no horizontal overflow, so the edge jump
     // And the one-step pan both decline to consume the key.
     expect(
-      fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true }),
+      fireEvent.keyDown(testWindow, { key: "ArrowRight", shiftKey: true }),
     ).toBe(true);
-    expect(fireEvent.keyDown(window, { ctrlKey: true, key: "l" })).toBe(true);
+    expect(fireEvent.keyDown(testWindow, { ctrlKey: true, key: "l" })).toBe(
+      true,
+    );
   });
 });
 
@@ -564,7 +567,7 @@ describe("notes table column panning", () => {
       expect(scroller).toHaveClass("is-panning");
     });
 
-    fireEvent.blur(window);
+    fireEvent.blur(testWindow);
 
     expect(scroller).not.toHaveClass("is-panning");
 

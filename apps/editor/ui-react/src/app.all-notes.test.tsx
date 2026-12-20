@@ -119,6 +119,7 @@ import fixturesModule from "./test/fixtures";
 import noteFieldsModule from "./lib/note-fields";
 import selectFieldModule from "./test/select-field";
 import showcasesModule from "./lib/showcases";
+import testWindow from "./test/window";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {
@@ -468,9 +469,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       {
         const tableState = JSON.parse(
-          required(
-            window.localStorage.getItem("noteharbor.allNotesTableState"),
-          ),
+          required(localStorage.getItem("noteharbor.allNotesTableState")),
         ) as { visibleColumnKeys: string[] };
 
         expect(tableState.visibleColumnKeys).not.toContain("serial");
@@ -530,7 +529,7 @@ const required = function required<T>(value: T | null | undefined): T {
     );
 
     for (let step = 0; step < WALK_STEPS; step += 1) {
-      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(testWindow, { key: "ArrowRight" });
       act(() => {
         vi.advanceTimersByTime(WALK_SETTLE_MS);
       });
@@ -1402,7 +1401,7 @@ const required = function required<T>(value: T | null | undefined): T {
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   stubCanvasMeasure();
   stubResizeObserver();
   mockDefaultApiResponses();

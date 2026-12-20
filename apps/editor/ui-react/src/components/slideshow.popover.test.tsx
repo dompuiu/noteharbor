@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import ImagePopover from "./image-popover";
 import imagePreloadModule from "../lib/image-preload";
+import testWindow from "../test/window";
 
 var { preloadImage } = imagePreloadModule;
 
@@ -183,10 +184,10 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   exerciseArrowRelease = async function exerciseArrowRelease(
     rerender: ReturnType<typeof render>["rerender"],
   ) {
-    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(testWindow, { key: "ArrowRight" });
     rerender(popover({ src: FRONT_2 }));
     rerender(popover({ src: FRONT_3 }));
-    fireEvent.keyUp(window, { key: "ArrowRight" });
+    fireEvent.keyUp(testWindow, { key: "ArrowRight" });
     await finishDecode(FRONT_2);
 
     expect(fullImage()).toHaveAttribute("src", FRONT_1);
@@ -199,17 +200,17 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     rerender: ReturnType<typeof render>["rerender"],
     onNext: () => void,
   ) {
-    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(testWindow, { key: "ArrowRight" });
 
     expect(onNext).toHaveBeenCalledTimes(1);
 
     rerender(popover({ onNext, src: FRONT_2 }));
-    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+    fireEvent.keyDown(testWindow, { key: "ArrowRight", repeat: true });
 
     expect(onNext).toHaveBeenCalledTimes(1);
 
     await finishDecode(FRONT_2);
-    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+    fireEvent.keyDown(testWindow, { key: "ArrowRight", repeat: true });
 
     expect(onNext).toHaveBeenCalledTimes(2);
   },
@@ -522,7 +523,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       screen.getByRole("button", { name: "Close preview" }),
     ).toHaveAttribute("data-shortcut", "Esc ×2");
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(testWindow, { key: "Escape" });
 
     expect(image.style.width).toBe("");
   },
@@ -650,14 +651,14 @@ let pendingDecodes: Map<string | null, () => void>;
 
 beforeEach(() => {
   pendingDecodes = new Map();
-  window.HTMLImageElement.prototype.decode = function decode() {
+  HTMLImageElement.prototype.decode = function decode() {
     const src = this.getAttribute("src");
     return new Promise<void>((resolve) => pendingDecodes.set(src, resolve));
   };
 });
 
 afterEach(() => {
-  Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+  Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
 });
 
 describe("image popover image loading", () => {
@@ -705,7 +706,7 @@ describe("image popover image loading", () => {
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
-    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(testWindow, { key: "ArrowRight" });
     rerender(popover({ src: FRONT_2 }));
     rerender(popover({ src: FRONT_3 }));
     await finishDecode(FRONT_2);
@@ -751,7 +752,7 @@ describe("image popover image loading", () => {
   test("shows a cached full image straight away", () => {
     expect.hasAssertions();
 
-    const proto = window.HTMLImageElement.prototype,
+    const proto = HTMLImageElement.prototype,
       completeSpy = vi.spyOn(proto, "complete", "get").mockReturnValue(true),
       widthSpy = vi
         .spyOn(proto, "naturalWidth", "get")
@@ -945,7 +946,7 @@ describe("image popover image loading", () => {
 
         expect(fullImage().style.width).toBe("625px");
 
-        fireEvent.keyDown(window, { key: "Home" });
+        fireEvent.keyDown(testWindow, { key: "Home" });
 
         expect(fullImage().style.width).toBe("625px");
       });
@@ -997,7 +998,7 @@ describe("image popover image loading", () => {
         expect(zoomLevel()).toHaveTextContent("25%");
         expect(onClose).not.toHaveBeenCalled();
 
-        fireEvent.keyDown(window, { key: "Escape" });
+        fireEvent.keyDown(testWindow, { key: "Escape" });
 
         expect(onClose).toHaveBeenCalledTimes(1);
       });
@@ -1046,7 +1047,7 @@ describe("image popover image loading", () => {
         // At the 1:1 stop (100%) the ladder's top rung (4x fit, 80%) is below the
         // Current scale; a further zoom-in must hold still rather than step
         // Backwards.
-        fireEvent.keyDown(window, { key: "+" });
+        fireEvent.keyDown(testWindow, { key: "+" });
 
         expect(image.style.width).toBe("5000px");
         expect(zoomLevel()).toHaveTextContent("100%");

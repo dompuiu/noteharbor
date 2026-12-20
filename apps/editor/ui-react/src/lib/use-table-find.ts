@@ -294,12 +294,12 @@ let { marksForNote } = noteViewModule,
         return;
       }
 
-      const frameId = window.requestAnimationFrame(() => {
+      const frameId = requestAnimationFrame(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
       });
 
-      return () => window.cancelAnimationFrame(frameId);
+      return () => cancelAnimationFrame(frameId);
     }, [inputRef, isOpen]);
   },
   useFindResetOnKeyChange = function useFindResetOnKeyChange({

@@ -52,7 +52,7 @@ const keyEvent = function keyEvent(
   };
 
 beforeEach(() => {
-  delete window.noteHarborDesktop;
+  delete globalThis.noteHarborDesktop;
   vi.restoreAllMocks();
 });
 
@@ -155,7 +155,7 @@ describe("getMenuBarToggleBridge", () => {
   test("returns undefined without a desktop bridge", () => {
     expect.hasAssertions();
 
-    delete window.noteHarborDesktop;
+    delete globalThis.noteHarborDesktop;
 
     expect(getMenuBarToggleBridge()).toBeUndefined();
   });
@@ -163,7 +163,7 @@ describe("getMenuBarToggleBridge", () => {
   test("returns undefined when the bridge has no toggle", () => {
     expect.hasAssertions();
 
-    window.noteHarborDesktop = {};
+    globalThis.noteHarborDesktop = {};
 
     expect(getMenuBarToggleBridge()).toBeUndefined();
   });
@@ -172,7 +172,7 @@ describe("getMenuBarToggleBridge", () => {
     expect.hasAssertions();
 
     const bridge = { toggleMenuBar: vi.fn() };
-    window.noteHarborDesktop = bridge;
+    globalThis.noteHarborDesktop = bridge;
 
     expect(getMenuBarToggleBridge()).toBe(bridge);
   });

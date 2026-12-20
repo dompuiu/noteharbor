@@ -10,7 +10,7 @@ const getDesktopBridge = function getDesktopBridge():
       return undefined;
     }
 
-    const bridge = window.noteHarborDesktop;
+    const bridge = globalThis.noteHarborDesktop;
     if (
       !bridge ||
       typeof bridge.getScrapeBrowserStatus !== "function" ||

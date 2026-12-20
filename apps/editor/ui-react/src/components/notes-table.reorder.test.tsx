@@ -1629,7 +1629,7 @@ class FakeResizeObserver {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   getBoundingClientRectSpy = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")

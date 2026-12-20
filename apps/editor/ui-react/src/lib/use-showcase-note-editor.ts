@@ -273,9 +273,9 @@ const useShowcaseNoteEditor = function useShowcaseNoteEditor({
         return;
       }
 
-      window.addEventListener("keydown", handleEditorKeyDown);
+      addEventListener("keydown", handleEditorKeyDown);
 
-      return () => window.removeEventListener("keydown", handleEditorKeyDown);
+      return () => removeEventListener("keydown", handleEditorKeyDown);
     }, [editingNote]);
   }
 

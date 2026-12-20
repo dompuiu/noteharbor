@@ -57,7 +57,7 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
   probeCanvasContext = function probeCanvasContext(
     probe: HTMLSpanElement,
   ): CanvasRenderingContext2D | undefined {
-    const computed = window.getComputedStyle(probe),
+    const computed = getComputedStyle(probe),
       canvasContext = document.createElement("canvas").getContext("2d");
 
     if (!canvasContext) {

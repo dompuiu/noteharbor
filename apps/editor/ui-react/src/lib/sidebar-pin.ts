@@ -11,7 +11,7 @@ const sidebarPinStorageKey = "noteharbor.sidebarPinned",
     }
 
     try {
-      return window.localStorage.getItem(sidebarPinStorageKey) === "true";
+      return localStorage.getItem(sidebarPinStorageKey) === "true";
     } catch {
       return false;
     }
@@ -30,7 +30,7 @@ const sidebarPinStorageKey = "noteharbor.sidebarPinned",
       } else {
         value = "false";
       }
-      window.localStorage.setItem(sidebarPinStorageKey, value);
+      localStorage.setItem(sidebarPinStorageKey, value);
     } catch {
       // The pin is already set in memory; there is nothing else to do.
     }

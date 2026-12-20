@@ -425,7 +425,7 @@ const useShellConnection = function useShellConnection() {
       if (!isDesktopRuntime) {
         return;
       }
-      return attachMenuBarToggle(window);
+      return attachMenuBarToggle(globalThis);
     }, []);
 
     // In the desktop WebView Alt+Left/Right would move through the page
@@ -445,9 +445,9 @@ const useShellConnection = function useShellConnection() {
         }
       };
 
-      window.addEventListener("keydown", blockHistoryKeys);
+      addEventListener("keydown", blockHistoryKeys);
 
-      return () => window.removeEventListener("keydown", blockHistoryKeys);
+      return () => removeEventListener("keydown", blockHistoryKeys);
     }, []);
 
     return (

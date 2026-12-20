@@ -138,7 +138,7 @@ let openPicker = async function openPicker(): Promise<HTMLElement> {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getAllNotes).mockResolvedValue({ notes });
 });
 

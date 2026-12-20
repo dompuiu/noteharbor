@@ -5,7 +5,7 @@ import type { NoteHarborDesktop } from "../types/desktop";
 // The last visited page, remembered like the Tauri window position so the
 // Next launch opens where the previous session left off. Web builds keep it
 // In `localStorage`; the desktop shell additionally persists it file-backed
-// Through `window.noteHarborDesktop` (every desktop launch is a fresh
+// Through `globalThis.noteHarborDesktop` (every desktop launch is a fresh
 // `localStorage` origin behind the embedded server's random port, mirroring
 // The showcase photo size in `photo-size.ts`).
 const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
@@ -97,7 +97,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return undefined;
     }
     return normalizeLastVisitedRoute(
-      window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
+      localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
     );
   },
   writeStoredLastVisitedRoute = function writeStoredLastVisitedRoute(
@@ -108,10 +108,10 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     }
     const normalized = normalizeLastVisitedRoute(route);
     if (normalized == undefined) {
-      window.localStorage.removeItem(LAST_VISITED_ROUTE_STORAGE_KEY);
+      localStorage.removeItem(LAST_VISITED_ROUTE_STORAGE_KEY);
       return;
     }
-    window.localStorage.setItem(LAST_VISITED_ROUTE_STORAGE_KEY, normalized);
+    localStorage.setItem(LAST_VISITED_ROUTE_STORAGE_KEY, normalized);
   },
   hasLastVisitedRouteBridgeMethods = function hasLastVisitedRouteBridgeMethods(
     bridge: NoteHarborDesktop,
@@ -128,7 +128,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       if (typeof window === "undefined") {
         return undefined;
       }
-      const bridge = window.noteHarborDesktop;
+      const bridge = globalThis.noteHarborDesktop;
       if (!bridge || !hasLastVisitedRouteBridgeMethods(bridge)) {
         return undefined;
       }

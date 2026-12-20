@@ -103,7 +103,7 @@ const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],
@@ -160,7 +160,7 @@ describe("the showcase photo size control", () => {
     await user.click(photoSizeGroup().getByRole("radio", { name: "Large" }));
 
     expect(gridMinWidth()).toBe("480px");
-    expect(window.localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
+    expect(localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
 
     // Simulate a reload: remount against the same browser storage.
     reloadShowcase(view, SHOWCASE_ROUTES.showcase(1));
@@ -188,7 +188,7 @@ describe("the showcase photo size control", () => {
   test("an unknown remembered value falls back to Small", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(PHOTO_SIZE_STORAGE_KEY, "gigantic");
+    localStorage.setItem(PHOTO_SIZE_STORAGE_KEY, "gigantic");
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("group", { name: "Photo size" });

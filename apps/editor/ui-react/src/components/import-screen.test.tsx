@@ -91,7 +91,7 @@ const EXPORTED_SHOWCASE_ID = 10,
     await user.click(screen.getByRole("button", { name: "Cancel" }));
   },
   seedSavedTableState = function seedSavedTableState() {
-    window.localStorage.setItem(
+    localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
         sortDirection: "desc",
@@ -102,19 +102,15 @@ const EXPORTED_SHOWCASE_ID = 10,
   },
   seedSavedUiState = function seedSavedUiState() {
     seedSavedTableState();
-    window.localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
-    window.localStorage.setItem("noteharbor.showcasePhotoSize", "large");
+    localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
+    localStorage.setItem("noteharbor.showcasePhotoSize", "large");
   },
   expectImportUiCleared = function expectImportUiCleared() {
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).toBeNull();
-    expect(window.localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
+    expect(localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
       "/elsewhere",
     );
-    expect(window.localStorage.getItem("noteharbor.showcasePhotoSize")).toBe(
-      "large",
-    );
+    expect(localStorage.getItem("noteharbor.showcasePhotoSize")).toBe("large");
   },
   assertBlockedByExtras = async function assertBlockedByExtras(
     user: UserEvent,
@@ -141,7 +137,7 @@ const EXPORTED_SHOWCASE_ID = 10,
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getOperationStatus).mockResolvedValue({
     currentOperation: "idle",
     details: undefined,
@@ -372,9 +368,7 @@ describe("import screen import mode", () => {
 
     // Merge deletes and re-inserts the collections it matches by name, so
     // Their ids change too.
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).toBeNull();
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
   });
 
   test("a successful import forgets the saved table structure", async () => {
@@ -415,9 +409,7 @@ describe("import screen import mode", () => {
     await openImportAndCancel(user);
 
     expect(importArchive).not.toHaveBeenCalled();
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).not.toBeNull();
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).not.toBeNull();
   });
 
   test("a failed import keeps the saved table structure", async () => {
@@ -435,9 +427,7 @@ describe("import screen import mode", () => {
     await confirmImport(user);
 
     expect(await screen.findByText("Archive is corrupt.")).toBeInTheDocument();
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).not.toBeNull();
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).not.toBeNull();
   });
 });
 

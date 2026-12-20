@@ -1393,7 +1393,7 @@ const clearCursorSelection = function clearCursorSelection(
         if (typeof window === "undefined") {
           return emptyTableRoute();
         }
-        return parseTableHash(window.location.hash);
+        return parseTableHash(globalThis.location.hash);
       }, []),
       location = useLocation(),
       currentRoute = parseTableHash(location.hash),

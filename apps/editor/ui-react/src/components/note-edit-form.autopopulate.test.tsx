@@ -41,7 +41,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       openScrapeBrowser: vi.fn(),
       showNoteEditorTextMenu: vi.fn(),
     };
-    window.noteHarborDesktop = value;
+    globalThis.noteHarborDesktop = value;
     return {
       BROWSER_READY_DELAY_MS: 15_000,
       NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",

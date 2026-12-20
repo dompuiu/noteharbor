@@ -10,7 +10,7 @@ const {
 } = filterCommitModeModule;
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
 });
 
 describe("filter commit mode storage", () => {
@@ -25,14 +25,14 @@ describe("filter commit mode storage", () => {
 
     saveFilterCommitMode("add");
 
-    expect(window.localStorage.getItem(filterCommitModeStorageKey)).toBe("add");
+    expect(localStorage.getItem(filterCommitModeStorageKey)).toBe("add");
     expect(loadFilterCommitMode()).toBe("add");
   });
 
   test("an invalid stored value loads Replace", () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(filterCommitModeStorageKey, "sideways");
+    localStorage.setItem(filterCommitModeStorageKey, "sideways");
 
     expect(loadFilterCommitMode()).toBe("replace");
   });

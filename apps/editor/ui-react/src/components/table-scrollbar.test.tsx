@@ -245,7 +245,7 @@ describe("table scrollbar visibility", () => {
     scroller.scrollTop = 600;
     scroller.dispatchEvent(new Event("scroll"));
     act(() => {
-      window.dispatchEvent(new Event("resize"));
+      dispatchEvent(new Event("resize"));
     });
     act(() => {
       FakeResizeObserver.instances[0].notify();

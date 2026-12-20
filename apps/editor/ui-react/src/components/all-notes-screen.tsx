@@ -387,9 +387,9 @@ const AllNotesScreen = function AllNotesScreen() {
         setCreatingNote(false);
       };
 
-      window.addEventListener("keydown", handleKeyDown);
+      addEventListener("keydown", handleKeyDown);
 
-      return () => window.removeEventListener("keydown", handleKeyDown);
+      return () => removeEventListener("keydown", handleKeyDown);
     }, [
       confirmOpen,
       creatingNote,

@@ -537,7 +537,7 @@ class FakeResizeObserver {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
   notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
 
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);

@@ -28,11 +28,11 @@ const LIST_GAP = 4,
     height: number,
     width = DEFAULT_VIEWPORT_WIDTH,
   ): void {
-    Object.defineProperty(window, "innerHeight", {
+    Object.defineProperty(globalThis, "innerHeight", {
       configurable: true,
       value: height,
     });
-    Object.defineProperty(window, "innerWidth", {
+    Object.defineProperty(globalThis, "innerWidth", {
       configurable: true,
       value: width,
     });
@@ -41,11 +41,11 @@ const LIST_GAP = 4,
 type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
 
 afterEach(() => {
-  Object.defineProperty(window, "innerHeight", {
+  Object.defineProperty(globalThis, "innerHeight", {
     configurable: true,
     value: originalHeight,
   });
-  Object.defineProperty(window, "innerWidth", {
+  Object.defineProperty(globalThis, "innerWidth", {
     configurable: true,
     value: originalWidth,
   });

@@ -125,7 +125,7 @@ import apiModule from "../lib/api";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
+    localStorage.clear();
     vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
       let notesValue: Note[];

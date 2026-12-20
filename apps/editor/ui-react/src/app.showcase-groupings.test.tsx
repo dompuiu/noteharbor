@@ -473,7 +473,7 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(duplicateNode).mockReset();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],

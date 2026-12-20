@@ -236,9 +236,9 @@ const useSlideshowKeys = function useSlideshowKeys(
       runSlideshowKey(event, current);
     };
 
-    window.addEventListener("keydown", onKeyDown);
+    addEventListener("keydown", onKeyDown);
 
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => removeEventListener("keydown", onKeyDown);
   }, []);
 };
 

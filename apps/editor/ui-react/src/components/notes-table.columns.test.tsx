@@ -77,7 +77,7 @@ import apiModule from "../lib/api";
     readSavedTableState = function readSavedTableState(
       collectionId: number,
     ): SavedTableState {
-      const raw = window.localStorage.getItem(
+      const raw = localStorage.getItem(
         `noteharbor.notesTableState.${collectionId}`,
       );
 
@@ -427,7 +427,7 @@ import apiModule from "../lib/api";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
+    localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
@@ -690,7 +690,7 @@ import apiModule from "../lib/api";
           ).not.toBeInTheDocument();
 
           await openPicker();
-          window.dispatchEvent(new Event("scroll"));
+          dispatchEvent(new Event("scroll"));
           await waitFor(() => {
             expect(
               screen.queryByRole("dialog", { name: "Visible columns" }),

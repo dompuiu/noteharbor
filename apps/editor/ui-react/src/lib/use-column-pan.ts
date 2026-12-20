@@ -210,7 +210,7 @@ const useColumnPan = function useColumnPan({
         scroller.setPointerCapture(pan.pointerId);
       }
 
-      window.getSelection()?.removeAllRanges();
+      getSelection()?.removeAllRanges();
       return true;
     },
     handleColumnPanPointerMove = function handleColumnPanPointerMove(
@@ -254,7 +254,7 @@ const useColumnPan = function useColumnPan({
         // Swallow that one click so a pan ending on a row does not open the
         // Note. The timer clears the flag if no click follows.
         suppressColumnPanClickRef.current = true;
-        window.setTimeout(() => {
+        setTimeout(() => {
           suppressColumnPanClickRef.current = false;
         }, 0);
       }

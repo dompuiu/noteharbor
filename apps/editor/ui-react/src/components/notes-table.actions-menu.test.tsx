@@ -758,7 +758,7 @@ const ROW_HEIGHT = 43,
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
       await openMenu(user, "AAAA");
-      window.dispatchEvent(new Event("scroll"));
+      dispatchEvent(new Event("scroll"));
       await waitFor(() => {
         expect(screen.queryByRole("menu")).not.toBeInTheDocument();
       });
@@ -793,7 +793,7 @@ class FakeResizeObserver {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     bottom: 600,

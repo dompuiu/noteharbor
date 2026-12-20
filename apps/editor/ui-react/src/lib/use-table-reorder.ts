@@ -10,9 +10,11 @@ let { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
     noteRunsModule,
   { reorderNotes: saveNotesOrder } = apiModule,
   REORDER_SAVE_DEBOUNCE_MS = 250,
-  clearTimer = function clearTimer(timer: number | undefined): void {
+  clearTimer = function clearTimer(
+    timer: ReturnType<typeof setTimeout> | undefined,
+  ): void {
     if (timer != undefined) {
-      window.clearTimeout(timer);
+      clearTimeout(timer);
     }
   };
 
@@ -43,11 +45,15 @@ const useTableReorder = function useTableReorder({
     // Reorder feedback — a landed position or a blocked move — explains itself
     // Through this polite live region instead of failing silently.
     [reorderAnnouncement, setReorderAnnouncement] = useState(""),
-    reorderAnnouncementTimerRef = useRef<number | undefined>(undefined),
+    reorderAnnouncementTimerRef = useRef<
+      ReturnType<typeof setTimeout> | undefined
+    >(undefined),
     // Keyboard moves apply locally at once and save once the burst settles.
     // `pendingReorderRef` holds the order still to post, so a move that lands
     // While a save is in flight queues behind it instead of being dropped.
-    reorderSaveTimerRef = useRef<number | undefined>(undefined),
+    reorderSaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    ),
     reorderSaveInFlightRef = useRef<boolean>(false),
     pendingReorderRef = useRef<PendingReorder | undefined>(undefined),
     // The order before a keyboard burst began: the one rollback restores when
@@ -124,7 +130,7 @@ const useTableReorder = function useTableReorder({
       // Clearing first makes a repeated sentence re-announce itself.
       setReorderAnnouncement("");
       clearTimer(reorderAnnouncementTimerRef.current);
-      reorderAnnouncementTimerRef.current = window.setTimeout(() => {
+      reorderAnnouncementTimerRef.current = setTimeout(() => {
         reorderAnnouncementTimerRef.current = undefined;
         setReorderAnnouncement(message);
       }, 0);
@@ -215,7 +221,7 @@ const useTableReorder = function useTableReorder({
     },
     scheduleReorderSave = function scheduleReorderSave() {
       clearTimer(reorderSaveTimerRef.current);
-      reorderSaveTimerRef.current = window.setTimeout(() => {
+      reorderSaveTimerRef.current = setTimeout(() => {
         reorderSaveTimerRef.current = undefined;
         void flushPendingReorder();
       }, REORDER_SAVE_DEBOUNCE_MS);

@@ -151,11 +151,11 @@ const usePopoverImage = function usePopoverImage({
       keyHeldRef.current = false;
     };
 
-    window.addEventListener("keyup", release);
+    addEventListener("keyup", release);
     window.addEventListener("blur", release);
 
     return () => {
-      window.removeEventListener("keyup", release);
+      removeEventListener("keyup", release);
       window.removeEventListener("blur", release);
     };
   }, []);

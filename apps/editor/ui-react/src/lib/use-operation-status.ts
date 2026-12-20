@@ -45,11 +45,11 @@ const useOperationStatus = function useOperationStatus(
     } else {
       value = IDLE_POLL_INTERVAL_MS;
     }
-    timer = window.setInterval(() => void loadStatus(), value);
+    timer = setInterval(() => void loadStatus(), value);
 
     return () => {
       active = false;
-      window.clearInterval(timer);
+      clearInterval(timer);
     };
   }, [isTransferring]);
 

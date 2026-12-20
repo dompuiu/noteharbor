@@ -398,7 +398,7 @@ const EDGE_RATIO = 0.24,
       }: {
         bottom: number;
         clientY: number;
-        scroller: HTMLElement | Window;
+        scroller: Pick<Window, "scrollBy">;
         top: number;
       }) {
         const margin = 80;
@@ -433,7 +433,7 @@ const EDGE_RATIO = 0.24,
         nudgeScroller({
           bottom: window.innerHeight,
           clientY: event.clientY,
-          scroller: window,
+          scroller: globalThis,
           top: 0,
         });
       },
@@ -759,8 +759,8 @@ const EDGE_RATIO = 0.24,
         clear();
       };
 
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
+      addEventListener("keydown", handleKeyDown);
+      return () => removeEventListener("keydown", handleKeyDown);
     }, [draggedId, drawerId]);
 
     return {

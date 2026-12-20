@@ -12,7 +12,7 @@ let {
 } = allNotesColumnsModule;
 
 const installBridge = function installBridge(overrides = {}) {
-    window.noteHarborDesktop = {
+    globalThis.noteHarborDesktop = {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
       getTableStates: vi.fn().mockResolvedValue({}),
       removeTableState: vi.fn().mockResolvedValue(undefined),
@@ -20,10 +20,10 @@ const installBridge = function installBridge(overrides = {}) {
       ...overrides,
     };
 
-    return window.noteHarborDesktop;
+    return globalThis.noteHarborDesktop;
   },
   storedJson = function storedJson(key: string): unknown {
-    const rawValue = window.localStorage.getItem(key);
+    const rawValue = localStorage.getItem(key);
 
     if (rawValue == undefined) {
       throw new Error(`Missing stored value for ${key}`);
@@ -33,8 +33,8 @@ const installBridge = function installBridge(overrides = {}) {
   };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  delete window.noteHarborDesktop;
+  localStorage.clear();
+  delete globalThis.noteHarborDesktop;
 });
 
 describe("all notes table state", () => {
@@ -67,7 +67,7 @@ describe("all notes table state", () => {
   test("keeps the collection sort and drops a sort on a hidden column", () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
         sortDirection: "desc",
@@ -81,7 +81,7 @@ describe("all notes table state", () => {
       sortKey: allNotesDefaultSortKey,
     });
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
         sortDirection: "asc",
@@ -96,7 +96,7 @@ describe("all notes table state", () => {
   test("ignores an unknown sort key", () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
         sortDirection: "sideways",

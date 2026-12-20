@@ -587,10 +587,10 @@ const useNoteEditorController = function useNoteEditorController({
           return;
         }
 
-        window.addEventListener("keydown", handleEditorKeyDown);
+        addEventListener("keydown", handleEditorKeyDown);
 
         return () => {
-          window.removeEventListener("keydown", handleEditorKeyDown);
+          removeEventListener("keydown", handleEditorKeyDown);
         };
       }, [editorOverlayOpen]);
     }
@@ -600,13 +600,13 @@ const useNoteEditorController = function useNoteEditorController({
         return;
       }
 
-      const frameId = window.requestAnimationFrame(() => {
+      const frameId = requestAnimationFrame(() => {
         if (editorOverlayRef.current) {
           editorOverlayRef.current.scrollTop = 0;
         }
       });
 
-      return () => window.cancelAnimationFrame(frameId);
+      return () => cancelAnimationFrame(frameId);
     }, [editorOverlayOpen, editorOverlayRef]);
 
     return {

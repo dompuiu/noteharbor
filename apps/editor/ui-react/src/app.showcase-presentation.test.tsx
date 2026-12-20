@@ -289,7 +289,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],
@@ -899,7 +899,7 @@ describe("view-mode URL sync", () => {
   test("each drill is a history entry so the browser Back button works", async () => {
     expect.hasAssertions();
 
-    window.history.replaceState(undefined, "", SHOWCASE_ROUTES.showcase(1));
+    history.replaceState(undefined, "", SHOWCASE_ROUTES.showcase(1));
     render(<BrowserRouter>{shell()}</BrowserRouter>);
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
@@ -907,15 +907,15 @@ describe("view-mode URL sync", () => {
       screen.getByRole("button", { name: "Open grouping Sub" }),
     );
     await waitFor(() => {
-      expect(window.location.search).toBe("?node=20");
+      expect(location.search).toBe("?node=20");
     });
 
     await act(async () => {
-      window.history.back();
+      history.back();
     });
 
     await waitFor(() => {
-      expect(window.location.search).toBe("");
+      expect(location.search).toBe("");
     });
 
     expect(

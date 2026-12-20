@@ -426,8 +426,8 @@ import apiModule from "../lib/api";
   beforeEach(() => {
     vi.clearAllMocks();
     virtualizerCalls.windowed = undefined;
-    window.localStorage.clear();
-    window.history.replaceState(undefined, "", "/");
+    localStorage.clear();
+    history.replaceState(undefined, "", "/");
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
@@ -663,7 +663,7 @@ import apiModule from "../lib/api";
         test("searches only the visible columns", async () => {
           expect.hasAssertions();
 
-          window.localStorage.setItem(
+          localStorage.setItem(
             "noteharbor.notesTableState.1",
             JSON.stringify({
               sortDirection: "asc",
@@ -848,7 +848,7 @@ import apiModule from "../lib/api";
           await user.type(findInput(), "{Escape}");
 
           expect(
-            window.localStorage.getItem("noteharbor.notesTableState.1"),
+            localStorage.getItem("noteharbor.notesTableState.1"),
           ).toBeNull();
         });
       };

@@ -335,11 +335,11 @@ const summaryValue = function summaryValue(
 
       // The first measurement runs before the browser has laid the panel out,
       // So take it once more on the next task.
-      const timer = window.setTimeout(updatePanelScrollFades, 0);
+      const timer = setTimeout(updatePanelScrollFades, 0);
       window.addEventListener("resize", updatePanelScrollFades);
 
       return () => {
-        window.clearTimeout(timer);
+        clearTimeout(timer);
         window.removeEventListener("resize", updatePanelScrollFades);
       };
     }, [

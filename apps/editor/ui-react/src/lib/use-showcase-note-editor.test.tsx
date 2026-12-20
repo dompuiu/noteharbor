@@ -151,7 +151,7 @@ import useShowcaseNoteEditor from "./use-showcase-note-editor";
       input.focus();
 
       act(() => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       });
 
       expect(input).not.toHaveFocus();
@@ -225,7 +225,7 @@ import useShowcaseNoteEditor from "./use-showcase-note-editor";
       expect.hasAssertions();
 
       const frame = vi
-        .spyOn(window, "requestAnimationFrame")
+        .spyOn(globalThis, "requestAnimationFrame")
         .mockImplementation((callback) => {
           callback(0);
           return 1;
@@ -251,7 +251,7 @@ import useShowcaseNoteEditor from "./use-showcase-note-editor";
         result.current.editor.handleNoteEditorDirtyChange(true);
       });
       await act(async () => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
         await Promise.resolve();
       });
 
@@ -269,7 +269,7 @@ import useShowcaseNoteEditor from "./use-showcase-note-editor";
       });
 
       act(() => {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       });
 
       expect(confirm).not.toHaveBeenCalled();

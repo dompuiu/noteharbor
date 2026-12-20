@@ -301,8 +301,8 @@ let { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     });
 
     useEffect(() => {
-      window.addEventListener("keydown", handleSidebarKeyDown);
-      return () => window.removeEventListener("keydown", handleSidebarKeyDown);
+      addEventListener("keydown", handleSidebarKeyDown);
+      return () => removeEventListener("keydown", handleSidebarKeyDown);
     }, []);
   },
   useDiscardPendingOnRoute = function useDiscardPendingOnRoute({

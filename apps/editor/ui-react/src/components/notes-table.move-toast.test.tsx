@@ -148,7 +148,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       configurable: true,
       value: height,
     });
-    window.dispatchEvent(new Event("resize"));
+    dispatchEvent(new Event("resize"));
   },
   flushFrame = async function flushFrame() {
     await act(async () => {
@@ -255,7 +255,7 @@ vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
 beforeEach(() => {
   vi.clearAllMocks();
   dismissTimers.length = 0;
-  window.localStorage.clear();
+  localStorage.clear();
   virtualizerStats.renders = 0;
   resetNoteRowRenders();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);

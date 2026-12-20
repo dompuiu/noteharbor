@@ -13,6 +13,7 @@ import NotesTable from "./notes-table";
 import type { UserEvent } from "@testing-library/user-event";
 import fixturesModule from "../test/fixtures";
 import stubImageDecode from "../test/image-decode";
+import testWindow from "../test/window";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeImage, makeNote } = fixturesModule,
@@ -1477,10 +1478,10 @@ import apiModule from "../lib/api";
       await openSlideshowOnFirstNote(user);
 
       // Already on the first note: Home is a no-op and left to the browser.
-      expect(fireEvent.keyDown(window, { key: "Home" })).toBe(true);
+      expect(fireEvent.keyDown(testWindow, { key: "Home" })).toBe(true);
 
       // End moves the slideshow, so the browser default is suppressed.
-      expect(fireEvent.keyDown(window, { key: "End" })).toBe(false);
+      expect(fireEvent.keyDown(testWindow, { key: "End" })).toBe(false);
     });
 
     test("the image preview suppresses the browser default only when it moves", async () => {
@@ -1495,10 +1496,10 @@ import apiModule from "../lib/api";
       });
 
       // Already on the first page: Home is a no-op and left to the browser.
-      expect(fireEvent.keyDown(window, { key: "Home" })).toBe(true);
+      expect(fireEvent.keyDown(testWindow, { key: "Home" })).toBe(true);
 
       // End moves the preview, so the browser default is suppressed.
-      expect(fireEvent.keyDown(window, { key: "End" })).toBe(false);
+      expect(fireEvent.keyDown(testWindow, { key: "End" })).toBe(false);
     });
   });
 

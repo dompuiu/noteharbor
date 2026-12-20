@@ -98,7 +98,7 @@ import notesTableStateModule from "../lib/notes-table-state";
       return element;
     },
     storedState = function storedState(key: string): string {
-      const value = window.localStorage.getItem(key);
+      const value = localStorage.getItem(key);
       if (value == undefined) {
         throw new Error(`missing stored state ${key}`);
       }
@@ -318,7 +318,7 @@ import notesTableStateModule from "../lib/notes-table-state";
 
   beforeEach(() => {
     vi.clearAllMocks();
-    window.localStorage.clear();
+    localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
@@ -429,7 +429,7 @@ import notesTableStateModule from "../lib/notes-table-state";
       const user = userEvent.setup();
       // This harness keeps the same NotesTable props across the redirect, so the
       // Reset lands on the collection it is showing.
-      window.localStorage.setItem(
+      localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
           sortDirection: "desc",

@@ -4,7 +4,7 @@ import useWindowShortcuts from "./use-window-shortcuts";
 
 const press = function press() {
   act(() => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
+    dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
   });
 };
 

@@ -189,7 +189,7 @@ class FakeResizeObserver {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     bottom: 600,
@@ -271,7 +271,7 @@ describe("notes table bulk bar", () => {
   test("a saved selection is not restored on a reload", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
         selectedIds: [1],

@@ -129,7 +129,7 @@ const EDITED_NOTE_ID = 7,
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.localStorage.clear();
+  localStorage.clear();
   vi.mocked(getHealth).mockResolvedValue({ connected: true });
   vi.mocked(getCollections).mockResolvedValue({
     collections: [makeCollection({ id: 1, name: "Default" })],
@@ -481,7 +481,7 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
         reason: "database",
       });
       act(() => {
-        window.dispatchEvent(new Event("focus"));
+        dispatchEvent(new Event("focus"));
       });
 
       expect(
@@ -502,7 +502,7 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
 
       vi.mocked(getHealth).mockResolvedValue({ connected: true });
       act(() => {
-        window.dispatchEvent(new Event("focus"));
+        dispatchEvent(new Event("focus"));
       });
 
       expect(
@@ -536,7 +536,7 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
 
       const loadsBefore = vi.mocked(getCollections).mock.calls.length;
       act(() => {
-        window.dispatchEvent(new Event("focus"));
+        dispatchEvent(new Event("focus"));
       });
 
       expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
@@ -553,7 +553,7 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
 
       vi.mocked(getHealth).mockResolvedValue({ connected: true });
       act(() => {
-        window.dispatchEvent(new Event("focus"));
+        dispatchEvent(new Event("focus"));
       });
 
       expect(

@@ -183,7 +183,7 @@ class FakeResizeObserver {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  localStorage.clear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function mockedRect(this: HTMLElement) {
@@ -266,7 +266,7 @@ describe("notes table pinned identity columns", () => {
   test("keeps the control widths when tags is hidden", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
         sortDirection: "asc",

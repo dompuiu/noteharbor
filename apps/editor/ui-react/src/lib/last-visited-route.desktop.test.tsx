@@ -58,8 +58,8 @@ const LocationProbe = function LocationProbe() {
   };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  delete window.noteHarborDesktop;
+  localStorage.clear();
+  delete globalThis.noteHarborDesktop;
   vi.restoreAllMocks();
 });
 
@@ -70,7 +70,7 @@ describe("last visited route sync in the desktop app", () => {
     const setLastVisitedRoute = vi
       .fn()
       .mockResolvedValue("/catalog/collections/1/view");
-    window.noteHarborDesktop = {
+    globalThis.noteHarborDesktop = {
       getLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
       setLastVisitedRoute,
     };
@@ -78,7 +78,7 @@ describe("last visited route sync in the desktop app", () => {
     renderWithSync(["/catalog/collections/1/view"]);
 
     await waitFor(() =>
-      expect(window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
+      expect(localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
         "/catalog/collections/1/view",
       ),
     );
@@ -93,7 +93,7 @@ describe("last visited route sync in the desktop app", () => {
     expect.hasAssertions();
 
     const setLastVisitedRoute = vi.fn().mockResolvedValue(undefined);
-    window.noteHarborDesktop = {
+    globalThis.noteHarborDesktop = {
       getLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
       setLastVisitedRoute,
     };
@@ -124,7 +124,7 @@ describe("last visited route sync in the desktop app", () => {
     const getLastVisitedRoute = vi
       .fn()
       .mockResolvedValue("/catalog/import-export");
-    window.noteHarborDesktop = {
+    globalThis.noteHarborDesktop = {
       getLastVisitedRoute,
       setLastVisitedRoute: vi.fn().mockResolvedValue(undefined),
     };
@@ -143,7 +143,7 @@ describe("last visited route sync in the desktop app", () => {
   test("restores from localStorage when no desktop bridge exists", async () => {
     expect.hasAssertions();
 
-    window.localStorage.setItem(
+    localStorage.setItem(
       LAST_VISITED_ROUTE_STORAGE_KEY,
       "/portfolio/showcases/2/view",
     );

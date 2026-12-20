@@ -75,8 +75,8 @@ const HTTP_OK = 200,
   DELETE_NODE_CALL_INDEX = 4,
   TOP_LEVEL_REORDER_CALL_INDEX = 5,
   NESTED_REORDER_CALL_INDEX = 6,
-  originalCreateObjectURL = window.URL.createObjectURL.bind(window.URL),
-  originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL),
+  originalCreateObjectURL = URL.createObjectURL.bind(URL),
+  originalRevokeObjectURL = URL.revokeObjectURL.bind(URL),
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {
       json: async () => body,
@@ -94,8 +94,8 @@ const HTTP_OK = 200,
   };
 
 afterEach(() => {
-  window.URL.createObjectURL = originalCreateObjectURL;
-  window.URL.revokeObjectURL = originalRevokeObjectURL;
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -711,8 +711,8 @@ describe("export archive edge cases", () => {
   test("ignores an invalid omitted header and falls back to the default filename", async () => {
     expect.hasAssertions();
 
-    window.URL.createObjectURL = vi.fn(() => "blob:mock");
-    window.URL.revokeObjectURL = vi.fn();
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     vi.stubGlobal("setTimeout", vi.fn());
     vi.stubGlobal(
