@@ -16,7 +16,7 @@ const ENTERED_POSITION = 7,
     return container.querySelector(".note-counter-value");
   };
 
-describe("NoteCounter", () => {
+describe("note counter", () => {
   test("renders the position and total as visible text", () => {
     expect.hasAssertions();
 
@@ -113,7 +113,7 @@ describe("NoteCounter", () => {
   });
 });
 
-describe("NoteCounter's editable number", () => {
+describe("note counter's editable number", () => {
   const openEditable = async function openEditable(props = {}) {
     const onJump = vi.fn(),
       user = userEvent.setup();
@@ -126,7 +126,7 @@ describe("NoteCounter's editable number", () => {
     return { onJump, user };
   };
 
-  test("Enter jumps to the typed position", async () => {
+  test("enter jumps to the typed position", async () => {
     expect.hasAssertions();
 
     const { onJump, user } = await openEditable(),
@@ -173,7 +173,7 @@ describe("NoteCounter's editable number", () => {
     expect(onJump).toHaveBeenCalledWith(SHORT_TOTAL);
   });
 
-  test("Escape restores the current number and blurs without jumping", async () => {
+  test("escape restores the current number and blurs without jumping", async () => {
     expect.hasAssertions();
 
     const { onJump, user } = await openEditable(),

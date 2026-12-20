@@ -179,7 +179,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable scanning", () => {
+describe("notes table scanning", () => {
   test("the # header sorts by display order", async () => {
     expect.hasAssertions();
 

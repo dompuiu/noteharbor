@@ -249,7 +249,7 @@ describe("useShowcaseShortcuts", () => {
     expect(onAddAfter).toHaveBeenCalledWith(parent, noteNode);
   });
 
-  test("Escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
+  test("escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
     expect.hasAssertions();
 
     const { card, onNavigateUp, onShowHelp, sidebarButton } =

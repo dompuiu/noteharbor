@@ -415,7 +415,7 @@ describe("moving card focus", () => {
     expect(note).toHaveFocus();
   });
 
-  test("Home and End focus the first card and the last add tile", async () => {
+  test("the Home and End keys focus the first card and the last add tile", async () => {
     expect.hasAssertions();
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -430,7 +430,7 @@ describe("moving card focus", () => {
     expect(note).toHaveFocus();
   });
 
-  test("PageDown and PageUp move by a screen of rows", async () => {
+  test("page down and page up move by a screen of rows", async () => {
     expect.hasAssertions();
 
     const cards = await setupManyNotesView();
@@ -447,7 +447,7 @@ describe("moving card focus", () => {
 });
 
 describe("opening the focused card", () => {
-  test("Enter opens a focused grouping card", async () => {
+  test("enter opens a focused grouping card", async () => {
     expect.hasAssertions();
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -461,7 +461,7 @@ describe("opening the focused card", () => {
     await waitFor(() => expect(search()).toBe("?node=20"));
   });
 
-  test("Enter and Space open the preview on a note card", async () => {
+  test("the Enter and Space keys open the preview on a note card", async () => {
     expect.hasAssertions();
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -484,8 +484,8 @@ describe("opening the focused card", () => {
   });
 });
 
-describe("Escape and focus restoration", () => {
-  test("Escape clears the card focus, then goes up a level", async () => {
+describe("escape and focus restoration", () => {
+  test("escape clears the card focus, then goes up a level", async () => {
     expect.hasAssertions();
 
     const deep = await openDeepGrouping();
@@ -611,7 +611,7 @@ describe("keyboard add and menus", () => {
 });
 
 describe("header focus", () => {
-  test("Down arrow in the showcase name moves focus to the first card", async () => {
+  test("down arrow in the showcase name moves focus to the first card", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();

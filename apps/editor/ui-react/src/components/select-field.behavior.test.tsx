@@ -85,7 +85,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("SelectField behaviors", () => {
+describe("select field behaviors", () => {
   test("the chevron toggles the list closed and open", () => {
     expect.hasAssertions();
 
@@ -150,7 +150,7 @@ describe("SelectField behaviors", () => {
     }
   });
 
-  test("Enter chooses the only matching free-text option and leaves plain Enter for forms", () => {
+  test("the Enter key chooses the only matching free-text option and leaves plain Enter for forms", () => {
     expect.hasAssertions();
 
     const onChange = vi.fn(),
@@ -189,7 +189,7 @@ describe("SelectField behaviors", () => {
     expectEscapeClosesFreeTextList(input);
   });
 
-  test("Delete removes a highlighted free-text option", () => {
+  test("delete removes a highlighted free-text option", () => {
     expect.hasAssertions();
 
     const onChange = vi.fn(),

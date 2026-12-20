@@ -156,7 +156,7 @@ interface RenderCardOptions {
   onOpen?: () => void;
 }
 
-describe("ShowcaseGroupingCard folio", () => {
+describe("showcase grouping card folio", () => {
   test("one header carries the grip, name and actions menu", () => {
     expect.hasAssertions();
 
@@ -255,7 +255,7 @@ describe("ShowcaseGroupingCard folio", () => {
   });
 });
 
-describe("ShowcaseGroupingCard rail label", () => {
+describe("showcase grouping card rail label", () => {
   test("the Auction rail turns the grouping into a cover/identity split", () => {
     expect.hasAssertions();
 

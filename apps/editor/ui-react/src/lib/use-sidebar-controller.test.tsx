@@ -300,7 +300,7 @@ describe("useSidebarController cursor", () => {
     expect(options.beginPendingCollection).toHaveBeenCalled();
   });
 
-  test("Enter without an open cursor is ignored", () => {
+  test("enter without an open cursor is ignored", () => {
     expect.hasAssertions();
 
     const { result, nav } = setup();
@@ -390,7 +390,7 @@ describe("useSidebarController drag and reorder", () => {
     await expectDuplicateMoveSkipped({ collectionItem, options, result });
   });
 
-  test("Shift+arrow outside the rail finds no keyboard reorder stop", () => {
+  test("shift+arrow outside the rail finds no keyboard reorder stop", () => {
     expect.hasAssertions();
 
     const { result, nav } = setup();

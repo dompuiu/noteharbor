@@ -142,7 +142,7 @@ beforeEach(() => {
   });
 });
 
-describe("Showcases sidebar section", () => {
+describe("showcases sidebar section", () => {
   test("lists one item per showcase and a New showcase action", async () => {
     expect.hasAssertions();
 
@@ -172,8 +172,8 @@ describe("Showcases sidebar section", () => {
   });
 });
 
-describe("Creating a showcase", () => {
-  test("New showcase posts immediately and opens the one editable view", async () => {
+describe("creating a showcase", () => {
+  test("new showcase posts immediately and opens the one editable view", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -199,7 +199,7 @@ describe("Creating a showcase", () => {
   });
 });
 
-describe("Showcase view", () => {
+describe("showcase view", () => {
   test("renders the empty-showcase message and create-category tile", async () => {
     expect.hasAssertions();
 
@@ -296,7 +296,7 @@ describe("Showcase view", () => {
   });
 });
 
-describe("Renaming a showcase", () => {
+describe("renaming a showcase", () => {
   test("the title opens the rename form and Save updates the sidebar", async () => {
     expect.hasAssertions();
 
@@ -321,7 +321,7 @@ describe("Renaming a showcase", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("Enter also saves the name", async () => {
+  test("enter also saves the name", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -337,7 +337,7 @@ describe("Renaming a showcase", () => {
     });
   });
 
-  test("Cancel closes the form without renaming", async () => {
+  test("cancel closes the form without renaming", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -354,7 +354,7 @@ describe("Renaming a showcase", () => {
   });
 });
 
-describe("Deleting a showcase", () => {
+describe("deleting a showcase", () => {
   const openDeleteConfirmation = async function openDeleteConfirmation(
     user: ReturnType<typeof userEvent.setup>,
   ) {
@@ -427,7 +427,7 @@ describe("Deleting a showcase", () => {
   });
 });
 
-describe("Retired routes", () => {
+describe("retired routes", () => {
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
 

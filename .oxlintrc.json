@@ -143,9 +143,9 @@
     // import/no-duplicates understands type-only imports; this ESLint copy does not.
     "eslint/no-duplicate-imports": "off",
     // Vitest style rules that conflict with the suite's test shape.
-    // Tests use component names in titles and group between describe blocks
-    // as the feature reads.
-    "vitest/prefer-lowercase-title": "off",
+    // Tests lowercase titles and group between describe blocks as the feature
+    // reads.
+    "vitest/prefer-lowercase-title": "error",
     "vitest/prefer-describe-function-title": "off",
     "vitest/require-top-level-describe": "off",
     // Tests use local hooks, multiple assertions, and focused test bodies.

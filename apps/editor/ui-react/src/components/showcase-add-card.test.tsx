@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import ShowcaseAddCard from "./showcase-add-card";
 import userEvent from "@testing-library/user-event";
 
-describe("ShowcaseAddCard", () => {
+describe("showcase add card", () => {
   test("names the things a card adds, not the screen's level", async () => {
     expect.hasAssertions();
 

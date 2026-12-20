@@ -641,7 +641,7 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         }
       });
 
-      test("Escape in the field closes the tile like Cancel", async () => {
+      test("escape in the field closes the tile like Cancel", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();

@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
 });
 
-describe("ShowcaseNotePicker grading column", () => {
+describe("showcase note picker grading column", () => {
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
     expect.hasAssertions();
 

@@ -63,7 +63,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("LastVisitedRouteSync in the desktop app", () => {
+describe("last visited route sync in the desktop app", () => {
   test("persists page changes to localStorage and the desktop preference", async () => {
     expect.hasAssertions();
 

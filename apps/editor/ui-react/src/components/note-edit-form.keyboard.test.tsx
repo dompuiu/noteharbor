@@ -109,7 +109,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
     expect(input).toHaveFocus();
   },
   registerArrowNavigationTests = function registerArrowNavigationTests() {
-    test("Alt+ArrowRight and Alt+ArrowLeft change notes outside a field", async () => {
+    test("alt+ArrowRight and alt+ArrowLeft change notes outside a field", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -130,7 +130,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onNavigatePrevious).toHaveBeenCalledTimes(1);
     });
 
-    test("Alt+ArrowRight and Alt+ArrowLeft change notes from inside a field", async () => {
+    test("alt+ArrowRight and alt+ArrowLeft change notes from inside a field", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -152,7 +152,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onNavigatePrevious).toHaveBeenCalledTimes(1);
     });
 
-    test("plain arrows, h/l and Shift/Ctrl/Cmd variants do not change notes", async () => {
+    test("plain arrows, h/l and shift/ctrl/cmd variants do not change notes", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -192,7 +192,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onNavigatePrevious).not.toHaveBeenCalled();
     });
 
-    test("Ctrl/Cmd+arrows keep the field's own caret handling and do not change notes", async () => {
+    test("ctrl/cmd+arrows keep the field's own caret handling and do not change notes", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -217,7 +217,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expectNoArrowNavigation(onNavigateNext, onNavigatePrevious, input);
     });
 
-    test("Shift+Arrow keeps the field's selection handling and does not change notes", async () => {
+    test("shift+Arrow keeps the field's selection handling and does not change notes", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -236,7 +236,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onNavigatePrevious).not.toHaveBeenCalled();
     });
 
-    test("Shift+h and Shift+l type capitals inside a field instead of changing notes", async () => {
+    test("shift+h and shift+l type capitals inside a field instead of changing notes", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -279,7 +279,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onNavigatePrevious).not.toHaveBeenCalled();
     });
 
-    test("Alt+h/l do not change notes from a field or outside it", async () => {
+    test("alt+h/l do not change notes from a field or outside it", async () => {
       expect.hasAssertions();
 
       const onNavigateNext = vi.fn(),
@@ -302,7 +302,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
     });
   },
   registerSaveShortcutTests = function registerSaveShortcutTests() {
-    test("Ctrl+S saves and keeps editing", async () => {
+    test("ctrl+S saves and keeps editing", async () => {
       expect.hasAssertions();
 
       const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
@@ -318,7 +318,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
     });
 
-    test("Ctrl+Shift+S saves and closes", async () => {
+    test("ctrl+shift+S saves and closes", async () => {
       expect.hasAssertions();
 
       const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
@@ -333,7 +333,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       expect(onSaveSuccess.mock.calls[0][0].intent).toBe("return");
     });
 
-    test("Cmd+S saves and keeps editing", async () => {
+    test("cmd+S saves and keeps editing", async () => {
       expect.hasAssertions();
 
       const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
@@ -385,7 +385,7 @@ beforeEach(() => {
   vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
 });
 
-describe("Note editor keyboard navigation", () => {
+describe("note editor keyboard navigation", () => {
   registerArrowNavigationTests();
   registerSaveShortcutTests();
 });

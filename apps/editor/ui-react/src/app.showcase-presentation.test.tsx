@@ -421,7 +421,7 @@ let openWithNote = async function openWithNote() {
       expectCardFront(card);
     });
 
-    test("focusing never flips; Shift/Ctrl + arrows flip and blur returns", async () => {
+    test("focusing never flips; shift/ctrl + arrows flip and blur returns", async () => {
       expect.hasAssertions();
 
       const card = await openWithNote();

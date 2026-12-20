@@ -70,7 +70,7 @@ describe("resolveListboxMove", () => {
     });
   });
 
-  test("keeps Shift+Arrow for a caller that uses it, but still pages", () => {
+  test("keeps shift+Arrow for a caller that uses it, but still pages", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowDown", true))).toStrictEqual({
       delta: 1,

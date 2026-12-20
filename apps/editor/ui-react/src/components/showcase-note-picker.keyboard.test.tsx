@@ -121,7 +121,7 @@ beforeEach(() => {
   vi.mocked(getAllNotes).mockResolvedValue({ notes });
 });
 
-describe("ShowcaseNotePicker keyboard navigation", () => {
+describe("showcase note picker keyboard navigation", () => {
   test("opens with the filter focused", async () => {
     expect.hasAssertions();
 
@@ -130,7 +130,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect(within(dialog).getByRole("searchbox")).toHaveFocus();
   });
 
-  test("Down from the filter lands on the first row and Up returns to it", async () => {
+  test("down from the filter lands on the first row and Up returns to it", async () => {
     expect.hasAssertions();
 
     const { boxes, dialog, user } = await openPicker(),
@@ -168,7 +168,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect(boxes[0]).toHaveFocus();
   });
 
-  test("Space and Enter toggle the focused note", async () => {
+  test("space and Enter toggle the focused note", async () => {
     expect.hasAssertions();
 
     const { boxes, dialog, user } = await openPicker();
@@ -189,7 +189,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect(boxes[0]).toBeChecked();
   });
 
-  test("Home and End jump to the first and last rows", async () => {
+  test("the Home and End keys jump to the first and last rows", async () => {
     expect.hasAssertions();
 
     const { boxes, dialog, user } = await openPicker();
@@ -208,7 +208,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     expect(boxes[0]).toHaveFocus();
   });
 
-  test("PageDown and PageUp move by the visible page", async () => {
+  test("page down and page up move by the visible page", async () => {
     expect.hasAssertions();
 
     const { boxes, dialog, user } = await openPicker();
@@ -244,7 +244,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 });
 
-describe("ShowcaseNotePicker table header", () => {
+describe("showcase note picker table header", () => {
   test("the header checkbox selects and clears the visible window", async () => {
     expect.hasAssertions();
 
@@ -284,7 +284,7 @@ describe("ShowcaseNotePicker table header", () => {
   });
 });
 
-describe("ShowcaseNotePicker shell", () => {
+describe("showcase note picker shell", () => {
   test("the replace finder wears the Add dialog's shell and closes with X", async () => {
     expect.hasAssertions();
 

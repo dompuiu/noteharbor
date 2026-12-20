@@ -720,7 +720,7 @@ const required = function required<T>(value: T | null | undefined): T {
       assertAllNotesTotals();
     });
 
-    test("Add note opens a blank Note editor over All notes", async () => {
+    test("add note opens a blank Note editor over All notes", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -771,7 +771,7 @@ const required = function required<T>(value: T | null | undefined): T {
       await assertNoteEditorOpened("1", "1");
     });
 
-    test("Catalog is the default filter field and finds a note by catalog number", async () => {
+    test("catalog is the default filter field and finds a note by catalog number", async () => {
       expect.hasAssertions();
 
       const user = await renderReadyWithUser("Fr. 2300");
@@ -937,7 +937,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(catalogLinks()).toStrictEqual(["P-22a"]);
     });
 
-    test("URL state restores the collection, sort and chips, and malformed values fall back", async () => {
+    test("the URL state restores the collection, sort and chips, and malformed values fall back", async () => {
       expect.hasAssertions();
 
       renderAllNotes(
@@ -1156,7 +1156,7 @@ const required = function required<T>(value: T | null | undefined): T {
       ).toHaveAttribute("aria-sort", "ascending");
     });
 
-    test("Ctrl/Cmd+F opens Find over the current view and Esc hands focus back to the match", async () => {
+    test("ctrl/cmd+F opens Find over the current view and Esc hands focus back to the match", async () => {
       expect.hasAssertions();
 
       const user = await renderReadyWithUser("Fr. 2300");
@@ -1254,7 +1254,7 @@ const required = function required<T>(value: T | null | undefined): T {
       ).toHaveFocus();
     });
 
-    test("Escape clears the row cursor, then clears the active filters", async () => {
+    test("escape clears the row cursor, then clears the active filters", async () => {
       expect.hasAssertions();
 
       const user = await renderReadyWithUser(
@@ -1277,7 +1277,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
     });
 
-    test("ArrowRight and ArrowLeft pan the table columns", async () => {
+    test("right and left arrows pan the table columns", async () => {
       expect.hasAssertions();
 
       const { result, user } = await renderReadyWithUserAndResult("Fr. 2300");
@@ -1408,14 +1408,14 @@ beforeEach(() => {
   mockDefaultApiResponses();
 });
 
-describe("All notes screen", () => {
+describe("all notes screen", () => {
   registerAllNotesListTests();
   registerAllNotesFilterTests();
   registerAllNotesStateTests();
   registerAllNotesSlideshowTests();
 });
 
-describe("All notes slideshow editor", () => {
+describe("all notes slideshow editor", () => {
   const openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
     noteName = "1 Leu",
@@ -1466,7 +1466,7 @@ describe("All notes slideshow editor", () => {
     });
   });
 
-  test("Escape guards a dirty editor before closing", async () => {
+  test("escape guards a dirty editor before closing", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1552,7 +1552,7 @@ describe("All notes slideshow editor", () => {
   });
 });
 
-describe("All notes slideshow modal", () => {
+describe("all notes slideshow modal", () => {
   test("is a named dialog that focuses itself and makes the table inert", async () => {
     expect.hasAssertions();
 

@@ -166,7 +166,7 @@ describe("commit modes", () => {
       return conditions.map(conditionIdentity);
     };
 
-  test("Replace clears every field's chips", () => {
+  test("replace clears every field's chips", () => {
     expect.hasAssertions();
 
     const current = [
@@ -181,7 +181,7 @@ describe("commit modes", () => {
     ).toStrictEqual(["catalog_number:23"]);
   });
 
-  test("Replace drops every field, including a negated chip", () => {
+  test("replace drops every field, including a negated chip", () => {
     expect.hasAssertions();
 
     const current = [
@@ -196,7 +196,7 @@ describe("commit modes", () => {
     ).toStrictEqual(["grading_company:!pcgs"]);
   });
 
-  test("Add keeps the field's existing chips", () => {
+  test("add keeps the field's existing chips", () => {
     expect.hasAssertions();
 
     const current = [chip("catalog_number", "22")],

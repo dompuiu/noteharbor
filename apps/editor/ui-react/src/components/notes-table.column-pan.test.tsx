@@ -352,8 +352,8 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable column keyboard panning", () => {
-  test("Shift/Ctrl/Cmd + Left/Right jump to the first and last column", async () => {
+describe("notes table column keyboard panning", () => {
+  test("shift/ctrl/cmd + Left/Right jump to the first and last column", async () => {
     expect.hasAssertions();
 
     let { container } = renderTable(),
@@ -461,7 +461,7 @@ describe("NotesTable column keyboard panning", () => {
   });
 });
 
-describe("NotesTable column panning", () => {
+describe("notes table column panning", () => {
   test("dragging a row pans the table instead of selecting text", async () => {
     expect.hasAssertions();
 

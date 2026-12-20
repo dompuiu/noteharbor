@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import ShowcaseCategoryTile from "./showcase-category-tile";
 import userEvent from "@testing-library/user-event";
 
-describe("ShowcaseCategoryTile", () => {
+describe("showcase category tile", () => {
   test("the closed card explains the shared category pool", () => {
     expect.hasAssertions();
 

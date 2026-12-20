@@ -159,7 +159,7 @@ let collectionName = function collectionName(collectionId: number): string {
     await user.keyboard("{Control>}f{/Control}");
   };
 
-describe("NotesTable collection switch scroll reset", () => {
+describe("notes table collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
     expect.hasAssertions();
 

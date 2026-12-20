@@ -310,7 +310,7 @@ beforeEach(() => {
   });
 });
 
-describe("Delete keeps the cursor on the table", () => {
+describe("delete keeps the cursor on the table", () => {
   test("deleting a row moves focus to the row that replaces it", async () => {
     expect.hasAssertions();
 
@@ -376,7 +376,7 @@ describe("Delete keeps the cursor on the table", () => {
   });
 });
 
-describe("The note editor hands the cursor back", () => {
+describe("the note editor hands the cursor back", () => {
   test("saving a new note focuses its row", async () => {
     expect.hasAssertions();
 
@@ -525,7 +525,7 @@ describe("The note editor hands the cursor back", () => {
   });
 });
 
-describe("Note editor Escape", () => {
+describe("note editor escape handling", () => {
   const openEditorOn = async function openEditorOn(
     user: UserEvent,
     denomination = "AAAA",
@@ -541,7 +541,7 @@ describe("Note editor Escape", () => {
     return field;
   };
 
-  test("Escape blurs a focused field before it closes the editor", async () => {
+  test("escape blurs a focused field before it closes the editor", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -559,7 +559,7 @@ describe("Note editor Escape", () => {
     });
   });
 
-  test("Escape closes the editor in one press when no field is focused", async () => {
+  test("escape closes the editor in one press when no field is focused", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),

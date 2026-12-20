@@ -69,7 +69,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("TableFilterBar tag suggestions", () => {
+describe("table filter bar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", () => {
     expect.hasAssertions();
 
@@ -88,7 +88,7 @@ describe("TableFilterBar tag suggestions", () => {
     ).toBeNull();
   });
 
-  test("Escape closes suggestions without clearing the draft", () => {
+  test("escape closes suggestions without clearing the draft", () => {
     expect.hasAssertions();
 
     renderBar({ defaultField: tagsField });
@@ -107,7 +107,7 @@ describe("TableFilterBar tag suggestions", () => {
     expect(input).toHaveValue("si");
   });
 
-  test("ArrowUp on a closed tag list stays in the field", () => {
+  test("up arrow on a closed tag list stays in the field", () => {
     expect.hasAssertions();
 
     renderBar({ defaultField: tagsField });
@@ -158,7 +158,7 @@ describe("TableFilterBar tag suggestions", () => {
   });
 });
 
-describe("TableFilterBar chips and keys", () => {
+describe("table filter bar chips and keys", () => {
   test("editing a chip cancels on Escape", () => {
     expect.hasAssertions();
 
@@ -181,7 +181,7 @@ describe("TableFilterBar chips and keys", () => {
     expect(screen.queryByLabelText("Edit Denomination filter")).toBeNull();
   });
 
-  test("ArrowDown blurs the field when there are no rows", () => {
+  test("down arrow blurs the field when there are no rows", () => {
     expect.hasAssertions();
 
     const blur = vi
@@ -197,7 +197,7 @@ describe("TableFilterBar chips and keys", () => {
     expect(blur).toHaveBeenCalled();
   });
 
-  test("ArrowDown still prevents default and hands off when rows exist", () => {
+  test("down arrow still prevents default and hands off when rows exist", () => {
     expect.hasAssertions();
 
     const onFirstRow = vi.fn();

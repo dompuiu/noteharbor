@@ -345,7 +345,7 @@ describe("collection actions in the table header", () => {
     );
   });
 
-  test("Escape cancels an inline rename without saving", async () => {
+  test("escape cancels an inline rename without saving", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -380,7 +380,7 @@ describe("collection actions in the table header", () => {
     await expectEmptyCollectionNameRefused(user, onRenameCollection);
   });
 
-  test("Escape cannot abandon a rename that is already saving", async () => {
+  test("escape cannot abandon a rename that is already saving", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),

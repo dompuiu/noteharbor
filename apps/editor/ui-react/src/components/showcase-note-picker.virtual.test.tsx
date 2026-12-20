@@ -198,7 +198,7 @@ import noteFieldsModule from "../lib/note-fields";
       vi.fn<(index: number, options?: { align?: string }) => void>();
   });
 
-  describe("ShowcaseNotePicker thumbnails and virtualization", () => {
+  describe("showcase note picker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
       expect.hasAssertions();
 
@@ -365,7 +365,7 @@ import noteFieldsModule from "../lib/note-fields";
       }
     });
 
-    test("End scrolls an unmounted row into the virtual window", async () => {
+    test("the End key scrolls an unmounted row into the virtual window", async () => {
       expect.hasAssertions();
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
@@ -384,7 +384,7 @@ import noteFieldsModule from "../lib/note-fields";
       );
     });
 
-    test("Escape dismisses the picker", async () => {
+    test("escape dismisses the picker", async () => {
       expect.hasAssertions();
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });

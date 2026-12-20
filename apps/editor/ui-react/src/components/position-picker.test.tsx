@@ -23,7 +23,7 @@ const notes = [
   }),
 ];
 
-describe("PositionPicker", () => {
+describe("position picker", () => {
   test("the filter input has an accessible name", () => {
     expect.hasAssertions();
 

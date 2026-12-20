@@ -616,7 +616,7 @@ const EDITED_NOTE_ID = 7,
     },
   registerSidebarCursorMiddleTests =
     function registerSidebarCursorMiddleTests(): void {
-      test("Shift+Tab off the first option wraps to the last, like ArrowUp", async () => {
+      test("shift+Tab off the first option wraps to the last, like ArrowUp", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
@@ -652,7 +652,7 @@ const EDITED_NOTE_ID = 7,
         await pressKeyAndExpectPinFocus(user, "{ArrowDown}");
       });
 
-      test("Shift+↑/↓ jumps the focused row to either end of its group", async () => {
+      test("shift+↑/↓ jumps the focused row to either end of its group", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -675,7 +675,7 @@ const EDITED_NOTE_ID = 7,
         });
       });
 
-      test("Shift+↑/↓ works from a row focused with Tab", async () => {
+      test("shift+↑/↓ works from a row focused with Tab", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -699,7 +699,7 @@ const EDITED_NOTE_ID = 7,
         });
       });
 
-      test("Shift+↑/↓ does nothing on a row that cannot reorder", async () => {
+      test("shift+↑/↓ does nothing on a row that cannot reorder", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -716,7 +716,7 @@ const EDITED_NOTE_ID = 7,
         expect(document.activeElement).toHaveTextContent("All notes");
       });
 
-      test("Tab keeps its native order until the cursor is active", async () => {
+      test("tab keeps its native order until the cursor is active", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
@@ -914,7 +914,7 @@ const EDITED_NOTE_ID = 7,
         shell.remove();
       });
 
-      test("Escape returns focus off the rail, not onto a hidden link", async () => {
+      test("escape returns focus off the rail, not onto a hidden link", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -933,7 +933,7 @@ const EDITED_NOTE_ID = 7,
         ).toBe(false);
       });
 
-      test("Escape returns focus to the control that opened the rail", async () => {
+      test("escape returns focus to the control that opened the rail", async () => {
         expect.hasAssertions();
 
         const { user } = await renderSidebarWithUser();
@@ -941,7 +941,7 @@ const EDITED_NOTE_ID = 7,
         await expectEscapeReturnsFocusToOrigin(user);
       });
 
-      test("Escape hands focus to the page content", async () => {
+      test("escape hands focus to the page content", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -1025,7 +1025,7 @@ const EDITED_NOTE_ID = 7,
         });
       });
 
-      test("Shift+↓ jumps the focused row to the bottom of the group", async () => {
+      test("shift+↓ jumps the focused row to the bottom of the group", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();
@@ -1184,7 +1184,7 @@ beforeEach(() => {
   });
 });
 
-describe("Sidebar navigation groups", () => {
+describe("sidebar navigation groups", () => {
   test("exposes a labelled navigation landmark", async () => {
     expect.hasAssertions();
 
@@ -1305,7 +1305,7 @@ describe("Sidebar navigation groups", () => {
   registerSidebarNavigationTailTests();
 });
 
-describe("Sidebar collapsed identity", () => {
+describe("sidebar collapsed identity", () => {
   test("collection and showcase rows show their note count under the glyph", async () => {
     expect.hasAssertions();
 
@@ -1399,7 +1399,7 @@ describe("Sidebar collapsed identity", () => {
   });
 });
 
-describe("Sidebar pin", () => {
+describe("sidebar pin", () => {
   test("pins the rail open and remembers it across reloads", async () => {
     expect.hasAssertions();
 
@@ -1482,7 +1482,7 @@ describe("Sidebar pin", () => {
   });
 });
 
-describe("Sidebar keyboard cursor", () => {
+describe("sidebar keyboard cursor", () => {
   test("`b` opens the rail on the active option", async () => {
     expect.hasAssertions();
 
@@ -1528,7 +1528,7 @@ describe("Sidebar keyboard cursor", () => {
     expect(document.activeElement).toHaveTextContent("Default");
   });
 
-  test("Home and End jump to the ends", async () => {
+  test("the Home and End keys jump to the ends", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1546,7 +1546,7 @@ describe("Sidebar keyboard cursor", () => {
     );
   });
 
-  test("Enter follows the focused option", async () => {
+  test("enter follows the focused option", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1561,7 +1561,7 @@ describe("Sidebar keyboard cursor", () => {
     );
   });
 
-  test("Escape clears the cursor and returns control to the page", async () => {
+  test("escape clears the cursor and returns control to the page", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1598,7 +1598,7 @@ describe("Sidebar keyboard cursor", () => {
     expect(container.querySelector(".sidebar-dock--open")).toBeNull();
   });
 
-  test("Tab off the last option wraps to the first, like ArrowDown", async () => {
+  test("tab off the last option wraps to the first, like ArrowDown", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1636,7 +1636,7 @@ interface TestDataTransfer {
   getData: (format: string) => string;
 }
 
-describe("Sidebar collection rows", () => {
+describe("sidebar collection rows", () => {
   test("`+ New collection` stages a draft without posting and opens its edit route", async () => {
     expect.hasAssertions();
 
@@ -1679,7 +1679,7 @@ describe("Sidebar collection rows", () => {
   });
 });
 
-describe("Sidebar collection reordering", () => {
+describe("sidebar collection reordering", () => {
   test("saved rows are always draggable and grow a grip without a toggle", async () => {
     expect.hasAssertions();
 
@@ -1811,7 +1811,7 @@ describe("Sidebar collection reordering", () => {
     expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
   });
 
-  test("Escape ends an active drag but keeps the rail usable", async () => {
+  test("escape ends an active drag but keeps the rail usable", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1878,7 +1878,7 @@ describe("Sidebar collection reordering", () => {
   registerCollectionReorderTailTests();
 });
 
-describe("Sidebar showcase reordering", () => {
+describe("sidebar showcase reordering", () => {
   test("dropping one showcase onto another hands the provider the new order", async () => {
     expect.hasAssertions();
 
@@ -2004,7 +2004,7 @@ describe("Sidebar showcase reordering", () => {
   });
 });
 
-describe("Sidebar reorder failures", () => {
+describe("sidebar reorder failures", () => {
   const FAILURE = "Couldn't save the new order — it was restored.";
 
   test("a failed move reports it and returns focus to the row", async () => {
@@ -2039,7 +2039,7 @@ describe("Sidebar reorder failures", () => {
     }
   });
 
-  test("a failed Shift+↑/↓ jump reports it and keeps focus on the row", async () => {
+  test("a failed shift+↑/↓ jump reports it and keeps focus on the row", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();

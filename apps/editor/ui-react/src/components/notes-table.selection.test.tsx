@@ -208,7 +208,7 @@ beforeEach(() => {
   vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
 });
 
-describe("NotesTable selection tint", () => {
+describe("notes table selection tint", () => {
   test("ticking a row tints it and unticking clears the tint", async () => {
     expect.hasAssertions();
 
@@ -256,7 +256,7 @@ describe("NotesTable selection tint", () => {
   });
 });
 
-describe("NotesTable bulk bar", () => {
+describe("notes table bulk bar", () => {
   test("is absent until a row is selected", async () => {
     expect.hasAssertions();
 
@@ -324,7 +324,7 @@ describe("NotesTable bulk bar", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("Delete asks for confirmation and deletes every selected note", async () => {
+  test("delete asks for confirmation and deletes every selected note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -343,7 +343,7 @@ describe("NotesTable bulk bar", () => {
     });
   });
 
-  test("Clear empties the selection and removes the bar", async () => {
+  test("clear empties the selection and removes the bar", async () => {
     expect.hasAssertions();
 
     const { container, user } = await setupSelectionTable(["AAAA", "BBBB"]);
@@ -401,7 +401,7 @@ describe("NotesTable bulk bar", () => {
   });
 });
 
-describe("NotesTable select-all", () => {
+describe("notes table select-all", () => {
   test("reports indeterminate when only some visible rows are selected", async () => {
     expect.hasAssertions();
 

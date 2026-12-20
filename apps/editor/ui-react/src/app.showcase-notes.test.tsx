@@ -293,7 +293,7 @@ describe("the merged add dialog", () => {
     expect(screen.getByRole("button", { name: "All (3)" })).toBeInTheDocument();
   });
 
-  test("Deselect all removes only the currently filtered picks", async () => {
+  test("deselect all removes only the currently filtered picks", async () => {
     expect.hasAssertions();
 
     vi.mocked(createShowcaseNode).mockResolvedValue({

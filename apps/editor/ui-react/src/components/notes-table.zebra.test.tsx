@@ -94,7 +94,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable zebra striping", () => {
+describe("notes table zebra striping", () => {
   test("odd visual positions carry the zebra class, even positions do not", async () => {
     expect.hasAssertions();
 

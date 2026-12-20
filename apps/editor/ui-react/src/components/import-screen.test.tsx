@@ -150,7 +150,7 @@ beforeEach(() => {
   });
 });
 
-describe("ImportScreen CSV removal", () => {
+describe("import screen CSV removal", () => {
   test("offers no CSV import option or text", async () => {
     expect.hasAssertions();
 
@@ -179,7 +179,7 @@ describe("ImportScreen CSV removal", () => {
   });
 });
 
-describe("ImportScreen export reporting", () => {
+describe("import screen export reporting", () => {
   test("reports the showcases a filtered export omitted", async () => {
     expect.hasAssertions();
 
@@ -199,7 +199,7 @@ describe("ImportScreen export reporting", () => {
   });
 });
 
-describe("ImportScreen showcase export", () => {
+describe("import screen showcase export", () => {
   test("selecting a showcase auto-selects the collections it needs", async () => {
     expect.hasAssertions();
 
@@ -298,7 +298,7 @@ describe("ImportScreen showcase export", () => {
   });
 });
 
-describe("ImportScreen import mode", () => {
+describe("import screen import mode", () => {
   // The navigation seam is a module mock, so no window mutation (and no
   // Restore) is needed. The top-level beforeEach clears calls between tests.
   const stubNavigation = function stubNavigation() {
@@ -441,7 +441,7 @@ describe("ImportScreen import mode", () => {
   });
 });
 
-describe("ImportScreen navigation affordances", () => {
+describe("import screen navigation affordances", () => {
   test("no longer shows a Back to table link", async () => {
     expect.hasAssertions();
 
@@ -452,7 +452,7 @@ describe("ImportScreen navigation affordances", () => {
     expect(screen.queryByRole("link", { name: /back to table/i })).toBeNull();
   });
 
-  test("Escape stays on the import screen", async () => {
+  test("escape stays on the import screen", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();

@@ -4,7 +4,7 @@ import noteScrapeModule from "./note-scrape";
 const { mapScrapedFields } = noteScrapeModule;
 
 describe("noteScrape edge cases", () => {
-  test("PCGS grades handle missing, non-numeric, and PPQ values", () => {
+  test("the PCGS grade mapping handles missing, non-numeric, and PPQ values", () => {
     expect.hasAssertions();
     expect(
       mapScrapedFields({}, "https://www.pcgs.com/banknotes/cert/1"),

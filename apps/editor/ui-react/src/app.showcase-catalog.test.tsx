@@ -1572,7 +1572,7 @@ let layoutGroup = function layoutGroup() {
         expectNoteEditorOpen(OWNED_NOTE_ID, 1);
       });
 
-      test("Slideshow lists only owned notes", async () => {
+      test("slideshow lists only owned notes", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup();

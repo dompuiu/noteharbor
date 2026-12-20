@@ -28,7 +28,7 @@ const requireElement = function requireElement(
     return { ...result, onClose };
   };
 
-describe("ModalBackdrop", () => {
+describe("modal backdrop", () => {
   test("renders a named dialog inside its scrim", () => {
     expect.hasAssertions();
 

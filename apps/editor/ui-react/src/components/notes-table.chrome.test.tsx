@@ -381,7 +381,7 @@ beforeEach(() => {
   vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
 });
 
-describe("NotesTable chrome", () => {
+describe("notes table chrome", () => {
   test("moves the reorder and shortcut instructions from the toolbar to the table foot", async () => {
     expect.hasAssertions();
 
@@ -502,7 +502,7 @@ describe("NotesTable chrome", () => {
   // Reset sits to the left of Columns so the pair grows leftwards: Columns
   // Keeps the card's right edge, and no empty slot has to hold a space for a
   // Control that may not exist.
-  test("Reset view sits before Columns in the rail", async () => {
+  test("reset view sits before Columns in the rail", async () => {
     expect.hasAssertions();
 
     renderTable();
@@ -586,7 +586,7 @@ describe("NotesTable chrome", () => {
       assertShortcutDialogColumns(dialog);
     });
 
-    test("Reset view stays hidden on a default view", async () => {
+    test("reset view stays hidden on a default view", async () => {
       expect.hasAssertions();
 
       renderTable();
@@ -638,7 +638,7 @@ describe("NotesTable chrome", () => {
           );
         },
       ],
-    ])("Reset view appears after %s", async (_label, change) => {
+    ])("reset view appears after %s", async (_label, change) => {
       expect.hasAssertions();
 
       renderTable();
@@ -655,7 +655,7 @@ describe("NotesTable chrome", () => {
       ).toBeInTheDocument();
     });
 
-    test("Reset view clears the query, filters, sort and selection but keeps the columns", async () => {
+    test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
       expect.hasAssertions();
 
       renderTable();

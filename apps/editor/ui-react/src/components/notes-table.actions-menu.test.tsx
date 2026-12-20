@@ -374,7 +374,7 @@ const ROW_HEIGHT = 43,
       }
     });
 
-    test("Open opens the note slideshow", async () => {
+    test("the Open action opens the note slideshow", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -390,7 +390,7 @@ const ROW_HEIGHT = 43,
       });
     });
 
-    test("Edit opens the note editor", async () => {
+    test("the Edit action opens the note editor", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -405,7 +405,7 @@ const ROW_HEIGHT = 43,
       expect(currentHash()).toContain("edit/2");
     });
 
-    test("Copy details copies the note's fields", async () => {
+    test("the Copy details action copies the note's fields", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -437,7 +437,7 @@ const ROW_HEIGHT = 43,
       ]);
     });
 
-    test("Insert note below positions the new note after this one", async () => {
+    test("insert note below positions the new note after this one", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -456,7 +456,7 @@ const ROW_HEIGHT = 43,
       expectCreateAfter("after", "AAAA");
     });
 
-    test("Insert note below on the last row inserts after it", async () => {
+    test("insert note below on the last row inserts after it", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -476,7 +476,7 @@ const ROW_HEIGHT = 43,
     });
   },
   registerRowMenuActions2 = function registerRowMenuActions2(): void {
-    test("Delete still asks for confirmation before removing the note", async () => {
+    test("delete still asks for confirmation before removing the note", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -500,7 +500,7 @@ const ROW_HEIGHT = 43,
       });
     });
 
-    test("Open source is offered only when the note has a URL", async () => {
+    test("open source is offered only when the note has a URL", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -511,7 +511,7 @@ const ROW_HEIGHT = 43,
       await expectNoOpenSourceForRow(user);
     });
 
-    test("Escape closes the menu and returns focus to the actions button", async () => {
+    test("escape closes the menu and returns focus to the actions button", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -531,7 +531,7 @@ const ROW_HEIGHT = 43,
       expect(actionsButton("AAAA")).toHaveAttribute("aria-expanded", "false");
     });
 
-    test("Escape on the actions button closes an open menu", async () => {
+    test("escape on the actions button closes an open menu", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -719,7 +719,7 @@ const ROW_HEIGHT = 43,
       ).toBeInTheDocument();
     });
 
-    test("Enter on the actions button opens the menu instead of the slideshow", async () => {
+    test("enter on the actions button opens the menu instead of the slideshow", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -835,7 +835,7 @@ beforeEach(() => {
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
 });
 
-describe("Row actions menu", () => {
+describe("row actions menu", () => {
   registerRowMenuActions1();
   registerRowMenuActions2();
   registerRowMenuActions3();

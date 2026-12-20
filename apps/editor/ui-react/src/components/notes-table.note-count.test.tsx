@@ -166,7 +166,7 @@ beforeEach(() => {
   stubNotesApi();
 });
 
-describe("The collection badge follows the table's notes", () => {
+describe("the collection badge follows the table's notes", () => {
   test("a loaded list reports its size", async () => {
     expect.hasAssertions();
 

@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
 });
 
-describe("Note editor save announcements", () => {
+describe("note editor save announcements", () => {
   test("a rejected save is announced as an alert", async () => {
     expect.hasAssertions();
 

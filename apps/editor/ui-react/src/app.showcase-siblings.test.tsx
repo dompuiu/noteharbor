@@ -435,7 +435,7 @@ const requireElement = function requireElement<E extends Element>(
       );
     });
 
-    test("Browse all notes closes the tray and opens the existing picker", async () => {
+    test("browse all notes closes the tray and opens the existing picker", async () => {
       expect.hasAssertions();
 
       const { tray, user } = await openTray();
@@ -515,7 +515,7 @@ const requireElement = function requireElement<E extends Element>(
       expect(tray).toHaveFocus();
     });
 
-    test("Enter on the pinned note opens its preview and returns focus to it", async () => {
+    test("enter on the pinned note opens its preview and returns focus to it", async () => {
       expect.hasAssertions();
 
       const { tray, user } = await openTray(),
@@ -580,7 +580,7 @@ const requireElement = function requireElement<E extends Element>(
       expectPreviewAnnouncer("Front");
     });
 
-    test("Tab visits Item actions, then Show back, then the chip and ownership", async () => {
+    test("tab visits Item actions, then Show back, then the chip and ownership", async () => {
       expect.hasAssertions();
 
       await openShowcase();
@@ -605,7 +605,7 @@ const requireElement = function requireElement<E extends Element>(
       );
     });
 
-    test("Esc, Cancel, and the backdrop close the tray and return focus to the chip", async () => {
+    test("esc, Cancel, and the backdrop close the tray and return focus to the chip", async () => {
       expect.hasAssertions();
 
       const { tray, user } = await openTray();
@@ -829,7 +829,7 @@ describe("the compare tray", () => {
     expect(currentPhoto).toHaveFocus();
   });
 
-  test("Enter selects the focused sibling, then Replace note commits it", async () => {
+  test("enter selects the focused sibling, then Replace note commits it", async () => {
     expect.hasAssertions();
 
     const { tray, user } = await openTray(),
@@ -853,7 +853,7 @@ describe("the compare tray", () => {
     );
   });
 
-  test("Space selects the focused sibling too", async () => {
+  test("space selects the focused sibling too", async () => {
     expect.hasAssertions();
 
     const { tray, user } = await openTray(),

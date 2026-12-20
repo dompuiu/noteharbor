@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ShowcaseFlipControl from "./showcase-flip-control";
 
-describe("ShowcaseFlipControl", () => {
+describe("showcase flip control", () => {
   test("reports pointer and keyboard toggles", () => {
     expect.hasAssertions();
 
@@ -31,7 +31,7 @@ describe("ShowcaseFlipControl", () => {
     );
   });
 
-  test("Tab moves between the card controls", () => {
+  test("tab moves between the card controls", () => {
     expect.hasAssertions();
 
     const { container } = render(
@@ -62,7 +62,7 @@ describe("ShowcaseFlipControl", () => {
     expect(siblings).toHaveFocus();
   });
 
-  test("Tab falls back to ownership or check, and ignores missing targets", () => {
+  test("tab falls back to ownership or check, and ignores missing targets", () => {
     expect.hasAssertions();
 
     const first = render(

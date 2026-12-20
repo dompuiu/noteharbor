@@ -75,7 +75,7 @@ beforeEach(() => {
   }));
 });
 
-describe("Note editor ownership toggle", () => {
+describe("note editor ownership toggle", () => {
   test("create mode starts unowned and submits the toggle value", async () => {
     expect.hasAssertions();
 

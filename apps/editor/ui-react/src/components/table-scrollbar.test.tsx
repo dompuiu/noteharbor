@@ -199,7 +199,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("TableScrollbar visibility", () => {
+describe("table scrollbar visibility", () => {
   test("reports visibility, observes the header, and cleans up", () => {
     expect.hasAssertions();
 
@@ -256,7 +256,7 @@ describe("TableScrollbar visibility", () => {
   });
 });
 
-describe("TableScrollbar pointer and keyboard controls", () => {
+describe("table scrollbar pointer and keyboard controls", () => {
   test("drags the thumb and ends the drag", () => {
     expect.hasAssertions();
 

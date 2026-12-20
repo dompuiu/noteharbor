@@ -98,7 +98,7 @@ let submitAndExpectNotice = function submitAndExpectNotice(
     return { box, onHeightChange };
   };
 
-describe("HighlightMatch edge cases", () => {
+describe("highlight match edge cases", () => {
   test("returns plain text when the query is empty or does not match", () => {
     expect.hasAssertions();
 
@@ -115,7 +115,7 @@ describe("HighlightMatch edge cases", () => {
   });
 });
 
-describe("TagsField behaviors", () => {
+describe("tags field behaviors", () => {
   test("exposes focus, select, and add through its ref", () => {
     expect.hasAssertions();
 

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import TagSuggestionCloud from "./note-form/tag-suggestion-cloud";
 import userEvent from "@testing-library/user-event";
 
-describe("TagSuggestionCloud", () => {
+describe("tag suggestion cloud", () => {
   // The suggestions sit directly under the tags field, so they are the same
   // Chip as the ones the field renders, minus the cross.
   test("suggestions reuse the table filter chip surface", () => {

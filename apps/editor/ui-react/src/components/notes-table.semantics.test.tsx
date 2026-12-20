@@ -163,7 +163,7 @@ beforeEach(() => {
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
 });
 
-describe("NotesTable semantics", () => {
+describe("notes table semantics", () => {
   test("announces body rows as rows, not as buttons", async () => {
     expect.hasAssertions();
 
@@ -271,7 +271,7 @@ describe("NotesTable semantics", () => {
       expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
     });
 
-    test("Enter on the focused row still opens the note", async () => {
+    test("enter on the focused row still opens the note", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();

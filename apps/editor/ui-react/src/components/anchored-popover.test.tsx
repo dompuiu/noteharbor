@@ -502,7 +502,7 @@ const RouteChanger = function RouteChanger() {
       });
     };
 
-describe("AnchoredPopover", () => {
+describe("anchored popover", () => {
   registerPopoverTriggerAndFocusTests();
   registerPopoverEscapeAndDismissalTests();
   registerPopoverDismissalAndLayoutTests();

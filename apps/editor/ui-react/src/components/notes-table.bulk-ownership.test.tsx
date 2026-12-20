@@ -269,7 +269,7 @@ describe("bulk ownership from the selection bar", () => {
     await expectOwnedWriteResults();
   });
 
-  test("Unowned writes only the selected rows, in table order", async () => {
+  test("unowned writes only the selected rows, in table order", async () => {
     expect.hasAssertions();
 
     notesDb = [
@@ -297,7 +297,7 @@ describe("bulk ownership from the selection bar", () => {
     ]);
   });
 
-  test("Escape closes the panel without writing", async () => {
+  test("escape closes the panel without writing", async () => {
     expect.hasAssertions();
 
     const user = setupOwnershipUser();

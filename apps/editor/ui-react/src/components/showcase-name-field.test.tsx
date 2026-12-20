@@ -43,7 +43,7 @@ let openCategorySuggestions = async function openCategorySuggestions(
   return input;
 };
 
-describe("ShowcaseNameField", () => {
+describe("showcase name field", () => {
   test("a plain field has no suggestion list", async () => {
     expect.hasAssertions();
 
@@ -109,7 +109,7 @@ describe("ShowcaseNameField", () => {
     }
   });
 
-  test("Delete removes the highlighted unused suggestion", async () => {
+  test("delete removes the highlighted unused suggestion", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),

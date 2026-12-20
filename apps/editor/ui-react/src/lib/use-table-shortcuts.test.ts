@@ -250,7 +250,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
 });
 
 describe("useTableShortcuts collection and row shortcuts", () => {
-  test("Escape cancels an inline rename while not saving", () => {
+  test("escape cancels an inline rename while not saving", () => {
     expect.hasAssertions();
 
     const options = makeOptions({
@@ -266,7 +266,7 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     expect(options.cancelCollectionRename).toHaveBeenCalled();
   });
 
-  test("Tab does nothing when the bulk bar has no focusable item", () => {
+  test("tab does nothing when the bulk bar has no focusable item", () => {
     expect.hasAssertions();
 
     const shell = document.createElement("div"),

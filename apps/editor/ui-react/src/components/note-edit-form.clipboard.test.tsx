@@ -80,7 +80,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Note editor clipboard actions", () => {
+describe("note editor clipboard actions", () => {
   test("copies the current draft fields as a tab-separated row", async () => {
     expect.hasAssertions();
 

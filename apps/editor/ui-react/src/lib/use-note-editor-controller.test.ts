@@ -209,7 +209,7 @@ describe("useNoteEditorController navigation", () => {
 });
 
 describe("useNoteEditorController effects and saves", () => {
-  test("Escape is ignored while a confirmation is open", () => {
+  test("escape is ignored while a confirmation is open", () => {
     expect.hasAssertions();
 
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
@@ -274,7 +274,7 @@ describe("useNoteEditorController effects and saves", () => {
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
   });
 
-  test("Add before opens create over the slideshow when editing over it", () => {
+  test("add before opens create over the slideshow when editing over it", () => {
     expect.hasAssertions();
 
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {

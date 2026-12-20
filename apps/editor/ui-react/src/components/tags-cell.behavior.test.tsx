@@ -61,7 +61,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("TagsCell interactions", () => {
+describe("tags cell interactions", () => {
   test("click toggles the popover and cancels scheduled open and close", () => {
     expect.hasAssertions();
 
@@ -96,7 +96,7 @@ describe("TagsCell interactions", () => {
     expect(document.querySelector(".tag-popover")).not.toBeNull();
   });
 
-  test("Tab on an open trigger focuses the first popover button", () => {
+  test("tab on an open trigger focuses the first popover button", () => {
     expect.hasAssertions();
 
     renderTagsCell();
@@ -108,7 +108,7 @@ describe("TagsCell interactions", () => {
     expect(screen.getByRole("button", { name: "proof" })).toHaveFocus();
   });
 
-  test("Escape returns focus to the trigger", () => {
+  test("escape returns focus to the trigger", () => {
     expect.hasAssertions();
 
     renderTagsCell();
@@ -123,7 +123,7 @@ describe("TagsCell interactions", () => {
     expect(more).toHaveFocus();
   });
 
-  test("Tab moves out of the last popover button", () => {
+  test("tab moves out of the last popover button", () => {
     expect.hasAssertions();
 
     renderTagsCell();
@@ -144,7 +144,7 @@ describe("TagsCell interactions", () => {
     expect(more).toHaveFocus();
   });
 
-  test("Shift+Tab at the first popover button focuses the trigger", () => {
+  test("shift+Tab at the first popover button focuses the trigger", () => {
     expect.hasAssertions();
 
     renderTagsCell();

@@ -105,7 +105,7 @@ beforeEach(() => {
   });
 });
 
-describe("CollectionsProvider mutations", () => {
+describe("collections provider mutations", () => {
   test("creating a collection appends it without refetching the whole list", async () => {
     expect.hasAssertions();
 
@@ -179,7 +179,7 @@ describe("CollectionsProvider mutations", () => {
   });
 });
 
-describe("CollectionsProvider note counts", () => {
+describe("collections provider note counts", () => {
   test("takes the landed count from the screen that owns the rows", async () => {
     expect.hasAssertions();
 
@@ -210,7 +210,7 @@ describe("CollectionsProvider note counts", () => {
   });
 });
 
-describe("CollectionsProvider pending draft", () => {
+describe("collections provider pending draft", () => {
   test("stages blank, follows the typed name, and discards once", async () => {
     expect.hasAssertions();
 
@@ -232,7 +232,7 @@ describe("CollectionsProvider pending draft", () => {
   });
 });
 
-describe("CollectionsProvider connection reason", () => {
+describe("collections provider connection reason", () => {
   test("records why a failed load failed so the shell can report it", async () => {
     expect.hasAssertions();
 
@@ -274,7 +274,7 @@ describe("CollectionsProvider connection reason", () => {
   });
 });
 
-describe("CollectionsProvider live connection state", () => {
+describe("collections provider live connection state", () => {
   test("picks up a connection failure reported by any request after boot", async () => {
     expect.hasAssertions();
 

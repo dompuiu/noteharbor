@@ -385,7 +385,7 @@ beforeEach(() => {
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
 });
 
-describe("Note editor image slots", () => {
+describe("note editor image slots", () => {
   test("names the Note images group and gives each slot one dropzone action", async () => {
     expect.hasAssertions();
 
@@ -425,7 +425,7 @@ describe("Note editor image slots", () => {
     expect(screen.queryByText("Will delete")).not.toBeInTheDocument();
   });
 
-  test("Enter, Space, and a click on the already-selected dropzone open its file picker", async () => {
+  test("the Enter key, Space, and a click on the already-selected dropzone open its file picker", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -551,7 +551,7 @@ describe("Note editor image slots", () => {
   });
 });
 
-describe("Note editor image viewing", () => {
+describe("note editor image viewing", () => {
   const noteWithFullScans = function noteWithFullScans(images: string[]): Note {
       return notePayload({
         images: images.map((type) =>

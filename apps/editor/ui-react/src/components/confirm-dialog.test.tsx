@@ -21,7 +21,7 @@ const renderDialog = function renderDialog(props = {}) {
   return { onCancel, onConfirm };
 };
 
-describe("ConfirmDialog", () => {
+describe("confirm dialog", () => {
   test("renders the title, body, and both labels", () => {
     expect.hasAssertions();
 
@@ -69,7 +69,7 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  test("Escape abandons without confirming", async () => {
+  test("escape abandons without confirming", async () => {
     expect.hasAssertions();
 
     const { onCancel, onConfirm } = renderDialog(),
@@ -81,7 +81,7 @@ describe("ConfirmDialog", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  test("Tab keeps focus inside the dialog", async () => {
+  test("tab keeps focus inside the dialog", async () => {
     expect.hasAssertions();
 
     renderDialog();

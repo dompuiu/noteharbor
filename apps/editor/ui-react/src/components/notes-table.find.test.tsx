@@ -452,7 +452,7 @@ import apiModule from "../lib/api";
 
   {
     let registerFindGroupA = function registerFindGroupA() {
-        test("Ctrl/Cmd+F opens an empty find bar and focuses its input", async () => {
+        test("ctrl/cmd+F opens an empty find bar and focuses its input", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup();
@@ -515,7 +515,7 @@ import apiModule from "../lib/api";
           expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
         });
 
-        test("Enter and Shift+Enter step and wrap the current match", async () => {
+        test("the Enter and shift+Enter keys step and wrap the current match", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup(),
@@ -525,7 +525,7 @@ import apiModule from "../lib/api";
           expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
         });
 
-        test("F3 and Shift+F3 step matches while the input keeps focus", async () => {
+        test("the F3 and shift+F3 keys step matches while the input keeps focus", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup(),
@@ -628,7 +628,7 @@ import apiModule from "../lib/api";
           ).not.toBeInTheDocument();
         });
 
-        test("Esc clears the query and hands focus to the current match row", async () => {
+        test("esc clears the query and hands focus to the current match row", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup(),
@@ -709,7 +709,7 @@ import apiModule from "../lib/api";
           }
         });
 
-        test("ANDs whitespace-split terms like the All-fields filter", async () => {
+        test("a query ANDs whitespace-split terms like the All-fields filter", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup();
@@ -776,7 +776,7 @@ import apiModule from "../lib/api";
           await exerciseMergedMarks(user, container);
         });
 
-        test("Meta+F opens find as well", async () => {
+        test("meta+F opens find as well", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup();
@@ -788,7 +788,7 @@ import apiModule from "../lib/api";
           await waitFor(() => expect(findInput()).toHaveFocus());
         });
 
-        test("does not intercept Ctrl/Cmd+F in the slideshow or a row menu", async () => {
+        test("does not intercept ctrl/cmd+F in the slideshow or a row menu", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup();
@@ -812,7 +812,7 @@ import apiModule from "../lib/api";
         });
       },
       registerFindGroupC = function registerFindGroupC() {
-        test("a row menu keeps Ctrl/Cmd+F to the browser", async () => {
+        test("a row menu keeps ctrl/cmd+F to the browser", async () => {
           expect.hasAssertions();
 
           const user = userEvent.setup();
@@ -853,7 +853,7 @@ import apiModule from "../lib/api";
         });
       };
 
-    describe("NotesTable find", () => {
+    describe("notes table find", () => {
       registerFindGroupA();
       registerFindGroupB();
       registerFindGroupC();

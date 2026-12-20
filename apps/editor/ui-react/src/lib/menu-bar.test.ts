@@ -70,7 +70,7 @@ interface StubTarget {
 }
 
 describe("createMenuBarToggle", () => {
-  test("a solitary Alt press arms and toggles on release", () => {
+  test("a solitary alt press arms and toggles on release", () => {
     expect.hasAssertions();
 
     const toggle = createMenuBarToggle();
@@ -79,7 +79,7 @@ describe("createMenuBarToggle", () => {
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
   });
 
-  test("Alt plus another key never toggles", () => {
+  test("alt plus another key never toggles", () => {
     expect.hasAssertions();
 
     const toggle = createMenuBarToggle();
@@ -99,7 +99,7 @@ describe("createMenuBarToggle", () => {
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
-  test("Alt with a modifier held does not arm the toggle", () => {
+  test("alt with a modifier held does not arm the toggle", () => {
     expect.hasAssertions();
 
     const toggle = createMenuBarToggle();
@@ -108,7 +108,7 @@ describe("createMenuBarToggle", () => {
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
-  test("losing focus disarms a held Alt", () => {
+  test("losing focus disarms a held alt", () => {
     expect.hasAssertions();
 
     const toggle = createMenuBarToggle();
@@ -133,7 +133,7 @@ describe("createMenuBarToggle", () => {
 });
 
 describe("menuToggleSupportedOnPlatform", () => {
-  test("Windows and Linux labels are supported", () => {
+  test("platform labels on Windows and Linux are supported", () => {
     expect.hasAssertions();
     expect(menuToggleSupportedOnPlatform("Windows")).toBe(true);
     expect(menuToggleSupportedOnPlatform("Win32")).toBe(true);
@@ -210,7 +210,7 @@ describe("attachMenuBarToggle", () => {
     detach();
   });
 
-  test("a solitary Alt press invokes the toggle and detach removes listeners", () => {
+  test("a solitary alt press invokes the toggle and detach removes listeners", () => {
     expect.hasAssertions();
 
     const target = stubTarget(),

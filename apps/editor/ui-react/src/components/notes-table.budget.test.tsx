@@ -791,7 +791,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable render budget", () => {
+describe("notes table render budget", () => {
   // The budget from the performance spec, written down so a regression fails
   // Here instead of being felt as a stutter: one cursor move paints at most two
   // Note rows, a filter draft keystroke paints none, and a scroll tick commits

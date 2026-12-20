@@ -9,7 +9,7 @@ const renderError = function renderError(props = {}) {
   return { onRetry };
 };
 
-describe("ConnectionError", () => {
+describe("connection error", () => {
   test("each reason names the part that failed", () => {
     expect.hasAssertions();
 

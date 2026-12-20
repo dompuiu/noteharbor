@@ -252,7 +252,7 @@ beforeEach(() => {
 });
 
 let registerSearchQueryTests = function registerSearchQueryTests() {
-    test("All fields finds the same rows for 2300 and Fr. 2300", async () => {
+    test("all fields finds the same rows for 2300 and Fr. 2300", async () => {
       expect.hasAssertions();
 
       const user = await renderTableAndFind("AAAA");
@@ -276,7 +276,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       expect(screen.getByText("CCCC")).toBeInTheDocument();
     });
 
-    test("All fields ANDs the words of one query", async () => {
+    test("all fields ANDs the words of one query", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -293,7 +293,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       expect(screen.getByText("CCCC")).toBeInTheDocument();
     });
 
-    test("All fields normalises denominations: 1000 finds $1,000", async () => {
+    test("all fields normalises denominations: 1000 finds $1,000", async () => {
       expect.hasAssertions();
 
       vi.mocked(getNotes).mockResolvedValue({
@@ -315,7 +315,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       expect(screen.getByText("$1,000")).toBeInTheDocument();
     });
 
-    test("Catalog scope matches a catalog prefix, not a substring", async () => {
+    test("catalog scope matches a catalog prefix, not a substring", async () => {
       expect.hasAssertions();
 
       const user = await renderTableAndFind("AAAA");
@@ -385,7 +385,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       expect(filterInput("Catalog")).toHaveFocus();
     });
 
-    test("Escape inside the field lands on the first row without clearing the draft", async () => {
+    test("escape inside the field lands on the first row without clearing the draft", async () => {
       expect.hasAssertions();
 
       const user = await renderTableAndFind("AAAA");
@@ -444,7 +444,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       }
     });
 
-    test("Clear all restores the full collection", async () => {
+    test("clear all restores the full collection", async () => {
       expect.hasAssertions();
 
       const user = await renderTableAndFind("AAAA");
@@ -569,7 +569,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
     });
   };
 
-describe("NotesTable search", () => {
+describe("notes table search", () => {
   registerSearchQueryTests();
   registerSearchInteractionTests();
 });

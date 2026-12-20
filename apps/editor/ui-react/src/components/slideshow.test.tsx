@@ -651,7 +651,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       expect(document.querySelector(".slide-plate-full")).toBeNull();
     });
 
-    test("Enter on the scraped-details summary does not open the preview", () => {
+    test("enter on the scraped-details summary does not open the preview", () => {
       expect.hasAssertions();
 
       const onOpenPreview = vi.fn();
@@ -716,7 +716,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       });
     });
 
-    test("All notes' header names the note's own collection over its set label", () => {
+    test("all notes' header names the note's own collection over its set label", () => {
       expect.hasAssertions();
 
       const entries = [
@@ -771,7 +771,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       ).toHaveTextContent("A showcase");
     });
 
-    test("All notes' header falls back to the caller's collection-name map", () => {
+    test("all notes' header falls back to the caller's collection-name map", () => {
       expect.hasAssertions();
 
       const entries = [note({ collection_id: 7, id: 1 })];
@@ -922,7 +922,7 @@ let plate = function plate(width: number, height: number): DOMRect {
     });
   },
   registerCatalogueWalkTests = function registerCatalogueWalkTests() {
-    test("End reaches the last note even though the turns stop there", () => {
+    test("the End key reaches the last note even though the turns stop there", () => {
       expect.hasAssertions();
 
       const onChangeIndex = vi.fn();
@@ -940,7 +940,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       expect(onChangeIndex).toHaveBeenCalledWith(2);
     });
 
-    test("Enter skips a failed plate and opens the face that still loads", () => {
+    test("enter skips a failed plate and opens the face that still loads", () => {
       expect.hasAssertions();
 
       const onOpenPreview = vi.fn();
@@ -984,7 +984,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       ).toBeInTheDocument();
     });
 
-    test("Copy fields raises the success toast", async () => {
+    test("copy fields raises the success toast", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -1101,12 +1101,12 @@ let plate = function plate(width: number, height: number): DOMRect {
 
 type MissingSideController = ReturnType<typeof setupMissingSidePreview>;
 
-describe("Slideshow slide card", () => {
+describe("slideshow slide card", () => {
   registerSlideCardScrapeTests();
   registerSlideCardPlateTests();
 });
 
-describe("Image popover over the slideshow", () => {
+describe("image popover over the slideshow", () => {
   test("keeps the zoom across a note's faces and resets on the next note", async () => {
     expect.hasAssertions();
 
@@ -1187,12 +1187,12 @@ describe("Image popover over the slideshow", () => {
   });
 });
 
-describe("Slideshow catalogue page", () => {
+describe("slideshow catalogue page", () => {
   registerCatalogueHeaderTests();
   registerCatalogueWalkTests();
 });
 
-describe("Slideshow walking", () => {
+describe("slideshow walking", () => {
   test("a held arrow key moves at most once per pacing interval", () => {
     expect.hasAssertions();
 
@@ -1229,7 +1229,7 @@ describe("Slideshow walking", () => {
     expect(onChangeIndex).toHaveBeenCalledTimes(2);
   });
 
-  test("Home cancels a pending walk move", () => {
+  test("the Home key cancels a pending walk move", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();

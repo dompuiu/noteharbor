@@ -111,7 +111,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable header controls", () => {
+describe("notes table header controls", () => {
   test("keeps Add note in the table rail without a collection selector", async () => {
     expect.hasAssertions();
 
@@ -243,7 +243,7 @@ describe("NotesTable header controls", () => {
   });
 });
 
-describe("NotesTable header collection editing", () => {
+describe("notes table header collection editing", () => {
   test("keeps Add note out of the rail while the collection is edited", async () => {
     expect.hasAssertions();
 
@@ -318,7 +318,7 @@ describe("NotesTable header collection editing", () => {
   });
 });
 
-describe("NotesTable header emphasis", () => {
+describe("notes table header emphasis", () => {
   // Uppercasing is the stylesheet's job. Doing it in markup would make a
   // Screen reader shout "CATALOG #" for a column named "Catalog #".
   test("sort button labels keep sentence case for assistive tech", async () => {

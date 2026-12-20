@@ -288,7 +288,7 @@ beforeEach(() => {
   vi.mocked(useConfirmation).mockReturnValue(confirmControls());
 });
 
-describe("CollectionScreen view mode", () => {
+describe("collection screen view mode", () => {
   test("skips its own header copy since the banknotes table shows the name", () => {
     expect.hasAssertions();
 
@@ -409,7 +409,7 @@ describe("CollectionScreen view mode", () => {
   });
 });
 
-describe("CollectionScreen edit mode", () => {
+describe("collection screen edit mode", () => {
   test("focuses the title field on entering edit mode", async () => {
     expect.hasAssertions();
 
@@ -420,7 +420,7 @@ describe("CollectionScreen edit mode", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  test("Escape in the title leaves edit mode without saving", async () => {
+  test("escape in the title leaves edit mode without saving", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -446,7 +446,7 @@ describe("CollectionScreen edit mode", () => {
     });
   });
 
-  test("Save stays disabled until the name changes", async () => {
+  test("save stays disabled until the name changes", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -502,7 +502,7 @@ describe("CollectionScreen edit mode", () => {
     expect(screen.queryByText(/new notes land here/i)).not.toBeInTheDocument();
   });
 
-  test("Cancel returns to view without saving", async () => {
+  test("cancel returns to view without saving", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -545,7 +545,7 @@ describe("CollectionScreen edit mode", () => {
   });
 });
 
-describe("CollectionScreen new draft", () => {
+describe("collection screen new draft", () => {
   test("renders the view-like draft table with a focused title field", () => {
     expect.hasAssertions();
 
@@ -660,7 +660,7 @@ describe("CollectionScreen new draft", () => {
     expect(createCollection).not.toHaveBeenCalled();
   });
 
-  test("Cancel on a draft discards it without posting", async () => {
+  test("cancel on a draft discards it without posting", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),

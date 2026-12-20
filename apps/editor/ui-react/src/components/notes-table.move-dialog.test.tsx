@@ -511,7 +511,7 @@ import notesTableStateModule from "../lib/notes-table-state";
       });
     });
 
-    test("Before/After cannot be confirmed without a reference note", async () => {
+    test("the Before/After choice cannot be confirmed without a reference note", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();

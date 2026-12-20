@@ -576,7 +576,7 @@ describe("showcase nesting", () => {
     );
   });
 
-  test("Escape closes the open drawer before it ends the drag", async () => {
+  test("escape closes the open drawer before it ends the drag", async () => {
     expect.hasAssertions();
 
     await renderShowcaseWithGrouping("Gold");

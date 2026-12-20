@@ -706,7 +706,7 @@ import fixturesModule from "../test/fixtures";
     vi.useRealTimers();
   });
 
-  describe("Note editor Autopopulate browser handling", () => {
+  describe("note editor autopopulate browser handling", () => {
     registerBrowserHandlingTests();
     registerScrapeReportTests();
   });

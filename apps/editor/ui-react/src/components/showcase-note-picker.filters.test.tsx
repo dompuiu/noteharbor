@@ -142,7 +142,7 @@ beforeEach(() => {
   vi.mocked(getAllNotes).mockResolvedValue({ notes });
 });
 
-describe("ShowcaseNotePicker filter bar", () => {
+describe("showcase note picker filter bar", () => {
   // The picker opens inside the Add dialog's scrim. Its filter surfaces are
   // Portalled to <body>, so each one carries the raised layer class that keeps
   // It clickable above that scrim.
@@ -188,7 +188,7 @@ describe("ShowcaseNotePicker filter bar", () => {
     ]);
   });
 
-  test("Add mode widens the same field's OR run", async () => {
+  test("add mode widens the same field's OR run", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();

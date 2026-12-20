@@ -258,7 +258,7 @@ let registerFaceFlipSetupTests = function registerFaceFlipSetupTests() {
     });
   },
   registerFaceFlipNavigationTests = function registerFaceFlipNavigationTests() {
-    test("Shift or Ctrl plus an arrow flips; a plain arrow does not", () => {
+    test("shift or ctrl plus an arrow flips; a plain arrow does not", () => {
       expect.hasAssertions();
 
       const card = renderNoteCardButton();
@@ -368,12 +368,12 @@ let registerFaceFlipSetupTests = function registerFaceFlipSetupTests() {
     });
   };
 
-describe("ShowcaseCatalogCard face flip", () => {
+describe("showcase catalog card face flip", () => {
   registerFaceFlipSetupTests();
   registerFaceFlipNavigationTests();
 });
 
-describe("ShowcaseCatalogCard placeholder notes", () => {
+describe("showcase catalog card placeholder notes", () => {
   const unseenEntry = function unseenEntry(notes: string): ShowcaseNode {
     const node = entryNode();
 

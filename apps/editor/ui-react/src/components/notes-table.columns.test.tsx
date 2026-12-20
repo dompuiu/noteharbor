@@ -443,7 +443,7 @@ import apiModule from "../lib/api";
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
   });
 
-  describe("NotesTable columns", () => {
+  describe("notes table columns", () => {
     test("every cell carries its column's class, so one CSS rule reaches every column", async () => {
       expect.hasAssertions();
 
@@ -698,7 +698,7 @@ import apiModule from "../lib/api";
           });
         });
 
-        test("Escape closes the picker and returns focus to Columns", async () => {
+        test("escape closes the picker and returns focus to Columns", async () => {
           expect.hasAssertions();
 
           renderTable();
@@ -719,7 +719,7 @@ import apiModule from "../lib/api";
           expect(button).toHaveAttribute("aria-expanded", "false");
         });
 
-        test("Reset view leaves the column choice alone", async () => {
+        test("reset view leaves the column choice alone", async () => {
           expect.hasAssertions();
 
           renderTable();

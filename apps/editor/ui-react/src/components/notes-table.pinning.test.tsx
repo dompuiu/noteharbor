@@ -233,7 +233,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable pinned identity columns", () => {
+describe("notes table pinned identity columns", () => {
   test("keeps the control widths exact and gives every data column a width", async () => {
     expect.hasAssertions();
 

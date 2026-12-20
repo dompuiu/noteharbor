@@ -39,7 +39,7 @@ interface HarnessProps {
   onChange?: (value: string | number) => void;
 }
 
-describe("SelectField", () => {
+describe("select field", () => {
   test("shows the current choice and opens the tag-style option list", async () => {
     expect.hasAssertions();
 

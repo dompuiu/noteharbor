@@ -155,7 +155,7 @@ beforeEach(() => {
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
 });
 
-describe("Note editor create mode over the table", () => {
+describe("note editor create mode over the table", () => {
   test("an explicit undefined noteId stays a blank form under a collection route", async () => {
     expect.hasAssertions();
 

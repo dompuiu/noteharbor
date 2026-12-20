@@ -137,7 +137,7 @@ beforeEach(() => {
   vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
 });
 
-describe("Catalog route prefixes", () => {
+describe("catalog route prefixes", () => {
   test("the collections home resolves to the first collection view", async () => {
     expect.hasAssertions();
 
@@ -212,7 +212,7 @@ describe("Catalog route prefixes", () => {
   });
 });
 
-describe("Root redirect", () => {
+describe("root redirect", () => {
   test("/ lands on the first collection", async () => {
     expect.hasAssertions();
 
@@ -248,7 +248,7 @@ describe("Root redirect", () => {
   });
 });
 
-describe("Unknown routes", () => {
+describe("unknown routes", () => {
   test("an unknown path lands on the first collection", async () => {
     expect.hasAssertions();
 
@@ -264,7 +264,7 @@ describe("Unknown routes", () => {
   });
 });
 
-describe("Retired destinations", () => {
+describe("retired destinations", () => {
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
 
@@ -305,7 +305,7 @@ describe("Retired destinations", () => {
   });
 });
 
-describe("Empty library", () => {
+describe("empty library", () => {
   test("an empty library shows the empty-library prompt on the collections home", async () => {
     expect.hasAssertions();
 
@@ -562,12 +562,12 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
     });
   };
 
-describe("Connection state", () => {
+describe("connection state", () => {
   registerConnectionFailureTests();
   registerConnectionRecoveryTests();
 });
 
-describe("Shell chrome", () => {
+describe("shell chrome", () => {
   test("a failed sidebar reorder reaches the shell's single toast host", async () => {
     expect.hasAssertions();
 

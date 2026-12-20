@@ -237,7 +237,7 @@ describe("useTableFind", () => {
     expect(result.current.canSearchAll).toBe(false);
   });
 
-  test("handles Ctrl+F, F3 and Escape", async () => {
+  test("handles ctrl+F, F3 and Escape", async () => {
     expect.hasAssertions();
 
     const { result, onCloseFocus } = setup();

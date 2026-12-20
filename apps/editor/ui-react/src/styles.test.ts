@@ -4341,7 +4341,7 @@ describe("primary buttons", () => {
 
   // Add note is just another primary button now: no bespoke class survives in
   // The CSS or in the markup.
-  test("Add note wears the shared primary class", () => {
+  test("add note wears the shared primary class", () => {
     expect.hasAssertions();
     expect(styles).not.toMatch(/\.table-add-note/);
 

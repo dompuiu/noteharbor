@@ -74,7 +74,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable with no collections", () => {
+describe("notes table with no collections", () => {
   test("shows the empty-library prompt instead of a plain empty table", async () => {
     expect.hasAssertions();
 
@@ -117,7 +117,7 @@ describe("NotesTable with no collections", () => {
     expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
   });
 
-  test("the a shortcut does not open the create form", async () => {
+  test("the A shortcut does not open the create form", async () => {
     expect.hasAssertions();
 
     renderEmptyLibrary();

@@ -22,7 +22,7 @@ let setupTagsField = function setupTagsField(
   return user;
 };
 
-describe("HighlightMatch", () => {
+describe("highlight match", () => {
   // Suggestion rows are flex containers with a gap, so returning the match as
   // Loose text nodes would space the unhighlighted halves away from the
   // Highlighted one ("or ange tint"). The whole label must stay one item.
@@ -45,7 +45,7 @@ describe("HighlightMatch", () => {
   });
 });
 
-describe("TagsField chips", () => {
+describe("tags field chips", () => {
   // The note editor's tags must read as the same chips as the table filter's,
   // So the two places never drift into separate visual languages.
   test("chips reuse the table filter chip and remove affordances", () => {
@@ -91,7 +91,7 @@ describe("TagsField chips", () => {
   });
 
   // Same affordance as the filter row, label and look included.
-  test("Clear all reuses the table filter's clear affordance", async () => {
+  test("clear all reuses the table filter's clear affordance", async () => {
     expect.hasAssertions();
 
     const onChange = vi.fn(),
@@ -111,7 +111,7 @@ describe("TagsField chips", () => {
 
   // The filter shows Clear all as soon as one chip is present; the editor
   // Follows it instead of waiting for a second tag.
-  test("Clear all is offered with a single tag", () => {
+  test("clear all is offered with a single tag", () => {
     expect.hasAssertions();
 
     renderField({ value: ["alpha"] });
@@ -122,7 +122,7 @@ describe("TagsField chips", () => {
   });
 });
 
-describe("TagsField suggestions toggle", () => {
+describe("tags field suggestions toggle", () => {
   test("the chevron is always offered", () => {
     expect.hasAssertions();
 

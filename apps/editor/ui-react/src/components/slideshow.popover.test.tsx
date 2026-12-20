@@ -660,7 +660,7 @@ afterEach(() => {
   Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
 });
 
-describe("ImagePopover image loading", () => {
+describe("image popover image loading", () => {
   test("shows the thumbnail on first open until the full image is decoded", async () => {
     expect.hasAssertions();
 
@@ -1067,7 +1067,7 @@ describe("ImagePopover image loading", () => {
       });
     };
 
-  describe("ImagePopover zoom", () => {
+  describe("image popover zoom", () => {
     registerZoomGroupA();
     registerZoomGroupB();
   });
@@ -1261,7 +1261,7 @@ describe("ImagePopover image loading", () => {
       });
     };
 
-  describe("ImagePopover side and naming", () => {
+  describe("image popover side and naming", () => {
     registerSideGroupA();
     registerSideGroupB();
   });

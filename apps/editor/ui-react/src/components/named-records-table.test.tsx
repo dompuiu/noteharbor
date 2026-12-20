@@ -201,7 +201,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("NamedRecordsTable rendering", () => {
+describe("named records table rendering", () => {
   test("renders one row per record with its name", () => {
     expect.hasAssertions();
 
@@ -272,7 +272,7 @@ describe("NamedRecordsTable rendering", () => {
   });
 });
 
-describe("NamedRecordsTable default flag", () => {
+describe("named records table default flag", () => {
   test("clicking a row's star makes that row the default", async () => {
     expect.hasAssertions();
 
@@ -298,7 +298,7 @@ describe("NamedRecordsTable default flag", () => {
   });
 });
 
-describe("NamedRecordsTable create", () => {
+describe("named records table create", () => {
   test("adds a named row through the add action", async () => {
     expect.hasAssertions();
 
@@ -319,7 +319,7 @@ describe("NamedRecordsTable create", () => {
     }
   });
 
-  test("Escape cancels the in-progress add", async () => {
+  test("escape cancels the in-progress add", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -342,8 +342,8 @@ describe("NamedRecordsTable create", () => {
   });
 });
 
-describe("NamedRecordsTable rename", () => {
-  test("Enter on the focused row begins editing and saves a new name", async () => {
+describe("named records table rename", () => {
+  test("enter on the focused row begins editing and saves a new name", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -361,7 +361,7 @@ describe("NamedRecordsTable rename", () => {
     }
   });
 
-  test("Escape abandons an edit without saving", async () => {
+  test("escape abandons an edit without saving", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -377,7 +377,7 @@ describe("NamedRecordsTable rename", () => {
   });
 });
 
-describe("NamedRecordsTable delete", () => {
+describe("named records table delete", () => {
   test("deletes a record after confirmation", async () => {
     expect.hasAssertions();
 
@@ -463,8 +463,8 @@ describe("NamedRecordsTable delete", () => {
   });
 });
 
-describe("NamedRecordsTable keyboard navigation", () => {
-  test("ArrowDown / ArrowUp move the row cursor", async () => {
+describe("named records table keyboard navigation", () => {
+  test("down and up arrows move the row cursor", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -516,7 +516,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     expect(rowFor("Gamma")).toHaveFocus();
   });
 
-  test("Home and End jump to the first and last row", async () => {
+  test("the Home and End keys jump to the first and last row", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -533,7 +533,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     expect(rowFor("Alpha")).toHaveFocus();
   });
 
-  test("PageDown and PageUp move a page and clamp", async () => {
+  test("page down and page up move a page and clamp", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -550,7 +550,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     expect(rowFor("Alpha")).toHaveFocus();
   });
 
-  test("Shift+Arrow does not pull the row focus", async () => {
+  test("shift+Arrow does not pull the row focus", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -564,7 +564,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     expect(rowFor("Alpha")).toHaveFocus();
   });
 
-  test("Escape on a focused row drops the cursor to the table anchor", async () => {
+  test("escape on a focused row drops the cursor to the table anchor", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -584,7 +584,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
     expect(rowFor("Alpha")).not.toHaveClass("named-record-row--focused");
   });
 
-  test("ArrowDown from an unfocused screen starts on the first row", async () => {
+  test("down arrow from an unfocused screen starts on the first row", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -616,7 +616,7 @@ describe("NamedRecordsTable keyboard navigation", () => {
   });
 });
 
-describe("NamedRecordsTable shortcuts", () => {
+describe("named records table shortcuts", () => {
   test("`a` opens the add row and focuses its input", async () => {
     expect.hasAssertions();
 
@@ -684,7 +684,7 @@ describe("NamedRecordsTable shortcuts", () => {
   });
 });
 
-describe("NamedRecordsTable reordering", () => {
+describe("named records table reordering", () => {
   test("no drag handles appear when the caller does not accept reorders", () => {
     expect.hasAssertions();
 

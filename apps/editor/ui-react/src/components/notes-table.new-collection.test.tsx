@@ -78,7 +78,7 @@ beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 });
 
-describe("NotesTable new collection draft", () => {
+describe("notes table new collection draft", () => {
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
     expect.hasAssertions();
 
@@ -124,7 +124,7 @@ describe("NotesTable new collection draft", () => {
     expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
   });
 
-  test("Enter in the draft name saves it like the Save button", async () => {
+  test("enter in the draft name saves it like the Save button", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -141,7 +141,7 @@ describe("NotesTable new collection draft", () => {
     expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
   });
 
-  test("Escape cancels the draft like Cancel", async () => {
+  test("escape cancels the draft like Cancel", async () => {
     expect.hasAssertions();
 
     const onCancelNewCollection = vi.fn();

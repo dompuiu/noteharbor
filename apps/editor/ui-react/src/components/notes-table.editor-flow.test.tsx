@@ -605,7 +605,7 @@ beforeEach(() => {
   });
 });
 
-describe("The counter in create mode", () => {
+describe("the counter in create mode", () => {
   test("adding a Note shows ? / N in place of a number", async () => {
     expect.hasAssertions();
 
@@ -674,8 +674,8 @@ describe("The counter in create mode", () => {
   });
 });
 
-describe("Adding from the Note slideshow", () => {
-  test("Add note opens create mode over the slideshow with the current count", async () => {
+describe("adding from the Note slideshow", () => {
+  test("add note opens create mode over the slideshow with the current count", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -696,7 +696,7 @@ describe("Adding from the Note slideshow", () => {
     expect(currentHash()).not.toContain("overlay=edit");
   });
 
-  test("Add & close returns to the slideshow on the new Note", async () => {
+  test("add & close returns to the slideshow on the new Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -766,7 +766,7 @@ describe("Adding from the Note slideshow", () => {
     });
   });
 
-  test("Add stays in the editor over the slideshow", async () => {
+  test("add stays in the editor over the slideshow", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -786,7 +786,7 @@ describe("Adding from the Note slideshow", () => {
   });
 });
 
-describe("Leaving a changed Note editor", () => {
+describe("leaving a changed Note editor", () => {
   let registerChangedExitTests = function registerChangedExitTests() {
     test("navigating away from a changed Note asks first", async () => {
       expect.hasAssertions();
@@ -823,7 +823,7 @@ describe("Leaving a changed Note editor", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    test("Escape closes the Image popover, not the editor behind it", async () => {
+    test("escape closes the Image popover, not the editor behind it", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -844,7 +844,7 @@ describe("Leaving a changed Note editor", () => {
       }
     });
 
-    test("Escape belongs to the popover even when focus has left it", async () => {
+    test("escape belongs to the popover even when focus has left it", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -996,7 +996,7 @@ describe("Leaving a changed Note editor", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("Close confirms, and Escape dismisses the confirmation only", async () => {
+  test("close confirms, and Escape dismisses the confirmation only", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1033,7 +1033,7 @@ describe("Leaving a changed Note editor", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("Escape on a changed Note asks before closing", async () => {
+  test("escape on a changed Note asks before closing", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1050,7 +1050,7 @@ describe("Leaving a changed Note editor", () => {
   });
 });
 
-describe("Focus returning to the Table when the Note editor closes", () => {
+describe("focus returning to the Table when the Note editor closes", () => {
   // `jsdom` cannot enforce `inert`, so the regression is a timing one: record
   // Whether the row was still inside the inert subtree when the app asked for
   // Focus. A request made from `closeEditor` itself sees the overlay mounted
@@ -1118,7 +1118,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
         expect(row).toHaveFocus();
       };
 
-  test("Close only focuses the row once the table is no longer inert", async () => {
+  test("close only focuses the row once the table is no longer inert", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1126,7 +1126,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
     await closeEditorAndCheckFocusReturns(user, row);
   });
 
-  test("Escape only focuses the row once the table is no longer inert", async () => {
+  test("escape only focuses the row once the table is no longer inert", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1134,7 +1134,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
     await closeEditorWithEscapeAndCheckFocusReturns(user, row);
   });
 
-  test("Space selects the returned row without an arrow press first", async () => {
+  test("space selects the returned row without an arrow press first", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1187,7 +1187,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
   });
 });
 
-describe("The counter's editable number in the editor", () => {
+describe("the counter's editable number in the editor", () => {
   test("arrows move the caret instead of changing notes", async () => {
     expect.hasAssertions();
 
@@ -1202,8 +1202,8 @@ describe("The counter's editable number in the editor", () => {
   });
 });
 
-describe("Two save actions", () => {
-  test("Add stays in the editor on the new Note", async () => {
+describe("two save actions", () => {
+  test("add stays in the editor on the new Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1221,7 +1221,7 @@ describe("Two save actions", () => {
     expect(await screen.findByLabelText("Denomination")).toHaveValue("NEW");
   });
 
-  test("Add & close returns to the table on the new Note", async () => {
+  test("add & close returns to the table on the new Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1238,7 +1238,7 @@ describe("Two save actions", () => {
     expect(currentHash()).not.toContain("edit");
   });
 
-  test("Save keeps the editor open on the edited Note", async () => {
+  test("save keeps the editor open on the edited Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1268,7 +1268,7 @@ describe("Two save actions", () => {
     ).toBeInTheDocument();
   });
 
-  test("Save keeps the editor open over the slideshow on the edited Note", async () => {
+  test("save keeps the editor open over the slideshow on the edited Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1287,7 +1287,7 @@ describe("Two save actions", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("Save & close returns to the slideshow on the edited Note", async () => {
+  test("save & close returns to the slideshow on the edited Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
@@ -1305,7 +1305,7 @@ describe("Two save actions", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("Ctrl+S keeps the editor open on the edited Note", async () => {
+  test("ctrl+S keeps the editor open on the edited Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1322,7 +1322,7 @@ describe("Two save actions", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("Ctrl+Shift+S closes the editor on the edited Note", async () => {
+  test("ctrl+shift+S closes the editor on the edited Note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1342,8 +1342,8 @@ describe("Two save actions", () => {
   });
 });
 
-describe("The editor's collection actions", () => {
-  test("Save is the primary action; every editor action shows its shortcut", async () => {
+describe("the editor's collection actions", () => {
+  test("save is the primary action; every editor action shows its shortcut", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1352,7 +1352,7 @@ describe("The editor's collection actions", () => {
     expectEditorActionLayout();
   });
 
-  test("Add before opens create mode ahead of the edited note", async () => {
+  test("add before opens create mode ahead of the edited note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1373,7 +1373,7 @@ describe("The editor's collection actions", () => {
     });
   });
 
-  test("Delete removes the edited note and closes the editor", async () => {
+  test("delete removes the edited note and closes the editor", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1408,7 +1408,7 @@ describe("The editor's collection actions", () => {
     expect(currentHash()).toContain("edit/2");
   });
 
-  test("Ctrl+A opens create mode ahead of the edited note", async () => {
+  test("ctrl+A opens create mode ahead of the edited note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1434,7 +1434,7 @@ describe("The editor's collection actions", () => {
     });
   });
 
-  test("Ctrl+D deletes the edited note", async () => {
+  test("ctrl+D deletes the edited note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1455,7 +1455,7 @@ describe("The editor's collection actions", () => {
     expect(currentHash()).not.toContain("edit");
   });
 
-  test("Ctrl+A in a field keeps select-all and does not add a note", async () => {
+  test("ctrl+A in a field keeps select-all and does not add a note", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -1482,7 +1482,7 @@ describe("The editor's collection actions", () => {
   });
 });
 
-describe("Deleting the Note being edited from the slideshow", () => {
+describe("deleting the Note being edited from the slideshow", () => {
   const deleteEditingFromSlideshow = async function deleteEditingFromSlideshow(
     user: UserEvent,
     denomination: string,
@@ -1557,7 +1557,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
   });
 });
 
-describe("The a shortcut in the Table", () => {
+describe("the A shortcut in the Table", () => {
   test("with no row focused it opens the create form", async () => {
     expect.hasAssertions();
 
@@ -1627,7 +1627,7 @@ describe("The a shortcut in the Table", () => {
   });
 });
 
-describe("Table shortcuts from a row checkbox", () => {
+describe("table shortcuts from a row checkbox", () => {
   test("e opens the focused note's editor", async () => {
     expect.hasAssertions();
 
@@ -1647,7 +1647,7 @@ describe("Table shortcuts from a row checkbox", () => {
   });
 });
 
-describe("Shortcut tooltips", () => {
+describe("shortcut tooltips", () => {
   test("the row actions menu and Add note expose their shortcuts", async () => {
     expect.hasAssertions();
 
@@ -1675,7 +1675,7 @@ describe("Shortcut tooltips", () => {
   });
 });
 
-describe("Destructive confirmations use the app dialog", () => {
+describe("destructive confirmations use the app dialog", () => {
   test("cancelling a delete keeps the Note", async () => {
     expect.hasAssertions();
 
@@ -1707,7 +1707,7 @@ describe("Destructive confirmations use the app dialog", () => {
   });
 });
 
-describe("Table shortcuts behind the note editor", () => {
+describe("table shortcuts behind the note editor", () => {
   test("slash and e stay in the overlay instead of reaching the table", async () => {
     expect.hasAssertions();
 

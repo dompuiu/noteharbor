@@ -44,7 +44,7 @@ describe("useFocusTrap", () => {
     expect(document.activeElement).toBe(trap.first);
   });
 
-  test("wraps Shift+Tab from the first control to the last", () => {
+  test("wraps shift+Tab from the first control to the last", () => {
     expect.hasAssertions();
 
     const trap = setup();

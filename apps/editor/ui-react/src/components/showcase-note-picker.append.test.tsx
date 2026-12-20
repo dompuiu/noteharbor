@@ -80,7 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ShowcaseNotePicker append mode", () => {
+describe("showcase note picker append mode", () => {
   test("embeds inline without its own modal shell or closing actions", async () => {
     expect.hasAssertions();
 

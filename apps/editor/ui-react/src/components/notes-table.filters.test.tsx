@@ -544,7 +544,7 @@ const {
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
   });
 
-  describe("NotesTable filter chips", () => {
+  describe("notes table filter chips", () => {
     const registerFieldMenuChipTests = function registerFieldMenuChipTests() {
         test("the table opens with one filter field and no chips", async () => {
           expect.hasAssertions();
@@ -626,7 +626,7 @@ const {
           await pressKeyAndExpectFocus(user, "{Home}", choices[0]);
         });
 
-        test("Enter commits a chip and clears the draft", async () => {
+        test("enter commits a chip and clears the draft", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -685,7 +685,7 @@ const {
           expect(screen.getByText("BBBB")).toBeInTheDocument();
         });
 
-        test("Add mode keeps two chips on one field ORed", async () => {
+        test("add mode keeps two chips on one field ORed", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1085,7 +1085,7 @@ const {
           ).toBeNull();
         });
 
-        test("Clear all removes every chip", async () => {
+        test("clear all removes every chip", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1175,7 +1175,7 @@ const {
           expect(filterInput("Serial")).toHaveValue("SER");
         });
 
-        test("Enter on an empty field adds nothing", async () => {
+        test("enter on an empty field adds nothing", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1203,7 +1203,7 @@ const {
           expect(await screen.findByText("BBBB")).toBeInTheDocument();
         });
 
-        test("Escape above the table clears the chips", async () => {
+        test("escape above the table clears the chips", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1222,7 +1222,7 @@ const {
           expect(await screen.findByText("BBBB")).toBeInTheDocument();
         });
 
-        test("Escape on a header sort control keeps the chips", async () => {
+        test("escape on a header sort control keeps the chips", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1241,7 +1241,7 @@ const {
           ).toBeInTheDocument();
         });
 
-        test("Reset view clears the chips", async () => {
+        test("reset view clears the chips", async () => {
           expect.hasAssertions();
 
           const user = await setupFiltersTable();
@@ -1352,7 +1352,7 @@ const {
   // Replace is the default commit mode: a value clears every existing chip and
   // Commits only the new one. Shift+Enter or a click on the field's mode control
   // Latches Add without committing.
-  describe("NotesTable filter commit mode", () => {
+  describe("notes table filter commit mode", () => {
     const numberedNotes = [
       note(1, {
         catalog_number: "22",
@@ -1372,7 +1372,7 @@ const {
     ];
 
     let registerReplaceModeTests = function registerReplaceModeTests() {
-        test("Replace swaps the field's earlier chip", async () => {
+        test("replace swaps the field's earlier chip", async () => {
           expect.hasAssertions();
 
           vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
@@ -1399,7 +1399,7 @@ const {
           expect(screen.getByText("BBBB")).toBeInTheDocument();
         });
 
-        test("Replace clears another field's chips too", async () => {
+        test("replace clears another field's chips too", async () => {
           expect.hasAssertions();
 
           vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
@@ -1477,7 +1477,7 @@ const {
           ).toHaveClass("table-filter-chip--negated");
         });
 
-        test("Shift+Enter flips to Add, keeps the draft and does not commit", async () => {
+        test("shift+Enter flips to Add, keeps the draft and does not commit", async () => {
           expect.hasAssertions();
 
           vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
@@ -1500,7 +1500,7 @@ const {
           ).toBeInTheDocument();
         });
 
-        test("Shift+Enter with the tag list open flips instead of committing", async () => {
+        test("shift+Enter with the tag list open flips instead of committing", async () => {
           expect.hasAssertions();
 
           vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
@@ -1698,7 +1698,7 @@ const {
     registerModeLatchTests();
   });
 
-  describe("NotesTable filter hint", () => {
+  describe("notes table filter hint", () => {
     const replaceHint = "New values replace every filter";
     {
       const addHint =
@@ -1727,7 +1727,7 @@ const {
         ).toBeNull();
       });
 
-      test("Add mode restores the OR/AND sentence", async () => {
+      test("add mode restores the OR/AND sentence", async () => {
         expect.hasAssertions();
 
         renderTable();
@@ -1770,7 +1770,7 @@ const {
   // The filters describe only the table, so they live on the card instead of a
   // Toolbar band above it: inside `.table-shell` and ahead of the scrollport, so
   // They never pan with the columns and never scroll away with the rows.
-  describe("NotesTable filter rail", () => {
+  describe("notes table filter rail", () => {
     const shell = function shell(): HTMLElement {
         return requireElement(
           document.querySelector<HTMLElement>(".table-shell"),
@@ -1991,7 +1991,7 @@ const {
   // The chips are the filter field's own continuation: Tab reaches them before
   // It reaches the rail's trailing cluster, and Shift+Tab walks back the same
   // Way. Only the DOM order decides this, so the assertions are plain tabs.
-  describe("NotesTable filter bar tab order", () => {
+  describe("notes table filter bar tab order", () => {
     const addNoteButton = function addNoteButton() {
         return screen.getByRole("button", { name: "Add note" });
       },
@@ -1999,7 +1999,7 @@ const {
         return screen.getByRole("button", { name: "Columns" });
       };
 
-    test("Tab leaves the field for the mode control, then Add note", async () => {
+    test("tab leaves the field for the mode control, then Add note", async () => {
       expect.hasAssertions();
 
       const user = await setupFiltersTable();
@@ -2018,7 +2018,7 @@ const {
       expect(addNoteButton()).toHaveFocus();
     });
 
-    test("Tab walks the chips before Add note, Find, Reset view and Columns", async () => {
+    test("tab walks the chips before Add note, Find, Reset view and Columns", async () => {
       expect.hasAssertions();
 
       const user = await setupFiltersTable();
@@ -2059,7 +2059,7 @@ const {
       ]);
     });
 
-    test("Shift+Tab walks the chips back to the filter field", async () => {
+    test("shift+Tab walks the chips back to the filter field", async () => {
       expect.hasAssertions();
 
       const user = await setupFiltersTable();

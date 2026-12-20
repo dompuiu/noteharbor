@@ -103,8 +103,8 @@ beforeEach(() => {
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
 });
 
-describe("NotesTable orders a column by its value, not by its text", () => {
-  test("Date sorts chronologically across mixed date formats", async () => {
+describe("notes table orders a column by its value, not by its text", () => {
+  test("date sorts chronologically across mixed date formats", async () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({
@@ -172,7 +172,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     });
   });
 
-  test("Denomination sorts by value across Bani and Lei", async () => {
+  test("denomination sorts by value across Bani and Lei", async () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({
@@ -202,7 +202,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     });
   });
 
-  test("Grade sorts numerically and reads as a graded value", async () => {
+  test("grade sorts numerically and reads as a graded value", async () => {
     expect.hasAssertions();
 
     vi.mocked(getNotes).mockResolvedValue({

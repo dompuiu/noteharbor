@@ -68,7 +68,7 @@ beforeEach(() => {
   });
 });
 
-describe("ShowcasesProvider", () => {
+describe("showcases provider", () => {
   test("loads the showcases on mount", async () => {
     expect.hasAssertions();
 

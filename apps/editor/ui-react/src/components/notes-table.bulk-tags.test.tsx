@@ -445,7 +445,7 @@ const ROW_HEIGHT = 43,
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
     },
   registerBulkTagsGroup1 = function registerBulkTagsGroup1(): void {
-    test("Tags… appears only with a selection, between Move to… and Delete", async () => {
+    test("tags… appears only with a selection, between Move to… and Delete", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -539,7 +539,7 @@ const ROW_HEIGHT = 43,
       }
     });
 
-    test("Apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
+    test("apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -588,7 +588,7 @@ const ROW_HEIGHT = 43,
     });
   },
   registerBulkTagsGroup2 = function registerBulkTagsGroup2(): void {
-    test("Clear all tags… asks first and then removes every tag on the selection", async () => {
+    test("clear all tags… asks first and then removes every tag on the selection", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -610,7 +610,7 @@ const ROW_HEIGHT = 43,
       await expectClearAllPayloadAndToast();
     });
 
-    test("Escape dismisses the suggestion list before the panel", async () => {
+    test("escape dismisses the suggestion list before the panel", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();
@@ -626,7 +626,7 @@ const ROW_HEIGHT = 43,
       await escapeAndExpectTagsPanelClosed(user);
     });
 
-    test("Escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
+    test("escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup();

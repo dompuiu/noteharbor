@@ -162,7 +162,7 @@ beforeEach(() => {
   });
 });
 
-describe("NotesTable hardening: a failed load", () => {
+describe("notes table hardening: a failed load", () => {
   test("names the failure and offers the one recovery instead of a bare error line", async () => {
     expect.hasAssertions();
 
@@ -206,7 +206,7 @@ describe("NotesTable hardening: a failed load", () => {
     expect(within(panelHeading).getByRole("heading")).toHaveTextContent("Test");
   });
 
-  test("Try again refetches the collection and puts the table back", async () => {
+  test("try again refetches the collection and puts the table back", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
@@ -300,7 +300,7 @@ describe("NotesTable hardening: a failed load", () => {
   });
 });
 
-describe("NotesTable hardening: degenerate rows", () => {
+describe("notes table hardening: degenerate rows", () => {
   test("a note without a denomination still names itself in every control", async () => {
     expect.hasAssertions();
 
@@ -392,7 +392,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   });
 });
 
-describe("NotesTable hardening: a long filter chip", () => {
+describe("notes table hardening: a long filter chip", () => {
   test(
     "keeps the whole value in the chip's tooltip and still reads as a control",
     async () => {
@@ -430,7 +430,7 @@ describe("NotesTable hardening: a long filter chip", () => {
   );
 });
 
-describe("NotesTable hardening: the result count", () => {
+describe("notes table hardening: the result count", () => {
   test("announces the filtered count politely and counts one note in the singular", async () => {
     expect.hasAssertions();
 

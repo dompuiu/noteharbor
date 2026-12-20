@@ -1126,7 +1126,7 @@ const ROW_HEIGHT = 43,
       await expectMovedRowFocused(container);
     });
 
-    test("Alt+Down saves the new order and focus follows the moved row", async () => {
+    test("alt+Down saves the new order and focus follows the moved row", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -1144,7 +1144,7 @@ const ROW_HEIGHT = 43,
       expect(rowFor(container, "AAAA")).toHaveFocus();
     });
 
-    test("Alt+Up saves the new order and keeps the cursor on the moved row", async () => {
+    test("alt+Up saves the new order and keeps the cursor on the moved row", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -1314,7 +1314,7 @@ const ROW_HEIGHT = 43,
       await expectFailedKeyboardSaveRolledBack(container);
     });
 
-    test("Shift+Up/Down still leaves the order alone", async () => {
+    test("shift+Up/Down still leaves the order alone", async () => {
       expect.hasAssertions();
 
       const user = userEvent.setup(),
@@ -1650,7 +1650,7 @@ beforeEach(() => {
   vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
 });
 
-describe("NotesTable row reordering", () => {
+describe("notes table row reordering", () => {
   registerNotesReorderTests1();
   registerNotesReorderTests2();
   registerNotesReorderTests3();
