@@ -23,54 +23,56 @@ const ROOT_CATEGORY_ID = 10,
   MISSING_NODE_ID = 999,
   FIRST_NOTE_ID = 100,
   SECOND_NOTE_ID = 200,
-  THIRD_NOTE_ID = 300;
-
-function note(id: number, types: string[] = ["front"]): Note {
-  return makeNote({
-    id,
-    denomination: `${id}`,
-    updated_at: `rev-${id}`,
-    images: types.map((type) =>
-      makeImage({
-        type,
-        variant: "full",
-        localPath: `/api/images/notes/${id}/${type}.jpg`,
-      }),
-    ),
-  });
-}
-
-function noteNode(
-  id: number,
-  theNote: Note,
-  children: ShowcaseNode[] = [],
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    name: null,
-    note: theNote,
-    children,
-  });
-}
-
-function grouping(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
-    name: `G${id}`,
-    children,
-  });
-}
-
-function category(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "category",
-    name: `C${id}`,
-    children,
-  });
-}
+  THIRD_NOTE_ID = 300,
+  note = function note(id: number, types: string[] = ["front"]): Note {
+    return makeNote({
+      id,
+      denomination: `${id}`,
+      updated_at: `rev-${id}`,
+      images: types.map((type) =>
+        makeImage({
+          type,
+          variant: "full",
+          localPath: `/api/images/notes/${id}/${type}.jpg`,
+        }),
+      ),
+    });
+  },
+  noteNode = function noteNode(
+    id: number,
+    theNote: Note,
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      name: null,
+      note: theNote,
+      children,
+    });
+  },
+  grouping = function grouping(
+    id: number,
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name: `G${id}`,
+      children,
+    });
+  },
+  category = function category(
+    id: number,
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "category",
+      name: `C${id}`,
+      children,
+    });
+  };
 
 describe("collectShowcasePreviewNotes", () => {
   test("walks depth-first in display order", () => {

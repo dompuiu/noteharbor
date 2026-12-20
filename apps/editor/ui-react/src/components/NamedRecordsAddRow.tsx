@@ -16,7 +16,9 @@ interface NamedRecordsAddRowProps<T extends NamedRecord> {
 
 /* The row a new record is typed into: the same cells as a saved row, with the
    name field in place and Add/Cancel in the actions cell. */
-export function NamedRecordsAddRow<T extends NamedRecord>({
+export const NamedRecordsAddRow = function NamedRecordsAddRow<
+  T extends NamedRecord,
+>({
   canReorder,
   draftName,
   extraColumns,
@@ -69,4 +71,4 @@ export function NamedRecordsAddRow<T extends NamedRecord>({
       </td>
     </tr>
   );
-}
+};

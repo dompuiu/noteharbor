@@ -25,7 +25,7 @@ import { useNotePlacement } from "./useNotePlacement";
     api.getTags.mockResolvedValue({ tags: [] });
   });
 
-  function setup(overrides: Record<string, unknown> = {}) {
+  const setup = function setup(overrides: Record<string, unknown> = {}) {
     const setError = vi.fn();
     {
       const setSuggestions = vi.fn();
@@ -52,7 +52,7 @@ import { useNotePlacement } from "./useNotePlacement";
         }
       }
     }
-  }
+  };
 
   describe("useNotePlacement destination changes", () => {
     test("switching back to the source collection restores the initial position", () => {

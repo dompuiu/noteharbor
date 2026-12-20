@@ -8,7 +8,55 @@ import type { Note } from "../types/domain";
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
-  INITIAL_NOTE_COUNT = 3;
+  INITIAL_NOTE_COUNT = 3,
+  note = function note(
+    id: number,
+    denomination: string,
+    overrides: Partial<Note> = {},
+  ): Note {
+    return makeNote({ id, display_order: id, denomination, ...overrides });
+  },
+  requireNotesNote = function requireNotesNote(id: number): Note {
+    const found = notesDb.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="route-hash">{location.hash}</output>;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <LocationProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  currentHash = function currentHash() {
+    return screen.getByTestId("route-hash").textContent;
+  },
+  rowFor = function rowFor(denomination: string): HTMLTableRowElement {
+    return requireElement(
+      screen.getByText(denomination).closest<HTMLTableRowElement>("tr"),
+    );
+  };
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -49,63 +97,10 @@ import { deleteNote, getNote, getNotes, getTags } from "../lib/api";
 
 let notesDb: Note[];
 
-function note(
-  id: number,
-  denomination: string,
-  overrides: Partial<Note> = {},
-): Note {
-  return makeNote({ id, display_order: id, denomination, ...overrides });
-}
-
-function requireNotesNote(id: number): Note {
-  const found = notesDb.find((entry) => entry.id === id);
-  if (!found) {
-    throw new Error(`Missing note ${id}`);
-  }
-  return found;
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="route-hash">{location.hash}</output>;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <LocationProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function currentHash() {
-  return screen.getByTestId("route-hash").textContent;
-}
-
-function rowFor(denomination: string): HTMLTableRowElement {
-  return requireElement(
-    screen.getByText(denomination).closest<HTMLTableRowElement>("tr"),
-  );
 }
 
 beforeEach(() => {

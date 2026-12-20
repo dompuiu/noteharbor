@@ -25,7 +25,10 @@ interface ShowcaseItemMenuProps extends ShowcaseItemMenuActionsInput {
   label: string;
 }
 
-function ShowcaseItemMenu({ label, ...props }: ShowcaseItemMenuProps) {
+const ShowcaseItemMenu = function ShowcaseItemMenu({
+  label,
+  ...props
+}: ShowcaseItemMenuProps) {
   const actions = buildShowcaseItemActions(props);
 
   return (
@@ -111,6 +114,6 @@ function ShowcaseItemMenu({ label, ...props }: ShowcaseItemMenuProps) {
       )}
     </AnchoredPopover>
   );
-}
+};
 
 export { ShowcaseItemMenu };

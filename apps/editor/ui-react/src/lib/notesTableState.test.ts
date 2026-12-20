@@ -16,26 +16,26 @@ import { defaultSortKey } from "./tableColumns";
 const collectionId = 7,
   otherCollectionId = 12,
   nonObjectStateCollectionId = 3,
-  storageKey = "noteharbor.notesTableState.7";
+  storageKey = "noteharbor.notesTableState.7",
+  savedState = function savedState(
+    overrides: Partial<StoredTableState> = {},
+  ): string {
+    return JSON.stringify({
+      sortKey: "denomination",
+      sortDirection: "desc",
+      visibleColumnKeys: ["id", "denomination", "serial"],
+      ...overrides,
+    });
+  },
+  storedJson = function storedJson(key: string): unknown {
+    const rawValue = window.localStorage.getItem(key);
 
-function savedState(overrides: Partial<StoredTableState> = {}): string {
-  return JSON.stringify({
-    sortKey: "denomination",
-    sortDirection: "desc",
-    visibleColumnKeys: ["id", "denomination", "serial"],
-    ...overrides,
-  });
-}
+    if (rawValue === null) {
+      throw new Error(`Missing stored value for ${key}`);
+    }
 
-function storedJson(key: string): unknown {
-  const rawValue = window.localStorage.getItem(key);
-
-  if (rawValue === null) {
-    throw new Error(`Missing stored value for ${key}`);
-  }
-
-  return JSON.parse(rawValue);
-}
+    return JSON.parse(rawValue);
+  };
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -238,7 +238,7 @@ describe("notes table state storage", () => {
 });
 
 describe("desktop-backed table states", () => {
-  function installBridge(overrides = {}) {
+  const installBridge = function installBridge(overrides = {}) {
     const bridge = {
       getTableStates: vi.fn().mockResolvedValue({}),
       setTableState: vi.fn().mockResolvedValue(null),
@@ -250,7 +250,7 @@ describe("desktop-backed table states", () => {
     window.noteHarborDesktop = bridge;
 
     return bridge;
-  }
+  };
 
   test("restores every collection's saved structure before the first read", async () => {
     expect.hasAssertions();

@@ -33,212 +33,206 @@ const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
     full: new Map(),
     thumbnail: new Map(),
-  };
+  },
+  cacheFor = function cacheFor(kind: CacheKind): Map<string, HTMLImageElement> {
+    return kind === "thumbnail"
+      ? preloadedImages.thumbnail
+      : preloadedImages.full;
+  },
+  rememberImage = function rememberImage(
+    src: string,
+    image: HTMLImageElement,
+    kind: CacheKind,
+  ): void {
+    const cache = cacheFor(kind);
 
-function cacheFor(kind: CacheKind): Map<string, HTMLImageElement> {
-  return kind === "thumbnail"
-    ? preloadedImages.thumbnail
-    : preloadedImages.full;
-}
+    // Re-inserting moves the URL to the young end of the LRU.
+    cache.delete(src);
+    cache.set(src, image);
 
-function rememberImage(
-  src: string,
-  image: HTMLImageElement,
-  kind: CacheKind,
-): void {
-  const cache = cacheFor(kind);
-
-  // Re-inserting moves the URL to the young end of the LRU.
-  cache.delete(src);
-  cache.set(src, image);
-
-  while (cache.size > CACHE_LIMITS[kind]) {
-    const oldestSrc = cache.keys().next().value;
-    // Dropping the reference lets the browser reclaim the decoded frame.
-    // Clearing `src` would risk firing another request for the current page.
-    if (oldestSrc != null) {
-      cache.delete(oldestSrc);
-    }
-  }
-}
-
-function decodeInBackground(image: HTMLImageElement | null | undefined): void {
-  if (typeof image?.decode === "function") {
-    image.decode().catch(() => {});
-  }
-}
-
-function preloadImage(
-  src: unknown,
-  { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
-): HTMLImageElement | null {
-  if (!src || typeof src !== "string" || typeof Image === "undefined") {
-    return null;
-  }
-
-  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
-    images = cacheFor(kind),
-    cached = images.get(src);
-
-  if (cached) {
-    rememberImage(src, cached, kind);
-
-    if (decode) {
-      decodeInBackground(cached);
-    }
-
-    return cached;
-  }
-
-  {
-    const image = new Image();
-    image.decoding = "async";
-
-    if ("fetchPriority" in image) {
-      image.fetchPriority = priority;
-    }
-
-    // A failed speculative load must not poison the cache: drop it so a later
-    // Open retries instead of reusing a dead image element.
-    image.onerror = () => {
-      if (images.get(src) === image) {
-        images.delete(src);
+    while (cache.size > CACHE_LIMITS[kind]) {
+      const oldestSrc = cache.keys().next().value;
+      // Dropping the reference lets the browser reclaim the decoded frame.
+      // Clearing `src` would risk firing another request for the current page.
+      if (oldestSrc != null) {
+        cache.delete(oldestSrc);
       }
-    };
-
-    image.src = src;
-    rememberImage(src, image, kind);
-
-    if (decode) {
-      decodeInBackground(image);
+    }
+  },
+  decodeInBackground = function decodeInBackground(
+    image: HTMLImageElement | null | undefined,
+  ): void {
+    if (typeof image?.decode === "function") {
+      image.decode().catch(() => {});
+    }
+  },
+  preloadImage = function preloadImage(
+    src: unknown,
+    { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
+  ): HTMLImageElement | null {
+    if (!src || typeof src !== "string" || typeof Image === "undefined") {
+      return null;
     }
 
-    return image;
-  }
-}
+    const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
+      images = cacheFor(kind),
+      cached = images.get(src);
 
-function preloadImages(
-  srcs: readonly unknown[] | null | undefined,
-  options?: PreloadOptions,
-): void {
-  (srcs ?? []).forEach((src) => preloadImage(src, options));
-}
+    if (cached) {
+      rememberImage(src, cached, kind);
 
-// The live element for an already-warmed URL, so a caller can skip a second
-// Probe and decode when the frame is ready to paint.
-function getPreloadedImage(
-  src: unknown,
-  { cache = "full" }: { cache?: CacheKind } = {},
-): HTMLImageElement | null {
-  if (!src || typeof src !== "string") {
-    return null;
-  }
+      if (decode) {
+        decodeInBackground(cached);
+      }
 
-  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
-    images = cacheFor(kind),
-    image = images.get(src);
-
-  if (image) {
-    rememberImage(src, image, kind);
-  }
-
-  return image ?? null;
-}
-
-// The previous/next sources in a wrapping image sequence, skipping a
-// Neighbour that is the same image as the open one (a note with only one
-// Side) and any missing source.
-function neighbouringImageSources(
-  items: readonly ImageSource[] | null | undefined,
-  index: number,
-): string[] {
-  if (!items || items.length < 2 || index < 0) {
-    return [];
-  }
-
-  const count = items.length,
-    current = items.at(index),
-    sources: string[] = [];
-
-  [1, -1].forEach((offset) => {
-    const neighbour = items.at((index + offset + count) % count);
-
-    if (neighbour?.src && neighbour.src !== current?.src) {
-      sources.push(neighbour.src);
-    }
-  });
-
-  return sources;
-}
-
-// Preloads a changing set of URLs after the current paint. A non-zero `delay`
-// Waits that long before asking for an idle slot, so a held arrow key does not
-// Queue a fetch for every note it skips past.
-function useImagePreload(
-  srcs: readonly unknown[] | null | undefined,
-  {
-    cache = "full",
-    decode = false,
-    delay = 0,
-    priority = "low",
-  }: PreloadHookOptions = {},
-): void {
-  const urls = (srcs ?? []).filter(
-      (src): src is string => typeof src === "string" && src.length > 0,
-    ),
-    // The callers build fresh arrays each render; the joined key is what tells
-    // The effect whether the set actually changed.
-    key = urls.join("\n"),
-    preloadCurrentUrls = useEffectEvent(() => {
-      preloadImages(urls, { cache, decode, priority });
-    });
-
-  useEffect(() => {
-    if (!key) {
-      return;
+      return cached;
     }
 
-    let cancelled = false,
-      idleHandle: ReturnType<typeof requestIdleCallback> | null = null,
-      timer: ReturnType<typeof setTimeout> | null = null;
-    const run = () => {
-        if (!cancelled) {
-          preloadCurrentUrls();
-        }
-      },
-      runWhenIdle = () => {
-        if (cancelled) {
-          return;
-        }
+    {
+      const image = new Image();
+      image.decoding = "async";
 
-        if (typeof requestIdleCallback === "function") {
-          idleHandle = requestIdleCallback(run, { timeout: 500 });
-        } else {
-          timer = setTimeout(run, 0);
+      if ("fetchPriority" in image) {
+        image.fetchPriority = priority;
+      }
+
+      // A failed speculative load must not poison the cache: drop it so a later
+      // Open retries instead of reusing a dead image element.
+      image.onerror = () => {
+        if (images.get(src) === image) {
+          images.delete(src);
         }
       };
 
-    if (delay > 0) {
-      timer = setTimeout(runWhenIdle, delay);
-    } else {
-      runWhenIdle();
+      image.src = src;
+      rememberImage(src, image, kind);
+
+      if (decode) {
+        decodeInBackground(image);
+      }
+
+      return image;
+    }
+  },
+  preloadImages = function preloadImages(
+    srcs: readonly unknown[] | null | undefined,
+    options?: PreloadOptions,
+  ): void {
+    (srcs ?? []).forEach((src) => preloadImage(src, options));
+  },
+  // The live element for an already-warmed URL, so a caller can skip a second
+  // Probe and decode when the frame is ready to paint.
+  getPreloadedImage = function getPreloadedImage(
+    src: unknown,
+    { cache = "full" }: { cache?: CacheKind } = {},
+  ): HTMLImageElement | null {
+    if (!src || typeof src !== "string") {
+      return null;
     }
 
-    return () => {
-      cancelled = true;
+    const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
+      images = cacheFor(kind),
+      image = images.get(src);
 
-      if (idleHandle != null && typeof cancelIdleCallback === "function") {
-        cancelIdleCallback(idleHandle);
+    if (image) {
+      rememberImage(src, image, kind);
+    }
+
+    return image ?? null;
+  },
+  // The previous/next sources in a wrapping image sequence, skipping a
+  // Neighbour that is the same image as the open one (a note with only one
+  // Side) and any missing source.
+  neighbouringImageSources = function neighbouringImageSources(
+    items: readonly ImageSource[] | null | undefined,
+    index: number,
+  ): string[] {
+    if (!items || items.length < 2 || index < 0) {
+      return [];
+    }
+
+    const count = items.length,
+      current = items.at(index),
+      sources: string[] = [];
+
+    [1, -1].forEach((offset) => {
+      const neighbour = items.at((index + offset + count) % count);
+
+      if (neighbour?.src && neighbour.src !== current?.src) {
+        sources.push(neighbour.src);
+      }
+    });
+
+    return sources;
+  },
+  // Preloads a changing set of URLs after the current paint. A non-zero `delay`
+  // Waits that long before asking for an idle slot, so a held arrow key does not
+  // Queue a fetch for every note it skips past.
+  useImagePreload = function useImagePreload(
+    srcs: readonly unknown[] | null | undefined,
+    {
+      cache = "full",
+      decode = false,
+      delay = 0,
+      priority = "low",
+    }: PreloadHookOptions = {},
+  ): void {
+    const urls = (srcs ?? []).filter(
+        (src): src is string => typeof src === "string" && src.length > 0,
+      ),
+      // The callers build fresh arrays each render; the joined key is what tells
+      // The effect whether the set actually changed.
+      key = urls.join("\n"),
+      preloadCurrentUrls = useEffectEvent(() => {
+        preloadImages(urls, { cache, decode, priority });
+      });
+
+    useEffect(() => {
+      if (!key) {
+        return;
       }
 
-      if (timer != null) {
-        clearTimeout(timer);
+      let cancelled = false,
+        idleHandle: ReturnType<typeof requestIdleCallback> | null = null,
+        timer: ReturnType<typeof setTimeout> | null = null;
+      const run = () => {
+          if (!cancelled) {
+            preloadCurrentUrls();
+          }
+        },
+        runWhenIdle = () => {
+          if (cancelled) {
+            return;
+          }
+
+          if (typeof requestIdleCallback === "function") {
+            idleHandle = requestIdleCallback(run, { timeout: 500 });
+          } else {
+            timer = setTimeout(run, 0);
+          }
+        };
+
+      if (delay > 0) {
+        timer = setTimeout(runWhenIdle, delay);
+      } else {
+        runWhenIdle();
       }
-    };
-    // The callers pass fresh arrays each render; `key` is what says whether
-    // The set of sources actually changed.
-  }, [cache, decode, delay, key, priority]);
-}
+
+      return () => {
+        cancelled = true;
+
+        if (idleHandle != null && typeof cancelIdleCallback === "function") {
+          cancelIdleCallback(idleHandle);
+        }
+
+        if (timer != null) {
+          clearTimeout(timer);
+        }
+      };
+      // The callers pass fresh arrays each render; `key` is what says whether
+      // The set of sources actually changed.
+    }, [cache, decode, delay, key, priority]);
+  };
 
 export {
   getPreloadedImage,

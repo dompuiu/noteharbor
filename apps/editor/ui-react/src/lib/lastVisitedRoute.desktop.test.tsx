@@ -12,47 +12,45 @@ import {
   LastVisitedRouteSync,
 } from "./lastVisitedRoute";
 
-function LocationProbe() {
-  const location = useLocation();
-  return (
-    <output data-testid="location">
-      {`${location.pathname}${location.search}${location.hash}`}
-    </output>
-  );
-}
+const LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return (
+      <output data-testid="location">
+        {`${location.pathname}${location.search}${location.hash}`}
+      </output>
+    );
+  },
+  HashNavigator = function HashNavigator() {
+    const navigate = useNavigate();
 
-function HashNavigator() {
-  const navigate = useNavigate();
-
-  return (
-    <>
-      <button
-        onClick={() => navigate("/catalog/all-notes#slideshow/2")}
-        type="button"
-      >
-        note 2
-      </button>
-      <button
-        onClick={() => navigate("/catalog/all-notes#slideshow/3")}
-        type="button"
-      >
-        note 3
-      </button>
-    </>
-  );
-}
-
-function renderWithSync(initialEntries: string[]) {
-  return render(
-    <MemoryRouter initialEntries={initialEntries}>
-      <LastVisitedRouteSync />
-      <HashNavigator />
-      <Routes>
-        <Route element={<LocationProbe />} path="*" />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
+    return (
+      <>
+        <button
+          onClick={() => navigate("/catalog/all-notes#slideshow/2")}
+          type="button"
+        >
+          note 2
+        </button>
+        <button
+          onClick={() => navigate("/catalog/all-notes#slideshow/3")}
+          type="button"
+        >
+          note 3
+        </button>
+      </>
+    );
+  },
+  renderWithSync = function renderWithSync(initialEntries: string[]) {
+    return render(
+      <MemoryRouter initialEntries={initialEntries}>
+        <LastVisitedRouteSync />
+        <HashNavigator />
+        <Routes>
+          <Route element={<LocationProbe />} path="*" />
+        </Routes>
+      </MemoryRouter>,
+    );
+  };
 
 beforeEach(() => {
   window.localStorage.clear();

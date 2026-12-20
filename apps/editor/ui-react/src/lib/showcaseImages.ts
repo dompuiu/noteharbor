@@ -9,64 +9,62 @@ import type { Note } from "../types/domain";
 import { textValue } from "./text";
 
 const IMAGE_SLOTS: [string, string][] = [
-  ["front", "thumbnail"],
-  ["front", "full"],
-  ["back", "thumbnail"],
-  ["back", "full"],
-];
-
-function versionedImagePath(
-  path: string | null | undefined,
-  version: unknown,
-): string {
-  if (!path) {
-    return "";
-  }
-
-  const separator = path.includes("?") ? "&" : "?";
-  return version
-    ? `${path}${separator}v=${encodeURIComponent(textValue(version))}`
-    : path;
-}
-
-function pickNoteImage(
-  note: Note | null | undefined,
-  type: string,
-  variant = "full",
-): string {
-  const localPath =
-    note?.images.find(
-      (image) => image.type === type && image.variant === variant,
-    )?.localPath ?? null;
-
-  return versionedImagePath(localPath, note?.updated_at);
-}
-
-// The first resolvable image, in the presentation order: front (thumbnail, then
-// Full), then back (thumbnail, then full). Returns `{ path, type, variant }` so
-// The card knows which side it is showing, or null when the note has none.
-function firstAvailableNoteImage(
-  note: Note | null | undefined,
-): { path: string; type: string; variant: string } | null {
-  for (const [type, variant] of IMAGE_SLOTS) {
-    const path = pickNoteImage(note, type, variant);
-
-    if (path) {
-      return { path, type, variant };
+    ["front", "thumbnail"],
+    ["front", "full"],
+    ["back", "thumbnail"],
+    ["back", "full"],
+  ],
+  versionedImagePath = function versionedImagePath(
+    path: string | null | undefined,
+    version: unknown,
+  ): string {
+    if (!path) {
+      return "";
     }
-  }
 
-  return null;
-}
+    const separator = path.includes("?") ? "&" : "?";
+    return version
+      ? `${path}${separator}v=${encodeURIComponent(textValue(version))}`
+      : path;
+  },
+  pickNoteImage = function pickNoteImage(
+    note: Note | null | undefined,
+    type: string,
+    variant = "full",
+  ): string {
+    const localPath =
+      note?.images.find(
+        (image) => image.type === type && image.variant === variant,
+      )?.localPath ?? null;
 
-// The back face's path, thumbnail first with a full-size fallback. The flip
-// Control only exists when this is a distinct back beside a front.
-function pickBackImage(note: Note | null | undefined): string {
-  return (
-    pickNoteImage(note, "back", "thumbnail") ||
-    pickNoteImage(note, "back", "full")
-  );
-}
+    return versionedImagePath(localPath, note?.updated_at);
+  },
+  // The first resolvable image, in the presentation order: front (thumbnail, then
+  // Full), then back (thumbnail, then full). Returns `{ path, type, variant }` so
+  // The card knows which side it is showing, or null when the note has none.
+  firstAvailableNoteImage = function firstAvailableNoteImage(
+    note: Note | null | undefined,
+  ): { path: string; type: string; variant: string } | null {
+    for (const [type, variant] of IMAGE_SLOTS) {
+      const path = pickNoteImage(note, type, variant);
+
+      if (path) {
+        return { path, type, variant };
+      }
+    }
+
+    return null;
+  },
+  // The back face's path, thumbnail first with a full-size fallback. The flip
+  // Control only exists when this is a distinct back beside a front.
+  pickBackImage = function pickBackImage(
+    note: Note | null | undefined,
+  ): string {
+    return (
+      pickNoteImage(note, "back", "thumbnail") ||
+      pickNoteImage(note, "back", "full")
+    );
+  };
 
 export {
   firstAvailableNoteImage,

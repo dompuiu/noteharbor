@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function sameDependencies(
+let sameDependencies = function sameDependencies(
   left: readonly unknown[],
   right: readonly unknown[],
 ): boolean {
@@ -8,12 +8,14 @@ function sameDependencies(
     left.length === right.length &&
     left.every((value, index) => Object.is(value, right[index]))
   );
-}
+};
 
 // Bumps a render version whenever the named dependencies change, replacing an
 // Effect that mirrored them into state. Callers push the version into the
 // Dependencies of the measurement effect they want re-run.
-export function useDependencyVersion(dependencies: readonly unknown[]): number {
+export const useDependencyVersion = function useDependencyVersion(
+  dependencies: readonly unknown[],
+): number {
   const [snapshot, setSnapshot] = useState(dependencies),
     [version, setVersion] = useState(0);
 
@@ -23,4 +25,4 @@ export function useDependencyVersion(dependencies: readonly unknown[]): number {
   }
 
   return version;
-}
+};

@@ -8,7 +8,7 @@ interface ShowcaseCategoryTileProps {
   onOpen: () => void;
 }
 
-function ShowcaseCategoryTile({
+const ShowcaseCategoryTile = function ShowcaseCategoryTile({
   centered = false,
   onOpen,
 }: ShowcaseCategoryTileProps) {
@@ -21,6 +21,6 @@ function ShowcaseCategoryTile({
       variant={centered ? "centered" : "bar"}
     />
   );
-}
+};
 
 export { ShowcaseCategoryTile };

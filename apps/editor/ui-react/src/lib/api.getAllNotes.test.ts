@@ -4,15 +4,14 @@ import { makeCollection } from "../test/fixtures";
 
 const HTTP_OK_STATUS = 200,
   HTTP_REDIRECT_STATUS = 300,
-  HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
-    status,
-    json: async () => body,
+  HTTP_INTERNAL_SERVER_ERROR_STATUS = 500,
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
+      status,
+      json: async () => body,
+    };
   };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

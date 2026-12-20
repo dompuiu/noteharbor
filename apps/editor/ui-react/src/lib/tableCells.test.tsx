@@ -4,7 +4,7 @@ import { compileHighlightTerms, highlightTerms } from "./tableCells";
 
 type MarkElement = ReactElement<{ children?: ReactNode }>;
 
-function markElements(node: ReactNode): MarkElement[] {
+const markElements = function markElements(node: ReactNode): MarkElement[] {
   if (!Array.isArray(node)) {
     throw new TypeError("expected highlighted parts");
   }
@@ -16,7 +16,7 @@ function markElements(node: ReactNode): MarkElement[] {
       "type" in part &&
       part.type === "mark",
   );
-}
+};
 
 // The table marks the terms a row matched in every cell of every row, so the
 // Pattern has to be built once per query rather than once per cell.

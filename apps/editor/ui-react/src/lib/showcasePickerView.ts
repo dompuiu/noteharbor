@@ -73,7 +73,76 @@ const PICKER_COLUMN_BASE: TableColumn = {
     pickerColumn("serial", "Serial"),
     pickerColumn("tags", "Tags"),
   ],
-  defaultPickerSortKey = "default";
+  defaultPickerSortKey = "default",
+  // Default order is the collection order from `getAllNotes`, then each
+  // Collection's own display order. Reversing it flips both levels; the
+  // Direction control stays live so the default list can be reversed too.
+  compareDefaultOrder = function compareDefaultOrder(
+    left: Note,
+    right: Note,
+  ): number {
+    const leftCollection = Number(left.collection_order),
+      rightCollection = Number(right.collection_order),
+      leftOrder = Number.isFinite(leftCollection)
+        ? leftCollection
+        : Number.MAX_SAFE_INTEGER,
+      rightOrder = Number.isFinite(rightCollection)
+        ? rightCollection
+        : Number.MAX_SAFE_INTEGER;
+
+    if (leftOrder !== rightOrder) {
+      return leftOrder - rightOrder;
+    }
+
+    return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
+  },
+  // Choosing a field replaces the default order, so an explicit Date sort reads
+  // As a date sort rather than "owned, then date". Owned-first belongs to the
+  // Default order only; a chosen field takes over completely.
+  applyPickerView = function applyPickerView(
+    noteList: Note[],
+    {
+      conditions = [],
+      ownedFirst = false,
+      sortDirection = "asc",
+      sortKey = defaultPickerSortKey,
+    }: {
+      conditions?: FilterCondition[];
+      ownedFirst?: boolean;
+      sortDirection?: SortDirection;
+      sortKey?: string;
+    } = {},
+  ): Note[] {
+    const filtered = filterNotesByConditions(
+      noteList,
+      conditions,
+      pickerColumns,
+      { columns: pickerColumns },
+    );
+
+    if (sortKey !== defaultPickerSortKey) {
+      return sortNotesBySort(filtered, sortKey, sortDirection, {
+        columns: pickerColumns,
+      });
+    }
+
+    {
+      const ordered = [...filtered].sort(compareDefaultOrder);
+
+      if (sortDirection === "desc") {
+        ordered.reverse();
+      }
+
+      if (!ownedFirst) {
+        return ordered;
+      }
+
+      return ordered.sort(
+        (left, right) =>
+          Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
+      );
+    }
+  };
 export { pickerColumns, defaultPickerSortKey };
 
 interface PickerColumnOverrides {
@@ -81,70 +150,4 @@ interface PickerColumnOverrides {
   sortValue?: ((note: Note) => number | null) | null;
 }
 
-// Default order is the collection order from `getAllNotes`, then each
-// Collection's own display order. Reversing it flips both levels; the
-// Direction control stays live so the default list can be reversed too.
-function compareDefaultOrder(left: Note, right: Note): number {
-  const leftCollection = Number(left.collection_order),
-    rightCollection = Number(right.collection_order),
-    leftOrder = Number.isFinite(leftCollection)
-      ? leftCollection
-      : Number.MAX_SAFE_INTEGER,
-    rightOrder = Number.isFinite(rightCollection)
-      ? rightCollection
-      : Number.MAX_SAFE_INTEGER;
-
-  if (leftOrder !== rightOrder) {
-    return leftOrder - rightOrder;
-  }
-
-  return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
-}
-
-// Choosing a field replaces the default order, so an explicit Date sort reads
-// As a date sort rather than "owned, then date". Owned-first belongs to the
-// Default order only; a chosen field takes over completely.
-export function applyPickerView(
-  noteList: Note[],
-  {
-    conditions = [],
-    ownedFirst = false,
-    sortDirection = "asc",
-    sortKey = defaultPickerSortKey,
-  }: {
-    conditions?: FilterCondition[];
-    ownedFirst?: boolean;
-    sortDirection?: SortDirection;
-    sortKey?: string;
-  } = {},
-): Note[] {
-  const filtered = filterNotesByConditions(
-    noteList,
-    conditions,
-    pickerColumns,
-    { columns: pickerColumns },
-  );
-
-  if (sortKey !== defaultPickerSortKey) {
-    return sortNotesBySort(filtered, sortKey, sortDirection, {
-      columns: pickerColumns,
-    });
-  }
-
-  {
-    const ordered = [...filtered].sort(compareDefaultOrder);
-
-    if (sortDirection === "desc") {
-      ordered.reverse();
-    }
-
-    if (!ownedFirst) {
-      return ordered;
-    }
-
-    return ordered.sort(
-      (left, right) =>
-        Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
-    );
-  }
-}
+export { applyPickerView };

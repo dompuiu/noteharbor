@@ -29,7 +29,154 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
     pointerEvents: "none",
   },
   labelStyle: CSSProperties = { color: "#94a3b8" },
-  valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" };
+  valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" },
+  perfGlobal = function perfGlobal(): PerfGlobal {
+    return globalThis as PerfGlobal;
+  },
+  // Called from a lazy state initializer, before any row renders, and again from
+  // The mount effect. The effect re-registers after StrictMode's simulated
+  // Unmount deletes the global; keeping the creation in a hook plus effect (not
+  // A bare render-time call) stops the compiler from caching the lookup across
+  // That cleanup.
+  registerRowSet = function registerRowSet(rows: Set<number>): Set<number> {
+    const globals = perfGlobal();
+
+    if (globals.__noteHarborPerfRows !== rows) {
+      globals.__noteHarborPerfRows = rows;
+    }
+
+    return rows;
+  },
+  newRowSet = function newRowSet(): Set<number> {
+    const globals = perfGlobal();
+
+    if (globals.__noteHarborPerfRows) {
+      return globals.__noteHarborPerfRows;
+    }
+
+    return registerRowSet(new Set<number>());
+  },
+  TablePerfOverlay = function TablePerfOverlay({
+    children,
+  }: TablePerfOverlayProps) {
+    const rows = useMemo(() => newRowSet(), []),
+      durationRef = useRef<HTMLSpanElement | null>(null),
+      rowsRef = useRef<HTMLSpanElement | null>(null),
+      // The profiler callback can run before the panel's refs are attached on the
+      // First commit, so keep the latest numbers here and paint them after mount.
+      latestRef = useRef({ duration: "-", rows: "- rows" }),
+      burstRef = useRef<CommitBurst | null>(null);
+
+    let paint = function paint() {
+        if (durationRef.current) {
+          durationRef.current.textContent = latestRef.current.duration;
+        }
+
+        if (rowsRef.current) {
+          rowsRef.current.textContent = latestRef.current.rows;
+        }
+      },
+      handleRender = function handleRender(
+        id: string,
+        phase: "mount" | "update" | "nested-update",
+        actualDuration: number,
+        baseDuration: number,
+        startTime: number,
+      ) {
+        const renderedRowIds = [...rows],
+          renderedRows = renderedRowIds.length;
+        rows.clear();
+
+        {
+          const now = performance.now();
+          let burst = burstRef.current;
+
+          if (!burst || now - burst.lastCommitAt > burstGapMs) {
+            burst = {
+              duration: 0,
+              rowIds: new Set<number>(),
+              lastCommitAt: now,
+            };
+            burstRef.current = burst;
+          }
+
+          burst.duration += actualDuration;
+          burst.lastCommitAt = now;
+
+          for (const rowId of renderedRowIds) {
+            burst.rowIds.add(rowId);
+          }
+
+          latestRef.current = {
+            duration: `${burst.duration.toFixed(1)} ms`,
+            rows: `${burst.rowIds.size} rows`,
+          };
+        }
+        paint();
+
+        // Playwright can collect every commit instead of sampling the panel.
+        try {
+          performance.measure("noteharbor:table-commit", {
+            start: startTime,
+            end: startTime + actualDuration,
+            detail: {
+              id,
+              phase,
+              actualDuration,
+              baseDuration,
+              rows: renderedRows,
+            },
+          });
+        } catch {
+          // User Timing options are missing in older engines; the panel still
+          // Reports the same numbers.
+        }
+      };
+
+    useEffect(() => {
+      registerRowSet(rows);
+      paint();
+
+      return () => {
+        if (perfGlobal().__noteHarborPerfRows === rows) {
+          delete perfGlobal().__noteHarborPerfRows;
+        }
+      };
+      // The panel is painted once on mount; later commits paint from the
+      // Profiler callback itself, before re-rendering anything.
+    }, [rows]);
+
+    return (
+      <>
+        <Profiler id="notes-table" onRender={handleRender}>
+          {children}
+        </Profiler>
+        <aside
+          aria-label="Table performance"
+          className="table-perf-overlay"
+          role="status"
+          style={panelStyle}
+        >
+          <span style={labelStyle}>commit</span>
+          <span
+            className="table-perf-overlay-duration"
+            ref={durationRef}
+            style={valueStyle}
+          >
+            -
+          </span>
+          <span style={labelStyle}>rendered</span>
+          <span
+            className="table-perf-overlay-rows"
+            ref={rowsRef}
+            style={valueStyle}
+          >
+            - rows
+          </span>
+        </aside>
+      </>
+    );
+  };
 export { PERF_ROWS_KEY };
 
 // The dev readout's row set is optional: it exists only while the overlay is
@@ -37,35 +184,6 @@ export { PERF_ROWS_KEY };
 type PerfGlobal = typeof globalThis & {
   __noteHarborPerfRows?: Set<number>;
 };
-
-function perfGlobal(): PerfGlobal {
-  return globalThis as PerfGlobal;
-}
-
-// Called from a lazy state initializer, before any row renders, and again from
-// The mount effect. The effect re-registers after StrictMode's simulated
-// Unmount deletes the global; keeping the creation in a hook plus effect (not
-// A bare render-time call) stops the compiler from caching the lookup across
-// That cleanup.
-function registerRowSet(rows: Set<number>): Set<number> {
-  const globals = perfGlobal();
-
-  if (globals.__noteHarborPerfRows !== rows) {
-    globals.__noteHarborPerfRows = rows;
-  }
-
-  return rows;
-}
-
-function newRowSet(): Set<number> {
-  const globals = perfGlobal();
-
-  if (globals.__noteHarborPerfRows) {
-    return globals.__noteHarborPerfRows;
-  }
-
-  return registerRowSet(new Set<number>());
-}
 
 // Wrap the Table screen when the URL carries the `perf` flag. React's commit
 // Time is the number that matters for this work, and the row count tells you
@@ -80,119 +198,4 @@ interface CommitBurst {
   lastCommitAt: number;
 }
 
-export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
-  const rows = useMemo(() => newRowSet(), []),
-    durationRef = useRef<HTMLSpanElement | null>(null),
-    rowsRef = useRef<HTMLSpanElement | null>(null),
-    // The profiler callback can run before the panel's refs are attached on the
-    // First commit, so keep the latest numbers here and paint them after mount.
-    latestRef = useRef({ duration: "-", rows: "- rows" }),
-    burstRef = useRef<CommitBurst | null>(null);
-
-  function paint() {
-    if (durationRef.current) {
-      durationRef.current.textContent = latestRef.current.duration;
-    }
-
-    if (rowsRef.current) {
-      rowsRef.current.textContent = latestRef.current.rows;
-    }
-  }
-
-  useEffect(() => {
-    registerRowSet(rows);
-    paint();
-
-    return () => {
-      if (perfGlobal().__noteHarborPerfRows === rows) {
-        delete perfGlobal().__noteHarborPerfRows;
-      }
-    };
-    // The panel is painted once on mount; later commits paint from the
-    // Profiler callback itself, before re-rendering anything.
-  }, [rows]);
-
-  function handleRender(
-    id: string,
-    phase: "mount" | "update" | "nested-update",
-    actualDuration: number,
-    baseDuration: number,
-    startTime: number,
-  ) {
-    const renderedRowIds = [...rows],
-      renderedRows = renderedRowIds.length;
-    rows.clear();
-
-    {
-      const now = performance.now();
-      let burst = burstRef.current;
-
-      if (!burst || now - burst.lastCommitAt > burstGapMs) {
-        burst = { duration: 0, rowIds: new Set<number>(), lastCommitAt: now };
-        burstRef.current = burst;
-      }
-
-      burst.duration += actualDuration;
-      burst.lastCommitAt = now;
-
-      for (const rowId of renderedRowIds) {
-        burst.rowIds.add(rowId);
-      }
-
-      latestRef.current = {
-        duration: `${burst.duration.toFixed(1)} ms`,
-        rows: `${burst.rowIds.size} rows`,
-      };
-    }
-    paint();
-
-    // Playwright can collect every commit instead of sampling the panel.
-    try {
-      performance.measure("noteharbor:table-commit", {
-        start: startTime,
-        end: startTime + actualDuration,
-        detail: {
-          id,
-          phase,
-          actualDuration,
-          baseDuration,
-          rows: renderedRows,
-        },
-      });
-    } catch {
-      // User Timing options are missing in older engines; the panel still
-      // Reports the same numbers.
-    }
-  }
-
-  return (
-    <>
-      <Profiler id="notes-table" onRender={handleRender}>
-        {children}
-      </Profiler>
-      <aside
-        aria-label="Table performance"
-        className="table-perf-overlay"
-        role="status"
-        style={panelStyle}
-      >
-        <span style={labelStyle}>commit</span>
-        <span
-          className="table-perf-overlay-duration"
-          ref={durationRef}
-          style={valueStyle}
-        >
-          -
-        </span>
-        <span style={labelStyle}>rendered</span>
-        <span
-          className="table-perf-overlay-rows"
-          ref={rowsRef}
-          style={valueStyle}
-        >
-          - rows
-        </span>
-      </aside>
-    </>
-  );
-}
+export default TablePerfOverlay;

@@ -9,43 +9,45 @@ import { styles } from "./test/stylesSource";
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
-function atRule(source: string, header: string): string | null {
-  const start = source.indexOf(header);
+const atRule = function atRule(source: string, header: string): string | null {
+    const start = source.indexOf(header);
 
-  if (start === -1) {
-    return null;
-  }
+    if (start === -1) {
+      return null;
+    }
 
-  let depth = 0;
+    let depth = 0;
 
-  for (
-    let index = source.indexOf("{", start);
-    index < source.length;
-    index += 1
-  ) {
-    if (source[index] === "{") {
-      depth += 1;
-    } else if (source[index] === "}") {
-      depth -= 1;
+    for (
+      let index = source.indexOf("{", start);
+      index < source.length;
+      index += 1
+    ) {
+      if (source[index] === "{") {
+        depth += 1;
+      } else if (source[index] === "}") {
+        depth -= 1;
 
-      if (depth === 0) {
-        return source.slice(start, index + 1);
+        if (depth === 0) {
+          return source.slice(start, index + 1);
+        }
       }
     }
-  }
 
-  return null;
-}
+    return null;
+  },
+  requireMatch = function requireMatch(
+    source: string,
+    pattern: RegExp,
+  ): RegExpMatchArray {
+    const match = source.match(pattern);
 
-function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
-  const match = source.match(pattern);
+    if (!match) {
+      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+    }
 
-  if (!match) {
-    throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
-  }
-
-  return match;
-}
+    return match;
+  };
 
 describe("showcase toolbar styles", () => {
   test("the toolbar wraps whole clusters and spaces them by column", () => {

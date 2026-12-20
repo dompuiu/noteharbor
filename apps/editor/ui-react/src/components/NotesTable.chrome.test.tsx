@@ -9,7 +9,81 @@ import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { NotesPayload } from "../types/api";
 
-const ROW_HEIGHT = 43,
+const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      ...overrides,
+    });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  resetViewButton = function resetViewButton() {
+    return screen.queryByRole("button", { name: "Reset view" });
+  },
+  hideSerialColumn = async function hideSerialColumn(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(await screen.findByRole("button", { name: "Columns" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Visible columns",
+    });
+    await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
+    await user.keyboard("{Escape}");
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer() {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    };
+  },
+  rowFor = function rowFor(
+    container: HTMLElement,
+    denomination: string,
+  ): HTMLElement {
+    const row = [
+      ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+    ].find((candidate) => candidate.textContent.includes(denomination));
+
+    if (!row) {
+      throw new Error(`missing table row: ${denomination}`);
+    }
+
+    return row;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   SHORTCUT_COLUMN_COUNT = 3,
   collectionNotes = [
@@ -68,77 +142,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    ...overrides,
-  });
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function resetViewButton() {
-  return screen.queryByRole("button", { name: "Reset view" });
-}
-
-async function hideSerialColumn(user: UserEvent): Promise<void> {
-  await user.click(await screen.findByRole("button", { name: "Columns" }));
-  const dialog = await screen.findByRole("dialog", {
-    name: "Visible columns",
-  });
-  await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
-  await user.keyboard("{Escape}");
-}
-
-function dragEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer() {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
-  };
-}
-
-function rowFor(container: HTMLElement, denomination: string): HTMLElement {
-  const row = [
-    ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-  ].find((candidate) => candidate.textContent.includes(denomination));
-
-  if (!row) {
-    throw new Error(`missing table row: ${denomination}`);
-  }
-
-  return row;
-}
-
-function requireElement<T extends Element>(element: T | null, what: string): T {
-  if (!element) {
-    throw new Error(`missing ${what}`);
-  }
-
-  return element;
 }
 
 beforeEach(() => {

@@ -3,28 +3,27 @@ import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { useFocusTrap } from "./useFocusTrap";
 
-function panel() {
-  const container = document.createElement("div"),
-    first = document.createElement("button"),
-    last = document.createElement("button");
+const panel = function panel() {
+    const container = document.createElement("div"),
+      first = document.createElement("button"),
+      last = document.createElement("button");
 
-  first.textContent = "first";
-  last.textContent = "last";
-  container.append(first, last);
-  document.body.append(container);
-  return { container, first, last };
-}
+    first.textContent = "first";
+    last.textContent = "last";
+    container.append(first, last);
+    document.body.append(container);
+    return { container, first, last };
+  },
+  setup = function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
+    const { container, first, last } = panel(),
+      ref = createRef<HTMLElement>();
+    ref.current = container;
+    {
+      const hook = renderHook(() => useFocusTrap(ref, options));
 
-function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
-  const { container, first, last } = panel(),
-    ref = createRef<HTMLElement>();
-  ref.current = container;
-  {
-    const hook = renderHook(() => useFocusTrap(ref, options));
-
-    return { ...hook, first, last };
-  }
-}
+      return { ...hook, first, last };
+    }
+  };
 
 describe("useFocusTrap", () => {
   test("wraps Tab from the last control to the first", () => {

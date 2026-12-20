@@ -3,29 +3,12 @@ import { ShowcaseNotePickerRow } from "./ShowcaseNotePickerRow";
 import type { ShowcasePickerList } from "../lib/useShowcasePickerList";
 import type { Note } from "../types/domain";
 
-const PREVIEW_OVERLAY_Z_INDEX = 10;
-
-interface ShowcaseNotePickerListProps {
-  addedIds: Set<number>;
-  availableCount: number;
-  catalogFinder: boolean;
-  list: ShowcasePickerList;
-  listRef: RefObject<HTMLDivElement | null>;
-  loadError: string;
-  loading: boolean;
-  notesCount: number;
-  selectedIds: Set<number>;
-  visible: Note[];
-  onHidePreview: (noteId: number) => void;
-  onSetActiveRow: (noteId: number | null) => void;
-  onShowPreview: (noteId: number) => void;
-  onToggle: (noteId: number) => void;
-}
+let PREVIEW_OVERLAY_Z_INDEX = 10;
 
 // The scrolling listbox under the picker header. It paints the virtual window
 // When the browser has measured the scroll element, and the plain list in
 // `jsdom` or on the first paint.
-export function ShowcaseNotePickerList({
+export const ShowcaseNotePickerList = function ShowcaseNotePickerList({
   addedIds,
   availableCount,
   catalogFinder,
@@ -41,7 +24,7 @@ export function ShowcaseNotePickerList({
   onShowPreview,
   onToggle,
 }: ShowcaseNotePickerListProps) {
-  function row(note: Note) {
+  const row = function row(note: Note) {
     const isAdded = addedIds.has(note.id),
       previewOpen = list.thumbPreview?.noteId === note.id;
 
@@ -62,7 +45,7 @@ export function ShowcaseNotePickerList({
         registerThumb={(element) => list.registerThumbElement(note.id, element)}
       />
     );
-  }
+  };
 
   return (
     <div
@@ -162,4 +145,21 @@ export function ShowcaseNotePickerList({
       ) : null}
     </div>
   );
+};
+
+interface ShowcaseNotePickerListProps {
+  addedIds: Set<number>;
+  availableCount: number;
+  catalogFinder: boolean;
+  list: ShowcasePickerList;
+  listRef: RefObject<HTMLDivElement | null>;
+  loadError: string;
+  loading: boolean;
+  notesCount: number;
+  selectedIds: Set<number>;
+  visible: Note[];
+  onHidePreview: (noteId: number) => void;
+  onSetActiveRow: (noteId: number | null) => void;
+  onShowPreview: (noteId: number) => void;
+  onToggle: (noteId: number) => void;
 }

@@ -6,83 +6,80 @@ import { makeNote } from "../test/fixtures";
 import { dataColumns } from "./tableColumns";
 
 // The third row is the only one whose denomination contains "alpha".
-const ALPHABET_NOTE_ID = 3;
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    catalog_number: "",
-    issue_date: "",
-    grading_company: "",
-    grade: "",
-    serial: "",
-    tags: [],
-    ...overrides,
-  });
-}
-
-// The pressed key and its `preventDefault` spy kept apart, so an assertion
-// Names the mock instead of reaching it through the KeyboardEvent method.
-function shortcut(overrides: Partial<KeyboardEvent> = {}): {
-  event: KeyboardEvent;
-  preventDefault: ReturnType<typeof vi.fn>;
-} {
-  const preventDefault = vi.fn();
-
-  return {
-    event: {
-      altKey: false,
-      ctrlKey: false,
-      key: "",
-      metaKey: false,
-      preventDefault,
-      shiftKey: false,
+const ALPHABET_NOTE_ID = 3,
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      catalog_number: "",
+      issue_date: "",
+      grading_company: "",
+      grade: "",
+      serial: "",
+      tags: [],
       ...overrides,
-    } as unknown as KeyboardEvent,
-    preventDefault,
-  };
-}
+    });
+  },
+  // The pressed key and its `preventDefault` spy kept apart, so an assertion
+  // Names the mock instead of reaching it through the KeyboardEvent method.
+  shortcut = function shortcut(overrides: Partial<KeyboardEvent> = {}): {
+    event: KeyboardEvent;
+    preventDefault: ReturnType<typeof vi.fn>;
+  } {
+    const preventDefault = vi.fn();
 
-type FindOptions = Parameters<typeof useTableFind>[0];
+    return {
+      event: {
+        altKey: false,
+        ctrlKey: false,
+        key: "",
+        metaKey: false,
+        preventDefault,
+        shiftKey: false,
+        ...overrides,
+      } as unknown as KeyboardEvent,
+      preventDefault,
+    };
+  },
+  setup = function setup(overrides: Partial<FindOptions> = {}) {
+    const rows = [
+        note(1, { denomination: "alpha" }),
+        note(2, { denomination: "beta" }),
+        note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
+      ],
+      onCloseFocus = vi.fn(),
+      onRevealMatch = vi.fn(),
+      onSearchAll = vi.fn(),
+      props: FindOptions = {
+        allRows: rows,
+        hasActiveFilters: false,
+        onCloseFocus,
+        onRevealMatch,
+        onSearchAll,
+        rows,
+        searchColumns: dataColumns,
+        ...overrides,
+      },
+      view = renderHook((next) => useTableFind(next), {
+        initialProps: props,
+      }),
+      input = document.createElement("input");
 
-function setup(overrides: Partial<FindOptions> = {}) {
-  const rows = [
-      note(1, { denomination: "alpha" }),
-      note(2, { denomination: "beta" }),
-      note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
-    ],
-    onCloseFocus = vi.fn(),
-    onRevealMatch = vi.fn(),
-    onSearchAll = vi.fn(),
-    props: FindOptions = {
-      allRows: rows,
-      hasActiveFilters: false,
+    document.body.append(input);
+    view.result.current.inputRef.current = input;
+
+    return {
+      ...view,
+      input,
       onCloseFocus,
       onRevealMatch,
       onSearchAll,
-      rows,
-      searchColumns: dataColumns,
-      ...overrides,
-    },
-    view = renderHook((next) => useTableFind(next), {
-      initialProps: props,
-    }),
-    input = document.createElement("input");
-
-  document.body.append(input);
-  view.result.current.inputRef.current = input;
-
-  return {
-    ...view,
-    input,
-    onCloseFocus,
-    onRevealMatch,
-    onSearchAll,
-    props,
+      props,
+    };
   };
-}
+
+type FindOptions = Parameters<typeof useTableFind>[0];
 
 describe("useTableFind", () => {
   beforeEach(() => {

@@ -26,326 +26,378 @@ export interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
 
-export function inferGradingCompany(
-  url: string,
-): "PMG" | "PCGS" | "TQG" | null {
-  const lower = url.toLowerCase();
-  if (lower.includes("pmgnotes.com")) {
-    return "PMG";
-  }
-  if (lower.includes("pcgs.com/banknotes/cert/")) {
-    return "PCGS";
-  }
-  if (lower.includes("tqggrading.com")) {
-    return "TQG";
-  }
-  return null;
-}
+let normalizePcgsGrade = function normalizePcgsGrade(
+    scrapedData: Record<string, unknown>,
+  ): string | null {
+    const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
+      explicitGrade = textValue(scrapedData.grade ?? "").trim(),
+      hasPpq =
+        textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
+        explicitGrade.includes("PPQ") ||
+        scrapedData.opq === true;
 
-function normalizePcgsGrade(
-  scrapedData: Record<string, unknown>,
-): string | null {
-  const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
-    explicitGrade = textValue(scrapedData.grade ?? "").trim(),
-    hasPpq =
-      textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
-      explicitGrade.includes("PPQ") ||
-      scrapedData.opq === true;
-
-  if (displayGrade) {
-    return [displayGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
-  }
-
-  if (!explicitGrade) {
-    return null;
-  }
-
-  {
-    const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
-    if (!numericGrade) {
-      return explicitGrade;
+    if (displayGrade) {
+      return [displayGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
     }
 
-    return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
-  }
-}
-
-function extractWatermarkFromPmSignaturesVignettes(
-  value: unknown,
-): string | null {
-  const normalized = textValue(value ?? "").trim();
-  if (!normalized) {
-    return null;
-  }
-
-  {
-    const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
-    return match?.[1]?.trim() || null;
-  }
-}
-
-function pickGrade({
-  company,
-  data,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-}): unknown {
-  const pcgsGrade = company === "PCGS" ? normalizePcgsGrade(data) : null;
-  if (pcgsGrade) {
-    return pcgsGrade;
-  }
-
-  if (company === "TQG") {
-    return [data.grade, data.designation].filter(Boolean).join(" ");
-  }
-
-  return data.grade;
-}
-
-function pickSerial({
-  company,
-  data,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-}): unknown {
-  if (company === "PCGS") {
-    return data.serial_number;
-  }
-  if (company === "TQG") {
-    return data.serial_no;
-  }
-  return data.serial_number ?? data.serial;
-}
-
-function pickCatalogNumber({
-  company,
-  data,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-}): unknown {
-  const pmgNoteCatalogNumber = extractCatalogNumberFromPmNote(
-    data.note,
-    data.region,
-  );
-
-  if (company === "PCGS") {
-    return data.catalog_number;
-  }
-  if (company === "TQG") {
-    return data.world_pick;
-  }
-
-  return (
-    pmgNoteCatalogNumber ??
-    data.pmg_cert ??
-    data.cert_no ??
-    data.certificate_no ??
-    data.certificate_number ??
-    data.cert
-  );
-}
-
-function pickDenomination({
-  company,
-  data,
-  pmgDescriptionFields,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-  pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
-}): unknown {
-  if (data.denomination != null) {
-    return data.denomination;
-  }
-  if (company === "TQG" && data.face_value != null) {
-    return data.face_value;
-  }
-  return pmgDescriptionFields.denomination;
-}
-
-function pickIssueDate({
-  company,
-  data,
-  pmgDescriptionFields,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-  pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
-}): unknown {
-  if (company === "PCGS" && data.date != null) {
-    return data.date;
-  }
-  if (data.issue_date != null) {
-    return data.issue_date;
-  }
-  if (data.year != null) {
-    return data.year;
-  }
-  if (data.date != null) {
-    return data.date;
-  }
-  if (company === "TQG" && data.years != null) {
-    return data.years;
-  }
-  return pmgDescriptionFields.issueDate;
-}
-
-function pickWatermark(data: Record<string, unknown>): unknown {
-  if (data.watermark != null) {
-    return data.watermark;
-  }
-  return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
-}
-
-function pickNotes({
-  company,
-  data,
-}: {
-  company: ReturnType<typeof inferGradingCompany>;
-  data: Record<string, unknown>;
-}): unknown {
-  if (company !== "PCGS") {
-    return null;
-  }
-  return data.banknote_details ?? data.details ?? null;
-}
-
-export function mapScrapedFields(
-  scrapedData: Record<string, unknown>,
-  url: string,
-): Record<string, unknown> {
-  const updates: Record<string, unknown> = {},
-    company = inferGradingCompany(url),
-    pmgDescriptionFields =
-      company === "PMG"
-        ? extractPmgDescriptionFields(
-            scrapedData.note_description ?? scrapedData.description,
-          )
-        : {},
-    grade = pickGrade({ company, data: scrapedData });
-  if (grade) {
-    updates.grade = grade;
-  }
-
-  {
-    const serial = pickSerial({ company, data: scrapedData });
-    if (serial) {
-      updates.serial = serial;
-    }
-  }
-
-  {
-    const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
-    if (catalogNumber) {
-      updates.catalog_number = catalogNumber;
-    }
-  }
-
-  {
-    const denomination = pickDenomination({
-      company,
-      data: scrapedData,
-      pmgDescriptionFields,
-    });
-    if (denomination) {
-      updates.denomination = denomination;
-    }
-  }
-
-  {
-    const issueDate = pickIssueDate({
-      company,
-      data: scrapedData,
-      pmgDescriptionFields,
-    });
-    if (issueDate) {
-      updates.issue_date = issueDate;
-    }
-  }
-
-  {
-    const watermark = pickWatermark(scrapedData);
-    if (watermark) {
-      updates.watermark = watermark;
-    }
-  }
-
-  {
-    const notes = pickNotes({ company, data: scrapedData });
-    if (notes) {
-      updates.notes = notes;
-    }
-  }
-
-  if (company) {
-    updates.grading_company = company;
-  }
-
-  return updates;
-}
-
-export function resolveScrapeUpdates(
-  currentForm: NoteFormState,
-  scrapedUpdates: Record<string, unknown>,
-): { autoFillUpdates: Record<string, string>; conflicts: ScrapeConflict[] } {
-  const result: {
-    autoFillUpdates: Record<string, string>;
-    conflicts: ScrapeConflict[];
-  } = { autoFillUpdates: {}, conflicts: [] };
-
-  for (const [fieldName, scrapedValue] of Object.entries(scrapedUpdates)) {
-    const nextValue = textValue(scrapedValue ?? "").trim();
-
-    if (!nextValue) {
-      continue;
+    if (!explicitGrade) {
+      return null;
     }
 
     {
-      const currentValue = String(currentForm[fieldName] ?? "").trim();
-
-      if (!currentValue) {
-        result.autoFillUpdates[fieldName] = nextValue;
-        continue;
+      const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
+      if (!numericGrade) {
+        return explicitGrade;
       }
 
-      if (currentValue === nextValue) {
-        continue;
-      }
-
-      result.conflicts.push({
-        fieldName,
-        label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-        currentValue,
-        scrapedValue: nextValue,
-      });
+      return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
     }
-  }
+  },
+  extractWatermarkFromPmSignaturesVignettes =
+    function extractWatermarkFromPmSignaturesVignettes(
+      value: unknown,
+    ): string | null {
+      const normalized = textValue(value ?? "").trim();
+      if (!normalized) {
+        return null;
+      }
 
-  return result;
-}
+      {
+        const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
+        return match?.[1]?.trim() || null;
+      }
+    },
+  pickGrade = function pickGrade({
+    company,
+    data,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+  }): unknown {
+    const pcgsGrade = company === "PCGS" ? normalizePcgsGrade(data) : null;
+    if (pcgsGrade) {
+      return pcgsGrade;
+    }
 
-export function urlHostname(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
+    if (company === "TQG") {
+      return [data.grade, data.designation].filter(Boolean).join(" ");
+    }
 
-export function pendingScrapedImagesFromPreview(
-  images: ScrapePreviewImage[],
-): Record<string, string | null> {
-  const pendingImages: Record<string, string | null> = {};
+    return data.grade;
+  },
+  pickSerial = function pickSerial({
+    company,
+    data,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+  }): unknown {
+    if (company === "PCGS") {
+      return data.serial_number;
+    }
+    if (company === "TQG") {
+      return data.serial_no;
+    }
+    return data.serial_number ?? data.serial;
+  },
+  pickCatalogNumber = function pickCatalogNumber({
+    company,
+    data,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+  }): unknown {
+    const pmgNoteCatalogNumber = extractCatalogNumberFromPmNote(
+      data.note,
+      data.region,
+    );
 
-  for (const image of images) {
-    pendingImages[`image_${image.type}_${image.variant}`] = image.sourceUrl;
-  }
+    if (company === "PCGS") {
+      return data.catalog_number;
+    }
+    if (company === "TQG") {
+      return data.world_pick;
+    }
 
-  return pendingImages;
-}
+    return (
+      pmgNoteCatalogNumber ??
+      data.pmg_cert ??
+      data.cert_no ??
+      data.certificate_no ??
+      data.certificate_number ??
+      data.cert
+    );
+  },
+  pickDenomination = function pickDenomination({
+    company,
+    data,
+    pmgDescriptionFields,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+    pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+  }): unknown {
+    if (data.denomination != null) {
+      return data.denomination;
+    }
+    if (company === "TQG" && data.face_value != null) {
+      return data.face_value;
+    }
+    return pmgDescriptionFields.denomination;
+  },
+  pickIssueDate = function pickIssueDate({
+    company,
+    data,
+    pmgDescriptionFields,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+    pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+  }): unknown {
+    if (company === "PCGS" && data.date != null) {
+      return data.date;
+    }
+    if (data.issue_date != null) {
+      return data.issue_date;
+    }
+    if (data.year != null) {
+      return data.year;
+    }
+    if (data.date != null) {
+      return data.date;
+    }
+    if (company === "TQG" && data.years != null) {
+      return data.years;
+    }
+    return pmgDescriptionFields.issueDate;
+  },
+  pickWatermark = function pickWatermark(
+    data: Record<string, unknown>,
+  ): unknown {
+    if (data.watermark != null) {
+      return data.watermark;
+    }
+    return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
+  },
+  pickNotes = function pickNotes({
+    company,
+    data,
+  }: {
+    company: ReturnType<typeof inferGradingCompany>;
+    data: Record<string, unknown>;
+  }): unknown {
+    if (company !== "PCGS") {
+      return null;
+    }
+    return data.banknote_details ?? data.details ?? null;
+  };
+
+export const inferGradingCompany = function inferGradingCompany(
+    url: string,
+  ): "PMG" | "PCGS" | "TQG" | null {
+    const lower = url.toLowerCase();
+    if (lower.includes("pmgnotes.com")) {
+      return "PMG";
+    }
+    if (lower.includes("pcgs.com/banknotes/cert/")) {
+      return "PCGS";
+    }
+    if (lower.includes("tqggrading.com")) {
+      return "TQG";
+    }
+    return null;
+  },
+  mapScrapedFields = function mapScrapedFields(
+    scrapedData: Record<string, unknown>,
+    url: string,
+  ): Record<string, unknown> {
+    const updates: Record<string, unknown> = {},
+      company = inferGradingCompany(url),
+      pmgDescriptionFields =
+        company === "PMG"
+          ? extractPmgDescriptionFields(
+              scrapedData.note_description ?? scrapedData.description,
+            )
+          : {},
+      grade = pickGrade({ company, data: scrapedData });
+    if (grade) {
+      updates.grade = grade;
+    }
+
+    {
+      const serial = pickSerial({ company, data: scrapedData });
+      if (serial) {
+        updates.serial = serial;
+      }
+    }
+
+    {
+      const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
+      if (catalogNumber) {
+        updates.catalog_number = catalogNumber;
+      }
+    }
+
+    {
+      const denomination = pickDenomination({
+        company,
+        data: scrapedData,
+        pmgDescriptionFields,
+      });
+      if (denomination) {
+        updates.denomination = denomination;
+      }
+    }
+
+    {
+      const issueDate = pickIssueDate({
+        company,
+        data: scrapedData,
+        pmgDescriptionFields,
+      });
+      if (issueDate) {
+        updates.issue_date = issueDate;
+      }
+    }
+
+    {
+      const watermark = pickWatermark(scrapedData);
+      if (watermark) {
+        updates.watermark = watermark;
+      }
+    }
+
+    {
+      const notes = pickNotes({ company, data: scrapedData });
+      if (notes) {
+        updates.notes = notes;
+      }
+    }
+
+    if (company) {
+      updates.grading_company = company;
+    }
+
+    return updates;
+  },
+  resolveScrapeUpdates = function resolveScrapeUpdates(
+    currentForm: NoteFormState,
+    scrapedUpdates: Record<string, unknown>,
+  ): { autoFillUpdates: Record<string, string>; conflicts: ScrapeConflict[] } {
+    const result: {
+      autoFillUpdates: Record<string, string>;
+      conflicts: ScrapeConflict[];
+    } = { autoFillUpdates: {}, conflicts: [] };
+
+    for (const [fieldName, scrapedValue] of Object.entries(scrapedUpdates)) {
+      const nextValue = textValue(scrapedValue ?? "").trim();
+
+      if (!nextValue) {
+        continue;
+      }
+
+      {
+        const currentValue = String(currentForm[fieldName] ?? "").trim();
+
+        if (!currentValue) {
+          result.autoFillUpdates[fieldName] = nextValue;
+          continue;
+        }
+
+        if (currentValue === nextValue) {
+          continue;
+        }
+
+        result.conflicts.push({
+          fieldName,
+          label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
+          currentValue,
+          scrapedValue: nextValue,
+        });
+      }
+    }
+
+    return result;
+  },
+  urlHostname = function urlHostname(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  },
+  pendingScrapedImagesFromPreview = function pendingScrapedImagesFromPreview(
+    images: ScrapePreviewImage[],
+  ): Record<string, string | null> {
+    const pendingImages: Record<string, string | null> = {};
+
+    for (const image of images) {
+      pendingImages[`image_${image.type}_${image.variant}`] = image.sourceUrl;
+    }
+
+    return pendingImages;
+  },
+  // One scrape preview in, everything the editor needs out: the fields it can
+  // Fill, the conflicts that need a decision, the raw details it shows, the
+  // Images it staged, and the source name its report uses.
+  planScrapeResult = function planScrapeResult({
+    currentForm,
+    result,
+    url,
+  }: {
+    currentForm: NoteFormState;
+    result: ScrapePreviewResult;
+    url: string;
+  }): ScrapePlan {
+    const mappedUpdates = mapScrapedFields(result.scraped_data, url),
+      pageFieldNames = Object.keys(mappedUpdates).filter(
+        (fieldName) => fieldName !== "grading_company",
+      ),
+      details =
+        Object.keys(result.scraped_data).length > 0
+          ? (result.scraped_data as JsonValue)
+          : null,
+      source = inferGradingCompany(url) || urlHostname(url) || "the page",
+      { autoFillUpdates, conflicts } = resolveScrapeUpdates(
+        currentForm,
+        mappedUpdates,
+      );
+
+    return {
+      autoFillUpdates,
+      conflicts,
+      details,
+      mappedUpdates,
+      pageFieldNames,
+      pendingImages: pendingScrapedImagesFromPreview(result.images),
+      source,
+    };
+  },
+  formatScrapeSummary = function formatScrapeSummary({
+    count,
+    reason,
+    source,
+  }: {
+    count: number;
+    reason: ScrapeSummaryReason;
+    source: string;
+  }): string {
+    if (count) {
+      return `Filled ${count} ${count === 1 ? "field" : "fields"} from ${source}.`;
+    }
+
+    return reason === "kept"
+      ? "No fields changed; the current values were kept."
+      : `No fields changed; the note already matches ${source}.`;
+  },
+  isCdpUnreachableError = function isCdpUnreachableError(
+    error: unknown,
+  ): boolean {
+    const message = errorMessage(error);
+    return /Unable to reach the configured CDP|CDP browser .* unavailable|json\/version|Received no response from the chromium|Browser tab vanished/i.test(
+      message,
+    );
+  };
 
 export interface ScrapePlan {
   autoFillUpdates: Record<string, string>;
@@ -355,66 +407,4 @@ export interface ScrapePlan {
   pageFieldNames: string[];
   pendingImages: Record<string, string | null>;
   source: string;
-}
-
-// One scrape preview in, everything the editor needs out: the fields it can
-// Fill, the conflicts that need a decision, the raw details it shows, the
-// Images it staged, and the source name its report uses.
-export function planScrapeResult({
-  currentForm,
-  result,
-  url,
-}: {
-  currentForm: NoteFormState;
-  result: ScrapePreviewResult;
-  url: string;
-}): ScrapePlan {
-  const mappedUpdates = mapScrapedFields(result.scraped_data, url),
-    pageFieldNames = Object.keys(mappedUpdates).filter(
-      (fieldName) => fieldName !== "grading_company",
-    ),
-    details =
-      Object.keys(result.scraped_data).length > 0
-        ? (result.scraped_data as JsonValue)
-        : null,
-    source = inferGradingCompany(url) || urlHostname(url) || "the page",
-    { autoFillUpdates, conflicts } = resolveScrapeUpdates(
-      currentForm,
-      mappedUpdates,
-    );
-
-  return {
-    autoFillUpdates,
-    conflicts,
-    details,
-    mappedUpdates,
-    pageFieldNames,
-    pendingImages: pendingScrapedImagesFromPreview(result.images),
-    source,
-  };
-}
-
-export function formatScrapeSummary({
-  count,
-  reason,
-  source,
-}: {
-  count: number;
-  reason: ScrapeSummaryReason;
-  source: string;
-}): string {
-  if (count) {
-    return `Filled ${count} ${count === 1 ? "field" : "fields"} from ${source}.`;
-  }
-
-  return reason === "kept"
-    ? "No fields changed; the current values were kept."
-    : `No fields changed; the note already matches ${source}.`;
-}
-
-export function isCdpUnreachableError(error: unknown): boolean {
-  const message = errorMessage(error);
-  return /Unable to reach the configured CDP|CDP browser .* unavailable|json\/version|Received no response from the chromium|Browser tab vanished/i.test(
-    message,
-  );
 }

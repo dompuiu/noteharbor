@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { resolveListboxMove } from "./listboxMove";
 
-function key(name: string, shiftKey = false) {
+const key = function key(name: string, shiftKey = false) {
   return { key: name, shiftKey };
-}
+};
 
 describe("resolveListboxMove", () => {
   test("maps arrows and their letter aliases to one step", () => {

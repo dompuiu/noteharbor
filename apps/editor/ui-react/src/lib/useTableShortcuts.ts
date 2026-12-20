@@ -85,25 +85,30 @@ interface KeyContext {
   tableKeysActive: boolean;
 }
 
-function isPageBackgroundTarget(target: EventTarget | null): boolean {
-  // A click on non-focusable chrome leaves the document's active element on
-  // <body> / <html>.
-  return target === document.body || target === document.documentElement;
-}
+let isPageBackgroundTarget = function isPageBackgroundTarget(
+    target: EventTarget | null,
+  ): boolean {
+    // A click on non-focusable chrome leaves the document's active element on
+    // <body> / <html>.
+    return target === document.body || target === document.documentElement;
+  },
+  overlayOwnsReorderKeys = function overlayOwnsReorderKeys(
+    target: EventTarget | null,
+  ): boolean {
+    // A row menu or any other open menu/listbox claims the arrows while it is on
+    // Screen, even if focus has returned to its trigger. Modal surfaces (row
+    // Menu dialogs, the editor, the slideshow) already stop the table through
+    // `tableKeysActive`; this also covers the panel's own focused items.
+    return (
+      (target instanceof Element &&
+        Boolean(target.closest(MODAL_SURFACE_SELECTOR))) ||
+      Boolean(document.querySelector("[role='menu'], [role='listbox']"))
+    );
+  };
 
-function overlayOwnsReorderKeys(target: EventTarget | null): boolean {
-  // A row menu or any other open menu/listbox claims the arrows while it is on
-  // Screen, even if focus has returned to its trigger. Modal surfaces (row
-  // Menu dialogs, the editor, the slideshow) already stop the table through
-  // `tableKeysActive`; this also covers the panel's own focused items.
-  return (
-    (target instanceof Element &&
-      Boolean(target.closest(MODAL_SURFACE_SELECTOR))) ||
-    Boolean(document.querySelector("[role='menu'], [role='listbox']"))
-  );
-}
-
-export function useTableShortcuts(options: UseTableShortcutsOptions) {
+export const useTableShortcuts = function useTableShortcuts(
+  options: UseTableShortcutsOptions,
+) {
   const {
       activeNoteId,
       announceReorderBlock,
@@ -164,754 +169,759 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       // Checkbox inside it holds focus: arrows/j/k move the cursor, Page and
       // Home/End jump, and a held Shift rests where it is. Returns whether the
       // Key was one of them.
-      function armSelectionTabForRowMove(noteId: number | null) {
-        // With a selection on screen, moving the row cursor makes the bar the
-        // Next Tab stop again. The cursor calls this after the target row has
-        // Focus, including a virtualized row that had to mount first.
-        if (noteId == null || selectedIdsRef.current.length === 0) {
-          return;
-        }
-
-        selectionTabArmedRef.current = true;
-      }
-
-      function isScreenChromeTarget(target: EventTarget | null): boolean {
-        // Escape above the table must still reach the table's state. The page
-        // Background counts, and so does the screen's own chrome (title row,
-        // Toolbar, footer) outside the table card. Controls inside the card
-        // Keep their own keys, and modal surfaces own every key. The rail is
-        // Chrome too: it holds the view controls, not row content, so Escape
-        // There keeps reaching the table even though it lives on the card.
-        if (isPageBackgroundTarget(target)) {
-          return true;
-        }
-
-        return (
-          target instanceof Element &&
-          Boolean(tableScreenRef.current?.contains(target)) &&
-          (!tableShellRef.current?.contains(target) ||
-            Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
-          !target.closest(MODAL_SURFACE_SELECTOR)
-        );
-      }
-
-      function handleRowNavigation(event: KeyboardEvent): boolean {
-        // After Escape dropped a mouse-only selection to the anchor, the
-        // First arrow press paints the row the pointer last touched rather
-        // Than walking from the top of the table.
-        if (
-          escapeResumeNoteIdRef.current != null &&
-          document.activeElement === tableFocusAnchorRef.current &&
-          !event.shiftKey &&
-          (event.key === "ArrowDown" ||
-            event.key === "ArrowUp" ||
-            event.key === "j" ||
-            event.key === "k")
+      const armSelectionTabForRowMove = function armSelectionTabForRowMove(
+          noteId: number | null,
         ) {
-          const resumeNoteId = escapeResumeNoteIdRef.current;
-          escapeResumeNoteIdRef.current = null;
-          event.preventDefault();
-          focusRowByNoteId(resumeNoteId);
-          return true;
-        }
-
-        if (
-          !event.shiftKey &&
-          (event.key === "ArrowDown" || event.key === "j")
-        ) {
-          event.preventDefault();
-          moveRowFocus(1, armSelectionTabForRowMove);
-          return true;
-        }
-
-        if (!event.shiftKey && (event.key === "ArrowUp" || event.key === "k")) {
-          event.preventDefault();
-          moveRowFocus(-1, armSelectionTabForRowMove);
-          return true;
-        }
-
-        if (event.key === "PageDown" || event.key === "PageUp") {
-          event.preventDefault();
-          pageTable(
-            event.key === "PageDown" ? 1 : -1,
-            armSelectionTabForRowMove,
-          );
-          return true;
-        }
-
-        if (event.key === "Home" || event.key === "End") {
-          event.preventDefault();
-          const note =
-            event.key === "Home" ? orderedNotes.at(0) : orderedNotes.at(-1);
-
-          if (note) {
-            focusRowByNoteId(note.id, {
-              after: () => armSelectionTabForRowMove(note.id),
-            });
+          // With a selection on screen, moving the row cursor makes the bar the
+          // Next Tab stop again. The cursor calls this after the target row has
+          // Focus, including a virtualized row that had to mount first.
+          if (noteId == null || selectedIdsRef.current.length === 0) {
+            return;
           }
-          return true;
-        }
 
-        return false;
-      }
+          selectionTabArmedRef.current = true;
+        },
+        isScreenChromeTarget = function isScreenChromeTarget(
+          target: EventTarget | null,
+        ): boolean {
+          // Escape above the table must still reach the table's state. The page
+          // Background counts, and so does the screen's own chrome (title row,
+          // Toolbar, footer) outside the table card. Controls inside the card
+          // Keep their own keys, and modal surfaces own every key. The rail is
+          // Chrome too: it holds the view controls, not row content, so Escape
+          // There keeps reaching the table even though it lives on the card.
+          if (isPageBackgroundTarget(target)) {
+            return true;
+          }
 
-      function handleRowEscape(event: KeyboardEvent): boolean {
-        // Escape anywhere in a row — the row itself or a control inside it,
-        // Such as the checkbox, the denomination link or the actions button —
-        // Drops the row cursor and returns focus to the table anchor. Menus
-        // And popovers that own Escape stop the event before it reaches here,
-        // So they still close first. The anchor is focused explicitly (rather
-        // Than just blurring) so a following Tab press lands on the header's
-        // "select all" checkbox, and a further Escape can still clear filters.
-        if (
-          event.key !== "Escape" ||
-          !(event.target instanceof HTMLElement) ||
-          !event.target.closest("tr.table-row-link")
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        focusTableAnchor();
-        clearRowCursor();
-        return true;
-      }
-
-      function focusBulkBarExitTarget(mouseOnlyResumeId: number | null) {
-        // The bar unmounts with the selection, so hand focus back before it
-        // Goes. With a live row cursor (the painted highlight, not just the
-        // Focus memory a mouse click leaves) the cursor survives and the next
-        // Escape drops it; without one (select-all, then Tab) the anchor is the
-        // Only sensible place left.
-        const cursorId =
-          activeNoteId != null &&
-          orderedNotes.some((note) => note.id === activeNoteId)
-            ? activeNoteId
-            : null;
-
-        if (cursorId != null) {
-          focusRowByNoteId(cursorId);
-          return;
-        }
-
-        if (mouseOnlyResumeId != null) {
-          escapeResumeNoteIdRef.current = mouseOnlyResumeId;
-        }
-
-        focusTableAnchor();
-      }
-
-      function handleSelectionEscape(event: KeyboardEvent): boolean {
-        // Selection is a level above the row cursor. Escape with a selection
-        // On screen drops the selection and leaves focus (and the cursor)
-        // Alone, so a second Escape is what sends the cursor to the anchor.
-        // Only surfaces that belong to the table's selection respond: rows,
-        // The selection bar, the header's select-all checkbox, the anchor,
-        // And the screen chrome above the table. Text fields keep their own
-        // Escape.
-        if (
-          event.key !== "Escape" ||
-          selectedIdsRef.current.length === 0 ||
-          !(event.target instanceof Element)
-        ) {
-          return false;
-        }
-
-        const pageBackgroundFocused = isPageBackgroundTarget(event.target),
-          // A text field inside a row still owns its own Escape.
-          isCheckbox =
-            event.target instanceof HTMLInputElement &&
-            event.target.type === "checkbox";
-
-        if (!isCheckbox && isEditableElement(event.target)) {
-          return false;
-        }
-
-        {
-          const inBulkBar = Boolean(event.target.closest(".table-bulk-bar")),
-            inRow = Boolean(event.target.closest("tr.table-row-link")),
-            isSelectAll = event.target === selectAllRef.current,
-            onAnchor = event.target === tableFocusAnchorRef.current,
-            onScreenChrome = isScreenChromeTarget(event.target);
+          return (
+            target instanceof Element &&
+            Boolean(tableScreenRef.current?.contains(target)) &&
+            (!tableShellRef.current?.contains(target) ||
+              Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
+            !target.closest(MODAL_SURFACE_SELECTOR)
+          );
+        },
+        handleRowNavigation = function handleRowNavigation(
+          event: KeyboardEvent,
+        ): boolean {
+          // After Escape dropped a mouse-only selection to the anchor, the
+          // First arrow press paints the row the pointer last touched rather
+          // Than walking from the top of the table.
+          if (
+            escapeResumeNoteIdRef.current != null &&
+            document.activeElement === tableFocusAnchorRef.current &&
+            !event.shiftKey &&
+            (event.key === "ArrowDown" ||
+              event.key === "ArrowUp" ||
+              event.key === "j" ||
+              event.key === "k")
+          ) {
+            const resumeNoteId = escapeResumeNoteIdRef.current;
+            escapeResumeNoteIdRef.current = null;
+            event.preventDefault();
+            focusRowByNoteId(resumeNoteId);
+            return true;
+          }
 
           if (
-            !inBulkBar &&
-            !inRow &&
-            !isSelectAll &&
-            !onAnchor &&
-            !onScreenChrome
+            !event.shiftKey &&
+            (event.key === "ArrowDown" || event.key === "j")
+          ) {
+            event.preventDefault();
+            moveRowFocus(1, armSelectionTabForRowMove);
+            return true;
+          }
+
+          if (
+            !event.shiftKey &&
+            (event.key === "ArrowUp" || event.key === "k")
+          ) {
+            event.preventDefault();
+            moveRowFocus(-1, armSelectionTabForRowMove);
+            return true;
+          }
+
+          if (event.key === "PageDown" || event.key === "PageUp") {
+            event.preventDefault();
+            pageTable(
+              event.key === "PageDown" ? 1 : -1,
+              armSelectionTabForRowMove,
+            );
+            return true;
+          }
+
+          if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            const note =
+              event.key === "Home" ? orderedNotes.at(0) : orderedNotes.at(-1);
+
+            if (note) {
+              focusRowByNoteId(note.id, {
+                after: () => armSelectionTabForRowMove(note.id),
+              });
+            }
+            return true;
+          }
+
+          return false;
+        },
+        handleRowEscape = function handleRowEscape(
+          event: KeyboardEvent,
+        ): boolean {
+          // Escape anywhere in a row — the row itself or a control inside it,
+          // Such as the checkbox, the denomination link or the actions button —
+          // Drops the row cursor and returns focus to the table anchor. Menus
+          // And popovers that own Escape stop the event before it reaches here,
+          // So they still close first. The anchor is focused explicitly (rather
+          // Than just blurring) so a following Tab press lands on the header's
+          // "select all" checkbox, and a further Escape can still clear filters.
+          if (
+            event.key !== "Escape" ||
+            !(event.target instanceof HTMLElement) ||
+            !event.target.closest("tr.table-row-link")
           ) {
             return false;
           }
 
-          // A mouse-made selection has no painted row cursor, but the last
-          // Clicked checkbox still holds focus. Remember that row so the next
-          // Arrow press can paint it once the user is back on the keyboard.
-          {
-            const mouseOnlyResumeId =
-              activeNoteId == null
-                ? (selectedIdsRef.current.at(-1) ?? null)
-                : null;
-
-            event.preventDefault();
-            clearSelection();
-
-            if (inBulkBar) {
-              focusBulkBarExitTarget(mouseOnlyResumeId);
-              return true;
-            }
-
-            if (mouseOnlyResumeId != null && !isSelectAll) {
-              escapeResumeNoteIdRef.current = mouseOnlyResumeId;
-            }
-
-            if (pageBackgroundFocused) {
-              // A click above the table dropped focus to <body>. Land on the
-              // Anchor so the next Escape can clear filters and the remembered
-              // Mouse row is still there for the arrow keys.
-              focusTableAnchor();
-            } else if (inRow && mouseOnlyResumeId != null) {
-              // No painted cursor to keep, so drop the focus ring too: a
-              // Keyboard Escape would otherwise make the mouse-focused
-              // Checkbox focus-visible and repaint the row.
-              focusTableAnchor();
-            }
-          }
-        }
-
-        return true;
-      }
-
-      function handleReorderShortcut({
-        event,
-        editable,
-        tableKeysActive,
-      }: KeyContext): boolean {
-        // Alt+Up/Down reorders the focused row (or its contiguous selected
-        // Run). It sits above the column jump because both are modified arrows
-        // That must be read before the modifier guard below swallows them. A
-        // Menu, popover or modal surface owns the keys while it is open.
-        const reorderDirection =
-          event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
-
-        if (
-          !tableKeysActive ||
-          reorderDirection == null ||
-          !event.altKey ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          editable ||
-          !(event.target instanceof Element) ||
-          !event.target.closest("tr.table-row-link") ||
-          overlayOwnsReorderKeys(event.target)
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-
-        if (!reorderRail) {
-          announceReorderBlock(reorderHint);
-        } else if (canReorder || reorderSaveInFlightRef.current) {
-          // A keyboard burst may queue behind its own save; a drag save keeps
-          // The table closed to reordering until it lands.
-          handleKeyboardReorder(reorderDirection);
-        }
-
-        return true;
-      }
-
-      function columnDirection(event: KeyboardEvent): {
-        pointsToEnd: boolean;
-        pointsToStart: boolean;
-      } {
-        // Cmd/Ctrl/Shift + Left/Right (or h/l) jumps to the first/last column,
-        // Like the Viewer. The uppercase spellings cover a held Shift and Caps
-        // Lock.
-        return {
-          pointsToEnd:
-            event.key === "ArrowRight" ||
-            event.key === "l" ||
-            event.key === "L",
-          pointsToStart:
-            event.key === "ArrowLeft" || event.key === "h" || event.key === "H",
-        };
-      }
-
-      function handleColumnJump(
-        context: KeyContext,
-        direction: { pointsToEnd: boolean; pointsToStart: boolean },
-      ): boolean {
-        const { editable, event, tableKeysActive } = context;
-
-        if (
-          !tableKeysActive ||
-          !(event.metaKey || event.ctrlKey || event.shiftKey) ||
-          event.altKey ||
-          editable ||
-          (!direction.pointsToEnd && !direction.pointsToStart) ||
-          !panColumnsToEdge(direction.pointsToEnd)
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        return true;
-      }
-
-      function handleRenameEscape(event: KeyboardEvent): boolean {
-        // Esc closes an inline rename even after focus moved out of its field.
-        // The field itself handles the press while focused, before this runs.
-        // Mid-save, the request wins: the name is already on its way.
-        if (event.key !== "Escape" || !renamingCollection) {
-          return false;
-        }
-
-        if (!savingCollectionRename) {
           event.preventDefault();
-          cancelCollectionRename();
-        }
-
-        return true;
-      }
-
-      function handleTabToBulkBar({
-        event,
-        tableKeysActive,
-      }: KeyContext): boolean {
-        if (
-          event.key !== "Tab" ||
-          event.shiftKey ||
-          !tableKeysActive ||
-          !(event.target instanceof Node) ||
-          !tableShellRef.current?.contains(event.target) ||
-          !selectionTabArmedRef.current ||
-          selectedIdsRef.current.length === 0
-        ) {
-          return false;
-        }
-
-        // A fresh selection (or a row-cursor move while one exists) puts the
-        // Selection bar at the front of the table's tab cycle: the next Tab
-        // Enters its first enabled control instead of walking the row's
-        // Checkbox and links.
-        const firstBarItem = bulkBarRef.current?.querySelector(
-          "button:not([disabled]):not([tabindex='-1'])",
-        );
-
-        if (!(firstBarItem instanceof HTMLElement)) {
-          return false;
-        }
-
-        event.preventDefault();
-        selectionTabArmedRef.current = false;
-        firstBarItem.focus();
-        return true;
-      }
-
-      function handleHeaderEscape({
-        editable,
-        event,
-        tableCheckboxFocused,
-      }: KeyContext): boolean {
-        if (
-          event.key !== "Escape" ||
-          !(editable || tableCheckboxFocused) ||
-          !(event.target instanceof Element) ||
-          !event.target.closest("thead")
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        // Leave the filter (or the select-all checkbox) and land straight on the
-        // First row (Esc behaves like ArrowDown here). With no rows to land on,
-        // Fall back to the focus anchor so a further Escape can still clear the
-        // Filters.
-        if (orderedNotes[0]) {
-          focusRowByNoteId(orderedNotes[0].id);
-        } else {
           focusTableAnchor();
           clearRowCursor();
-        }
-        return true;
-      }
-
-      function handlePlainColumnPan(
-        event: KeyboardEvent,
-        direction: { pointsToEnd: boolean; pointsToStart: boolean },
-      ): boolean {
-        if (!direction.pointsToStart && !direction.pointsToEnd) {
-          return false;
-        }
-
-        const delta = direction.pointsToStart
-          ? -COLUMN_SCROLL_STEP
-          : COLUMN_SCROLL_STEP;
-
-        if (panColumnsBy(delta)) {
-          event.preventDefault();
-        }
-        return true;
-      }
-
-      function handleAnchorEscape(event: KeyboardEvent): boolean {
-        const onAnchor = event.target === tableFocusAnchorRef.current,
-          pageBackgroundFocused = isPageBackgroundTarget(event.target);
-
-        if (
-          event.key !== "Escape" ||
-          !(onAnchor || isScreenChromeTarget(event.target))
+          return true;
+        },
+        focusBulkBarExitTarget = function focusBulkBarExitTarget(
+          mouseOnlyResumeId: number | null,
         ) {
-          return false;
-        }
+          // The bar unmounts with the selection, so hand focus back before it
+          // Goes. With a live row cursor (the painted highlight, not just the
+          // Focus memory a mouse click leaves) the cursor survives and the next
+          // Escape drops it; without one (select-all, then Tab) the anchor is the
+          // Only sensible place left.
+          const cursorId =
+            activeNoteId != null &&
+            orderedNotes.some((note) => note.id === activeNoteId)
+              ? activeNoteId
+              : null;
 
-        // Deselected-row state (see above): one more Escape clears the filters,
-        // If any are set. Focus stays where the press came from, except on the
-        // Page background, where it lands on the anchor.
-        if (hasActiveFilters) {
-          event.preventDefault();
-          setConditions([]);
-
-          if (pageBackgroundFocused) {
-            focusTableAnchor();
+          if (cursorId != null) {
+            focusRowByNoteId(cursorId);
+            return;
           }
-        }
 
-        return onAnchor || hasActiveFilters;
-      }
+          if (mouseOnlyResumeId != null) {
+            escapeResumeNoteIdRef.current = mouseOnlyResumeId;
+          }
 
-      function handleCreateShortcut(
-        event: KeyboardEvent,
-        focusWithinFocusedRow: boolean,
-      ): boolean {
-        if (event.key !== "a") {
-          return false;
-        }
+          focusTableAnchor();
+        },
+        handleSelectionEscape = function handleSelectionEscape(
+          event: KeyboardEvent,
+        ): boolean {
+          // Selection is a level above the row cursor. Escape with a selection
+          // On screen drops the selection and leaves focus (and the cursor)
+          // Alone, so a second Escape is what sends the cursor to the anchor.
+          // Only surfaces that belong to the table's selection respond: rows,
+          // The selection bar, the header's select-all checkbox, the anchor,
+          // And the screen chrome above the table. Text fields keep their own
+          // Escape.
+          if (
+            event.key !== "Escape" ||
+            selectedIdsRef.current.length === 0 ||
+            !(event.target instanceof Element)
+          ) {
+            return false;
+          }
 
-        // An empty library has no collection to create a note in. The Add note
-        // Button is disabled; the shortcut has to match it. A not-yet-saved
-        // Collection has no id to create a note in either.
-        if (noCollections || isNewCollection) {
+          const pageBackgroundFocused = isPageBackgroundTarget(event.target),
+            // A text field inside a row still owns its own Escape.
+            isCheckbox =
+              event.target instanceof HTMLInputElement &&
+              event.target.type === "checkbox";
+
+          if (!isCheckbox && isEditableElement(event.target)) {
+            return false;
+          }
+
+          {
+            const inBulkBar = Boolean(event.target.closest(".table-bulk-bar")),
+              inRow = Boolean(event.target.closest("tr.table-row-link")),
+              isSelectAll = event.target === selectAllRef.current,
+              onAnchor = event.target === tableFocusAnchorRef.current,
+              onScreenChrome = isScreenChromeTarget(event.target);
+
+            if (
+              !inBulkBar &&
+              !inRow &&
+              !isSelectAll &&
+              !onAnchor &&
+              !onScreenChrome
+            ) {
+              return false;
+            }
+
+            // A mouse-made selection has no painted row cursor, but the last
+            // Clicked checkbox still holds focus. Remember that row so the next
+            // Arrow press can paint it once the user is back on the keyboard.
+            {
+              const mouseOnlyResumeId =
+                activeNoteId == null
+                  ? (selectedIdsRef.current.at(-1) ?? null)
+                  : null;
+
+              event.preventDefault();
+              clearSelection();
+
+              if (inBulkBar) {
+                focusBulkBarExitTarget(mouseOnlyResumeId);
+                return true;
+              }
+
+              if (mouseOnlyResumeId != null && !isSelectAll) {
+                escapeResumeNoteIdRef.current = mouseOnlyResumeId;
+              }
+
+              if (pageBackgroundFocused) {
+                // A click above the table dropped focus to <body>. Land on the
+                // Anchor so the next Escape can clear filters and the remembered
+                // Mouse row is still there for the arrow keys.
+                focusTableAnchor();
+              } else if (inRow && mouseOnlyResumeId != null) {
+                // No painted cursor to keep, so drop the focus ring too: a
+                // Keyboard Escape would otherwise make the mouse-focused
+                // Checkbox focus-visible and repaint the row.
+                focusTableAnchor();
+              }
+            }
+          }
+
           return true;
-        }
+        },
+        handleReorderShortcut = function handleReorderShortcut({
+          event,
+          editable,
+          tableKeysActive,
+        }: KeyContext): boolean {
+          // Alt+Up/Down reorders the focused row (or its contiguous selected
+          // Run). It sits above the column jump because both are modified arrows
+          // That must be read before the modifier guard below swallows them. A
+          // Menu, popover or modal surface owns the keys while it is open.
+          const reorderDirection =
+            event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
 
-        event.preventDefault();
+          if (
+            !tableKeysActive ||
+            reorderDirection == null ||
+            !event.altKey ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            editable ||
+            !(event.target instanceof Element) ||
+            !event.target.closest("tr.table-row-link") ||
+            overlayOwnsReorderKeys(event.target)
+          ) {
+            return false;
+          }
 
-        // "a" opens the create form after the focused row when the cursor is on
-        // (or inside) one, otherwise it falls back to the rail's Add note action
-        // So the shortcut still works from an empty focus state or right after
-        // The row cursor was cleared. This matches the row menu's
-        // "Insert note below" item, which advertises the same shortcut.
-        if (focusWithinFocusedRow && focusedRowIdRef.current != null) {
-          openCreateNoteAfter(focusedRowIdRef.current);
-        } else {
-          openCreateNote();
-        }
+          event.preventDefault();
 
-        return true;
-      }
+          if (!reorderRail) {
+            announceReorderBlock(reorderHint);
+          } else if (canReorder || reorderSaveInFlightRef.current) {
+            // A keyboard burst may queue behind its own save; a drag save keeps
+            // The table closed to reordering until it lands.
+            handleKeyboardReorder(reorderDirection);
+          }
 
-      function handleActionsMenuShortcut(
-        event: KeyboardEvent,
-        focusWithinFocusedRow: boolean,
-      ): boolean {
-        if (
-          event.key !== "o" ||
-          !focusWithinFocusedRow ||
-          focusedRowIdRef.current == null
-        ) {
-          return false;
-        }
-
-        // "o" opens the focused row's actions menu through the menu's own
-        // Imperative handle, so it shares the button's open path. Focus may sit
-        // On the row or on a control inside it — after Escape returns focus to
-        // The actions button, pressing `o` must still reopen the menu.
-        const actionsMenu = rowActionsMenuMapRef.current.get(
-          focusedRowIdRef.current,
-        );
-
-        if (!actionsMenu) {
           return true;
-        }
+        },
+        columnDirection = function columnDirection(event: KeyboardEvent): {
+          pointsToEnd: boolean;
+          pointsToStart: boolean;
+        } {
+          // Cmd/Ctrl/Shift + Left/Right (or h/l) jumps to the first/last column,
+          // Like the Viewer. The uppercase spellings cover a held Shift and Caps
+          // Lock.
+          return {
+            pointsToEnd:
+              event.key === "ArrowRight" ||
+              event.key === "l" ||
+              event.key === "L",
+            pointsToStart:
+              event.key === "ArrowLeft" ||
+              event.key === "h" ||
+              event.key === "H",
+          };
+        },
+        handleColumnJump = function handleColumnJump(
+          context: KeyContext,
+          direction: { pointsToEnd: boolean; pointsToStart: boolean },
+        ): boolean {
+          const { editable, event, tableKeysActive } = context;
 
-        event.preventDefault();
-        actionsMenu.open();
-        return true;
-      }
+          if (
+            !tableKeysActive ||
+            !(event.metaKey || event.ctrlKey || event.shiftKey) ||
+            event.altKey ||
+            editable ||
+            (!direction.pointsToEnd && !direction.pointsToStart) ||
+            !panColumnsToEdge(direction.pointsToEnd)
+          ) {
+            return false;
+          }
 
-      function handleCollectionShortcuts(
-        event: KeyboardEvent,
-        focusWithinFocusedRow: boolean,
-      ): boolean {
-        // No row cursor: Esc leaves the collection edit mode (the title field
-        // Itself handles this with its own key handler), and `e` opens it
-        // Instead of a note. A not-yet-saved collection already shows its name
-        // Field.
-        if (
-          event.key === "Escape" &&
-          !focusWithinFocusedRow &&
-          isCollectionEditing &&
-          onCancelCollectionEdit
-        ) {
           event.preventDefault();
-          onCancelCollectionEdit();
           return true;
-        }
+        },
+        handleRenameEscape = function handleRenameEscape(
+          event: KeyboardEvent,
+        ): boolean {
+          // Esc closes an inline rename even after focus moved out of its field.
+          // The field itself handles the press while focused, before this runs.
+          // Mid-save, the request wins: the name is already on its way.
+          if (event.key !== "Escape" || !renamingCollection) {
+            return false;
+          }
 
-        if (
-          event.key === "e" &&
-          !focusWithinFocusedRow &&
-          collection &&
-          canRenameCollection &&
-          Number.isInteger(collectionId) &&
-          !isNewCollection &&
-          !isCollectionEditing &&
-          !renamingCollection
-        ) {
-          event.preventDefault();
-          startCollectionRename();
+          if (!savingCollectionRename) {
+            event.preventDefault();
+            cancelCollectionRename();
+          }
+
           return true;
-        }
+        },
+        handleTabToBulkBar = function handleTabToBulkBar({
+          event,
+          tableKeysActive,
+        }: KeyContext): boolean {
+          if (
+            event.key !== "Tab" ||
+            event.shiftKey ||
+            !tableKeysActive ||
+            !(event.target instanceof Node) ||
+            !tableShellRef.current?.contains(event.target) ||
+            !selectionTabArmedRef.current ||
+            selectedIdsRef.current.length === 0
+          ) {
+            return false;
+          }
 
-        return true;
-      }
+          // A fresh selection (or a row-cursor move while one exists) puts the
+          // Selection bar at the front of the table's tab cycle: the next Tab
+          // Enters its first enabled control instead of walking the row's
+          // Checkbox and links.
+          const firstBarItem = bulkBarRef.current?.querySelector(
+            "button:not([disabled]):not([tabindex='-1'])",
+          );
 
-      function handleFocusedRowShortcuts(
-        event: KeyboardEvent,
-        rowCheckboxFocused: boolean,
-      ): void {
-        const focusedNote = orderedNotes.find(
-          (note) => note.id === focusedRowIdRef.current,
-        );
+          if (!(firstBarItem instanceof HTMLElement)) {
+            return false;
+          }
 
-        if (!focusedNote) {
-          return;
-        }
-
-        // Enter on a row checkbox opens the note, matching Enter on the row
-        // Itself. The checkbox's own Space keeps toggling the selection.
-        if (rowCheckboxFocused && event.key === "Enter") {
           event.preventDefault();
-          openSlideshow(focusedNote.id);
-          return;
-        }
-
-        if (event.key === "e") {
-          event.preventDefault();
-          openEditor(focusedNote.id);
-          return;
-        }
-
-        if (event.key === "d") {
-          event.preventDefault();
-          void handleDeleteNote(focusedNote.id);
-          return;
-        }
-
-        if (event.key === "c") {
-          event.preventDefault();
-          handleCopyNoteDetails(focusedNote);
-        }
-      }
-
-      // Only an arrow press may consume the post-Escape resume intent; anything
-      // Else means the user moved on.
-      function resetEscapeResume(event: KeyboardEvent) {
-        if (
-          event.key !== "ArrowDown" &&
-          event.key !== "ArrowUp" &&
-          event.key !== "j" &&
-          event.key !== "k"
-        ) {
-          escapeResumeNoteIdRef.current = null;
-        }
-      }
-
-      // A checkbox is a form control but has no caret or text of its own, so it
-      // Must not swallow the table's single-key shortcuts. Scope this to
-      // Checkboxes inside the table: checkboxes in dialogs and other screens
-      // Keep their existing behaviour.
-      function buildKeyContext(event: KeyboardEvent): KeyContext {
-        const tableCheckboxFocused =
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "checkbox" &&
-          Boolean(event.target.closest("table"));
-
-        return {
-          editable: !tableCheckboxFocused && isEditableElement(event.target),
+          selectionTabArmedRef.current = false;
+          firstBarItem.focus();
+          return true;
+        },
+        handleHeaderEscape = function handleHeaderEscape({
+          editable,
           event,
           tableCheckboxFocused,
-          tableKeysActive: !slideshowRouteActive && !editorOverlayOpen,
+        }: KeyContext): boolean {
+          if (
+            event.key !== "Escape" ||
+            !(editable || tableCheckboxFocused) ||
+            !(event.target instanceof Element) ||
+            !event.target.closest("thead")
+          ) {
+            return false;
+          }
+
+          event.preventDefault();
+          // Leave the filter (or the select-all checkbox) and land straight on the
+          // First row (Esc behaves like ArrowDown here). With no rows to land on,
+          // Fall back to the focus anchor so a further Escape can still clear the
+          // Filters.
+          if (orderedNotes[0]) {
+            focusRowByNoteId(orderedNotes[0].id);
+          } else {
+            focusTableAnchor();
+            clearRowCursor();
+          }
+          return true;
+        },
+        handlePlainColumnPan = function handlePlainColumnPan(
+          event: KeyboardEvent,
+          direction: { pointsToEnd: boolean; pointsToStart: boolean },
+        ): boolean {
+          if (!direction.pointsToStart && !direction.pointsToEnd) {
+            return false;
+          }
+
+          const delta = direction.pointsToStart
+            ? -COLUMN_SCROLL_STEP
+            : COLUMN_SCROLL_STEP;
+
+          if (panColumnsBy(delta)) {
+            event.preventDefault();
+          }
+          return true;
+        },
+        handleAnchorEscape = function handleAnchorEscape(
+          event: KeyboardEvent,
+        ): boolean {
+          const onAnchor = event.target === tableFocusAnchorRef.current,
+            pageBackgroundFocused = isPageBackgroundTarget(event.target);
+
+          if (
+            event.key !== "Escape" ||
+            !(onAnchor || isScreenChromeTarget(event.target))
+          ) {
+            return false;
+          }
+
+          // Deselected-row state (see above): one more Escape clears the filters,
+          // If any are set. Focus stays where the press came from, except on the
+          // Page background, where it lands on the anchor.
+          if (hasActiveFilters) {
+            event.preventDefault();
+            setConditions([]);
+
+            if (pageBackgroundFocused) {
+              focusTableAnchor();
+            }
+          }
+
+          return onAnchor || hasActiveFilters;
+        },
+        handleCreateShortcut = function handleCreateShortcut(
+          event: KeyboardEvent,
+          focusWithinFocusedRow: boolean,
+        ): boolean {
+          if (event.key !== "a") {
+            return false;
+          }
+
+          // An empty library has no collection to create a note in. The Add note
+          // Button is disabled; the shortcut has to match it. A not-yet-saved
+          // Collection has no id to create a note in either.
+          if (noCollections || isNewCollection) {
+            return true;
+          }
+
+          event.preventDefault();
+
+          // "a" opens the create form after the focused row when the cursor is on
+          // (or inside) one, otherwise it falls back to the rail's Add note action
+          // So the shortcut still works from an empty focus state or right after
+          // The row cursor was cleared. This matches the row menu's
+          // "Insert note below" item, which advertises the same shortcut.
+          if (focusWithinFocusedRow && focusedRowIdRef.current != null) {
+            openCreateNoteAfter(focusedRowIdRef.current);
+          } else {
+            openCreateNote();
+          }
+
+          return true;
+        },
+        handleActionsMenuShortcut = function handleActionsMenuShortcut(
+          event: KeyboardEvent,
+          focusWithinFocusedRow: boolean,
+        ): boolean {
+          if (
+            event.key !== "o" ||
+            !focusWithinFocusedRow ||
+            focusedRowIdRef.current == null
+          ) {
+            return false;
+          }
+
+          // "o" opens the focused row's actions menu through the menu's own
+          // Imperative handle, so it shares the button's open path. Focus may sit
+          // On the row or on a control inside it — after Escape returns focus to
+          // The actions button, pressing `o` must still reopen the menu.
+          const actionsMenu = rowActionsMenuMapRef.current.get(
+            focusedRowIdRef.current,
+          );
+
+          if (!actionsMenu) {
+            return true;
+          }
+
+          event.preventDefault();
+          actionsMenu.open();
+          return true;
+        },
+        handleCollectionShortcuts = function handleCollectionShortcuts(
+          event: KeyboardEvent,
+          focusWithinFocusedRow: boolean,
+        ): boolean {
+          // No row cursor: Esc leaves the collection edit mode (the title field
+          // Itself handles this with its own key handler), and `e` opens it
+          // Instead of a note. A not-yet-saved collection already shows its name
+          // Field.
+          if (
+            event.key === "Escape" &&
+            !focusWithinFocusedRow &&
+            isCollectionEditing &&
+            onCancelCollectionEdit
+          ) {
+            event.preventDefault();
+            onCancelCollectionEdit();
+            return true;
+          }
+
+          if (
+            event.key === "e" &&
+            !focusWithinFocusedRow &&
+            collection &&
+            canRenameCollection &&
+            Number.isInteger(collectionId) &&
+            !isNewCollection &&
+            !isCollectionEditing &&
+            !renamingCollection
+          ) {
+            event.preventDefault();
+            startCollectionRename();
+            return true;
+          }
+
+          return true;
+        },
+        handleFocusedRowShortcuts = function handleFocusedRowShortcuts(
+          event: KeyboardEvent,
+          rowCheckboxFocused: boolean,
+        ): void {
+          const focusedNote = orderedNotes.find(
+            (note) => note.id === focusedRowIdRef.current,
+          );
+
+          if (!focusedNote) {
+            return;
+          }
+
+          // Enter on a row checkbox opens the note, matching Enter on the row
+          // Itself. The checkbox's own Space keeps toggling the selection.
+          if (rowCheckboxFocused && event.key === "Enter") {
+            event.preventDefault();
+            openSlideshow(focusedNote.id);
+            return;
+          }
+
+          if (event.key === "e") {
+            event.preventDefault();
+            openEditor(focusedNote.id);
+            return;
+          }
+
+          if (event.key === "d") {
+            event.preventDefault();
+            void handleDeleteNote(focusedNote.id);
+            return;
+          }
+
+          if (event.key === "c") {
+            event.preventDefault();
+            handleCopyNoteDetails(focusedNote);
+          }
+        },
+        // Only an arrow press may consume the post-Escape resume intent; anything
+        // Else means the user moved on.
+        resetEscapeResume = function resetEscapeResume(event: KeyboardEvent) {
+          if (
+            event.key !== "ArrowDown" &&
+            event.key !== "ArrowUp" &&
+            event.key !== "j" &&
+            event.key !== "k"
+          ) {
+            escapeResumeNoteIdRef.current = null;
+          }
+        },
+        // A checkbox is a form control but has no caret or text of its own, so it
+        // Must not swallow the table's single-key shortcuts. Scope this to
+        // Checkboxes inside the table: checkboxes in dialogs and other screens
+        // Keep their existing behaviour.
+        buildKeyContext = function buildKeyContext(
+          event: KeyboardEvent,
+        ): KeyContext {
+          const tableCheckboxFocused =
+            event.target instanceof HTMLInputElement &&
+            event.target.type === "checkbox" &&
+            Boolean(event.target.closest("table"));
+
+          return {
+            editable: !tableCheckboxFocused && isEditableElement(event.target),
+            event,
+            tableCheckboxFocused,
+            tableKeysActive: !slideshowRouteActive && !editorOverlayOpen,
+          };
+        },
+        // Find, the sidebar, the reorder keys and a modifier answer before the
+        // Single-key handling below; a modifier press belongs to the browser.
+        handleOwnedKeys = function handleOwnedKeys(
+          context: KeyContext,
+          direction: { pointsToEnd: boolean; pointsToStart: boolean },
+        ): boolean {
+          const { event, tableKeysActive } = context;
+
+          // Find owns its shortcuts from anywhere on the screen, including the
+          // Sidebar and the filter field. Menus, dialogs and the editor still win.
+          if (
+            tableKeysActive &&
+            !overlayOwnsReorderKeys(event.target) &&
+            findHandleShortcut(event)
+          ) {
+            return true;
+          }
+
+          // The sidebar owns its keys while it holds focus. Bail before any of the
+          // Table's single-key handling so the rail's cursor and navigation win.
+          if (
+            event.target instanceof Element &&
+            event.target.closest("#app-sidebar")
+          ) {
+            return true;
+          }
+
+          if (
+            handleReorderShortcut(context) ||
+            handleColumnJump(context, direction)
+          ) {
+            return true;
+          }
+
+          return Boolean(event.metaKey || event.ctrlKey || event.altKey);
+        },
+        // The two single-key page actions: the help sheet and the filter bar.
+        handlePageKeys = function handlePageKeys(context: KeyContext): boolean {
+          const { editable, event } = context;
+
+          if (event.key === "?" && !editable) {
+            event.preventDefault();
+            setShowShortcutsHelp(true);
+            return true;
+          }
+
+          // The slideshow and the editor own their keys while they are open.
+          if (slideshowRouteActive || editorOverlayOpen) {
+            return true;
+          }
+
+          if (event.key === "/" && !editable) {
+            event.preventDefault();
+            focusFilterBar();
+            return true;
+          }
+
+          return false;
+        },
+        // Escape and Tab first: they move focus out of a field, a checkbox or a
+        // Selected row before a single-key shortcut can claim the press.
+        handleFocusEscapes = function handleFocusEscapes(
+          context: KeyContext,
+        ): boolean {
+          return (
+            handleRenameEscape(context.event) ||
+            handleSelectionEscape(context.event) ||
+            handleRowEscape(context.event) ||
+            handleTabToBulkBar(context) ||
+            handleHeaderEscape(context)
+          );
+        },
+        // Cursor movement, the column pan and the anchor's Escape. A text field
+        // Keeps its own keys: caret movement, dropdowns and native editing must win
+        // Over the table's single-key shortcuts.
+        handleTableNavigation = function handleTableNavigation(
+          context: KeyContext,
+          direction: { pointsToEnd: boolean; pointsToStart: boolean },
+        ): boolean {
+          if (context.editable) {
+            return true;
+          }
+
+          const { event } = context;
+
+          if (
+            handleRowNavigation(event) ||
+            handlePlainColumnPan(event, direction)
+          ) {
+            return true;
+          }
+
+          return handleAnchorEscape(event);
+        },
+        // The keys that need a row: create, the actions menu, the collection keys
+        // When no row has focus, and the focused row's own shortcuts.
+        handleRowKeys = function handleRowKeys(
+          event: KeyboardEvent,
+          context: KeyContext,
+        ): void {
+          const focusedRowElement = focusedRowIdRef.current
+              ? rowElementMapRef.current.get(focusedRowIdRef.current)
+              : null,
+            { activeElement } = document,
+            // A row checkbox is a nested control with no text of its own. Treat it
+            // Like the row for the single-key shortcuts, while Space keeps toggling
+            // The selection and the arrow keys keep walking the table.
+            rowCheckboxFocused =
+              context.tableCheckboxFocused &&
+              focusedRowElement != null &&
+              focusedRowElement.contains(activeElement),
+            // Focusing any control inside a row bubbles focus to the row, so the
+            // Row cursor can still be "on" a row while a nested button holds focus.
+            // `contains` keeps `a` inserting after that row instead of treating it
+            // As no row at all.
+            focusWithinFocusedRow =
+              focusedRowElement != null &&
+              focusedRowElement.contains(activeElement),
+            rowHasFocus =
+              Boolean(focusedRowElement) &&
+              (activeElement === focusedRowElement || rowCheckboxFocused);
+
+          if (
+            handleCreateShortcut(event, focusWithinFocusedRow) ||
+            handleActionsMenuShortcut(event, focusWithinFocusedRow)
+          ) {
+            return;
+          }
+
+          if (!rowHasFocus) {
+            handleCollectionShortcuts(event, focusWithinFocusedRow);
+            return;
+          }
+
+          handleFocusedRowShortcuts(event, rowCheckboxFocused);
+        },
+        handleGlobalKeyDown = function handleGlobalKeyDown(
+          event: KeyboardEvent,
+        ) {
+          if (showShortcutsHelp || confirmOpenRef.current) {
+            return;
+          }
+
+          resetEscapeResume(event);
+
+          const context = buildKeyContext(event),
+            direction = columnDirection(event);
+
+          if (handleOwnedKeys(context, direction)) {
+            return;
+          }
+
+          if (handlePageKeys(context)) {
+            return;
+          }
+
+          if (handleFocusEscapes(context)) {
+            return;
+          }
+
+          if (handleTableNavigation(context, direction)) {
+            return;
+          }
+
+          handleRowKeys(event, context);
         };
-      }
-
-      // Find, the sidebar, the reorder keys and a modifier answer before the
-      // Single-key handling below; a modifier press belongs to the browser.
-      function handleOwnedKeys(
-        context: KeyContext,
-        direction: { pointsToEnd: boolean; pointsToStart: boolean },
-      ): boolean {
-        const { event, tableKeysActive } = context;
-
-        // Find owns its shortcuts from anywhere on the screen, including the
-        // Sidebar and the filter field. Menus, dialogs and the editor still win.
-        if (
-          tableKeysActive &&
-          !overlayOwnsReorderKeys(event.target) &&
-          findHandleShortcut(event)
-        ) {
-          return true;
-        }
-
-        // The sidebar owns its keys while it holds focus. Bail before any of the
-        // Table's single-key handling so the rail's cursor and navigation win.
-        if (
-          event.target instanceof Element &&
-          event.target.closest("#app-sidebar")
-        ) {
-          return true;
-        }
-
-        if (
-          handleReorderShortcut(context) ||
-          handleColumnJump(context, direction)
-        ) {
-          return true;
-        }
-
-        return Boolean(event.metaKey || event.ctrlKey || event.altKey);
-      }
-
-      // The two single-key page actions: the help sheet and the filter bar.
-      function handlePageKeys(context: KeyContext): boolean {
-        const { editable, event } = context;
-
-        if (event.key === "?" && !editable) {
-          event.preventDefault();
-          setShowShortcutsHelp(true);
-          return true;
-        }
-
-        // The slideshow and the editor own their keys while they are open.
-        if (slideshowRouteActive || editorOverlayOpen) {
-          return true;
-        }
-
-        if (event.key === "/" && !editable) {
-          event.preventDefault();
-          focusFilterBar();
-          return true;
-        }
-
-        return false;
-      }
-
-      // Escape and Tab first: they move focus out of a field, a checkbox or a
-      // Selected row before a single-key shortcut can claim the press.
-      function handleFocusEscapes(context: KeyContext): boolean {
-        return (
-          handleRenameEscape(context.event) ||
-          handleSelectionEscape(context.event) ||
-          handleRowEscape(context.event) ||
-          handleTabToBulkBar(context) ||
-          handleHeaderEscape(context)
-        );
-      }
-
-      // Cursor movement, the column pan and the anchor's Escape. A text field
-      // Keeps its own keys: caret movement, dropdowns and native editing must win
-      // Over the table's single-key shortcuts.
-      function handleTableNavigation(
-        context: KeyContext,
-        direction: { pointsToEnd: boolean; pointsToStart: boolean },
-      ): boolean {
-        if (context.editable) {
-          return true;
-        }
-
-        const { event } = context;
-
-        if (
-          handleRowNavigation(event) ||
-          handlePlainColumnPan(event, direction)
-        ) {
-          return true;
-        }
-
-        return handleAnchorEscape(event);
-      }
-
-      // The keys that need a row: create, the actions menu, the collection keys
-      // When no row has focus, and the focused row's own shortcuts.
-      function handleRowKeys(event: KeyboardEvent, context: KeyContext): void {
-        const focusedRowElement = focusedRowIdRef.current
-            ? rowElementMapRef.current.get(focusedRowIdRef.current)
-            : null,
-          { activeElement } = document,
-          // A row checkbox is a nested control with no text of its own. Treat it
-          // Like the row for the single-key shortcuts, while Space keeps toggling
-          // The selection and the arrow keys keep walking the table.
-          rowCheckboxFocused =
-            context.tableCheckboxFocused &&
-            focusedRowElement != null &&
-            focusedRowElement.contains(activeElement),
-          // Focusing any control inside a row bubbles focus to the row, so the
-          // Row cursor can still be "on" a row while a nested button holds focus.
-          // `contains` keeps `a` inserting after that row instead of treating it
-          // As no row at all.
-          focusWithinFocusedRow =
-            focusedRowElement != null &&
-            focusedRowElement.contains(activeElement),
-          rowHasFocus =
-            Boolean(focusedRowElement) &&
-            (activeElement === focusedRowElement || rowCheckboxFocused);
-
-        if (
-          handleCreateShortcut(event, focusWithinFocusedRow) ||
-          handleActionsMenuShortcut(event, focusWithinFocusedRow)
-        ) {
-          return;
-        }
-
-        if (!rowHasFocus) {
-          handleCollectionShortcuts(event, focusWithinFocusedRow);
-          return;
-        }
-
-        handleFocusedRowShortcuts(event, rowCheckboxFocused);
-      }
-
-      function handleGlobalKeyDown(event: KeyboardEvent) {
-        if (showShortcutsHelp || confirmOpenRef.current) {
-          return;
-        }
-
-        resetEscapeResume(event);
-
-        const context = buildKeyContext(event),
-          direction = columnDirection(event);
-
-        if (handleOwnedKeys(context, direction)) {
-          return;
-        }
-
-        if (handlePageKeys(context)) {
-          return;
-        }
-
-        if (handleFocusEscapes(context)) {
-          return;
-        }
-
-        if (handleTableNavigation(context, direction)) {
-          return;
-        }
-
-        handleRowKeys(event, context);
-      }
 
       handleGlobalKeyDown(event);
     });
@@ -920,4 +930,4 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     window.addEventListener("keydown", runGlobalKeyDown);
     return () => window.removeEventListener("keydown", runGlobalKeyDown);
   }, []);
-}
+};

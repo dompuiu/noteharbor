@@ -6,6 +6,40 @@ import {
   menuToggleSupportedOnPlatform,
 } from "./menuBar";
 
+const keyEvent = function keyEvent(
+    key: string,
+    overrides: KeyEventOverrides = {},
+  ): KeyboardEvent {
+    return {
+      key,
+      repeat: false,
+      ctrlKey: false,
+      shiftKey: false,
+      metaKey: false,
+      ...overrides,
+    } as unknown as KeyboardEvent;
+  },
+  stubTarget = function stubTarget(): StubTarget {
+    const listeners = new Map<string, StubListener[]>();
+    return {
+      listeners,
+      addEventListener(type, handler) {
+        listeners.set(type, [...(listeners.get(type) ?? []), handler]);
+      },
+      removeEventListener(type, handler) {
+        listeners.set(
+          type,
+          (listeners.get(type) ?? []).filter((entry) => entry !== handler),
+        );
+      },
+      emit(type, event) {
+        for (const handler of listeners.get(type) ?? []) {
+          handler(event);
+        }
+      },
+    };
+  };
+
 beforeEach(() => {
   delete window.noteHarborDesktop;
   vi.restoreAllMocks();
@@ -15,20 +49,6 @@ type KeyEventOverrides = Partial<
   Pick<KeyboardEvent, "repeat" | "ctrlKey" | "shiftKey" | "metaKey">
 >;
 
-function keyEvent(
-  key: string,
-  overrides: KeyEventOverrides = {},
-): KeyboardEvent {
-  return {
-    key,
-    repeat: false,
-    ctrlKey: false,
-    shiftKey: false,
-    metaKey: false,
-    ...overrides,
-  } as unknown as KeyboardEvent;
-}
-
 type StubListener = (event: KeyboardEvent) => void;
 
 interface StubTarget {
@@ -36,27 +56,6 @@ interface StubTarget {
   addEventListener(type: string, handler: StubListener): void;
   removeEventListener(type: string, handler: StubListener): void;
   emit(type: string, event: KeyboardEvent): void;
-}
-
-function stubTarget(): StubTarget {
-  const listeners = new Map<string, StubListener[]>();
-  return {
-    listeners,
-    addEventListener(type, handler) {
-      listeners.set(type, [...(listeners.get(type) ?? []), handler]);
-    },
-    removeEventListener(type, handler) {
-      listeners.set(
-        type,
-        (listeners.get(type) ?? []).filter((entry) => entry !== handler),
-      );
-    },
-    emit(type, event) {
-      for (const handler of listeners.get(type) ?? []) {
-        handler(event);
-      }
-    },
-  };
 }
 
 describe("createMenuBarToggle", () => {

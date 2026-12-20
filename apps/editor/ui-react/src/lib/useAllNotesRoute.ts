@@ -20,35 +20,35 @@ interface UseAllNotesRouteOptions {
   setSavedSort: (sort: SavedSort) => void;
 }
 
-const slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/;
+let slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
+  normalizeSortKey = function normalizeSortKey(
+    raw: string | null,
+  ): string | null {
+    if (raw === allNotesDefaultSortKey) {
+      return allNotesDefaultSortKey;
+    }
 
-function normalizeSortKey(raw: string | null): string | null {
-  if (raw === allNotesDefaultSortKey) {
-    return allNotesDefaultSortKey;
-  }
+    return raw !== null && validSortKeys.has(raw) ? raw : null;
+  },
+  parseSlideshowHash = function parseSlideshowHash(
+    hash: string | null,
+  ): { noteId: number; previewKind: string | null } | null {
+    const match = slideshowHashPattern.exec(String(hash ?? ""));
 
-  return raw !== null && validSortKeys.has(raw) ? raw : null;
-}
+    if (!match) {
+      return null;
+    }
 
-function parseSlideshowHash(
-  hash: string | null,
-): { noteId: number; previewKind: string | null } | null {
-  const match = slideshowHashPattern.exec(String(hash ?? ""));
-
-  if (!match) {
-    return null;
-  }
-
-  return {
-    noteId: Number.parseInt(match[1], 10),
-    previewKind: match[2],
+    return {
+      noteId: Number.parseInt(match[1], 10),
+      previewKind: match[2],
+    };
   };
-}
 
 // The All notes screen's URL: the filter chips, the collection scope, the sort
 // And the slideshow hash. Every control writes here and the view is read back
 // From it, so a reload or a shared link opens the same screen.
-export function useAllNotesRoute({
+export const useAllNotesRoute = function useAllNotesRoute({
   previewKinds,
   savedSort,
   setSavedSort,
@@ -71,146 +71,143 @@ export function useAllNotesRoute({
         : "asc"
       : savedSort.sortDirection;
 
-  function allNotesUrl(hash = ""): {
-    pathname: string;
-    search: string;
-    hash: string;
-  } {
-    return {
-      pathname: location.pathname,
-      search: location.search,
-      hash,
-    };
-  }
+  let allNotesUrl = function allNotesUrl(hash = ""): {
+      pathname: string;
+      search: string;
+      hash: string;
+    } {
+      return {
+        pathname: location.pathname,
+        search: location.search,
+        hash,
+      };
+    },
+    updateParam = function updateParam(
+      name: string,
+      value: string | number | null | undefined,
+    ) {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
 
-  function updateParam(
-    name: string,
-    value: string | number | null | undefined,
-  ) {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
+          if (value == null || value === "") {
+            next.delete(name);
+          } else {
+            next.set(name, String(value));
+          }
 
-        if (value == null || value === "") {
-          next.delete(name);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    handleConditionsChange = function handleConditionsChange(
+      updater:
+        | FilterCondition[]
+        | ((current: FilterCondition[]) => FilterCondition[]),
+    ) {
+      setSearchParams(
+        (current) => {
+          const currentConditions = parseConditionsParam(
+              current.get("fc") ?? "",
+            ),
+            nextConditions =
+              typeof updater === "function"
+                ? updater(currentConditions)
+                : updater,
+            next = new URLSearchParams(current);
+
+          if (nextConditions.length > 0) {
+            next.set("fc", serializeConditions(nextConditions));
+          } else {
+            next.delete("fc");
+          }
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    handleSort = function handleSort(key: string) {
+      let nextSortKey: string | null = key,
+        nextSortDirection: SortDirection = "asc";
+
+      if (sortKey === key) {
+        if (sortDirection === "asc") {
+          nextSortDirection = "desc";
         } else {
-          next.set(name, String(value));
+          nextSortKey = null;
         }
-
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleConditionsChange(
-    updater:
-      | FilterCondition[]
-      | ((current: FilterCondition[]) => FilterCondition[]),
-  ) {
-    setSearchParams(
-      (current) => {
-        const currentConditions = parseConditionsParam(current.get("fc") ?? ""),
-          nextConditions =
-            typeof updater === "function"
-              ? updater(currentConditions)
-              : updater,
-          next = new URLSearchParams(current);
-
-        if (nextConditions.length > 0) {
-          next.set("fc", serializeConditions(nextConditions));
-        } else {
-          next.delete("fc");
-        }
-
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleSort(key: string) {
-    let nextSortKey: string | null = key,
-      nextSortDirection: SortDirection = "asc";
-
-    if (sortKey === key) {
-      if (sortDirection === "asc") {
-        nextSortDirection = "desc";
-      } else {
-        nextSortKey = null;
       }
-    }
 
-    setSavedSort({ sortKey: nextSortKey, sortDirection: nextSortDirection });
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
+      setSavedSort({
+        sortKey: nextSortKey,
+        sortDirection: nextSortDirection,
+      });
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
 
-        if (nextSortKey === null) {
+          if (nextSortKey === null) {
+            next.delete("sort");
+            next.delete("dir");
+          } else {
+            next.set("sort", nextSortKey);
+            next.set("dir", nextSortDirection);
+          }
+
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    handleClearFilters = function handleClearFilters() {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("collection");
+          next.delete("fc");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    clearSortParam = function clearSortParam() {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
           next.delete("sort");
           next.delete("dir");
-        } else {
-          next.set("sort", nextSortKey);
-          next.set("dir", nextSortDirection);
-        }
-
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleClearFilters() {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete("collection");
-        next.delete("fc");
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function clearSortParam() {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete("sort");
-        next.delete("dir");
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleResetView() {
-    setSavedSort({ sortKey: null, sortDirection: "asc" });
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete("collection");
-        next.delete("fc");
-        next.delete("sort");
-        next.delete("dir");
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function handleCollectionChange(value: string) {
-    updateParam("collection", value);
-  }
-
-  function handleApplyTagFilter(
-    tagName: string,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    handleConditionsChange((current) =>
-      addTagCondition(current, tagName, { replace }),
-    );
-  }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    handleResetView = function handleResetView() {
+      setSavedSort({ sortKey: null, sortDirection: "asc" });
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("collection");
+          next.delete("fc");
+          next.delete("sort");
+          next.delete("dir");
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    handleCollectionChange = function handleCollectionChange(value: string) {
+      updateParam("collection", value);
+    },
+    handleApplyTagFilter = function handleApplyTagFilter(
+      tagName: string,
+      { replace = false }: { replace?: boolean } = {},
+    ) {
+      handleConditionsChange((current) =>
+        addTagCondition(current, tagName, { replace }),
+      );
+    };
 
   // The slideshow hash names one note and, optionally, one page of its image
   // Popover. Walking the room replaces the entry so Back returns to the list.
@@ -220,154 +217,162 @@ export function useAllNotesRoute({
       previewKind = slideshowRoute?.previewKind ?? null,
       slideshowActive = slideshowNoteId != null;
 
-    function openSlideshow(noteId: number) {
-      void navigate(allNotesUrl(`#slideshow/${noteId}`));
-    }
+    let openSlideshow = function openSlideshow(noteId: number) {
+        void navigate(allNotesUrl(`#slideshow/${noteId}`));
+      },
+      handleCloseSlideshow = function handleCloseSlideshow() {
+        void navigate(allNotesUrl(), { replace: true });
+      },
+      handleChangeSlideshowIndex = function handleChangeSlideshowIndex(
+        updater: number | ((current: number) => number),
+        visibleNotes: { id: number }[],
+      ) {
+        const slideshowIndex = slideshowNoteId
+          ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
+          : -1;
 
-    function handleCloseSlideshow() {
-      void navigate(allNotesUrl(), { replace: true });
-    }
-
-    function handleChangeSlideshowIndex(
-      updater: number | ((current: number) => number),
-      visibleNotes: { id: number }[],
-    ) {
-      const slideshowIndex = slideshowNoteId
-        ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
-        : -1;
-
-      if (visibleNotes.length === 0 || slideshowIndex < 0) {
-        return;
-      }
-
-      {
-        const resolvedIndex =
-            typeof updater === "function" ? updater(slideshowIndex) : updater,
-          count = visibleNotes.length,
-          boundedIndex = ((resolvedIndex % count) + count) % count,
-          nextNote = visibleNotes.at(boundedIndex);
-
-        if (nextNote) {
-          void navigate(allNotesUrl(`#slideshow/${nextNote.id}`), {
-            replace: true,
-          });
-        }
-      }
-    }
-
-    function handleOpenPreview(noteId: number, kind: string) {
-      void navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
-    }
-
-    function handleClosePreview(noteId: number) {
-      void navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
-    }
-
-    function movePreview(offset: number, visibleNotes: { id: number }[]) {
-      const slideshowIndex = slideshowNoteId
-        ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
-        : -1;
-
-      if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
-        return;
-      }
-
-      {
-        const direction = offset >= 0 ? 1 : -1;
-        let nextNoteIndex = slideshowIndex;
-
-        if (nextNoteIndex < 0) {
+        if (visibleNotes.length === 0 || slideshowIndex < 0) {
           return;
         }
 
         {
-          let nextItemIndex = previewKinds.indexOf(previewKind);
+          const resolvedIndex =
+              typeof updater === "function" ? updater(slideshowIndex) : updater,
+            count = visibleNotes.length,
+            boundedIndex = ((resolvedIndex % count) + count) % count,
+            nextNote = visibleNotes.at(boundedIndex);
 
-          if (nextItemIndex < 0) {
-            nextItemIndex = direction > 0 ? -1 : previewKinds.length;
+          if (nextNote) {
+            void navigate(allNotesUrl(`#slideshow/${nextNote.id}`), {
+              replace: true,
+            });
+          }
+        }
+      },
+      handleOpenPreview = function handleOpenPreview(
+        noteId: number,
+        kind: string,
+      ) {
+        void navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
+      },
+      handleClosePreview = function handleClosePreview(noteId: number) {
+        void navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
+      },
+      movePreview = function movePreview(
+        offset: number,
+        visibleNotes: { id: number }[],
+      ) {
+        const slideshowIndex = slideshowNoteId
+          ? visibleNotes.findIndex((note) => note.id === slideshowNoteId)
+          : -1;
+
+        if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          return;
+        }
+
+        {
+          const direction = offset >= 0 ? 1 : -1;
+          let nextNoteIndex = slideshowIndex;
+
+          if (nextNoteIndex < 0) {
+            return;
           }
 
           {
-            let remainingSteps = Math.abs(offset);
+            let nextItemIndex = previewKinds.indexOf(previewKind);
 
-            while (remainingSteps > 0) {
-              const candidateIndex = nextItemIndex + direction;
-
-              if (candidateIndex >= 0 && candidateIndex < previewKinds.length) {
-                nextItemIndex = candidateIndex;
-                remainingSteps -= 1;
-                continue;
-              }
-
-              nextNoteIndex =
-                (nextNoteIndex + direction + visibleNotes.length) %
-                visibleNotes.length;
-              nextItemIndex = direction > 0 ? 0 : previewKinds.length - 1;
-              remainingSteps -= 1;
+            if (nextItemIndex < 0) {
+              nextItemIndex = direction > 0 ? -1 : previewKinds.length;
             }
-          }
 
+            {
+              let remainingSteps = Math.abs(offset);
+
+              while (remainingSteps > 0) {
+                const candidateIndex = nextItemIndex + direction;
+
+                if (
+                  candidateIndex >= 0 &&
+                  candidateIndex < previewKinds.length
+                ) {
+                  nextItemIndex = candidateIndex;
+                  remainingSteps -= 1;
+                  continue;
+                }
+
+                nextNoteIndex =
+                  (nextNoteIndex + direction + visibleNotes.length) %
+                  visibleNotes.length;
+                nextItemIndex = direction > 0 ? 0 : previewKinds.length - 1;
+                remainingSteps -= 1;
+              }
+            }
+
+            void navigate(
+              allNotesUrl(
+                `#slideshow/${visibleNotes[nextNoteIndex].id}/preview/${previewKinds[nextItemIndex]}`,
+              ),
+              { replace: true },
+            );
+          }
+        }
+      },
+      jumpToPreview = function jumpToPreview(
+        position: number,
+        visibleNotes: { id: number }[],
+      ) {
+        if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          return;
+        }
+
+        const perNote = previewKinds.length,
+          target = Math.min(
+            Math.max(position, 1),
+            visibleNotes.length * perNote,
+          ),
+          nextNoteIndex = Math.floor((target - 1) / perNote),
+          nextItemIndex = (target - 1) % perNote,
+          nextNote = visibleNotes.at(nextNoteIndex);
+
+        if (nextNote) {
           void navigate(
             allNotesUrl(
-              `#slideshow/${visibleNotes[nextNoteIndex].id}/preview/${previewKinds[nextItemIndex]}`,
+              `#slideshow/${nextNote.id}/preview/${previewKinds[nextItemIndex]}`,
             ),
             { replace: true },
           );
         }
-      }
-    }
+      },
+      jumpPreview = function jumpPreview(
+        edge: "start" | "end",
+        visibleNotes: { id: number }[],
+      ): boolean {
+        if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          return false;
+        }
 
-    function jumpToPreview(position: number, visibleNotes: { id: number }[]) {
-      if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
-        return;
-      }
+        const atStart = edge === "start",
+          nextNoteIndex = atStart ? 0 : visibleNotes.length - 1,
+          nextKind = atStart ? previewKinds[0] : previewKinds.at(-1),
+          nextNote = visibleNotes.at(nextNoteIndex);
 
-      const perNote = previewKinds.length,
-        target = Math.min(Math.max(position, 1), visibleNotes.length * perNote),
-        nextNoteIndex = Math.floor((target - 1) / perNote),
-        nextItemIndex = (target - 1) % perNote,
-        nextNote = visibleNotes.at(nextNoteIndex);
+        if (!nextNote) {
+          return false;
+        }
 
-      if (nextNote) {
+        if (nextNote.id === slideshowNoteId && nextKind === previewKind) {
+          return false;
+        }
+
         void navigate(
-          allNotesUrl(
-            `#slideshow/${nextNote.id}/preview/${previewKinds[nextItemIndex]}`,
-          ),
-          { replace: true },
+          allNotesUrl(`#slideshow/${nextNote.id}/preview/${nextKind}`),
+          {
+            replace: true,
+          },
         );
-      }
-    }
 
-    function jumpPreview(
-      edge: "start" | "end",
-      visibleNotes: { id: number }[],
-    ): boolean {
-      if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
-        return false;
-      }
-
-      const atStart = edge === "start",
-        nextNoteIndex = atStart ? 0 : visibleNotes.length - 1,
-        nextKind = atStart ? previewKinds[0] : previewKinds.at(-1),
-        nextNote = visibleNotes.at(nextNoteIndex);
-
-      if (!nextNote) {
-        return false;
-      }
-
-      if (nextNote.id === slideshowNoteId && nextKind === previewKind) {
-        return false;
-      }
-
-      void navigate(
-        allNotesUrl(`#slideshow/${nextNote.id}/preview/${nextKind}`),
-        {
-          replace: true,
-        },
-      );
-
-      return true;
-    }
+        return true;
+      };
 
     return {
       clearSortParam,
@@ -394,4 +399,4 @@ export function useAllNotesRoute({
       sortKey,
     };
   }
-}
+};

@@ -109,14 +109,86 @@ import type { NotesPayload } from "./types/api";
 import { chooseFilterField, filterFieldButton } from "./test/filterBar";
 import { chooseSelectOption, openSelect } from "./test/selectField";
 
-function required<T>(value: T | null): T {
-  if (value === null) {
-    throw new Error("Expected value to be present");
-  }
-  return value;
-}
+const required = function required<T>(value: T | null): T {
+    if (value === null) {
+      throw new Error("Expected value to be present");
+    }
+    return value;
+  },
+  note = function note(
+    id: number,
+    collection: Collection,
+    overrides: Partial<Note> = {},
+  ): Note {
+    return makeNote({
+      id,
+      collection_id: collection.id,
+      collection: collection.name,
+      collection_name: collection.name,
+      collection_order: collection.id === 1 ? 1 : 2,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      issue_date: "",
+      catalog_number: `Cat ${id}`,
+      grading_company: "",
+      grade: "",
+      serial: "",
+      url: null,
+      ...overrides,
+    });
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation(),
+      navigationType = useNavigationType();
 
-const COLLECTIONS: Collection[] = [
+    return (
+      <>
+        <output data-testid="pathname">
+          {location.pathname}
+          {location.hash}
+        </output>
+        <output data-testid="search">{location.search}</output>
+        <output data-testid="navigation-type">{navigationType}</output>
+      </>
+    );
+  },
+  renderAllNotes = function renderAllNotes(path = "/catalog/all-notes") {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  catalogLinks = function catalogLinks() {
+    return [...document.querySelectorAll("tr.table-row-link")].map(
+      (row) =>
+        row.querySelector(".table-col-catalog_number")?.textContent.trim() ??
+        "",
+    );
+  },
+  commitFilter = async function commitFilter(
+    user: ReturnType<typeof userEvent.setup>,
+    value: string,
+    field = "Catalog",
+  ) {
+    await user.type(
+      screen.getByRole("searchbox", { name: `Filter ${field}` }),
+      `${value}{Enter}`,
+    );
+  },
+  findNote = function findNote(id: number): Note {
+    const found = NOTES.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
+  COLLECTIONS: Collection[] = [
     makeCollection({ id: 1, name: "Serban's Notes" }),
     makeCollection({ id: 2, name: "Vault" }),
   ],
@@ -156,76 +228,6 @@ const COLLECTIONS: Collection[] = [
     }),
   ];
 
-function note(
-  id: number,
-  collection: Collection,
-  overrides: Partial<Note> = {},
-): Note {
-  return makeNote({
-    id,
-    collection_id: collection.id,
-    collection: collection.name,
-    collection_name: collection.name,
-    collection_order: collection.id === 1 ? 1 : 2,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    issue_date: "",
-    catalog_number: `Cat ${id}`,
-    grading_company: "",
-    grade: "",
-    serial: "",
-    url: null,
-    ...overrides,
-  });
-}
-
-function LocationProbe() {
-  const location = useLocation(),
-    navigationType = useNavigationType();
-
-  return (
-    <>
-      <output data-testid="pathname">
-        {location.pathname}
-        {location.hash}
-      </output>
-      <output data-testid="search">{location.search}</output>
-      <output data-testid="navigation-type">{navigationType}</output>
-    </>
-  );
-}
-
-function renderAllNotes(path = "/catalog/all-notes") {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function catalogLinks() {
-  return [...document.querySelectorAll("tr.table-row-link")].map(
-    (row) =>
-      row.querySelector(".table-col-catalog_number")?.textContent.trim() ?? "",
-  );
-}
-
-async function commitFilter(
-  user: ReturnType<typeof userEvent.setup>,
-  value: string,
-  field = "Catalog",
-) {
-  await user.type(
-    screen.getByRole("searchbox", { name: `Filter ${field}` }),
-    `${value}{Enter}`,
-  );
-}
-
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -255,14 +257,6 @@ beforeEach(() => {
   vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
   vi.mocked(getAllNotes).mockResolvedValue({ notes: NOTES });
 });
-
-function findNote(id: number): Note {
-  const found = NOTES.find((entry) => entry.id === id);
-  if (!found) {
-    throw new Error(`Missing note ${id}`);
-  }
-  return found;
-}
 
 describe("All notes screen", () => {
   test("renders every collection's notes with the collection named on each row", async () => {
@@ -1193,7 +1187,7 @@ describe("All notes screen", () => {
 });
 
 describe("All notes slideshow editor", () => {
-  async function openSlideshowEditor(
+  const openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
     noteName = "1 Leu",
   ) {
@@ -1203,7 +1197,7 @@ describe("All notes slideshow editor", () => {
     await user.click(screen.getByRole("button", { name: "Edit note" }));
 
     return screen.findByText("Note editor screen");
-  }
+  };
 
   test("closing a pristine editor closes immediately, by button or Escape", async () => {
     expect.hasAssertions();

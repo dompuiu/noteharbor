@@ -22,233 +22,236 @@ interface NoteImageSlotCardProps {
   slot: ImageSlot;
 }
 
-function getPastedImageFile(
-  event: ClipboardEvent<HTMLButtonElement>,
-): File | null {
-  const items = [...event.clipboardData.items],
-    imageItem = items.find((item) => item.type.startsWith("image/"));
-  return imageItem?.getAsFile() ?? null;
-}
+let getPastedImageFile = function getPastedImageFile(
+    event: ClipboardEvent<HTMLButtonElement>,
+  ): File | null {
+    const items = [...event.clipboardData.items],
+      imageItem = items.find((item) => item.type.startsWith("image/"));
+    return imageItem?.getAsFile() ?? null;
+  },
+  slotMetaText = function slotMetaText({
+    hasExistingImage,
+    hasPendingImage,
+    isDeleted,
+    origin,
+  }: {
+    hasExistingImage: boolean;
+    hasPendingImage: boolean;
+    isDeleted: boolean;
+    origin: string | undefined;
+  }): string {
+    if (isDeleted) {
+      return "Will delete";
+    }
 
-function slotMetaText({
-  hasExistingImage,
-  hasPendingImage,
-  isDeleted,
-  origin,
-}: {
-  hasExistingImage: boolean;
-  hasPendingImage: boolean;
-  isDeleted: boolean;
-  origin: string | undefined;
-}): string {
-  if (isDeleted) {
-    return "Will delete";
-  }
+    if (hasPendingImage) {
+      return "New image ready";
+    }
 
-  if (hasPendingImage) {
-    return "New image ready";
-  }
+    return hasExistingImage ? slotOriginLabel(origin) : "";
+  },
+  NoteImageSlotCard = function NoteImageSlotCard({
+    images,
+    imagesGroupId,
+    slot,
+  }: NoteImageSlotCardProps) {
+    const inputRefs = useRef<Record<string, HTMLInputElement | null>>({}),
+      // Whether the card was already focused when the pointer went down: a click
+      // On an unfocused card only selects it, while a click on the selected card
+      // Opens its file picker.
+      openPickerOnClickRef = useRef(false),
+      currentImage = pickImage(images.currentImages, slot.type, slot.variant),
+      pendingPreview = images.imagePreviews[slot.key],
+      isDeleted = Boolean(images.deletedSlots[slot.key]),
+      pendingFullImage = images.pendingImages[`image_${slot.type}_full`],
+      fullImage = pickImage(images.currentImages, slot.type, "full"),
+      isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]),
+      hasFullImage = hasEffectiveImage({
+        currentImage: fullImage,
+        pendingImage: pendingFullImage,
+        isDeleted: isFullDeleted,
+      }),
+      scrapedImageUrl = images.pendingScrapedImages[slot.key],
+      previewSrc = images.slotPreviewSrc(slot),
+      hasPendingFile = Boolean(pendingPreview),
+      hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl),
+      hasExistingImage = Boolean(currentImage) && !isDeleted,
+      showGenerateOption = slot.variant === "thumbnail" && hasFullImage,
+      slotName = `${slot.label} image`,
+      headerId = `${imagesGroupId}-${slot.key}-label`,
+      isPasteTarget = images.activePasteSlot === slot.key,
+      // Provenance and pending state are plain meta text, never a status chip:
+      // That hue belongs to a message.
+      metaText = slotMetaText({
+        hasExistingImage,
+        hasPendingImage,
+        isDeleted,
+        origin: currentImage?.origin,
+      }),
+      slotActions = [
+        {
+          key: "clear",
+          icon: "",
+          label: `Clear new file for ${slotName}`,
+          disabled: !hasPendingFile,
+          onSelect: () => images.clearSlotFile(slot),
+        },
+        ...(scrapedImageUrl && !hasPendingFile
+          ? [
+              {
+                key: "discard-scraped",
+                icon: "",
+                label: `Discard scraped file for ${slotName}`,
+                onSelect: () => images.clearScrapedImage(slot.key),
+              },
+            ]
+          : []),
+        {
+          key: "delete",
+          icon: "",
+          label: `Delete ${slotName}`,
+          danger: true,
+          disabled: !hasExistingImage && !hasPendingImage,
+          onSelect: () => images.markSlotDeleted(slot),
+          separated: true,
+        },
+        {
+          key: "undo",
+          icon: "",
+          label: `Undo delete of ${slotName}`,
+          disabled: !isDeleted,
+          onSelect: () => images.undoSlotDelete(slot),
+        },
+      ],
+      hasSlotAction = slotActions.some((item) => !item.disabled);
 
-  return hasExistingImage ? slotOriginLabel(origin) : "";
-}
-
-function NoteImageSlotCard({
-  images,
-  imagesGroupId,
-  slot,
-}: NoteImageSlotCardProps) {
-  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({}),
-    // Whether the card was already focused when the pointer went down: a click
-    // On an unfocused card only selects it, while a click on the selected card
-    // Opens its file picker.
-    openPickerOnClickRef = useRef(false),
-    currentImage = pickImage(images.currentImages, slot.type, slot.variant),
-    pendingPreview = images.imagePreviews[slot.key],
-    isDeleted = Boolean(images.deletedSlots[slot.key]),
-    pendingFullImage = images.pendingImages[`image_${slot.type}_full`],
-    fullImage = pickImage(images.currentImages, slot.type, "full"),
-    isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]),
-    hasFullImage = hasEffectiveImage({
-      currentImage: fullImage,
-      pendingImage: pendingFullImage,
-      isDeleted: isFullDeleted,
-    }),
-    scrapedImageUrl = images.pendingScrapedImages[slot.key],
-    previewSrc = images.slotPreviewSrc(slot),
-    hasPendingFile = Boolean(pendingPreview),
-    hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl),
-    hasExistingImage = Boolean(currentImage) && !isDeleted,
-    showGenerateOption = slot.variant === "thumbnail" && hasFullImage,
-    slotName = `${slot.label} image`,
-    headerId = `${imagesGroupId}-${slot.key}-label`,
-    isPasteTarget = images.activePasteSlot === slot.key,
-    // Provenance and pending state are plain meta text, never a status chip:
-    // That hue belongs to a message.
-    metaText = slotMetaText({
-      hasExistingImage,
-      hasPendingImage,
-      isDeleted,
-      origin: currentImage?.origin,
-    }),
-    slotActions = [
-      {
-        key: "clear",
-        icon: "",
-        label: `Clear new file for ${slotName}`,
-        disabled: !hasPendingFile,
-        onSelect: () => images.clearSlotFile(slot),
-      },
-      ...(scrapedImageUrl && !hasPendingFile
-        ? [
-            {
-              key: "discard-scraped",
-              icon: "",
-              label: `Discard scraped file for ${slotName}`,
-              onSelect: () => images.clearScrapedImage(slot.key),
-            },
-          ]
-        : []),
-      {
-        key: "delete",
-        icon: "",
-        label: `Delete ${slotName}`,
-        danger: true,
-        disabled: !hasExistingImage && !hasPendingImage,
-        onSelect: () => images.markSlotDeleted(slot),
-        separated: true,
-      },
-      {
-        key: "undo",
-        icon: "",
-        label: `Undo delete of ${slotName}`,
-        disabled: !isDeleted,
-        onSelect: () => images.undoSlotDelete(slot),
-      },
-    ],
-    hasSlotAction = slotActions.some((item) => !item.disabled);
-
-  return (
-    <div
-      aria-labelledby={headerId}
-      className={`image-slot-card image-slot-card--${slot.variant}`}
-      role="group"
-    >
-      <div className="image-slot-header">
-        <strong id={headerId}>{slotName}</strong>
-        <div className="image-slot-header-meta">
-          {metaText ? <p className="image-slot-meta">{metaText}</p> : null}
-          {slot.variant === "full" && previewSrc ? (
-            <button
-              aria-haspopup="dialog"
-              aria-label={`View ${slotName}`}
-              className="button image-slot-view"
-              onClick={(event) =>
-                images.openImagePreview(slot, event.currentTarget)
-              }
-              title="Enlarge this scan in the Image popover, then step to 1:1"
-              type="button"
-            >
-              View
-            </button>
-          ) : null}
-          {hasSlotAction ? (
-            <ActionsMenu items={slotActions} label={`${slotName} actions`} />
-          ) : null}
+    return (
+      <div
+        aria-labelledby={headerId}
+        className={`image-slot-card image-slot-card--${slot.variant}`}
+        role="group"
+      >
+        <div className="image-slot-header">
+          <strong id={headerId}>{slotName}</strong>
+          <div className="image-slot-header-meta">
+            {metaText ? <p className="image-slot-meta">{metaText}</p> : null}
+            {slot.variant === "full" && previewSrc ? (
+              <button
+                aria-haspopup="dialog"
+                aria-label={`View ${slotName}`}
+                className="button image-slot-view"
+                onClick={(event) =>
+                  images.openImagePreview(slot, event.currentTarget)
+                }
+                title="Enlarge this scan in the Image popover, then step to 1:1"
+                type="button"
+              >
+                View
+              </button>
+            ) : null}
+            {hasSlotAction ? (
+              <ActionsMenu items={slotActions} label={`${slotName} actions`} />
+            ) : null}
+          </div>
         </div>
-      </div>
-      {/* The dropzone is the slot's one action: choosing a file, dropping
+        {/* The dropzone is the slot's one action: choosing a file, dropping
           one, or pasting a screenshot all start here. The first click only
           selects it, so the card holds focus for a paste; a second click
           opens the picker. */}
-      <button
-        aria-label={`Choose or drop ${slotName}`}
-        className={`image-dropzone${isPasteTarget ? " image-dropzone--active" : ""}`}
-        onBlur={() =>
-          images.setActivePasteSlot((current) =>
-            current === slot.key ? null : current,
-          )
-        }
-        onClick={(event) => {
-          // `detail` is 0 for keyboard and assistive activation, which opens
-          // The picker on the already-selected card.
-          const opensPicker =
-            event.detail === 0 || openPickerOnClickRef.current;
-          openPickerOnClickRef.current = false;
-          images.setActivePasteSlot(slot.key);
-          // Clicking a button does not focus it on every platform, and paste
-          // Needs the card to hold focus.
-          event.currentTarget.focus();
-          if (opensPicker) {
-            inputRefs.current[slot.key]?.click();
+        <button
+          aria-label={`Choose or drop ${slotName}`}
+          className={`image-dropzone${isPasteTarget ? " image-dropzone--active" : ""}`}
+          onBlur={() =>
+            images.setActivePasteSlot((current) =>
+              current === slot.key ? null : current,
+            )
           }
-        }}
-        onPointerDown={(event) => {
-          openPickerOnClickRef.current =
-            document.activeElement === event.currentTarget;
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          images.setActivePasteSlot(slot.key);
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          images.setSlotFile(slot, event.dataTransfer.files[0]);
-        }}
-        onFocus={() => images.setActivePasteSlot(slot.key)}
-        onPaste={async (event) => {
-          const file = getPastedImageFile(event);
-          if (!file) {
-            return;
-          }
-
-          event.preventDefault();
-          images.setSlotFile(slot, await normalizePastedImageFile(file));
-        }}
-        type="button"
-      >
-        {previewSrc ? (
-          <img
-            alt={`${slotName} preview`}
-            className="image-dropzone-preview"
-            src={previewSrc}
-          />
-        ) : (
-          <div className="image-dropzone-empty">
-            {isDeleted
-              ? "Image will be removed"
-              : isPasteTarget
-                ? "Press Ctrl/Cmd+V to paste, or click again to choose a file"
-                : "Choose, drop, or paste an image"}
-          </div>
-        )}
-      </button>
-      {showGenerateOption ? (
-        <label className="image-generate-toggle">
-          <input
-            aria-describedby={headerId}
-            checked={images.generatedThumbnails[slot.type]}
-            onChange={(event) =>
-              images.setGeneratedThumbnail(slot.type, event.target.checked)
+          onClick={(event) => {
+            // `detail` is 0 for keyboard and assistive activation, which opens
+            // The picker on the already-selected card.
+            const opensPicker =
+              event.detail === 0 || openPickerOnClickRef.current;
+            openPickerOnClickRef.current = false;
+            images.setActivePasteSlot(slot.key);
+            // Clicking a button does not focus it on every platform, and paste
+            // Needs the card to hold focus.
+            event.currentTarget.focus();
+            if (opensPicker) {
+              inputRefs.current[slot.key]?.click();
             }
-            type="checkbox"
-          />
-          <span>Generate thumbnail</span>
-        </label>
-      ) : null}
-      <input
-        accept="image/*"
-        className="image-slot-input"
-        onChange={(event) => images.setSlotFile(slot, event.target.files?.[0])}
-        ref={(element) => {
-          inputRefs.current[slot.key] = element;
-        }}
-        type="file"
-      />
-    </div>
-  );
-}
+          }}
+          onPointerDown={(event) => {
+            openPickerOnClickRef.current =
+              document.activeElement === event.currentTarget;
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            images.setActivePasteSlot(slot.key);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            images.setSlotFile(slot, event.dataTransfer.files[0]);
+          }}
+          onFocus={() => images.setActivePasteSlot(slot.key)}
+          onPaste={async (event) => {
+            const file = getPastedImageFile(event);
+            if (!file) {
+              return;
+            }
 
-export function NoteImageSlots({ images, imagesGroupId }: NoteImageSlotsProps) {
+            event.preventDefault();
+            images.setSlotFile(slot, await normalizePastedImageFile(file));
+          }}
+          type="button"
+        >
+          {previewSrc ? (
+            <img
+              alt={`${slotName} preview`}
+              className="image-dropzone-preview"
+              src={previewSrc}
+            />
+          ) : (
+            <div className="image-dropzone-empty">
+              {isDeleted
+                ? "Image will be removed"
+                : isPasteTarget
+                  ? "Press Ctrl/Cmd+V to paste, or click again to choose a file"
+                  : "Choose, drop, or paste an image"}
+            </div>
+          )}
+        </button>
+        {showGenerateOption ? (
+          <label className="image-generate-toggle">
+            <input
+              aria-describedby={headerId}
+              checked={images.generatedThumbnails[slot.type]}
+              onChange={(event) =>
+                images.setGeneratedThumbnail(slot.type, event.target.checked)
+              }
+              type="checkbox"
+            />
+            <span>Generate thumbnail</span>
+          </label>
+        ) : null}
+        <input
+          accept="image/*"
+          className="image-slot-input"
+          onChange={(event) =>
+            images.setSlotFile(slot, event.target.files?.[0])
+          }
+          ref={(element) => {
+            inputRefs.current[slot.key] = element;
+          }}
+          type="file"
+        />
+      </div>
+    );
+  };
+
+export const NoteImageSlots = function NoteImageSlots({
+  images,
+  imagesGroupId,
+}: NoteImageSlotsProps) {
   return (
     <div
       aria-labelledby={`${imagesGroupId}-label`}
@@ -270,4 +273,4 @@ export function NoteImageSlots({ images, imagesGroupId }: NoteImageSlotsProps) {
       </div>
     </div>
   );
-}
+};

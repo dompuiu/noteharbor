@@ -1,29 +1,28 @@
 // The elements the browser's own Tab walk would visit, in document order.
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "summary",
-  "[tabindex]:not([tabindex='-1'])",
-].join(",");
+let FOCUSABLE_SELECTOR = [
+    "a[href]",
+    "button:not([disabled])",
+    "input:not([disabled])",
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    "summary",
+    "[tabindex]:not([tabindex='-1'])",
+  ].join(","),
+  focusableWithin = function focusableWithin(
+    container: HTMLElement | null,
+    visibleOnly: boolean,
+  ): HTMLElement[] {
+    if (!container) {
+      return [];
+    }
 
-function focusableWithin(
-  container: HTMLElement | null,
-  visibleOnly: boolean,
-): HTMLElement[] {
-  if (!container) {
-    return [];
-  }
-
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-    .filter(
-      (element) =>
-        element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
-    )
-    .filter((element) => !visibleOnly || element.offsetParent !== null);
-}
+    return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
+      .filter(
+        (element) =>
+          element.closest("[hidden], [aria-hidden='true'], [inert]") === null,
+      )
+      .filter((element) => !visibleOnly || element.offsetParent !== null);
+  };
 
 // Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
 // Dialog, for instance) keeps its own Tab walk; the app behind the room is
@@ -31,7 +30,7 @@ function focusableWithin(
 // Walk reached the room's own first/last control. `visibleOnly` keeps a
 // CSS-hidden control out of the walk, for the dialogs that used to check it
 // Themselves.
-export function trapTabKey(
+export const trapTabKey = function trapTabKey(
   event: KeyboardEvent,
   container: HTMLElement | null,
   { visibleOnly = false }: { visibleOnly?: boolean } = {},
@@ -74,4 +73,4 @@ export function trapTabKey(
     }
   }
   return true;
-}
+};

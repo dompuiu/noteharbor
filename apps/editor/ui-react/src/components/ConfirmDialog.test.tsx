@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-function renderDialog(props = {}) {
+const renderDialog = function renderDialog(props = {}) {
   const onCancel = vi.fn(),
     onConfirm = vi.fn();
   render(
@@ -17,7 +17,7 @@ function renderDialog(props = {}) {
     />,
   );
   return { onCancel, onConfirm };
-}
+};
 
 describe("ConfirmDialog", () => {
   test("renders the title, body, and both labels", () => {

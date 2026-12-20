@@ -51,92 +51,92 @@ import { getNotes, moveNotes } from "../lib/api";
     makeCollection({ id: 2, name: "Other" }),
   ];
 
-  function note(id: number, collectionId: number, displayOrder: number): Note {
-    return makeNote({
-      id,
-      collection_id: collectionId,
-      display_order: displayOrder,
-      denomination: `NOTE-${id}`,
-    });
-  }
-
   class FakeResizeObserver {
     observe() {}
     unobserve() {}
     disconnect() {}
   }
 
-  // The table reads its collection from the route, as CollectionScreen does, so
-  // A redirect really swaps the notes load the way the app does.
-  function RoutedTable() {
-    const location = useLocation();
-    {
-      const collectionId = Number(
-        location.pathname.split("/")[COLLECTION_ID_SEGMENT_INDEX],
-      );
+  let notesByCollection: Record<number, Note[]>,
+    note = function note(
+      id: number,
+      collectionId: number,
+      displayOrder: number,
+    ): Note {
+      return makeNote({
+        id,
+        collection_id: collectionId,
+        display_order: displayOrder,
+        denomination: `NOTE-${id}`,
+      });
+    },
+    // The table reads its collection from the route, as CollectionScreen does, so
+    // A redirect really swaps the notes load the way the app does.
+    RoutedTable = function RoutedTable() {
+      const location = useLocation();
       {
-        const collection =
-          collections.find((entry) => entry.id === collectionId) ??
-          collections[0];
-
-        return (
-          <NotesTable
-            collection={collection}
-            collectionId={collection.id}
-            collections={collections}
-            collectionsError=""
-            loadingCollections={false}
-          />
+        const collectionId = Number(
+          location.pathname.split("/")[COLLECTION_ID_SEGMENT_INDEX],
         );
+        {
+          const collection =
+            collections.find((entry) => entry.id === collectionId) ??
+            collections[0];
+
+          return (
+            <NotesTable
+              collection={collection}
+              collectionId={collection.id}
+              collections={collections}
+              collectionsError=""
+              loadingCollections={false}
+            />
+          );
+        }
       }
-    }
-  }
+    },
+    renderTable = function renderTable() {
+      return render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <RoutedTable />
+        </MemoryRouter>,
+      );
+    },
+    requireElement = function requireElement<T extends Element>(
+      element: T | null,
+      label: string,
+    ): T {
+      if (element === null) {
+        throw new Error(`missing ${label}`);
+      }
 
-  function renderTable() {
-    return render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <RoutedTable />
-      </MemoryRouter>,
-    );
-  }
-
-  function requireElement<T extends Element>(
-    element: T | null,
-    label: string,
-  ): T {
-    if (element === null) {
-      throw new Error(`missing ${label}`);
-    }
-
-    return element;
-  }
-
-  function scrollerFor(container: HTMLElement): Element {
-    return requireElement(
-      container.querySelector(".table-scroll-x"),
-      "table scroller",
-    );
-  }
-
-  function setScrollMetrics(scroller: Element, contentHeight: number) {
-    Object.defineProperty(scroller, "clientHeight", {
-      configurable: true,
-      value: viewportHeight,
-    });
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: contentHeight,
-    });
-    window.dispatchEvent(new Event("resize"));
-  }
-
-  async function flushFrame() {
-    await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    });
-  }
-
-  let notesByCollection: Record<number, Note[]>;
+      return element;
+    },
+    scrollerFor = function scrollerFor(container: HTMLElement): Element {
+      return requireElement(
+        container.querySelector(".table-scroll-x"),
+        "table scroller",
+      );
+    },
+    setScrollMetrics = function setScrollMetrics(
+      scroller: Element,
+      contentHeight: number,
+    ) {
+      Object.defineProperty(scroller, "clientHeight", {
+        configurable: true,
+        value: viewportHeight,
+      });
+      Object.defineProperty(scroller, "scrollHeight", {
+        configurable: true,
+        value: contentHeight,
+      });
+      window.dispatchEvent(new Event("resize"));
+    },
+    flushFrame = async function flushFrame() {
+      await act(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();

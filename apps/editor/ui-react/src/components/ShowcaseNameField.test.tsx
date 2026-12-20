@@ -7,28 +7,27 @@ import { makeCategory } from "../test/fixtures";
 import type { Category } from "../types/domain";
 
 const CATEGORIES: Category[] = [
-  makeCategory({ id: 1, name: "Summer", showcase_count: 0 }),
-  makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
-];
+    makeCategory({ id: 1, name: "Summer", showcase_count: 0 }),
+    makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
+  ],
+  Harness = function Harness({ onDelete, suggestions = [] }: HarnessProps) {
+    const [value, setValue] = useState("");
+
+    return (
+      <ShowcaseNameField
+        label="Category name"
+        onChange={setValue}
+        onDelete={onDelete}
+        suggestions={suggestions}
+        suggestionsLabel="Category suggestions"
+        value={value}
+      />
+    );
+  };
 
 interface HarnessProps {
   onDelete?: (suggestion: Category) => void;
   suggestions?: Category[];
-}
-
-function Harness({ onDelete, suggestions = [] }: HarnessProps) {
-  const [value, setValue] = useState("");
-
-  return (
-    <ShowcaseNameField
-      label="Category name"
-      onChange={setValue}
-      onDelete={onDelete}
-      suggestions={suggestions}
-      suggestionsLabel="Category suggestions"
-      value={value}
-    />
-  );
 }
 
 describe("ShowcaseNameField", () => {

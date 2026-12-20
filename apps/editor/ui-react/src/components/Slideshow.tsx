@@ -52,7 +52,7 @@ interface SlideshowProps {
   readOnly?: boolean;
 }
 
-function Slideshow({
+const Slideshow = function Slideshow({
   collectionName = "Notes",
   collectionNames = null,
   currentIndex,
@@ -158,50 +158,49 @@ function Slideshow({
       });
     }
 
-    function preloadPreviewItem(item: PreviewItem): void {
-      if (item.src) {
-        preloadImage(item.src, { priority: "high" });
-      }
-    }
+    let preloadPreviewItem = function preloadPreviewItem(
+        item: PreviewItem,
+      ): void {
+        if (item.src) {
+          preloadImage(item.src, { priority: "high" });
+        }
+      },
+      // The walk stops at the ends; it never wraps to the other end of the set.
+      // The bound check runs now for the two turns and the arrow keys, while the
+      // Index clamp inside the updater keeps a move queued by the pacing window
+      // From overshooting the last note. Typed jumps still go through
+      // `changeSlideshowIndex` and keep their modulo clamp.
+      moveSlideshow = function moveSlideshow(offset: number): void {
+        const target = currentIndex + offset;
 
-    // The walk stops at the ends; it never wraps to the other end of the set.
-    // The bound check runs now for the two turns and the arrow keys, while the
-    // Index clamp inside the updater keeps a move queued by the pacing window
-    // From overshooting the last note. Typed jumps still go through
-    // `changeSlideshowIndex` and keep their modulo clamp.
-    function moveSlideshow(offset: number): void {
-      const target = currentIndex + offset;
+        if (target < 0 || target >= notes.length) {
+          return;
+        }
 
-      if (target < 0 || target >= notes.length) {
-        return;
-      }
+        requestRoomMove(() =>
+          onChangeIndex((current) =>
+            Math.min(Math.max(current + offset, 0), notes.length - 1),
+          ),
+        );
+      },
+      // Closing the popover and stepping out of it to the editor take the same
+      // Route: drop any queued page, then strip the preview from the address.
+      leavePreview = function leavePreview() {
+        cancelPreviewMove();
+        onClosePreview?.(note.id);
+      },
+      handleCopyNoteDetails = async function handleCopyNoteDetails() {
+        const clipboardValue = formatNoteAsTsvRow(note);
 
-      requestRoomMove(() =>
-        onChangeIndex((current) =>
-          Math.min(Math.max(current + offset, 0), notes.length - 1),
-        ),
-      );
-    }
-
-    // Closing the popover and stepping out of it to the editor take the same
-    // Route: drop any queued page, then strip the preview from the address.
-    function leavePreview() {
-      cancelPreviewMove();
-      onClosePreview?.(note.id);
-    }
-
-    async function handleCopyNoteDetails() {
-      const clipboardValue = formatNoteAsTsvRow(note);
-
-      try {
-        await copyTextToClipboard(clipboardValue);
-        // Success confirms with the toast alone: an earlier copy failure's
-        // Danger line stays until its own retry clears it.
-        shellToastRef?.current?.show("Note fields copied");
-      } catch {
-        onCopy?.("Could not copy note details to clipboard.");
-      }
-    }
+        try {
+          await copyTextToClipboard(clipboardValue);
+          // Success confirms with the toast alone: an earlier copy failure's
+          // Danger line stays until its own retry clears it.
+          shellToastRef?.current?.show("Note fields copied");
+        } catch {
+          onCopy?.("Could not copy note details to clipboard.");
+        }
+      };
 
     useEffect(() => {
       const wasPreview = wasPreviewRef.current;
@@ -381,7 +380,7 @@ function Slideshow({
       );
     }
   }
-}
+};
 
 export { ImagePopover } from "./ImagePopover";
 export { Slideshow };

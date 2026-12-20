@@ -64,29 +64,26 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize";
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function photoSizeGroup() {
-  return within(screen.getByRole("group", { name: "Photo size" }));
-}
-
-function gridMinWidth() {
-  return screen
-    .getAllByTestId("showcase-grid")[0]
-    .style.getPropertyValue("--showcase-card-min");
-}
+const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  photoSizeGroup = function photoSizeGroup() {
+    return within(screen.getByRole("group", { name: "Photo size" }));
+  },
+  gridMinWidth = function gridMinWidth() {
+    return screen
+      .getAllByTestId("showcase-grid")[0]
+      .style.getPropertyValue("--showcase-card-min");
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

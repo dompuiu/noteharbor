@@ -16,7 +16,66 @@ const ROW_HEIGHT = 43,
   DEFAULT_ELEMENT_WIDTH = 1000,
   LEADING_COLUMN_COUNT = 4,
   PAN_STEP = 200,
-  DRAG_PAN_SCROLL_LEFT = 100;
+  DRAG_PAN_SCROLL_LEFT = 100,
+  pointerEvent = function pointerEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  armHorizontalOverflow = function armHorizontalOverflow(
+    container: HTMLElement,
+  ): HTMLElement {
+    const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
+
+    expect(scroller).not.toBeNull();
+
+    {
+      const element = requireElement(scroller);
+      Object.defineProperty(element, "scrollWidth", {
+        configurable: true,
+        value: WIDE_SCROLLER_WIDTH,
+      });
+      Object.defineProperty(element, "clientWidth", {
+        configurable: true,
+        value: DEFAULT_ELEMENT_WIDTH,
+      });
+      element.scrollLeft = 0;
+      return element;
+    }
+  },
+  columnGroupWidths = function columnGroupWidths(
+    container: HTMLElement,
+  ): string[] {
+    return [
+      ...container.querySelectorAll<HTMLTableColElement>(
+        "table > colgroup > col",
+      ),
+    ].map((col) => col.style.width);
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -41,61 +100,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function pointerEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function armHorizontalOverflow(container: HTMLElement): HTMLElement {
-  const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
-
-  expect(scroller).not.toBeNull();
-
-  {
-    const element = requireElement(scroller);
-    Object.defineProperty(element, "scrollWidth", {
-      configurable: true,
-      value: WIDE_SCROLLER_WIDTH,
-    });
-    Object.defineProperty(element, "clientWidth", {
-      configurable: true,
-      value: DEFAULT_ELEMENT_WIDTH,
-    });
-    element.scrollLeft = 0;
-    return element;
-  }
-}
-
-function columnGroupWidths(container: HTMLElement): string[] {
-  return [
-    ...container.querySelectorAll<HTMLTableColElement>(
-      "table > colgroup > col",
-    ),
-  ].map((col) => col.style.width);
 }
 
 beforeEach(() => {

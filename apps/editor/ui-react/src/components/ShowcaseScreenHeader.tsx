@@ -27,7 +27,7 @@ interface ShowcaseScreenHeaderProps {
 // The Showcase title. The title becomes a field while renaming, matching the
 // Collection table header: Rename in the actions menu opens it, Save/Cancel
 // Close it.
-export function ShowcaseScreenHeader({
+export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
   actionItems,
   nameDraft,
   nameError,
@@ -106,4 +106,4 @@ export function ShowcaseScreenHeader({
       </div>
     </div>
   );
-}
+};

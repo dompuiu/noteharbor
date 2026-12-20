@@ -57,7 +57,7 @@ interface ShowcaseReorderableCellProps {
 // (a button cannot contain another button), but the render function also
 // Receives it, so the card can place it between the card and its ownership
 // Footer: Tab walks the card body, then the dots, then the ownership label.
-function ShowcaseReorderableCell({
+const ShowcaseReorderableCell = function ShowcaseReorderableCell({
   nodeId,
   label,
   title = null,
@@ -172,6 +172,6 @@ function ShowcaseReorderableCell({
       {drawer}
     </div>
   );
-}
+};
 
 export { ShowcaseReorderableCell };

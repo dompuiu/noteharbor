@@ -7,69 +7,53 @@ import { createPortal } from "react-dom";
 // The change will touch stay visible and the bar underneath stays in place.
 // The shell owns placement, the close button, Escape and the Tab trap; each
 // Panel owns only its staged value and the Table screen owns the write.
-const panelGap = 6,
+let panelGap = 6,
   viewportMargin = 12,
   maxPanelHeight = 560,
   defaultPanelWidth = 440,
   defaultPanelBottom = 82,
   minPanelHeight = 180,
-  viewportHeightShare = 0.7;
-
-// Anchors the panel's bottom edge just above the selection bar, centred over
-// It and clamped to the viewport. Using `bottom` rather than a measured `top`
-// Keeps the panel attached when its content grows or shrinks.
-function panelLayout(anchor: Element | null, width: number) {
-  const clampedWidth = Math.min(width, window.innerWidth - viewportMargin * 2),
-    barBox = anchor?.getBoundingClientRect() ?? null,
-    centre = barBox ? barBox.left + barBox.width / 2 : window.innerWidth / 2,
-    left = Math.min(
-      Math.max(viewportMargin, centre - clampedWidth / 2),
-      Math.max(
-        viewportMargin,
-        window.innerWidth - clampedWidth - viewportMargin,
+  viewportHeightShare = 0.7,
+  // Anchors the panel's bottom edge just above the selection bar, centred over
+  // It and clamped to the viewport. Using `bottom` rather than a measured `top`
+  // Keeps the panel attached when its content grows or shrinks.
+  panelLayout = function panelLayout(anchor: Element | null, width: number) {
+    const clampedWidth = Math.min(
+        width,
+        window.innerWidth - viewportMargin * 2,
       ),
-    ),
-    bottom = barBox
-      ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
-      : defaultPanelBottom,
-    available = barBox
-      ? barBox.top - panelGap - viewportMargin
-      : window.innerHeight - bottom - viewportMargin;
-
-  return {
-    width: clampedWidth,
-    left,
-    bottom,
-    maxHeight: Math.max(
-      minPanelHeight,
-      Math.min(
-        maxPanelHeight,
-        window.innerHeight * viewportHeightShare,
-        available,
+      barBox = anchor?.getBoundingClientRect() ?? null,
+      centre = barBox ? barBox.left + barBox.width / 2 : window.innerWidth / 2,
+      left = Math.min(
+        Math.max(viewportMargin, centre - clampedWidth / 2),
+        Math.max(
+          viewportMargin,
+          window.innerWidth - clampedWidth - viewportMargin,
+        ),
       ),
-    ),
+      bottom = barBox
+        ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
+        : defaultPanelBottom,
+      available = barBox
+        ? barBox.top - panelGap - viewportMargin
+        : window.innerHeight - bottom - viewportMargin;
+
+    return {
+      width: clampedWidth,
+      left,
+      bottom,
+      maxHeight: Math.max(
+        minPanelHeight,
+        Math.min(
+          maxPanelHeight,
+          window.innerHeight * viewportHeightShare,
+          available,
+        ),
+      ),
+    };
   };
-}
 
-interface BulkPanelProps {
-  anchorRef: RefObject<Element | null>;
-  announcer?: string;
-  children: ReactNode;
-  error?: string;
-  focusRef: RefObject<{ focus: () => void } | null>;
-  id: string;
-  onClose: () => void;
-  onPrimary: () => void;
-  primaryDisabled?: boolean;
-  primaryLabel: string;
-  saving?: boolean;
-  scope?: string;
-  secondary?: ReactNode;
-  title: string;
-  width?: number;
-}
-
-export function BulkPanel({
+export const BulkPanel = function BulkPanel({
   anchorRef,
   announcer = "",
   children,
@@ -116,7 +100,9 @@ export function BulkPanel({
     }
   }, [error]);
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+  let handleKeyDown = function handleKeyDown(
+    event: React.KeyboardEvent<HTMLDivElement>,
+  ) {
     if (event.key === "Escape") {
       if (saving) {
         return;
@@ -151,7 +137,7 @@ export function BulkPanel({
       event.preventDefault();
       first.focus();
     }
-  }
+  };
 
   return createPortal(
     <div
@@ -238,4 +224,22 @@ export function BulkPanel({
     </div>,
     document.body,
   );
+};
+
+interface BulkPanelProps {
+  anchorRef: RefObject<Element | null>;
+  announcer?: string;
+  children: ReactNode;
+  error?: string;
+  focusRef: RefObject<{ focus: () => void } | null>;
+  id: string;
+  onClose: () => void;
+  onPrimary: () => void;
+  primaryDisabled?: boolean;
+  primaryLabel: string;
+  saving?: boolean;
+  scope?: string;
+  secondary?: ReactNode;
+  title: string;
+  width?: number;
 }

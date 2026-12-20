@@ -36,7 +36,7 @@ interface ArchiveDropHandlers {
 // (replace or merge), the upload progress and the drop-zone state, and runs
 // The confirmed import. The screen owns the error line so an import failure
 // And an export failure share one place on the panel.
-export function useArchiveImport({
+export const useArchiveImport = function useArchiveImport({
   isBusy,
   busyMessage,
   onClearResult,
@@ -53,118 +53,124 @@ export function useArchiveImport({
     [archiveUploadProgress, setArchiveUploadProgress] =
       useState<UploadProgressEvent | null>(null);
 
-  function chooseArchive(file: File | null) {
-    setArchiveSource(file);
-    onClearResult();
-    setError("");
-  }
+  let chooseArchive = function chooseArchive(file: File | null) {
+      setArchiveSource(file);
+      onClearResult();
+      setError("");
+    },
+    openFilePicker = function openFilePicker() {
+      if (!isBusy) {
+        archiveInputRef.current?.click();
+      }
+    },
+    clearArchive = function clearArchive() {
+      chooseArchive(null);
 
-  function openFilePicker() {
-    if (!isBusy) {
-      archiveInputRef.current?.click();
-    }
-  }
-
-  function clearArchive() {
-    chooseArchive(null);
-
-    if (archiveInputRef.current) {
-      archiveInputRef.current.value = "";
-    }
-  }
-
-  async function submitImport(event: ReactFormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!archiveSource) {
-      setError("Choose a .zip archive before importing.");
-      return;
-    }
-
-    if (isBusy) {
-      setError(busyMessage);
-      return;
-    }
-
-    const isReplace = importMode === "replace",
-      confirmed = await requestConfirmation({
-        title: isReplace
-          ? "Importing an archive will replace ALL current data."
-          : "Importing an archive will replace collections that exist in the archive (by name).",
-        body: isReplace
-          ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
-          : "Collections missing from the archive stay untouched. Continue?",
-        confirmLabel: "Import",
-      });
-
-    if (!confirmed) {
-      return;
-    }
-
-    setSubmittingArchive(true);
-    setArchiveUploadProgress(null);
-    setError("");
-    onClearResult();
-
-    try {
-      await importArchive(archiveSource, setArchiveUploadProgress, importMode);
-      // Import renumbers collections, so the saved per-collection table
-      // Structure no longer names the same collections. Drop it before the
-      // Reload picks the new ids up.
-      clearAllTableStates();
-      onImported();
-    } catch (importError: unknown) {
-      setError(errorMessage(importError));
-    }
-    setSubmittingArchive(false);
-    setArchiveUploadProgress(null);
-  }
-
-  function handleDragEnter(event: ReactDragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setArchiveDropActive(true);
-  }
-
-  function handleDragOver(event: ReactDragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setArchiveDropActive(true);
-  }
-
-  function handleDragLeave(event: ReactDragEvent<HTMLDivElement>) {
-    // Moving between the zone's own children fires a leave; the pointer is
-    // Still inside, so the highlight stays.
-    if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
+      if (archiveInputRef.current) {
+        archiveInputRef.current.value = "";
+      }
+    },
+    submitImport = async function submitImport(
+      event: ReactFormEvent<HTMLFormElement>,
     ) {
-      return;
-    }
+      event.preventDefault();
 
-    setArchiveDropActive(false);
-  }
+      if (!archiveSource) {
+        setError("Choose a .zip archive before importing.");
+        return;
+      }
 
-  function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setArchiveDropActive(false);
+      if (isBusy) {
+        setError(busyMessage);
+        return;
+      }
 
-    if (isBusy) {
-      return;
-    }
+      const isReplace = importMode === "replace",
+        confirmed = await requestConfirmation({
+          title: isReplace
+            ? "Importing an archive will replace ALL current data."
+            : "Importing an archive will replace collections that exist in the archive (by name).",
+          body: isReplace
+            ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
+            : "Collections missing from the archive stay untouched. Continue?",
+          confirmLabel: "Import",
+        });
 
-    const droppedFile = getDroppedArchiveFile(event);
+      if (!confirmed) {
+        return;
+      }
 
-    if (droppedFile) {
-      chooseArchive(droppedFile);
-    }
-  }
+      setSubmittingArchive(true);
+      setArchiveUploadProgress(null);
+      setError("");
+      onClearResult();
 
-  function handlePickerChange(event: ReactFormEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0] ?? null;
+      try {
+        await importArchive(
+          archiveSource,
+          setArchiveUploadProgress,
+          importMode,
+        );
+        // Import renumbers collections, so the saved per-collection table
+        // Structure no longer names the same collections. Drop it before the
+        // Reload picks the new ids up.
+        clearAllTableStates();
+        onImported();
+      } catch (importError: unknown) {
+        setError(errorMessage(importError));
+      }
+      setSubmittingArchive(false);
+      setArchiveUploadProgress(null);
+    },
+    handleDragEnter = function handleDragEnter(
+      event: ReactDragEvent<HTMLDivElement>,
+    ) {
+      event.preventDefault();
+      setArchiveDropActive(true);
+    },
+    handleDragOver = function handleDragOver(
+      event: ReactDragEvent<HTMLDivElement>,
+    ) {
+      event.preventDefault();
+      setArchiveDropActive(true);
+    },
+    handleDragLeave = function handleDragLeave(
+      event: ReactDragEvent<HTMLDivElement>,
+    ) {
+      // Moving between the zone's own children fires a leave; the pointer is
+      // Still inside, so the highlight stays.
+      if (
+        event.relatedTarget instanceof Node &&
+        event.currentTarget.contains(event.relatedTarget)
+      ) {
+        return;
+      }
 
-    if (isArchiveFile(file)) {
-      chooseArchive(file);
-    }
-  }
+      setArchiveDropActive(false);
+    },
+    handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+      event.preventDefault();
+      setArchiveDropActive(false);
+
+      if (isBusy) {
+        return;
+      }
+
+      const droppedFile = getDroppedArchiveFile(event);
+
+      if (droppedFile) {
+        chooseArchive(droppedFile);
+      }
+    },
+    handlePickerChange = function handlePickerChange(
+      event: ReactFormEvent<HTMLInputElement>,
+    ) {
+      const file = event.currentTarget.files?.[0] ?? null;
+
+      if (isArchiveFile(file)) {
+        chooseArchive(file);
+      }
+    };
 
   {
     const dropHandlers: ArchiveDropHandlers = {
@@ -191,4 +197,4 @@ export function useArchiveImport({
       handlePickerChange,
     };
   }
-}
+};

@@ -12,7 +12,7 @@ interface ImportStatusLinesProps {
 /* The screen's one status block: loading lines, the two list errors, a busy
    server (not during a transfer, whose overlay says it already), and the last
    action's error. */
-export function ImportStatusLines({
+export const ImportStatusLines = function ImportStatusLines({
   busyMessage,
   collectionsError,
   error,
@@ -44,4 +44,4 @@ export function ImportStatusLines({
       ) : null}
     </>
   );
-}
+};

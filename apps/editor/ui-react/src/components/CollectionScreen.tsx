@@ -13,182 +13,184 @@ import { useToastHost } from "./Toast";
 // The table is the expensive part of this screen, so the opt-in dev readout
 // Wraps it here rather than inside NotesTable. With the flag off the boundary
 // Hands the table through untouched.
-function TableWithPerfReadout(props: ComponentProps<typeof NotesTable>) {
-  return (
-    <TablePerfBoundary>
-      <NotesTable {...props} />
-    </TablePerfBoundary>
-  );
-}
-
-// The same panel serves a bad id and a deleted collection: the id resolves to
-// No row, so there is nothing to show but the way back.
-function CollectionNotFoundPanel() {
-  return (
-    <div className="panel">
-      <div className="showcase-empty-box">
-        <p className="showcase-empty-title">Collection not found.</p>
-        <p className="showcase-empty-text muted">
-          This collection no longer exists.
-        </p>
-        <div className="showcase-empty-actions">
-          <Link className="button" to={DEFAULT_DESTINATION}>
-            View collections
-          </Link>
+const TableWithPerfReadout = function TableWithPerfReadout(
+    props: ComponentProps<typeof NotesTable>,
+  ) {
+    return (
+      <TablePerfBoundary>
+        <NotesTable {...props} />
+      </TablePerfBoundary>
+    );
+  },
+  // The same panel serves a bad id and a deleted collection: the id resolves to
+  // No row, so there is nothing to show but the way back.
+  CollectionNotFoundPanel = function CollectionNotFoundPanel() {
+    return (
+      <div className="panel">
+        <div className="showcase-empty-box">
+          <p className="showcase-empty-title">Collection not found.</p>
+          <p className="showcase-empty-text muted">
+            This collection no longer exists.
+          </p>
+          <div className="showcase-empty-actions">
+            <Link className="button" to={DEFAULT_DESTINATION}>
+              View collections
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  },
+  // One collection, rendered in one of two modes sharing one container.
+  // View mode shows the title with rename; Add note rides in the table rail.
+  // Edit mode swaps the title for a text field with Cancel/Save beside it and
+  // Delete in the rail. The notes table stays visible in both. The name draft,
+  // Save and Delete live in useCollectionEditing; this component picks the
+  // Shape that matches the route and the record.
+  CollectionScreen = function CollectionScreen({
+    mode,
+  }: CollectionScreenProps) {
+    const { id } = useParams(),
+      {
+        collections,
+        loadingCollections,
+        collectionsError,
+        createCollection,
+        renameCollection,
+        deleteCollection,
+        pendingCollection,
+        beginPendingCollection,
+        updatePendingCollectionName,
+        discardPendingCollection,
+        setCollectionNoteCount,
+      }: ReturnType<typeof useCollections> = useCollections(),
+      // `new` is the not-yet-saved draft from `+ New collection`: no server row;
+      // Save POSTs it, Cancel discards it.
+      isNew = id === NEW_COLLECTION_ID,
+      collectionId = Number(id),
+      collection = isNew
+        ? null
+        : (collections.find((entry) => entry.id === collectionId) ?? null),
+      editMode = mode === "edit",
+      { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
+      toastHost: Ref<ToastHandle> | null = useToastHost(),
+      editing = useCollectionEditing({
+        beginPendingCollection,
+        collection,
+        collectionId,
+        collections,
+        confirm,
+        confirmOpen,
+        createCollection,
+        deleteCollection,
+        discardPendingCollection,
+        editMode,
+        isNew,
+        loadingCollections,
+        pendingCollection,
+        renameCollection,
+        toastHost,
+        updatePendingCollectionName,
+      }),
+      notFound = collectionRouteNotFound({
+        collection,
+        collectionId,
+        collectionsError,
+        isNew,
+        loadingCollections,
+      });
 
-interface CollectionScreenProps {
-  mode: "view" | "edit";
-}
+    // A not-yet-saved collection renders the same notes-table view as a saved
+    // One: the title is the draft text field (focused) with its Cancel/Save pair
+    // Above an empty table. Save POSTs the draft; Cancel discards it.
+    if (isNew) {
+      return (
+        <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
+          <TableWithPerfReadout
+            collection={null}
+            collectionId={null}
+            collections={collections}
+            collectionsError={collectionsError}
+            loadingCollections={loadingCollections}
+            isNewCollection
+            newCollectionName={editing.nameDraft}
+            onNewCollectionNameChange={editing.changeNewCollectionName}
+            onSaveNewCollection={editing.handleSave}
+            onCancelNewCollection={editing.handleCancel}
+            savingNewCollection={editing.saving}
+            newCollectionError={editing.nameError || editing.saveError}
+            onNoteCountChange={setCollectionNoteCount}
+          />
+        </section>
+      );
+    }
 
-// One collection, rendered in one of two modes sharing one container.
-// View mode shows the title with rename; Add note rides in the table rail.
-// Edit mode swaps the title for a text field with Cancel/Save beside it and
-// Delete in the rail. The notes table stays visible in both. The name draft,
-// Save and Delete live in useCollectionEditing; this component picks the
-// Shape that matches the route and the record.
-function CollectionScreen({ mode }: CollectionScreenProps) {
-  const { id } = useParams(),
-    {
-      collections,
-      loadingCollections,
-      collectionsError,
-      createCollection,
-      renameCollection,
-      deleteCollection,
-      pendingCollection,
-      beginPendingCollection,
-      updatePendingCollectionName,
-      discardPendingCollection,
-      setCollectionNoteCount,
-    }: ReturnType<typeof useCollections> = useCollections(),
-    // `new` is the not-yet-saved draft from `+ New collection`: no server row;
-    // Save POSTs it, Cancel discards it.
-    isNew = id === NEW_COLLECTION_ID,
-    collectionId = Number(id),
-    collection = isNew
-      ? null
-      : (collections.find((entry) => entry.id === collectionId) ?? null),
-    editMode = mode === "edit",
-    { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
-    toastHost: Ref<ToastHandle> | null = useToastHost(),
-    editing = useCollectionEditing({
-      beginPendingCollection,
-      collection,
-      collectionId,
-      collections,
-      confirm,
-      confirmOpen,
-      createCollection,
-      deleteCollection,
-      discardPendingCollection,
-      editMode,
-      isNew,
-      loadingCollections,
-      pendingCollection,
-      renameCollection,
-      toastHost,
-      updatePendingCollectionName,
-    }),
-    notFound = collectionRouteNotFound({
-      collection,
-      collectionId,
-      collectionsError,
-      isNew,
-      loadingCollections,
-    });
+    // The collection view is the notes table for that collection, so
+    // `/catalog/collections/:id/view` reads the notes directly. The table owns
+    // The inline collection rename next to its title; the table already shows
+    // The loading and error states.
+    if (!editMode) {
+      return (
+        <section className="screen-stack showcase-screen collection-screen collection-screen--view">
+          {notFound ? (
+            <CollectionNotFoundPanel />
+          ) : (
+            <TableWithPerfReadout
+              collection={collection}
+              collectionId={collectionId}
+              collections={collections}
+              collectionsError={collectionsError}
+              loadingCollections={loadingCollections}
+              onDeleteCollection={editing.handleInlineDelete}
+              onRenameCollection={editing.handleInlineRename}
+              onNoteCountChange={setCollectionNoteCount}
+            />
+          )}
+        </section>
+      );
+    }
 
-  // A not-yet-saved collection renders the same notes-table view as a saved
-  // One: the title is the draft text field (focused) with its Cancel/Save pair
-  // Above an empty table. Save POSTs the draft; Cancel discards it.
-  if (isNew) {
+    // Edit mode is the normal table container with the title as a text field
+    // Carrying Cancel/Save, with Delete in the rail in place of the view's
+    // Title controls. There is no second panel: one container, same table below.
+    if (notFound) {
+      return (
+        <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
+          <CollectionNotFoundPanel />
+        </section>
+      );
+    }
+
     return (
       <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
         <TableWithPerfReadout
-          collection={null}
-          collectionId={null}
+          collection={collection}
+          collectionId={collectionId}
           collections={collections}
           collectionsError={collectionsError}
           loadingCollections={loadingCollections}
-          isNewCollection
-          newCollectionName={editing.nameDraft}
-          onNewCollectionNameChange={editing.changeNewCollectionName}
-          onSaveNewCollection={editing.handleSave}
-          onCancelNewCollection={editing.handleCancel}
-          savingNewCollection={editing.saving}
-          newCollectionError={editing.nameError || editing.saveError}
+          isCollectionEditing
+          collectionEditName={editing.nameDraft}
+          onCollectionEditNameChange={editing.changeName}
+          onCollectionEditNameBlur={editing.commitName}
+          onCollectionEditNameKeyDown={editing.handleNameKeyDown}
+          collectionEditFieldRef={editing.nameFieldRef}
+          collectionEditError={editing.nameError || editing.saveError}
+          onSaveCollectionEdit={editing.handleSave}
+          onCancelCollectionEdit={editing.handleCancel}
+          onDeleteCollectionEdit={editing.handleDelete}
+          savingCollectionEdit={editing.saving}
+          deletingCollectionEdit={editing.deleting}
+          canSaveCollectionEdit={editing.dirty}
+          collectionEditDialog={dialog}
           onNoteCountChange={setCollectionNoteCount}
         />
       </section>
     );
-  }
+  };
 
-  // The collection view is the notes table for that collection, so
-  // `/catalog/collections/:id/view` reads the notes directly. The table owns
-  // The inline collection rename next to its title; the table already shows
-  // The loading and error states.
-  if (!editMode) {
-    return (
-      <section className="screen-stack showcase-screen collection-screen collection-screen--view">
-        {notFound ? (
-          <CollectionNotFoundPanel />
-        ) : (
-          <TableWithPerfReadout
-            collection={collection}
-            collectionId={collectionId}
-            collections={collections}
-            collectionsError={collectionsError}
-            loadingCollections={loadingCollections}
-            onDeleteCollection={editing.handleInlineDelete}
-            onRenameCollection={editing.handleInlineRename}
-            onNoteCountChange={setCollectionNoteCount}
-          />
-        )}
-      </section>
-    );
-  }
-
-  // Edit mode is the normal table container with the title as a text field
-  // Carrying Cancel/Save, with Delete in the rail in place of the view's
-  // Title controls. There is no second panel: one container, same table below.
-  if (notFound) {
-    return (
-      <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
-        <CollectionNotFoundPanel />
-      </section>
-    );
-  }
-
-  return (
-    <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
-      <TableWithPerfReadout
-        collection={collection}
-        collectionId={collectionId}
-        collections={collections}
-        collectionsError={collectionsError}
-        loadingCollections={loadingCollections}
-        isCollectionEditing
-        collectionEditName={editing.nameDraft}
-        onCollectionEditNameChange={editing.changeName}
-        onCollectionEditNameBlur={editing.commitName}
-        onCollectionEditNameKeyDown={editing.handleNameKeyDown}
-        collectionEditFieldRef={editing.nameFieldRef}
-        collectionEditError={editing.nameError || editing.saveError}
-        onSaveCollectionEdit={editing.handleSave}
-        onCancelCollectionEdit={editing.handleCancel}
-        onDeleteCollectionEdit={editing.handleDelete}
-        savingCollectionEdit={editing.saving}
-        deletingCollectionEdit={editing.deleting}
-        canSaveCollectionEdit={editing.dirty}
-        collectionEditDialog={dialog}
-        onNoteCountChange={setCollectionNoteCount}
-      />
-    </section>
-  );
+interface CollectionScreenProps {
+  mode: "view" | "edit";
 }
 
 export { CollectionScreen };

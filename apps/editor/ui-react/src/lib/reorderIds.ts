@@ -8,100 +8,98 @@ interface Identified {
 // Returns null when the drop changes nothing: an unknown row, a drop on the
 // Row's own edge, or an order that lands the same. The caller hands the ids to
 // The provider and lets the server's order paint.
-export function droppedOrder<T extends Identified>(
-  records: T[],
-  draggedId: T["id"] | null | undefined,
-  targetId: T["id"],
-  placement: DropPlacement,
-): T["id"][] | null {
-  if (draggedId == null) {
-    return null;
-  }
+export const droppedOrder = function droppedOrder<T extends Identified>(
+    records: T[],
+    draggedId: T["id"] | null | undefined,
+    targetId: T["id"],
+    placement: DropPlacement,
+  ): T["id"][] | null {
+    if (draggedId == null) {
+      return null;
+    }
 
-  const startIndex = records.findIndex((record) => record.id === draggedId),
-    targetIndex = records.findIndex((record) => record.id === targetId);
+    const startIndex = records.findIndex((record) => record.id === draggedId),
+      targetIndex = records.findIndex((record) => record.id === targetId);
 
-  if (startIndex === -1 || targetIndex === -1) {
-    return null;
-  }
-
-  {
-    const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
-
-    // Dropping on your own top or bottom edge is a no-op the pointer cannot see
-    // Any other way.
-    if (
-      (placement === "before" && startIndex === targetIndex) ||
-      (placement === "after" && startIndex === targetIndex + 1)
-    ) {
+    if (startIndex === -1 || targetIndex === -1) {
       return null;
     }
 
     {
-      const next = [...records],
-        [moved] = next.splice(startIndex, 1),
-        insertIndex =
-          startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+      const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
 
-      next.splice(insertIndex, 0, moved);
-
-      // A drop further away can still resolve to the same order.
-      if (next.every((record, index) => record.id === records[index].id)) {
+      // Dropping on your own top or bottom edge is a no-op the pointer cannot see
+      // Any other way.
+      if (
+        (placement === "before" && startIndex === targetIndex) ||
+        (placement === "after" && startIndex === targetIndex + 1)
+      ) {
         return null;
       }
 
-      return next.map((record) => record.id);
+      {
+        const next = [...records],
+          [moved] = next.splice(startIndex, 1),
+          insertIndex =
+            startIndex < rawInsertIndex ? rawInsertIndex - 1 : rawInsertIndex;
+
+        next.splice(insertIndex, 0, moved);
+
+        // A drop further away can still resolve to the same order.
+        if (next.every((record, index) => record.id === records[index].id)) {
+          return null;
+        }
+
+        return next.map((record) => record.id);
+      }
     }
-  }
-}
+  },
+  // The order after a Move button or a Shift+arrow jump moves one row by
+  // `direction` places, or straight to the matching edge with `jump`.
+  steppedOrder = function steppedOrder<T extends Identified>(
+    records: T[],
+    id: T["id"] | null | undefined,
+    direction: number,
+    { jump = false }: { jump?: boolean } = {},
+  ): T["id"][] | null {
+    const index = records.findIndex((record) => record.id === id);
 
-// The order after a Move button or a Shift+arrow jump moves one row by
-// `direction` places, or straight to the matching edge with `jump`.
-export function steppedOrder<T extends Identified>(
-  records: T[],
-  id: T["id"] | null | undefined,
-  direction: number,
-  { jump = false }: { jump?: boolean } = {},
-): T["id"][] | null {
-  const index = records.findIndex((record) => record.id === id);
-
-  if (index === -1) {
-    return null;
-  }
-
-  {
-    const targetIndex = jump
-      ? direction < 0
-        ? 0
-        : records.length - 1
-      : index + direction;
-
-    if (
-      targetIndex === index ||
-      targetIndex < 0 ||
-      targetIndex >= records.length
-    ) {
+    if (index === -1) {
       return null;
     }
 
     {
-      const next = [...records],
-        [moved] = next.splice(index, 1);
+      const targetIndex = jump
+        ? direction < 0
+          ? 0
+          : records.length - 1
+        : index + direction;
 
-      next.splice(targetIndex, 0, moved);
+      if (
+        targetIndex === index ||
+        targetIndex < 0 ||
+        targetIndex >= records.length
+      ) {
+        return null;
+      }
 
-      return next.map((record) => record.id);
+      {
+        const next = [...records],
+          [moved] = next.splice(index, 1);
+
+        next.splice(targetIndex, 0, moved);
+
+        return next.map((record) => record.id);
+      }
     }
-  }
-}
+  },
+  // Which edge of a row the pointer sits on. The caller passes the dragging
+  // Event and the element it hovers.
+  dropPlacementAt = function dropPlacementAt(
+    event: { clientY: number },
+    element: { getBoundingClientRect: () => { height: number; top: number } },
+  ): DropPlacement {
+    const bounds = element.getBoundingClientRect();
 
-// Which edge of a row the pointer sits on. The caller passes the dragging
-// Event and the element it hovers.
-export function dropPlacementAt(
-  event: { clientY: number },
-  element: { getBoundingClientRect: () => { height: number; top: number } },
-): DropPlacement {
-  const bounds = element.getBoundingClientRect();
-
-  return event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
-}
+    return event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
+  };

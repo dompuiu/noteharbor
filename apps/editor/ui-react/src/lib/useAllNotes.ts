@@ -13,7 +13,7 @@ interface UseAllNotesOptions {
 
 // The All notes list: one fetch across every collection, its retry token, and
 // The connection failure the shell owns instead of this screen.
-export function useAllNotes({
+export const useAllNotes = function useAllNotes({
   collections,
   collectionsError,
   loadingCollections,
@@ -46,4 +46,4 @@ export function useAllNotes({
   );
 
   return { loadError, notes, notesLoading, reload, reloadToken };
-}
+};

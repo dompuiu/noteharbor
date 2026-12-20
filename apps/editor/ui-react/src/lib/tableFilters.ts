@@ -23,167 +23,174 @@ const defaultFilterField: FilterField = "catalog_number",
   rangeEndpoint = /^([^\d]*)(\d+)$/,
   // A range may not quietly become hundreds of chips: above this the commit is
   // Refused, so the parser reports it instead of expanding.
-  maxRangeValues = 100;
-export { defaultFilterField, maxRangeValues };
+  maxRangeValues = 100,
+  filterFieldLabel = function filterFieldLabel(field: FilterField): string {
+    return filterFieldLabels[field];
+  },
+  filterPlaceholderFor = function filterPlaceholderFor(
+    field: FilterField,
+  ): string {
+    return field === "all"
+      ? "Search every visible field…"
+      : `Filter ${filterFieldLabel(field).toLowerCase()}…`;
+  },
+  makeCondition = function makeCondition(
+    field: FilterField,
+    value: string,
+    negated = false,
+  ): FilterCondition {
+    conditionSeq += 1;
+    return { id: `filter-${conditionSeq}`, field, value, negated };
+  },
+  conditionIdentity = function conditionIdentity(
+    condition: FilterCondition,
+  ): string {
+    return `${condition.field}:${condition.negated ? "!" : ""}${condition.value.toLowerCase()}`;
+  },
+  // Returns the values a token expands to, or null when its range is too wide.
+  expandRangeValue = function expandRangeValue(value: string): string[] | null {
+    const endpoints = value.split("-");
 
-export function filterFieldLabel(field: FilterField): string {
-  return filterFieldLabels[field];
-}
-
-export function filterPlaceholderFor(field: FilterField): string {
-  return field === "all"
-    ? "Search every visible field…"
-    : `Filter ${filterFieldLabel(field).toLowerCase()}…`;
-}
-
-let conditionSeq = 0;
-
-export function makeCondition(
-  field: FilterField,
-  value: string,
-  negated = false,
-): FilterCondition {
-  conditionSeq += 1;
-  return { id: `filter-${conditionSeq}`, field, value, negated };
-}
-
-export function conditionIdentity(condition: FilterCondition): string {
-  return `${condition.field}:${condition.negated ? "!" : ""}${condition.value.toLowerCase()}`;
-}
-
-// Returns the values a token expands to, or null when its range is too wide.
-function expandRangeValue(value: string): string[] | null {
-  const endpoints = value.split("-");
-
-  if (endpoints.length !== 2) {
-    return [value];
-  }
-
-  {
-    const left = rangeEndpoint.exec(endpoints[0].trim()),
-      right = rangeEndpoint.exec(endpoints[1].trim());
-
-    if (!left || !right || (right[1] || left[1]) !== left[1]) {
+    if (endpoints.length !== 2) {
       return [value];
     }
 
     {
-      const low = Math.min(Number(left[2]), Number(right[2])),
-        high = Math.max(Number(left[2]), Number(right[2])),
-        count = high - low + 1;
+      const left = rangeEndpoint.exec(endpoints[0].trim()),
+        right = rangeEndpoint.exec(endpoints[1].trim());
 
-      if (count > maxRangeValues) {
-        return null;
+      if (!left || !right || (right[1] || left[1]) !== left[1]) {
+        return [value];
       }
 
-      // One zero-padded side pads both, to the wider digit count.
       {
-        const width =
-          left[2].startsWith("0") || right[2].startsWith("0")
-            ? Math.max(left[2].length, right[2].length)
-            : 0;
+        const low = Math.min(Number(left[2]), Number(right[2])),
+          high = Math.max(Number(left[2]), Number(right[2])),
+          count = high - low + 1;
 
-        return Array.from(
-          { length: count },
-          (_, index) => `${left[1]}${String(low + index).padStart(width, "0")}`,
-        );
+        if (count > maxRangeValues) {
+          return null;
+        }
+
+        // One zero-padded side pads both, to the wider digit count.
+        {
+          const width =
+            left[2].startsWith("0") || right[2].startsWith("0")
+              ? Math.max(left[2].length, right[2].length)
+              : 0;
+
+          return Array.from(
+            { length: count },
+            (_, index) =>
+              `${left[1]}${String(low + index).padStart(width, "0")}`,
+          );
+        }
       }
     }
-  }
-}
+  },
+  // Chips already present win: identity is per chip and case-insensitive, so
+  // `M1-M3, M2` adds no second M2.
+  appendConditions = function appendConditions(
+    conditions: readonly FilterCondition[],
+    incoming: readonly FilterCondition[],
+  ): FilterCondition[] {
+    const seen = new Set(conditions.map(conditionIdentity)),
+      added = incoming.filter((condition) => {
+        const identity = conditionIdentity(condition);
 
-// Chips already present win: identity is per chip and case-insensitive, so
-// `M1-M3, M2` adds no second M2.
-export function appendConditions(
-  conditions: readonly FilterCondition[],
-  incoming: readonly FilterCondition[],
-): FilterCondition[] {
-  const seen = new Set(conditions.map(conditionIdentity)),
-    added = incoming.filter((condition) => {
-      const identity = conditionIdentity(condition);
+        if (seen.has(identity)) {
+          return false;
+        }
 
-      if (seen.has(identity)) {
-        return false;
-      }
+        seen.add(identity);
+        return true;
+      });
 
-      seen.add(identity);
-      return true;
-    });
-
-  return [...conditions, ...added];
-}
-
-// Commit is the one path for typed values and tag picks. Replace (the default)
-// Clears every committed chip and commits only the incoming values, so a new
-// Search never stacks on the old one. Add widens the same-field OR and keeps
-// Every other field.
-export function commitConditions(
-  conditions: readonly FilterCondition[],
-  incoming: readonly FilterCondition[],
-  mode: string,
-): FilterCondition[] {
-  if (mode === "add") {
-    return appendConditions(conditions, incoming);
-  }
-
-  return appendConditions([], incoming);
-}
-
-// One committed input may carry several values (`22, 19`), a range (`M1-M8`)
-// And a negation (`!PMG`); each value becomes its own chip so the row states
-// Exactly what it means. A range wider than the cap refuses the whole commit,
-// So the typed draft can stay in the field. A caller that cannot refuse (a
-// Slideshow link) asks for `expandRanges: false` and gets the text verbatim.
-export function parseFilterInput(
-  field: FilterField,
-  raw: unknown,
-  { expandRanges = true }: { expandRanges?: boolean } = {},
-): { conditions: FilterCondition[]; tooWide: boolean } {
-  const parsed: FilterCondition[] = [];
-
-  for (const token of textValue(raw ?? "").split(",")) {
-    const trimmed = token.trim();
-    if (!trimmed) {
-      continue;
+    return [...conditions, ...added];
+  },
+  // Commit is the one path for typed values and tag picks. Replace (the default)
+  // Clears every committed chip and commits only the incoming values, so a new
+  // Search never stacks on the old one. Add widens the same-field OR and keeps
+  // Every other field.
+  commitConditions = function commitConditions(
+    conditions: readonly FilterCondition[],
+    incoming: readonly FilterCondition[],
+    mode: string,
+  ): FilterCondition[] {
+    if (mode === "add") {
+      return appendConditions(conditions, incoming);
     }
 
-    {
-      const negated = trimmed.startsWith("!"),
-        value = (negated ? trimmed.slice(1) : trimmed).trim();
+    return appendConditions([], incoming);
+  },
+  // One committed input may carry several values (`22, 19`), a range (`M1-M8`)
+  // And a negation (`!PMG`); each value becomes its own chip so the row states
+  // Exactly what it means. A range wider than the cap refuses the whole commit,
+  // So the typed draft can stay in the field. A caller that cannot refuse (a
+  // Slideshow link) asks for `expandRanges: false` and gets the text verbatim.
+  parseFilterInput = function parseFilterInput(
+    field: FilterField,
+    raw: unknown,
+    { expandRanges = true }: { expandRanges?: boolean } = {},
+  ): { conditions: FilterCondition[]; tooWide: boolean } {
+    const parsed: FilterCondition[] = [];
 
-      if (!value) {
+    for (const token of textValue(raw ?? "").split(",")) {
+      const trimmed = token.trim();
+      if (!trimmed) {
         continue;
       }
 
       {
-        const values = expandRanges ? expandRangeValue(value) : [value];
+        const negated = trimmed.startsWith("!"),
+          value = (negated ? trimmed.slice(1) : trimmed).trim();
 
-        if (values === null) {
-          return { conditions: [], tooWide: true };
+        if (!value) {
+          continue;
         }
 
-        for (const item of values) {
-          parsed.push(makeCondition(field, item, negated));
+        {
+          const values = expandRanges ? expandRangeValue(value) : [value];
+
+          if (values === null) {
+            return { conditions: [], tooWide: true };
+          }
+
+          for (const item of values) {
+            parsed.push(makeCondition(field, item, negated));
+          }
         }
       }
     }
-  }
 
-  return { conditions: appendConditions([], parsed), tooWide: false };
-}
+    return { conditions: appendConditions([], parsed), tooWide: false };
+  },
+  // Chips grouped by field: same-field values OR, different fields AND.
+  groupConditions = function groupConditions(
+    conditions: readonly FilterCondition[],
+  ): { field: FilterField; items: FilterCondition[] }[] {
+    const groups = new Map<FilterField, FilterCondition[]>();
 
-// Chips grouped by field: same-field values OR, different fields AND.
-export function groupConditions(
-  conditions: readonly FilterCondition[],
-): { field: FilterField; items: FilterCondition[] }[] {
-  const groups = new Map<FilterField, FilterCondition[]>();
-
-  for (const condition of conditions) {
-    if (!groups.has(condition.field)) {
-      groups.set(condition.field, []);
+    for (const condition of conditions) {
+      if (!groups.has(condition.field)) {
+        groups.set(condition.field, []);
+      }
+      groups.get(condition.field)?.push(condition);
     }
-    groups.get(condition.field)?.push(condition);
-  }
 
-  return Array.from(groups, ([field, items]) => ({ field, items }));
-}
+    return Array.from(groups, ([field, items]) => ({ field, items }));
+  };
+export { defaultFilterField, maxRangeValues };
+
+let conditionSeq = 0;
+
+export {
+  appendConditions,
+  commitConditions,
+  conditionIdentity,
+  filterFieldLabel,
+  filterPlaceholderFor,
+  groupConditions,
+  makeCondition,
+  parseFilterInput,
+};

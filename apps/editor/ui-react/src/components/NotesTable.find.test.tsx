@@ -81,14 +81,100 @@ import { getNotes } from "../lib/api";
     disconnect() {}
   }
 
-  function note(id: number, overrides: Partial<Note> = {}): Note {
-    return makeNote({
-      id,
-      display_order: id,
-      denomination: `NOTE-${id}`,
-      ...overrides,
-    });
-  }
+  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+      return makeNote({
+        id,
+        display_order: id,
+        denomination: `NOTE-${id}`,
+        ...overrides,
+      });
+    },
+    HashProbe = function HashProbe() {
+      const location = useLocation();
+      return <output data-testid="hash">{location.hash}</output>;
+    },
+    tableProps = function tableProps(
+      overrides: Partial<NotesTableProps> = {},
+    ): NotesTableProps {
+      return {
+        collection: makeCollection({ id: 1, name: "Test" }),
+        collectionId: 1,
+        collections: [makeCollection({ id: 1, name: "Test" })],
+        collectionsError: "",
+        loadingCollections: false,
+        ...overrides,
+      };
+    },
+    renderTable = function renderTable(
+      overrides: Partial<NotesTableProps> = {},
+    ) {
+      return render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <HashProbe />
+          <NotesTable {...tableProps(overrides)} />
+        </MemoryRouter>,
+      );
+    },
+    rowFor = function rowFor(
+      container: HTMLElement,
+      text: string,
+    ): HTMLElement {
+      const row = [
+        ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+      ].find((candidate) => candidate.textContent.includes(text));
+
+      if (!row) {
+        throw new Error(`missing table row: ${text}`);
+      }
+
+      return row;
+    },
+    findBar = function findBar() {
+      return screen.getByRole("search", { name: "Find in this view" });
+    },
+    findInput = function findInput() {
+      return screen.getByRole("searchbox", { name: "Find notes in this view" });
+    },
+    openFind = async function openFind(user: UserEvent): Promise<HTMLElement> {
+      await user.keyboard("{Control>}f{/Control}");
+
+      await waitFor(() => expect(findInput()).toHaveFocus());
+      return findInput();
+    },
+    typeFind = async function typeFind(
+      user: UserEvent,
+      value: string,
+    ): Promise<HTMLElement> {
+      const input = findInput();
+      await user.clear(input);
+      await user.type(input, value);
+      return input;
+    },
+    expectFindCount = async function expectFindCount(
+      text: string,
+    ): Promise<void> {
+      await waitFor(() => {
+        expect(within(findBar()).getByText(text)).toBeInTheDocument();
+      });
+    },
+    commitChip = async function commitChip(
+      user: UserEvent,
+      label: string,
+      value: string,
+    ): Promise<void> {
+      await chooseFilterField(user, label);
+      await user.type(
+        screen.getByRole("searchbox", { name: `Filter ${label}` }),
+        `${value}{Enter}`,
+      );
+    },
+    currentFindRow = function currentFindRow(
+      container: HTMLElement,
+    ): HTMLElement | null {
+      return container.querySelector<HTMLElement>(
+        "tbody tr.table-row-link--find-current",
+      );
+    };
 
   const notes = [
     note(1, {
@@ -122,94 +208,6 @@ import { getNotes } from "../lib/api";
       serial: "SER-5",
     }),
   ];
-
-  function HashProbe() {
-    const location = useLocation();
-    return <output data-testid="hash">{location.hash}</output>;
-  }
-
-  function tableProps(
-    overrides: Partial<NotesTableProps> = {},
-  ): NotesTableProps {
-    return {
-      collection: makeCollection({ id: 1, name: "Test" }),
-      collectionId: 1,
-      collections: [makeCollection({ id: 1, name: "Test" })],
-      collectionsError: "",
-      loadingCollections: false,
-      ...overrides,
-    };
-  }
-
-  function renderTable(overrides: Partial<NotesTableProps> = {}) {
-    return render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <HashProbe />
-        <NotesTable {...tableProps(overrides)} />
-      </MemoryRouter>,
-    );
-  }
-
-  function rowFor(container: HTMLElement, text: string): HTMLElement {
-    const row = [
-      ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
-    ].find((candidate) => candidate.textContent.includes(text));
-
-    if (!row) {
-      throw new Error(`missing table row: ${text}`);
-    }
-
-    return row;
-  }
-
-  function findBar() {
-    return screen.getByRole("search", { name: "Find in this view" });
-  }
-
-  function findInput() {
-    return screen.getByRole("searchbox", { name: "Find notes in this view" });
-  }
-
-  async function openFind(user: UserEvent): Promise<HTMLElement> {
-    await user.keyboard("{Control>}f{/Control}");
-
-    await waitFor(() => expect(findInput()).toHaveFocus());
-    return findInput();
-  }
-
-  async function typeFind(
-    user: UserEvent,
-    value: string,
-  ): Promise<HTMLElement> {
-    const input = findInput();
-    await user.clear(input);
-    await user.type(input, value);
-    return input;
-  }
-
-  async function expectFindCount(text: string): Promise<void> {
-    await waitFor(() => {
-      expect(within(findBar()).getByText(text)).toBeInTheDocument();
-    });
-  }
-
-  async function commitChip(
-    user: UserEvent,
-    label: string,
-    value: string,
-  ): Promise<void> {
-    await chooseFilterField(user, label);
-    await user.type(
-      screen.getByRole("searchbox", { name: `Filter ${label}` }),
-      `${value}{Enter}`,
-    );
-  }
-
-  function currentFindRow(container: HTMLElement): HTMLElement | null {
-    return container.querySelector<HTMLElement>(
-      "tbody tr.table-row-link--find-current",
-    );
-  }
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -15,75 +15,82 @@ const DEFAULT_ROW_HEIGHT = 40,
   records: DragRecord[] = [
     { id: 1, name: "First", isDefault: true },
     { id: 2, name: "Second", isDefault: false },
-  ];
-
-function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
-  return {
-    top,
-    bottom: top + height,
-    left: 0,
-    right: 100,
-    width: 100,
-    height,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect;
-}
-
-function dragEvent({
-  clientY = DEFAULT_CLIENT_Y,
-  currentTarget = document.createElement("tr"),
-  relatedTarget = null,
-  defaultPrevented = false,
-}: {
-  clientY?: number;
-  currentTarget?: HTMLElement;
-  relatedTarget?: EventTarget | null;
-  defaultPrevented?: boolean;
-} = {}) {
-  currentTarget.getBoundingClientRect = () => rect();
-  return {
-    clientY,
-    currentTarget,
-    relatedTarget,
-    defaultPrevented,
-    preventDefault: vi.fn(),
-    stopPropagation: vi.fn(),
-    dataTransfer: {
-      effectAllowed: "",
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
-    },
-  } as unknown as DragEvent<HTMLElement>;
-}
+  ],
+  rect = function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
+    return {
+      top,
+      bottom: top + height,
+      left: 0,
+      right: 100,
+      width: 100,
+      height,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
+  },
+  dragEvent = function dragEvent({
+    clientY = DEFAULT_CLIENT_Y,
+    currentTarget = document.createElement("tr"),
+    relatedTarget = null,
+    defaultPrevented = false,
+  }: {
+    clientY?: number;
+    currentTarget?: HTMLElement;
+    relatedTarget?: EventTarget | null;
+    defaultPrevented?: boolean;
+  } = {}) {
+    currentTarget.getBoundingClientRect = () => rect();
+    return {
+      clientY,
+      currentTarget,
+      relatedTarget,
+      defaultPrevented,
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+      dataTransfer: {
+        effectAllowed: "",
+        setData: vi.fn(),
+        setDragImage: vi.fn(),
+      },
+    } as unknown as DragEvent<HTMLElement>;
+  },
+  setup = function setup(overrides: Record<string, unknown> = {}) {
+    const row = document.createElement("tr");
+    row.getBoundingClientRect = () => rect();
+    {
+      const rowRefs = { current: new Map([[1, row]]) },
+        onError = vi.fn(),
+        onReorder = vi.fn(async () => {}),
+        releaseFocusLatch = vi.fn(),
+        { result } = renderHook(() =>
+          useNamedRecordsDrag({
+            canReorder: true,
+            onError,
+            onReorder,
+            records,
+            releaseFocusLatch,
+            rowRefs,
+            ...overrides,
+          } as never),
+        );
+      return { result, onError, onReorder, releaseFocusLatch, row };
+    }
+  },
+  rowFor = function rowFor(id: number) {
+    const row = document.createElement("tr");
+    row.dataset.id = String(id);
+    row.getBoundingClientRect = () => rect();
+    {
+      const table = document.createElement("tbody");
+      table.append(row);
+    }
+    return row;
+  };
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
-
-function setup(overrides: Record<string, unknown> = {}) {
-  const row = document.createElement("tr");
-  row.getBoundingClientRect = () => rect();
-  {
-    const rowRefs = { current: new Map([[1, row]]) },
-      onError = vi.fn(),
-      onReorder = vi.fn(async () => {}),
-      releaseFocusLatch = vi.fn(),
-      { result } = renderHook(() =>
-        useNamedRecordsDrag({
-          canReorder: true,
-          onError,
-          onReorder,
-          records,
-          releaseFocusLatch,
-          rowRefs,
-          ...overrides,
-        } as never),
-      );
-    return { result, onError, onReorder, releaseFocusLatch, row };
-  }
-}
 
 describe("useNamedRecordsDrag", () => {
   test("ignores drag-over handlers before a drag and for missing rows", () => {
@@ -222,14 +229,3 @@ describe("useNamedRecordsDrag", () => {
     expect(result.current.draggedId).toBeNull();
   });
 });
-
-function rowFor(id: number) {
-  const row = document.createElement("tr");
-  row.dataset.id = String(id);
-  row.getBoundingClientRect = () => rect();
-  {
-    const table = document.createElement("tbody");
-    table.append(row);
-  }
-  return row;
-}

@@ -2,14 +2,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { useAsyncResource } from "./useAsyncResource";
 
-function deferred<T>() {
+const deferred = function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (reason: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
     resolve = res;
     reject = rej;
   });
   return { promise, reject, resolve };
-}
+};
 
 describe("useAsyncResource", () => {
   test("loads, reports done, and holds the data", async () => {

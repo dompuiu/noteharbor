@@ -15,7 +15,7 @@ interface ImagePopoverSurfaceProps {
   thumb: string | null;
 }
 
-export function ImagePopoverSurface({
+export const ImagePopoverSurface = function ImagePopoverSurface({
   alt,
   canGoNext,
   canGoPrevious,
@@ -130,4 +130,4 @@ export function ImagePopoverSurface({
       </button>
     </div>
   );
-}
+};

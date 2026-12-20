@@ -4,7 +4,7 @@ import type { Collection } from "../types/domain";
 // Succeeded and returned none counts. A failed load is an error, reported
 // Separately. Shared so the shell and the banknote table can't disagree about
 // Which state they are in.
-function isEmptyLibrary({
+const isEmptyLibrary = function isEmptyLibrary({
   collections,
   collectionsError,
   loadingCollections,
@@ -14,6 +14,6 @@ function isEmptyLibrary({
   loadingCollections: boolean;
 }): boolean {
   return !loadingCollections && !collectionsError && collections.length === 0;
-}
+};
 
 export { isEmptyLibrary };

@@ -15,7 +15,7 @@ interface UseTableNotesOptions {
 
 // The Table screen's rows: the fetch, its retry, the owner marker that says
 // Which collection the list belongs to, and the count the rail's badge reads.
-export function useTableNotes({
+export const useTableNotes = function useTableNotes({
   collectionId,
   collections,
   loadingCollections,
@@ -43,21 +43,44 @@ export function useTableNotes({
 
     // The one place notes state is committed, so the "which collection do these
     // Rows belong to" marker can never drift from the rows themselves.
-    function showNotes(nextNotes: Note[], ownerCollectionId: number | null) {
-      notesCollectionIdRef.current = ownerCollectionId;
-      setNotes(nextNotes);
-    }
+    let showNotes = function showNotes(
+        nextNotes: Note[],
+        ownerCollectionId: number | null,
+      ) {
+        notesCollectionIdRef.current = ownerCollectionId;
+        setNotes(nextNotes);
+      },
+      loadNotes = async function loadNotes() {
+        if (!Number.isInteger(collectionId)) {
+          showNotes([], null);
+          return [];
+        }
 
-    async function loadNotes() {
-      if (!Number.isInteger(collectionId)) {
-        showNotes([], null);
-        return [];
-      }
+        const payload = await getNotes(collectionId);
+        showNotes(payload.notes, collectionId);
+        return payload.notes;
+      },
+      retryNotesLoad = function retryNotesLoad() {
+        setLoadAttempt((attempt) => attempt + 1);
+      },
+      // A note that lands in another collection never appears in this table's
+      // List, so the destination's badge is raised from the count the rail already
+      // Shows. The destination's own table reports the exact number when it loads.
+      bumpCollectionNoteCount = function bumpCollectionNoteCount(
+        destinationCollectionId: number,
+        delta: number,
+      ) {
+        const destination =
+          collections.find((entry) => entry.id === destinationCollectionId) ??
+          null;
 
-      const payload = await getNotes(collectionId);
-      showNotes(payload.notes, collectionId);
-      return payload.notes;
-    }
+        if (destination) {
+          onNoteCountChange?.(
+            destinationCollectionId,
+            Number(destination.note_count) + delta,
+          );
+        }
+      };
 
     {
       const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`,
@@ -125,10 +148,6 @@ export function useTableNotes({
       };
     }, [collectionId, loadingCollections, loadAttempt]);
 
-    function retryNotesLoad() {
-      setLoadAttempt((attempt) => attempt + 1);
-    }
-
     // The rail's collection badge is painted from the collections list, which is
     // Only read at boot. This table owns the authoritative rows for the open
     // Collection, so each landed list reports its size back: adding, deleting or
@@ -147,25 +166,6 @@ export function useTableNotes({
       onNoteCountChange?.(collectionId, notes.length);
     }, [collectionId, notes, onNoteCountChange]);
 
-    // A note that lands in another collection never appears in this table's
-    // List, so the destination's badge is raised from the count the rail already
-    // Shows. The destination's own table reports the exact number when it loads.
-    function bumpCollectionNoteCount(
-      destinationCollectionId: number,
-      delta: number,
-    ) {
-      const destination =
-        collections.find((entry) => entry.id === destinationCollectionId) ??
-        null;
-
-      if (destination) {
-        onNoteCountChange?.(
-          destinationCollectionId,
-          Number(destination.note_count) + delta,
-        );
-      }
-    }
-
     return {
       bumpCollectionNoteCount,
       loadError,
@@ -178,4 +178,4 @@ export function useTableNotes({
       setNotes,
     };
   }
-}
+};

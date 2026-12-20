@@ -3,29 +3,30 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { ModalBackdrop } from "./ModalBackdrop";
 
-function requireElement(value: Node | null): HTMLElement {
-  if (!value) {
-    throw new Error("Expected element to exist");
-  }
-  return value as unknown as HTMLElement;
-}
-
-function renderBackdrop(props = {}) {
-  const onClose = vi.fn(),
-    result = render(
-      <ModalBackdrop
-        ariaLabelledBy="modal-title"
-        backdropClassName="test-backdrop"
-        onClose={onClose}
-        panelClassName="test-panel"
-        {...props}
-      >
-        <h2 id="modal-title">Test dialog</h2>
-        <button type="button">Inside</button>
-      </ModalBackdrop>,
-    );
-  return { ...result, onClose };
-}
+const requireElement = function requireElement(
+    value: Node | null,
+  ): HTMLElement {
+    if (!value) {
+      throw new Error("Expected element to exist");
+    }
+    return value as unknown as HTMLElement;
+  },
+  renderBackdrop = function renderBackdrop(props = {}) {
+    const onClose = vi.fn(),
+      result = render(
+        <ModalBackdrop
+          ariaLabelledBy="modal-title"
+          backdropClassName="test-backdrop"
+          onClose={onClose}
+          panelClassName="test-panel"
+          {...props}
+        >
+          <h2 id="modal-title">Test dialog</h2>
+          <button type="button">Inside</button>
+        </ModalBackdrop>,
+      );
+    return { ...result, onClose };
+  };
 
 describe("ModalBackdrop", () => {
   test("renders a named dialog inside its scrim", () => {

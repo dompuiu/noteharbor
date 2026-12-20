@@ -69,29 +69,26 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-const CREATED_SHOWCASE_ID = 9;
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function currentPath() {
-  return screen.getByTestId("pathname").textContent;
-}
+const CREATED_SHOWCASE_ID = 9,
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  currentPath = function currentPath() {
+    return screen.getByTestId("pathname").textContent;
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -348,7 +345,7 @@ describe("Renaming a showcase", () => {
 });
 
 describe("Deleting a showcase", () => {
-  async function openDeleteConfirmation(
+  const openDeleteConfirmation = async function openDeleteConfirmation(
     user: ReturnType<typeof userEvent.setup>,
   ) {
     await user.click(
@@ -358,7 +355,7 @@ describe("Deleting a showcase", () => {
       await screen.findByRole("menuitem", { name: "Delete showcase…" }),
     );
     return screen.findByRole("dialog");
-  }
+  };
 
   test("confirms, deletes, and opens the next showcase in order", async () => {
     expect.hasAssertions();

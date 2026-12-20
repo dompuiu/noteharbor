@@ -2,42 +2,26 @@ import type { CSSProperties } from "react";
 import { firstAvailableNoteImage, pickNoteImage } from "../lib/showcaseImages";
 import type { Note } from "../types/domain";
 
-function noteCaption(note: Note): string {
-  return [
-    String(note.denomination ?? "").trim(),
-    String(note.issue_date ?? "").trim(),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
+let noteCaption = function noteCaption(note: Note): string {
+    return [
+      String(note.denomination ?? "").trim(),
+      String(note.issue_date ?? "").trim(),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  },
+  // A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
+  // Companies, so the company that graded the note leads its grade.
+  noteGrading = function noteGrading(note: Note | null | undefined): string {
+    const company = String(note?.grading_company ?? "").trim(),
+      grade = String(note?.grade ?? "").trim();
 
-// A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
-// Companies, so the company that graded the note leads its grade.
-function noteGrading(note: Note | null | undefined): string {
-  const company = String(note?.grading_company ?? "").trim(),
-    grade = String(note?.grade ?? "").trim();
-
-  return [company, grade].filter(Boolean).join(" ");
-}
-
-interface ShowcaseNotePickerRowProps {
-  added: boolean;
-  catalogFinder: boolean;
-  note: Note;
-  previewOffsetY: number;
-  previewVisible: boolean;
-  selected: boolean;
-  onBlur: () => void;
-  onFocus: () => void;
-  onHidePreview: () => void;
-  onShowPreview: () => void;
-  onToggle: () => void;
-  registerThumb: (element: HTMLElement | null) => void;
-}
+    return [company, grade].filter(Boolean).join(" ");
+  };
 
 // One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
 // Number, grading, collection and Owned/Seen state, plus the hover preview.
-export function ShowcaseNotePickerRow({
+export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
   added,
   catalogFinder,
   note,
@@ -133,4 +117,19 @@ export function ShowcaseNotePickerRow({
       ) : null}
     </label>
   );
+};
+
+interface ShowcaseNotePickerRowProps {
+  added: boolean;
+  catalogFinder: boolean;
+  note: Note;
+  previewOffsetY: number;
+  previewVisible: boolean;
+  selected: boolean;
+  onBlur: () => void;
+  onFocus: () => void;
+  onHidePreview: () => void;
+  onShowPreview: () => void;
+  onToggle: () => void;
+  registerThumb: (element: HTMLElement | null) => void;
 }

@@ -31,17 +31,18 @@ import {
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-function notePayload(overrides: Partial<Note> = {}): Note {
-  return makeNote({ id: 1, denomination: "5 Lei", ...overrides });
-}
-
-function renderForm(props: Partial<ComponentProps<typeof NoteEditForm>>) {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NoteEditForm overlay selectedCollectionId={1} {...props} />
-    </MemoryRouter>,
-  );
-}
+const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+    return makeNote({ id: 1, denomination: "5 Lei", ...overrides });
+  },
+  renderForm = function renderForm(
+    props: Partial<ComponentProps<typeof NoteEditForm>>,
+  ) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditForm overlay selectedCollectionId={1} {...props} />
+      </MemoryRouter>,
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

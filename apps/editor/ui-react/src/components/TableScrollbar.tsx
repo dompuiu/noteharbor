@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { PERCENT_SCALE } from "../lib/percent";
 
-const SCROLLBAR_BOTTOM_GAP = 4,
+let SCROLLBAR_BOTTOM_GAP = 4,
   MIN_SCROLLBAR_TRACK_HEIGHT = 40,
   MIN_SCROLLBAR_THUMB_HEIGHT = 24,
   hiddenScroll = {
@@ -14,24 +14,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     visible: false,
   };
 
-// The vertical scrollbar is custom-drawn so its track spans only the rows
-// Area below the sticky header (a native scrollbar would always run the full
-// Height of the scroll container, header included). It owns its metrics and
-// Thumb drag, so a scroll tick updates this component alone; the table only
-// Hears about a visibility change, which changes the gutter width.
-interface TableScrollbarProps {
-  ariaControls: string;
-  loading: boolean;
-  onFirstRow?: () => void;
-  onLastRow?: () => void;
-  onPage?: (direction: number) => void;
-  onVisibleChange: (visible: boolean) => void;
-  rowCount: number;
-  rowHeight: number;
-  scrollRef: RefObject<HTMLDivElement | null>;
-}
-
-export function TableScrollbar({
+export const TableScrollbar = function TableScrollbar({
   ariaControls,
   loading,
   onFirstRow,
@@ -162,104 +145,104 @@ export function TableScrollbar({
       onVisibleChange(visible);
     }, [onVisibleChange, visible]);
 
-    function handleThumbPointerDown(
-      event: React.PointerEvent<HTMLButtonElement>,
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
+    let handleThumbPointerDown = function handleThumbPointerDown(
+        event: React.PointerEvent<HTMLButtonElement>,
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
 
-      const scroller = scrollRef.current;
+        const scroller = scrollRef.current;
 
-      if (!scroller) {
-        return;
-      }
+        if (!scroller) {
+          return;
+        }
 
-      thumbDragRef.current = {
-        startScrollTop: scroller.scrollTop,
-        startY: event.clientY,
+        thumbDragRef.current = {
+          startScrollTop: scroller.scrollTop,
+          startY: event.clientY,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      },
+      handleThumbPointerMove = function handleThumbPointerMove(
+        event: React.PointerEvent<HTMLButtonElement>,
+      ) {
+        const drag = thumbDragRef.current,
+          scroller = scrollRef.current,
+          metrics = metricsRef.current;
+
+        if (!drag || !scroller || metrics.max <= 0 || metrics.range <= 0) {
+          return;
+        }
+
+        scroller.scrollTop =
+          drag.startScrollTop +
+          ((event.clientY - drag.startY) * metrics.max) / metrics.range;
+      },
+      handleThumbPointerEnd = function handleThumbPointerEnd() {
+        thumbDragRef.current = null;
+      },
+      handleTrackPointerDown = function handleTrackPointerDown(
+        event: React.PointerEvent<HTMLDivElement>,
+      ) {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
+
+        const scroller = scrollRef.current,
+          metrics = metricsRef.current;
+
+        if (!scroller || metrics.max <= 0 || metrics.range <= 0) {
+          return;
+        }
+
+        {
+          const trackBounds = event.currentTarget.getBoundingClientRect(),
+            ratio = Math.min(
+              1,
+              Math.max(
+                0,
+                (event.clientY - trackBounds.top - metrics.thumbHeight / 2) /
+                  metrics.range,
+              ),
+            );
+          scroller.scrollTop = ratio * metrics.max;
+        }
+      },
+      handleThumbKeyDown = function handleThumbKeyDown(
+        event: React.KeyboardEvent<HTMLButtonElement>,
+      ) {
+        const scroller = scrollRef.current;
+
+        if (!scroller) {
+          return;
+        }
+
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          scroller.scrollTop += rowHeight;
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          scroller.scrollTop -= rowHeight;
+        } else if (event.key === "PageDown") {
+          event.preventDefault();
+          // Stop the key from reaching the table's global handler, which would
+          // Page a second time.
+          event.stopPropagation();
+          onPage?.(1);
+        } else if (event.key === "PageUp") {
+          event.preventDefault();
+          event.stopPropagation();
+          onPage?.(-1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          event.stopPropagation();
+          onFirstRow?.();
+        } else if (event.key === "End") {
+          event.preventDefault();
+          event.stopPropagation();
+          onLastRow?.();
+        }
       };
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-
-    function handleThumbPointerMove(
-      event: React.PointerEvent<HTMLButtonElement>,
-    ) {
-      const drag = thumbDragRef.current,
-        scroller = scrollRef.current,
-        metrics = metricsRef.current;
-
-      if (!drag || !scroller || metrics.max <= 0 || metrics.range <= 0) {
-        return;
-      }
-
-      scroller.scrollTop =
-        drag.startScrollTop +
-        ((event.clientY - drag.startY) * metrics.max) / metrics.range;
-    }
-
-    function handleThumbPointerEnd() {
-      thumbDragRef.current = null;
-    }
-
-    function handleTrackPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-      if (event.target !== event.currentTarget) {
-        return;
-      }
-
-      const scroller = scrollRef.current,
-        metrics = metricsRef.current;
-
-      if (!scroller || metrics.max <= 0 || metrics.range <= 0) {
-        return;
-      }
-
-      {
-        const trackBounds = event.currentTarget.getBoundingClientRect(),
-          ratio = Math.min(
-            1,
-            Math.max(
-              0,
-              (event.clientY - trackBounds.top - metrics.thumbHeight / 2) /
-                metrics.range,
-            ),
-          );
-        scroller.scrollTop = ratio * metrics.max;
-      }
-    }
-
-    function handleThumbKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-      const scroller = scrollRef.current;
-
-      if (!scroller) {
-        return;
-      }
-
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        scroller.scrollTop += rowHeight;
-      } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-        scroller.scrollTop -= rowHeight;
-      } else if (event.key === "PageDown") {
-        event.preventDefault();
-        // Stop the key from reaching the table's global handler, which would
-        // Page a second time.
-        event.stopPropagation();
-        onPage?.(1);
-      } else if (event.key === "PageUp") {
-        event.preventDefault();
-        event.stopPropagation();
-        onPage?.(-1);
-      } else if (event.key === "Home") {
-        event.preventDefault();
-        event.stopPropagation();
-        onFirstRow?.();
-      } else if (event.key === "End") {
-        event.preventDefault();
-        event.stopPropagation();
-        onLastRow?.();
-      }
-    }
 
     if (!visible) {
       return null;
@@ -294,4 +277,21 @@ export function TableScrollbar({
       </div>
     );
   }
+};
+
+// The vertical scrollbar is custom-drawn so its track spans only the rows
+// Area below the sticky header (a native scrollbar would always run the full
+// Height of the scroll container, header included). It owns its metrics and
+// Thumb drag, so a scroll tick updates this component alone; the table only
+// Hears about a visibility change, which changes the gutter width.
+interface TableScrollbarProps {
+  ariaControls: string;
+  loading: boolean;
+  onFirstRow?: () => void;
+  onLastRow?: () => void;
+  onPage?: (direction: number) => void;
+  onVisibleChange: (visible: boolean) => void;
+  rowCount: number;
+  rowHeight: number;
+  scrollRef: RefObject<HTMLDivElement | null>;
 }

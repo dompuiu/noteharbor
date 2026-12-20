@@ -7,19 +7,17 @@ const HTTP_OK = 200,
   HTTP_REDIRECT = 300,
   HTTP_INTERNAL_SERVER_ERROR = 500,
   HTTP_SERVICE_UNAVAILABLE = 503,
-  COLLECTION_ID = 7;
-
-function stubFetch(implementation: () => Promise<unknown>) {
-  vi.stubGlobal("fetch", vi.fn(implementation));
-}
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK && status < HTTP_REDIRECT,
-    status,
-    json: async () => body,
+  COLLECTION_ID = 7,
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+    vi.stubGlobal("fetch", vi.fn(implementation));
+  },
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK && status < HTTP_REDIRECT,
+      status,
+      json: async () => body,
+    };
   };
-}
 
 let reported: string[], unsubscribe: () => void;
 

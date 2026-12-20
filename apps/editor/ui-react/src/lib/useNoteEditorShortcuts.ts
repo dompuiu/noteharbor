@@ -20,7 +20,7 @@ interface UseNoteEditorShortcutsOptions {
   shortcutsDisabled: boolean;
 }
 
-export function useNoteEditorShortcuts({
+export const useNoteEditorShortcuts = function useNoteEditorShortcuts({
   canNavigateNext,
   canNavigatePrevious,
   imagePreviewOpen,
@@ -150,4 +150,4 @@ export function useNoteEditorShortcuts({
       onAddBefore?.();
     },
   ]);
-}
+};

@@ -25,6 +25,11 @@
     // is already correctness, but this names it to downgrade it to warn.
     "react/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "warn",
+    // Components use named function expressions to match func-style.
+    "react/function-component-definition": [
+      "error",
+      { "namedComponents": "function-expression" }
+    ],
     // Type-aware rules. tsc stays the type authority; this is the lint layer
     // that catches promise and narrowing mistakes tsc accepts. The promise
     // rules are errors on purpose: an ignored promise is the bug class this
@@ -90,6 +95,8 @@
     // Comment lines start with a capital letter or a non-letter character in
     // UI source, tests, and scripts.
     "capitalized-comments": "error",
+    // Components and helpers use function expressions, not declarations.
+    "func-style": ["error", "expression"],
     // Style category rules turned off because they conflict with Oxfmt, the
     // app conventions, or a more precise sibling rule.
     // One declaration statement per block for each declaration kind, in UI
@@ -102,8 +109,6 @@
     "eslint/no-nested-ternary": "off",
     // Import order groups by role and dependency direction, not alphabetically.
     "sort-imports": "off",
-    // Components and helpers mix declarations and arrows.
-    "func-style": "off",
     // Anonymous capture groups keep regexes readable.
     "prefer-named-capture-group": "off",
     // Loops and early returns declare values when needed.
@@ -650,7 +655,7 @@
     "unicorn-js/consistent-arrow-return-style": "off",
     // Indexed access keeps the index and slice visible.
     "unicorn-js/consistent-destructuring": "off",
-    // Components and helpers mix declarations and arrows.
+    // Native func-style already enforces function-expression assignments.
     "unicorn-js/consistent-function-style": "off",
     // Identifier naming follows domain names.
     "unicorn-js/id-match": "off",
@@ -751,8 +756,18 @@
   // use node:test and the modules export helpers for the gate tests.
   "overrides": [
     {
+      // Function expressions and mixed export groups use let so one-var and
+      // React Compiler both stay happy; those bindings are never reassigned.
+      "files": ["apps/editor/ui-react/src/**"],
+      "rules": {
+        "prefer-const": "off"
+      }
+    },
+    {
       "files": ["scripts/**"],
       "rules": {
+        // Node CLI scripts keep declarations; func-style targets editor UI.
+        "func-style": "off",
         "unicorn/import-style": "off",
         "unicorn/no-process-exit": "off",
         "unicorn-js/no-exports-in-scripts": "off",

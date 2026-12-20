@@ -13,37 +13,37 @@ import { importArchive } from "./api";
 import { clearAllTableStates } from "./notesTableState";
 import { useArchiveImport } from "./useArchiveImport";
 
-function zipFile(name = "archive.zip"): File {
-  return new File(["data"], name, { type: "application/zip" });
-}
-
-function options(
-  overrides: Partial<Parameters<typeof useArchiveImport>[0]> = {},
-): Parameters<typeof useArchiveImport>[0] {
-  return {
-    busyMessage: "busy now",
-    isBusy: false,
-    onClearResult: vi.fn(),
-    onImported: vi.fn(),
-    requestConfirmation: vi.fn().mockResolvedValue(true),
-    setError: vi.fn(),
-    setSubmittingArchive: vi.fn(),
-    submittingArchive: false,
-    ...overrides,
+const zipFile = function zipFile(name = "archive.zip"): File {
+    return new File(["data"], name, { type: "application/zip" });
+  },
+  options = function options(
+    overrides: Partial<Parameters<typeof useArchiveImport>[0]> = {},
+  ): Parameters<typeof useArchiveImport>[0] {
+    return {
+      busyMessage: "busy now",
+      isBusy: false,
+      onClearResult: vi.fn(),
+      onImported: vi.fn(),
+      requestConfirmation: vi.fn().mockResolvedValue(true),
+      setError: vi.fn(),
+      setSubmittingArchive: vi.fn(),
+      submittingArchive: false,
+      ...overrides,
+    };
+  },
+  pick = function pick(
+    transfer: ReturnType<typeof useArchiveImport>,
+    file: File,
+  ) {
+    transfer.handlePickerChange({
+      currentTarget: { files: [file] },
+    } as unknown as Parameters<typeof transfer.handlePickerChange>[0]);
+  },
+  submitEvent = function submitEvent() {
+    return { preventDefault: vi.fn() } as unknown as Parameters<
+      ReturnType<typeof useArchiveImport>["submitImport"]
+    >[0];
   };
-}
-
-function pick(transfer: ReturnType<typeof useArchiveImport>, file: File) {
-  transfer.handlePickerChange({
-    currentTarget: { files: [file] },
-  } as unknown as Parameters<typeof transfer.handlePickerChange>[0]);
-}
-
-function submitEvent() {
-  return { preventDefault: vi.fn() } as unknown as Parameters<
-    ReturnType<typeof useArchiveImport>["submitImport"]
-  >[0];
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -216,14 +216,17 @@ describe("useArchiveImport run", () => {
 });
 
 describe("useArchiveImport drop zone", () => {
-  function dragEvent(files: File[], relatedTarget: Node | null = null) {
+  const dragEvent = function dragEvent(
+    files: File[],
+    relatedTarget: Node | null = null,
+  ) {
     return {
       currentTarget: { contains: vi.fn(() => relatedTarget != null) },
       dataTransfer: { files },
       preventDefault: vi.fn(),
       relatedTarget,
     };
-  }
+  };
 
   test("highlights while a drag is over the zone and stops on leave", () => {
     expect.hasAssertions();

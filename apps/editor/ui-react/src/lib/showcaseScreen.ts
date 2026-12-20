@@ -107,53 +107,6 @@ export interface ActionMenuItem {
   onSelect?: () => void;
 }
 
-// Narrow the shared walker's id to the screen's non-null state.
-export function findNodeById(
-  nodes: ShowcaseNode[],
-  nodeId: number | null | undefined,
-): ShowcaseNode | null {
-  return nodeId == null ? null : findNodeByIdRaw(nodes, nodeId);
-}
-
-// The grid's drag snapshot is handed over as `unknown`; accept only the shape
-// The canvas reads.
-export function isDragState(value: unknown): value is DragState {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "sourceId" in value &&
-    typeof (value as { sourceId?: unknown }).sourceId === "number"
-  );
-}
-
-// A caught value is `unknown` in strict mode; the API rejects with an Error,
-// So read its message and otherwise fall back to the caller's copy.
-export function errorText(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
-// Focus a control inside the showcase canvas on the next frame. Closers and
-// State flips remount the trigger, so the lookup waits for the committed DOM.
-// The frame can also carry the collector somewhere else first — opening a
-// Card's actions menu, say — so the hand-off only fires while focus is still
-// Where the change left it, or on the body once the old control is gone.
-export function focusShowcaseControl(
-  sectionRef: RefObject<HTMLElement | null>,
-  selector: string,
-) {
-  const focusedWhenScheduled = document.activeElement;
-
-  requestAnimationFrame(() => {
-    const focused = document.activeElement;
-
-    if (focused !== document.body && focused !== focusedWhenScheduled) {
-      return;
-    }
-
-    sectionRef.current?.querySelector<HTMLElement>(selector)?.focus();
-  });
-}
-
 // One selector for the canvas's focusable card stops: real cards plus the
 // Ghost add cards at each level. Keeping it in one place stops the keyboard
 // Walk and the click target from drifting apart.
@@ -178,97 +131,139 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       emptyText: "No unseen cards here.",
       emptyTitle: "No unseen cards.",
     },
-  ];
+  ],
+  // Narrow the shared walker's id to the screen's non-null state.
+  findNodeById = function findNodeById(
+    nodes: ShowcaseNode[],
+    nodeId: number | null | undefined,
+  ): ShowcaseNode | null {
+    return nodeId == null ? null : findNodeByIdRaw(nodes, nodeId);
+  },
+  // The grid's drag snapshot is handed over as `unknown`; accept only the shape
+  // The canvas reads.
+  isDragState = function isDragState(value: unknown): value is DragState {
+    return (
+      typeof value === "object" &&
+      value !== null &&
+      "sourceId" in value &&
+      typeof (value as { sourceId?: unknown }).sourceId === "number"
+    );
+  },
+  // A caught value is `unknown` in strict mode; the API rejects with an Error,
+  // So read its message and otherwise fall back to the caller's copy.
+  errorText = function errorText(error: unknown, fallback: string): string {
+    return error instanceof Error && error.message ? error.message : fallback;
+  },
+  // Focus a control inside the showcase canvas on the next frame. Closers and
+  // State flips remount the trigger, so the lookup waits for the committed DOM.
+  // The frame can also carry the collector somewhere else first — opening a
+  // Card's actions menu, say — so the hand-off only fires while focus is still
+  // Where the change left it, or on the body once the old control is gone.
+  focusShowcaseControl = function focusShowcaseControl(
+    sectionRef: RefObject<HTMLElement | null>,
+    selector: string,
+  ) {
+    const focusedWhenScheduled = document.activeElement;
 
-// The card stop for one tree node. Focus hand-offs build this in several
-// Places, so the selector shape lives with the constant above.
-export function showcaseCardSelector(nodeId: number) {
-  return `.showcase-card[data-showcase-node-id="${nodeId}"]`;
-}
+    requestAnimationFrame(() => {
+      const focused = document.activeElement;
 
-// The canvas-level outcome line for an in-flight drag. It reads the tree that
-// Is on screen, so a level that vanished mid-drag falls back to a plain label.
-export function dragOutcomeLabel(
-  state: DragState | null,
-  nodes: ShowcaseNode[],
-): string {
-  if (!state) {
-    return "";
-  }
+      if (focused !== document.body && focused !== focusedWhenScheduled) {
+        return;
+      }
 
-  const source = findNodeById(nodes, state.sourceId),
-    sourceName = showcaseNodeLabel(source);
-
-  if (state.springId != null) {
-    return `Hold to open “${showcaseNodeLabel(findNodeById(nodes, state.springId))}” · release appends`;
-  }
-
-  if (state.drawerTarget) {
-    const group = findNodeById(nodes, state.drawerId);
-
-    if (state.drawerTarget.placement === "into") {
-      return `Into “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.parentId))}” · end`;
+      sectionRef.current?.querySelector<HTMLElement>(selector)?.focus();
+    });
+  },
+  // The card stop for one tree node. Focus hand-offs build this in several
+  // Places, so the selector shape lives with the constant above.
+  showcaseCardSelector = function showcaseCardSelector(nodeId: number) {
+    return `.showcase-card[data-showcase-node-id="${nodeId}"]`;
+  },
+  // The canvas-level outcome line for an in-flight drag. It reads the tree that
+  // Is on screen, so a level that vanished mid-drag falls back to a plain label.
+  dragOutcomeLabel = function dragOutcomeLabel(
+    state: DragState | null,
+    nodes: ShowcaseNode[],
+  ): string {
+    if (!state) {
+      return "";
     }
 
-    return `Inside “${showcaseNodeLabel(group)}” · ${
-      state.drawerTarget.placement === "after" ? "after" : "before"
-    } “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.childId))}”`;
-  }
+    const source = findNodeById(nodes, state.sourceId),
+      sourceName = showcaseNodeLabel(source);
 
-  if (state.drawerId != null && state.target == null) {
-    return `Inside “${showcaseNodeLabel(findNodeById(nodes, state.drawerId))}” · between rows to place precisely`;
-  }
+    if (state.springId != null) {
+      return `Hold to open “${showcaseNodeLabel(findNodeById(nodes, state.springId))}” · release appends`;
+    }
 
-  if (state.target?.placement === "into") {
-    return `Into “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}” · end`;
-  }
+    if (state.drawerTarget) {
+      const group = findNodeById(nodes, state.drawerId);
 
-  if (state.target) {
-    return `${
-      state.target.placement === "after" ? "After" : "Before"
-    } “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}”`;
-  }
+      if (state.drawerTarget.placement === "into") {
+        return `Into “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.parentId))}” · end`;
+      }
 
-  return `Moving “${sourceName}” · edges reorder, middle nests`;
-}
+      return `Inside “${showcaseNodeLabel(group)}” · ${
+        state.drawerTarget.placement === "after" ? "after" : "before"
+      } “${showcaseNodeLabel(findNodeById(nodes, state.drawerTarget.childId))}”`;
+    }
 
-// The meter's ARIA is a progressbar only when the level has cards. A zero-range
-// Bar is decoration, so it hides itself instead of reporting 0 of 0.
-export function showcaseMeterAria(levelTotals: {
-  total: number;
-  owned: number;
-}): MeterAria {
-  if (levelTotals.total <= 0) {
-    return { "aria-hidden": "true" };
-  }
+    if (state.drawerId != null && state.target == null) {
+      return `Inside “${showcaseNodeLabel(findNodeById(nodes, state.drawerId))}” · between rows to place precisely`;
+    }
 
-  return {
-    "aria-label": "Owned cards",
-    "aria-valuemax": levelTotals.total,
-    "aria-valuemin": 0,
-    "aria-valuenow": levelTotals.owned,
-    "aria-valuetext": `${levelTotals.owned} of ${levelTotals.total} owned`,
-    role: "progressbar",
+    if (state.target?.placement === "into") {
+      return `Into “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}” · end`;
+    }
+
+    if (state.target) {
+      return `${
+        state.target.placement === "after" ? "After" : "Before"
+      } “${showcaseNodeLabel(findNodeById(nodes, state.target.nodeId))}”`;
+    }
+
+    return `Moving “${sourceName}” · edges reorder, middle nests`;
+  },
+  // The meter's ARIA is a progressbar only when the level has cards. A zero-range
+  // Bar is decoration, so it hides itself instead of reporting 0 of 0.
+  showcaseMeterAria = function showcaseMeterAria(levelTotals: {
+    total: number;
+    owned: number;
+  }): MeterAria {
+    if (levelTotals.total <= 0) {
+      return { "aria-hidden": "true" };
+    }
+
+    return {
+      "aria-label": "Owned cards",
+      "aria-valuemax": levelTotals.total,
+      "aria-valuemin": 0,
+      "aria-valuenow": levelTotals.owned,
+      "aria-valuetext": `${levelTotals.owned} of ${levelTotals.total} owned`,
+      role: "progressbar",
+    };
+  },
+  // The ownership write carries every editable field back, because the notes
+  // Endpoint replaces the record rather than patching one flag.
+  noteOwnershipPayload = function noteOwnershipPayload(
+    note: Note,
+    owned: boolean,
+  ): NoteInput {
+    return {
+      catalog_number: note.catalog_number ?? "",
+      denomination: note.denomination ?? "",
+      grading_company: note.grading_company ?? "",
+      grade: note.grade ?? "",
+      issue_date: note.issue_date ?? "",
+      notes: note.notes ?? "",
+      owned,
+      scraped_data: note.scraped_data ?? null,
+      serial: note.serial ?? "",
+      tags: (Array.isArray(note.tags) ? note.tags : [])
+        .map((tag) => (typeof tag === "string" ? tag : tag.name))
+        .filter(Boolean),
+      url: note.url ?? "",
+      watermark: note.watermark ?? "",
+    };
   };
-}
-
-// The ownership write carries every editable field back, because the notes
-// Endpoint replaces the record rather than patching one flag.
-export function noteOwnershipPayload(note: Note, owned: boolean): NoteInput {
-  return {
-    catalog_number: note.catalog_number ?? "",
-    denomination: note.denomination ?? "",
-    grading_company: note.grading_company ?? "",
-    grade: note.grade ?? "",
-    issue_date: note.issue_date ?? "",
-    notes: note.notes ?? "",
-    owned,
-    scraped_data: note.scraped_data ?? null,
-    serial: note.serial ?? "",
-    tags: (Array.isArray(note.tags) ? note.tags : [])
-      .map((tag) => (typeof tag === "string" ? tag : tag.name))
-      .filter(Boolean),
-    url: note.url ?? "",
-    watermark: note.watermark ?? "",
-  };
-}

@@ -10,7 +10,7 @@ interface SlideshowTurnProps {
 
 // One foot turn. The direction decides the arrow side and the label; the
 // Caller supplies the edge copy and the handler.
-export function SlideshowTurn({
+export const SlideshowTurn = function SlideshowTurn({
   direction,
   edgeCopy,
   note,
@@ -45,4 +45,4 @@ export function SlideshowTurn({
       ) : null}
     </button>
   );
-}
+};

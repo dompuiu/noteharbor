@@ -2,129 +2,14 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Note, TableColumn } from "../types/domain";
 import { textValue } from "./text";
 
-// Alignment travels with the column model (`align`: text left, display order
-// Right, selection/thumbnail/actions centered) and is emitted as a class on
-// Every header and body cell. The stylesheet owns the actual text-align, so
-// Hidden and reordered columns cannot drift out of alignment.
-function alignmentClass(column: TableColumn | null | undefined): string {
-  return `align-${column?.align ?? "left"}`;
-}
-
-// Header and body cells build their classes from the same column model, so a
-// Compact column keeps one content box and one alignment in both places.
-export function cellClass(column: TableColumn): string {
-  return [
-    alignmentClass(column),
-    column.key ? `table-col-${column.key}` : null,
-    column.kind === "reorder" ? "drag-cell" : null,
-    column.kind === "order" ? "table-order-cell" : null,
-    column.kind === "thumbnail" ? "table-thumb-cell" : null,
-    column.kind === "actions" ? "table-actions-cell" : null,
-    column.isTags ? "tags-column" : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function escapeRegExp(value: string): string {
-  // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
-  return String(value).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-// A pinned column keeps its identity block in place while the columns scrolled
-// Under it carry the shadow that marks the end of that block. The row model
-// Needs the class alone, a header needs the class and the offset together, and
-// Both read the same pinning data, so the composition lives in one place.
-// Columns pinned to the end (`pin: "end"`, the row actions) read the mirrored
-// Names so the stylesheet can treat the two edges separately.
-function stickyCellClass(
-  column: TableColumn,
-  baseClassName: string,
-  lastStickyColumnKey: string | null,
-  firstPinnedEndColumnKey: string | null,
-): string {
-  if (column.pin === "end") {
-    return [
-      baseClassName,
-      "table-sticky-cell",
-      "table-sticky-cell--end",
-      column.key === firstPinnedEndColumnKey ? "table-sticky-end-right" : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
-
-  if (!column.sticky) {
-    return baseClassName;
-  }
-
-  return [
-    baseClassName,
-    "table-sticky-cell",
-    column.key === lastStickyColumnKey ? "table-sticky-end" : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
 type StickyStyle = CSSProperties & Record<string, string>;
-
-function stickyCellStyle(
-  column: TableColumn,
-  stickyLeftByColumn: Record<string, number>,
-  stickyRightByColumn: Record<string, number> | null = null,
-): StickyStyle | undefined {
-  if (column.pin === "end") {
-    return {
-      "--table-sticky-right": `${stickyRightByColumn?.[column.key] ?? 0}px`,
-    };
-  }
-
-  if (!column.sticky) {
-    return undefined;
-  }
-
-  return {
-    "--table-sticky-left": `${stickyLeftByColumn[column.key] ?? 0}px`,
-  };
-}
 
 interface StickyCellAttributes {
   className?: string;
   style?: StickyStyle;
 }
 
-export function stickyCellAttributes(
-  column: TableColumn,
-  baseClassName: string,
-  {
-    firstPinnedEndColumnKey = null,
-    lastStickyColumnKey,
-    stickyLeftByColumn,
-    stickyRightByColumn = null,
-  }: {
-    firstPinnedEndColumnKey?: string | null;
-    lastStickyColumnKey: string | null;
-    stickyLeftByColumn: Record<string, number>;
-    stickyRightByColumn?: Record<string, number> | null;
-  },
-): StickyCellAttributes {
-  if (column.pin !== "end" && !column.sticky) {
-    return baseClassName ? { className: baseClassName } : {};
-  }
-
-  return {
-    className: stickyCellClass(
-      column,
-      baseClassName,
-      lastStickyColumnKey,
-      firstPinnedEndColumnKey,
-    ),
-    style: stickyCellStyle(column, stickyLeftByColumn, stickyRightByColumn),
-  };
-}
-
-const highlightPatternCacheLimit = 200,
+let highlightPatternCacheLimit = 200,
   // A filter query is one set of terms, and every visible row marks it in every
   // Cell that matched. Compiling the expression per cell is the expensive part,
   // So compiled patterns are kept here, bounded, and shared by every cell of
@@ -136,115 +21,229 @@ const highlightPatternCacheLimit = 200,
     ["front", "full"],
     ["back", "thumbnail"],
     ["back", "full"],
-  ];
+  ],
+  // Alignment travels with the column model (`align`: text left, display order
+  // Right, selection/thumbnail/actions centered) and is emitted as a class on
+  // Every header and body cell. The stylesheet owns the actual text-align, so
+  // Hidden and reordered columns cannot drift out of alignment.
+  alignmentClass = function alignmentClass(
+    column: TableColumn | null | undefined,
+  ): string {
+    return `align-${column?.align ?? "left"}`;
+  },
+  escapeRegExp = function escapeRegExp(value: string): string {
+    // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
+    return String(value).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  },
+  // A pinned column keeps its identity block in place while the columns scrolled
+  // Under it carry the shadow that marks the end of that block. The row model
+  // Needs the class alone, a header needs the class and the offset together, and
+  // Both read the same pinning data, so the composition lives in one place.
+  // Columns pinned to the end (`pin: "end"`, the row actions) read the mirrored
+  // Names so the stylesheet can treat the two edges separately.
+  stickyCellClass = function stickyCellClass(
+    column: TableColumn,
+    baseClassName: string,
+    lastStickyColumnKey: string | null,
+    firstPinnedEndColumnKey: string | null,
+  ): string {
+    if (column.pin === "end") {
+      return [
+        baseClassName,
+        "table-sticky-cell",
+        "table-sticky-cell--end",
+        column.key === firstPinnedEndColumnKey
+          ? "table-sticky-end-right"
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
 
-// The matcher for a query, or null when there is nothing to mark — the empty
-// Case returns before any allocation so an unfiltered table pays nothing.
-export function compileHighlightTerms(
-  terms: readonly string[] | null | undefined,
-): RegExp | null {
-  const needles = [...new Set((terms ?? []).filter(Boolean).map(String))].sort(
-    (left, right) => right.length - left.length,
-  );
+    if (!column.sticky) {
+      return baseClassName;
+    }
 
-  if (needles.length === 0) {
+    return [
+      baseClassName,
+      "table-sticky-cell",
+      column.key === lastStickyColumnKey ? "table-sticky-end" : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  },
+  stickyCellStyle = function stickyCellStyle(
+    column: TableColumn,
+    stickyLeftByColumn: Record<string, number>,
+    stickyRightByColumn: Record<string, number> | null = null,
+  ): StickyStyle | undefined {
+    if (column.pin === "end") {
+      return {
+        "--table-sticky-right": `${stickyRightByColumn?.[column.key] ?? 0}px`,
+      };
+    }
+
+    if (!column.sticky) {
+      return undefined;
+    }
+
+    return {
+      "--table-sticky-left": `${stickyLeftByColumn[column.key] ?? 0}px`,
+    };
+  },
+  pickImage = function pickImage(
+    note: Note,
+    type: string,
+    variant = "full",
+  ): string | null {
+    const imagePath =
+      note.images.find(
+        (image) => image.type === type && image.variant === variant,
+      )?.localPath ?? null;
+
+    return versionedImagePath(imagePath, note.updated_at);
+  },
+  // The first image that exists in the order the table prefers: front thumbnail,
+  // Then front full, then back thumbnail, then back full.
+  pickFirstAvailableImage = function pickFirstAvailableImage(
+    note: Note,
+    slots: readonly (readonly [string, string])[],
+  ): { path: string; type: string; variant: string } | null {
+    for (const [type, variant] of slots) {
+      const imagePath = pickImage(note, type, variant);
+
+      if (imagePath) {
+        return { path: imagePath, type, variant };
+      }
+    }
+
     return null;
-  }
+  };
 
-  {
-    const cacheKey = needles.join("\u0000"),
-      cached = highlightPatternCache.get(cacheKey);
+// Header and body cells build their classes from the same column model, so a
+// Compact column keeps one content box and one alignment in both places.
+export const cellClass = function cellClass(column: TableColumn): string {
+    return [
+      alignmentClass(column),
+      column.key ? `table-col-${column.key}` : null,
+      column.kind === "reorder" ? "drag-cell" : null,
+      column.kind === "order" ? "table-order-cell" : null,
+      column.kind === "thumbnail" ? "table-thumb-cell" : null,
+      column.kind === "actions" ? "table-actions-cell" : null,
+      column.isTags ? "tags-column" : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  },
+  stickyCellAttributes = function stickyCellAttributes(
+    column: TableColumn,
+    baseClassName: string,
+    {
+      firstPinnedEndColumnKey = null,
+      lastStickyColumnKey,
+      stickyLeftByColumn,
+      stickyRightByColumn = null,
+    }: {
+      firstPinnedEndColumnKey?: string | null;
+      lastStickyColumnKey: string | null;
+      stickyLeftByColumn: Record<string, number>;
+      stickyRightByColumn?: Record<string, number> | null;
+    },
+  ): StickyCellAttributes {
+    if (column.pin !== "end" && !column.sticky) {
+      return baseClassName ? { className: baseClassName } : {};
+    }
 
-    if (cached) {
-      return cached;
+    return {
+      className: stickyCellClass(
+        column,
+        baseClassName,
+        lastStickyColumnKey,
+        firstPinnedEndColumnKey,
+      ),
+      style: stickyCellStyle(column, stickyLeftByColumn, stickyRightByColumn),
+    };
+  },
+  // The matcher for a query, or null when there is nothing to mark — the empty
+  // Case returns before any allocation so an unfiltered table pays nothing.
+  compileHighlightTerms = function compileHighlightTerms(
+    terms: readonly string[] | null | undefined,
+  ): RegExp | null {
+    const needles = [
+      ...new Set((terms ?? []).filter(Boolean).map(String)),
+    ].sort((left, right) => right.length - left.length);
+
+    if (needles.length === 0) {
+      return null;
     }
 
     {
-      const pattern = new RegExp(
-        `(${needles.map(escapeRegExp).join("|")})`,
-        "gi",
-      );
+      const cacheKey = needles.join("\u0000"),
+        cached = highlightPatternCache.get(cacheKey);
 
-      if (highlightPatternCache.size >= highlightPatternCacheLimit) {
-        highlightPatternCache.clear();
+      if (cached) {
+        return cached;
       }
 
-      highlightPatternCache.set(cacheKey, pattern);
-      return pattern;
+      {
+        const pattern = new RegExp(
+          `(${needles.map(escapeRegExp).join("|")})`,
+          "gi",
+        );
+
+        if (highlightPatternCache.size >= highlightPatternCacheLimit) {
+          highlightPatternCache.clear();
+        }
+
+        highlightPatternCache.set(cacheKey, pattern);
+        return pattern;
+      }
     }
-  }
-}
+  },
+  // Marks the terms a row matched, so a result set explains itself instead of
+  // Leaving the collector to guess which field matched. The row model memoizes
+  // The marks and the compiled matcher, so this runs when a filter changes rather
+  // Than on every parent commit.
+  highlightTerms = function highlightTerms(
+    text: unknown,
+    terms: readonly string[] | null | undefined,
+  ): ReactNode {
+    const raw = textValue(text ?? ""),
+      pattern = compileHighlightTerms(terms);
 
-// Marks the terms a row matched, so a result set explains itself instead of
-// Leaving the collector to guess which field matched. The row model memoizes
-// The marks and the compiled matcher, so this runs when a filter changes rather
-// Than on every parent commit.
-export function highlightTerms(
-  text: unknown,
-  terms: readonly string[] | null | undefined,
-): ReactNode {
-  const raw = textValue(text ?? ""),
-    pattern = compileHighlightTerms(terms);
-
-  if (!pattern) {
-    return raw;
-  }
-
-  {
-    const parts = raw.split(pattern);
-
-    if (parts.length === 1) {
+    if (!pattern) {
       return raw;
     }
 
-    return parts.map((part, index) =>
-      index % 2 === 1 ? <mark key={index}>{part}</mark> : part,
-    );
-  }
-}
+    {
+      const parts = raw.split(pattern);
 
-export function versionedImagePath(
-  path: string | null | undefined,
-  version: string | null | undefined,
-): string | null {
-  if (!path) {
-    return null;
-  }
+      if (parts.length === 1) {
+        return raw;
+      }
 
-  const separator = path.includes("?") ? "&" : "?";
-  return version ? `${path}${separator}v=${encodeURIComponent(version)}` : path;
-}
-
-function pickImage(note: Note, type: string, variant = "full"): string | null {
-  const imagePath =
-    note.images.find(
-      (image) => image.type === type && image.variant === variant,
-    )?.localPath ?? null;
-
-  return versionedImagePath(imagePath, note.updated_at);
-}
-
-// The first image that exists in the order the table prefers: front thumbnail,
-// Then front full, then back thumbnail, then back full.
-function pickFirstAvailableImage(
-  note: Note,
-  slots: readonly (readonly [string, string])[],
-): { path: string; type: string; variant: string } | null {
-  for (const [type, variant] of slots) {
-    const imagePath = pickImage(note, type, variant);
-
-    if (imagePath) {
-      return { path: imagePath, type, variant };
+      return parts.map((part, index) =>
+        index % 2 === 1 ? <mark key={index}>{part}</mark> : part,
+      );
     }
-  }
+  },
+  versionedImagePath = function versionedImagePath(
+    path: string | null | undefined,
+    version: string | null | undefined,
+  ): string | null {
+    if (!path) {
+      return null;
+    }
 
-  return null;
-}
-
-// The one derivation of a note's table picture. The row model carries it for
-// Every note in the painted list; the screens that can talk about a note
-// Outside that list (a delete confirmation opened from the slideshow) ask for
-// It directly instead of keeping a second copy of the preference order.
-export function noteThumbnailPath(note: Note): string | null {
-  return pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? null;
-}
+    const separator = path.includes("?") ? "&" : "?";
+    return version
+      ? `${path}${separator}v=${encodeURIComponent(version)}`
+      : path;
+  },
+  // The one derivation of a note's table picture. The row model carries it for
+  // Every note in the painted list; the screens that can talk about a note
+  // Outside that list (a delete confirmation opened from the slideshow) ask for
+  // It directly instead of keeping a second copy of the preference order.
+  noteThumbnailPath = function noteThumbnailPath(note: Note): string | null {
+    return pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? null;
+  };

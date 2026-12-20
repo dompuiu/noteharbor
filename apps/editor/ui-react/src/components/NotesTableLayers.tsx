@@ -6,68 +6,12 @@ import type { Collection, FilterCondition, Note } from "../types/domain";
 
 // The floating preview's classes never change; keeping them in one constant
 // Stops the line drifting past the file's 80-column wrap.
-const floatingThumbClass =
+let floatingThumbClass =
   "table-thumb-preview table-thumb-preview--floating is-visible";
-
-interface NotesTableLayersProps {
-  changeSlideshowIndex: (
-    updater: number | ((currentIndex: number) => number),
-  ) => void;
-  closePreview: (noteId: number) => void;
-  closeSlideshow: () => void;
-  collection: Collection | null;
-  collectionId: number | null;
-  confirmDialog: ReactNode;
-  createPositionMode: "after" | "before" | "end";
-  createPositionReferenceId: number | null;
-  currentEditingNotePosition: number | null;
-  currentPreviewKind: string | null;
-  editorOverlayOpen: boolean;
-  editorOverlayRef: RefObject<HTMLElement | null>;
-  editingNoteId: number | null;
-  filterConditions: FilterCondition[];
-  frontThumb: string | null | undefined;
-  handleAddBeforeEditingNote: () => void;
-  handleDeleteEditingNote: () => void | Promise<void>;
-  handleEditorDirtyChange: (dirty: boolean) => void;
-  handleEditorImagePreviewChange: (open: boolean) => void;
-  handleSaveEditedNote: (
-    note: Note,
-    reorderedNotes: Note[] | null,
-    movedToCollection: Collection | null | undefined,
-    intent?: "return" | "stay",
-    toastMessage?: string | null,
-  ) => void;
-  jumpPreview: (edge: "start" | "end") => boolean;
-  jumpToPreview: (position: number) => void;
-  movePreview: (offset: number) => void;
-  nextEditingNoteId: number | null;
-  notes: Note[];
-  onAdd: (noteId: number) => void;
-  onCancelEditor: () => void;
-  onCopyError: (message: string) => void;
-  onEdit: (noteId: number) => void;
-  onEditorReady: () => void;
-  onJumpEditor: (position: number) => void;
-  onNavigateNext: () => void;
-  onNavigatePrevious: () => void;
-  onOpenPreview: (noteId: number, kind: string) => void;
-  onThumbPreviewError: () => void;
-  previousEditingNoteId: number | null;
-  shortcutsDisabled: boolean;
-  slideshowIndex: number;
-  slideshowOpen: boolean;
-  thumbPreview: {
-    left: number | null;
-    noteId: number;
-    top: number | null;
-  } | null;
-  totalNotesInEditorList: number;
-}
 
 // The two overlay layers above the table (the slideshow and the Note editor)
 // Plus the header's floating thumbnail preview and the confirmation dialog.
-export function NotesTableLayers({
+export const NotesTableLayers = function NotesTableLayers({
   changeSlideshowIndex,
   closePreview,
   closeSlideshow,
@@ -182,4 +126,60 @@ export function NotesTableLayers({
       ) : null}
     </>
   );
+};
+
+interface NotesTableLayersProps {
+  changeSlideshowIndex: (
+    updater: number | ((currentIndex: number) => number),
+  ) => void;
+  closePreview: (noteId: number) => void;
+  closeSlideshow: () => void;
+  collection: Collection | null;
+  collectionId: number | null;
+  confirmDialog: ReactNode;
+  createPositionMode: "after" | "before" | "end";
+  createPositionReferenceId: number | null;
+  currentEditingNotePosition: number | null;
+  currentPreviewKind: string | null;
+  editorOverlayOpen: boolean;
+  editorOverlayRef: RefObject<HTMLElement | null>;
+  editingNoteId: number | null;
+  filterConditions: FilterCondition[];
+  frontThumb: string | null | undefined;
+  handleAddBeforeEditingNote: () => void;
+  handleDeleteEditingNote: () => void | Promise<void>;
+  handleEditorDirtyChange: (dirty: boolean) => void;
+  handleEditorImagePreviewChange: (open: boolean) => void;
+  handleSaveEditedNote: (
+    note: Note,
+    reorderedNotes: Note[] | null,
+    movedToCollection: Collection | null | undefined,
+    intent?: "return" | "stay",
+    toastMessage?: string | null,
+  ) => void;
+  jumpPreview: (edge: "start" | "end") => boolean;
+  jumpToPreview: (position: number) => void;
+  movePreview: (offset: number) => void;
+  nextEditingNoteId: number | null;
+  notes: Note[];
+  onAdd: (noteId: number) => void;
+  onCancelEditor: () => void;
+  onCopyError: (message: string) => void;
+  onEdit: (noteId: number) => void;
+  onEditorReady: () => void;
+  onJumpEditor: (position: number) => void;
+  onNavigateNext: () => void;
+  onNavigatePrevious: () => void;
+  onOpenPreview: (noteId: number, kind: string) => void;
+  onThumbPreviewError: () => void;
+  previousEditingNoteId: number | null;
+  shortcutsDisabled: boolean;
+  slideshowIndex: number;
+  slideshowOpen: boolean;
+  thumbPreview: {
+    left: number | null;
+    noteId: number;
+    top: number | null;
+  } | null;
+  totalNotesInEditorList: number;
 }

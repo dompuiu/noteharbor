@@ -23,7 +23,7 @@ interface ShowcaseSiblingTrayBodyProps {
 
 // The pinned current Note and the filmstrip of its siblings, with the tray's
 // Three quiet states.
-export function ShowcaseSiblingTrayBody({
+export const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
   collections,
   error,
   inShowcase,
@@ -82,4 +82,4 @@ export function ShowcaseSiblingTrayBody({
       </div>
     </div>
   );
-}
+};

@@ -22,14 +22,16 @@ interface ShowcasePhotoSizeControlProps {
 // Only Left/Right change the size (the radios' native behaviour); Up never
 // Changes it, and Down hands focus to the current level's cards through
 // `onArrowDown` instead of moving the selection.
-function ShowcasePhotoSizeControl({
+const ShowcasePhotoSizeControl = function ShowcasePhotoSizeControl({
   onArrowDown,
   onChange,
   value,
 }: ShowcasePhotoSizeControlProps) {
   const labelId = useId();
 
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+  let handleKeyDown = function handleKeyDown(
+    event: ReactKeyboardEvent<HTMLDivElement>,
+  ) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       onArrowDown?.();
@@ -39,7 +41,7 @@ function ShowcasePhotoSizeControl({
     if (event.key === "ArrowUp") {
       event.preventDefault();
     }
-  }
+  };
 
   return (
     <div
@@ -75,6 +77,6 @@ function ShowcasePhotoSizeControl({
       </div>
     </div>
   );
-}
+};
 
 export { ShowcasePhotoSizeControl };

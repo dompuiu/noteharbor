@@ -53,7 +53,7 @@ interface SidebarProps {
   pageFocusRef?: RefObject<HTMLElement | null>;
 }
 
-function Sidebar({ pageFocusRef }: SidebarProps) {
+const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
   const { pathname } = useLocation(),
     { showcases, createShowcase, reorderShowcases } = useShowcases(),
     {
@@ -193,6 +193,6 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
       </nav>
     </div>
   );
-}
+};
 
 export { Sidebar };

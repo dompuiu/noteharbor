@@ -17,105 +17,160 @@ interface ConfirmDialogProps {
   title: string;
 }
 
-function ConfirmDialog({
-  body,
-  cancelLabel = "Cancel",
-  children,
-  confirmLabel = "Confirm",
-  onCancel,
-  onConfirm,
-  title,
-}: ConfirmDialogProps) {
-  const cancelRef = useRef<HTMLButtonElement>(null),
-    confirmRef = useRef<HTMLButtonElement>(null);
+const ConfirmDialog = function ConfirmDialog({
+    body,
+    cancelLabel = "Cancel",
+    children,
+    confirmLabel = "Confirm",
+    onCancel,
+    onConfirm,
+    title,
+  }: ConfirmDialogProps) {
+    const cancelRef = useRef<HTMLButtonElement>(null),
+      confirmRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
+    useEffect(() => {
+      cancelRef.current?.focus();
+    }, []);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onCancel();
-        return;
-      }
+    useEffect(() => {
+      const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onCancel();
+          return;
+        }
 
-      if (event.key !== "Tab") {
-        return;
-      }
+        if (event.key !== "Tab") {
+          return;
+        }
 
-      const first = cancelRef.current,
-        last = confirmRef.current;
+        const first = cancelRef.current,
+          last = confirmRef.current;
 
-      if (!first || !last) {
-        return;
-      }
+        if (!first || !last) {
+          return;
+        }
 
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
 
-    document.addEventListener("keydown", handleKeyDown);
+      document.addEventListener("keydown", handleKeyDown);
 
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onCancel]);
+      return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [onCancel]);
 
-  {
-    const titleId = useId(),
-      bodyId = `${titleId}-body`;
+    {
+      const titleId = useId(),
+        bodyId = `${titleId}-body`;
 
-    return (
-      <div className="confirm-dialog-overlay" role="presentation">
-        <div
-          aria-describedby={body ? bodyId : undefined}
-          aria-labelledby={titleId}
-          aria-modal="true"
-          className="confirm-dialog"
-          role="dialog"
-        >
-          <h2 className="confirm-dialog-title" id={titleId}>
-            {title}
-          </h2>
-          {body ? (
-            <p className="confirm-dialog-body" id={bodyId}>
-              {body}
-            </p>
-          ) : null}
-          {/* Extra detail for a destructive request that names a thing rather
+      return (
+        <div className="confirm-dialog-overlay" role="presentation">
+          <div
+            aria-describedby={body ? bodyId : undefined}
+            aria-labelledby={titleId}
+            aria-modal="true"
+            className="confirm-dialog"
+            role="dialog"
+          >
+            <h2 className="confirm-dialog-title" id={titleId}>
+              {title}
+            </h2>
+            {body ? (
+              <p className="confirm-dialog-body" id={bodyId}>
+                {body}
+              </p>
+            ) : null}
+            {/* Extra detail for a destructive request that names a thing rather
             than a count: the thumbnail, the serial, the rows about to go. */}
-          {children ? (
-            <div className="confirm-dialog-detail">{children}</div>
-          ) : null}
-          <div className="confirm-dialog-actions">
-            <button
-              className="button"
-              onClick={onCancel}
-              ref={cancelRef}
-              type="button"
-            >
-              {cancelLabel}
-            </button>
-            <button
-              className="button button-danger"
-              onClick={onConfirm}
-              ref={confirmRef}
-              type="button"
-            >
-              {confirmLabel}
-            </button>
+            {children ? (
+              <div className="confirm-dialog-detail">{children}</div>
+            ) : null}
+            <div className="confirm-dialog-actions">
+              <button
+                className="button"
+                onClick={onCancel}
+                ref={cancelRef}
+                type="button"
+              >
+                {cancelLabel}
+              </button>
+              <button
+                className="button button-danger"
+                onClick={onConfirm}
+                ref={confirmRef}
+                type="button"
+              >
+                {confirmLabel}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    );
-  }
-}
+      );
+    }
+  },
+  // Pairs the dialog with the promise-shaped call sites: `confirm(options)`
+  // Resolves true when the user confirms and false when they cancel or
+  // Dismiss. Render `dialog` somewhere in the tree.
+  useConfirmation = function useConfirmation(): ConfirmationApi {
+    const [request, setRequest] = useState<ConfirmationRequest | null>(null),
+      requestRef = useRef<ConfirmationRequest | null>(null),
+      restoreFocusRef = useRef<HTMLElement | null>(null);
+
+    {
+      const confirm = useCallback(
+        (options: ConfirmationOptions) =>
+          new Promise<boolean>((resolve) => {
+            // A second request must never strand the first promise: settle it as
+            // A cancel before replacing it.
+            const previousRequest = requestRef.current;
+            restoreFocusRef.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            requestRef.current = { options, resolve };
+            setRequest(requestRef.current);
+            previousRequest?.resolve(false);
+          }),
+        [],
+      );
+
+      {
+        const settle = useCallback((result: boolean) => {
+          const { current } = requestRef,
+            previousFocus = restoreFocusRef.current;
+          requestRef.current = null;
+          restoreFocusRef.current = null;
+          setRequest(null);
+
+          if (previousFocus?.isConnected) {
+            previousFocus.focus();
+          }
+
+          current?.resolve(result);
+        }, []);
+
+        return {
+          confirm,
+          dialog: request ? (
+            <ConfirmDialog
+              {...request.options}
+              onCancel={() => settle(false)}
+              onConfirm={() => settle(true)}
+            />
+          ) : null,
+          isOpen: Boolean(request),
+        };
+      }
+    }
+  };
 
 interface ConfirmationRequest {
   options: ConfirmationOptions;
@@ -126,62 +181,6 @@ interface ConfirmationApi {
   confirm: (options: ConfirmationOptions) => Promise<boolean>;
   dialog: ReactNode;
   isOpen: boolean;
-}
-
-// Pairs the dialog with the promise-shaped call sites: `confirm(options)`
-// Resolves true when the user confirms and false when they cancel or
-// Dismiss. Render `dialog` somewhere in the tree.
-function useConfirmation(): ConfirmationApi {
-  const [request, setRequest] = useState<ConfirmationRequest | null>(null),
-    requestRef = useRef<ConfirmationRequest | null>(null),
-    restoreFocusRef = useRef<HTMLElement | null>(null);
-
-  {
-    const confirm = useCallback(
-      (options: ConfirmationOptions) =>
-        new Promise<boolean>((resolve) => {
-          // A second request must never strand the first promise: settle it as
-          // A cancel before replacing it.
-          const previousRequest = requestRef.current;
-          restoreFocusRef.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null;
-          requestRef.current = { options, resolve };
-          setRequest(requestRef.current);
-          previousRequest?.resolve(false);
-        }),
-      [],
-    );
-
-    {
-      const settle = useCallback((result: boolean) => {
-        const { current } = requestRef,
-          previousFocus = restoreFocusRef.current;
-        requestRef.current = null;
-        restoreFocusRef.current = null;
-        setRequest(null);
-
-        if (previousFocus?.isConnected) {
-          previousFocus.focus();
-        }
-
-        current?.resolve(result);
-      }, []);
-
-      return {
-        confirm,
-        dialog: request ? (
-          <ConfirmDialog
-            {...request.options}
-            onCancel={() => settle(false)}
-            onConfirm={() => settle(true)}
-          />
-        ) : null,
-        isOpen: Boolean(request),
-      };
-    }
-  }
 }
 
 export { ConfirmDialog, useConfirmation };

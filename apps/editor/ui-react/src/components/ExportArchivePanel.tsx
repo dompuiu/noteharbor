@@ -18,7 +18,7 @@ interface ExportSelectionListProps {
    control over different data, so the label, the count and the chip row are
    written once. `onToggle` owns the selection rules, including the showcase's
    pull on its collections. */
-function ExportSelectionList({
+let ExportSelectionList = function ExportSelectionList({
   disabled,
   emptyText,
   items,
@@ -59,19 +59,12 @@ function ExportSelectionList({
       {help ? <p className="field-help">{help}</p> : null}
     </div>
   );
-}
-
-interface ExportArchivePanelProps {
-  busy: boolean;
-  collections: Collection[];
-  showcases: Showcase[];
-  transfer: ArchiveExportController;
-}
+};
 
 // The export card: the two record pickers, what the .zip holds, and the
 // Download action. A selected showcase blocks the export until every
 // Collection it needs is selected too.
-export function ExportArchivePanel({
+export const ExportArchivePanel = function ExportArchivePanel({
   busy,
   collections,
   showcases,
@@ -163,4 +156,11 @@ export function ExportArchivePanel({
       </div>
     </section>
   );
+};
+
+interface ExportArchivePanelProps {
+  busy: boolean;
+  collections: Collection[];
+  showcases: Showcase[];
+  transfer: ArchiveExportController;
 }

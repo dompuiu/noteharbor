@@ -8,7 +8,11 @@ interface PositionPickerProps {
   selectedId: number | null;
 }
 
-function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
+const PositionPicker = function PositionPicker({
+  notes,
+  onSelect,
+  selectedId,
+}: PositionPickerProps) {
   const filterLabel = "Filter by denomination or catalog number",
     [filter, setFilter] = useState(""),
     listRef = useRef<HTMLDivElement>(null),
@@ -104,6 +108,6 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
       </div>
     </div>
   );
-}
+};
 
 export { PositionPicker };

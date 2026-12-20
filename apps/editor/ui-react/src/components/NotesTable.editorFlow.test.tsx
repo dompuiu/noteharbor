@@ -37,7 +37,94 @@ const ROW_HEIGHT = 43,
     keep: "Keep current position",
     start: "Start of collection",
   },
-  ADD_MODE_COUNTER_TITLE = "A new note will be inserted here";
+  ADD_MODE_COUNTER_TITLE = "A new note will be inserted here",
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  requireElement = function requireElement<T>(
+    element: T | null | undefined,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="route-hash">{location.hash}</output>;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <LocationProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  currentHash = function currentHash() {
+    return screen.getByTestId("route-hash").textContent;
+  },
+  rowFor = async function rowFor(denomination: string): Promise<HTMLElement> {
+    const cell = await screen.findByText(denomination);
+    return requireElement(
+      cell.closest<HTMLElement>("tr"),
+      `${denomination} row`,
+    );
+  },
+  expectCreateAfter = function expectCreateAfter(
+    mode: string,
+    denomination: string,
+  ): void {
+    expect(
+      screen.getByRole("combobox", { name: "Position in collection" }),
+    ).toHaveValue(POSITION_LABELS[mode]);
+    expect(
+      document.querySelector(".position-picker-item.is-selected"),
+    ).toHaveTextContent(denomination);
+  },
+  railAddButton = function railAddButton() {
+    return screen.getByRole("button", { name: "Add note" });
+  },
+  slideshowAddButton = function slideshowAddButton() {
+    // The rail and the slideshow top bar both read "Add note"; the rail button
+    // Has no title, so the slideshow's own tooltip distinguishes it.
+    return screen.getByTitle(/Add note/);
+  },
+  openEditorOn = async function openEditorOn(
+    user: UserEvent,
+    denomination: string,
+  ): Promise<HTMLElement> {
+    await screen.findByText(denomination);
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${denomination}` }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    const field = await screen.findByLabelText("Denomination");
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+    return field;
+  },
+  openSlideshowOn = async function openSlideshowOn(
+    user: UserEvent,
+    denomination: string,
+  ): Promise<void> {
+    const rowText = await screen.findByText(denomination);
+    await user.click(
+      requireElement(rowText.closest<HTMLElement>("tr"), `${denomination} row`),
+    );
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow");
+    });
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -67,99 +154,10 @@ import {
 
 let notesDb: Note[] = [];
 
-function note(id: number, denomination: string): Note {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function requireElement<T>(element: T | null | undefined, what: string): T {
-  if (!element) {
-    throw new Error(`missing ${what}`);
-  }
-
-  return element;
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="route-hash">{location.hash}</output>;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <LocationProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function currentHash() {
-  return screen.getByTestId("route-hash").textContent;
-}
-
-async function rowFor(denomination: string): Promise<HTMLElement> {
-  const cell = await screen.findByText(denomination);
-  return requireElement(cell.closest<HTMLElement>("tr"), `${denomination} row`);
-}
-
-function expectCreateAfter(mode: string, denomination: string): void {
-  expect(
-    screen.getByRole("combobox", { name: "Position in collection" }),
-  ).toHaveValue(POSITION_LABELS[mode]);
-  expect(
-    document.querySelector(".position-picker-item.is-selected"),
-  ).toHaveTextContent(denomination);
-}
-
-function railAddButton() {
-  return screen.getByRole("button", { name: "Add note" });
-}
-
-function slideshowAddButton() {
-  // The rail and the slideshow top bar both read "Add note"; the rail button
-  // Has no title, so the slideshow's own tooltip distinguishes it.
-  return screen.getByTitle(/Add note/);
-}
-
-async function openEditorOn(
-  user: UserEvent,
-  denomination: string,
-): Promise<HTMLElement> {
-  await screen.findByText(denomination);
-  await user.click(
-    screen.getByRole("button", { name: `Actions for ${denomination}` }),
-  );
-  await user.click(screen.getByRole("menuitem", { name: "Edit" }));
-  const field = await screen.findByLabelText("Denomination");
-  await waitFor(() => {
-    expect(field).toHaveFocus();
-  });
-  return field;
-}
-
-async function openSlideshowOn(
-  user: UserEvent,
-  denomination: string,
-): Promise<void> {
-  const rowText = await screen.findByText(denomination);
-  await user.click(
-    requireElement(rowText.closest<HTMLElement>("tr"), `${denomination} row`),
-  );
-  await waitFor(() => {
-    expect(currentHash()).toContain("slideshow");
-  });
 }
 
 beforeEach(() => {
@@ -892,25 +890,28 @@ describe("Focus returning to the Table when the Note editor closes", () => {
   // Focus. A request made from `closeEditor` itself sees the overlay mounted
   // And the table inert; a request deferred until the overlay is gone sees
   // `null`.
-  function trackRowFocus(row: HTMLElement): (Element | null)[] {
-    const inertAncestors: (Element | null)[] = [],
-      nativeFocus = row.focus.bind(row);
+  const trackRowFocus = function trackRowFocus(
+      row: HTMLElement,
+    ): (Element | null)[] {
+      const inertAncestors: (Element | null)[] = [],
+        nativeFocus = row.focus.bind(row);
 
-    row.focus = (options?: FocusOptions) => {
-      inertAncestors.push(row.closest("[inert]"));
-      nativeFocus(options);
+      row.focus = (options?: FocusOptions) => {
+        inertAncestors.push(row.closest("[inert]"));
+        nativeFocus(options);
+      };
+
+      return inertAncestors;
+    },
+    expectRealFocus = function expectRealFocus(
+      calls: (Element | null)[],
+    ): void {
+      expect(calls.length).toBeGreaterThan(0);
+
+      for (const inertAncestor of calls) {
+        expect(inertAncestor).toBeNull();
+      }
     };
-
-    return inertAncestors;
-  }
-
-  function expectRealFocus(calls: (Element | null)[]): void {
-    expect(calls.length).toBeGreaterThan(0);
-
-    for (const inertAncestor of calls) {
-      expect(inertAncestor).toBeNull();
-    }
-  }
 
   test("Close only focuses the row once the table is no longer inert", async () => {
     expect.hasAssertions();
@@ -1446,7 +1447,7 @@ describe("The editor's collection actions", () => {
 });
 
 describe("Deleting the Note being edited from the slideshow", () => {
-  async function deleteEditingFromSlideshow(
+  const deleteEditingFromSlideshow = async function deleteEditingFromSlideshow(
     user: UserEvent,
     denomination: string,
   ): Promise<void> {
@@ -1456,7 +1457,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
     await user.click(screen.getByRole("button", { name: "Delete note" }));
     const dialog = await screen.findByRole("dialog", { name: /^Delete .+\?$/ });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-  }
+  };
 
   test("moves to the next note", async () => {
     expect.hasAssertions();

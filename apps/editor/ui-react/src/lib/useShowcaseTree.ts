@@ -24,7 +24,7 @@ interface UseShowcaseTreeOptions {
 // The tree the canvas renders, plus the writes every action shares: one place
 // Reports a failure to the banner and the toast, one place patches a server
 // Node into the tree, and one place puts a created batch after its anchor.
-export function useShowcaseTree({
+export const useShowcaseTree = function useShowcaseTree({
   showcaseId,
   refreshShowcases,
   toastHost,
@@ -88,106 +88,107 @@ export function useShowcaseTree({
       };
     }, [loadAttempt, showcaseId]);
 
-    function reportActionError(error: unknown, fallback: string) {
-      const message = errorText(error, fallback);
-      setActionError(message);
-      toastHost?.current?.show(message, "danger");
-    }
-
-    function replaceServerNode(updated: ShowcaseNode) {
-      if (!updated.id) {
-        return;
-      }
-
-      setNodes((current) =>
-        updateNodeTree(current, updated.id, (node: ShowcaseNode) => ({
-          ...node,
-          ...updated,
-          children: node.children,
-        })),
-      );
-    }
-
-    // Put freshly created nodes immediately after the item the menu named, or at
-    // The end of the parent. The server appends on create, so an insert-after is
-    // A follow-up reorder of the whole sibling list.
-    async function placeCreated(
-      parentId: number | null,
-      afterId: number | null,
-      created: ShowcaseNode[],
-    ) {
-      if (created.length === 0) {
-        return;
-      }
-
-      const createdIds = created.map((node) => node.id),
-        parent =
-          parentId == null ? null : findNodeById(nodesRef.current, parentId),
-        siblings =
-          parentId == null ? nodesRef.current : (parent?.children ?? []),
-        existingIds = siblings
-          .map((node) => node.id)
-          .filter((nodeId) => !createdIds.includes(nodeId)),
-        anchor = afterId == null ? -1 : existingIds.indexOf(afterId),
-        insertAt = anchor < 0 ? existingIds.length : anchor + 1,
-        desired = [
-          ...existingIds.slice(0, insertAt),
-          ...createdIds,
-          ...existingIds.slice(insertAt),
-        ];
-
-      if (afterId != null) {
-        try {
-          await reorderNodes(showcaseId, parentId, desired);
-        } catch (error) {
-          reportActionError(error, "Could not place the new item.");
-
-          // The server created the nodes but kept them at the end. Refetch so
-          // The canvas never claims an order the server did not accept.
-          try {
-            const tree = await getShowcaseTree(showcaseId);
-            setNodes(tree.nodes);
-          } catch {
-            // The action error is already on screen.
-          }
+    let reportActionError = function reportActionError(
+        error: unknown,
+        fallback: string,
+      ) {
+        const message = errorText(error, fallback);
+        setActionError(message);
+        toastHost?.current?.show(message, "danger");
+      },
+      replaceServerNode = function replaceServerNode(updated: ShowcaseNode) {
+        if (!updated.id) {
           return;
         }
-      }
 
-      setNodes((current) => {
-        let next =
-          parentId == null
-            ? current
-            : appendChildren(current, parentId, created);
-
-        if (next === current) {
-          // The parent vanished during the request; fall back to the root.
-          next = [...current, ...created];
+        setNodes((current) =>
+          updateNodeTree(current, updated.id, (node: ShowcaseNode) => ({
+            ...node,
+            ...updated,
+            children: node.children,
+          })),
+        );
+      },
+      // Put freshly created nodes immediately after the item the menu named, or at
+      // The end of the parent. The server appends on create, so an insert-after is
+      // A follow-up reorder of the whole sibling list.
+      placeCreated = async function placeCreated(
+        parentId: number | null,
+        afterId: number | null,
+        created: ShowcaseNode[],
+      ) {
+        if (created.length === 0) {
+          return;
         }
 
-        return reorderNodeTree(next, parentId, desired);
-      });
-      refreshShowcases?.().catch(() => {});
-    }
+        const createdIds = created.map((node) => node.id),
+          parent =
+            parentId == null ? null : findNodeById(nodesRef.current, parentId),
+          siblings =
+            parentId == null ? nodesRef.current : (parent?.children ?? []),
+          existingIds = siblings
+            .map((node) => node.id)
+            .filter((nodeId) => !createdIds.includes(nodeId)),
+          anchor = afterId == null ? -1 : existingIds.indexOf(afterId),
+          insertAt = anchor < 0 ? existingIds.length : anchor + 1,
+          desired = [
+            ...existingIds.slice(0, insertAt),
+            ...createdIds,
+            ...existingIds.slice(insertAt),
+          ];
 
-    // The write is already committed; a lagging pool must not read as a failure.
-    async function refreshCategoryPool() {
-      try {
-        const pool = await getCategories();
-        setCategories(pool.categories);
-      } catch {
-        // The canvas keeps its current suggestions.
-      }
-    }
+        if (afterId != null) {
+          try {
+            await reorderNodes(showcaseId, parentId, desired);
+          } catch (error) {
+            reportActionError(error, "Could not place the new item.");
 
-    // An unused pool label can be deleted straight from the suggestion list; the
-    // Dialog keeps itself open and the row disappears once the write lands.
-    async function handleDeleteSuggestion(category: Category) {
-      await deleteCategory(category.id);
-      setCategories((current) =>
-        current.filter((entry) => entry.id !== category.id),
-      );
-    }
+            // The server created the nodes but kept them at the end. Refetch so
+            // The canvas never claims an order the server did not accept.
+            try {
+              const tree = await getShowcaseTree(showcaseId);
+              setNodes(tree.nodes);
+            } catch {
+              // The action error is already on screen.
+            }
+            return;
+          }
+        }
+
+        setNodes((current) => {
+          let next =
+            parentId == null
+              ? current
+              : appendChildren(current, parentId, created);
+
+          if (next === current) {
+            // The parent vanished during the request; fall back to the root.
+            next = [...current, ...created];
+          }
+
+          return reorderNodeTree(next, parentId, desired);
+        });
+        refreshShowcases?.().catch(() => {});
+      },
+      // The write is already committed; a lagging pool must not read as a failure.
+      refreshCategoryPool = async function refreshCategoryPool() {
+        try {
+          const pool = await getCategories();
+          setCategories(pool.categories);
+        } catch {
+          // The canvas keeps its current suggestions.
+        }
+      },
+      // An unused pool label can be deleted straight from the suggestion list; the
+      // Dialog keeps itself open and the row disappears once the write lands.
+      handleDeleteSuggestion = async function handleDeleteSuggestion(
+        category: Category,
+      ) {
+        await deleteCategory(category.id);
+        setCategories((current) =>
+          current.filter((entry) => entry.id !== category.id),
+        );
+      };
 
     return {
       nodes,
@@ -209,6 +210,6 @@ export function useShowcaseTree({
       handleDeleteSuggestion,
     };
   }
-}
+};
 
 export type ShowcaseTree = ReturnType<typeof useShowcaseTree>;

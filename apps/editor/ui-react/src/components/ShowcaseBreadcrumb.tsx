@@ -15,7 +15,7 @@ interface ShowcaseBreadcrumbProps {
   onNavigate: (targetIndex: number) => void;
 }
 
-function ShowcaseBreadcrumb({
+const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
   showcaseName,
   path,
   onNavigate,
@@ -85,6 +85,6 @@ function ShowcaseBreadcrumb({
       </ol>
     </nav>
   );
-}
+};
 
 export { ShowcaseBreadcrumb };

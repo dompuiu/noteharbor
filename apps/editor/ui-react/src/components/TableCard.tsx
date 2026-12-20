@@ -18,7 +18,7 @@ export interface TableCardProps {
   shortcuts?: ReactNode;
 }
 
-export function TableCard({
+export const TableCard = function TableCard({
   cardClassName = "",
   children,
   focusAnchorRef,
@@ -62,4 +62,4 @@ export function TableCard({
       </div>
     </>
   );
-}
+};

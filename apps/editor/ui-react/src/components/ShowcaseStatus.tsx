@@ -9,7 +9,7 @@ interface ShowcaseStatusProps {
 // The screen's spoken status and its three page-level states: the live region,
 // The action banner, the loading line and the failed-load card with its one
 // Retry.
-export function ShowcaseStatus({
+export const ShowcaseStatus = function ShowcaseStatus({
   actionError,
   announcement,
   loadError,
@@ -56,4 +56,4 @@ export function ShowcaseStatus({
       ) : null}
     </>
   );
-}
+};

@@ -10,30 +10,29 @@ interface NamedRecord {
 }
 
 const records: NamedRecord[] = [
-  { id: 1, name: "First", isDefault: true },
-  { id: 2, name: "Second", isDefault: false },
-];
-
-function setup(overrides: Record<string, unknown> = {}) {
-  const options = {
-      confirm: vi.fn(async () => true),
-      onCreate: vi.fn(async (name: string) => ({
-        id: 4,
-        name,
-        isDefault: false,
-      })),
-      onDelete: vi.fn(async () => {}),
-      onSetDefault: vi.fn(async () => {}),
-      onUpdate: vi.fn(async () => {}),
-      records,
-      requestFocus: vi.fn(),
-      ...overrides,
-    },
-    { result, unmount } = renderHook(() =>
-      useNamedRecordsEditing(options as never),
-    );
-  return { result, options, unmount };
-}
+    { id: 1, name: "First", isDefault: true },
+    { id: 2, name: "Second", isDefault: false },
+  ],
+  setup = function setup(overrides: Record<string, unknown> = {}) {
+    const options = {
+        confirm: vi.fn(async () => true),
+        onCreate: vi.fn(async (name: string) => ({
+          id: 4,
+          name,
+          isDefault: false,
+        })),
+        onDelete: vi.fn(async () => {}),
+        onSetDefault: vi.fn(async () => {}),
+        onUpdate: vi.fn(async () => {}),
+        records,
+        requestFocus: vi.fn(),
+        ...overrides,
+      },
+      { result, unmount } = renderHook(() =>
+        useNamedRecordsEditing(options as never),
+      );
+    return { result, options, unmount };
+  };
 
 describe("useNamedRecordsEditing validation", () => {
   test("rejects blank row edits and adds", async () => {

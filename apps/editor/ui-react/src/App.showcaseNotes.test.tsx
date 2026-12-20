@@ -71,17 +71,53 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-function note(overrides: Partial<Note>): Note {
-  return makeNote({
-    id: 0,
-    denomination: "1 leu",
-    issue_date: "1917",
-    catalog_number: "22",
-    ...overrides,
-  });
-}
-
-const NOTE_A_ID = 101,
+const note = function note(overrides: Partial<Note>): Note {
+    return makeNote({
+      id: 0,
+      denomination: "1 leu",
+      issue_date: "1917",
+      catalog_number: "22",
+      ...overrides,
+    });
+  },
+  categoryNode = function categoryNode(
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 10,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children,
+    });
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  openAddDialog = async function openAddDialog() {
+    const user = userEvent.setup();
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("link", { name: "Kingdom" });
+    await user.click(
+      await screen.findByRole("button", { name: "Add a note or placeholder" }),
+    );
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Add to “Summer”",
+      });
+      await within(dialog).findByText("1 leu · 1917");
+      return { user, dialog };
+    }
+  },
+  NOTE_A_ID = 101,
   NOTE_B_ID = 102,
   NOTE_C_ID = 103,
   NOTE_D_ID = 104,
@@ -114,44 +150,6 @@ const NOTE_A_ID = 101,
     issue_date: "1950",
     catalog_number: "M1",
   });
-
-function categoryNode(children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children,
-  });
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-async function openAddDialog() {
-  const user = userEvent.setup();
-  renderAt(SHOWCASE_ROUTES.showcase(1));
-  await screen.findByRole("link", { name: "Kingdom" });
-  await user.click(
-    await screen.findByRole("button", { name: "Add a note or placeholder" }),
-  );
-  {
-    const dialog = await screen.findByRole("dialog", {
-      name: "Add to “Summer”",
-    });
-    await within(dialog).findByText("1 leu · 1917");
-    return { user, dialog };
-  }
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -376,7 +374,7 @@ describe("per-item add actions", () => {
     { action: "Add grouping after", tab: "Grouping" },
   ];
 
-  async function openItemMenu() {
+  let openItemMenu = async function openItemMenu() {
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -392,7 +390,7 @@ describe("per-item add actions", () => {
       await screen.findByRole("button", { name: /Actions for 1 leu/ }),
     );
     return user;
-  }
+  };
 
   test("orders the add actions notes, placeholder, then grouping", async () => {
     expect.hasAssertions();

@@ -12,14 +12,13 @@ const TAGS_CELL_INDEX = 8,
   originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
     document,
     "execCommand",
-  );
-
-function setClipboard(value: Partial<Clipboard> | undefined) {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value,
-  });
-}
+  ),
+  setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value,
+    });
+  };
 
 afterEach(() => {
   setClipboard(undefined);

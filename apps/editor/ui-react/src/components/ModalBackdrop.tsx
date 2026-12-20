@@ -26,7 +26,7 @@ interface ModalBackdropProps {
   panelTabIndex?: number;
 }
 
-function ModalBackdrop({
+const ModalBackdrop = function ModalBackdrop({
   ariaDescribedBy,
   ariaLabel,
   ariaLabelledBy,
@@ -40,7 +40,9 @@ function ModalBackdrop({
   panelRef,
   panelTabIndex = -1,
 }: ModalBackdropProps) {
-  function handleBackdropClick(event: ReactMouseEvent<HTMLDivElement>) {
+  const handleBackdropClick = function handleBackdropClick(
+    event: ReactMouseEvent<HTMLDivElement>,
+  ) {
     if (event.target !== event.currentTarget) {
       return;
     }
@@ -51,7 +53,7 @@ function ModalBackdrop({
     }
 
     onClose?.();
-  }
+  };
 
   return (
     <div
@@ -73,6 +75,6 @@ function ModalBackdrop({
       </Panel>
     </div>
   );
-}
+};
 
 export { ModalBackdrop };

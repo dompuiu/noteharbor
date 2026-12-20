@@ -50,87 +50,110 @@ vi.mock("./useVirtualizer", () => ({
 import { useShowcasePickerList } from "./useShowcasePickerList";
 
 {
-  function rect({
-    top = 0,
-    bottom = DEFAULT_RECT_BOTTOM,
-    left = 0,
-    right = DEFAULT_RECT_RIGHT,
-  }: {
-    top?: number;
-    bottom?: number;
-    left?: number;
-    right?: number;
-  } = {}) {
-    return {
-      top,
-      bottom,
-      left,
-      right,
-      width: right - left,
-      height: bottom - top,
-      x: left,
-      y: top,
-      toJSON: () => ({}),
-    } as DOMRect;
-  }
-
-  function makeShell({
-    bounds = rect(),
-    clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
-    offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
-  }: {
-    bounds?: DOMRect;
-    clientHeight?: number;
-    offsetWidth?: number;
-  } = {}) {
-    const shell = document.createElement("div");
-    Object.defineProperty(shell, "clientHeight", {
-      configurable: true,
-      value: clientHeight,
-    });
-    Object.defineProperty(shell, "clientWidth", {
-      configurable: true,
-      value: SHELL_CLIENT_WIDTH,
-    });
-    Object.defineProperty(shell, "offsetWidth", {
-      configurable: true,
-      value: offsetWidth,
-    });
-    shell.scrollTop = 0;
-    shell.getBoundingClientRect = () => bounds;
-    return shell;
-  }
-
-  function makeRow(bounds = rect()) {
-    const row = document.createElement("div");
-    row.className = "showcase-note-row";
-    row.getBoundingClientRect = () => bounds;
-    {
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      row.append(checkbox);
-      document.body.append(row);
-      return { row, checkbox };
-    }
-  }
-
-  function keyEvent(
-    key: string,
-    {
-      target = document.createElement("input"),
-      metaKey = false,
-    }: { target?: HTMLElement; metaKey?: boolean } = {},
-  ) {
-    return {
-      key,
-      target,
-      metaKey,
-      ctrlKey: false,
-      altKey: false,
-      shiftKey: false,
-      preventDefault: vi.fn(),
-    } as never;
-  }
+  const rect = function rect({
+      top = 0,
+      bottom = DEFAULT_RECT_BOTTOM,
+      left = 0,
+      right = DEFAULT_RECT_RIGHT,
+    }: {
+      top?: number;
+      bottom?: number;
+      left?: number;
+      right?: number;
+    } = {}) {
+      return {
+        top,
+        bottom,
+        left,
+        right,
+        width: right - left,
+        height: bottom - top,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      } as DOMRect;
+    },
+    makeShell = function makeShell({
+      bounds = rect(),
+      clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
+      offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
+    }: {
+      bounds?: DOMRect;
+      clientHeight?: number;
+      offsetWidth?: number;
+    } = {}) {
+      const shell = document.createElement("div");
+      Object.defineProperty(shell, "clientHeight", {
+        configurable: true,
+        value: clientHeight,
+      });
+      Object.defineProperty(shell, "clientWidth", {
+        configurable: true,
+        value: SHELL_CLIENT_WIDTH,
+      });
+      Object.defineProperty(shell, "offsetWidth", {
+        configurable: true,
+        value: offsetWidth,
+      });
+      shell.scrollTop = 0;
+      shell.getBoundingClientRect = () => bounds;
+      return shell;
+    },
+    makeRow = function makeRow(bounds = rect()) {
+      const row = document.createElement("div");
+      row.className = "showcase-note-row";
+      row.getBoundingClientRect = () => bounds;
+      {
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        row.append(checkbox);
+        document.body.append(row);
+        return { row, checkbox };
+      }
+    },
+    keyEvent = function keyEvent(
+      key: string,
+      {
+        target = document.createElement("input"),
+        metaKey = false,
+      }: { target?: HTMLElement; metaKey?: boolean } = {},
+    ) {
+      return {
+        key,
+        target,
+        metaKey,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        preventDefault: vi.fn(),
+      } as never;
+    },
+    setup = function setup({
+      visible = [makeNote({ id: 1 }), makeNote({ id: 2 })],
+      addedIds = new Set<number>(),
+      list = makeShell(),
+    }: {
+      visible?: Note[];
+      addedIds?: Set<number>;
+      list?: HTMLDivElement | null;
+    } = {}) {
+      const filterBarRef = { current: { focus: vi.fn() } };
+      {
+        const listRef = { current: list };
+        {
+          const { result } = renderHook(() =>
+            useShowcasePickerList({
+              visible,
+              addedIds,
+              filterBarRef,
+              listRef,
+              resetKey: "one",
+            }),
+          );
+          return { result, listRef, filterBarRef };
+        }
+      }
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -144,33 +167,6 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     document.body.innerHTML = "";
     vi.unstubAllGlobals();
   });
-
-  function setup({
-    visible = [makeNote({ id: 1 }), makeNote({ id: 2 })],
-    addedIds = new Set<number>(),
-    list = makeShell(),
-  }: {
-    visible?: Note[];
-    addedIds?: Set<number>;
-    list?: HTMLDivElement | null;
-  } = {}) {
-    const filterBarRef = { current: { focus: vi.fn() } };
-    {
-      const listRef = { current: list };
-      {
-        const { result } = renderHook(() =>
-          useShowcasePickerList({
-            visible,
-            addedIds,
-            filterBarRef,
-            listRef,
-            resetKey: "one",
-          }),
-        );
-        return { result, listRef, filterBarRef };
-      }
-    }
-  }
 
   describe("useShowcasePickerList measurements", () => {
     test("handles a missing scroll shell and missing row checkboxes", () => {

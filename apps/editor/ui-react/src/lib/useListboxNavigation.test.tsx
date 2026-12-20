@@ -3,7 +3,69 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { useListboxNavigation } from "./useListboxNavigation";
 
-const DEFAULT_OPTION_COUNT = 3;
+const DEFAULT_OPTION_COUNT = 3,
+  setup = function setup(initial: Setup = {}) {
+    let state = {
+        isOpen: initial.isOpen ?? true,
+        optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
+        highlighted: initial.highlighted ?? 0,
+      },
+      press = function press(key: string, shiftKey = false) {
+        const event = {
+          key,
+          shiftKey,
+          preventDefault: vi.fn(),
+          stopPropagation: vi.fn(),
+        };
+
+        let handled = false;
+        act(() => {
+          handled = hook.result.current.handleKeyDown(
+            event as unknown as ReactKeyboardEvent<HTMLElement>,
+          );
+        });
+
+        return { event, handled };
+      };
+    const onOpen = vi.fn(),
+      onPick = vi.fn(),
+      onEscape = vi.fn(),
+      onTab = vi.fn(),
+      hook = renderHook(() =>
+        useListboxNavigation({
+          optionCount: state.optionCount,
+          highlighted: state.highlighted,
+          setHighlighted: (next) => {
+            state.highlighted =
+              typeof next === "function" ? next(state.highlighted) : next;
+            hook.rerender();
+          },
+          isOpen: state.isOpen,
+          closedArrow: initial.closedArrow,
+          homeEnd: initial.homeEnd,
+          onOpen,
+          onPick,
+          onEscape,
+          onTab,
+        }),
+      );
+
+    return {
+      ...hook,
+      press,
+      onOpen,
+      onPick,
+      onEscape,
+      onTab,
+      get highlighted() {
+        return state.highlighted;
+      },
+      setOpen(open: boolean) {
+        state = { ...state, isOpen: open };
+        hook.rerender();
+      },
+    };
+  };
 
 interface Setup {
   isOpen?: boolean;
@@ -11,70 +73,6 @@ interface Setup {
   highlighted?: number;
   closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
   homeEnd?: boolean;
-}
-
-function setup(initial: Setup = {}) {
-  let state = {
-    isOpen: initial.isOpen ?? true,
-    optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
-    highlighted: initial.highlighted ?? 0,
-  };
-  const onOpen = vi.fn(),
-    onPick = vi.fn(),
-    onEscape = vi.fn(),
-    onTab = vi.fn(),
-    hook = renderHook(() =>
-      useListboxNavigation({
-        optionCount: state.optionCount,
-        highlighted: state.highlighted,
-        setHighlighted: (next) => {
-          state.highlighted =
-            typeof next === "function" ? next(state.highlighted) : next;
-          hook.rerender();
-        },
-        isOpen: state.isOpen,
-        closedArrow: initial.closedArrow,
-        homeEnd: initial.homeEnd,
-        onOpen,
-        onPick,
-        onEscape,
-        onTab,
-      }),
-    );
-
-  function press(key: string, shiftKey = false) {
-    const event = {
-      key,
-      shiftKey,
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
-    };
-
-    let handled = false;
-    act(() => {
-      handled = hook.result.current.handleKeyDown(
-        event as unknown as ReactKeyboardEvent<HTMLElement>,
-      );
-    });
-
-    return { event, handled };
-  }
-
-  return {
-    ...hook,
-    press,
-    onOpen,
-    onPick,
-    onEscape,
-    onTab,
-    get highlighted() {
-      return state.highlighted;
-    },
-    setOpen(open: boolean) {
-      state = { ...state, isOpen: open };
-      hook.rerender();
-    },
-  };
 }
 
 describe("useListboxNavigation", () => {

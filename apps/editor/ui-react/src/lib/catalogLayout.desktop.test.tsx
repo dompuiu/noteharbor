@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useCatalogLayout } from "./catalogLayout";
 
-function TestHarness() {
+const TestHarness = function TestHarness() {
   const [catalogLayout, setCatalogLayout] = useCatalogLayout();
   return (
     <div>
@@ -13,7 +13,7 @@ function TestHarness() {
       </button>
     </div>
   );
-}
+};
 
 beforeEach(() => {
   window.localStorage.clear();

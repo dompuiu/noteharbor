@@ -18,7 +18,7 @@ interface FilterFieldMenuProps {
 // Type scale and selected state match the rest of the toolbar. The shared
 // Popover shell owns Escape, dismissal and positioning, and menuNavigation
 // Owns the roving focus; this file picks which items the traversal walks.
-export function FilterFieldMenu({
+export const FilterFieldMenu = function FilterFieldMenu({
   onChange,
   options,
   popoverClassName = "",
@@ -86,4 +86,4 @@ export function FilterFieldMenu({
       )}
     </AnchoredPopover>
   );
-}
+};

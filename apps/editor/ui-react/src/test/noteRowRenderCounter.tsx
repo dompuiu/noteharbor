@@ -17,30 +17,29 @@ import type { Note } from "../types/domain";
  *     return { NoteRow: trackNoteRows(actual.NoteRow) };
  *   });
  */
-export const noteRowRenders: { count: number; ids: number[] } = {
-  count: 0,
-  ids: [],
-};
-
-export function resetNoteRowRenders(): void {
-  noteRowRenders.count = 0;
-  noteRowRenders.ids = [];
-}
-
-export function noteRowRenderCount(): number {
-  return noteRowRenders.count;
-}
-
-function recordRowRender(noteId: number): void {
+let recordRowRender = function recordRowRender(noteId: number): void {
   noteRowRenders.count += 1;
   noteRowRenders.ids.push(noteId);
-}
+};
 
-export function trackNoteRows(NoteRowComponent: ComponentType<{ note: Note }>) {
-  // The wrapper is memoized the same way the real row is, so it is called only
-  // When that row's props change rather than on every parent render.
-  return memo(function TrackedNoteRow(props: { note: Note }) {
-    recordRowRender(props.note.id);
-    return <NoteRowComponent {...props} />;
-  });
-}
+export const noteRowRenders: { count: number; ids: number[] } = {
+    count: 0,
+    ids: [],
+  },
+  resetNoteRowRenders = function resetNoteRowRenders(): void {
+    noteRowRenders.count = 0;
+    noteRowRenders.ids = [];
+  },
+  noteRowRenderCount = function noteRowRenderCount(): number {
+    return noteRowRenders.count;
+  },
+  trackNoteRows = function trackNoteRows(
+    NoteRowComponent: ComponentType<{ note: Note }>,
+  ) {
+    // The wrapper is memoized the same way the real row is, so it is called only
+    // When that row's props change rather than on every parent render.
+    return memo(function TrackedNoteRow(props: { note: Note }) {
+      recordRowRender(props.note.id);
+      return <NoteRowComponent {...props} />;
+    });
+  };

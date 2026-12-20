@@ -8,7 +8,17 @@ const ROW_HEIGHT = 45,
   PAGE_DOWN_TARGET_ID = PAGE_DOWN_TARGET_ROW + 1,
   REVEALED_ROW_INDEX = 7,
   REVEALED_ROW_ID = REVEALED_ROW_INDEX + 1,
-  virtualizerCalls = { scrollToIndex: vi.fn() };
+  virtualizerCalls = { scrollToIndex: vi.fn() },
+  note = function note(id: number): Note {
+    return makeNote({ id });
+  },
+  rowElement = function rowElement(): HTMLTableRowElement {
+    const row = document.createElement("tr");
+
+    row.tabIndex = -1;
+    document.body.append(row);
+    return row;
+  };
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -32,18 +42,6 @@ vi.mock("./useVirtualizer", () => ({
 import { useTableCursor } from "./useTableCursor";
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
-
-function note(id: number): Note {
-  return makeNote({ id });
-}
-
-function rowElement(): HTMLTableRowElement {
-  const row = document.createElement("tr");
-
-  row.tabIndex = -1;
-  document.body.append(row);
-  return row;
-}
 
 describe("useTableCursor", () => {
   beforeEach(() => {

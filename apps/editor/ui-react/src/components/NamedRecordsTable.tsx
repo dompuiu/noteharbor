@@ -36,401 +36,410 @@ interface NamedRecordsTableProps<T extends NamedRecord> {
 // The line that marks where a dragged row will land. It is a sibling row of
 // The records, which is why a row's drag-leave must not clear a target that
 // Moved onto it.
-function DropPlaceholder({ columnCount }: { columnCount: number }) {
-  return (
-    <tr aria-hidden="true" className="table-drop-placeholder-row">
-      <td className="table-drop-placeholder-cell" colSpan={columnCount}>
-        <span className="table-drop-placeholder-line" />
-      </td>
-    </tr>
-  );
-}
-
-// A table of named records: one row per record, a name field, and a default
-// Flag. Each row carries a default star and rename / delete actions. The
-// Component owns the keyboard cursor and in-place editing, and reports every
-// Change through callbacks so the caller keeps owning the record list. Its
-// Keyboard model mirrors the banknote table — a window-level cursor with
-// ↑/↓/j/k, Home/End, PgUp/PgDn, `a` to add, `e` to rename, `d` to delete,
-// Enter/Space to edit, and Escape to drop the cursor to the table anchor. It
-// Is deliberately free of any domain coupling — Categories and Groupings can
-// Pass their own records and verbs.
-function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
-  ariaLabel = "Named records",
-  emptyText = "No records yet.",
-  extraColumns = [],
-  itemLabel = "record",
-  loading = false,
-  onCreate,
-  onDelete,
-  onReorder,
-  onSetDefault,
-  onUpdate,
-  records,
-}: NamedRecordsTableProps<T>) {
-  const anchorRef = useRef<HTMLSpanElement>(null),
-    addButtonRef = useRef<HTMLButtonElement>(null),
-    addInputRef = useRef<HTMLInputElement>(null),
-    rowRefs = useRef(new Map<number, HTMLTableRowElement>()),
-    tableWrapRef = useRef<HTMLDivElement>(null),
-    // The cursor id lives in a ref as well as state: the global key handler
-    // Reads it without re-subscribing on every keystroke, and a mouse press
-    // (which must not paint the highlight) still records where the keyboard
-    // Would resume.
-    focusedIdRef = useRef<number | null>(null),
-    // True between a row's mousedown and mouseup, so clicking a row focuses it
-    // Without claiming the keyboard cursor highlight.
-    mouseFocusSuppressRef = useRef(false),
-    [focusedId, setFocusedId] = useState<number | null>(null),
-    { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
-    // A focus intent that has to wait for `records` to reflect the change that
-    // Produced it (a created row, a deleted row's neighbour). A missing row
-    // Means "not yet", not "give up", so the request survives until it lands.
-    [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null),
-    editing = useNamedRecordsEditing({
-      confirm,
-      onCreate,
-      onDelete,
-      onSetDefault,
-      onUpdate,
-      records,
-      requestFocus: setFocusRequest,
-    }),
+const DropPlaceholder = function DropPlaceholder({
+    columnCount,
+  }: {
+    columnCount: number;
+  }) {
+    return (
+      <tr aria-hidden="true" className="table-drop-placeholder-row">
+        <td className="table-drop-placeholder-cell" colSpan={columnCount}>
+          <span className="table-drop-placeholder-line" />
+        </td>
+      </tr>
+    );
+  },
+  // A table of named records: one row per record, a name field, and a default
+  // Flag. Each row carries a default star and rename / delete actions. The
+  // Component owns the keyboard cursor and in-place editing, and reports every
+  // Change through callbacks so the caller keeps owning the record list. Its
+  // Keyboard model mirrors the banknote table — a window-level cursor with
+  // ↑/↓/j/k, Home/End, PgUp/PgDn, `a` to add, `e` to rename, `d` to delete,
+  // Enter/Space to edit, and Escape to drop the cursor to the table anchor. It
+  // Is deliberately free of any domain coupling — Categories and Groupings can
+  // Pass their own records and verbs.
+  NamedRecordsTable = function NamedRecordsTable<
+    T extends NamedRecord = NamedRecord,
+  >({
+    ariaLabel = "Named records",
+    emptyText = "No records yet.",
+    extraColumns = [],
+    itemLabel = "record",
+    loading = false,
+    onCreate,
+    onDelete,
+    onReorder,
+    onSetDefault,
+    onUpdate,
+    records,
+  }: NamedRecordsTableProps<T>) {
+    const anchorRef = useRef<HTMLSpanElement>(null),
+      addButtonRef = useRef<HTMLButtonElement>(null),
+      addInputRef = useRef<HTMLInputElement>(null),
+      rowRefs = useRef(new Map<number, HTMLTableRowElement>()),
+      tableWrapRef = useRef<HTMLDivElement>(null),
+      // The cursor id lives in a ref as well as state: the global key handler
+      // Reads it without re-subscribing on every keystroke, and a mouse press
+      // (which must not paint the highlight) still records where the keyboard
+      // Would resume.
+      focusedIdRef = useRef<number | null>(null),
+      // True between a row's mousedown and mouseup, so clicking a row focuses it
+      // Without claiming the keyboard cursor highlight.
+      mouseFocusSuppressRef = useRef(false),
+      [focusedId, setFocusedId] = useState<number | null>(null),
+      { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
+      // A focus intent that has to wait for `records` to reflect the change that
+      // Produced it (a created row, a deleted row's neighbour). A missing row
+      // Means "not yet", not "give up", so the request survives until it lands.
+      [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null),
+      editing = useNamedRecordsEditing({
+        confirm,
+        onCreate,
+        onDelete,
+        onSetDefault,
+        onUpdate,
+        records,
+        requestFocus: setFocusRequest,
+      }),
+      {
+        beginAdd,
+        beginEdit,
+        busyId,
+        cancelAdd,
+        cancelEdit,
+        commitAdd,
+        commitEdit,
+        draftName,
+        editingId,
+        error,
+        handleAddKeyDown,
+        handleEditKeyDown,
+        handleRowKeyDown,
+        isAdding,
+        requestDelete,
+        saving,
+        setDefault,
+        setDraftName,
+        setError,
+      } = editing,
+      canReorder = Boolean(onReorder),
+      totalColumnCount = (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
     {
-      beginAdd,
-      beginEdit,
-      busyId,
-      cancelAdd,
-      cancelEdit,
-      commitAdd,
-      commitEdit,
-      draftName,
-      editingId,
-      error,
-      handleAddKeyDown,
-      handleEditKeyDown,
-      handleRowKeyDown,
-      isAdding,
-      requestDelete,
-      saving,
-      setDefault,
-      setDraftName,
-      setError,
-    } = editing,
-    canReorder = Boolean(onReorder),
-    totalColumnCount = (canReorder ? 1 : 0) + 2 + extraColumns.length + 1;
-  {
-    const drag = useNamedRecordsDrag({
-      canReorder,
-      onError: setError,
-      onReorder,
-      records,
-      // The window mouseup listener below covers most releases; a drag that ends
-      // On its own must clear the latch as well.
-      releaseFocusLatch: () => {
-        mouseFocusSuppressRef.current = false;
-      },
-      rowRefs,
-    });
-
-    useEffect(() => {
-      if (isAdding) {
-        addInputRef.current?.focus();
-      }
-    }, [isAdding]);
-
-    useEffect(() => {
-      if (editingId == null) {
-        return;
-      }
-
-      const input = rowRefs.current
-        .get(editingId)
-        ?.querySelector<HTMLInputElement>(".named-records-name-input");
-      input?.focus();
-      input?.select();
-    }, [editingId]);
-
-    {
-      const handledFocusRequestRef = useRef<FocusRequest | null>(null);
-      useEffect(() => {
-        if (!focusRequest || handledFocusRequestRef.current === focusRequest) {
-          return;
-        }
-
-        if (focusRequest.add) {
-          handledFocusRequestRef.current = focusRequest;
-          addButtonRef.current?.focus();
-          return;
-        }
-
-        if (focusRequest.anchor) {
-          handledFocusRequestRef.current = focusRequest;
-          anchorRef.current?.focus();
-          return;
-        }
-
-        if (focusRequest.id == null) {
-          return;
-        }
-
-        const element = rowRefs.current.get(focusRequest.id);
-
-        if (!element) {
-          return;
-        }
-
-        handledFocusRequestRef.current = focusRequest;
-        element.focus();
-      }, [focusRequest, records]);
-
-      // Release the mouse-press latch even when the release happens outside the
-      // Row (or outside the window) — otherwise the next focus would silently
-      // Skip painting the cursor once.
-      useEffect(() => {
-        function releaseMouseFocusSuppression() {
+      const drag = useNamedRecordsDrag({
+        canReorder,
+        onError: setError,
+        onReorder,
+        records,
+        // The window mouseup listener below covers most releases; a drag that ends
+        // On its own must clear the latch as well.
+        releaseFocusLatch: () => {
           mouseFocusSuppressRef.current = false;
+        },
+        rowRefs,
+      });
+
+      useEffect(() => {
+        if (isAdding) {
+          addInputRef.current?.focus();
+        }
+      }, [isAdding]);
+
+      useEffect(() => {
+        if (editingId == null) {
+          return;
         }
 
-        window.addEventListener("mouseup", releaseMouseFocusSuppression);
-        return () =>
-          window.removeEventListener("mouseup", releaseMouseFocusSuppression);
-      }, []);
-
-      function focusRow(id: number) {
-        const element = rowRefs.current.get(id);
-
-        if (element) {
-          element.focus();
-          focusedIdRef.current = id;
-          setFocusedId(id);
-        }
-      }
-
-      function clearCursor() {
-        focusedIdRef.current = null;
-        setFocusedId(null);
-      }
-
-      function moveFocus(offset: number) {
-        const nextIndex = nextFocusIndex(
-          records.map((record) => record.id),
-          focusedIdRef.current,
-          offset,
-        );
-
-        if (nextIndex >= 0) {
-          focusRow(records[nextIndex].id);
-        }
-      }
-
-      function pageFocus(direction: number) {
-        moveFocus(direction * pageRowCount(tableWrapRef.current));
-      }
+        const input = rowRefs.current
+          .get(editingId)
+          ?.querySelector<HTMLInputElement>(".named-records-name-input");
+        input?.focus();
+        input?.select();
+      }, [editingId]);
 
       {
-        const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-          handleNamedRecordsKey(event, {
-            anchor: anchorRef.current,
-            clearCursor,
-            confirmOpen,
-            focusRow,
-            focusedId: focusedIdRef.current,
-            isAdding,
-            moveFocus,
-            onAdd: beginAdd,
-            onDelete: (record: T) => void requestDelete(record),
-            onEdit: beginEdit,
-            pageFocus,
-            records,
-            rowFor: (id: number) => rowRefs.current.get(id) ?? null,
-          });
-        });
-
+        const handledFocusRequestRef = useRef<FocusRequest | null>(null);
         useEffect(() => {
-          window.addEventListener("keydown", handleGlobalKeyDown);
+          if (
+            !focusRequest ||
+            handledFocusRequestRef.current === focusRequest
+          ) {
+            return;
+          }
+
+          if (focusRequest.add) {
+            handledFocusRequestRef.current = focusRequest;
+            addButtonRef.current?.focus();
+            return;
+          }
+
+          if (focusRequest.anchor) {
+            handledFocusRequestRef.current = focusRequest;
+            anchorRef.current?.focus();
+            return;
+          }
+
+          if (focusRequest.id == null) {
+            return;
+          }
+
+          const element = rowRefs.current.get(focusRequest.id);
+
+          if (!element) {
+            return;
+          }
+
+          handledFocusRequestRef.current = focusRequest;
+          element.focus();
+        }, [focusRequest, records]);
+
+        // Release the mouse-press latch even when the release happens outside the
+        // Row (or outside the window) — otherwise the next focus would silently
+        // Skip painting the cursor once.
+        useEffect(() => {
+          const releaseMouseFocusSuppression =
+            function releaseMouseFocusSuppression() {
+              mouseFocusSuppressRef.current = false;
+            };
+
+          window.addEventListener("mouseup", releaseMouseFocusSuppression);
           return () =>
-            window.removeEventListener("keydown", handleGlobalKeyDown);
+            window.removeEventListener("mouseup", releaseMouseFocusSuppression);
         }, []);
-      }
 
-      function handleRowBlur(
-        record: T,
-        event: ReactFocusEvent<HTMLTableRowElement>,
-      ) {
-        if (event.currentTarget.contains(event.relatedTarget)) {
-          return;
+        let focusRow = function focusRow(id: number) {
+            const element = rowRefs.current.get(id);
+
+            if (element) {
+              element.focus();
+              focusedIdRef.current = id;
+              setFocusedId(id);
+            }
+          },
+          clearCursor = function clearCursor() {
+            focusedIdRef.current = null;
+            setFocusedId(null);
+          },
+          moveFocus = function moveFocus(offset: number) {
+            const nextIndex = nextFocusIndex(
+              records.map((record) => record.id),
+              focusedIdRef.current,
+              offset,
+            );
+
+            if (nextIndex >= 0) {
+              focusRow(records[nextIndex].id);
+            }
+          },
+          pageFocus = function pageFocus(direction: number) {
+            moveFocus(direction * pageRowCount(tableWrapRef.current));
+          },
+          handleRowBlur = function handleRowBlur(
+            record: T,
+            event: ReactFocusEvent<HTMLTableRowElement>,
+          ) {
+            if (event.currentTarget.contains(event.relatedTarget)) {
+              return;
+            }
+
+            focusedIdRef.current =
+              focusedIdRef.current === record.id ? null : focusedIdRef.current;
+            setFocusedId((current) => (current === record.id ? null : current));
+
+            if (editingId === record.id) {
+              cancelEdit();
+            }
+          };
+
+        {
+          const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+            handleNamedRecordsKey(event, {
+              anchor: anchorRef.current,
+              clearCursor,
+              confirmOpen,
+              focusRow,
+              focusedId: focusedIdRef.current,
+              isAdding,
+              moveFocus,
+              onAdd: beginAdd,
+              onDelete: (record: T) => void requestDelete(record),
+              onEdit: beginEdit,
+              pageFocus,
+              records,
+              rowFor: (id: number) => rowRefs.current.get(id) ?? null,
+            });
+          });
+
+          useEffect(() => {
+            window.addEventListener("keydown", handleGlobalKeyDown);
+            return () =>
+              window.removeEventListener("keydown", handleGlobalKeyDown);
+          }, []);
         }
 
-        focusedIdRef.current =
-          focusedIdRef.current === record.id ? null : focusedIdRef.current;
-        setFocusedId((current) => (current === record.id ? null : current));
-
-        if (editingId === record.id) {
-          cancelEdit();
-        }
-      }
-
-      return (
-        <section className="named-records" aria-label={ariaLabel}>
-          {dialog}
-          <NamedRecordsToolbar
-            addButtonRef={addButtonRef}
-            busy={saving || Boolean(busyId)}
-            confirmOpen={confirmOpen}
-            isAdding={isAdding}
-            itemLabel={itemLabel}
-            onAdd={beginAdd}
-          />
-
-          <div className="named-records-table-wrap" ref={tableWrapRef}>
-            <span
-              aria-hidden="true"
-              className="table-focus-anchor"
-              ref={anchorRef}
-              tabIndex={-1}
+        return (
+          <section className="named-records" aria-label={ariaLabel}>
+            {dialog}
+            <NamedRecordsToolbar
+              addButtonRef={addButtonRef}
+              busy={saving || Boolean(busyId)}
+              confirmOpen={confirmOpen}
+              isAdding={isAdding}
+              itemLabel={itemLabel}
+              onAdd={beginAdd}
             />
-            <table className="named-records-table">
-              <thead>
-                <tr>
-                  {canReorder ? (
-                    <th className="named-records-drag-cell" />
-                  ) : null}
-                  <th scope="col">Name</th>
-                  {extraColumns.map((column) => (
-                    <th
-                      className={column.className}
-                      key={column.key}
-                      scope="col"
-                    >
-                      {column.header}
-                    </th>
-                  ))}
-                  <th scope="col">Default</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody
-                onMouseDown={() => {
-                  // A press anywhere in the table (drag handle included) records
-                  // That the coming focus is mouse-driven, so it focuses a row
-                  // Without claiming the keyboard-cursor highlight.
-                  mouseFocusSuppressRef.current = true;
-                }}
-                onDragOver={drag.handleBodyDragOver}
-                onDrop={drag.handleBodyDrop}
-              >
-                {records.map((record) => {
-                  const side = placeholderSide(drag.dropTarget, record.id);
 
-                  return (
-                    <Fragment key={record.id}>
-                      {side === "before" ? (
-                        <DropPlaceholder columnCount={totalColumnCount} />
-                      ) : null}
-                      <NamedRecordRow
-                        canReorder={canReorder}
-                        draftName={draftName}
-                        extraColumns={extraColumns}
-                        isBusy={busyId === record.id}
-                        isDragging={drag.draggedId === record.id}
-                        isEditing={editingId === record.id}
-                        isFocused={focusedId === record.id}
-                        onBeginEdit={() => beginEdit(record)}
-                        onCancelEdit={() => cancelEdit({ refocus: true })}
-                        onCommitEdit={() => void commitEdit(record)}
-                        onDelete={() => void requestDelete(record)}
-                        onDraftNameChange={setDraftName}
-                        onDragEnd={drag.clearDrag}
-                        onDragLeave={(event) => drag.leaveRow(record.id, event)}
-                        onDragOver={(event) =>
-                          drag.handleRowDragOver(record.id, event)
-                        }
-                        onDragStart={(event) =>
-                          drag.beginDrag(record.id, event)
-                        }
-                        onDrop={(event) => drag.handleRowDrop(record.id, event)}
-                        onEditKeyDown={(event) =>
-                          handleEditKeyDown(event, record)
-                        }
-                        onFocus={() => {
-                          focusedIdRef.current = record.id;
-
-                          if (mouseFocusSuppressRef.current) {
-                            mouseFocusSuppressRef.current = false;
-                          } else {
-                            setFocusedId(record.id);
-                          }
-                        }}
-                        onMouseDown={() => {
-                          mouseFocusSuppressRef.current = true;
-                        }}
-                        onMouseUp={() => {
-                          mouseFocusSuppressRef.current = false;
-                        }}
-                        onRowBlur={(event) => handleRowBlur(record, event)}
-                        onRowKeyDown={(event) =>
-                          handleRowKeyDown(event, record)
-                        }
-                        onSetDefault={() => void setDefault(record)}
-                        record={record}
-                        registerRow={(element) => {
-                          if (element) {
-                            rowRefs.current.set(record.id, element);
-                          } else {
-                            rowRefs.current.delete(record.id);
-                          }
-                        }}
-                      />
-                      {side === "after" ? (
-                        <DropPlaceholder columnCount={totalColumnCount} />
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-
-                {isAdding ? (
-                  <NamedRecordsAddRow
-                    canReorder={canReorder}
-                    draftName={draftName}
-                    extraColumns={extraColumns}
-                    inputRef={addInputRef}
-                    itemLabel={itemLabel}
-                    onCancel={cancelAdd}
-                    onDraftNameChange={setDraftName}
-                    onKeyDown={handleAddKeyDown}
-                    onSave={() => void commitAdd()}
-                    saving={saving}
-                  />
-                ) : null}
-
-                {showsEmptyRow({
-                  count: records.length,
-                  isAdding,
-                  loading,
-                }) ? (
-                  <tr className="named-records-empty-row">
-                    <td
-                      className="named-records-empty-cell"
-                      colSpan={totalColumnCount}
-                    >
-                      {emptyText}
-                    </td>
+            <div className="named-records-table-wrap" ref={tableWrapRef}>
+              <span
+                aria-hidden="true"
+                className="table-focus-anchor"
+                ref={anchorRef}
+                tabIndex={-1}
+              />
+              <table className="named-records-table">
+                <thead>
+                  <tr>
+                    {canReorder ? (
+                      <th className="named-records-drag-cell" />
+                    ) : null}
+                    <th scope="col">Name</th>
+                    {extraColumns.map((column) => (
+                      <th
+                        className={column.className}
+                        key={column.key}
+                        scope="col"
+                      >
+                        {column.header}
+                      </th>
+                    ))}
+                    <th scope="col">Default</th>
+                    <th scope="col">Actions</th>
                   </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody
+                  onMouseDown={() => {
+                    // A press anywhere in the table (drag handle included) records
+                    // That the coming focus is mouse-driven, so it focuses a row
+                    // Without claiming the keyboard-cursor highlight.
+                    mouseFocusSuppressRef.current = true;
+                  }}
+                  onDragOver={drag.handleBodyDragOver}
+                  onDrop={drag.handleBodyDrop}
+                >
+                  {records.map((record) => {
+                    const side = placeholderSide(drag.dropTarget, record.id);
 
-          {error ? (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </section>
-      );
+                    return (
+                      <Fragment key={record.id}>
+                        {side === "before" ? (
+                          <DropPlaceholder columnCount={totalColumnCount} />
+                        ) : null}
+                        <NamedRecordRow
+                          canReorder={canReorder}
+                          draftName={draftName}
+                          extraColumns={extraColumns}
+                          isBusy={busyId === record.id}
+                          isDragging={drag.draggedId === record.id}
+                          isEditing={editingId === record.id}
+                          isFocused={focusedId === record.id}
+                          onBeginEdit={() => beginEdit(record)}
+                          onCancelEdit={() => cancelEdit({ refocus: true })}
+                          onCommitEdit={() => void commitEdit(record)}
+                          onDelete={() => void requestDelete(record)}
+                          onDraftNameChange={setDraftName}
+                          onDragEnd={drag.clearDrag}
+                          onDragLeave={(event) =>
+                            drag.leaveRow(record.id, event)
+                          }
+                          onDragOver={(event) =>
+                            drag.handleRowDragOver(record.id, event)
+                          }
+                          onDragStart={(event) =>
+                            drag.beginDrag(record.id, event)
+                          }
+                          onDrop={(event) =>
+                            drag.handleRowDrop(record.id, event)
+                          }
+                          onEditKeyDown={(event) =>
+                            handleEditKeyDown(event, record)
+                          }
+                          onFocus={() => {
+                            focusedIdRef.current = record.id;
+
+                            if (mouseFocusSuppressRef.current) {
+                              mouseFocusSuppressRef.current = false;
+                            } else {
+                              setFocusedId(record.id);
+                            }
+                          }}
+                          onMouseDown={() => {
+                            mouseFocusSuppressRef.current = true;
+                          }}
+                          onMouseUp={() => {
+                            mouseFocusSuppressRef.current = false;
+                          }}
+                          onRowBlur={(event) => handleRowBlur(record, event)}
+                          onRowKeyDown={(event) =>
+                            handleRowKeyDown(event, record)
+                          }
+                          onSetDefault={() => void setDefault(record)}
+                          record={record}
+                          registerRow={(element) => {
+                            if (element) {
+                              rowRefs.current.set(record.id, element);
+                            } else {
+                              rowRefs.current.delete(record.id);
+                            }
+                          }}
+                        />
+                        {side === "after" ? (
+                          <DropPlaceholder columnCount={totalColumnCount} />
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+
+                  {isAdding ? (
+                    <NamedRecordsAddRow
+                      canReorder={canReorder}
+                      draftName={draftName}
+                      extraColumns={extraColumns}
+                      inputRef={addInputRef}
+                      itemLabel={itemLabel}
+                      onCancel={cancelAdd}
+                      onDraftNameChange={setDraftName}
+                      onKeyDown={handleAddKeyDown}
+                      onSave={() => void commitAdd()}
+                      saving={saving}
+                    />
+                  ) : null}
+
+                  {showsEmptyRow({
+                    count: records.length,
+                    isAdding,
+                    loading,
+                  }) ? (
+                    <tr className="named-records-empty-row">
+                      <td
+                        className="named-records-empty-cell"
+                        colSpan={totalColumnCount}
+                      >
+                        {emptyText}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+
+            {error ? (
+              <p className="error-text" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </section>
+        );
+      }
     }
-  }
-}
+  };
 
 export { NamedRecordsTable };

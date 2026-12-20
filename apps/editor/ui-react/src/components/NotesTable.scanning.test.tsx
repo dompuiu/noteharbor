@@ -8,7 +8,57 @@ import type { Note } from "../types/domain";
 
 const ROW_HEIGHT = 48,
   THIRD_NOTE_ID = 3,
-  THIRD_DISPLAY_ORDER = 3;
+  THIRD_DISPLAY_ORDER = 3,
+  note = function note(
+    id: number,
+    denomination: string,
+    displayOrder: number,
+    overrides: Partial<Note> = {},
+  ): Note {
+    return makeNote({
+      id,
+      display_order: displayOrder,
+      denomination,
+      ...overrides,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  headerCell = function headerCell(name: string): HTMLElement {
+    return screen.getByRole("columnheader", { name });
+  },
+  rowFor = function rowFor(denomination: string): HTMLTableRowElement {
+    return requireElement(
+      screen.getByText(denomination).closest<HTMLTableRowElement>("tr"),
+    );
+  },
+  bodyDenominations = function bodyDenominations(
+    container: HTMLElement,
+  ): (string | null | undefined)[] {
+    return within(requireElement(container.querySelector("tbody")))
+      .getAllByRole("row")
+      .map((row) => row.querySelector(".table-col-denomination")?.textContent)
+      .filter(Boolean);
+  };
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -39,60 +89,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(
-  id: number,
-  denomination: string,
-  displayOrder: number,
-  overrides: Partial<Note> = {},
-): Note {
-  return makeNote({
-    id,
-    display_order: displayOrder,
-    denomination,
-    ...overrides,
-  });
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function headerCell(name: string): HTMLElement {
-  return screen.getByRole("columnheader", { name });
-}
-
-function rowFor(denomination: string): HTMLTableRowElement {
-  return requireElement(
-    screen.getByText(denomination).closest<HTMLTableRowElement>("tr"),
-  );
-}
-
-function bodyDenominations(
-  container: HTMLElement,
-): (string | null | undefined)[] {
-  return within(requireElement(container.querySelector("tbody")))
-    .getAllByRole("row")
-    .map((row) => row.querySelector(".table-col-denomination")?.textContent)
-    .filter(Boolean);
 }
 
 beforeEach(() => {

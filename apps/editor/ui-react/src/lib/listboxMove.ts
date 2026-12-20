@@ -19,7 +19,7 @@ interface ResolveListboxMoveOptions {
   shiftSteps?: boolean;
 }
 
-export function resolveListboxMove(
+export const resolveListboxMove = function resolveListboxMove(
   event: { key: string; shiftKey: boolean },
   {
     horizontal = false,
@@ -65,4 +65,4 @@ export function resolveListboxMove(
   }
 
   return null;
-}
+};

@@ -14,38 +14,128 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
   DEFAULT_CATALOG_LAYOUT: CatalogLayout = "labels",
   catalogLayoutValues = new Set<string>(
     CATALOG_LAYOUT_OPTIONS.map((option) => option.value),
-  );
+  ),
+  isCatalogLayout = function isCatalogLayout(
+    value: unknown,
+  ): value is CatalogLayout {
+    return typeof value === "string" && catalogLayoutValues.has(value);
+  },
+  normalizeCatalogLayout = function normalizeCatalogLayout(
+    value: unknown,
+  ): CatalogLayout {
+    return isCatalogLayout(value) ? value : DEFAULT_CATALOG_LAYOUT;
+  },
+  readStoredCatalogLayout = function readStoredCatalogLayout(): CatalogLayout {
+    if (typeof window === "undefined") {
+      return DEFAULT_CATALOG_LAYOUT;
+    }
+
+    return normalizeCatalogLayout(
+      window.localStorage.getItem(SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY),
+    );
+  },
+  writeStoredCatalogLayout = function writeStoredCatalogLayout(
+    catalogLayout: CatalogLayout,
+  ): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    window.localStorage.setItem(
+      SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY,
+      normalizeCatalogLayout(catalogLayout),
+    );
+  },
+  getDesktopCatalogLayoutBridge =
+    function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
+      if (typeof window === "undefined") {
+        return null;
+      }
+
+      const bridge = window.noteHarborDesktop;
+      if (
+        !bridge ||
+        typeof bridge.getShowcaseCatalogLayout !== "function" ||
+        typeof bridge.setShowcaseCatalogLayout !== "function"
+      ) {
+        return null;
+      }
+
+      return {
+        getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
+        setShowcaseCatalogLayout: (layout) =>
+          bridge.setShowcaseCatalogLayout!(layout),
+      };
+    },
+  // Read the remembered layout once, then persist every change, so the choice
+  // Survives a reload and applies in both view and edit mode.
+  useCatalogLayout = function useCatalogLayout(): [
+    CatalogLayout,
+    Dispatch<SetStateAction<CatalogLayout>>,
+  ] {
+    const [catalogLayout, setCatalogLayout] = useState(readStoredCatalogLayout),
+      // The desktop app serves the web UI from an embedded server on a random
+      // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
+      // File-backed desktop preference so the choice survives restarts.
+      desktopReadyRef = useRef(false),
+      initialCatalogLayoutRef = useRef(catalogLayout),
+      catalogLayoutRef = useRef(catalogLayout);
+
+    useEffect(() => {
+      catalogLayoutRef.current = catalogLayout;
+    });
+
+    useEffect(() => {
+      const bridge = getDesktopCatalogLayoutBridge();
+      if (!bridge) {
+        return;
+      }
+
+      let cancelled = false;
+      bridge
+        .getShowcaseCatalogLayout()
+        .then((value) => {
+          if (cancelled) {
+            return;
+          }
+          // A change made before hydration finished wins over the stored value.
+          if (value == null) {
+            return;
+          }
+
+          const normalized = normalizeCatalogLayout(value);
+          if (
+            catalogLayoutRef.current === initialCatalogLayoutRef.current &&
+            normalized !== catalogLayoutRef.current
+          ) {
+            setCatalogLayout(normalized);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) {
+            desktopReadyRef.current = true;
+          }
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+
+    useEffect(() => {
+      writeStoredCatalogLayout(catalogLayout);
+      if (desktopReadyRef.current) {
+        getDesktopCatalogLayoutBridge()
+          ?.setShowcaseCatalogLayout(catalogLayout)
+          .catch(() => {});
+      }
+    }, [catalogLayout]);
+
+    return [catalogLayout, setCatalogLayout];
+  };
 
 type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
-
-function isCatalogLayout(value: unknown): value is CatalogLayout {
-  return typeof value === "string" && catalogLayoutValues.has(value);
-}
-
-function normalizeCatalogLayout(value: unknown): CatalogLayout {
-  return isCatalogLayout(value) ? value : DEFAULT_CATALOG_LAYOUT;
-}
-
-function readStoredCatalogLayout(): CatalogLayout {
-  if (typeof window === "undefined") {
-    return DEFAULT_CATALOG_LAYOUT;
-  }
-
-  return normalizeCatalogLayout(
-    window.localStorage.getItem(SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY),
-  );
-}
-
-function writeStoredCatalogLayout(catalogLayout: CatalogLayout): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(
-    SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY,
-    normalizeCatalogLayout(catalogLayout),
-  );
-}
 
 interface DesktopCatalogLayoutBridge {
   getShowcaseCatalogLayout: NonNullable<
@@ -54,95 +144,6 @@ interface DesktopCatalogLayoutBridge {
   setShowcaseCatalogLayout: NonNullable<
     NoteHarborDesktop["setShowcaseCatalogLayout"]
   >;
-}
-
-function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const bridge = window.noteHarborDesktop;
-  if (
-    !bridge ||
-    typeof bridge.getShowcaseCatalogLayout !== "function" ||
-    typeof bridge.setShowcaseCatalogLayout !== "function"
-  ) {
-    return null;
-  }
-
-  return {
-    getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
-    setShowcaseCatalogLayout: (layout) =>
-      bridge.setShowcaseCatalogLayout!(layout),
-  };
-}
-
-// Read the remembered layout once, then persist every change, so the choice
-// Survives a reload and applies in both view and edit mode.
-function useCatalogLayout(): [
-  CatalogLayout,
-  Dispatch<SetStateAction<CatalogLayout>>,
-] {
-  const [catalogLayout, setCatalogLayout] = useState(readStoredCatalogLayout),
-    // The desktop app serves the web UI from an embedded server on a random
-    // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
-    // File-backed desktop preference so the choice survives restarts.
-    desktopReadyRef = useRef(false),
-    initialCatalogLayoutRef = useRef(catalogLayout),
-    catalogLayoutRef = useRef(catalogLayout);
-
-  useEffect(() => {
-    catalogLayoutRef.current = catalogLayout;
-  });
-
-  useEffect(() => {
-    const bridge = getDesktopCatalogLayoutBridge();
-    if (!bridge) {
-      return;
-    }
-
-    let cancelled = false;
-    bridge
-      .getShowcaseCatalogLayout()
-      .then((value) => {
-        if (cancelled) {
-          return;
-        }
-        // A change made before hydration finished wins over the stored value.
-        if (value == null) {
-          return;
-        }
-
-        const normalized = normalizeCatalogLayout(value);
-        if (
-          catalogLayoutRef.current === initialCatalogLayoutRef.current &&
-          normalized !== catalogLayoutRef.current
-        ) {
-          setCatalogLayout(normalized);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) {
-          desktopReadyRef.current = true;
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    writeStoredCatalogLayout(catalogLayout);
-    if (desktopReadyRef.current) {
-      getDesktopCatalogLayoutBridge()
-        ?.setShowcaseCatalogLayout(catalogLayout)
-        .catch(() => {});
-    }
-  }, [catalogLayout]);
-
-  return [catalogLayout, setCatalogLayout];
 }
 
 export {

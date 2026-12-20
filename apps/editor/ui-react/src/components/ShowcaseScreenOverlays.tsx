@@ -54,7 +54,7 @@ interface ShowcaseScreenOverlaysProps {
 // Every full-screen layer above the canvas: the slideshow, the shared Note
 // Editor, the shortcut sheet, the Compare tray, the Image popover and the
 // Confirmation dialog.
-export function ShowcaseScreenOverlays({
+export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
   activePreviewItem,
   collectionNames,
   collections,
@@ -173,4 +173,4 @@ export function ShowcaseScreenOverlays({
       {confirmDialog}
     </>
   );
-}
+};

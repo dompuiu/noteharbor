@@ -16,33 +16,32 @@ const FIRST_NOTE_ID = 10,
     { id: FIRST_NOTE_ID },
     { id: SECOND_NOTE_ID },
     { id: THIRD_NOTE_ID },
-  ];
-
-function setup({
-  initialEntry = "/all-notes",
-  previewKinds = ["front", "back"],
-  savedSort = { sortKey: null, sortDirection: "asc" as const },
-}: {
-  initialEntry?: string;
-  previewKinds?: string[];
-  savedSort?: {
-    sortKey: string | null;
-    sortDirection: "asc" | "desc";
+  ],
+  setup = function setup({
+    initialEntry = "/all-notes",
+    previewKinds = ["front", "back"],
+    savedSort = { sortKey: null, sortDirection: "asc" as const },
+  }: {
+    initialEntry?: string;
+    previewKinds?: string[];
+    savedSort?: {
+      sortKey: string | null;
+      sortDirection: "asc" | "desc";
+    };
+  } = {}) {
+    const setSavedSort = vi.fn(),
+      wrapper = ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+      ),
+      { result } = renderHook(
+        () => ({
+          route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
+          location: useLocation(),
+        }),
+        { wrapper },
+      );
+    return { result, setSavedSort };
   };
-} = {}) {
-  const setSavedSort = vi.fn(),
-    wrapper = ({ children }: { children: ReactNode }) => (
-      <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-    ),
-    { result } = renderHook(
-      () => ({
-        route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
-        location: useLocation(),
-      }),
-      { wrapper },
-    );
-  return { result, setSavedSort };
-}
 
 describe("useAllNotesRoute filters and sort", () => {
   test("reads collection, conditions, and route sort from the URL", () => {

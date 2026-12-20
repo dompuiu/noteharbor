@@ -29,7 +29,7 @@ interface UseShowcasePreviewOptions {
 // The Image popover over the note leaves, and the presentation room over the
 // Owned cards. Both ride the URL or a local index; this hook keeps their
 // Request parsing, neighbour preload and focus return in one place.
-export function useShowcasePreview({
+export const useShowcasePreview = function useShowcasePreview({
   loading,
   nodes,
   sectionRef,
@@ -80,172 +80,172 @@ export function useShowcasePreview({
         [presentIndex, setPresentIndex] = useState<number | null>(null),
         presentReturnNodeIdRef = useRef<number | null>(null);
 
-      function openShowcasePreview(
-        node: ShowcaseNode | null,
-        kind: PreviewKind,
-      ) {
-        if (node?.node_type !== "note") {
-          return;
-        }
+      let openShowcasePreview = function openShowcasePreview(
+          node: ShowcaseNode | null,
+          kind: PreviewKind,
+        ) {
+          if (node?.node_type !== "note") {
+            return;
+          }
 
-        const nodeItems = previewItems.filter(
-          (item) => item.nodeId === node.id,
-        );
+          const nodeItems = previewItems.filter(
+            (item) => item.nodeId === node.id,
+          );
 
-        if (nodeItems.length === 0) {
-          return;
-        }
+          if (nodeItems.length === 0) {
+            return;
+          }
 
-        {
-          const item =
-            nodeItems.find((entry) => entry.kind === kind) ?? nodeItems[0];
-          restorePreviewFocusNodeIdRef.current = node.id;
           {
-            const nodeRaw = new URLSearchParams(location.search).get("node");
-            void navigate({
+            const item =
+              nodeItems.find((entry) => entry.kind === kind) ?? nodeItems[0];
+            restorePreviewFocusNodeIdRef.current = node.id;
+            {
+              const nodeRaw = new URLSearchParams(location.search).get("node");
+              void navigate({
+                search: buildShowcasePreviewSearch({
+                  node: nodeRaw,
+                  previewKind: item.kind,
+                  previewNodeId: item.nodeId,
+                }),
+              });
+            }
+          }
+        },
+        replaceShowcasePreview = function replaceShowcasePreview(
+          item: ShowcasePreviewItem,
+        ) {
+          const levelId = getShowcasePreviewContainingLevelId(
+            nodes,
+            item.nodeId,
+          );
+          restorePreviewFocusNodeIdRef.current = item.nodeId;
+          void navigate(
+            {
               search: buildShowcasePreviewSearch({
-                node: nodeRaw,
+                node: levelId,
                 previewKind: item.kind,
                 previewNodeId: item.nodeId,
               }),
-            });
-          }
-        }
-      }
-
-      function replaceShowcasePreview(item: ShowcasePreviewItem) {
-        const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
-        restorePreviewFocusNodeIdRef.current = item.nodeId;
-        void navigate(
-          {
-            search: buildShowcasePreviewSearch({
-              node: levelId,
-              previewKind: item.kind,
-              previewNodeId: item.nodeId,
-            }),
-          },
-          { replace: true },
-        );
-      }
-
-      function moveShowcasePreview(offset: number) {
-        if (!previewOpen || previewItems.length === 0) {
-          return;
-        }
-
-        const next = previewItems.at(
-          (previewIndex + offset + previewItems.length) % previewItems.length,
-        );
-
-        if (next) {
-          replaceShowcasePreview(next);
-        }
-      }
-
-      function selectShowcaseSide(kind: string) {
-        if (!activePreviewItem) {
-          return;
-        }
-
-        const target = previewItems.find(
-          (item) =>
-            item.nodeId === activePreviewItem.nodeId && item.kind === kind,
-        );
-
-        if (target) {
-          replaceShowcasePreview(target);
-        }
-      }
-
-      function jumpShowcasePreview(position: number) {
-        const target = previewItems.at(position - 1);
-
-        if (target) {
-          replaceShowcasePreview(target);
-          return true;
-        }
-
-        return false;
-      }
-
-      function startShowcasePreview() {
-        const first = previewItems.at(0);
-
-        if (first && previewIndex !== 0) {
-          replaceShowcasePreview(first);
-          return true;
-        }
-
-        return false;
-      }
-
-      function endShowcasePreview() {
-        const last = previewItems.at(-1);
-
-        if (last && previewIndex !== previewItems.length - 1) {
-          replaceShowcasePreview(last);
-          return true;
-        }
-
-        return false;
-      }
-
-      function closeShowcasePreview() {
-        const params = new URLSearchParams(location.search),
-          nodeRaw = params.get("node"),
-          nodeResolves =
-            nodeRaw == null ||
-            findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
-
-        if (nodeResolves) {
-          params.delete("preview");
-          const text = params.toString();
-          void navigate({ search: text ? `?${text}` : "" }, { replace: true });
-          return;
-        }
-
-        {
-          const levelId =
-            activePreviewItem != null
-              ? getShowcasePreviewContainingLevelId(
-                  nodes,
-                  activePreviewItem.nodeId,
-                )
-              : null;
-          void navigate(
-            { search: showcaseNodeSearch(levelId) },
+            },
             { replace: true },
           );
-        }
-      }
+        },
+        moveShowcasePreview = function moveShowcasePreview(offset: number) {
+          if (!previewOpen || previewItems.length === 0) {
+            return;
+          }
 
-      function openPresentation(nodeId: number | null = null) {
-        if (presentationNotes.length === 0) {
-          return;
-        }
+          const next = previewItems.at(
+            (previewIndex + offset + previewItems.length) % previewItems.length,
+          );
 
-        const index =
-            nodeId == null
-              ? 0
-              : presentationNotes.findIndex((item) => item.nodeId === nodeId),
-          resolved = Math.max(index, 0);
+          if (next) {
+            replaceShowcasePreview(next);
+          }
+        },
+        selectShowcaseSide = function selectShowcaseSide(kind: string) {
+          if (!activePreviewItem) {
+            return;
+          }
 
-        presentReturnNodeIdRef.current =
-          presentationNotes[resolved]?.nodeId ?? null;
-        setPresentIndex(resolved);
-      }
+          const target = previewItems.find(
+            (item) =>
+              item.nodeId === activePreviewItem.nodeId && item.kind === kind,
+          );
 
-      function closePresentation() {
-        setPresentIndex(null);
-      }
+          if (target) {
+            replaceShowcasePreview(target);
+          }
+        },
+        jumpShowcasePreview = function jumpShowcasePreview(position: number) {
+          const target = previewItems.at(position - 1);
 
-      function changePresentIndex(
-        updater: number | ((current: number) => number),
-      ) {
-        setPresentIndex((current) =>
-          typeof updater === "function" ? updater(current ?? 0) : updater,
-        );
-      }
+          if (target) {
+            replaceShowcasePreview(target);
+            return true;
+          }
+
+          return false;
+        },
+        startShowcasePreview = function startShowcasePreview() {
+          const first = previewItems.at(0);
+
+          if (first && previewIndex !== 0) {
+            replaceShowcasePreview(first);
+            return true;
+          }
+
+          return false;
+        },
+        endShowcasePreview = function endShowcasePreview() {
+          const last = previewItems.at(-1);
+
+          if (last && previewIndex !== previewItems.length - 1) {
+            replaceShowcasePreview(last);
+            return true;
+          }
+
+          return false;
+        },
+        closeShowcasePreview = function closeShowcasePreview() {
+          const params = new URLSearchParams(location.search),
+            nodeRaw = params.get("node"),
+            nodeResolves =
+              nodeRaw == null ||
+              findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
+
+          if (nodeResolves) {
+            params.delete("preview");
+            const text = params.toString();
+            void navigate(
+              { search: text ? `?${text}` : "" },
+              { replace: true },
+            );
+            return;
+          }
+
+          {
+            const levelId =
+              activePreviewItem != null
+                ? getShowcasePreviewContainingLevelId(
+                    nodes,
+                    activePreviewItem.nodeId,
+                  )
+                : null;
+            void navigate(
+              { search: showcaseNodeSearch(levelId) },
+              { replace: true },
+            );
+          }
+        },
+        openPresentation = function openPresentation(
+          nodeId: number | null = null,
+        ) {
+          if (presentationNotes.length === 0) {
+            return;
+          }
+
+          const index =
+              nodeId == null
+                ? 0
+                : presentationNotes.findIndex((item) => item.nodeId === nodeId),
+            resolved = Math.max(index, 0);
+
+          presentReturnNodeIdRef.current =
+            presentationNotes[resolved]?.nodeId ?? null;
+          setPresentIndex(resolved);
+        },
+        closePresentation = function closePresentation() {
+          setPresentIndex(null);
+        },
+        changePresentIndex = function changePresentIndex(
+          updater: number | ((current: number) => number),
+        ) {
+          setPresentIndex((current) =>
+            typeof updater === "function" ? updater(current ?? 0) : updater,
+          );
+        };
 
       useEffect(() => {
         if (presentIndex != null) {
@@ -337,4 +337,4 @@ export function useShowcasePreview({
       };
     }
   }
-}
+};

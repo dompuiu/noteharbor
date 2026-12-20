@@ -31,34 +31,32 @@ import { stubImageDecode } from "../test/imageDecode";
 import type { Note } from "../types/domain";
 
 const SLOT_LABELS = [
-  "Front full",
-  "Back full",
-  "Front thumbnail",
-  "Back thumbnail",
-];
+    "Front full",
+    "Back full",
+    "Front thumbnail",
+    "Back thumbnail",
+  ],
+  notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+    return makeNote({ id: 1, denomination: "FIRSTNOTE", ...overrides });
+  },
+  renderForm = async function renderForm(props = {}) {
+    render(
+      <MemoryRouter initialEntries={["/catalog/notes/1"]}>
+        <Routes>
+          <Route
+            path="/catalog/notes/:id"
+            element={<NoteEditForm selectedCollectionId={1} {...props} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
 
-function notePayload(overrides: Partial<Note> = {}): Note {
-  return makeNote({ id: 1, denomination: "FIRSTNOTE", ...overrides });
-}
-
-async function renderForm(props = {}) {
-  render(
-    <MemoryRouter initialEntries={["/catalog/notes/1"]}>
-      <Routes>
-        <Route
-          path="/catalog/notes/:id"
-          element={<NoteEditForm selectedCollectionId={1} {...props} />}
-        />
-      </Routes>
-    </MemoryRouter>,
-  );
-
-  const denomination = await screen.findByLabelText("Denomination");
-  // The editor focuses the first field in an effect after the form mounts.
-  // Wait for that to settle so it cannot steal focus from a control a test
-  // Focuses next.
-  await waitFor(() => expect(denomination).toHaveFocus());
-}
+    const denomination = await screen.findByLabelText("Denomination");
+    // The editor focuses the first field in an effect after the form mounts.
+    // Wait for that to settle so it cannot steal focus from a control a test
+    // Focuses next.
+    await waitFor(() => expect(denomination).toHaveFocus());
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -455,13 +453,13 @@ describe("Note editor image slots", () => {
 });
 
 describe("Note editor image viewing", () => {
-  function noteWithFullScans(images: string[]): Note {
+  const noteWithFullScans = function noteWithFullScans(images: string[]): Note {
     return notePayload({
       images: images.map((type) =>
         makeImage({ type, variant: "full", localPath: `/images/${type}.jpg` }),
       ),
     });
-  }
+  };
 
   test("offers View only for a full scan that is there", async () => {
     expect.hasAssertions();

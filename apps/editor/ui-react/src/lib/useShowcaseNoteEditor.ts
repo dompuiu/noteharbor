@@ -37,7 +37,7 @@ interface UseShowcaseNoteEditorOptions {
 // The shared Note editor over the canvas, named by `#edit/<noteId>` so a reload
 // Lands back in it. The tree supplies the Collection the form scopes to and
 // The card that takes focus when the overlay closes.
-export function useShowcaseNoteEditor({
+export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   nodes,
   sectionRef,
   confirmOpen,
@@ -80,85 +80,84 @@ export function useShowcaseNoteEditor({
       }
     }, [editingNoteId, nodes]);
 
-  function navigateNoteEditor(
-    noteId: number | null,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    const hash = noteId == null ? "" : noteEditorHash(noteId);
-    void navigate(
-      {
-        pathname: location.pathname,
-        search: location.search,
-        hash,
-      },
-      { replace },
-    );
-  }
-
-  function openNoteEditor(note: Note | null, nodeId: number | null = null) {
-    if (!note?.id) {
-      return;
-    }
-
-    noteEditorReturnNodeIdRef.current = nodeId;
-    navigateNoteEditor(note.id);
-  }
-
-  function closeNoteEditor() {
-    navigateNoteEditor(null, { replace: true });
-  }
-
-  // Closing discards the form, so an edited Note asks first, with Keep editing
-  // As the safe default, exactly like the Table screen's editor overlay.
-  function guardNoteEditorExit(action: () => void) {
-    if (confirmOpen) {
-      return;
-    }
-
-    if (!noteEditorDirtyRef.current) {
-      action();
-      return;
-    }
-
-    void confirm({
-      title: "Discard changes?",
-      body: "Your changes will be lost.",
-      cancelLabel: "Keep editing",
-      confirmLabel: "Discard",
-    }).then((confirmed: boolean) => {
-      if (confirmed) {
-        action();
+  let navigateNoteEditor = function navigateNoteEditor(
+      noteId: number | null,
+      { replace = false }: { replace?: boolean } = {},
+    ) {
+      const hash = noteId == null ? "" : noteEditorHash(noteId);
+      void navigate(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash,
+        },
+        { replace },
+      );
+    },
+    openNoteEditor = function openNoteEditor(
+      note: Note | null,
+      nodeId: number | null = null,
+    ) {
+      if (!note?.id) {
+        return;
       }
-    });
-  }
 
-  async function handleNoteSaved(
-    _savedNote: Note,
-    _reorderedNotes: Note[] | null,
-    _collection: Collection | null | undefined,
-    intent = "return",
-  ) {
-    // Save and stay keeps the editor open on the saved Note, matching the
-    // Table screen; the form's own live region reports that save. Only a
-    // Return closes the overlay and adds the toast.
-    if (intent !== "stay") {
-      closeNoteEditor();
-      toastHost?.current?.show("Note saved", "success");
-    }
+      noteEditorReturnNodeIdRef.current = nodeId;
+      navigateNoteEditor(note.id);
+    },
+    closeNoteEditor = function closeNoteEditor() {
+      navigateNoteEditor(null, { replace: true });
+    },
+    // Closing discards the form, so an edited Note asks first, with Keep editing
+    // As the safe default, exactly like the Table screen's editor overlay.
+    guardNoteEditorExit = function guardNoteEditorExit(action: () => void) {
+      if (confirmOpen) {
+        return;
+      }
 
-    try {
-      const tree = await getShowcaseTree(showcaseId);
-      onTreeLoaded(tree.nodes);
-    } catch (error) {
-      reportActionError(error, "Could not refresh the showcase.");
-    }
+      if (!noteEditorDirtyRef.current) {
+        action();
+        return;
+      }
 
-    // A save can change what the showcase list row counts: a catalog showcase
-    // Prints owned over total entries, so toggling a note's ownership here has
-    // To reach the rail's badge as well as the canvas. The tree above repaints
-    // The cards; this keeps the collapsed row in step with them.
-    refreshShowcases?.().catch(() => {});
-  }
+      void confirm({
+        title: "Discard changes?",
+        body: "Your changes will be lost.",
+        cancelLabel: "Keep editing",
+        confirmLabel: "Discard",
+      }).then((confirmed: boolean) => {
+        if (confirmed) {
+          action();
+        }
+      });
+    },
+    handleNoteSaved = async function handleNoteSaved(
+      _savedNote: Note,
+      _reorderedNotes: Note[] | null,
+      _collection: Collection | null | undefined,
+      intent = "return",
+    ) {
+      // Save and stay keeps the editor open on the saved Note, matching the
+      // Table screen; the form's own live region reports that save. Only a
+      // Return closes the overlay and adds the toast.
+      if (intent !== "stay") {
+        closeNoteEditor();
+        toastHost?.current?.show("Note saved", "success");
+      }
+
+      try {
+        const tree = await getShowcaseTree(showcaseId);
+        onTreeLoaded(tree.nodes);
+      } catch (error) {
+        reportActionError(error, "Could not refresh the showcase.");
+      }
+
+      // A save can change what the showcase list row counts: a catalog showcase
+      // Prints owned over total entries, so toggling a note's ownership here has
+      // To reach the rail's badge as well as the canvas. The tree above repaints
+      // The cards; this keeps the collapsed row in step with them.
+      refreshShowcases?.().catch(() => {});
+    };
 
   // Closing returns focus to the card the menu belonged to, so the canvas
   // Picks up where the collector left it. Opening from a `#edit/<noteId>` URL
@@ -256,4 +255,4 @@ export function useShowcaseNoteEditor({
     guardNoteEditorExit,
     handleNoteSaved,
   };
-}
+};

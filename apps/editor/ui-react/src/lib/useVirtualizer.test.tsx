@@ -4,26 +4,25 @@ import { useVirtualizer } from "./useVirtualizer";
 
 const ROW_HEIGHT = 40,
   INITIAL_COUNT = 3,
-  NEXT_COUNT = 5;
-
-function scrollElement(): HTMLDivElement {
-  const element = document.createElement("div");
-  Object.defineProperty(element, "offsetWidth", { value: 800 });
-  Object.defineProperty(element, "offsetHeight", { value: 600 });
-  element.getBoundingClientRect = () =>
-    ({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 800,
-      top: 0,
-      width: 800,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    }) as DOMRect;
-  return element;
-}
+  NEXT_COUNT = 5,
+  scrollElement = function scrollElement(): HTMLDivElement {
+    const element = document.createElement("div");
+    Object.defineProperty(element, "offsetWidth", { value: 800 });
+    Object.defineProperty(element, "offsetHeight", { value: 600 });
+    element.getBoundingClientRect = () =>
+      ({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 800,
+        top: 0,
+        width: 800,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    return element;
+  };
 
 describe("useVirtualizer", () => {
   test("returns a fresh handle per render, updates options, and cleans up", () => {

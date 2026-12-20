@@ -3,11 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { makeShowcase } from "../test/fixtures";
 import { useShowcaseNameField } from "./useShowcaseNameField";
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-function setup(overrides: Record<string, unknown> = {}) {
+const setup = function setup(overrides: Record<string, unknown> = {}) {
   const options = {
       showcase: makeShowcase({ id: 1, name: "Summer" }),
       showcaseName: "Summer",
@@ -18,7 +14,11 @@ function setup(overrides: Record<string, unknown> = {}) {
     },
     { result } = renderHook(() => useShowcaseNameField(options as never));
   return { result, options };
-}
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("useShowcaseNameField guards and failures", () => {
   test("ignores rename start and submit without a showcase", async () => {

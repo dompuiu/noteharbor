@@ -9,62 +9,60 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   DEFAULT_SCROLL_HEIGHT = 1000,
   MAX_SCROLL_TOP = 600,
   DRAG_POINTER_ID = 4,
-  DEFAULT_ROW_HEIGHT = 30;
-
-function makeScroller({
-  clientHeight = DEFAULT_CLIENT_HEIGHT,
-  headerHeight = DEFAULT_HEADER_HEIGHT,
-  scrollHeight = DEFAULT_SCROLL_HEIGHT,
-}: {
-  clientHeight?: number;
-  headerHeight?: number;
-  scrollHeight?: number;
-} = {}) {
-  const header = document.createElement("thead");
-  Object.defineProperty(header, "offsetHeight", {
-    configurable: true,
-    value: headerHeight,
-  });
-  {
-    const scroller = document.createElement("div");
-    Object.defineProperty(scroller, "clientHeight", {
+  DEFAULT_ROW_HEIGHT = 30,
+  makeScroller = function makeScroller({
+    clientHeight = DEFAULT_CLIENT_HEIGHT,
+    headerHeight = DEFAULT_HEADER_HEIGHT,
+    scrollHeight = DEFAULT_SCROLL_HEIGHT,
+  }: {
+    clientHeight?: number;
+    headerHeight?: number;
+    scrollHeight?: number;
+  } = {}) {
+    const header = document.createElement("thead");
+    Object.defineProperty(header, "offsetHeight", {
       configurable: true,
-      value: clientHeight,
+      value: headerHeight,
     });
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: scrollHeight,
-    });
-    scroller.scrollTop = 0;
     {
-      const querySelector = vi.fn((selector: string) =>
-        selector === "thead" ? header : null,
-      );
-      scroller.querySelector =
-        querySelector as unknown as typeof scroller.querySelector;
+      const scroller = document.createElement("div");
+      Object.defineProperty(scroller, "clientHeight", {
+        configurable: true,
+        value: clientHeight,
+      });
+      Object.defineProperty(scroller, "scrollHeight", {
+        configurable: true,
+        value: scrollHeight,
+      });
+      scroller.scrollTop = 0;
+      {
+        const querySelector = vi.fn((selector: string) =>
+          selector === "thead" ? header : null,
+        );
+        scroller.querySelector =
+          querySelector as unknown as typeof scroller.querySelector;
+      }
+      return { scroller, header };
     }
-    return { scroller, header };
-  }
-}
-
-function renderScrollbar(
-  scroller: HTMLDivElement | null,
-  overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
-) {
-  const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>,
-    onVisibleChange = vi.fn(),
-    props = {
-      ariaControls: "notes-table",
-      loading: false,
-      onVisibleChange,
-      rowCount: 20,
-      rowHeight: DEFAULT_ROW_HEIGHT,
-      scrollRef,
-      ...overrides,
-    },
-    view = render(<TableScrollbar {...props} />);
-  return { ...view, props, scrollRef, onVisibleChange };
-}
+  },
+  renderScrollbar = function renderScrollbar(
+    scroller: HTMLDivElement | null,
+    overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
+  ) {
+    const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>,
+      onVisibleChange = vi.fn(),
+      props = {
+        ariaControls: "notes-table",
+        loading: false,
+        onVisibleChange,
+        rowCount: 20,
+        rowHeight: DEFAULT_ROW_HEIGHT,
+        scrollRef,
+        ...overrides,
+      },
+      view = render(<TableScrollbar {...props} />);
+    return { ...view, props, scrollRef, onVisibleChange };
+  };
 
 beforeEach(() => {
   FakeResizeObserver.instances = [];

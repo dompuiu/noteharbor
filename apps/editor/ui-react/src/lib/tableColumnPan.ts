@@ -18,45 +18,50 @@ const COLUMN_SCROLL_STEP = 200,
   // How far the table must pan before the pinned identity block shows its edge
   // Shadow. Sub-pixel offsets left over from a smooth scroll at rest must not
   // Paint a shadow, matching the prototype's 2px guard.
-  COLUMN_PAN_SHADOW_THRESHOLD_PX = 2;
+  COLUMN_PAN_SHADOW_THRESHOLD_PX = 2,
+  isColumnPanTarget = function isColumnPanTarget(
+    target: EventTarget | null,
+  ): boolean {
+    return !(target instanceof Element && target.closest(nonPanTargetSelector));
+  },
+  // Clamps a horizontal scroll target to the scroller's real range. Kept pure so
+  // The drag handler and the arrow-key panner share one definition of how far
+  // The table can actually scroll.
+  clampColumnScrollLeft = function clampColumnScrollLeft(
+    current: number,
+    delta: number,
+    max: number,
+  ): number {
+    const start = Number.isFinite(current) ? current : 0,
+      limit = Number.isFinite(max) && max > 0 ? max : 0,
+      moved = start + (Number.isFinite(delta) ? delta : 0);
+    return Math.min(Math.max(moved, 0), limit);
+  },
+  // Where a drag lands: dragging the pointer right (positive dx) pulls the
+  // Table back toward its start, so the scroll offset moves the other way.
+  columnPanScrollLeft = function columnPanScrollLeft({
+    startScrollLeft,
+    startX,
+    clientX,
+    max,
+  }: {
+    startScrollLeft: number;
+    startX: number;
+    clientX: number;
+    max: number;
+  }): number {
+    return clampColumnScrollLeft(startScrollLeft, -(clientX - startX), max);
+  },
+  isColumnPanShadowVisible = function isColumnPanShadowVisible(
+    scrollLeft: number | null | undefined,
+  ): boolean {
+    return Number(scrollLeft) > COLUMN_PAN_SHADOW_THRESHOLD_PX;
+  };
 export { COLUMN_SCROLL_STEP, COLUMN_PAN_THRESHOLD_PX };
 
-export function isColumnPanTarget(target: EventTarget | null): boolean {
-  return !(target instanceof Element && target.closest(nonPanTargetSelector));
-}
-
-// Clamps a horizontal scroll target to the scroller's real range. Kept pure so
-// The drag handler and the arrow-key panner share one definition of how far
-// The table can actually scroll.
-export function clampColumnScrollLeft(
-  current: number,
-  delta: number,
-  max: number,
-): number {
-  const start = Number.isFinite(current) ? current : 0,
-    limit = Number.isFinite(max) && max > 0 ? max : 0,
-    moved = start + (Number.isFinite(delta) ? delta : 0);
-  return Math.min(Math.max(moved, 0), limit);
-}
-
-// Where a drag lands: dragging the pointer right (positive dx) pulls the
-// Table back toward its start, so the scroll offset moves the other way.
-export function columnPanScrollLeft({
-  startScrollLeft,
-  startX,
-  clientX,
-  max,
-}: {
-  startScrollLeft: number;
-  startX: number;
-  clientX: number;
-  max: number;
-}): number {
-  return clampColumnScrollLeft(startScrollLeft, -(clientX - startX), max);
-}
-
-export function isColumnPanShadowVisible(
-  scrollLeft: number | null | undefined,
-): boolean {
-  return Number(scrollLeft) > COLUMN_PAN_SHADOW_THRESHOLD_PX;
-}
+export {
+  clampColumnScrollLeft,
+  columnPanScrollLeft,
+  isColumnPanShadowVisible,
+  isColumnPanTarget,
+};

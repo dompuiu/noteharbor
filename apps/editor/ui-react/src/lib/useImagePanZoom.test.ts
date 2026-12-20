@@ -9,122 +9,119 @@ const IMAGE_FIT_WIDTH = 500,
   WRAPPER_HEIGHT = 600,
   PAN_STEP_PX = 60,
   DRAG_OFFSET_X = 40,
-  DRAG_OFFSET_Y = 20;
-
-function plate(width: number, height: number): DOMRect {
-  return {
-    width,
-    height,
-    left: 0,
-    top: 0,
-    right: width,
-    bottom: height,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-  } as unknown as DOMRect;
-}
-
-function setupPanZoom() {
-  const overlay = document.createElement("div"),
-    wrapper = document.createElement("div"),
-    image = document.createElement("img");
-  Object.defineProperty(image, "naturalWidth", {
-    configurable: true,
-    value: 2000,
-  });
-  Object.defineProperty(image, "naturalHeight", {
-    configurable: true,
-    value: 1000,
-  });
-  image.getBoundingClientRect = () => plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
-  wrapper.getBoundingClientRect = () => plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
-  {
-    const overlayRef = { current: overlay },
-      rendered = renderHook(
-        ({
-          displayedSrc,
-          fullLoaded,
-          hasImage,
-        }: {
-          displayedSrc: string | null;
-          fullLoaded: boolean;
-          hasImage: boolean;
-        }) =>
-          useImagePanZoom({
+  DRAG_OFFSET_Y = 20,
+  plate = function plate(width: number, height: number): DOMRect {
+    return {
+      width,
+      height,
+      left: 0,
+      top: 0,
+      right: width,
+      bottom: height,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as unknown as DOMRect;
+  },
+  setupPanZoom = function setupPanZoom() {
+    const overlay = document.createElement("div"),
+      wrapper = document.createElement("div"),
+      image = document.createElement("img");
+    Object.defineProperty(image, "naturalWidth", {
+      configurable: true,
+      value: 2000,
+    });
+    Object.defineProperty(image, "naturalHeight", {
+      configurable: true,
+      value: 1000,
+    });
+    image.getBoundingClientRect = () =>
+      plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
+    wrapper.getBoundingClientRect = () => plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
+    {
+      const overlayRef = { current: overlay },
+        rendered = renderHook(
+          ({
             displayedSrc,
             fullLoaded,
             hasImage,
-            noteKey: 1,
-            overlayRef,
-            src: displayedSrc,
-            thumb: null,
-          }),
-        {
-          initialProps: {
-            displayedSrc: null as string | null,
-            fullLoaded: true,
-            hasImage: true,
+          }: {
+            displayedSrc: string | null;
+            fullLoaded: boolean;
+            hasImage: boolean;
+          }) =>
+            useImagePanZoom({
+              displayedSrc,
+              fullLoaded,
+              hasImage,
+              noteKey: 1,
+              overlayRef,
+              src: displayedSrc,
+              thumb: null,
+            }),
+          {
+            initialProps: {
+              displayedSrc: null as string | null,
+              fullLoaded: true,
+              hasImage: true,
+            },
           },
-        },
-      );
+        );
 
-    return { ...rendered, image, wrapper };
-  }
-}
-
-function attachAndLoad(
-  rendered: ReturnType<typeof setupPanZoom>,
-  fullLoaded = true,
-) {
-  const { image, rerender, result, wrapper } = rendered;
-  act(() => {
-    result.current.imageRef.current = image;
-    result.current.imageWrapRef.current = wrapper;
-  });
-  rerender({
-    displayedSrc: "/front.jpg",
-    fullLoaded,
-    hasImage: true,
-  });
-}
-
-function pointerEvent(
-  target: {
-    hasPointerCapture: (pointerId: number) => boolean;
-    releasePointerCapture: (pointerId: number) => void;
-    setPointerCapture: (pointerId: number) => void;
+      return { ...rendered, image, wrapper };
+    }
   },
-  overrides: Record<string, unknown> = {},
-): ReactPointerEvent<HTMLImageElement> {
-  return {
-    clientX: 100,
-    clientY: 100,
-    currentTarget: target,
-    pointerId: 1,
-    preventDefault: vi.fn(),
-    ...overrides,
-  } as unknown as ReactPointerEvent<HTMLImageElement>;
-}
+  attachAndLoad = function attachAndLoad(
+    rendered: ReturnType<typeof setupPanZoom>,
+    fullLoaded = true,
+  ) {
+    const { image, rerender, result, wrapper } = rendered;
+    act(() => {
+      result.current.imageRef.current = image;
+      result.current.imageWrapRef.current = wrapper;
+    });
+    rerender({
+      displayedSrc: "/front.jpg",
+      fullLoaded,
+      hasImage: true,
+    });
+  },
+  pointerEvent = function pointerEvent(
+    target: {
+      hasPointerCapture: (pointerId: number) => boolean;
+      releasePointerCapture: (pointerId: number) => void;
+      setPointerCapture: (pointerId: number) => void;
+    },
+    overrides: Record<string, unknown> = {},
+  ): ReactPointerEvent<HTMLImageElement> {
+    return {
+      clientX: 100,
+      clientY: 100,
+      currentTarget: target,
+      pointerId: 1,
+      preventDefault: vi.fn(),
+      ...overrides,
+    } as unknown as ReactPointerEvent<HTMLImageElement>;
+  },
+  pointerTarget = function pointerTarget() {
+    return {
+      hasPointerCapture: vi.fn(() => true),
+      releasePointerCapture: vi.fn(),
+      setPointerCapture: vi.fn(),
+    };
+  },
+  translation = function translation(
+    style: { transform?: string } | undefined,
+  ) {
+    const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(
+      style?.transform ?? "",
+    );
 
-function pointerTarget() {
-  return {
-    hasPointerCapture: vi.fn(() => true),
-    releasePointerCapture: vi.fn(),
-    setPointerCapture: vi.fn(),
+    return {
+      x: Number(match?.[1] ?? Number.NaN),
+      y: Number(match?.[2] ?? Number.NaN),
+    };
   };
-}
-
-function translation(style: { transform?: string } | undefined) {
-  const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(
-    style?.transform ?? "",
-  );
-
-  return {
-    x: Number(match?.[1] ?? Number.NaN),
-    y: Number(match?.[2] ?? Number.NaN),
-  };
-}
 
 describe("useImagePanZoom", () => {
   test("zooms to a pannable plate and toggles back to fit", () => {

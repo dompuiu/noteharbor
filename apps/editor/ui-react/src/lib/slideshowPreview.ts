@@ -19,237 +19,230 @@ export interface PreviewSequenceItem extends PreviewItem {
 // The slide asks for a right-sized WebP preview (the server caches it), not
 // The multi-MB original the popover opens. The width also makes the preview a
 // Distinct cache entry from the full scan.
-const SLIDE_PREVIEW_WIDTH = 1600;
+let SLIDE_PREVIEW_WIDTH = 1600,
+  versionedImagePath = function versionedImagePath(
+    path: string | null | undefined,
+    version: string | null | undefined,
+    width: number | null = null,
+  ): string | null {
+    if (!path) {
+      return null;
+    }
+
+    const separator = path.includes("?") ? "&" : "?",
+      params = [];
+
+    if (version) {
+      params.push(`v=${encodeURIComponent(version)}`);
+    }
+
+    if (width) {
+      params.push(`w=${width}`);
+    }
+
+    return params.length > 0 ? `${path}${separator}${params.join("&")}` : path;
+  },
+  pickImage = function pickImage(
+    note: Note,
+    type: string,
+    variant = "full",
+    width: number | null = null,
+  ): string | null {
+    const imagePath =
+      note.images.find(
+        (image) => image.type === type && image.variant === variant,
+      )?.localPath ?? null;
+
+    return versionedImagePath(imagePath, note.updated_at, width);
+  };
 
 // The final segment of an image URL, for naming a file to the reader. Plates
 // And popover scans both carry version and preview queries, and the full path
 // Is noise: the file name is the one detail that helps a collector find the
 // Scan on disk. An unknown name stays empty; callers that must name something
 // Pass their own fallback.
-export function fileNameFromPath(path: string | null | undefined): string {
-  const segments = String(path ?? "")
-      .split(/[?#]/)[0]
-      .split("/")
-      .filter(Boolean),
-    name = segments.at(-1) ?? "";
+export const fileNameFromPath = function fileNameFromPath(
+    path: string | null | undefined,
+  ): string {
+    const segments = String(path ?? "")
+        .split(/[?#]/)[0]
+        .split("/")
+        .filter(Boolean),
+      name = segments.at(-1) ?? "";
 
-  try {
-    return decodeURIComponent(name);
-  } catch {
-    return name;
-  }
-}
-
-function versionedImagePath(
-  path: string | null | undefined,
-  version: string | null | undefined,
-  width: number | null = null,
-): string | null {
-  if (!path) {
-    return null;
-  }
-
-  const separator = path.includes("?") ? "&" : "?",
-    params = [];
-
-  if (version) {
-    params.push(`v=${encodeURIComponent(version)}`);
-  }
-
-  if (width) {
-    params.push(`w=${width}`);
-  }
-
-  return params.length > 0 ? `${path}${separator}${params.join("&")}` : path;
-}
-
-function pickImage(
-  note: Note,
-  type: string,
-  variant = "full",
-  width: number | null = null,
-): string | null {
-  const imagePath =
-    note.images.find(
-      (image) => image.type === type && image.variant === variant,
-    )?.localPath ?? null;
-
-  return versionedImagePath(imagePath, note.updated_at, width);
-}
-
-export function getPreviewItems(
-  note: Note,
-  { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
-): PreviewItem[] {
-  const items: PreviewItem[] = [],
-    frontFull = pickImage(note, "front", "full"),
-    backFull = pickImage(note, "back", "full"),
-    frontThumb = pickImage(note, "front", "thumbnail") || frontFull,
-    backThumb = pickImage(note, "back", "thumbnail") || backFull,
-    frontSlide =
-      pickImage(note, "front", "full", SLIDE_PREVIEW_WIDTH) || frontThumb,
-    backSlide =
-      pickImage(note, "back", "full", SLIDE_PREVIEW_WIDTH) || backThumb,
-    noteLabel = getNoteDisplayLabel(note),
-    frontItem: PreviewItem = {
-      alt: `${noteLabel}, Front`,
-      kind: "front",
-      label: "Front",
-      // `src` stays the full scan for the popover; `slide` is the right-sized
-      // Plate the room paints.
-      src: frontFull || frontThumb,
-      slide: frontSlide || frontFull,
-      thumb: frontThumb || frontFull,
-    },
-    backItem: PreviewItem = {
-      alt: `${noteLabel}, Back`,
-      kind: "back",
-      label: "Back",
-      src: backFull || backThumb,
-      slide: backSlide || backFull,
-      thumb: backThumb || backFull,
-    };
-
-  if (frontItem.src || includeMissingSides) {
-    items.push(frontItem);
-  }
-
-  if (backItem.src || includeMissingSides) {
-    items.push(backItem);
-  }
-
-  if (items.length === 0) {
-    items.push({
-      alt: `${note.denomination} preview unavailable`,
-      kind: "missing",
-      label: "No image",
-      slide: null,
-      src: null,
-      thumb: null,
-    });
-  }
-
-  return items;
-}
-
-// The popover always names the note's own collection: the row's own name when
-// The source carries one (All notes), the caller's id map next (a Showcase),
-// And the screen's set label last.
-export function resolveNoteCollectionName(
-  note: Note | null | undefined,
-  collectionNames: Record<number, string> | null,
-  collectionName: string,
-): string {
-  const ownName = String(note?.collection_name ?? "").trim();
-
-  if (ownName) {
-    return ownName;
-  }
-
-  {
-    const collectionId = note?.collection_id,
-      mappedName =
-        collectionId == null
-          ? ""
-          : String(collectionNames?.[collectionId] ?? "").trim();
-
-    if (mappedName) {
-      return mappedName;
+    try {
+      return decodeURIComponent(name);
+    } catch {
+      return name;
     }
-  }
+  },
+  getPreviewItems = function getPreviewItems(
+    note: Note,
+    { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
+  ): PreviewItem[] {
+    const items: PreviewItem[] = [],
+      frontFull = pickImage(note, "front", "full"),
+      backFull = pickImage(note, "back", "full"),
+      frontThumb = pickImage(note, "front", "thumbnail") || frontFull,
+      backThumb = pickImage(note, "back", "thumbnail") || backFull,
+      frontSlide =
+        pickImage(note, "front", "full", SLIDE_PREVIEW_WIDTH) || frontThumb,
+      backSlide =
+        pickImage(note, "back", "full", SLIDE_PREVIEW_WIDTH) || backThumb,
+      noteLabel = getNoteDisplayLabel(note),
+      frontItem: PreviewItem = {
+        alt: `${noteLabel}, Front`,
+        kind: "front",
+        label: "Front",
+        // `src` stays the full scan for the popover; `slide` is the right-sized
+        // Plate the room paints.
+        src: frontFull || frontThumb,
+        slide: frontSlide || frontFull,
+        thumb: frontThumb || frontFull,
+      },
+      backItem: PreviewItem = {
+        alt: `${noteLabel}, Back`,
+        kind: "back",
+        label: "Back",
+        src: backFull || backThumb,
+        slide: backSlide || backFull,
+        thumb: backThumb || backFull,
+      };
 
-  return String(collectionName).trim();
-}
+    if (frontItem.src || includeMissingSides) {
+      items.push(frontItem);
+    }
 
-// The flattened image sequence the popover pages through: front/back for every
-// Note, in slide order. It is only built while a preview is open: a walk over
-// The room must not rebuild an entry for every note each time a note detail
-// Arrives.
-export function getPreviewSequence(
-  notes: Note[],
-  previewKind: string | null,
-): PreviewSequenceItem[] {
-  if (!previewKind) {
-    return [];
-  }
+    if (backItem.src || includeMissingSides) {
+      items.push(backItem);
+    }
 
-  const sequence: PreviewSequenceItem[] = [];
+    if (items.length === 0) {
+      items.push({
+        alt: `${note.denomination} preview unavailable`,
+        kind: "missing",
+        label: "No image",
+        slide: null,
+        src: null,
+        thumb: null,
+      });
+    }
 
-  notes.forEach((entry) => {
-    getPreviewItems(entry, { includeMissingSides: true }).forEach((item) => {
-      sequence.push({ ...item, note: entry });
-    });
-  });
+    return items;
+  },
+  // The popover always names the note's own collection: the row's own name when
+  // The source carries one (All notes), the caller's id map next (a Showcase),
+  // And the screen's set label last.
+  resolveNoteCollectionName = function resolveNoteCollectionName(
+    note: Note | null | undefined,
+    collectionNames: Record<number, string> | null,
+    collectionName: string,
+  ): string {
+    const ownName = String(note?.collection_name ?? "").trim();
 
-  return sequence;
-}
+    if (ownName) {
+      return ownName;
+    }
 
-export function findPreviewIndex(
-  sequence: PreviewSequenceItem[],
-  note: Note | null,
-  previewKind: string | null,
-): number {
-  if (!previewKind || !note) {
-    return -1;
-  }
+    {
+      const collectionId = note?.collection_id,
+        mappedName =
+          collectionId == null
+            ? ""
+            : String(collectionNames?.[collectionId] ?? "").trim();
 
-  return sequence.findIndex(
-    (item) => item.note.id === note.id && item.kind === previewKind,
-  );
-}
+      if (mappedName) {
+        return mappedName;
+      }
+    }
 
-// The next/previous slides are what a held arrow key reaches for. The walk
-// Stops at the ends, so an edge warms only the neighbour it can actually reach.
-export function getNeighbouringThumbs(
-  notes: Note[],
-  currentIndex: number,
-): string[] {
-  const urls: string[] = [];
+    return String(collectionName).trim();
+  },
+  // The flattened image sequence the popover pages through: front/back for every
+  // Note, in slide order. It is only built while a preview is open: a walk over
+  // The room must not rebuild an entry for every note each time a note detail
+  // Arrives.
+  getPreviewSequence = function getPreviewSequence(
+    notes: Note[],
+    previewKind: string | null,
+  ): PreviewSequenceItem[] {
+    if (!previewKind) {
+      return [];
+    }
 
-  [notes[currentIndex - 1], notes[currentIndex + 1]]
-    .filter(Boolean)
-    .forEach((entry) => {
-      getPreviewItems(entry).forEach((item) => {
-        if (item.thumb) {
-          urls.push(item.thumb);
-        }
+    const sequence: PreviewSequenceItem[] = [];
+
+    notes.forEach((entry) => {
+      getPreviewItems(entry, { includeMissingSides: true }).forEach((item) => {
+        sequence.push({ ...item, note: entry });
       });
     });
 
-  return urls;
-}
+    return sequence;
+  },
+  findPreviewIndex = function findPreviewIndex(
+    sequence: PreviewSequenceItem[],
+    note: Note | null,
+    previewKind: string | null,
+  ): number {
+    if (!previewKind || !note) {
+      return -1;
+    }
 
-export function getNeighbourNote(
-  notes: Note[],
-  currentIndex: number,
-  offset: -1 | 1,
-): Note | null {
-  const index = currentIndex + offset;
+    return sequence.findIndex(
+      (item) => item.note.id === note.id && item.kind === previewKind,
+    );
+  },
+  // The next/previous slides are what a held arrow key reaches for. The walk
+  // Stops at the ends, so an edge warms only the neighbour it can actually reach.
+  getNeighbouringThumbs = function getNeighbouringThumbs(
+    notes: Note[],
+    currentIndex: number,
+  ): string[] {
+    const urls: string[] = [];
 
-  if (index < 0 || index >= notes.length) {
-    return null;
-  }
+    [notes[currentIndex - 1], notes[currentIndex + 1]]
+      .filter(Boolean)
+      .forEach((entry) => {
+        getPreviewItems(entry).forEach((item) => {
+          if (item.thumb) {
+            urls.push(item.thumb);
+          }
+        });
+      });
 
-  return notes[index];
-}
+    return urls;
+  },
+  getNeighbourNote = function getNeighbourNote(
+    notes: Note[],
+    currentIndex: number,
+    offset: -1 | 1,
+  ): Note | null {
+    const index = currentIndex + offset;
 
-export function getNoteAnnouncement(
-  note: Note | null | undefined,
-  currentIndex: number,
-  total: number,
-): string {
-  if (!note) {
-    return "";
-  }
+    if (index < 0 || index >= notes.length) {
+      return null;
+    }
 
-  const denomination = String(note.denomination ?? "").trim();
-  return `note ${currentIndex + 1} of ${total}, ${denomination || "Untitled note"}`;
-}
+    return notes[index];
+  },
+  getNoteAnnouncement = function getNoteAnnouncement(
+    note: Note | null | undefined,
+    currentIndex: number,
+    total: number,
+  ): string {
+    if (!note) {
+      return "";
+    }
 
-export function getSlideshowTitle(note: Note | null | undefined): string {
-  return note ? getNoteTitle(note) : "Note slideshow";
-}
-
-export function getWalkProgressCopy(total: number): string {
-  return `Collection · walking ${total} ${total === 1 ? "note" : "notes"}`;
-}
+    const denomination = String(note.denomination ?? "").trim();
+    return `note ${currentIndex + 1} of ${total}, ${denomination || "Untitled note"}`;
+  },
+  getSlideshowTitle = function getSlideshowTitle(
+    note: Note | null | undefined,
+  ): string {
+    return note ? getNoteTitle(note) : "Note slideshow";
+  },
+  getWalkProgressCopy = function getWalkProgressCopy(total: number): string {
+    return `Collection · walking ${total} ${total === 1 ? "note" : "notes"}`;
+  };

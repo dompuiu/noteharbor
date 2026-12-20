@@ -13,7 +13,7 @@ import { clearAppData } from "./api";
 import { assignLocation } from "./navigation";
 import { useClearAppData } from "./useClearAppData";
 
-function options(
+const options = function options(
   overrides: Partial<Parameters<typeof useClearAppData>[0]> = {},
 ): Parameters<typeof useClearAppData>[0] {
   return {
@@ -24,7 +24,7 @@ function options(
     setError: vi.fn(),
     ...overrides,
   };
-}
+};
 
 beforeEach(() => {
   vi.clearAllMocks();

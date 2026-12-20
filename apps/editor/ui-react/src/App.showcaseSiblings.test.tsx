@@ -82,14 +82,120 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-function requireElement<E extends Element>(element: E | null): E {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-const FRONT = (id: number) =>
+const requireElement = function requireElement<E extends Element>(
+    element: E | null,
+  ): E {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      collection_id: 1,
+      id,
+      catalog_number: "22a",
+      denomination: "1 leu",
+      issue_date: "1917",
+      grading_company: "PMG",
+      grade: "66 EPQ",
+      serial: "A.1",
+      images: [FRONT(id)],
+      owned: true,
+      updated_at: `rev-${id}`,
+      ...overrides,
+    });
+  },
+  noteNode = function noteNode(
+    id: number,
+    theNote: Note,
+    position = 1,
+    siblingCount: number | null = null,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: 10,
+      note_id: theNote.id,
+      position,
+      note: theNote,
+      ...(siblingCount == null ? {} : { sibling_count: siblingCount }),
+    });
+  },
+  categoryNode = function categoryNode(
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 10,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children,
+    });
+  },
+  siblingTree = function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
+    return [
+      categoryNode([
+        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, count),
+        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, 2, 0),
+      ]),
+    ];
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <span data-testid="hash">{location.hash}</span>;
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <LocationProbe />
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  openShowcase = async function openShowcase(
+    tree: ShowcaseNode[] = siblingTree(),
+  ) {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: tree,
+    });
+    const result = renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("heading", { name: "Summer" });
+    return result;
+  },
+  chip = function chip(name: string | RegExp = /^Show 3 sibling notes/) {
+    return screen.getByRole("button", { name });
+  },
+  cardButton = function cardButton(label: string | RegExp) {
+    return screen.getByRole("button", { name: label });
+  },
+  openTray = async function openTray() {
+    await openShowcase();
+    const user = userEvent.setup();
+    await user.click(chip());
+    return {
+      tray: await screen.findByRole("dialog", {
+        name: "Pick 22a · 1917 · 1 leu",
+      }),
+      user,
+    };
+  },
+  firstAvailableSibling = function firstAvailableSibling(tray: HTMLElement) {
+    return within(tray).getByRole("button", {
+      name: "Select Pick 23b · 1919 · 2 lei",
+    });
+  },
+  waitForFirstSiblingFocus = async function waitForFirstSiblingFocus(
+    tray: HTMLElement,
+  ) {
+    await waitFor(() => expect(firstAvailableSibling(tray)).toHaveFocus());
+  },
+  FRONT = (id: number) =>
     makeImage({
       type: "front",
       variant: "thumbnail",
@@ -141,114 +247,6 @@ const FRONT = (id: number) =>
     grade: "64",
     owned: false,
   });
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    collection_id: 1,
-    id,
-    catalog_number: "22a",
-    denomination: "1 leu",
-    issue_date: "1917",
-    grading_company: "PMG",
-    grade: "66 EPQ",
-    serial: "A.1",
-    images: [FRONT(id)],
-    owned: true,
-    updated_at: `rev-${id}`,
-    ...overrides,
-  });
-}
-
-function noteNode(
-  id: number,
-  theNote: Note,
-  position = 1,
-  siblingCount: number | null = null,
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    parent_node_id: 10,
-    note_id: theNote.id,
-    position,
-    note: theNote,
-    ...(siblingCount == null ? {} : { sibling_count: siblingCount }),
-  });
-}
-
-function categoryNode(children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children,
-  });
-}
-
-function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
-  return [
-    categoryNode([
-      noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, count),
-      noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, 2, 0),
-    ]),
-  ];
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <span data-testid="hash">{location.hash}</span>;
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <LocationProbe />
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-async function openShowcase(tree: ShowcaseNode[] = siblingTree()) {
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: tree });
-  const result = renderAt(SHOWCASE_ROUTES.showcase(1));
-  await screen.findByRole("heading", { name: "Summer" });
-  return result;
-}
-
-function chip(name: string | RegExp = /^Show 3 sibling notes/) {
-  return screen.getByRole("button", { name });
-}
-
-function cardButton(label: string | RegExp) {
-  return screen.getByRole("button", { name: label });
-}
-
-async function openTray() {
-  await openShowcase();
-  const user = userEvent.setup();
-  await user.click(chip());
-  return {
-    tray: await screen.findByRole("dialog", {
-      name: "Pick 22a · 1917 · 1 leu",
-    }),
-    user,
-  };
-}
-
-function firstAvailableSibling(tray: HTMLElement) {
-  return within(tray).getByRole("button", {
-    name: "Select Pick 23b · 1919 · 2 lei",
-  });
-}
-
-async function waitForFirstSiblingFocus(tray: HTMLElement) {
-  await waitFor(() => expect(firstAvailableSibling(tray)).toHaveFocus());
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

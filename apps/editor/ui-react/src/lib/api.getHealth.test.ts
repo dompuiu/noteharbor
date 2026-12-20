@@ -4,15 +4,13 @@ import { getHealth } from "./api";
 const HTTP_OK = 200,
   HTTP_CREATED = 201,
   HTTP_INTERNAL_SERVER_ERROR = 500,
-  HTTP_SERVICE_UNAVAILABLE = 503;
-
-function stubFetch(implementation: () => Promise<unknown>) {
-  vi.stubGlobal("fetch", vi.fn(implementation));
-}
-
-function jsonResponse(status: number, body: unknown) {
-  return { status, json: async () => body };
-}
+  HTTP_SERVICE_UNAVAILABLE = 503,
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+    vi.stubGlobal("fetch", vi.fn(implementation));
+  },
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return { status, json: async () => body };
+  };
 
 afterEach(() => {
   vi.unstubAllGlobals();

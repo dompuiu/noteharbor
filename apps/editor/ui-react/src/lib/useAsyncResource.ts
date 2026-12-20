@@ -34,7 +34,7 @@ export interface AsyncResource<T> {
 // The in-flight request when the dependencies change, and let the last reply
 // Win. A loader that returns null says there is nothing to fetch at all, so
 // The resource clears instead of asking an empty collection list for notes.
-export function useAsyncResource<T>(
+export const useAsyncResource = function useAsyncResource<T>(
   load: () => Promise<T> | null,
   deps: DependencyList,
   options: UseAsyncResourceOptions<T>,
@@ -111,4 +111,4 @@ export function useAsyncResource<T>(
     reload: () => setReloadToken((current) => current + 1),
     reloadToken,
   };
-}
+};

@@ -102,14 +102,123 @@ import {
   makeTag,
 } from "./test/fixtures";
 
-function requireElement<E extends Element>(element: E | null): E {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
+const requireElement = function requireElement<E extends Element>(
+    element: E | null,
+  ): E {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      collection_id: 1,
+      id,
+      images: overrides.images ?? [FRONT(id)],
+      updated_at: `rev-${id}`,
+      ...overrides,
+    });
+  },
+  noteNode = function noteNode(
+    id: number,
+    theNote: Note,
+    position = 1,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: 10,
+      note_id: theNote.id,
+      position,
+      note: theNote,
+    });
+  },
+  entryNode = function entryNode(
+    id: number,
+    entry: Partial<CatalogEntry> = {},
+    position = 1,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "catalog_entry",
+      parent_node_id: 10,
+      position,
+      entry: makeCatalogEntry({
+        denomination: "1 leu",
+        issue_date: "1917",
+        ...entry,
+      }),
+    });
+  },
+  categoryNode = function categoryNode(
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 10,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children,
+    });
+  },
+  catalogTree = function catalogTree(): ShowcaseNode[] {
+    return [
+      categoryNode([
+        // Two owned note leaves, one seen reference, and one planned shell: the
+        // Three card states the checklist paints.
+        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+        noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
+        entryNode(
+          ENTRY_NODE_ID,
+          { catalog_number: "25d", denomination: "10 lei", issue_date: "1921" },
+          FOURTH_POSITION,
+        ),
+      ]),
+    ];
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <span data-testid="hash">{location.hash}</span>;
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <LocationProbe />
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  openShowcase = async function openShowcase(
+    tree: ShowcaseNode[] = catalogTree(),
+    hash = "",
+  ) {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      showcase_id: 1,
+      nodes: tree,
+    });
+    const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
+    await screen.findByRole("heading", { name: "Summer" });
+    return result;
+  },
+  expectNoteEditorOpen = function expectNoteEditorOpen(
+    noteId: number,
+    collectionId: number,
+  ) {
+    const editor = screen.getByText("Note editor screen");
 
-const FRONT = (id: number) =>
+    expect(editor).toHaveAttribute("data-note-id", String(noteId));
+    expect(editor).toHaveAttribute("data-collection-id", String(collectionId));
+    expect(editor).toHaveAttribute("data-show-counter", "false");
+  },
+  summary = function summary(container: HTMLElement) {
+    return container.querySelector(".showcase-filter-progress");
+  },
+  FRONT = (id: number) =>
     makeImage({
       type: "front",
       variant: "thumbnail",
@@ -161,109 +270,6 @@ const FRONT = (id: number) =>
     issue_date: "1921",
   });
 
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    collection_id: 1,
-    id,
-    images: overrides.images ?? [FRONT(id)],
-    updated_at: `rev-${id}`,
-    ...overrides,
-  });
-}
-
-function noteNode(id: number, theNote: Note, position = 1): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    parent_node_id: 10,
-    note_id: theNote.id,
-    position,
-    note: theNote,
-  });
-}
-
-function entryNode(
-  id: number,
-  entry: Partial<CatalogEntry> = {},
-  position = 1,
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "catalog_entry",
-    parent_node_id: 10,
-    position,
-    entry: makeCatalogEntry({
-      denomination: "1 leu",
-      issue_date: "1917",
-      ...entry,
-    }),
-  });
-}
-
-function categoryNode(children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children,
-  });
-}
-
-function catalogTree(): ShowcaseNode[] {
-  return [
-    categoryNode([
-      // Two owned note leaves, one seen reference, and one planned shell: the
-      // Three card states the checklist paints.
-      noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
-      noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
-      noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
-      entryNode(
-        ENTRY_NODE_ID,
-        { catalog_number: "25d", denomination: "10 lei", issue_date: "1921" },
-        FOURTH_POSITION,
-      ),
-    ]),
-  ];
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <span data-testid="hash">{location.hash}</span>;
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <LocationProbe />
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-async function openShowcase(tree: ShowcaseNode[] = catalogTree(), hash = "") {
-  vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: tree });
-  const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
-  await screen.findByRole("heading", { name: "Summer" });
-  return result;
-}
-
-function expectNoteEditorOpen(noteId: number, collectionId: number) {
-  const editor = screen.getByText("Note editor screen");
-
-  expect(editor).toHaveAttribute("data-note-id", String(noteId));
-  expect(editor).toHaveAttribute("data-collection-id", String(collectionId));
-  expect(editor).toHaveAttribute("data-show-counter", "false");
-}
-
-function summary(container: HTMLElement) {
-  return container.querySelector(".showcase-filter-progress");
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -291,18 +297,17 @@ beforeEach(() => {
 });
 
 describe("a presentation-only showcase", () => {
-  function presentationOnlyTree() {
-    return [
-      categoryNode([
-        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
-        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
-      ]),
-    ];
-  }
-
-  function noteCard(name: string) {
-    return screen.getByRole("button", { name });
-  }
+  const presentationOnlyTree = function presentationOnlyTree() {
+      return [
+        categoryNode([
+          noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+          noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+        ]),
+      ];
+    },
+    noteCard = function noteCard(name: string) {
+      return screen.getByRole("button", { name });
+    };
 
   test("keeps the full view toolbar without placeholders", async () => {
     expect.hasAssertions();
@@ -563,13 +568,12 @@ describe("a presentation-only showcase", () => {
 });
 
 describe("the catalog card layouts", () => {
-  function layoutGroup() {
-    return within(screen.getByRole("group", { name: "Card layout" }));
-  }
-
-  function grid() {
-    return screen.getAllByTestId("showcase-grid")[0];
-  }
+  const layoutGroup = function layoutGroup() {
+      return within(screen.getByRole("group", { name: "Card layout" }));
+    },
+    grid = function grid() {
+      return screen.getAllByTestId("showcase-grid")[0];
+    };
 
   test("offers Library label and Auction rail with Library label by default", async () => {
     expect.hasAssertions();

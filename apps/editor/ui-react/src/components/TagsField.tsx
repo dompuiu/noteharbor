@@ -25,7 +25,59 @@ import { useListboxNavigation } from "../lib/useListboxNavigation";
 import { ChipRemoveButton } from "./ChipRemoveButton";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
-const TAG_SEARCH_DEBOUNCE_MS = 250,
+const rankTagSuggestions = function rankTagSuggestions(
+    vocabulary: string[],
+    selectedKeys: ReadonlySet<string>,
+    query: string,
+    limit = DEFAULT_SUGGESTION_LIMIT,
+  ): string[] {
+    const normalizedQuery = normalizeTag(query).toLowerCase(),
+      pool = vocabulary
+        .map(normalizeTag)
+        .filter(Boolean)
+        .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
+      starts: string[] = [],
+      contains: string[] = [],
+      matching = normalizedQuery
+        ? pool.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
+        : pool;
+    if (!normalizedQuery) {
+      return matching.slice(0, limit);
+    }
+    for (const tag of matching) {
+      (tag.toLowerCase().startsWith(normalizedQuery) ? starts : contains).push(
+        tag,
+      );
+    }
+    starts.sort();
+    contains.sort();
+    return [...starts, ...contains].slice(0, limit);
+  },
+  HighlightMatch = function HighlightMatch({
+    text,
+    query,
+  }: HighlightMatchProps) {
+    const needle = normalizeTag(query);
+    if (!needle) {
+      return text;
+    }
+    {
+      const index = text.toLowerCase().indexOf(needle.toLowerCase());
+      if (index === -1) {
+        return text;
+      }
+      return (
+        <span>
+          {text.slice(0, index)}
+          <span style={{ background: "var(--accent-soft)", borderRadius: 3 }}>
+            {text.slice(index, index + needle.length)}
+          </span>
+          {text.slice(index + needle.length)}
+        </span>
+      );
+    }
+  },
+  TAG_SEARCH_DEBOUNCE_MS = 250,
   // Controlled tags field in the Table screen filter's visual language:
   // Chips + inline input in one box, portal dropdown anchored under it.
   // No data fetching inside — the parent owns `vocabulary` and can refilter
@@ -139,68 +191,81 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
             }
           };
 
-          function closeSuggestions() {
-            setIsOpen(false);
-            setHighlighted(-1);
-          }
-
-          function toggleSuggestions() {
-            setIsOpen((current) => !current);
-            setHighlighted(-1);
-          }
-
-          function commitRaw(raw: string) {
-            const parts = splitTagInput(raw);
-            if (parts.length === 0) {
-              return;
-            }
-            {
-              const fresh = [],
-                batchKeys = new Set();
-              for (const part of parts) {
-                const key = part.toLowerCase();
-                if (maxLength != null && part.length > maxLength) {
-                  setNotice({
-                    kind: "error",
-                    text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
-                  });
-                  continue;
-                }
-                if (selectedKeys.has(key) || batchKeys.has(key)) {
-                  setNotice({
-                    kind: "duplicate",
-                    text: `"${part}" is already attached.`,
-                  });
-                  continue;
-                }
-                if (maxTags != null && value.length + fresh.length >= maxTags) {
-                  setNotice({
-                    kind: "error",
-                    text: `Limit reached — at most ${maxTags} tags. Remove one first.`,
-                  });
-                  break;
-                }
-                batchKeys.add(key);
-                fresh.push(part);
-              }
-              if (fresh.length === 0) {
+          let closeSuggestions = function closeSuggestions() {
+              setIsOpen(false);
+              setHighlighted(-1);
+            },
+            toggleSuggestions = function toggleSuggestions() {
+              setIsOpen((current) => !current);
+              setHighlighted(-1);
+            },
+            commitRaw = function commitRaw(raw: string) {
+              const parts = splitTagInput(raw);
+              if (parts.length === 0) {
                 return;
               }
-              setNotice(null);
-              onChange([...value, ...fresh]);
               {
-                const unknown = fresh.filter(
-                  (tag) => !vocabularyKeys.has(tag.toLowerCase()),
-                );
-                if (unknown.length > 0) {
-                  onCreate?.(unknown);
+                const fresh = [],
+                  batchKeys = new Set();
+                for (const part of parts) {
+                  const key = part.toLowerCase();
+                  if (maxLength != null && part.length > maxLength) {
+                    setNotice({
+                      kind: "error",
+                      text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
+                    });
+                    continue;
+                  }
+                  if (selectedKeys.has(key) || batchKeys.has(key)) {
+                    setNotice({
+                      kind: "duplicate",
+                      text: `"${part}" is already attached.`,
+                    });
+                    continue;
+                  }
+                  if (
+                    maxTags != null &&
+                    value.length + fresh.length >= maxTags
+                  ) {
+                    setNotice({
+                      kind: "error",
+                      text: `Limit reached — at most ${maxTags} tags. Remove one first.`,
+                    });
+                    break;
+                  }
+                  batchKeys.add(key);
+                  fresh.push(part);
+                }
+                if (fresh.length === 0) {
+                  return;
+                }
+                setNotice(null);
+                onChange([...value, ...fresh]);
+                {
+                  const unknown = fresh.filter(
+                    (tag) => !vocabularyKeys.has(tag.toLowerCase()),
+                  );
+                  if (unknown.length > 0) {
+                    onCreate?.(unknown);
+                  }
                 }
               }
-            }
-            setInput("");
-            setHighlighted(-1);
-            requestAnimationFrame(focusInput);
-          }
+              setInput("");
+              setHighlighted(-1);
+              requestAnimationFrame(focusInput);
+            },
+            removeTag = function removeTag(tag: string) {
+              onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
+              requestAnimationFrame(focusInput);
+            },
+            pick = function pick(entry?: string) {
+              if (entry?.startsWith("__create:")) {
+                commitRaw(trimmed);
+              } else {
+                commitRaw(entry ?? input);
+              }
+              setIsOpen(false);
+            };
 
           useImperativeHandle(forwardedRef, () => ({
             focus: () => inputRef.current?.focus(),
@@ -209,20 +274,6 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
             // Through the same dedupe/limit path as typing.
             add: (raw) => commitRaw(raw),
           }));
-
-          function removeTag(tag: string) {
-            onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
-            requestAnimationFrame(focusInput);
-          }
-
-          function pick(entry?: string) {
-            if (entry?.startsWith("__create:")) {
-              commitRaw(trimmed);
-            } else {
-              commitRaw(entry ?? input);
-            }
-            setIsOpen(false);
-          }
 
           {
             const navigation = useListboxNavigation({
@@ -235,65 +286,66 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
               onPick: (index) => pick(navList[index]),
             });
 
-            function handleKeyDown(
-              event: ReactKeyboardEvent<HTMLInputElement>,
-            ) {
-              if (event.key === "Backspace" && !input && value.length > 0) {
-                event.preventDefault();
-                removeTag(value.at(-1) ?? "");
-                return;
-              }
-              if (
-                event.key === "ArrowDown" &&
-                onArrowDown &&
-                (!isOpen || navList.length === 0)
+            let handleKeyDown = function handleKeyDown(
+                event: ReactKeyboardEvent<HTMLInputElement>,
               ) {
-                // Suggestion dropdown is closed (or has nothing to suggest): let the
-                // Parent move focus elsewhere (e.g. into table rows) instead of
-                // Opening the dropdown. While open with suggestions, ArrowDown keeps
-                // Navigating them (handled below).
-                onArrowDown(event);
-                return;
-              }
-              if (event.key === "Escape" && isOpen) {
-                // Escape dismisses the list first and must not reach the surface
-                // Around the field (the bulk Tag panel), or one key would close both.
-                closeSuggestions();
-                event.stopPropagation();
-                return;
-              }
-              if (
-                event.key === "Enter" &&
-                !isOpen &&
-                highlighted >= 0 &&
-                navList[highlighted]
+                if (event.key === "Backspace" && !input && value.length > 0) {
+                  event.preventDefault();
+                  removeTag(value.at(-1) ?? "");
+                  return;
+                }
+                if (
+                  event.key === "ArrowDown" &&
+                  onArrowDown &&
+                  (!isOpen || navList.length === 0)
+                ) {
+                  // Suggestion dropdown is closed (or has nothing to suggest): let the
+                  // Parent move focus elsewhere (e.g. into table rows) instead of
+                  // Opening the dropdown. While open with suggestions, ArrowDown keeps
+                  // Navigating them (handled below).
+                  onArrowDown(event);
+                  return;
+                }
+                if (event.key === "Escape" && isOpen) {
+                  // Escape dismisses the list first and must not reach the surface
+                  // Around the field (the bulk Tag panel), or one key would close both.
+                  closeSuggestions();
+                  event.stopPropagation();
+                  return;
+                }
+                if (
+                  event.key === "Enter" &&
+                  !isOpen &&
+                  highlighted >= 0 &&
+                  navList[highlighted]
+                ) {
+                  // A dismissed list can leave a highlight on the suggestion the user
+                  // Walked to; Enter commits that, not the raw draft.
+                  event.preventDefault();
+                  pick(navList[highlighted]);
+                  return;
+                }
+                if (navigation.handleKeyDown(event)) {
+                  return;
+                }
+                if (event.key === "Enter" || event.key === ",") {
+                  event.preventDefault();
+                  pick();
+                  return;
+                }
+                // Tab is intentionally not intercepted: it moves focus to the next
+                // Element, and the blur handler below closes the dropdown.
+              },
+              handlePaste = function handlePaste(
+                event: ReactClipboardEvent<HTMLInputElement>,
               ) {
-                // A dismissed list can leave a highlight on the suggestion the user
-                // Walked to; Enter commits that, not the raw draft.
-                event.preventDefault();
-                pick(navList[highlighted]);
-                return;
-              }
-              if (navigation.handleKeyDown(event)) {
-                return;
-              }
-              if (event.key === "Enter" || event.key === ",") {
-                event.preventDefault();
-                pick();
-                return;
-              }
-              // Tab is intentionally not intercepted: it moves focus to the next
-              // Element, and the blur handler below closes the dropdown.
-            }
-
-            function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
-              const text = event.clipboardData.getData("text");
-              if (text.includes(",")) {
-                event.preventDefault();
-                commitRaw(input + text);
-                setIsOpen(false);
-              }
-            }
+                const text = event.clipboardData.getData("text");
+                if (text.includes(",")) {
+                  event.preventDefault();
+                  commitRaw(input + text);
+                  setIsOpen(false);
+                }
+              };
 
             return (
               <div>
@@ -479,60 +531,9 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
   });
 export { TagsField };
 
-export function rankTagSuggestions(
-  vocabulary: string[],
-  selectedKeys: ReadonlySet<string>,
-  query: string,
-  limit = DEFAULT_SUGGESTION_LIMIT,
-): string[] {
-  const normalizedQuery = normalizeTag(query).toLowerCase(),
-    pool = vocabulary
-      .map(normalizeTag)
-      .filter(Boolean)
-      .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
-    starts: string[] = [],
-    contains: string[] = [],
-    matching = normalizedQuery
-      ? pool.filter((tag) => tag.toLowerCase().includes(normalizedQuery))
-      : pool;
-  if (!normalizedQuery) {
-    return matching.slice(0, limit);
-  }
-  for (const tag of matching) {
-    (tag.toLowerCase().startsWith(normalizedQuery) ? starts : contains).push(
-      tag,
-    );
-  }
-  starts.sort();
-  contains.sort();
-  return [...starts, ...contains].slice(0, limit);
-}
-
 interface HighlightMatchProps {
   text: string;
   query: string;
-}
-
-export function HighlightMatch({ text, query }: HighlightMatchProps) {
-  const needle = normalizeTag(query);
-  if (!needle) {
-    return text;
-  }
-  {
-    const index = text.toLowerCase().indexOf(needle.toLowerCase());
-    if (index === -1) {
-      return text;
-    }
-    return (
-      <span>
-        {text.slice(0, index)}
-        <span style={{ background: "var(--accent-soft)", borderRadius: 3 }}>
-          {text.slice(index, index + needle.length)}
-        </span>
-        {text.slice(index + needle.length)}
-      </span>
-    );
-  }
 }
 
 interface TagsFieldHandle {
@@ -561,3 +562,5 @@ interface TagsFieldProps {
   value?: string[];
   vocabulary?: string[];
 }
+
+export { HighlightMatch, rankTagSuggestions };

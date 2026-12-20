@@ -9,28 +9,27 @@ import {
 const WIDE_LINE_WIDTH = 800,
   CONSTRAINED_LINE_WIDTH = 220,
   NARROW_LINE_WIDTH = 40,
-  GROUP_LINE_WIDTH = 600;
+  GROUP_LINE_WIDTH = 600,
+  unit = function unit(
+    value: string,
+    overrides: Partial<FilterChipUnit> = {},
+  ): FilterChipUnit {
+    return {
+      condition: {
+        id: value,
+        field: "grading_company",
+        negated: false,
+        value,
+      },
+      field: "grading_company",
+      groupIndex: 0,
+      index: 0,
+      label: "Company",
+      ...overrides,
+    };
+  };
 
 type FilterChipUnit = ReturnType<typeof filterChipUnits>[number];
-
-function unit(
-  value: string,
-  overrides: Partial<FilterChipUnit> = {},
-): FilterChipUnit {
-  return {
-    condition: {
-      id: value,
-      field: "grading_company",
-      negated: false,
-      value,
-    },
-    field: "grading_company",
-    groupIndex: 0,
-    index: 0,
-    label: "Company",
-    ...overrides,
-  };
-}
 
 describe("computeFilterChipPlan", () => {
   test("keeps every unit when the line has room or no width is known", () => {

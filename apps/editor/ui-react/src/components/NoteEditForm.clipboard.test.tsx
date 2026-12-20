@@ -23,30 +23,28 @@ import { getNote, getNotes, getTags } from "../lib/api";
 import { makeNote } from "../test/fixtures";
 
 const NOTE = makeNote({
-  id: 2,
-  denomination: "TWOTEST",
-  catalog_number: "Fr. 1",
-  serial: "SER-1",
-  notes: "first note",
-  tags: [{ id: 1, name: "rare" }],
-});
+    id: 2,
+    denomination: "TWOTEST",
+    catalog_number: "Fr. 1",
+    serial: "SER-1",
+    notes: "first note",
+    tags: [{ id: 1, name: "rare" }],
+  }),
+  setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value,
+    });
+  },
+  renderLoadedForm = async function renderLoadedForm() {
+    render(
+      <MemoryRouter>
+        <NoteEditForm noteId={2} selectedCollectionId={1} />
+      </MemoryRouter>,
+    );
 
-function setClipboard(value: Partial<Clipboard> | undefined) {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value,
-  });
-}
-
-async function renderLoadedForm() {
-  render(
-    <MemoryRouter>
-      <NoteEditForm noteId={2} selectedCollectionId={1} />
-    </MemoryRouter>,
-  );
-
-  await screen.findByLabelText("Denomination");
-}
+    await screen.findByLabelText("Denomination");
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

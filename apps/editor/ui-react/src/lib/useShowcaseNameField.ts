@@ -11,7 +11,7 @@ interface UseShowcaseNameFieldOptions {
 
 // The Showcase title as a field. The row owns the name; the draft exists only
 // While the field is open, and Save/Cancel close it.
-export function useShowcaseNameField({
+export const useShowcaseNameField = function useShowcaseNameField({
   showcase,
   showcaseName,
   renameShowcase,
@@ -46,59 +46,59 @@ export function useShowcaseNameField({
     }
   }, [renamingName]);
 
-  function startRename() {
-    if (!showcase) {
-      return;
-    }
+  let startRename = function startRename() {
+      if (!showcase) {
+        return;
+      }
 
-    setNameDraft(showcase.name);
-    setNameError("");
-    setRenamingName(true);
-  }
+      setNameDraft(showcase.name);
+      setNameError("");
+      setRenamingName(true);
+    },
+    cancelRename = function cancelRename() {
+      if (savingName) {
+        return;
+      }
 
-  function cancelRename() {
-    if (savingName) {
-      return;
-    }
-
-    setRenamingName(false);
-    setNameDraft(showcaseName);
-    setNameError("");
-    requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
-  }
-
-  async function submitRename(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!showcase || savingName) {
-      return;
-    }
-
-    const trimmed = nameDraft.trim();
-
-    if (!trimmed) {
-      setNameError("A showcase name is required.");
-      return;
-    }
-
-    if (trimmed === showcase.name) {
-      cancelRename();
-      return;
-    }
-
-    setSavingName(true);
-    setNameError("");
-
-    try {
-      await renameShowcase(showcase.id, trimmed);
-      setNameDraft(trimmed);
       setRenamingName(false);
+      setNameDraft(showcaseName);
+      setNameError("");
       requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
-    } catch (error) {
-      setNameError(errorText(error, "Could not rename the showcase."));
-    }
-    setSavingName(false);
-  }
+    },
+    submitRename = async function submitRename(
+      event: FormEvent<HTMLFormElement>,
+    ) {
+      event.preventDefault();
+
+      if (!showcase || savingName) {
+        return;
+      }
+
+      const trimmed = nameDraft.trim();
+
+      if (!trimmed) {
+        setNameError("A showcase name is required.");
+        return;
+      }
+
+      if (trimmed === showcase.name) {
+        cancelRename();
+        return;
+      }
+
+      setSavingName(true);
+      setNameError("");
+
+      try {
+        await renameShowcase(showcase.id, trimmed);
+        setNameDraft(trimmed);
+        setRenamingName(false);
+        requestAnimationFrame(() => nameTitleButtonRef.current?.focus());
+      } catch (error) {
+        setNameError(errorText(error, "Could not rename the showcase."));
+      }
+      setSavingName(false);
+    };
 
   return {
     nameDraft,
@@ -113,4 +113,4 @@ export function useShowcaseNameField({
     cancelRename,
     submitRename,
   };
-}
+};

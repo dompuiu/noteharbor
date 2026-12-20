@@ -30,7 +30,7 @@ interface ImagePopoverProps {
   thumb: string | null;
 }
 
-function ImagePopover({
+const ImagePopover = function ImagePopover({
   alt,
   availableSides = [],
   canGoNext,
@@ -141,14 +141,14 @@ function ImagePopover({
 
       // The scrim steps back to Fit first, exactly like the first Escape, and only
       // Closes the preview when there is no zoom left to unwind.
-      function clickScrim() {
+      let clickScrim = function clickScrim() {
         if (panZoom.zoomed) {
           panZoom.resetZoom();
           return;
         }
 
         onClose();
-      }
+      };
 
       return (
         <ModalBackdrop
@@ -198,6 +198,6 @@ function ImagePopover({
       );
     }
   }
-}
+};
 
 export { ImagePopover };

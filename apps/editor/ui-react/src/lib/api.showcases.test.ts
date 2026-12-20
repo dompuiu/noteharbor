@@ -18,21 +18,19 @@ const HTTP_OK = 200,
   NODE_ID = 7,
   PARENT_NODE_ID = 3,
   SOURCE_NODE_ID = 3,
-  DESTINATION_PARENT_ID = 7;
-
-function stubFetch(implementation: () => Promise<unknown>) {
-  const fetchMock = vi.fn(implementation);
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
-    status,
-    json: async () => body,
+  DESTINATION_PARENT_ID = 7,
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+    const fetchMock = vi.fn(implementation);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  },
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
+      status,
+      json: async () => body,
+    };
   };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

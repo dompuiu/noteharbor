@@ -80,7 +80,7 @@ interface ShowcaseNotePickerProps {
   onModeChange?: ((mode: string) => void) | null;
 }
 
-function ShowcaseNotePicker({
+const ShowcaseNotePicker = function ShowcaseNotePicker({
   node,
   collections = [],
   embedded = false,
@@ -205,48 +205,47 @@ function ShowcaseNotePicker({
           // A header click cycles the column: ascending, descending, then back to the
           // Picker's default collection order. The chevron disappears in the last
           // State, so "no arrow" always means "default order".
-          function toggleSort(key: string): void {
-            if (sortKey !== key) {
-              setSortKey(key);
-              setSortDirection("asc");
-              return;
-            }
-
-            if (sortDirection === "asc") {
-              setSortDirection("desc");
-              return;
-            }
-
-            setSortKey(defaultPickerSortKey);
-            setSortDirection("asc");
-          }
-
-          async function add(closeAfter: boolean): Promise<void> {
-            const ids = [...selection.selectedIds];
-
-            if (ids.length === 0 || busy) {
-              return;
-            }
-
-            setBusy(true);
-            setAddError("");
-
-            try {
-              await onAdd(ids, notes, mode);
-              selection.setSelectedIds(new Set());
-              setBusy(false);
-
-              if (closeAfter) {
-                onClose();
+          let toggleSort = function toggleSort(key: string): void {
+              if (sortKey !== key) {
+                setSortKey(key);
+                setSortDirection("asc");
+                return;
               }
-            } catch (error) {
-              setAddError(
-                (error instanceof Error && error.message) ||
-                  "Could not add the notes.",
-              );
-              setBusy(false);
-            }
-          }
+
+              if (sortDirection === "asc") {
+                setSortDirection("desc");
+                return;
+              }
+
+              setSortKey(defaultPickerSortKey);
+              setSortDirection("asc");
+            },
+            add = async function add(closeAfter: boolean): Promise<void> {
+              const ids = [...selection.selectedIds];
+
+              if (ids.length === 0 || busy) {
+                return;
+              }
+
+              setBusy(true);
+              setAddError("");
+
+              try {
+                await onAdd(ids, notes, mode);
+                selection.setSelectedIds(new Set());
+                setBusy(false);
+
+                if (closeAfter) {
+                  onClose();
+                }
+              } catch (error) {
+                setAddError(
+                  (error instanceof Error && error.message) ||
+                    "Could not add the notes.",
+                );
+                setBusy(false);
+              }
+            };
 
           {
             const nodeLabel = node?.name ?? "this node",
@@ -419,6 +418,6 @@ function ShowcaseNotePicker({
       }
     }
   }
-}
+};
 
 export { ShowcaseNotePicker };

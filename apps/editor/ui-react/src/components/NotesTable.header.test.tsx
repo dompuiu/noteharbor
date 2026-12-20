@@ -9,7 +9,43 @@ import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3;
+  THIRD_NOTE_ID = 3,
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  PathnameProbe = function PathnameProbe() {
+    const { pathname } = useLocation();
+    return <output data-testid="pathname">{pathname}</output>;
+  },
+  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <PathnameProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+          {...overrides}
+        />
+      </MemoryRouter>,
+    );
+  };
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -40,46 +76,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, denomination: string): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination,
-  });
-}
-
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
-
-function PathnameProbe() {
-  const { pathname } = useLocation();
-  return <output data-testid="pathname">{pathname}</output>;
-}
-
-function renderTable(overrides: Partial<NotesTableProps> = {}) {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <PathnameProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-        {...overrides}
-      />
-    </MemoryRouter>,
-  );
 }
 
 beforeEach(() => {

@@ -73,24 +73,22 @@ const HTTP_OK = 200,
   TOP_LEVEL_REORDER_CALL_INDEX = 5,
   NESTED_REORDER_CALL_INDEX = 6,
   originalCreateObjectURL = window.URL.createObjectURL.bind(window.URL),
-  originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL);
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
-    status,
-    json: async () => body,
+  originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL),
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
+      status,
+      json: async () => body,
+    };
+  },
+  stubJson = function stubJson(body?: unknown) {
+    const responseBody = body ?? { ok: true },
+      fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+        jsonResponse(HTTP_OK, responseBody),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
   };
-}
-
-function stubJson(body?: unknown) {
-  const responseBody = body ?? { ok: true },
-    fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(HTTP_OK, responseBody),
-    );
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
 
 afterEach(() => {
   window.URL.createObjectURL = originalCreateObjectURL;

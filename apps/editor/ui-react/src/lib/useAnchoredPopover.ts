@@ -9,109 +9,95 @@ import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
 // Menu keeps from the viewport edges when it flips or slides into view.
-const menuOffset = 6,
+let menuOffset = 6,
   viewportMargin = 12,
   // Breathing room the reveal leaves between the anchor and the scrollport edge.
   // The table floats its scrollbar over the right-hand 10px, so a minimal
   // `inline: "nearest"` reveal would leave the actions button half covered.
-  revealMargin = 32;
+  revealMargin = 32,
+  // `scrollIntoView` is only guaranteed to bring the anchor flush with the
+  // Scrollport, which the table's floating scrollbar then covers. Pan any
+  // Horizontal scroller further until the anchor keeps `revealMargin` on the
+  // Side it landed closest to (clamped by the scroller's own scroll range).
+  addRevealMargin = function addRevealMargin(
+    anchor: HTMLElement,
+    ancestors: HTMLElement[],
+  ): void {
+    const anchorBox = anchor.getBoundingClientRect();
 
-// `scrollIntoView` is only guaranteed to bring the anchor flush with the
-// Scrollport, which the table's floating scrollbar then covers. Pan any
-// Horizontal scroller further until the anchor keeps `revealMargin` on the
-// Side it landed closest to (clamped by the scroller's own scroll range).
-function addRevealMargin(anchor: HTMLElement, ancestors: HTMLElement[]): void {
-  const anchorBox = anchor.getBoundingClientRect();
+    for (const node of ancestors) {
+      if (node.scrollWidth <= node.clientWidth) {
+        continue;
+      }
 
-  for (const node of ancestors) {
-    if (node.scrollWidth <= node.clientWidth) {
-      continue;
-    }
+      const box = node.getBoundingClientRect(),
+        shortfallRight = anchorBox.right + revealMargin - box.right;
 
-    const box = node.getBoundingClientRect(),
-      shortfallRight = anchorBox.right + revealMargin - box.right;
+      if (shortfallRight > 0) {
+        node.scrollLeft += shortfallRight;
+        continue;
+      }
 
-    if (shortfallRight > 0) {
-      node.scrollLeft += shortfallRight;
-      continue;
-    }
+      {
+        const shortfallLeft = box.left + revealMargin - anchorBox.left;
 
-    {
-      const shortfallLeft = box.left + revealMargin - anchorBox.left;
-
-      if (shortfallLeft > 0) {
-        node.scrollLeft -= shortfallLeft;
+        if (shortfallLeft > 0) {
+          node.scrollLeft -= shortfallLeft;
+        }
       }
     }
-  }
-}
+  },
+  // Scrolls an off-screen anchor into view and returns the scroll targets that
+  // Actually moved. Their scroll events arrive after this call, so while the
+  // Menu opens they record the reveal rather than the collector panning away
+  // From it.
+  moveAnchorIntoView = function moveAnchorIntoView(
+    anchor: HTMLElement | null,
+  ): Set<EventTarget> {
+    const targets = new Set<EventTarget>();
 
-// Scrolls an off-screen anchor into view and returns the scroll targets that
-// Actually moved. Their scroll events arrive after this call, so while the
-// Menu opens they record the reveal rather than the collector panning away
-// From it.
-function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
-  const targets = new Set<EventTarget>();
-
-  if (!anchor?.scrollIntoView) {
-    return targets;
-  }
-
-  {
-    const ancestors: HTMLElement[] = [];
-    for (let node = anchor.parentElement; node; node = node.parentElement) {
-      ancestors.push(node);
+    if (!anchor?.scrollIntoView) {
+      return targets;
     }
 
     {
-      const before = ancestors.map((node): [number, number] => [
-        node.scrollLeft,
-        node.scrollTop,
-      ]);
-      anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
-      addRevealMargin(anchor, ancestors);
+      const ancestors: HTMLElement[] = [];
+      for (let node = anchor.parentElement; node; node = node.parentElement) {
+        ancestors.push(node);
+      }
 
-      ancestors.forEach((node, index) => {
-        if (
-          node.scrollLeft !== before[index][0] ||
-          node.scrollTop !== before[index][1]
-        ) {
-          targets.add(node);
+      {
+        const before = ancestors.map((node): [number, number] => [
+          node.scrollLeft,
+          node.scrollTop,
+        ]);
+        anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+        addRevealMargin(anchor, ancestors);
 
-          // A document scroll dispatches its event with the document as target,
-          // Not its scrolling element.
-          if (node === document.scrollingElement) {
-            targets.add(document);
+        ancestors.forEach((node, index) => {
+          if (
+            node.scrollLeft !== before[index][0] ||
+            node.scrollTop !== before[index][1]
+          ) {
+            targets.add(node);
+
+            // A document scroll dispatches its event with the document as target,
+            // Not its scrolling element.
+            if (node === document.scrollingElement) {
+              targets.add(document);
+            }
           }
-        }
-      });
+        });
+      }
     }
-  }
 
-  return targets;
-}
+    return targets;
+  },
+  isNode = function isNode(target: EventTarget | null): target is Node {
+    return target instanceof Node;
+  };
 
-// Shared open state, positioning and dismissal for a button-anchored popover
-// That is portalled into <body>. `align` chooses which button edge the menu
-// Lines up with; `closeOnRouteChange` closes it when navigation would leave it
-// Floating over a new screen; `revealOnOpen` scrolls the anchor into view
-// First, for anchors that can sit outside the viewport when it opens.
-interface UseAnchoredPopoverOptions {
-  align?: "start" | "end";
-  closeOnRouteChange?: boolean;
-  revealOnOpen?: boolean;
-}
-
-interface PopoverPosition {
-  left: number;
-  top: number;
-}
-
-function isNode(target: EventTarget | null): target is Node {
-  return target instanceof Node;
-}
-
-export function useAnchoredPopover({
+export const useAnchoredPopover = function useAnchoredPopover({
   align = "start",
   closeOnRouteChange = false,
   revealOnOpen = false,
@@ -145,33 +131,37 @@ export function useAnchoredPopover({
         return;
       }
 
-      function closeOnOutsidePress(event: Event): void {
-        if (isNode(event.target) && menuRef.current?.contains(event.target)) {
-          return;
-        }
+      const closeOnOutsidePress = function closeOnOutsidePress(
+          event: Event,
+        ): void {
+          if (isNode(event.target) && menuRef.current?.contains(event.target)) {
+            return;
+          }
 
-        if (isNode(event.target) && buttonRef.current?.contains(event.target)) {
-          return;
-        }
+          if (
+            isNode(event.target) &&
+            buttonRef.current?.contains(event.target)
+          ) {
+            return;
+          }
 
-        setOpen(false);
-      }
+          setOpen(false);
+        },
+        closeOnMove = function closeOnMove(event: Event): void {
+          // The reveal that opened this menu moved these targets; ignore their
+          // Scroll events so the menu is not dismissed the moment it appears.
+          // Each target is dropped on its first event, so a later scroll by the
+          // Collector still closes the menu.
+          if (
+            isNode(event.target) &&
+            revealScrollTargetsRef.current.has(event.target)
+          ) {
+            revealScrollTargetsRef.current.delete(event.target);
+            return;
+          }
 
-      function closeOnMove(event: Event): void {
-        // The reveal that opened this menu moved these targets; ignore their
-        // Scroll events so the menu is not dismissed the moment it appears.
-        // Each target is dropped on its first event, so a later scroll by the
-        // Collector still closes the menu.
-        if (
-          isNode(event.target) &&
-          revealScrollTargetsRef.current.has(event.target)
-        ) {
-          revealScrollTargetsRef.current.delete(event.target);
-          return;
-        }
-
-        setOpen(false);
-      }
+          setOpen(false);
+        };
 
       document.addEventListener("mousedown", closeOnOutsidePress);
       document.addEventListener("touchstart", closeOnOutsidePress);
@@ -237,4 +227,20 @@ export function useAnchoredPopover({
       setOpen,
     };
   }
+};
+
+// Shared open state, positioning and dismissal for a button-anchored popover
+// That is portalled into <body>. `align` chooses which button edge the menu
+// Lines up with; `closeOnRouteChange` closes it when navigation would leave it
+// Floating over a new screen; `revealOnOpen` scrolls the anchor into view
+// First, for anchors that can sit outside the viewport when it opens.
+interface UseAnchoredPopoverOptions {
+  align?: "start" | "end";
+  closeOnRouteChange?: boolean;
+  revealOnOpen?: boolean;
+}
+
+interface PopoverPosition {
+  left: number;
+  top: number;
 }

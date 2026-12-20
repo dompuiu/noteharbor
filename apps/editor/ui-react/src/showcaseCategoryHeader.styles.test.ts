@@ -6,7 +6,10 @@ import { styles } from "./test/stylesSource";
 // That gutter instead of stopping at the menu. The gutter is one custom
 // Property so the header and the rule can never drift apart.
 
-function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
+const requireMatch = function requireMatch(
+  source: string,
+  pattern: RegExp,
+): RegExpMatchArray {
   const match = source.match(pattern);
 
   if (!match) {
@@ -14,7 +17,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   }
 
   return match;
-}
+};
 
 describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {

@@ -51,52 +51,94 @@ const NOTE_ID = 3,
   MISSING_ID = 999,
   UNKNOWN_SOURCE_ID = 99,
   SIBLING_COUNT = 3,
-  OUT_OF_RANGE_INDEX = 99;
+  OUT_OF_RANGE_INDEX = 99,
+  noteNode = function noteNode(id: number): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      name: null,
+      children: [],
+    });
+  },
+  grouping = function grouping(
+    id: number,
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name: `Group ${id}`,
+      children,
+    });
+  },
+  category = function category(
+    id: number,
+    children: ShowcaseNode[] = [],
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "category",
+      name: `Category ${id}`,
+      children,
+    });
+  },
+  requireNode = function requireNode(
+    nodes: ShowcaseNode[],
+    id: number,
+  ): ShowcaseNode {
+    const node = findNodeById(nodes, id);
 
-function noteNode(id: number): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    name: null,
-    children: [],
-  });
-}
+    if (!node) {
+      throw new Error(`expected node ${id} in the tree`);
+    }
 
-function grouping(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
-    name: `Group ${id}`,
-    children,
-  });
-}
-
-function category(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "category",
-    name: `Category ${id}`,
-    children,
-  });
-}
-
-function requireNode(nodes: ShowcaseNode[], id: number): ShowcaseNode {
-  const node = findNodeById(nodes, id);
-
-  if (!node) {
-    throw new Error(`expected node ${id} in the tree`);
-  }
-
-  return node;
-}
-
-// Category 1 > [Group 2 > note 4, note 3], category 5.
-function tree(): ShowcaseNode[] {
-  return [
-    category(1, [grouping(2, [noteNode(SEEN_NOTE_ID)]), noteNode(NOTE_ID)]),
-    category(TOP_CATEGORY_ID),
-  ];
-}
+    return node;
+  },
+  // Category 1 > [Group 2 > note 4, note 3], category 5.
+  tree = function tree(): ShowcaseNode[] {
+    return [
+      category(1, [grouping(2, [noteNode(SEEN_NOTE_ID)]), noteNode(NOTE_ID)]),
+      category(TOP_CATEGORY_ID),
+    ];
+  },
+  entryNode = function entryNode(
+    id: number,
+    { catalogNumber = "22a" }: { catalogNumber?: string } = {},
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "catalog_entry",
+      entry: makeCatalogEntry({
+        catalog_number: catalogNumber,
+        denomination: "20 lei",
+        issue_date: "1877",
+        source: "Pick catalog",
+      }),
+      children: [],
+    });
+  },
+  noteLeaf = function noteLeaf(id: number, owned: boolean): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note: makeNote({ id: id + NOTE_ID_OFFSET, owned }),
+    });
+  },
+  // Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
+  // Under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
+  catalogTree = function catalogTree(): ShowcaseNode[] {
+    return [
+      category(1, [
+        grouping(2, [entryNode(FIRST_SHELL_ID), entryNode(SECOND_SHELL_ID)]),
+        entryNode(THIRD_SHELL_ID),
+        noteLeaf(NOTE_ID, true),
+      ]),
+      category(TOP_CATEGORY_ID, [
+        grouping(NESTED_GROUP_ID, [entryNode(FOURTH_SHELL_ID)]),
+        noteLeaf(SEEN_NOTE_ID, false),
+      ]),
+    ];
+  };
 
 describe("findNodePath", () => {
   test("returns the nodes along an id chain", () => {
@@ -372,47 +414,6 @@ describe("visibleChildNodes", () => {
 });
 
 // ── Catalog fixtures ──────────────────────────────────────────────────────
-
-function entryNode(
-  id: number,
-  { catalogNumber = "22a" }: { catalogNumber?: string } = {},
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "catalog_entry",
-    entry: makeCatalogEntry({
-      catalog_number: catalogNumber,
-      denomination: "20 lei",
-      issue_date: "1877",
-      source: "Pick catalog",
-    }),
-    children: [],
-  });
-}
-
-function noteLeaf(id: number, owned: boolean): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    note: makeNote({ id: id + NOTE_ID_OFFSET, owned }),
-  });
-}
-
-// Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
-// Under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
-function catalogTree(): ShowcaseNode[] {
-  return [
-    category(1, [
-      grouping(2, [entryNode(FIRST_SHELL_ID), entryNode(SECOND_SHELL_ID)]),
-      entryNode(THIRD_SHELL_ID),
-      noteLeaf(NOTE_ID, true),
-    ]),
-    category(TOP_CATEGORY_ID, [
-      grouping(NESTED_GROUP_ID, [entryNode(FOURTH_SHELL_ID)]),
-      noteLeaf(SEEN_NOTE_ID, false),
-    ]),
-  ];
-}
 
 describe("catalogEntryState", () => {
   test("a planned shell is always unseen", () => {

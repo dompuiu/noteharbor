@@ -15,7 +15,18 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   NOTE_ID_STRIDE = 100,
   SCROLL_LEFT_OFFSET = 400,
   SCROLL_TOP_OFFSET = 200,
-  scrollToOffsetMock = vi.fn();
+  scrollToOffsetMock = vi.fn(),
+  notePayload = function notePayload(
+    id: number,
+    collectionId: number,
+  ): ReturnType<typeof makeNote> {
+    return makeNote({
+      id,
+      collection_id: collectionId,
+      display_order: 1,
+      denomination: `C${collectionId}-N${id}`,
+    });
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -42,18 +53,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function notePayload(
-  id: number,
-  collectionId: number,
-): ReturnType<typeof makeNote> {
-  return makeNote({
-    id,
-    collection_id: collectionId,
-    display_order: 1,
-    denomination: `C${collectionId}-N${id}`,
-  });
 }
 
 beforeEach(() => {

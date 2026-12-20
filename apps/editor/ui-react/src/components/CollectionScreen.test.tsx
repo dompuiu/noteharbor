@@ -6,7 +6,75 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const UPDATED_NOTE_COUNT = 4,
-  UNKNOWN_COLLECTION_ID = 99;
+  UNKNOWN_COLLECTION_ID = 99,
+  collectionsContext = function collectionsContext(
+    overrides: Partial<CollectionsContextValue> = {},
+  ): CollectionsContextValue {
+    return {
+      collections: [
+        makeCollection({ id: 1, name: "Default", note_count: 3 }),
+        makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+      ],
+      loadingCollections: false,
+      collectionsError: "",
+      collectionsErrorReason: null,
+      connectionLostReason: null,
+      createCollection: vi.fn(),
+      renameCollection: vi.fn(),
+      deleteCollection: vi.fn(),
+      markDisconnected: vi.fn(),
+      pendingCollection: null,
+      beginPendingCollection: vi.fn(),
+      updatePendingCollectionName: vi.fn(),
+      discardPendingCollection: vi.fn(),
+      refreshCollections: vi.fn().mockResolvedValue(undefined),
+      reorderCollections: vi.fn().mockResolvedValue([]),
+      setCollectionNoteCount: vi.fn(),
+      ...overrides,
+    };
+  },
+  confirmControls = function confirmControls(
+    overrides: Partial<ConfirmationApi> = {},
+  ): ConfirmationApi {
+    return {
+      confirm: vi.fn().mockResolvedValue(false),
+      dialog: null,
+      isOpen: false,
+      ...overrides,
+    };
+  },
+  PathnameProbe = function PathnameProbe() {
+    const { pathname } = useLocation();
+    return <output data-testid="pathname">{pathname}</output>;
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <PathnameProbe />
+        <ToastProvider>
+          <Routes>
+            {/* Deleting the last collection lands here; the app's home redirect
+              owns the real screen. */}
+            <Route element={<></>} path="/catalog/collections" />
+            <Route
+              element={<CollectionScreen mode="view" />}
+              path="/catalog/collections/:id/view"
+            />
+            <Route
+              element={<CollectionScreen mode="edit" />}
+              path="/catalog/collections/:id/edit"
+            />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+  },
+  renderView = function renderView(id: number | string) {
+    return renderAt(CATALOG_ROUTES.collection(id));
+  },
+  renderEdit = function renderEdit(id: number | string) {
+    return renderAt(CATALOG_ROUTES.collectionEdit(id));
+  };
 
 vi.mock("../lib/collections", () => ({
   useCollections: vi.fn(),
@@ -155,80 +223,6 @@ import { makeCollection } from "../test/fixtures";
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;
-
-function collectionsContext(
-  overrides: Partial<CollectionsContextValue> = {},
-): CollectionsContextValue {
-  return {
-    collections: [
-      makeCollection({ id: 1, name: "Default", note_count: 3 }),
-      makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-    ],
-    loadingCollections: false,
-    collectionsError: "",
-    collectionsErrorReason: null,
-    connectionLostReason: null,
-    createCollection: vi.fn(),
-    renameCollection: vi.fn(),
-    deleteCollection: vi.fn(),
-    markDisconnected: vi.fn(),
-    pendingCollection: null,
-    beginPendingCollection: vi.fn(),
-    updatePendingCollectionName: vi.fn(),
-    discardPendingCollection: vi.fn(),
-    refreshCollections: vi.fn().mockResolvedValue(undefined),
-    reorderCollections: vi.fn().mockResolvedValue([]),
-    setCollectionNoteCount: vi.fn(),
-    ...overrides,
-  };
-}
-
-function confirmControls(
-  overrides: Partial<ConfirmationApi> = {},
-): ConfirmationApi {
-  return {
-    confirm: vi.fn().mockResolvedValue(false),
-    dialog: null,
-    isOpen: false,
-    ...overrides,
-  };
-}
-
-function PathnameProbe() {
-  const { pathname } = useLocation();
-  return <output data-testid="pathname">{pathname}</output>;
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <PathnameProbe />
-      <ToastProvider>
-        <Routes>
-          {/* Deleting the last collection lands here; the app's home redirect
-              owns the real screen. */}
-          <Route element={<></>} path="/catalog/collections" />
-          <Route
-            element={<CollectionScreen mode="view" />}
-            path="/catalog/collections/:id/view"
-          />
-          <Route
-            element={<CollectionScreen mode="edit" />}
-            path="/catalog/collections/:id/edit"
-          />
-        </Routes>
-      </ToastProvider>
-    </MemoryRouter>,
-  );
-}
-
-function renderView(id: number | string) {
-  return renderAt(CATALOG_ROUTES.collection(id));
-}
-
-function renderEdit(id: number | string) {
-  return renderAt(CATALOG_ROUTES.collectionEdit(id));
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

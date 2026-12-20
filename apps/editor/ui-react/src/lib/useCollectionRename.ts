@@ -25,7 +25,7 @@ interface UseCollectionRenameOptions {
 // The heading's own state: the inline rename draft, the new-collection form
 // And their focus hand-offs. The screen under it only renders what this
 // Returns.
-export function useCollectionRename({
+export const useCollectionRename = function useCollectionRename({
   collection,
   collectionId,
   confirm,
@@ -62,20 +62,108 @@ export function useCollectionRename({
     }
   }, [showingNewCollectionForm]);
 
-  function handleNewCollectionSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void onSaveNewCollection?.();
-  }
-
-  function handleNewCollectionNameKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-  ) {
-    if (event.key === "Escape") {
+  let handleNewCollectionSubmit = function handleNewCollectionSubmit(
+      event: FormEvent<HTMLFormElement>,
+    ) {
       event.preventDefault();
-      event.stopPropagation();
-      onCancelNewCollection?.();
-    }
-  }
+      void onSaveNewCollection?.();
+    },
+    handleNewCollectionNameKeyDown = function handleNewCollectionNameKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onCancelNewCollection?.();
+      }
+    },
+    startCollectionRename = function startCollectionRename() {
+      if (!collection || !onRenameCollection) {
+        return;
+      }
+
+      setRenamingCollection(true);
+      setCollectionRenameDraft(collection.name);
+      setCollectionActionError("");
+    },
+    cancelCollectionRename = function cancelCollectionRename() {
+      if (savingCollectionRename) {
+        return;
+      }
+
+      setRenamingCollection(false);
+      setCollectionRenameDraft("");
+      setCollectionActionError("");
+    },
+    submitCollectionRename = async function submitCollectionRename(
+      event: FormEvent<HTMLFormElement>,
+    ) {
+      event.preventDefault();
+
+      if (!collection || !onRenameCollection || savingCollectionRename) {
+        return;
+      }
+
+      const trimmed = collectionRenameDraft.trim();
+
+      if (!trimmed) {
+        setCollectionActionError("A collection name is required.");
+        return;
+      }
+
+      if (trimmed === collection.name) {
+        cancelCollectionRename();
+        return;
+      }
+
+      setSavingCollectionRename(true);
+      setCollectionActionError("");
+
+      try {
+        await onRenameCollection(trimmed);
+        setRenamingCollection(false);
+        setCollectionRenameDraft("");
+      } catch (error) {
+        setCollectionActionError(
+          (error as ApiError).message || "Could not rename the collection.",
+        );
+      }
+      setSavingCollectionRename(false);
+    },
+    handleCollectionRenameKeyDown = function handleCollectionRenameKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelCollectionRename();
+      }
+    },
+    handleDeleteCollectionAction =
+      async function handleDeleteCollectionAction() {
+        if (!collection || !onDeleteCollection) {
+          return;
+        }
+
+        setCollectionActionError("");
+
+        const confirmed = await confirm(
+          collectionDeleteConfirmation(collection.name),
+        );
+
+        if (!confirmed) {
+          collectionTitleButtonRef.current?.focus();
+          return;
+        }
+
+        try {
+          await onDeleteCollection();
+        } catch (error) {
+          setCollectionActionError(
+            (error as ApiError).message || "Could not delete the collection.",
+          );
+        }
+      };
 
   // Inline rename lands the cursor in the title field, selected, so the name
   // Can be retyped at once. `e` from the table opens this same state.
@@ -115,95 +203,6 @@ export function useCollectionRename({
     }
   }
 
-  function startCollectionRename() {
-    if (!collection || !onRenameCollection) {
-      return;
-    }
-
-    setRenamingCollection(true);
-    setCollectionRenameDraft(collection.name);
-    setCollectionActionError("");
-  }
-
-  function cancelCollectionRename() {
-    if (savingCollectionRename) {
-      return;
-    }
-
-    setRenamingCollection(false);
-    setCollectionRenameDraft("");
-    setCollectionActionError("");
-  }
-
-  async function submitCollectionRename(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!collection || !onRenameCollection || savingCollectionRename) {
-      return;
-    }
-
-    const trimmed = collectionRenameDraft.trim();
-
-    if (!trimmed) {
-      setCollectionActionError("A collection name is required.");
-      return;
-    }
-
-    if (trimmed === collection.name) {
-      cancelCollectionRename();
-      return;
-    }
-
-    setSavingCollectionRename(true);
-    setCollectionActionError("");
-
-    try {
-      await onRenameCollection(trimmed);
-      setRenamingCollection(false);
-      setCollectionRenameDraft("");
-    } catch (error) {
-      setCollectionActionError(
-        (error as ApiError).message || "Could not rename the collection.",
-      );
-    }
-    setSavingCollectionRename(false);
-  }
-
-  function handleCollectionRenameKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-  ) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      cancelCollectionRename();
-    }
-  }
-
-  async function handleDeleteCollectionAction() {
-    if (!collection || !onDeleteCollection) {
-      return;
-    }
-
-    setCollectionActionError("");
-
-    const confirmed = await confirm(
-      collectionDeleteConfirmation(collection.name),
-    );
-
-    if (!confirmed) {
-      collectionTitleButtonRef.current?.focus();
-      return;
-    }
-
-    try {
-      await onDeleteCollection();
-    } catch (error) {
-      setCollectionActionError(
-        (error as ApiError).message || "Could not delete the collection.",
-      );
-    }
-  }
-
   return {
     cancelCollectionRename,
     collectionActionError,
@@ -224,4 +223,4 @@ export function useCollectionRename({
     startCollectionRename,
     submitCollectionRename,
   };
-}
+};

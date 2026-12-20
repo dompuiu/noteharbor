@@ -39,7 +39,7 @@ interface UseTableViewStateOptions {
 
 // A slideshow URL that carries sort context owns the sort for the render it
 // Opens on; a plain visit uses the collection's saved structure.
-function initialTableView(
+let initialTableView = function initialTableView(
   collectionId: number | null,
   route: TableRoute,
 ): TableView {
@@ -68,12 +68,12 @@ function initialTableView(
           : savedState.sortDirection,
     };
   }
-}
+};
 
 // The saved per-collection table structure: sort and visible columns. A
 // Collection switch adopts that collection's saved structure during the same
 // Render, so no commit paints the previous collection's sort or columns.
-export function useTableViewState({
+export const useTableViewState = function useTableViewState({
   collectionId,
   collections,
   collectionsError,
@@ -139,87 +139,84 @@ export function useTableViewState({
       saveTableState(collectionId, tableView);
     }, [collectionId, tableView]);
 
-    function removeFieldConditions(field: string) {
-      setConditions((current) =>
-        current.filter((condition) => condition.field !== field),
-      );
-    }
-
-    function toggleColumnVisibility(key: string) {
-      if (!visibleColumnKeys.includes(key)) {
-        const restoredColumns = hideableColumnKeys.filter(
-          (currentKey) =>
-            currentKey === key || visibleColumnKeys.includes(currentKey),
+    let removeFieldConditions = function removeFieldConditions(field: string) {
+        setConditions((current) =>
+          current.filter((condition) => condition.field !== field),
         );
+      },
+      toggleColumnVisibility = function toggleColumnVisibility(key: string) {
+        if (!visibleColumnKeys.includes(key)) {
+          const restoredColumns = hideableColumnKeys.filter(
+            (currentKey) =>
+              currentKey === key || visibleColumnKeys.includes(currentKey),
+          );
+
+          setTableView((current) => ({
+            ...current,
+            visibleColumnKeys: restoredColumns,
+          }));
+          return;
+        }
+
+        // Never leave the table with no field column at all: the permanent
+        // Identity columns alone cannot be read as data.
+        const remaining = visibleColumnKeys.filter(
+          (currentKey) => currentKey !== key,
+        );
+
+        if (!keepsADataColumn(remaining)) {
+          return;
+        }
+
+        // A hidden column must not keep hiding rows: drop its chips with it. The
+        // Filter bar notices the field left its options and falls back to default.
+        removeFieldConditions(key);
+
+        let nextSortKey = sortKey,
+          nextSortDirection = sortDirection;
+
+        if (sortKey === key) {
+          // The sorted column is about to disappear. Fall back to the first
+          // Still-rendered sortable column (the display-order `id` when it is
+          // Visible) so the active sort is always one of the rendered headers.
+          const remainingVisible = tableColumns.filter(
+              (column) => !column.hideable || remaining.includes(column.key),
+            ),
+            nextSortColumn =
+              remainingVisible.find((column) => column.sortable) ??
+              getTableColumn(defaultSortKey);
+
+          nextSortKey = nextSortColumn?.key ?? defaultSortKey;
+          nextSortDirection = "asc";
+        }
 
         setTableView((current) => ({
           ...current,
-          visibleColumnKeys: restoredColumns,
+          sortKey: nextSortKey,
+          sortDirection: nextSortDirection,
+          visibleColumnKeys: remaining,
         }));
-        return;
-      }
-
-      // Never leave the table with no field column at all: the permanent
-      // Identity columns alone cannot be read as data.
-      const remaining = visibleColumnKeys.filter(
-        (currentKey) => currentKey !== key,
-      );
-
-      if (!keepsADataColumn(remaining)) {
-        return;
-      }
-
-      // A hidden column must not keep hiding rows: drop its chips with it. The
-      // Filter bar notices the field left its options and falls back to default.
-      removeFieldConditions(key);
-
-      let nextSortKey = sortKey,
-        nextSortDirection = sortDirection;
-
-      if (sortKey === key) {
-        // The sorted column is about to disappear. Fall back to the first
-        // Still-rendered sortable column (the display-order `id` when it is
-        // Visible) so the active sort is always one of the rendered headers.
-        const remainingVisible = tableColumns.filter(
-            (column) => !column.hideable || remaining.includes(column.key),
-          ),
-          nextSortColumn =
-            remainingVisible.find((column) => column.sortable) ??
-            getTableColumn(defaultSortKey);
-
-        nextSortKey = nextSortColumn?.key ?? defaultSortKey;
-        nextSortDirection = "asc";
-      }
-
-      setTableView((current) => ({
-        ...current,
-        sortKey: nextSortKey,
-        sortDirection: nextSortDirection,
-        visibleColumnKeys: remaining,
-      }));
-    }
-
-    function toggleSort(key: string) {
-      setTableView((current) => ({
-        ...current,
-        sortKey: key,
-        sortDirection:
-          current.sortKey === key && current.sortDirection === "asc"
-            ? "desc"
-            : "asc",
-      }));
-    }
-
-    // Columns are structure, not view state: Reset view restores the default
-    // Order but leaves the collector's column choice alone.
-    function resetSort() {
-      const defaults = defaultTableState();
-      setTableView((current) => ({
-        ...current,
-        sortKey: defaults.sortKey,
-        sortDirection: defaults.sortDirection,
-      }));
-    }
+      },
+      toggleSort = function toggleSort(key: string) {
+        setTableView((current) => ({
+          ...current,
+          sortKey: key,
+          sortDirection:
+            current.sortKey === key && current.sortDirection === "asc"
+              ? "desc"
+              : "asc",
+        }));
+      },
+      // Columns are structure, not view state: Reset view restores the default
+      // Order but leaves the collector's column choice alone.
+      resetSort = function resetSort() {
+        const defaults = defaultTableState();
+        setTableView((current) => ({
+          ...current,
+          sortKey: defaults.sortKey,
+          sortDirection: defaults.sortDirection,
+        }));
+      };
 
     return {
       resetSort,
@@ -230,4 +227,4 @@ export function useTableViewState({
       visibleColumnKeys,
     };
   }
-}
+};

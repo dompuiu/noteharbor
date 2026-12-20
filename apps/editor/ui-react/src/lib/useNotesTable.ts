@@ -15,89 +15,73 @@ import { useDependencyVersion } from "./useDependencyVersion";
 import { useTableCursor } from "./useTableCursor";
 import { useTableFind } from "./useTableFind";
 
-const minTableWidth = 1200,
-  tableGutterWidth = 14;
+let minTableWidth = 1200,
+  tableGutterWidth = 14,
+  // The controller both note tables share: the virtualized cursor, find, column
+  // Geometry, the pan gesture and the row models. The screen supplies the rows,
+  // The visible columns and the focus/search callbacks; the module owns the rest.
+  createRowModelLookup = function createRowModelLookup({
+    columnWidths,
+    columns,
+    conditions,
+    firstPinnedEndColumnKey,
+    lastStickyColumnKey,
+    notesById,
+    searchColumns,
+    stickyLeftByColumn,
+    stickyRightByColumn,
+  }: {
+    columnWidths: Record<string, number>;
+    columns: readonly TableColumn[];
+    conditions: readonly FilterCondition[];
+    firstPinnedEndColumnKey: string | null;
+    lastStickyColumnKey: string | null;
+    notesById: Map<number, Note>;
+    searchColumns: readonly TableColumn[];
+    stickyLeftByColumn: Record<string, number>;
+    stickyRightByColumn: Record<string, number>;
+  }) {
+    const models = new Map<number, ReturnType<typeof buildNoteRowModel>>();
 
-interface UseNotesTableOptions {
-  allRows: readonly Note[];
-  columns: readonly TableColumn[];
-  conditions: readonly FilterCondition[];
-  hasActiveFilters: boolean;
-  indexRows?: readonly Note[] | null;
-  measureDeps?: readonly unknown[];
-  onFocusAnchor?: () => void;
-  onPanEnd?: () => void;
-  onSearchAll?: () => void;
-  resetKey?: unknown;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
-}
+    return {
+      get(noteId: number) {
+        const cached = models.get(noteId);
 
-// The controller both note tables share: the virtualized cursor, find, column
-// Geometry, the pan gesture and the row models. The screen supplies the rows,
-// The visible columns and the focus/search callbacks; the module owns the rest.
-function createRowModelLookup({
-  columnWidths,
-  columns,
-  conditions,
-  firstPinnedEndColumnKey,
-  lastStickyColumnKey,
-  notesById,
-  searchColumns,
-  stickyLeftByColumn,
-  stickyRightByColumn,
-}: {
-  columnWidths: Record<string, number>;
-  columns: readonly TableColumn[];
-  conditions: readonly FilterCondition[];
-  firstPinnedEndColumnKey: string | null;
-  lastStickyColumnKey: string | null;
-  notesById: Map<number, Note>;
-  searchColumns: readonly TableColumn[];
-  stickyLeftByColumn: Record<string, number>;
-  stickyRightByColumn: Record<string, number>;
-}) {
-  const models = new Map<number, ReturnType<typeof buildNoteRowModel>>();
-
-  return {
-    get(noteId: number) {
-      const cached = models.get(noteId);
-
-      if (cached) {
-        return cached;
-      }
-
-      {
-        const note = notesById.get(noteId);
-
-        if (!note) {
-          return;
+        if (cached) {
+          return cached;
         }
 
         {
-          const model = buildNoteRowModel({
-            columnWidths,
-            columns,
-            firstPinnedEndColumnKey,
-            lastStickyColumnKey,
-            marks:
-              conditions.length > 0
-                ? marksForNote(note, conditions, searchColumns)
-                : null,
-            note,
-            stickyLeftByColumn,
-            stickyRightByColumn,
-          });
+          const note = notesById.get(noteId);
 
-          models.set(noteId, model);
-          return model;
+          if (!note) {
+            return;
+          }
+
+          {
+            const model = buildNoteRowModel({
+              columnWidths,
+              columns,
+              firstPinnedEndColumnKey,
+              lastStickyColumnKey,
+              marks:
+                conditions.length > 0
+                  ? marksForNote(note, conditions, searchColumns)
+                  : null,
+              note,
+              stickyLeftByColumn,
+              stickyRightByColumn,
+            });
+
+            models.set(noteId, model);
+            return model;
+          }
         }
-      }
-    },
+      },
+    };
   };
-}
 
-export function useNotesTable({
+export const useNotesTable = function useNotesTable({
   allRows,
   columns,
   conditions,
@@ -232,14 +216,16 @@ export function useNotesTable({
           ],
         );
 
-        function tableCellAttributes(column: TableColumn) {
+        let tableCellAttributes = function tableCellAttributes(
+          column: TableColumn,
+        ) {
           return stickyCellAttributes(column, cellClass(column), {
             firstPinnedEndColumnKey,
             lastStickyColumnKey,
             stickyLeftByColumn,
             stickyRightByColumn,
           });
-        }
+        };
 
         return {
           columnPan,
@@ -256,4 +242,19 @@ export function useNotesTable({
       }
     }
   }
+};
+
+interface UseNotesTableOptions {
+  allRows: readonly Note[];
+  columns: readonly TableColumn[];
+  conditions: readonly FilterCondition[];
+  hasActiveFilters: boolean;
+  indexRows?: readonly Note[] | null;
+  measureDeps?: readonly unknown[];
+  onFocusAnchor?: () => void;
+  onPanEnd?: () => void;
+  onSearchAll?: () => void;
+  resetKey?: unknown;
+  rows: readonly Note[];
+  searchColumns: readonly TableColumn[];
 }

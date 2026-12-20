@@ -8,42 +8,40 @@ const CARD_HEIGHT = 40,
   SECOND_CARD_TOP = 100,
   NOTE_NODE_ID = 3,
   SECOND_NODE_ID = 4,
-  OUT_OF_RANGE_CARD_INDEX = 99;
-
-function key(
-  key: string,
-  init: KeyboardEventInit = {},
-  target: EventTarget = window,
-) {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
-
-function makeCard(nodeId: number, top = 0) {
-  const card = document.createElement("div");
-  card.className = "showcase-card";
-  card.tabIndex = 0;
-  card.dataset.showcaseNodeId = String(nodeId);
-  card.getBoundingClientRect = () =>
-    ({
-      top,
-      bottom: top + CARD_HEIGHT,
-      left: 0,
-      right: CARD_WIDTH,
-      width: CARD_WIDTH,
-      height: CARD_HEIGHT,
-      x: 0,
-      y: top,
-      toJSON: () => ({}),
-    }) as DOMRect;
-  return card;
-}
+  OUT_OF_RANGE_CARD_INDEX = 99,
+  key = function key(
+    key: string,
+    init: KeyboardEventInit = {},
+    target: EventTarget = window,
+  ) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  },
+  makeCard = function makeCard(nodeId: number, top = 0) {
+    const card = document.createElement("div");
+    card.className = "showcase-card";
+    card.tabIndex = 0;
+    card.dataset.showcaseNodeId = String(nodeId);
+    card.getBoundingClientRect = () =>
+      ({
+        top,
+        bottom: top + CARD_HEIGHT,
+        left: 0,
+        right: CARD_WIDTH,
+        width: CARD_WIDTH,
+        height: CARD_HEIGHT,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    return card;
+  };
 
 afterEach(() => {
   document.body.innerHTML = "";

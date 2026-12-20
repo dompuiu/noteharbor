@@ -16,13 +16,13 @@ interface UseAllNotesSlideshowOptions {
 // Keeps a walk from re-fetching a row the collector steps back to. The fetch
 // Waits for the last move: the projected list already carries the images, and
 // Only the scraped details are missing.
-const noteDetailCacheLimit = 12,
+let noteDetailCacheLimit = 12,
   noteDetailPrefetchDelayMs = 250;
 
 // The All notes slideshow's data: the scraped details the projected rows lack,
 // The merged list the room walks, and the redirect that closes a hash naming a
 // Row the view no longer shows.
-export function useAllNotesSlideshow({
+export const useAllNotesSlideshow = function useAllNotesSlideshow({
   loading,
   onMissingNote,
   resetKey,
@@ -158,4 +158,4 @@ export function useAllNotesSlideshow({
 
     return { slideshowNotes, slideshowOpen };
   }
-}
+};

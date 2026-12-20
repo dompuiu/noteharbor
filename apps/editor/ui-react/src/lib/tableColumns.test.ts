@@ -38,17 +38,16 @@ const ACTIONS_COLUMN_WIDTH = 54,
   SERIAL_WEIGHT = 132,
   TAGS_WEIGHT = 180,
   RENDERED_SELECTION_WIDTH = 50,
-  RENDERED_THUMBNAIL_WIDTH = 60;
+  RENDERED_THUMBNAIL_WIDTH = 60,
+  column = function column(key: string): TableColumn {
+    const found = getTableColumn(key);
 
-function column(key: string): TableColumn {
-  const found = getTableColumn(key);
+    if (!found) {
+      throw new Error(`Missing column ${key}`);
+    }
 
-  if (!found) {
-    throw new Error(`Missing column ${key}`);
-  }
-
-  return found;
-}
+    return found;
+  };
 
 describe("table column model", () => {
   test("describes every column once, in render order", () => {

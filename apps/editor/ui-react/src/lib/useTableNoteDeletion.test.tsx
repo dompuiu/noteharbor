@@ -39,7 +39,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
     vi.restoreAllMocks();
   });
 
-  function setup(overrides: Record<string, unknown> = {}) {
+  let setup = function setup(overrides: Record<string, unknown> = {}) {
     const options = {
       collectionId: 1,
       deferredRowFocusNoteIdRef: {
@@ -65,7 +65,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
       );
       return { result, options };
     }
-  }
+  };
 
   describe("useTableNoteDeletion bulk delete", () => {
     test("ignores empty selection and declined confirmation", async () => {

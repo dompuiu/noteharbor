@@ -2,36 +2,43 @@
 // The All notes screen wrap them in their own card, but the loading and failed
 // States read and behave the same in both places.
 
-export function TableLoadingBody({ detail }: { detail: string }) {
-  return (
-    <div className="table-loading-body" role="status">
-      <p className="table-loading-title">Loading notes…</p>
-      <p className="table-loading-detail">{detail}</p>
-    </div>
-  );
-}
-
-export function TableLoadErrorBody({
-  error,
-  errorTitle,
-  onRetry,
-}: {
-  error: string;
-  errorTitle: string;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="table-load-error-body">
-      <div className="table-load-error-copy" role="alert">
-        <h2 className="table-load-error-title">{errorTitle}</h2>
-        <p className="table-load-error-detail">{error}</p>
+export const TableLoadingBody = function TableLoadingBody({
+    detail,
+  }: {
+    detail: string;
+  }) {
+    return (
+      <div className="table-loading-body" role="status">
+        <p className="table-loading-title">Loading notes…</p>
+        <p className="table-loading-detail">{detail}</p>
       </div>
-      <p className="table-load-error-note">
-        Your notes stay on this device and aren’t affected.
-      </p>
-      <button className="button button-primary" onClick={onRetry} type="button">
-        Try again
-      </button>
-    </div>
-  );
-}
+    );
+  },
+  TableLoadErrorBody = function TableLoadErrorBody({
+    error,
+    errorTitle,
+    onRetry,
+  }: {
+    error: string;
+    errorTitle: string;
+    onRetry: () => void;
+  }) {
+    return (
+      <div className="table-load-error-body">
+        <div className="table-load-error-copy" role="alert">
+          <h2 className="table-load-error-title">{errorTitle}</h2>
+          <p className="table-load-error-detail">{error}</p>
+        </div>
+        <p className="table-load-error-note">
+          Your notes stay on this device and aren’t affected.
+        </p>
+        <button
+          className="button button-primary"
+          onClick={onRetry}
+          type="button"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  };

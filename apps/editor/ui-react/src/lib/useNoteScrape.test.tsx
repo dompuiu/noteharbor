@@ -5,22 +5,22 @@ import { emptyNoteForm } from "./noteForm";
 
 const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
-    function __hoisted1() {
-      return {
-        desktop: false,
-        bridge: null as Record<string, unknown> | null,
+    const __hoisted1 = function __hoisted1() {
+        return {
+          desktop: false,
+          bridge: null as Record<string, unknown> | null,
+        };
+      },
+      __hoisted2 = function __hoisted2() {
+        return {
+          scrapePreview: vi.fn(),
+        };
+      },
+      __hoisted3 = function __hoisted3() {
+        const SCRAPE_TOAST_MS = 4000,
+          BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
+        return { SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS };
       };
-    }
-    function __hoisted2() {
-      return {
-        scrapePreview: vi.fn(),
-      };
-    }
-    function __hoisted3() {
-      const SCRAPE_TOAST_MS = 4000,
-        BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
-      return { SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS };
-    }
     return { state: __hoisted1(), api: __hoisted2(), ...__hoisted3() };
   });
 
@@ -43,7 +43,7 @@ import { useNoteScrape } from "./useNoteScrape";
 import type { NoteFormState } from "./noteForm";
 
 {
-  function setup(form: Partial<NoteFormState> = {}) {
+  const setup = function setup(form: Partial<NoteFormState> = {}) {
     let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
     const formRef = { current: currentForm };
     {
@@ -74,7 +74,7 @@ import type { NoteFormState } from "./noteForm";
         }
       }
     }
-  }
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();

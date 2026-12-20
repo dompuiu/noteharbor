@@ -1,125 +1,129 @@
 import type { JsonValue, Note } from "../types/domain";
 import { textValue } from "../lib/text";
 
-function formatScrapedLabel(label: string): string {
-  return textValue(label)
-    .split("_")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function isHttpUrl(value: unknown): boolean {
-  return /^https?:\/\//i.test(textValue(value ?? "").trim());
-}
-
-function getScrapePanelTitle(note: Note | null | undefined): string {
-  const company = String(note?.grading_company ?? "").trim();
-  return company ? `${company} scrape` : "Scraped details";
-}
-
 // The scraped labels that are worth a place on the slide itself. Each group
 // Lists the spellings the three graders use so one value is shown once, never
 // Repeated under two labels.
-const scrapedDetailCuration = [
-  { label: "Country", keys: ["country", "region"] },
-  {
-    label: "Catalog",
-    keys: ["catalog", "catalog_number", "catalog_no", "world_pick"],
-  },
-  {
-    label: "Date",
-    keys: ["date", "issue_date", "currency_date", "year", "years"],
-  },
-  { label: "Grade", keys: ["grade", "display_grade", "grade_desc"] },
-  {
-    label: "Comment",
-    keys: ["comment", "comments", "page_comments", "banknote_details"],
-  },
-];
-
-function getScrapedDetailSections(entries: [string, JsonValue][]): {
-  curated: [string, JsonValue][];
-  more: [string, JsonValue][];
-} {
-  const values = new Map(entries),
-    curated: [string, JsonValue][] = [],
-    consumed = new Set<string>();
-
-  scrapedDetailCuration.forEach(({ label, keys }) => {
-    const key = keys.find((candidate) => values.has(candidate));
-
-    if (!key) {
-      return;
-    }
-
+let scrapedDetailCuration = [
+    { label: "Country", keys: ["country", "region"] },
     {
-      const value = values.get(key);
+      label: "Catalog",
+      keys: ["catalog", "catalog_number", "catalog_no", "world_pick"],
+    },
+    {
+      label: "Date",
+      keys: ["date", "issue_date", "currency_date", "year", "years"],
+    },
+    { label: "Grade", keys: ["grade", "display_grade", "grade_desc"] },
+    {
+      label: "Comment",
+      keys: ["comment", "comments", "page_comments", "banknote_details"],
+    },
+  ],
+  formatScrapedLabel = function formatScrapedLabel(label: string): string {
+    return textValue(label)
+      .split("_")
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ");
+  },
+  isHttpUrl = function isHttpUrl(value: unknown): boolean {
+    return /^https?:\/\//i.test(textValue(value ?? "").trim());
+  },
+  getScrapePanelTitle = function getScrapePanelTitle(
+    note: Note | null | undefined,
+  ): string {
+    const company = String(note?.grading_company ?? "").trim();
+    return company ? `${company} scrape` : "Scraped details";
+  },
+  getScrapedDetailSections = function getScrapedDetailSections(
+    entries: [string, JsonValue][],
+  ): {
+    curated: [string, JsonValue][];
+    more: [string, JsonValue][];
+  } {
+    const values = new Map(entries),
+      curated: [string, JsonValue][] = [],
+      consumed = new Set<string>();
 
-      if (value === undefined) {
+    scrapedDetailCuration.forEach(({ label, keys }) => {
+      const key = keys.find((candidate) => values.has(candidate));
+
+      if (!key) {
         return;
       }
 
-      curated.push([label, value]);
+      {
+        const value = values.get(key);
 
-      // Hide the spellings that repeat the chosen value, but keep a synonym
-      // That carries something different for the disclosure.
-      keys.forEach((candidate) => {
-        if (
-          values.has(candidate) &&
-          textValue(values.get(candidate)) === textValue(value)
-        ) {
-          consumed.add(candidate);
+        if (value === undefined) {
+          return;
         }
+
+        curated.push([label, value]);
+
+        // Hide the spellings that repeat the chosen value, but keep a synonym
+        // That carries something different for the disclosure.
+        keys.forEach((candidate) => {
+          if (
+            values.has(candidate) &&
+            textValue(values.get(candidate)) === textValue(value)
+          ) {
+            consumed.add(candidate);
+          }
+        });
+      }
+    });
+
+    return {
+      curated,
+      more: entries.filter(([key]) => !consumed.has(key)),
+    };
+  },
+  getSourceHost = function getSourceHost(
+    value: JsonValue | null | undefined,
+  ): string {
+    try {
+      return new URL(textValue(value)).host || "View source page";
+    } catch {
+      return "View source page";
+    }
+  },
+  getScrapedDetailEntries = function getScrapedDetailEntries(
+    note: Note | null | undefined,
+  ): [string, JsonValue][] {
+    const scrapedData = note?.scraped_data ?? null;
+
+    if (!scrapedData || typeof scrapedData !== "object") {
+      return [];
+    }
+
+    {
+      const record = scrapedData as unknown as Record<string, JsonValue>,
+        nested = record.details,
+        details = nested && typeof nested === "object" ? nested : record;
+
+      return Object.entries(details).filter(([key, value]) => {
+        if (key === "images" || key === "details") {
+          return false;
+        }
+
+        if (value === null) {
+          return false;
+        }
+
+        return textValue(value).trim() !== "";
       });
     }
-  });
-
-  return {
-    curated,
-    more: entries.filter(([key]) => !consumed.has(key)),
   };
-}
-
-function getSourceHost(value: JsonValue | null | undefined): string {
-  try {
-    return new URL(textValue(value)).host || "View source page";
-  } catch {
-    return "View source page";
-  }
-}
-
-function getScrapedDetailEntries(
-  note: Note | null | undefined,
-): [string, JsonValue][] {
-  const scrapedData = note?.scraped_data ?? null;
-
-  if (!scrapedData || typeof scrapedData !== "object") {
-    return [];
-  }
-
-  {
-    const record = scrapedData as unknown as Record<string, JsonValue>,
-      nested = record.details,
-      details = nested && typeof nested === "object" ? nested : record;
-
-    return Object.entries(details).filter(([key, value]) => {
-      if (key === "images" || key === "details") {
-        return false;
-      }
-
-      if (value === null) {
-        return false;
-      }
-
-      return textValue(value).trim() !== "";
-    });
-  }
-}
 
 // The slide's scraped fields, curated first and the rest behind a disclosure.
 // A note with no scraped data renders nothing here.
-export function ScrapedDetailsPanel({ note }: { note: Note }) {
+export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
+  note,
+}: {
+  note: Note;
+}) {
   const scrapedDetailEntries = getScrapedDetailEntries(note),
     { curated: curatedScrapedDetails, more: moreScrapedDetails } =
       getScrapedDetailSections(scrapedDetailEntries);
@@ -183,4 +187,4 @@ export function ScrapedDetailsPanel({ note }: { note: Note }) {
       ) : null}
     </div>
   );
-}
+};

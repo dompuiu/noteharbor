@@ -12,7 +12,43 @@ const ROW_HEIGHT = 43,
   collections = [
     makeCollection({ id: 1, name: "Default", note_count: 3 }),
     makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-  ];
+  ],
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  requireNotesNote = function requireNotesNote(id: number): Note {
+    const found = notesDb.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
+  renderTable = function renderTable(onNoteCountChange = vi.fn()) {
+    const view = render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections}
+          collectionsError=""
+          loadingCollections={false}
+          onNoteCountChange={onNoteCountChange}
+        />
+      </MemoryRouter>,
+    );
+
+    return { ...view, onNoteCountChange };
+  },
+  openRowMenu = async function openRowMenu(
+    user: ReturnType<typeof userEvent.setup>,
+    denomination: string,
+  ) {
+    await screen.findByText(denomination);
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${denomination}` }),
+    );
+    return screen.findByRole("menu", { name: `Actions for ${denomination}` });
+  };
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -67,50 +103,10 @@ import type { Note } from "../types/domain";
 
 let notesDb: Note[];
 
-function note(id: number, denomination: string): Note {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function requireNotesNote(id: number): Note {
-  const found = notesDb.find((entry) => entry.id === id);
-  if (!found) {
-    throw new Error(`Missing note ${id}`);
-  }
-  return found;
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function renderTable(onNoteCountChange = vi.fn()) {
-  const view = render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={collections[0]}
-        collectionId={1}
-        collections={collections}
-        collectionsError=""
-        loadingCollections={false}
-        onNoteCountChange={onNoteCountChange}
-      />
-    </MemoryRouter>,
-  );
-
-  return { ...view, onNoteCountChange };
-}
-
-async function openRowMenu(
-  user: ReturnType<typeof userEvent.setup>,
-  denomination: string,
-) {
-  await screen.findByText(denomination);
-  await user.click(
-    screen.getByRole("button", { name: `Actions for ${denomination}` }),
-  );
-  return screen.findByRole("menu", { name: `Actions for ${denomination}` });
 }
 
 beforeEach(() => {

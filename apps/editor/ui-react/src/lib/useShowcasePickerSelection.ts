@@ -11,7 +11,7 @@ interface UseShowcasePickerSelectionOptions {
 
 // The picker's accumulated selection. It survives a filter change, while the
 // Header checkbox mirrors only the visible window.
-export function useShowcasePickerSelection({
+export const useShowcasePickerSelection = function useShowcasePickerSelection({
   addedIds,
   singleSelect,
   visible,
@@ -39,67 +39,64 @@ export function useShowcasePickerSelection({
     }
   }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
-  function toggle(noteId: number): void {
-    if (addedIds.has(noteId)) {
-      return;
-    }
-
-    setSelectedIds((current) => {
-      if (singleSelect) {
-        return current.has(noteId) ? new Set() : new Set([noteId]);
+  let toggle = function toggle(noteId: number): void {
+      if (addedIds.has(noteId)) {
+        return;
       }
 
-      const next = new Set(current);
-
-      if (next.has(noteId)) {
-        next.delete(noteId);
-      } else {
-        next.add(noteId);
-      }
-
-      return next;
-    });
-  }
-
-  // Select all adds every currently filtered row that is not already in the
-  // Node; Deselect all removes the currently filtered rows from the selection.
-  // Neither touches picks made under another filter, so the selection
-  // Accumulates across filter changes.
-  function selectAll() {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-
-      visible.forEach((note) => {
-        if (!addedIds.has(note.id)) {
-          next.add(note.id);
+      setSelectedIds((current) => {
+        if (singleSelect) {
+          return current.has(noteId) ? new Set() : new Set([noteId]);
         }
+
+        const next = new Set(current);
+
+        if (next.has(noteId)) {
+          next.delete(noteId);
+        } else {
+          next.add(noteId);
+        }
+
+        return next;
       });
+    },
+    // Select all adds every currently filtered row that is not already in the
+    // Node; Deselect all removes the currently filtered rows from the selection.
+    // Neither touches picks made under another filter, so the selection
+    // Accumulates across filter changes.
+    selectAll = function selectAll() {
+      setSelectedIds((current) => {
+        const next = new Set(current);
 
-      return next;
-    });
-  }
+        visible.forEach((note) => {
+          if (!addedIds.has(note.id)) {
+            next.add(note.id);
+          }
+        });
 
-  function deselectAll() {
-    setSelectedIds((current) => {
-      const next = new Set(current);
-
-      visible.forEach((note) => {
-        next.delete(note.id);
+        return next;
       });
+    },
+    deselectAll = function deselectAll() {
+      setSelectedIds((current) => {
+        const next = new Set(current);
 
-      return next;
-    });
-  }
+        visible.forEach((note) => {
+          next.delete(note.id);
+        });
 
-  // The header checkbox is the picker's only bulk control: checked selects
-  // Every visible pickable note, unchecked (or indeterminate) clears them.
-  function toggleSelectAllVisible() {
-    if (allVisibleSelected) {
-      deselectAll();
-    } else {
-      selectAll();
-    }
-  }
+        return next;
+      });
+    },
+    // The header checkbox is the picker's only bulk control: checked selects
+    // Every visible pickable note, unchecked (or indeterminate) clears them.
+    toggleSelectAllVisible = function toggleSelectAllVisible() {
+      if (allVisibleSelected) {
+        deselectAll();
+      } else {
+        selectAll();
+      }
+    };
 
   return {
     selectedIds,
@@ -109,4 +106,4 @@ export function useShowcasePickerSelection({
     toggle,
     toggleSelectAllVisible,
   };
-}
+};

@@ -54,67 +54,99 @@ const EDITED_NOTE_ID = 7,
     "Import / Export",
     "Summer",
     "Vienna",
-  ];
+  ],
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  requireElement = function requireElement(element: Element | null): Element {
+    if (!element) {
+      throw new Error("expected element");
+    }
 
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
-}
+    return element;
+  },
+  requireHtmlElement = function requireHtmlElement(
+    element: Element | null,
+  ): HTMLElement {
+    if (!(element instanceof HTMLElement)) {
+      throw new TypeError("expected HTMLElement");
+    }
 
-function requireElement(element: Element | null): Element {
-  if (!element) {
-    throw new Error("expected element");
-  }
+    return element;
+  },
+  // Mirrors App's shell: the sidebar sits beside a main region whose first
+  // Child is the inert focus anchor that Escape hands focus to.
+  renderSidebar = async function renderSidebar(path: string) {
+    const pageFocusRef = createRef<HTMLSpanElement>(),
+      view = render(
+        <MemoryRouter initialEntries={[path]}>
+          <LocationProbe />
+          <ToastProvider>
+            <CollectionsProvider>
+              <ShowcasesProvider>
+                <Sidebar pageFocusRef={pageFocusRef} />
+              </ShowcasesProvider>
+            </CollectionsProvider>
+            <main>
+              <span
+                className="page-focus-anchor"
+                data-testid="page-anchor"
+                ref={pageFocusRef}
+                tabIndex={-1}
+              />
+            </main>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
 
-  return element;
-}
-
-function requireHtmlElement(element: Element | null): HTMLElement {
-  if (!(element instanceof HTMLElement)) {
-    throw new TypeError("expected HTMLElement");
-  }
-
-  return element;
-}
-
-// Mirrors App's shell: the sidebar sits beside a main region whose first
-// Child is the inert focus anchor that Escape hands focus to.
-async function renderSidebar(path: string) {
-  const pageFocusRef = createRef<HTMLSpanElement>(),
-    view = render(
-      <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <ToastProvider>
-          <CollectionsProvider>
-            <ShowcasesProvider>
-              <Sidebar pageFocusRef={pageFocusRef} />
-            </ShowcasesProvider>
-          </CollectionsProvider>
-          <main>
-            <span
-              className="page-focus-anchor"
-              data-testid="page-anchor"
-              ref={pageFocusRef}
-              tabIndex={-1}
-            />
-          </main>
-        </ToastProvider>
-      </MemoryRouter>,
+    // Wait for the data-driven rows before interacting.
+    await screen.findByRole("link", { name: "Summer" });
+    await screen.findByRole("link", { name: "Default" });
+    return { ...view, pageFocusRef };
+  },
+  newShowcaseButton = function newShowcaseButton() {
+    return screen.getByRole("button", { name: "New showcase" });
+  },
+  newCollectionButton = function newCollectionButton() {
+    return screen.getByRole("button", { name: "New collection" });
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    props: Record<string, unknown> = {},
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer(): TestDataTransfer {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    };
+  },
+  showcaseLabels = function showcaseLabels(
+    container: Element,
+  ): (string | null)[] {
+    return Array.from(
+      container.querySelectorAll(
+        '.sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
+      ),
+      (element) => element.textContent,
     );
-
-  // Wait for the data-driven rows before interacting.
-  await screen.findByRole("link", { name: "Summer" });
-  await screen.findByRole("link", { name: "Default" });
-  return { ...view, pageFocusRef };
-}
-
-function newShowcaseButton() {
-  return screen.getByRole("button", { name: "New showcase" });
-}
-
-function newCollectionButton() {
-  return screen.getByRole("button", { name: "New collection" });
-}
+  },
+  collectionLabels = function collectionLabels(
+    container: Element,
+  ): (string | null)[] {
+    return Array.from(
+      container.querySelectorAll(
+        '.sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
+      ),
+      (element) => element.textContent,
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -455,7 +487,7 @@ describe("Sidebar collapsed identity", () => {
     // A screen that owns a collection's notes reports its landed count back
     // Through the provider; the rail must repaint from that one row rather than
     // Keep the boot-time number.
-    function CountWriter() {
+    let CountWriter = function CountWriter() {
       const { setCollectionNoteCount } = useCollections();
       return (
         <button
@@ -465,7 +497,7 @@ describe("Sidebar collapsed identity", () => {
           Report count
         </button>
       );
-    }
+    };
 
     const user = userEvent.setup();
     render(
@@ -1189,44 +1221,11 @@ describe("Sidebar keyboard cursor", () => {
   });
 });
 
-function dragEvent(type: string, props: Record<string, unknown> = {}): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
 interface TestDataTransfer {
   effectAllowed: string;
   setData: (format: string, data: string) => void;
   setDragImage: (image: Element | null, x: number, y: number) => void;
   getData: (format: string) => string;
-}
-
-function makeDataTransfer(): TestDataTransfer {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
-  };
-}
-
-function showcaseLabels(container: Element): (string | null)[] {
-  return Array.from(
-    container.querySelectorAll(
-      '.sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
-    ),
-    (element) => element.textContent,
-  );
-}
-
-function collectionLabels(container: Element): (string | null)[] {
-  return Array.from(
-    container.querySelectorAll(
-      '.sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
-    ),
-    (element) => element.textContent,
-  );
 }
 
 describe("Sidebar collection rows", () => {

@@ -212,70 +212,71 @@ const shortcutGroups = [
   shortcutColumns = Array.from(
     { length: SHORTCUT_COLUMN_COUNT },
     (_, index) => index + 1,
-  ).map((column) => shortcutGroups.filter((group) => group.column === column));
+  ).map((column) => shortcutGroups.filter((group) => group.column === column)),
+  KeyboardShortcutsHelp = function KeyboardShortcutsHelp({
+    onClose,
+  }: KeyboardShortcutsHelpProps) {
+    useEffect(() => {
+      const onKeyDown = function onKeyDown(event: KeyboardEvent) {
+        if (event.key === "Escape" || event.key === "?") {
+          event.preventDefault();
+          onClose();
+        }
+      };
+
+      window.addEventListener("keydown", onKeyDown);
+
+      return () => window.removeEventListener("keydown", onKeyDown);
+    }, [onClose]);
+
+    return (
+      <ModalBackdrop
+        ariaLabel="Keyboard shortcuts"
+        backdropClassName="shortcuts-overlay"
+        onClose={onClose}
+        panelClassName="shortcuts-panel"
+      >
+        <div className="shortcuts-panel-header">
+          <p className="eyebrow">Keyboard shortcuts</p>
+          <button
+            aria-label="Close keyboard shortcuts"
+            className="icon-link"
+            data-shortcut="Esc"
+            onClick={onClose}
+            type="button"
+          >
+            Close
+          </button>
+        </div>
+        <div className="shortcuts-groups">
+          {shortcutColumns.map((groups, index) => (
+            <div className="shortcuts-column" key={index}>
+              {groups.map((group) => (
+                <div className="shortcuts-group" key={group.title}>
+                  <h3>{group.title}</h3>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={`${item.description}|${item.keys.join("+")}`}>
+                        <span className="shortcuts-keys">
+                          {item.keys.map((key) => (
+                            <kbd key={key}>{key}</kbd>
+                          ))}
+                        </span>
+                        <span>{item.description}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </ModalBackdrop>
+    );
+  };
 
 interface KeyboardShortcutsHelpProps {
   onClose: () => void;
-}
-
-function KeyboardShortcutsHelp({ onClose }: KeyboardShortcutsHelpProps) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" || event.key === "?") {
-        event.preventDefault();
-        onClose();
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
-  return (
-    <ModalBackdrop
-      ariaLabel="Keyboard shortcuts"
-      backdropClassName="shortcuts-overlay"
-      onClose={onClose}
-      panelClassName="shortcuts-panel"
-    >
-      <div className="shortcuts-panel-header">
-        <p className="eyebrow">Keyboard shortcuts</p>
-        <button
-          aria-label="Close keyboard shortcuts"
-          className="icon-link"
-          data-shortcut="Esc"
-          onClick={onClose}
-          type="button"
-        >
-          Close
-        </button>
-      </div>
-      <div className="shortcuts-groups">
-        {shortcutColumns.map((groups, index) => (
-          <div className="shortcuts-column" key={index}>
-            {groups.map((group) => (
-              <div className="shortcuts-group" key={group.title}>
-                <h3>{group.title}</h3>
-                <ul>
-                  {group.items.map((item) => (
-                    <li key={`${item.description}|${item.keys.join("+")}`}>
-                      <span className="shortcuts-keys">
-                        {item.keys.map((key) => (
-                          <kbd key={key}>{key}</kbd>
-                        ))}
-                      </span>
-                      <span>{item.description}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </ModalBackdrop>
-  );
 }
 
 export { KeyboardShortcutsHelp };

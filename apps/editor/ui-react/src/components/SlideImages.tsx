@@ -15,7 +15,7 @@ interface SlideImagesProps {
 // The room's plate strip. Each face is a button that enlarges the image in the
 // Popover; the trigger element is handed back so closing the popover can
 // Return focus to it.
-export function SlideImages({
+export const SlideImages = function SlideImages({
   failedSources,
   holdFull,
   items,
@@ -83,4 +83,4 @@ export function SlideImages({
       )}
     </div>
   );
-}
+};

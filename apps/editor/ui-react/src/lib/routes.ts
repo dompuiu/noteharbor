@@ -29,29 +29,28 @@ export const CATALOG_ROUTES = {
   // Where an unknown route lands. This is the collections home: it resolves to
   // The first collection view (or the empty-library prompt when there are no
   // Collections), so the catch-all and any future default agree.
-  DEFAULT_DESTINATION = CATALOG_ROUTES.collections;
-
-// View-mode drill is URL-synced through a single query parameter: the current
-// Node is `?node=<id>` and the root has no parameter. A null id clears it.
-export function showcaseNodeSearch(
-  nodeId: number | string | null | undefined,
-): string {
-  return nodeId == null ? "" : `?node=${nodeId}`;
-}
-
-// The Note editor opens over the screen it was launched from, named in the
-// Hash so a reload comes back into it: `#edit/<noteId>`. The Table screen and
-// The Showcase canvas share the shape.
-export function noteEditorHash(noteId: number | string): string {
-  return `#edit/${noteId}`;
-}
-
-// The Note id in a `#edit/<noteId>` hash, or null for any other hash.
-export function parseNoteEditorHash(hash: unknown): number | null {
-  const [path] = textValue(hash ?? "")
-      .replace(/^#/, "")
-      .split("?"),
-    match = /^edit\/(\d+)$/.exec(path),
-    noteId = match ? Number(match[1]) : 0;
-  return Number.isSafeInteger(noteId) && noteId > 0 ? noteId : null;
-}
+  DEFAULT_DESTINATION = CATALOG_ROUTES.collections,
+  // View-mode drill is URL-synced through a single query parameter: the current
+  // Node is `?node=<id>` and the root has no parameter. A null id clears it.
+  showcaseNodeSearch = function showcaseNodeSearch(
+    nodeId: number | string | null | undefined,
+  ): string {
+    return nodeId == null ? "" : `?node=${nodeId}`;
+  },
+  // The Note editor opens over the screen it was launched from, named in the
+  // Hash so a reload comes back into it: `#edit/<noteId>`. The Table screen and
+  // The Showcase canvas share the shape.
+  noteEditorHash = function noteEditorHash(noteId: number | string): string {
+    return `#edit/${noteId}`;
+  },
+  // The Note id in a `#edit/<noteId>` hash, or null for any other hash.
+  parseNoteEditorHash = function parseNoteEditorHash(
+    hash: unknown,
+  ): number | null {
+    const [path] = textValue(hash ?? "")
+        .replace(/^#/, "")
+        .split("?"),
+      match = /^edit\/(\d+)$/.exec(path),
+      noteId = match ? Number(match[1]) : 0;
+    return Number.isSafeInteger(noteId) && noteId > 0 ? noteId : null;
+  };

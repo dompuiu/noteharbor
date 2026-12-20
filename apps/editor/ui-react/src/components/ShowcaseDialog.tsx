@@ -15,7 +15,7 @@ interface ShowcaseDialogProps {
 // A small modal shell for the showcase's one-off forms (rename, catalog shell
 // Details). The Add dialog has its own richer shell; this one is the plain
 // Headed dialog both share the backdrop and Escape behaviour with.
-function ShowcaseDialog({
+const ShowcaseDialog = function ShowcaseDialog({
   children,
   className = "",
   onClose,
@@ -56,6 +56,6 @@ function ShowcaseDialog({
       {children}
     </ModalBackdrop>
   );
-}
+};
 
 export { ShowcaseDialog };

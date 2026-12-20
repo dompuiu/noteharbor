@@ -32,7 +32,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     vi.unstubAllGlobals();
   });
 
-  function setup(overrides: Record<string, unknown> = {}) {
+  let setup = function setup(overrides: Record<string, unknown> = {}) {
     const selectedIdsRef = { current: [1, 2] as number[] };
     {
       const options = {
@@ -58,7 +58,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         return { result, options, selectedIdsRef, unmount };
       }
     }
-  }
+  };
 
   describe("useBulkNoteEditing panels and move dialog", () => {
     test("guards move dialog opening and slices the selection in table order", () => {

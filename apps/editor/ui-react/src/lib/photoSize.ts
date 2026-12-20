@@ -15,7 +15,127 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   DEFAULT_PHOTO_SIZE: PhotoSize = "small",
   photoSizeValues = new Set<string>(
     PHOTO_SIZE_OPTIONS.map((option) => option.value),
-  );
+  ),
+  isPhotoSize = function isPhotoSize(value: unknown): value is PhotoSize {
+    return typeof value === "string" && photoSizeValues.has(value);
+  },
+  normalizePhotoSize = function normalizePhotoSize(value: unknown): PhotoSize {
+    return isPhotoSize(value) ? value : DEFAULT_PHOTO_SIZE;
+  },
+  readStoredPhotoSize = function readStoredPhotoSize(): PhotoSize {
+    if (typeof window === "undefined") {
+      return DEFAULT_PHOTO_SIZE;
+    }
+
+    return normalizePhotoSize(
+      window.localStorage.getItem(SHOWCASE_PHOTO_SIZE_STORAGE_KEY),
+    );
+  },
+  writeStoredPhotoSize = function writeStoredPhotoSize(
+    photoSize: unknown,
+  ): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    window.localStorage.setItem(
+      SHOWCASE_PHOTO_SIZE_STORAGE_KEY,
+      normalizePhotoSize(photoSize),
+    );
+  },
+  minWidthForPhotoSize = function minWidthForPhotoSize(
+    photoSize: unknown,
+  ): number {
+    const normalized = normalizePhotoSize(photoSize),
+      option = PHOTO_SIZE_OPTIONS.find((entry) => entry.value === normalized);
+    return option?.minWidth ?? PHOTO_SIZE_OPTIONS[0].minWidth;
+  },
+  hasPhotoSizeBridgeMethods = function hasPhotoSizeBridgeMethods(
+    bridge: NoteHarborDesktop,
+  ): bridge is PhotoSizeBridge {
+    return (
+      typeof bridge.getShowcasePhotoSize === "function" &&
+      typeof bridge.setShowcasePhotoSize === "function"
+    );
+  },
+  getDesktopPhotoSizeBridge =
+    function getDesktopPhotoSizeBridge(): PhotoSizeBridge | null {
+      if (typeof window === "undefined") {
+        return null;
+      }
+
+      const bridge = window.noteHarborDesktop;
+      if (!bridge || !hasPhotoSizeBridgeMethods(bridge)) {
+        return null;
+      }
+
+      return bridge;
+    },
+  // Read the remembered size once, then persist every change, so the choice
+  // Survives a reload and applies in both view and edit mode.
+  usePhotoSize = function usePhotoSize(): [
+    PhotoSize,
+    Dispatch<SetStateAction<PhotoSize>>,
+  ] {
+    const [photoSize, setPhotoSize] = useState<PhotoSize>(readStoredPhotoSize),
+      // The desktop app serves the web UI from an embedded server on a random
+      // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
+      // File-backed desktop preference so the choice survives restarts.
+      desktopReadyRef = useRef(false),
+      initialPhotoSizeRef = useRef(photoSize),
+      photoSizeRef = useRef(photoSize);
+
+    useEffect(() => {
+      photoSizeRef.current = photoSize;
+    });
+
+    useEffect(() => {
+      const bridge = getDesktopPhotoSizeBridge();
+      if (!bridge) {
+        return;
+      }
+
+      let cancelled = false;
+      bridge
+        .getShowcasePhotoSize()
+        .then((value) => {
+          if (cancelled) {
+            return;
+          }
+          // A change made before hydration finished wins over the stored value.
+          if (value !== null) {
+            const normalized = normalizePhotoSize(value);
+            if (
+              photoSizeRef.current === initialPhotoSizeRef.current &&
+              normalized !== photoSizeRef.current
+            ) {
+              setPhotoSize(normalized);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) {
+            desktopReadyRef.current = true;
+          }
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+
+    useEffect(() => {
+      writeStoredPhotoSize(photoSize);
+      if (desktopReadyRef.current) {
+        getDesktopPhotoSizeBridge()
+          ?.setShowcasePhotoSize(photoSize)
+          .catch(() => {});
+      }
+    }, [photoSize]);
+
+    return [photoSize, setPhotoSize];
+  };
 
 type PhotoSize = "small" | "medium" | "large";
 
@@ -30,126 +150,6 @@ type PhotoSizeBridge = NoteHarborDesktop & {
   getShowcasePhotoSize: NonNullable<NoteHarborDesktop["getShowcasePhotoSize"]>;
   setShowcasePhotoSize: NonNullable<NoteHarborDesktop["setShowcasePhotoSize"]>;
 };
-
-function isPhotoSize(value: unknown): value is PhotoSize {
-  return typeof value === "string" && photoSizeValues.has(value);
-}
-
-function normalizePhotoSize(value: unknown): PhotoSize {
-  return isPhotoSize(value) ? value : DEFAULT_PHOTO_SIZE;
-}
-
-function readStoredPhotoSize(): PhotoSize {
-  if (typeof window === "undefined") {
-    return DEFAULT_PHOTO_SIZE;
-  }
-
-  return normalizePhotoSize(
-    window.localStorage.getItem(SHOWCASE_PHOTO_SIZE_STORAGE_KEY),
-  );
-}
-
-function writeStoredPhotoSize(photoSize: unknown): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(
-    SHOWCASE_PHOTO_SIZE_STORAGE_KEY,
-    normalizePhotoSize(photoSize),
-  );
-}
-
-function minWidthForPhotoSize(photoSize: unknown): number {
-  const normalized = normalizePhotoSize(photoSize),
-    option = PHOTO_SIZE_OPTIONS.find((entry) => entry.value === normalized);
-  return option?.minWidth ?? PHOTO_SIZE_OPTIONS[0].minWidth;
-}
-
-function hasPhotoSizeBridgeMethods(
-  bridge: NoteHarborDesktop,
-): bridge is PhotoSizeBridge {
-  return (
-    typeof bridge.getShowcasePhotoSize === "function" &&
-    typeof bridge.setShowcasePhotoSize === "function"
-  );
-}
-
-function getDesktopPhotoSizeBridge(): PhotoSizeBridge | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const bridge = window.noteHarborDesktop;
-  if (!bridge || !hasPhotoSizeBridgeMethods(bridge)) {
-    return null;
-  }
-
-  return bridge;
-}
-
-// Read the remembered size once, then persist every change, so the choice
-// Survives a reload and applies in both view and edit mode.
-function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
-  const [photoSize, setPhotoSize] = useState<PhotoSize>(readStoredPhotoSize),
-    // The desktop app serves the web UI from an embedded server on a random
-    // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
-    // File-backed desktop preference so the choice survives restarts.
-    desktopReadyRef = useRef(false),
-    initialPhotoSizeRef = useRef(photoSize),
-    photoSizeRef = useRef(photoSize);
-
-  useEffect(() => {
-    photoSizeRef.current = photoSize;
-  });
-
-  useEffect(() => {
-    const bridge = getDesktopPhotoSizeBridge();
-    if (!bridge) {
-      return;
-    }
-
-    let cancelled = false;
-    bridge
-      .getShowcasePhotoSize()
-      .then((value) => {
-        if (cancelled) {
-          return;
-        }
-        // A change made before hydration finished wins over the stored value.
-        if (value !== null) {
-          const normalized = normalizePhotoSize(value);
-          if (
-            photoSizeRef.current === initialPhotoSizeRef.current &&
-            normalized !== photoSizeRef.current
-          ) {
-            setPhotoSize(normalized);
-          }
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) {
-          desktopReadyRef.current = true;
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    writeStoredPhotoSize(photoSize);
-    if (desktopReadyRef.current) {
-      getDesktopPhotoSizeBridge()
-        ?.setShowcasePhotoSize(photoSize)
-        .catch(() => {});
-    }
-  }, [photoSize]);
-
-  return [photoSize, setPhotoSize];
-}
 
 export {
   PHOTO_SIZE_OPTIONS,

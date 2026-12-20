@@ -148,81 +148,84 @@ export const AnchoredPopover = forwardRef<
     }
   }, [menuRef, open]);
 
-  function closePanel({
-    returnFocus = false,
-  }: AnchoredPopoverCloseOptions = {}) {
-    setOpen(false);
-
-    if (returnFocus) {
-      document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
-    }
-  }
-
-  function toggle() {
-    if (open) {
+  let closePanel = function closePanel({
+      returnFocus = false,
+    }: AnchoredPopoverCloseOptions = {}) {
       setOpen(false);
-      return;
-    }
 
-    openPopover();
-  }
+      if (returnFocus) {
+        document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
+      }
+    },
+    toggle = function toggle() {
+      if (open) {
+        setOpen(false);
+        return;
+      }
 
-  function handleTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
-    // The trigger owns Escape only while the panel is open, where closing it
-    // Is the first step. Closed, leaving the event alone lets the table's
-    // Chrome rule clear a selection or a filter, as it does for the rest of
-    // The rail.
-    if (!open || event.key !== "Escape") {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    closePanel({ returnFocus: true });
-  }
-
-  function handleTriggerBlur(event: ReactFocusEvent<HTMLButtonElement>) {
-    // The panel stays open when focus returns to its trigger for a second
-    // Look, so the trigger is the one that has to close it when focus moves
-    // On again; otherwise the panel would linger over the table through the
-    // Rest of the Tab stops.
-    if (
-      !open ||
-      (event.relatedTarget instanceof Node &&
-        menuRef.current?.contains(event.relatedTarget))
+      openPopover();
+    },
+    handleTriggerKeyDown = function handleTriggerKeyDown(
+      event: ReactKeyboardEvent<HTMLButtonElement>,
     ) {
-      return;
-    }
+      // The trigger owns Escape only while the panel is open, where closing it
+      // Is the first step. Closed, leaving the event alone lets the table's
+      // Chrome rule clear a selection or a filter, as it does for the rest of
+      // The rail.
+      if (!open || event.key !== "Escape") {
+        return;
+      }
 
-    setOpen(false);
-  }
-
-  function handlePanelKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       closePanel({ returnFocus: true });
-      return;
-    }
-
-    // The caller navigates inside the panel it was handed; the shell keeps
-    // The ref so the trigger's aria can point at the same element.
-    panelKeyDownRef.current?.(event, menuRef.current);
-  }
-
-  function handlePanelBlur(event: ReactFocusEvent<HTMLDivElement>) {
-    // Tabbing out of the panel closes it; focus moving between its controls,
-    // Or back to the trigger for a second look, stays inside.
-    if (
-      event.relatedTarget instanceof Node &&
-      (menuRef.current?.contains(event.relatedTarget) ||
-        buttonRef.current?.contains(event.relatedTarget))
+    },
+    handleTriggerBlur = function handleTriggerBlur(
+      event: ReactFocusEvent<HTMLButtonElement>,
     ) {
-      return;
-    }
+      // The panel stays open when focus returns to its trigger for a second
+      // Look, so the trigger is the one that has to close it when focus moves
+      // On again; otherwise the panel would linger over the table through the
+      // Rest of the Tab stops.
+      if (
+        !open ||
+        (event.relatedTarget instanceof Node &&
+          menuRef.current?.contains(event.relatedTarget))
+      ) {
+        return;
+      }
 
-    setOpen(false);
-  }
+      setOpen(false);
+    },
+    handlePanelKeyDown = function handlePanelKeyDown(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closePanel({ returnFocus: true });
+        return;
+      }
+
+      // The caller navigates inside the panel it was handed; the shell keeps
+      // The ref so the trigger's aria can point at the same element.
+      panelKeyDownRef.current?.(event, menuRef.current);
+    },
+    handlePanelBlur = function handlePanelBlur(
+      event: ReactFocusEvent<HTMLDivElement>,
+    ) {
+      // Tabbing out of the panel closes it; focus moving between its controls,
+      // Or back to the trigger for a second look, stays inside.
+      if (
+        event.relatedTarget instanceof Node &&
+        (menuRef.current?.contains(event.relatedTarget) ||
+          buttonRef.current?.contains(event.relatedTarget))
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
 
   return (
     <>

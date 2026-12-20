@@ -5,7 +5,7 @@ interface NoteOwnershipFieldProps {
   onChange: (owned: boolean) => void;
 }
 
-export function NoteOwnershipField({
+export const NoteOwnershipField = function NoteOwnershipField({
   owned,
   onChange,
 }: NoteOwnershipFieldProps) {
@@ -32,4 +32,4 @@ export function NoteOwnershipField({
       </p>
     </div>
   );
-}
+};

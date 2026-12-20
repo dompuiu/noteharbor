@@ -15,46 +15,43 @@ import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 const THIRD_NOTE_ID = 3,
-  collections = [makeCollection({ id: 1, name: "Kingdom" })];
+  collections = [makeCollection({ id: 1, name: "Kingdom" })],
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      denomination: `Note ${id}`,
+      issue_date: "1917",
+      catalog_number: "22",
+      collection_name: "Kingdom",
+      owned: true,
+      updated_at: `rev${id}`,
+      images: [],
+      ...overrides,
+    });
+  },
+  requireElement = function requireElement(element: Element | null): Element {
+    if (!element) {
+      throw new Error("expected element");
+    }
 
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    denomination: `Note ${id}`,
-    issue_date: "1917",
-    catalog_number: "22",
-    collection_name: "Kingdom",
-    owned: true,
-    updated_at: `rev${id}`,
-    images: [],
-    ...overrides,
-  });
-}
-
-function requireElement(element: Element | null): Element {
-  if (!element) {
-    throw new Error("expected element");
-  }
-
-  return element;
-}
-
-function renderEmbedded(
-  props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-) {
-  return render(
-    <MemoryRouter>
-      <ShowcaseNotePicker
-        collections={collections}
-        embedded
-        node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
-        onAdd={vi.fn()}
-        onClose={vi.fn()}
-        {...props}
-      />
-    </MemoryRouter>,
-  );
-}
+    return element;
+  },
+  renderEmbedded = function renderEmbedded(
+    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+  ) {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          embedded
+          node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
+          onAdd={vi.fn()}
+          onClose={vi.fn()}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

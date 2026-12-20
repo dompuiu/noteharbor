@@ -23,7 +23,7 @@ export interface PopoverImage {
 // The visible scan only ever switches to a source that is already decoded.
 // Paging and the failure state share the source refs so the popover can name a
 // Missing file and keep the plates flowing under a held arrow key.
-export function usePopoverImage({
+export const usePopoverImage = function usePopoverImage({
   src,
   thumb,
 }: {
@@ -103,9 +103,9 @@ export function usePopoverImage({
   }, [src]);
 
   useLayoutEffect(() => {
-    function release() {
+    const release = function release() {
       keyHeldRef.current = false;
-    }
+    };
 
     window.addEventListener("keyup", release);
     window.addEventListener("blur", release);
@@ -120,28 +120,31 @@ export function usePopoverImage({
   // Late error from the previous page cannot mark the incoming one missing.
   // Only the current page's own scan or thumbnail can fail it, and the
   // Failure is keyed to the canonical full scan the empty state names.
-  function failImage(source: string | null | undefined): void {
-    if (!source || (source !== src && source !== thumb)) {
-      return;
-    }
+  let failImage = function failImage(source: string | null | undefined): void {
+      if (!source || (source !== src && source !== thumb)) {
+        return;
+      }
 
-    setFailedImage({ file: fileNameFromPath(source), src: src || null });
-  }
+      setFailedImage({ file: fileNameFromPath(source), src: src || null });
+    },
+    // A held key repeats faster than slow machines decode, so repeats wait for
+    // The current image. Otherwise the queued repeats keep paging after release.
+    stillDecoding = function stillDecoding(event: {
+      repeat: boolean;
+    }): boolean {
+      return event.repeat && shownSeqRef.current < requestSeqRef.current;
+    },
+    pageWithKey = function pageWithKey(
+      event: KeyboardEvent,
+      move: () => void,
+    ): void {
+      if (stillDecoding(event)) {
+        event.preventDefault();
+        return;
+      }
 
-  // A held key repeats faster than slow machines decode, so repeats wait for
-  // The current image. Otherwise the queued repeats keep paging after release.
-  function stillDecoding(event: { repeat: boolean }): boolean {
-    return event.repeat && shownSeqRef.current < requestSeqRef.current;
-  }
-
-  function pageWithKey(event: KeyboardEvent, move: () => void): void {
-    if (stillDecoding(event)) {
-      event.preventDefault();
-      return;
-    }
-
-    move();
-  }
+      move();
+    };
 
   return {
     displayedSrc,
@@ -154,4 +157,4 @@ export function usePopoverImage({
     keyHeldRef,
     pageWithKey,
   };
-}
+};

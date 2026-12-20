@@ -18,7 +18,7 @@ interface TableFindBarProps {
   query: string;
 }
 
-export function TableFindBar({
+export const TableFindBar = function TableFindBar({
   canSearchAll,
   currentIndex,
   filtersActive,
@@ -35,7 +35,24 @@ export function TableFindBar({
     trimmedQuery = query.trim(),
     singleMatch = pending || matchCount < 2;
 
-  let countText = "Type to find";
+  let countText = "Type to find",
+    handleKeyDown = function handleKeyDown(
+      event: React.KeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        onStep(event.shiftKey ? -1 : 1);
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        // The table's own Escape order starts with closing find, so stop the
+        // Press here rather than letting the window handler run it twice.
+        event.stopPropagation();
+        onClose();
+      }
+    };
 
   if (trimmedQuery) {
     if (pending) {
@@ -44,22 +61,6 @@ export function TableFindBar({
       countText = `${currentIndex + 1} of ${matchCount}`;
     } else {
       countText = filtersActive ? "No matches in this view" : "No notes match";
-    }
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      onStep(event.shiftKey ? -1 : 1);
-      return;
-    }
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      // The table's own Escape order starts with closing find, so stop the
-      // Press here rather than letting the window handler run it twice.
-      event.stopPropagation();
-      onClose();
     }
   }
 
@@ -180,4 +181,4 @@ export function TableFindBar({
       </span>
     </div>
   );
-}
+};

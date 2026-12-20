@@ -63,7 +63,123 @@ const noteColumn = (
   ),
   allNotesDefaultSortKey = "collection",
   allNotesTableStateStorageKey = "noteharbor.allNotesTableState",
-  desktopAllNotesTableStateKey = "allNotes";
+  desktopAllNotesTableStateKey = "allNotes",
+  defaultAllNotesVisibleColumnKeys =
+    function defaultAllNotesVisibleColumnKeys(): string[] {
+      return defaultVisibleColumnKeysFor(allNotesColumns);
+    },
+  normalizeVisibleColumnKeys = function normalizeVisibleColumnKeys(
+    value: unknown,
+  ): string[] {
+    return normalizeVisibleColumnKeysFor(allNotesColumns, value);
+  },
+  defaultAllNotesTableState =
+    function defaultAllNotesTableState(): VisibleTableState {
+      return {
+        sortKey: null,
+        sortDirection: "asc",
+        visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
+      };
+    },
+  normalizeAllNotesSortKey = function normalizeAllNotesSortKey(
+    value: unknown,
+    visibleColumnKeys: readonly string[],
+  ): string | null {
+    if (value === allNotesDefaultSortKey) {
+      return value;
+    }
+
+    if (typeof value !== "string" || !validSortKeys.has(value)) {
+      return null;
+    }
+
+    const column = allNotesColumns.find((entry) => entry.key === value);
+
+    // A fixed column is always on screen; a hideable one must still be visible
+    // For its header to carry the sort.
+    if (
+      !column?.sortable ||
+      (column.hideable && !visibleColumnKeys.includes(value))
+    ) {
+      return null;
+    }
+
+    return value;
+  },
+  // Columns and sort are the All notes screen's own structure. The collection
+  // Scope, filter chips and find query stay view state; collection scope and
+  // Filters live in the URL, and the sort is remembered here until a URL names
+  // Its own (a bookmark or slideshow link).
+  loadAllNotesTableState =
+    function loadAllNotesTableState(): VisibleTableState {
+      const parsedValue = readStoredTableState(allNotesTableStateStorageKey);
+
+      if (!parsedValue) {
+        return defaultAllNotesTableState();
+      }
+
+      {
+        const visibleColumnKeys = normalizeVisibleColumnKeys(
+          parsedValue.visibleColumnKeys,
+        );
+
+        return {
+          sortKey: normalizeAllNotesSortKey(
+            parsedValue.sortKey,
+            visibleColumnKeys,
+          ),
+          sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
+          visibleColumnKeys,
+        };
+      }
+    },
+  saveAllNotesTableState = function saveAllNotesTableState(
+    tableState: VisibleTableState,
+  ): void {
+    const storedState = {
+      sortKey: tableState.sortKey,
+      sortDirection: tableState.sortDirection === "desc" ? "desc" : "asc",
+      visibleColumnKeys: normalizeVisibleColumnKeys(
+        tableState.visibleColumnKeys,
+      ),
+    };
+
+    writeStoredTableState(allNotesTableStateStorageKey, storedState);
+    writeDesktopTableState(desktopAllNotesTableStateKey, storedState);
+  },
+  // Runs once before the app mounts, like the per-collection hydrater: the
+  // Desktop shell's origin changes every launch, so its file-backed copy fills
+  // `localStorage` first. A key already present wins.
+  hydrateDesktopAllNotesTableState =
+    async function hydrateDesktopAllNotesTableState(): Promise<void> {
+      if (typeof window === "undefined") {
+        return;
+      }
+
+      const storedStates = await readDesktopTableStates(),
+        tableState = storedStates?.[desktopAllNotesTableStateKey];
+
+      if (
+        !tableState ||
+        typeof tableState !== "object" ||
+        Array.isArray(tableState) ||
+        window.localStorage.getItem(allNotesTableStateStorageKey) !== null
+      ) {
+        return;
+      }
+
+      window.localStorage.setItem(
+        allNotesTableStateStorageKey,
+        JSON.stringify(tableState),
+      );
+    },
+  // The one field column that must stay visible: once it is alone, its checkbox
+  // Is disabled so the table cannot be reduced to identity columns only.
+  lastVisibleAllNotesDataColumnKey = function lastVisibleAllNotesDataColumnKey(
+    visibleColumnKeys: readonly string[],
+  ): string | null {
+    return lastVisibleDataColumnKeyIn(allNotesColumns, visibleColumnKeys);
+  };
 export {
   allNotesColumns,
   hideableAllNotesColumns,
@@ -72,113 +188,11 @@ export {
   allNotesTableStateStorageKey,
 };
 
-export function defaultAllNotesVisibleColumnKeys(): string[] {
-  return defaultVisibleColumnKeysFor(allNotesColumns);
-}
-
-function normalizeVisibleColumnKeys(value: unknown): string[] {
-  return normalizeVisibleColumnKeysFor(allNotesColumns, value);
-}
-
-export function defaultAllNotesTableState(): VisibleTableState {
-  return {
-    sortKey: null,
-    sortDirection: "asc",
-    visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
-  };
-}
-
-function normalizeAllNotesSortKey(
-  value: unknown,
-  visibleColumnKeys: readonly string[],
-): string | null {
-  if (value === allNotesDefaultSortKey) {
-    return value;
-  }
-
-  if (typeof value !== "string" || !validSortKeys.has(value)) {
-    return null;
-  }
-
-  const column = allNotesColumns.find((entry) => entry.key === value);
-
-  // A fixed column is always on screen; a hideable one must still be visible
-  // For its header to carry the sort.
-  if (
-    !column?.sortable ||
-    (column.hideable && !visibleColumnKeys.includes(value))
-  ) {
-    return null;
-  }
-
-  return value;
-}
-
-// Columns and sort are the All notes screen's own structure. The collection
-// Scope, filter chips and find query stay view state; collection scope and
-// Filters live in the URL, and the sort is remembered here until a URL names
-// Its own (a bookmark or slideshow link).
-export function loadAllNotesTableState(): VisibleTableState {
-  const parsedValue = readStoredTableState(allNotesTableStateStorageKey);
-
-  if (!parsedValue) {
-    return defaultAllNotesTableState();
-  }
-
-  {
-    const visibleColumnKeys = normalizeVisibleColumnKeys(
-      parsedValue.visibleColumnKeys,
-    );
-
-    return {
-      sortKey: normalizeAllNotesSortKey(parsedValue.sortKey, visibleColumnKeys),
-      sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
-      visibleColumnKeys,
-    };
-  }
-}
-
-export function saveAllNotesTableState(tableState: VisibleTableState): void {
-  const storedState = {
-    sortKey: tableState.sortKey,
-    sortDirection: tableState.sortDirection === "desc" ? "desc" : "asc",
-    visibleColumnKeys: normalizeVisibleColumnKeys(tableState.visibleColumnKeys),
-  };
-
-  writeStoredTableState(allNotesTableStateStorageKey, storedState);
-  writeDesktopTableState(desktopAllNotesTableStateKey, storedState);
-}
-
-// Runs once before the app mounts, like the per-collection hydrater: the
-// Desktop shell's origin changes every launch, so its file-backed copy fills
-// `localStorage` first. A key already present wins.
-export async function hydrateDesktopAllNotesTableState(): Promise<void> {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const storedStates = await readDesktopTableStates(),
-    tableState = storedStates?.[desktopAllNotesTableStateKey];
-
-  if (
-    !tableState ||
-    typeof tableState !== "object" ||
-    Array.isArray(tableState) ||
-    window.localStorage.getItem(allNotesTableStateStorageKey) !== null
-  ) {
-    return;
-  }
-
-  window.localStorage.setItem(
-    allNotesTableStateStorageKey,
-    JSON.stringify(tableState),
-  );
-}
-
-// The one field column that must stay visible: once it is alone, its checkbox
-// Is disabled so the table cannot be reduced to identity columns only.
-export function lastVisibleAllNotesDataColumnKey(
-  visibleColumnKeys: readonly string[],
-): string | null {
-  return lastVisibleDataColumnKeyIn(allNotesColumns, visibleColumnKeys);
-}
+export {
+  defaultAllNotesTableState,
+  defaultAllNotesVisibleColumnKeys,
+  hydrateDesktopAllNotesTableState,
+  lastVisibleAllNotesDataColumnKey,
+  loadAllNotesTableState,
+  saveAllNotesTableState,
+};

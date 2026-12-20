@@ -8,90 +8,87 @@ import type { ShowcaseNode } from "../types/domain";
 
 const OUT_OF_RANGE_INDEX = 99,
   SECOND_NOTE_NODE_ID = 11,
-  UNKNOWN_NODE_ID = 999;
-
-function image(type: "front" | "back") {
-  return makeImage({
-    type,
-    variant: "full",
-    localPath: `/api/images/notes/1/${type}.jpg`,
-  });
-}
-
-function buildNodes(): ShowcaseNode[] {
-  const first = makeNote({
-      id: 100,
-      owned: true,
-      denomination: "20 lei",
-      images: [image("front"), image("back")],
-    }),
-    second = makeNote({
-      id: 101,
-      owned: true,
-      denomination: "5 lei",
-      images: [image("front")],
-    }),
-    seen = makeNote({
-      id: 102,
-      owned: false,
-      denomination: "Seen",
-      images: [image("front")],
+  UNKNOWN_NODE_ID = 999,
+  image = function image(type: "front" | "back") {
+    return makeImage({
+      type,
+      variant: "full",
+      localPath: `/api/images/notes/1/${type}.jpg`,
     });
-
-  return [
-    makeShowcaseNode({
-      id: 5,
-      node_type: "grouping",
-      name: "Group",
-      children: [
-        makeShowcaseNode({
-          id: 10,
-          node_type: "note",
-          note_id: 100,
-          note: first,
-        }),
-      ],
-    }),
-    makeShowcaseNode({
-      id: 11,
-      node_type: "note",
-      note_id: 101,
-      note: second,
-    }),
-    makeShowcaseNode({
-      id: 12,
-      node_type: "note",
-      note_id: 102,
-      note: seen,
-    }),
-  ];
-}
-
-function setup(
-  initialEntry = "/showcases/1",
-  nodes: ShowcaseNode[] = buildNodes(),
-  loading = false,
-  siblingTrayNodeId: number | null = null,
-) {
-  const section = document.createElement("section"),
-    sectionRef = { current: section },
-    wrapper = ({ children }: { children: ReactNode }) => (
-      <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-    ),
-    { result, unmount } = renderHook(
-      () => ({
-        preview: useShowcasePreview({
-          loading,
-          nodes,
-          sectionRef,
-          siblingTrayNodeId,
-        }),
-        location: useLocation(),
+  },
+  buildNodes = function buildNodes(): ShowcaseNode[] {
+    const first = makeNote({
+        id: 100,
+        owned: true,
+        denomination: "20 lei",
+        images: [image("front"), image("back")],
       }),
-      { wrapper },
-    );
-  return { result, unmount, section };
-}
+      second = makeNote({
+        id: 101,
+        owned: true,
+        denomination: "5 lei",
+        images: [image("front")],
+      }),
+      seen = makeNote({
+        id: 102,
+        owned: false,
+        denomination: "Seen",
+        images: [image("front")],
+      });
+
+    return [
+      makeShowcaseNode({
+        id: 5,
+        node_type: "grouping",
+        name: "Group",
+        children: [
+          makeShowcaseNode({
+            id: 10,
+            node_type: "note",
+            note_id: 100,
+            note: first,
+          }),
+        ],
+      }),
+      makeShowcaseNode({
+        id: 11,
+        node_type: "note",
+        note_id: 101,
+        note: second,
+      }),
+      makeShowcaseNode({
+        id: 12,
+        node_type: "note",
+        note_id: 102,
+        note: seen,
+      }),
+    ];
+  },
+  setup = function setup(
+    initialEntry = "/showcases/1",
+    nodes: ShowcaseNode[] = buildNodes(),
+    loading = false,
+    siblingTrayNodeId: number | null = null,
+  ) {
+    const section = document.createElement("section"),
+      sectionRef = { current: section },
+      wrapper = ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+      ),
+      { result, unmount } = renderHook(
+        () => ({
+          preview: useShowcasePreview({
+            loading,
+            nodes,
+            sectionRef,
+            siblingTrayNodeId,
+          }),
+          location: useLocation(),
+        }),
+        { wrapper },
+      );
+    return { result, unmount, section };
+  };
 
 describe("useShowcasePreview navigation", () => {
   test("opens previews only for note cards with images", () => {

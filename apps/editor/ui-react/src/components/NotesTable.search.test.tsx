@@ -7,7 +7,63 @@ import type { NotesTableProps } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 43,
+const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      ...overrides,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  HashProbe = function HashProbe() {
+    const location = useLocation();
+    return <output data-testid="hash">{location.hash}</output>;
+  },
+  tableProps = function tableProps(
+    overrides: Partial<NotesTableProps> = {},
+  ): NotesTableProps {
+    return {
+      collection: makeCollection({ id: 1, name: "Test" }),
+      collectionId: 1,
+      collections: [
+        makeCollection({ id: 1, name: "Test" }),
+        makeCollection({ id: 2, name: "Second" }),
+      ],
+      collectionsError: "",
+      loadingCollections: false,
+      ...overrides,
+    };
+  },
+  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <HashProbe />
+        <NotesTable {...tableProps(overrides)} />
+      </MemoryRouter>,
+    );
+  },
+  filterInput = function filterInput(label = "Catalog") {
+    return screen.getByRole("searchbox", { name: `Filter ${label}` });
+  },
+  searchAllFields = async function searchAllFields(
+    user: ReturnType<typeof userEvent.setup>,
+    query: string,
+  ) {
+    await chooseFilterField(user, "All fields");
+    await user.type(filterInput("All fields"), `${query}{Enter}`);
+  },
+  currentHash = async function currentHash() {
+    return screen.getByTestId("hash").textContent;
+  },
+  ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
   collectionOneNotes = [
@@ -58,66 +114,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    ...overrides,
-  });
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function HashProbe() {
-  const location = useLocation();
-  return <output data-testid="hash">{location.hash}</output>;
-}
-
-function tableProps(overrides: Partial<NotesTableProps> = {}): NotesTableProps {
-  return {
-    collection: makeCollection({ id: 1, name: "Test" }),
-    collectionId: 1,
-    collections: [
-      makeCollection({ id: 1, name: "Test" }),
-      makeCollection({ id: 2, name: "Second" }),
-    ],
-    collectionsError: "",
-    loadingCollections: false,
-    ...overrides,
-  };
-}
-
-function renderTable(overrides: Partial<NotesTableProps> = {}) {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <HashProbe />
-      <NotesTable {...tableProps(overrides)} />
-    </MemoryRouter>,
-  );
-}
-
-function filterInput(label = "Catalog") {
-  return screen.getByRole("searchbox", { name: `Filter ${label}` });
-}
-
-async function searchAllFields(
-  user: ReturnType<typeof userEvent.setup>,
-  query: string,
-) {
-  await chooseFilterField(user, "All fields");
-  await user.type(filterInput("All fields"), `${query}{Enter}`);
-}
-
-async function currentHash() {
-  return screen.getByTestId("hash").textContent;
 }
 
 beforeEach(() => {

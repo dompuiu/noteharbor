@@ -12,7 +12,38 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
+const ROW_HEIGHT = 43,
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  renderNewCollection = function renderNewCollection(
+    overrides: Partial<NotesTableProps> = {},
+  ) {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={null}
+          collectionId={null}
+          collections={[makeCollection({ id: 1, name: "Default" })]}
+          collectionsError=""
+          loadingCollections={false}
+          isNewCollection
+          newCollectionName="Collection"
+          onNewCollectionNameChange={vi.fn()}
+          onSaveNewCollection={vi.fn()}
+          onCancelNewCollection={vi.fn()}
+          savingNewCollection={false}
+          newCollectionError=""
+          {...overrides}
+        />
+      </MemoryRouter>,
+    );
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -35,35 +66,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function renderNewCollection(overrides: Partial<NotesTableProps> = {}) {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={null}
-        collectionId={null}
-        collections={[makeCollection({ id: 1, name: "Default" })]}
-        collectionsError=""
-        loadingCollections={false}
-        isNewCollection
-        newCollectionName="Collection"
-        onNewCollectionNameChange={vi.fn()}
-        onSaveNewCollection={vi.fn()}
-        onCancelNewCollection={vi.fn()}
-        savingNewCollection={false}
-        newCollectionError=""
-        {...overrides}
-      />
-    </MemoryRouter>,
-  );
 }
 
 beforeEach(() => {

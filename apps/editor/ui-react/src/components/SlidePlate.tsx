@@ -21,7 +21,7 @@ interface SlidePlateProps {
 // A file that is gone (an archive moved between machines, a scrape whose image
 // Never landed) keeps the plate's geometry and names what is missing instead
 // Of leaving the browser's broken-image glyph inside a mat.
-export function SlidePlate({
+export const SlidePlate = function SlidePlate({
   alt,
   fileName,
   failed = false,
@@ -79,4 +79,4 @@ export function SlidePlate({
       ) : null}
     </span>
   );
-}
+};

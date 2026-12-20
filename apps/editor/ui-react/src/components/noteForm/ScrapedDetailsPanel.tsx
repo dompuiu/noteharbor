@@ -6,7 +6,7 @@ interface ScrapedDetailsPanelProps {
   scrapeDetails: JsonValue | null;
 }
 
-export function ScrapedDetailsPanel({
+export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
   scrapeDetails,
 }: ScrapedDetailsPanelProps) {
   if (!scrapeDetails) {
@@ -38,4 +38,4 @@ export function ScrapedDetailsPanel({
       </dl>
     </div>
   );
-}
+};

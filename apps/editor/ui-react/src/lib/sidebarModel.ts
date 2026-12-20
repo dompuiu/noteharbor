@@ -61,6 +61,234 @@ const ICONS = {
     label: "New showcase",
     type: "action",
     actionKind: "new-showcase",
+  },
+  iconSvg = function iconSvg(icon: IconName): string {
+    return ICONS[icon];
+  },
+  isItemActive = function isItemActive(
+    item: SidebarItem,
+    pathname: string,
+  ): boolean {
+    if (item.matches) {
+      return item.matches(pathname);
+    }
+
+    if (!item.to) {
+      return false;
+    }
+
+    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+  },
+  // One reorderable row, named by the provider's own id, in the shape both the
+  // Parked focus and the failure hand-back use.
+  rowTarget = function rowTarget(item: SidebarItem): RowTarget {
+    return item.showcaseId != null
+      ? { scope: "showcase", id: item.showcaseId }
+      : { scope: "collection", id: item.collectionId ?? "" };
+  },
+  sameRow = function sameRow(
+    target: RowTarget | null | undefined,
+    scope: RowScope,
+    id: number | string,
+  ): boolean {
+    return target?.scope === scope && target.id === id;
+  },
+  // The collapsed rail's second line of identity. A collection or showcase row
+  // Shows its loaded note count, in tabular figures so the marks line up; a row
+  // With no count (a draft, or a list payload without the field) falls back to
+  // The name's two-character initials so no row is anonymous.
+  initialsOf = function initialsOf(name: string | null | undefined): string {
+    const words = String(name ?? "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    // A blank name still gets a mark; it never renders an empty link.
+    if (words.length === 0) {
+      return "?";
+    }
+
+    {
+      const firstWord = words[0],
+        // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
+        first = Array.from(firstWord);
+
+      if (words.length === 1) {
+        return first.slice(0, 2).join("").toUpperCase();
+      }
+
+      {
+        const lastWord = words.at(-1) ?? "",
+          // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
+          last = Array.from(lastWord);
+
+        return `${first[0]}${last[0]}`.toUpperCase();
+      }
+    }
+  },
+  railIdentity = function railIdentity(item: SidebarItem): string {
+    if (Number.isFinite(item.count)) {
+      return String(item.count);
+    }
+
+    // A catalog row counts owned over total entries; the collapsed mark drops
+    // The spaces so the fraction fits the same slot as a note count. Only a
+    // Showcase label is a string here; a collection's count stays numeric (or
+    // Falls back to initials when its payload omitted one).
+    if (
+      item.showcaseId != null &&
+      typeof item.count === "string" &&
+      item.count.trim()
+    ) {
+      return item.count.replaceAll(/\s+/g, "");
+    }
+
+    return initialsOf(item.label);
+  },
+  // A saved collection or showcase row is the only reorderable unit. Drafts are
+  // Display-only; destinations and actions are not part of an order.
+  isReorderableItem = function isReorderableItem(item: SidebarItem): boolean {
+    if (item.pending) {
+      return false;
+    }
+
+    return item.showcaseId != null || item.collectionId != null;
+  },
+  // The collection rows sit inside the Catalog group, above Import / Export.
+  // A collection row stays highlighted in both of its modes: view and edit are
+  // Siblings under the collection. A pending (not-yet-saved) collection renders
+  // As a draft row that vanishes on Cancel or on leaving its route.
+  collectionSidebarItems = function collectionSidebarItems(
+    collections: Collection[],
+    pendingCollection: { name: string } | null,
+  ): SidebarItem[] {
+    const items: SidebarItem[] = collections.map((collection: Collection) => ({
+      icon: "banknote",
+      key: `collection-${collection.id}`,
+      label: collection.name,
+      to: CATALOG_ROUTES.collection(collection.id),
+      count: collection.note_count,
+      matches: (pathname) =>
+        pathname === CATALOG_ROUTES.collection(collection.id) ||
+        pathname === CATALOG_ROUTES.collectionEdit(collection.id),
+      collectionId: collection.id,
+    }));
+
+    if (pendingCollection) {
+      const draftLabel = pendingCollection.name.trim() || "Collection";
+
+      items.push({
+        icon: "banknote",
+        key: "collection-new",
+        label: draftLabel,
+        ariaLabel: `Unsaved collection: ${draftLabel}`,
+        to: CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+        matches: (pathname) =>
+          pathname === CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+        collectionId: NEW_COLLECTION_ID,
+        pending: true,
+      });
+    }
+
+    return items;
+  },
+  // The showcase rows, then the create action, hang off the Showcases group.
+  showcaseSidebarItems = function showcaseSidebarItems(
+    showcases: Showcase[],
+  ): SidebarItem[] {
+    return showcases.map((showcase: Showcase) => ({
+      icon: "showcases",
+      key: `showcase-${showcase.id}`,
+      label: showcase.name,
+      to: SHOWCASE_ROUTES.showcase(showcase.id),
+      // No new fetch from the rail: only a count the list payload already
+      // Carries reaches the collapsed mark. A catalog showcase paints
+      // Owned / entry_count; a presentation-only one keeps its note count.
+      count: showcaseCountLabel(showcase),
+      matches: (pathname) => pathname === SHOWCASE_ROUTES.showcase(showcase.id),
+      showcaseId: showcase.id,
+    }));
+  },
+  sidebarGroups = function sidebarGroups({
+    collections,
+    pendingCollection,
+    showcases,
+  }: {
+    collections: Collection[];
+    pendingCollection: { name: string } | null;
+    showcases: Showcase[];
+  }): SidebarGroup[] {
+    return [
+      {
+        id: "catalog",
+        icon: "catalog",
+        label: "Catalog",
+        items: [
+          ALL_NOTES_ITEM,
+          ...collectionSidebarItems(collections, pendingCollection),
+          NEW_COLLECTION_ITEM,
+          IMPORT_EXPORT_ITEM,
+        ],
+      },
+      {
+        id: "showcases",
+        icon: "grid",
+        label: "Showcases",
+        items: [...showcaseSidebarItems(showcases), NEW_SHOWCASE_ITEM],
+      },
+    ];
+  },
+  // Keyboard cursor stops in DOM order: the pin in the head, then each row
+  // Link/action. Move buttons stay out of the sequence: Shift+↑/↓ moves the
+  // Focused row without walking into a second control per row.
+  cursorStopsFor = function cursorStopsFor(
+    groups: SidebarGroup[],
+  ): CursorStop[] {
+    const stops: CursorStop[] = [{ kind: "pin", key: SIDEBAR_PIN_STOP }];
+
+    for (const group of groups) {
+      for (const item of group.items) {
+        stops.push({ kind: "item", item, key: item.key });
+      }
+    }
+
+    return stops;
+  },
+  // The cursor opens on the current route's own row, or on the first stop when
+  // The route is not one of the rail's destinations.
+  activeStopIndex = function activeStopIndex(
+    stops: CursorStop[],
+    pathname: string,
+  ): number {
+    const index = stops.findIndex(
+      (stop) =>
+        stop.kind === "item" &&
+        stop.item.type !== "action" &&
+        isItemActive(stop.item, pathname),
+    );
+
+    return index === -1 ? 0 : index;
+  },
+  stopIndexForRow = function stopIndexForRow(
+    stops: CursorStop[],
+    scope: RowScope,
+    rowId: number | string | undefined,
+  ): number {
+    return stops.findIndex(
+      (stop) =>
+        stop.kind === "item" &&
+        (scope === "showcase"
+          ? stop.item.showcaseId === rowId
+          : stop.item.collectionId === rowId),
+    );
+  },
+  // The edge marker a row shows while a drag hovers it, or null.
+  dropPlacementFor = function dropPlacementFor(
+    target: SidebarDropTarget | null,
+    scope: RowScope,
+    id: number | string,
+  ): DropPlacement | null {
+    return target && sameRow(target, scope, id) ? target.placement : null;
   };
 export { REORDER_FAILURE_MESSAGE };
 
@@ -107,238 +335,21 @@ interface CursorPinStop {
 
 export type CursorStop = CursorItemStop | CursorPinStop;
 
-export function iconSvg(icon: IconName): string {
-  return ICONS[icon];
-}
-
-export function isItemActive(item: SidebarItem, pathname: string): boolean {
-  if (item.matches) {
-    return item.matches(pathname);
-  }
-
-  if (!item.to) {
-    return false;
-  }
-
-  return pathname === item.to || pathname.startsWith(`${item.to}/`);
-}
-
-// One reorderable row, named by the provider's own id, in the shape both the
-// Parked focus and the failure hand-back use.
-export function rowTarget(item: SidebarItem): RowTarget {
-  return item.showcaseId != null
-    ? { scope: "showcase", id: item.showcaseId }
-    : { scope: "collection", id: item.collectionId ?? "" };
-}
-
-export function sameRow(
-  target: RowTarget | null | undefined,
-  scope: RowScope,
-  id: number | string,
-): boolean {
-  return target?.scope === scope && target.id === id;
-}
-
-// The collapsed rail's second line of identity. A collection or showcase row
-// Shows its loaded note count, in tabular figures so the marks line up; a row
-// With no count (a draft, or a list payload without the field) falls back to
-// The name's two-character initials so no row is anonymous.
-export function initialsOf(name: string | null | undefined): string {
-  const words = String(name ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  // A blank name still gets a mark; it never renders an empty link.
-  if (words.length === 0) {
-    return "?";
-  }
-
-  {
-    const firstWord = words[0],
-      // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
-      first = Array.from(firstWord);
-
-    if (words.length === 1) {
-      return first.slice(0, 2).join("").toUpperCase();
-    }
-
-    {
-      const lastWord = words.at(-1) ?? "",
-        // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
-        last = Array.from(lastWord);
-
-      return `${first[0]}${last[0]}`.toUpperCase();
-    }
-  }
-}
-
-export function railIdentity(item: SidebarItem): string {
-  if (Number.isFinite(item.count)) {
-    return String(item.count);
-  }
-
-  // A catalog row counts owned over total entries; the collapsed mark drops
-  // The spaces so the fraction fits the same slot as a note count. Only a
-  // Showcase label is a string here; a collection's count stays numeric (or
-  // Falls back to initials when its payload omitted one).
-  if (
-    item.showcaseId != null &&
-    typeof item.count === "string" &&
-    item.count.trim()
-  ) {
-    return item.count.replaceAll(/\s+/g, "");
-  }
-
-  return initialsOf(item.label);
-}
-
-// A saved collection or showcase row is the only reorderable unit. Drafts are
-// Display-only; destinations and actions are not part of an order.
-export function isReorderableItem(item: SidebarItem): boolean {
-  if (item.pending) {
-    return false;
-  }
-
-  return item.showcaseId != null || item.collectionId != null;
-}
-
-// The collection rows sit inside the Catalog group, above Import / Export.
-// A collection row stays highlighted in both of its modes: view and edit are
-// Siblings under the collection. A pending (not-yet-saved) collection renders
-// As a draft row that vanishes on Cancel or on leaving its route.
-function collectionSidebarItems(
-  collections: Collection[],
-  pendingCollection: { name: string } | null,
-): SidebarItem[] {
-  const items: SidebarItem[] = collections.map((collection: Collection) => ({
-    icon: "banknote",
-    key: `collection-${collection.id}`,
-    label: collection.name,
-    to: CATALOG_ROUTES.collection(collection.id),
-    count: collection.note_count,
-    matches: (pathname) =>
-      pathname === CATALOG_ROUTES.collection(collection.id) ||
-      pathname === CATALOG_ROUTES.collectionEdit(collection.id),
-    collectionId: collection.id,
-  }));
-
-  if (pendingCollection) {
-    const draftLabel = pendingCollection.name.trim() || "Collection";
-
-    items.push({
-      icon: "banknote",
-      key: "collection-new",
-      label: draftLabel,
-      ariaLabel: `Unsaved collection: ${draftLabel}`,
-      to: CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
-      matches: (pathname) =>
-        pathname === CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
-      collectionId: NEW_COLLECTION_ID,
-      pending: true,
-    });
-  }
-
-  return items;
-}
-
-// The showcase rows, then the create action, hang off the Showcases group.
-function showcaseSidebarItems(showcases: Showcase[]): SidebarItem[] {
-  return showcases.map((showcase: Showcase) => ({
-    icon: "showcases",
-    key: `showcase-${showcase.id}`,
-    label: showcase.name,
-    to: SHOWCASE_ROUTES.showcase(showcase.id),
-    // No new fetch from the rail: only a count the list payload already
-    // Carries reaches the collapsed mark. A catalog showcase paints
-    // Owned / entry_count; a presentation-only one keeps its note count.
-    count: showcaseCountLabel(showcase),
-    matches: (pathname) => pathname === SHOWCASE_ROUTES.showcase(showcase.id),
-    showcaseId: showcase.id,
-  }));
-}
-
-export function sidebarGroups({
-  collections,
-  pendingCollection,
-  showcases,
-}: {
-  collections: Collection[];
-  pendingCollection: { name: string } | null;
-  showcases: Showcase[];
-}): SidebarGroup[] {
-  return [
-    {
-      id: "catalog",
-      icon: "catalog",
-      label: "Catalog",
-      items: [
-        ALL_NOTES_ITEM,
-        ...collectionSidebarItems(collections, pendingCollection),
-        NEW_COLLECTION_ITEM,
-        IMPORT_EXPORT_ITEM,
-      ],
-    },
-    {
-      id: "showcases",
-      icon: "grid",
-      label: "Showcases",
-      items: [...showcaseSidebarItems(showcases), NEW_SHOWCASE_ITEM],
-    },
-  ];
-}
-
-// Keyboard cursor stops in DOM order: the pin in the head, then each row
-// Link/action. Move buttons stay out of the sequence: Shift+↑/↓ moves the
-// Focused row without walking into a second control per row.
-export function cursorStopsFor(groups: SidebarGroup[]): CursorStop[] {
-  const stops: CursorStop[] = [{ kind: "pin", key: SIDEBAR_PIN_STOP }];
-
-  for (const group of groups) {
-    for (const item of group.items) {
-      stops.push({ kind: "item", item, key: item.key });
-    }
-  }
-
-  return stops;
-}
-
-// The cursor opens on the current route's own row, or on the first stop when
-// The route is not one of the rail's destinations.
-export function activeStopIndex(stops: CursorStop[], pathname: string): number {
-  const index = stops.findIndex(
-    (stop) =>
-      stop.kind === "item" &&
-      stop.item.type !== "action" &&
-      isItemActive(stop.item, pathname),
-  );
-
-  return index === -1 ? 0 : index;
-}
-
-export function stopIndexForRow(
-  stops: CursorStop[],
-  scope: RowScope,
-  rowId: number | string | undefined,
-): number {
-  return stops.findIndex(
-    (stop) =>
-      stop.kind === "item" &&
-      (scope === "showcase"
-        ? stop.item.showcaseId === rowId
-        : stop.item.collectionId === rowId),
-  );
-}
-
 export interface SidebarDropTarget extends RowTarget {
   placement: DropPlacement;
 }
 
-// The edge marker a row shows while a drag hovers it, or null.
-export function dropPlacementFor(
-  target: SidebarDropTarget | null,
-  scope: RowScope,
-  id: number | string,
-): DropPlacement | null {
-  return target && sameRow(target, scope, id) ? target.placement : null;
-}
+export {
+  activeStopIndex,
+  cursorStopsFor,
+  dropPlacementFor,
+  iconSvg,
+  initialsOf,
+  isItemActive,
+  isReorderableItem,
+  railIdentity,
+  rowTarget,
+  sameRow,
+  sidebarGroups,
+  stopIndexForRow,
+};

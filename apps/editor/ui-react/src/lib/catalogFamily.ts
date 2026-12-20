@@ -5,7 +5,10 @@ import { textValue } from "./text";
 // Only of letters is a prefix instead: `M` matches `M`, `M1`, `M2`, `M10`,
 // `M1a`, and `MA`, because the digit is part of the number rather than a longer
 // Base. Matching is case-insensitive. An empty query matches everything.
-function matchesCatalogFamily(catalogNumber: unknown, query: unknown): boolean {
+const matchesCatalogFamily = function matchesCatalogFamily(
+  catalogNumber: unknown,
+  query: unknown,
+): boolean {
   const base = textValue(query ?? "")
     .trim()
     .toUpperCase();
@@ -37,6 +40,6 @@ function matchesCatalogFamily(catalogNumber: unknown, query: unknown): boolean {
       /[A-Z]/.test(catalog.slice(-1))
     );
   }
-}
+};
 
 export { matchesCatalogFamily };

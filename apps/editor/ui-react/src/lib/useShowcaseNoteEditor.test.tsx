@@ -17,7 +17,7 @@ vi.mock("./api", () => api);
 import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
 {
-  function setup({
+  const setup = function setup({
     hash = "",
     nodes = [
       makeShowcaseNode({
@@ -70,7 +70,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
         }
       }
     }
-  }
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();

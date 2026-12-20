@@ -49,7 +49,7 @@ import type { NotesTableProps } from "./NotesTable.types";
 
 export type { NotesTableProps } from "./NotesTable.types";
 
-function NotesTable({
+const NotesTable = function NotesTable({
   collection,
   collectionId,
   collections,
@@ -302,20 +302,19 @@ function NotesTable({
             toggleNote,
           } = useTableSelection({ notes, orderedNotes });
 
-        function focusTableAnchor() {
-          // With no rows left there is no row to land on. Keeping focus on the
-          // Anchor rather than letting it fall to <body> preserves the table's
-          // Escape and Tab behaviour.
-          tableFocusAnchorRef.current?.focus({ preventScroll: true });
-        }
-
-        // Reset view only undoes view state; the column choice is structure and
-        // Stays put.
-        function resetTableState() {
-          clearFiltersAndResetDraft();
-          resetSort();
-          setSelectedIds([]);
-        }
+        let focusTableAnchor = function focusTableAnchor() {
+            // With no rows left there is no row to land on. Keeping focus on the
+            // Anchor rather than letting it fall to <body> preserves the table's
+            // Escape and Tab behaviour.
+            tableFocusAnchorRef.current?.focus({ preventScroll: true });
+          },
+          // Reset view only undoes view state; the column choice is structure and
+          // Stays put.
+          resetTableState = function resetTableState() {
+            clearFiltersAndResetDraft();
+            resetSort();
+            setSelectedIds([]);
+          };
 
         // The table controller is shared with the All notes screen: cursor, find,
         // Column geometry, the pan gesture and the row models all live in one hook.
@@ -963,6 +962,6 @@ function NotesTable({
       }
     }
   }
-}
+};
 
 export { NotesTable };

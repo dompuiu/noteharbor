@@ -109,172 +109,174 @@ const NOTE_WITH_BACK_ID = 100,
         localPath: "/api/images/notes/100/back.jpg",
       }),
     ],
-  });
-
-function note(
-  id: number,
-  { denomination, issue_date }: { denomination: string; issue_date: string },
-): Note {
-  return makeNote({
-    id,
-    denomination,
-    issue_date,
-    updated_at: `rev-${id}`,
-    images: [FRONT(id)],
-  });
-}
-
-function noteNode(id: number, theNote: Note, position = 1): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    parent_node_id: 10,
-    note_id: theNote.id,
-    position,
-    note: theNote,
-  });
-}
-
-function groupingNode({
-  id,
-  name,
-  children = [],
-  position = 1,
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-  position?: number;
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
-    name,
-    parent_node_id: 10,
-    position,
-    children,
-  });
-}
-
-function categoryNode({
-  id,
-  name,
-  children = [],
-  position = 1,
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-  position?: number;
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "category",
-    name,
-    category_id: id,
-    position,
-    children,
-  });
-}
-
-function summerTree(): ShowcaseNode[] {
-  return [
-    categoryNode({
-      id: 10,
-      name: "Summer",
-      position: 1,
-      children: [
-        noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
-        groupingNode({
-          id: 20,
-          name: "Sub",
-          position: 2,
-          children: [
-            noteNode(
-              SUB_CARD_NODE_ID,
-              note(SUB_NOTE_ID, { denomination: "10 lei", issue_date: "1930" }),
-              1,
-            ),
-            groupingNode({
-              id: 30,
-              name: "Deep",
-              position: 2,
-              children: [
-                noteNode(
-                  DEEP_CARD_NODE_ID,
-                  note(DEEP_NOTE_ID, {
-                    denomination: "20 lei",
-                    issue_date: "1940",
-                  }),
-                  1,
-                ),
-              ],
-            }),
-          ],
-        }),
-      ],
-    }),
-    categoryNode({ id: 11, name: "Vienna", position: 2, children: [] }),
-  ];
-}
-
-function manyNotes(count: number): ShowcaseNode[] {
-  return Array.from({ length: count }, (_, index) =>
-    noteNode(
-      MANY_NOTES_FIRST_NODE_ID + index,
-      note(MANY_NOTES_FIRST_NOTE_ID + index, {
-        denomination: "1 leu",
-        issue_date: `1917 #${index + 1}`,
-      }),
-      index + 1,
-    ),
-  );
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <span data-testid="search">{location.search}</span>;
-}
-
-function search() {
-  return screen.getByTestId("search").textContent;
-}
-
-function stubGridRects(
-  cards: Element[],
-  columns: number,
-  { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
-) {
-  cards.forEach((card, index) => {
-    const row = Math.floor(index / columns),
-      column = index % columns;
-    card.getBoundingClientRect = () => ({
-      // A fabricated DOM rect is narrowed to the browser's type below.
-      top: row * height,
-      bottom: row * height + height,
-      left: column * CARD_WIDTH,
-      right: column * CARD_WIDTH + CARD_WIDTH,
-      width: CARD_WIDTH,
-      height,
-      x: column * CARD_WIDTH,
-      y: row * height,
-      toJSON: () => {},
+  }),
+  note = function note(
+    id: number,
+    { denomination, issue_date }: { denomination: string; issue_date: string },
+  ): Note {
+    return makeNote({
+      id,
+      denomination,
+      issue_date,
+      updated_at: `rev-${id}`,
+      images: [FRONT(id)],
     });
-  });
-}
+  },
+  noteNode = function noteNode(
+    id: number,
+    theNote: Note,
+    position = 1,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: 10,
+      note_id: theNote.id,
+      position,
+      note: theNote,
+    });
+  },
+  groupingNode = function groupingNode({
+    id,
+    name,
+    children = [],
+    position = 1,
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+    position?: number;
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name,
+      parent_node_id: 10,
+      position,
+      children,
+    });
+  },
+  categoryNode = function categoryNode({
+    id,
+    name,
+    children = [],
+    position = 1,
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+    position?: number;
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "category",
+      name,
+      category_id: id,
+      position,
+      children,
+    });
+  },
+  summerTree = function summerTree(): ShowcaseNode[] {
+    return [
+      categoryNode({
+        id: 10,
+        name: "Summer",
+        position: 1,
+        children: [
+          noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
+          groupingNode({
+            id: 20,
+            name: "Sub",
+            position: 2,
+            children: [
+              noteNode(
+                SUB_CARD_NODE_ID,
+                note(SUB_NOTE_ID, {
+                  denomination: "10 lei",
+                  issue_date: "1930",
+                }),
+                1,
+              ),
+              groupingNode({
+                id: 30,
+                name: "Deep",
+                position: 2,
+                children: [
+                  noteNode(
+                    DEEP_CARD_NODE_ID,
+                    note(DEEP_NOTE_ID, {
+                      denomination: "20 lei",
+                      issue_date: "1940",
+                    }),
+                    1,
+                  ),
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+      categoryNode({ id: 11, name: "Vienna", position: 2, children: [] }),
+    ];
+  },
+  manyNotes = function manyNotes(count: number): ShowcaseNode[] {
+    return Array.from({ length: count }, (_, index) =>
+      noteNode(
+        MANY_NOTES_FIRST_NODE_ID + index,
+        note(MANY_NOTES_FIRST_NOTE_ID + index, {
+          denomination: "1 leu",
+          issue_date: `1917 #${index + 1}`,
+        }),
+        index + 1,
+      ),
+    );
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <span data-testid="search">{location.search}</span>;
+  },
+  search = function search() {
+    return screen.getByTestId("search").textContent;
+  },
+  stubGridRects = function stubGridRects(
+    cards: Element[],
+    columns: number,
+    { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
+  ) {
+    cards.forEach((card, index) => {
+      const row = Math.floor(index / columns),
+        column = index % columns;
+      card.getBoundingClientRect = () => ({
+        // A fabricated DOM rect is narrowed to the browser's type below.
+        top: row * height,
+        bottom: row * height + height,
+        left: column * CARD_WIDTH,
+        right: column * CARD_WIDTH + CARD_WIDTH,
+        width: CARD_WIDTH,
+        height,
+        x: column * CARD_WIDTH,
+        y: row * height,
+        toJSON: () => {},
+      });
+    });
+  },
+  firstContentCards = async function firstContentCards() {
+    const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),
+      sub = screen.getByRole("button", { name: "Open grouping Sub" });
+    return { note, sub };
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -293,12 +295,6 @@ beforeEach(() => {
     nodes: summerTree(),
   });
 });
-
-async function firstContentCards() {
-  const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),
-    sub = screen.getByRole("button", { name: "Open grouping Sub" });
-  return { note, sub };
-}
 
 describe("moving card focus", () => {
   test("the arrow keys walk the cards in grid order", async () => {

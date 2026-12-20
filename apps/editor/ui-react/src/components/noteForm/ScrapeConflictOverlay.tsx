@@ -4,7 +4,9 @@ interface ScrapeConflictOverlayProps {
   scrape: NoteScrapeController;
 }
 
-export function ScrapeConflictOverlay({ scrape }: ScrapeConflictOverlayProps) {
+export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
+  scrape,
+}: ScrapeConflictOverlayProps) {
   return (
     <section className="edit-note-overlay scrape-conflict-overlay">
       <div className="edit-note-overlay-frame">
@@ -130,4 +132,4 @@ export function ScrapeConflictOverlay({ scrape }: ScrapeConflictOverlayProps) {
       </div>
     </section>
   );
-}
+};

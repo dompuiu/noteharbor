@@ -58,124 +58,128 @@ import { useShowcaseActions } from "./useShowcaseActions";
       denomination: "5 lei",
     });
 
-  function buildNodes(): ShowcaseNode[] {
-    return [
-      makeShowcaseNode({
-        id: CATEGORY_NODE_ID,
-        node_type: "category",
-        name: "Romania",
-        category_id: 1,
-      }),
-      makeShowcaseNode({
-        id: 2,
-        node_type: "grouping",
-        name: "Group",
-        children: [
-          makeShowcaseNode({
-            id: CHILD_NOTE_NODE_ID,
-            node_type: "note",
-            note_id: 30,
-            note: note30,
-          }),
-        ],
-      }),
-      makeShowcaseNode({
-        id: ROOT_NOTE_NODE_ID,
-        node_type: "note",
-        note_id: 31,
-        note: note31,
-      }),
-    ];
-  }
-
-  function setup(
-    overrides: {
-      nodes?: ShowcaseNode[];
-      dialogs?: Record<string, unknown>;
-      displayNode?: ShowcaseNode | null;
-      urlDrillIds?: number[];
-      confirm?: () => Promise<boolean>;
-    } = {},
-  ) {
-    const nodes = overrides.nodes ?? buildNodes();
-    {
-      const toastShow = vi.fn();
+  let buildNodes = function buildNodes(): ShowcaseNode[] {
+      return [
+        makeShowcaseNode({
+          id: CATEGORY_NODE_ID,
+          node_type: "category",
+          name: "Romania",
+          category_id: 1,
+        }),
+        makeShowcaseNode({
+          id: 2,
+          node_type: "grouping",
+          name: "Group",
+          children: [
+            makeShowcaseNode({
+              id: CHILD_NOTE_NODE_ID,
+              node_type: "note",
+              note_id: 30,
+              note: note30,
+            }),
+          ],
+        }),
+        makeShowcaseNode({
+          id: ROOT_NOTE_NODE_ID,
+          node_type: "note",
+          note_id: 31,
+          note: note31,
+        }),
+      ];
+    },
+    setup = function setup(
+      overrides: {
+        nodes?: ShowcaseNode[];
+        dialogs?: Record<string, unknown>;
+        displayNode?: ShowcaseNode | null;
+        urlDrillIds?: number[];
+        confirm?: () => Promise<boolean>;
+      } = {},
+    ) {
+      const nodes = overrides.nodes ?? buildNodes();
       {
-        const tree = {
-          nodes,
-          nodesRef: { current: nodes },
-          categories: [makeCategory({ id: 1, name: "Romania" })],
-          setNodes: vi.fn(),
-          setActionError: vi.fn(),
-          setAnnouncement: vi.fn(),
-          reportActionError: vi.fn(),
-          replaceServerNode: vi.fn(),
-          placeCreated: vi.fn(async () => {}),
-          refreshCategoryPool: vi.fn(async () => {}),
-        };
+        const toastShow = vi.fn();
         {
-          const dialogs: Record<string, unknown> = {
-            addTarget: { parent: nodes[1], afterId: null, mode: "notes" },
-            nameDialog: null,
-            replaceNodeId: null,
-            setReplaceNodeId: vi.fn(),
-            editShellId: null,
-            duplicateSourceId: null,
-            siblingTrayNodeId: null,
-            setSiblingTrayNodeId: vi.fn(),
-            ...overrides.dialogs,
+          const tree = {
+            nodes,
+            nodesRef: { current: nodes },
+            categories: [makeCategory({ id: 1, name: "Romania" })],
+            setNodes: vi.fn(),
+            setActionError: vi.fn(),
+            setAnnouncement: vi.fn(),
+            reportActionError: vi.fn(),
+            replaceServerNode: vi.fn(),
+            placeCreated: vi.fn(async () => {}),
+            refreshCategoryPool: vi.fn(async () => {}),
           };
           {
-            const refreshShowcases = vi.fn(async () => {});
+            const dialogs: Record<string, unknown> = {
+              addTarget: { parent: nodes[1], afterId: null, mode: "notes" },
+              nameDialog: null,
+              replaceNodeId: null,
+              setReplaceNodeId: vi.fn(),
+              editShellId: null,
+              duplicateSourceId: null,
+              siblingTrayNodeId: null,
+              setSiblingTrayNodeId: vi.fn(),
+              ...overrides.dialogs,
+            };
             {
-              const confirm = vi.fn(overrides.confirm ?? (async () => true));
+              const refreshShowcases = vi.fn(async () => {});
               {
-                const section = document.createElement("section");
+                const confirm = vi.fn(overrides.confirm ?? (async () => true));
                 {
-                  const options = {
-                    showcaseId: 1,
-                    showcases: [
-                      makeShowcase({ id: 1, name: "First" }),
-                      makeShowcase({ id: 2, name: "Second" }),
-                    ],
-                    refreshShowcases,
-                    confirm,
-                    toastHost: { current: { show: toastShow } },
-                    sectionRef: { current: section },
-                    tree,
-                    dialogs,
-                    urlDrillIds: overrides.urlDrillIds ?? [],
-                    displayNode:
-                      overrides.displayNode === undefined
-                        ? nodes[1]
-                        : overrides.displayNode,
-                    loading: false,
-                    cardFilter: "all" as const,
-                  };
+                  const section = document.createElement("section");
                   {
-                    const wrapper = ({ children }: { children: ReactNode }) => (
-                      <MemoryRouter initialEntries={["/showcases/1"]}>
-                        {children}
-                      </MemoryRouter>
-                    );
+                    const options = {
+                      showcaseId: 1,
+                      showcases: [
+                        makeShowcase({ id: 1, name: "First" }),
+                        makeShowcase({ id: 2, name: "Second" }),
+                      ],
+                      refreshShowcases,
+                      confirm,
+                      toastHost: { current: { show: toastShow } },
+                      sectionRef: { current: section },
+                      tree,
+                      dialogs,
+                      urlDrillIds: overrides.urlDrillIds ?? [],
+                      displayNode:
+                        overrides.displayNode === undefined
+                          ? nodes[1]
+                          : overrides.displayNode,
+                      loading: false,
+                      cardFilter: "all" as const,
+                    };
                     {
-                      const { result, unmount } = renderHook(
-                        () => ({
-                          actions: useShowcaseActions(options as never),
-                          location: useLocation(),
-                        }),
-                        { wrapper },
+                      const wrapper = ({
+                        children,
+                      }: {
+                        children: ReactNode;
+                      }) => (
+                        <MemoryRouter initialEntries={["/showcases/1"]}>
+                          {children}
+                        </MemoryRouter>
                       );
-                      return {
-                        result,
-                        unmount,
-                        tree,
-                        dialogs,
-                        toastShow,
-                        refreshShowcases,
-                        confirm,
-                        nodes,
-                      };
+                      {
+                        const { result, unmount } = renderHook(
+                          () => ({
+                            actions: useShowcaseActions(options as never),
+                            location: useLocation(),
+                          }),
+                          { wrapper },
+                        );
+                        return {
+                          result,
+                          unmount,
+                          tree,
+                          dialogs,
+                          toastShow,
+                          refreshShowcases,
+                          confirm,
+                          nodes,
+                        };
+                      }
                     }
                   }
                 }
@@ -184,8 +188,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
           }
         }
       }
-    }
-  }
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();

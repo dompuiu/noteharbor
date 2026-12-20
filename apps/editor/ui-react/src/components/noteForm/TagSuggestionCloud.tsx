@@ -9,7 +9,7 @@ interface TagSuggestionProps {
   vocabulary?: string[];
 }
 
-export function TagSuggestionCloud({
+export const TagSuggestionCloud = function TagSuggestionCloud({
   limit = DEFAULT_SUGGESTION_LIMIT,
   onSelect,
   query = "",
@@ -46,4 +46,4 @@ export function TagSuggestionCloud({
       ))}
     </div>
   );
-}
+};

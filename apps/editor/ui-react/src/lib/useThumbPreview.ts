@@ -7,17 +7,15 @@ export interface ThumbPreviewState {
   left: number | null;
 }
 
-const THUMB_PREVIEW_MARGIN = 8,
+let THUMB_PREVIEW_MARGIN = 8,
   THUMB_PREVIEW_GAP = 12;
-
-interface UseThumbPreviewOptions {
-  tableScrollRef: RefObject<HTMLElement | null>;
-}
 
 // The one preview bubble the table hosts in a portal. Rows register their
 // Thumbnail element here; the bubble follows the pointer row and is repositioned
 // Against the scrollport so it never runs under the header or past the last row.
-export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
+export const useThumbPreview = function useThumbPreview({
+  tableScrollRef,
+}: UseThumbPreviewOptions) {
   const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
     [thumbPreviewState, setThumbPreviewState] =
       useState<ThumbPreviewState | null>(null);
@@ -41,7 +39,7 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
       // Row, so it is nudged up or down to stay inside the rows area instead of
       // Running under the header or past the last row. It is one portal-hosted
       // Bubble for the whole table, not a hidden node in every row.
-      function updateThumbPreviewPosition() {
+      let updateThumbPreviewPosition = function updateThumbPreviewPosition() {
         const thumbElement =
           thumbPreviewElementMapRef.current.get(previewNoteId);
 
@@ -82,7 +80,7 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
               : current,
           );
         }
-      }
+      };
 
       updateThumbPreviewPosition();
       scroller.addEventListener("scroll", updateThumbPreviewPosition, {
@@ -97,15 +95,14 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
     }
   }, [tableScrollRef, thumbPreviewState]);
 
-  function showThumbPreview(noteId: number) {
-    setThumbPreviewState({ noteId, top: null, left: null });
-  }
-
-  function hideThumbPreview(noteId: number) {
-    setThumbPreviewState((current) =>
-      current?.noteId === noteId ? null : current,
-    );
-  }
+  let showThumbPreview = function showThumbPreview(noteId: number) {
+      setThumbPreviewState({ noteId, top: null, left: null });
+    },
+    hideThumbPreview = function hideThumbPreview(noteId: number) {
+      setThumbPreviewState((current) =>
+        current?.noteId === noteId ? null : current,
+      );
+    };
 
   return {
     hideThumbPreview,
@@ -114,4 +111,8 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
     thumbPreviewElementMapRef,
     thumbPreviewState,
   };
+};
+
+interface UseThumbPreviewOptions {
+  tableScrollRef: RefObject<HTMLElement | null>;
 }

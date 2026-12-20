@@ -72,96 +72,88 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // The test captures that one timeout and fires it: the assertion is about the
   // Dismissal path, not about wall-clock time. Every other timer passes through.
   realSetTimeout = setTimeout,
-  dismissTimers: ((...args: unknown[]) => void)[] = [];
+  dismissTimers: ((...args: unknown[]) => void)[] = [],
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination,
+    });
+  },
+  noteById = function noteById(id: number): Note {
+    const found = notesDb.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`missing note ${id}`);
+    }
 
-function note(id: number, denomination: string): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination,
-  });
-}
+    return found;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
 
-function noteById(id: number): Note {
-  const found = notesDb.find((entry) => entry.id === id);
-  if (!found) {
-    throw new Error(`missing note ${id}`);
-  }
+    return element;
+  },
+  renderTable = function renderTable({ shellHost = false } = {}) {
+    const table = (
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>
+    );
 
-  return found;
-}
+    return render(shellHost ? <ToastProvider>{table}</ToastProvider> : table);
+  },
+  scrollerFor = function scrollerFor(container: HTMLElement): Element {
+    return requireElement(
+      container.querySelector(".table-scroll-x"),
+      "table scroller",
+    );
+  },
+  setScrollMetrics = function setScrollMetrics(
+    scroller: Element,
+    { height = DEFAULT_SCROLLER_HEIGHT }: { height?: number } = {},
+  ) {
+    Object.defineProperty(scroller, "clientHeight", {
+      configurable: true,
+      value: height,
+    });
+    Object.defineProperty(scroller, "scrollHeight", {
+      configurable: true,
+      value: height,
+    });
+    window.dispatchEvent(new Event("resize"));
+  },
+  flushFrame = async function flushFrame() {
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  },
+  // The move's own renders include a deferred list commit that trails the one
+  // That drops the note. Wait until the table has stopped committing before
+  // Measuring what the toast's dismissal does.
+  settleTable = async function settleTable() {
+    let previous = -1;
 
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
+    while (previous !== virtualizerStats.renders) {
+      previous = virtualizerStats.renders;
+      await flushFrame();
+    }
+  };
 
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function renderTable({ shellHost = false } = {}) {
-  const table = (
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={collections[0]}
-        collectionId={1}
-        collections={collections}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>
-  );
-
-  return render(shellHost ? <ToastProvider>{table}</ToastProvider> : table);
-}
-
-function scrollerFor(container: HTMLElement): Element {
-  return requireElement(
-    container.querySelector(".table-scroll-x"),
-    "table scroller",
-  );
-}
-
-function setScrollMetrics(
-  scroller: Element,
-  { height = DEFAULT_SCROLLER_HEIGHT }: { height?: number } = {},
-) {
-  Object.defineProperty(scroller, "clientHeight", {
-    configurable: true,
-    value: height,
-  });
-  Object.defineProperty(scroller, "scrollHeight", {
-    configurable: true,
-    value: height,
-  });
-  window.dispatchEvent(new Event("resize"));
-}
-
-async function flushFrame() {
-  await act(async () => {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  });
-}
-
-// The move's own renders include a deferred list commit that trails the one
-// That drops the note. Wait until the table has stopped committing before
-// Measuring what the toast's dismissal does.
-async function settleTable() {
-  let previous = -1;
-
-  while (previous !== virtualizerStats.renders) {
-    previous = virtualizerStats.renders;
-    await flushFrame();
-  }
 }
 
 let notesDb: Note[];

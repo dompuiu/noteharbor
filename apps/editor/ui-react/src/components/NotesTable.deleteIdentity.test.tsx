@@ -27,7 +27,63 @@ vi.mock("../lib/collections", () => ({
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
-  SELECTED_NOTE_COUNT = 3;
+  SELECTED_NOTE_COUNT = 3,
+  // Three notes that all answer to "1 Leu" — the shape a real collection has,
+  // And the reason a denomination is not an identity.
+  note = function note(
+    id: number,
+    catalog: string,
+    grade: string,
+    serial: string,
+    images: ImageRecord[] = [],
+  ): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: "1 Leu",
+      issue_date: "03/12/1915",
+      catalog_number: catalog,
+      grading_company: "PMG",
+      grade,
+      serial,
+      images,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  openDeleteFor = async function openDeleteFor(
+    user: UserEvent,
+    catalog: string,
+  ) {
+    const row = requireElement(
+      screen.getByText(catalog).closest("tr"),
+      `row for ${catalog}`,
+    );
+    await user.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    return screen.findByRole("dialog");
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -52,63 +108,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-// Three notes that all answer to "1 Leu" — the shape a real collection has,
-// And the reason a denomination is not an identity.
-function note(
-  id: number,
-  catalog: string,
-  grade: string,
-  serial: string,
-  images: ImageRecord[] = [],
-): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: "1 Leu",
-    issue_date: "03/12/1915",
-    catalog_number: catalog,
-    grading_company: "PMG",
-    grade,
-    serial,
-    images,
-  });
-}
-
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function openDeleteFor(user: UserEvent, catalog: string) {
-  const row = requireElement(
-    screen.getByText(catalog).closest("tr"),
-    `row for ${catalog}`,
-  );
-  await user.click(within(row).getByRole("button", { name: /Actions for/ }));
-  await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-  return screen.findByRole("dialog");
 }
 
 beforeEach(() => {

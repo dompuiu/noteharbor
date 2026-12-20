@@ -21,58 +21,53 @@ const NOTE_NODE_ID = 20,
     type: "back",
     variant: "thumbnail",
     localPath: "/api/images/notes/101/back.jpg",
-  });
-
-function note(overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id: 101,
-    catalog_number: "22a",
-    denomination: "1 leu",
-    issue_date: "1917",
-    images: [FRONT, BACK],
-    owned: true,
-    tags: [],
-    updated_at: "rev-101",
-    ...overrides,
-  });
-}
-
-function noteNode(theNote: Note, id = NOTE_NODE_ID): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    parent_node_id: 10,
-    note_id: theNote.id,
-    position: 1,
-    note: theNote,
-  });
-}
-
-function entryNode(id = ENTRY_NODE_ID): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "catalog_entry",
-    parent_node_id: 10,
-    position: 1,
-    entry: makeCatalogEntry({
+  }),
+  note = function note(overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id: 101,
       catalog_number: "22a",
       denomination: "1 leu",
       issue_date: "1917",
-    }),
-  });
-}
+      images: [FRONT, BACK],
+      owned: true,
+      tags: [],
+      updated_at: "rev-101",
+      ...overrides,
+    });
+  },
+  noteNode = function noteNode(theNote: Note, id = NOTE_NODE_ID): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: 10,
+      note_id: theNote.id,
+      position: 1,
+      note: theNote,
+    });
+  },
+  entryNode = function entryNode(id = ENTRY_NODE_ID): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "catalog_entry",
+      parent_node_id: 10,
+      position: 1,
+      entry: makeCatalogEntry({
+        catalog_number: "22a",
+        denomination: "1 leu",
+        issue_date: "1917",
+      }),
+    });
+  },
+  requireElement = function requireElement(element: Element | null): Element {
+    if (!element) {
+      throw new Error("expected element");
+    }
 
-function requireElement(element: Element | null): Element {
-  if (!element) {
-    throw new Error("expected element");
-  }
-
-  return element;
-}
-
-function visibleImage(card: HTMLElement): HTMLElement {
-  return within(card).getByRole("img");
-}
+    return element;
+  },
+  visibleImage = function visibleImage(card: HTMLElement): HTMLElement {
+    return within(card).getByRole("img");
+  };
 
 describe("ShowcaseCatalogCard face flip", () => {
   test("hover reveals the flip control but keeps the front", () => {
@@ -368,7 +363,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 });
 
 describe("ShowcaseCatalogCard placeholder notes", () => {
-  function unseenEntry(notes: string): ShowcaseNode {
+  const unseenEntry = function unseenEntry(notes: string): ShowcaseNode {
     const node = entryNode();
 
     return {
@@ -380,7 +375,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
         notes,
       }),
     };
-  }
+  };
 
   test("the library label reads the placeholder's notes in the shared block", () => {
     expect.hasAssertions();

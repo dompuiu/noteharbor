@@ -9,7 +9,7 @@ interface AllNotesEmptyContentProps {
 
 // The All notes empty view: a library with no notes reads differently from a
 // Filter that hid them, so each names its own recovery.
-export function AllNotesEmptyContent({
+export const AllNotesEmptyContent = function AllNotesEmptyContent({
   collectionName,
   emptyLibrary,
   onClearFilters,
@@ -47,4 +47,4 @@ export function AllNotesEmptyContent({
       </button>
     </div>
   );
-}
+};

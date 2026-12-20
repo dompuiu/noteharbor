@@ -4,71 +4,65 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import TablePerfOverlay, { PERF_ROWS_KEY } from "./TablePerfOverlay";
 
-// Stands in for a note row: it announces the id exactly the way NoteRow does
-// And re-renders only when its own state changes.
-function Probe() {
-  const [rowId, setRowId] = useState(1);
-  globalThis[PERF_ROWS_KEY]?.add(rowId);
-
-  return (
-    <button type="button" onClick={() => setRowId(rowId + 1)}>
-      row {rowId}
-    </button>
-  );
-}
-
 const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     globalThis[PERF_ROWS_KEY]?.add(rowId);
     return <span>stable row {rowId}</span>;
   }),
-  BURST_SEPARATION_MS = 250;
+  BURST_SEPARATION_MS = 250,
+  // Stands in for a note row: it announces the id exactly the way NoteRow does
+  // And re-renders only when its own state changes.
+  Probe = function Probe() {
+    const [rowId, setRowId] = useState(1);
+    globalThis[PERF_ROWS_KEY]?.add(rowId);
 
-// A click renders the memoized row once, then schedules a follow-up commit
-// That re-renders only its parent: the second commit renders zero rows, like
-// The trailing commits seen in the real table.
-function BurstProbe() {
-  const [tick, setTick] = useState(0),
-    [extra, setExtra] = useState(0);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setTick(tick + 1);
-          setTimeout(() => setExtra((value) => value + 1), 0);
-        }}
-      >
-        bump
+    return (
+      <button type="button" onClick={() => setRowId(rowId + 1)}>
+        row {rowId}
       </button>
-      <span>{extra ? "extra" : "idle"}</span>
-      <StableRow rowId={tick} />
-    </>
-  );
-}
+    );
+  },
+  // A click renders the memoized row once, then schedules a follow-up commit
+  // That re-renders only its parent: the second commit renders zero rows, like
+  // The trailing commits seen in the real table.
+  BurstProbe = function BurstProbe() {
+    const [tick, setTick] = useState(0),
+      [extra, setExtra] = useState(0);
 
-function StableProbe() {
-  const [tick, setTick] = useState(0);
-  globalThis[PERF_ROWS_KEY]?.add(1);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setTick(tick + 1);
+            setTimeout(() => setExtra((value) => value + 1), 0);
+          }}
+        >
+          bump
+        </button>
+        <span>{extra ? "extra" : "idle"}</span>
+        <StableRow rowId={tick} />
+      </>
+    );
+  },
+  StableProbe = function StableProbe() {
+    const [tick, setTick] = useState(0);
+    globalThis[PERF_ROWS_KEY]?.add(1);
 
-  return (
-    <button type="button" onClick={() => setTick(tick + 1)}>
-      stable {tick}
-    </button>
-  );
-}
-
-function durationValue(container: HTMLElement) {
-  return container.querySelector(".table-perf-overlay-duration")?.textContent;
-}
-
-function rowsValue(container: HTMLElement) {
-  return container.querySelector(".table-perf-overlay-rows")?.textContent;
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+    return (
+      <button type="button" onClick={() => setTick(tick + 1)}>
+        stable {tick}
+      </button>
+    );
+  },
+  durationValue = function durationValue(container: HTMLElement) {
+    return container.querySelector(".table-perf-overlay-duration")?.textContent;
+  },
+  rowsValue = function rowsValue(container: HTMLElement) {
+    return container.querySelector(".table-perf-overlay-rows")?.textContent;
+  },
+  wait = function wait(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  };
 
 afterEach(() => {
   delete globalThis[PERF_ROWS_KEY];

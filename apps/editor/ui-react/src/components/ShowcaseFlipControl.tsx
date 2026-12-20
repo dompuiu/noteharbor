@@ -12,8 +12,13 @@ interface ShowcaseFlipControlProps {
   swapped: boolean;
 }
 
-function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLSpanElement>) {
+const ShowcaseFlipControl = function ShowcaseFlipControl({
+  onToggle,
+  swapped,
+}: ShowcaseFlipControlProps) {
+  const handleKeyDown = function handleKeyDown(
+    event: ReactKeyboardEvent<HTMLSpanElement>,
+  ) {
     if (event.key === "Tab") {
       const cell = event.currentTarget.closest(".showcase-catalog-cell");
 
@@ -57,7 +62,7 @@ function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
     event.preventDefault();
     event.stopPropagation();
     onToggle?.(false);
-  }
+  };
 
   return (
     <span
@@ -100,6 +105,6 @@ function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
       </svg>
     </span>
   );
-}
+};
 
 export { ShowcaseFlipControl };

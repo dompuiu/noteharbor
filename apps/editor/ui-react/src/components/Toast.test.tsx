@@ -105,7 +105,7 @@ describe("toast provider", () => {
 
     const user = userEvent.setup();
 
-    function Raiser() {
+    let Raiser = function Raiser() {
       const toastHost = useToastHost();
 
       return (
@@ -121,7 +121,7 @@ describe("toast provider", () => {
           Fail a move
         </button>
       );
-    }
+    };
 
     render(
       <ToastProvider>

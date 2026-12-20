@@ -7,89 +7,87 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const MISSING_NOTE_ID = 99;
-
-function makeOptions(overrides: Record<string, unknown> = {}) {
-  const note = makeNote({ id: 1 });
-  return {
-    activeNoteId: null,
-    announceReorderBlock: vi.fn(),
-    bulkBarRef: { current: null },
-    canRenameCollection: false,
-    canReorder: false,
-    clearRowCursor: vi.fn(),
-    clearSelection: vi.fn(),
-    collection: makeCollection({ id: 1 }),
-    collectionId: 1,
-    cancelCollectionRename: vi.fn(),
-    confirmOpenRef: { current: false },
-    editorOverlayOpen: false,
-    escapeResumeNoteIdRef: { current: null },
-    focusFilterBar: vi.fn(),
-    findHandleShortcut: vi.fn(() => false),
-    focusRowByNoteId:
-      vi.fn<
-        (
-          noteId: number,
-          options?: { after?: () => void; pinToTop?: boolean },
-        ) => void
-      >(),
-    focusTableAnchor: vi.fn(),
-    focusedRowIdRef: { current: null as number | null },
-    handleCopyNoteDetails: vi.fn(),
-    handleDeleteNote: vi.fn(async () => true),
-    handleKeyboardReorder: vi.fn(),
-    hasActiveFilters: false,
-    isCollectionEditing: false,
-    isNewCollection: false,
-    moveRowFocus: vi.fn(),
-    noCollections: false,
-    onCancelCollectionEdit: null,
-    openCreateNote: vi.fn(),
-    openCreateNoteAfter: vi.fn(),
-    openEditor: vi.fn(),
-    openSlideshow: vi.fn(),
-    orderedNotes: [note],
-    pageTable: vi.fn(),
-    panColumnsBy: vi.fn(() => false),
-    panColumnsToEdge: vi.fn(() => false),
-    renamingCollection: false,
-    reorderHint: null,
-    reorderRail: false,
-    reorderSaveInFlightRef: { current: false },
-    reorderTrigger: { scrollToOffset: vi.fn() },
-    rowActionsMenuMapRef: { current: new Map() },
-    rowElementMapRef: { current: new Map() },
-    savingCollectionRename: false,
-    selectAllRef: { current: null },
-    selectedIdsRef: { current: [] as number[] },
-    selectionTabArmedRef: { current: false },
-    setConditions: vi.fn(),
-    setShowShortcutsHelp: vi.fn(),
-    showShortcutsHelp: false,
-    slideshowRouteActive: false,
-    startCollectionRename: vi.fn(),
-    tableFocusAnchorRef: { current: null },
-    tableScreenRef: { current: null },
-    tableShellRef: { current: null },
-    ...overrides,
+const MISSING_NOTE_ID = 99,
+  makeOptions = function makeOptions(overrides: Record<string, unknown> = {}) {
+    const note = makeNote({ id: 1 });
+    return {
+      activeNoteId: null,
+      announceReorderBlock: vi.fn(),
+      bulkBarRef: { current: null },
+      canRenameCollection: false,
+      canReorder: false,
+      clearRowCursor: vi.fn(),
+      clearSelection: vi.fn(),
+      collection: makeCollection({ id: 1 }),
+      collectionId: 1,
+      cancelCollectionRename: vi.fn(),
+      confirmOpenRef: { current: false },
+      editorOverlayOpen: false,
+      escapeResumeNoteIdRef: { current: null },
+      focusFilterBar: vi.fn(),
+      findHandleShortcut: vi.fn(() => false),
+      focusRowByNoteId:
+        vi.fn<
+          (
+            noteId: number,
+            options?: { after?: () => void; pinToTop?: boolean },
+          ) => void
+        >(),
+      focusTableAnchor: vi.fn(),
+      focusedRowIdRef: { current: null as number | null },
+      handleCopyNoteDetails: vi.fn(),
+      handleDeleteNote: vi.fn(async () => true),
+      handleKeyboardReorder: vi.fn(),
+      hasActiveFilters: false,
+      isCollectionEditing: false,
+      isNewCollection: false,
+      moveRowFocus: vi.fn(),
+      noCollections: false,
+      onCancelCollectionEdit: null,
+      openCreateNote: vi.fn(),
+      openCreateNoteAfter: vi.fn(),
+      openEditor: vi.fn(),
+      openSlideshow: vi.fn(),
+      orderedNotes: [note],
+      pageTable: vi.fn(),
+      panColumnsBy: vi.fn(() => false),
+      panColumnsToEdge: vi.fn(() => false),
+      renamingCollection: false,
+      reorderHint: null,
+      reorderRail: false,
+      reorderSaveInFlightRef: { current: false },
+      reorderTrigger: { scrollToOffset: vi.fn() },
+      rowActionsMenuMapRef: { current: new Map() },
+      rowElementMapRef: { current: new Map() },
+      savingCollectionRename: false,
+      selectAllRef: { current: null },
+      selectedIdsRef: { current: [] as number[] },
+      selectionTabArmedRef: { current: false },
+      setConditions: vi.fn(),
+      setShowShortcutsHelp: vi.fn(),
+      showShortcutsHelp: false,
+      slideshowRouteActive: false,
+      startCollectionRename: vi.fn(),
+      tableFocusAnchorRef: { current: null },
+      tableScreenRef: { current: null },
+      tableShellRef: { current: null },
+      ...overrides,
+    };
+  },
+  key = function key(
+    keyName: string,
+    target: EventTarget = document.body,
+    init: KeyboardEventInit = {},
+  ) {
+    const event = new KeyboardEvent("keydown", {
+      key: keyName,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
   };
-}
-
-function key(
-  keyName: string,
-  target: EventTarget = document.body,
-  init: KeyboardEventInit = {},
-) {
-  const event = new KeyboardEvent("keydown", {
-    key: keyName,
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
 
 describe("useTableShortcuts row navigation and selection escapes", () => {
   test("pages and jumps to the first and last row", () => {

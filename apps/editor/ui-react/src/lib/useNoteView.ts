@@ -28,7 +28,7 @@ interface UseNoteViewOptions {
 // And filtered rows, and the deferred copy the rows render from. Inputs, chips
 // And counts stay instant while the heavy row set lands in a background
 // Render.
-export function useNoteView({
+export const useNoteView = function useNoteView({
   conditions,
   notes,
   removedNoteIds = [],
@@ -135,4 +135,4 @@ export function useNoteView({
       }
     }
   }
-}
+};

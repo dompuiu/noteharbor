@@ -2,7 +2,11 @@ import { render } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { useTableRowHandlers } from "./useTableRowHandlers";
 
-function Harness({ registerRowElement }: { registerRowElement: () => void }) {
+const Harness = function Harness({
+  registerRowElement,
+}: {
+  registerRowElement: () => void;
+}) {
   const { rowHandlers } = useTableRowHandlers({
     applyTagFilter: vi.fn(),
     focusedRowIdRef: { current: null },
@@ -32,7 +36,7 @@ function Harness({ registerRowElement }: { registerRowElement: () => void }) {
       }}
     />
   );
-}
+};
 
 describe("useTableRowHandlers", () => {
   test("registers a row from its initial commit callback ref", () => {

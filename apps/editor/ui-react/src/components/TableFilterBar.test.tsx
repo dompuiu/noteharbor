@@ -11,33 +11,31 @@ const tagsField = tagsColumnKey as FilterField,
   searchColumns = [
     getTableColumn("denomination")!,
     getTableColumn(tagsColumnKey)!,
-  ];
+  ],
+  renderBar = function renderBar(props: Partial<FilterBarProps> = {}) {
+    const onConditionsChange =
+        vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>(),
+      view = render(
+        <MemoryRouter>
+          <TableFilterBar
+            conditions={[]}
+            hasRows
+            onConditionsChange={onConditionsChange}
+            searchColumns={searchColumns}
+            tagNames={["Silver", "Gold"]}
+            {...props}
+          />
+        </MemoryRouter>,
+      );
+    return { ...view, onConditionsChange };
+  },
+  findUpdater = function findUpdater(fn: unknown): FilterCondition[] {
+    expect(fn).toBeTypeOf("function");
+
+    return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
+  };
 
 type FilterBarProps = ComponentProps<typeof TableFilterBar>;
-
-function renderBar(props: Partial<FilterBarProps> = {}) {
-  const onConditionsChange =
-      vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>(),
-    view = render(
-      <MemoryRouter>
-        <TableFilterBar
-          conditions={[]}
-          hasRows
-          onConditionsChange={onConditionsChange}
-          searchColumns={searchColumns}
-          tagNames={["Silver", "Gold"]}
-          {...props}
-        />
-      </MemoryRouter>,
-    );
-  return { ...view, onConditionsChange };
-}
-
-function findUpdater(fn: unknown): FilterCondition[] {
-  expect(fn).toBeTypeOf("function");
-
-  return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
-}
 
 beforeEach(() => {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {

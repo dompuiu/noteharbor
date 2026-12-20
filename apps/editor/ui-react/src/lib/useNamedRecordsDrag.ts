@@ -19,7 +19,9 @@ interface UseNamedRecordsDragOptions<T extends NamedRecord> {
 // The row drag: which row is lifted, which edge the pointer hovers, and the
 // Floating clone under the pointer. A drop hands the caller the new id order
 // And clears the gesture; the caller owns the record list.
-export function useNamedRecordsDrag<T extends NamedRecord>({
+export const useNamedRecordsDrag = function useNamedRecordsDrag<
+  T extends NamedRecord,
+>({
   canReorder,
   onError,
   onReorder,
@@ -32,174 +34,172 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     // The floating clone shown under the pointer while a row is dragged.
     dragPreviewRef = useRef<HTMLElement | null>(null);
 
-  function clearPreview() {
-    if (dragPreviewRef.current) {
-      dragPreviewRef.current.remove();
-      dragPreviewRef.current = null;
-    }
-  }
+  let clearPreview = function clearPreview() {
+      if (dragPreviewRef.current) {
+        dragPreviewRef.current.remove();
+        dragPreviewRef.current = null;
+      }
+    },
+    clearDrag = function clearDrag() {
+      clearPreview();
+      setDraggedId(null);
+      setDropTarget(null);
+      // A drag can end without a mouseup over the row (Escape, a release
+      // Outside the window), so release the press-suppresses-highlight latch
+      // Here too.
+      releaseFocusLatch();
+    },
+    beginDrag = function beginDrag(
+      recordId: number,
+      event: ReactDragEvent<HTMLButtonElement>,
+    ) {
+      const row = rowRefs.current.get(recordId);
 
-  function clearDrag() {
-    clearPreview();
-    setDraggedId(null);
-    setDropTarget(null);
-    // A drag can end without a mouseup over the row (Escape, a release
-    // Outside the window), so release the press-suppresses-highlight latch
-    // Here too.
-    releaseFocusLatch();
-  }
+      clearPreview();
+      event.stopPropagation();
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(recordId));
 
-  function beginDrag(
-    recordId: number,
-    event: ReactDragEvent<HTMLButtonElement>,
-  ) {
-    const row = rowRefs.current.get(recordId);
+      if (row) {
+        const preview = row.cloneNode(true) as HTMLElement;
+        preview.classList.add("table-drag-preview");
+        preview.style.width = `${row.getBoundingClientRect().width}px`;
+        document.body.append(preview);
+        dragPreviewRef.current = preview;
+        event.dataTransfer.setDragImage(
+          preview,
+          DRAG_PREVIEW_OFFSET,
+          DRAG_PREVIEW_OFFSET,
+        );
+      }
 
-    clearPreview();
-    event.stopPropagation();
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(recordId));
+      setDraggedId(recordId);
+      setDropTarget({ recordId, placement: "before" });
+    },
+    updateDropTarget = function updateDropTarget(
+      recordId: number,
+      event: ReactDragEvent<HTMLTableRowElement>,
+    ) {
+      const row = rowRefs.current.get(recordId);
 
-    if (row) {
-      const preview = row.cloneNode(true) as HTMLElement;
-      preview.classList.add("table-drag-preview");
-      preview.style.width = `${row.getBoundingClientRect().width}px`;
-      document.body.append(preview);
-      dragPreviewRef.current = preview;
-      event.dataTransfer.setDragImage(
-        preview,
-        DRAG_PREVIEW_OFFSET,
-        DRAG_PREVIEW_OFFSET,
-      );
-    }
+      if (!row) {
+        return;
+      }
 
-    setDraggedId(recordId);
-    setDropTarget({ recordId, placement: "before" });
-  }
+      {
+        const placement = dropPlacementAt(event, row);
 
-  function updateDropTarget(
-    recordId: number,
-    event: ReactDragEvent<HTMLTableRowElement>,
-  ) {
-    const row = rowRefs.current.get(recordId);
+        setDropTarget((current) =>
+          current?.recordId === recordId && current.placement === placement
+            ? current
+            : { recordId, placement },
+        );
+      }
+    },
+    // The placeholder is a sibling row in the tbody, so moving onto it (or a
+    // Neighbour) must not clear the target — that would unmount the placeholder
+    // And loop.
+    leaveRow = function leaveRow(
+      recordId: number,
+      event: ReactDragEvent<HTMLTableRowElement>,
+    ) {
+      const body = event.currentTarget.closest("tbody");
 
-    if (!row) {
-      return;
-    }
-
-    {
-      const placement = dropPlacementAt(event, row);
+      if (
+        event.relatedTarget instanceof Node &&
+        body?.contains(event.relatedTarget)
+      ) {
+        return;
+      }
 
       setDropTarget((current) =>
-        current?.recordId === recordId && current.placement === placement
-          ? current
-          : { recordId, placement },
+        current?.recordId === recordId ? null : current,
       );
-    }
-  }
-
-  // The placeholder is a sibling row in the tbody, so moving onto it (or a
-  // Neighbour) must not clear the target — that would unmount the placeholder
-  // And loop.
-  function leaveRow(
-    recordId: number,
-    event: ReactDragEvent<HTMLTableRowElement>,
-  ) {
-    const body = event.currentTarget.closest("tbody");
-
-    if (
-      event.relatedTarget instanceof Node &&
-      body?.contains(event.relatedTarget)
+    },
+    // Commit a drop by handing the new id order to the caller. The row keeps
+    // Its key and React moves the same DOM node (and its focus) to the new slot.
+    reorderAt = async function reorderAt(
+      targetRecordId: number,
+      placement: DropPlacement,
     ) {
-      return;
-    }
+      if (!canReorder || !onReorder || draggedId == null) {
+        clearDrag();
+        return;
+      }
 
-    setDropTarget((current) =>
-      current?.recordId === recordId ? null : current,
-    );
-  }
+      const nextOrder = droppedOrder(
+        records,
+        draggedId,
+        targetRecordId,
+        placement,
+      );
 
-  // Commit a drop by handing the new id order to the caller. The row keeps
-  // Its key and React moves the same DOM node (and its focus) to the new slot.
-  async function reorderAt(targetRecordId: number, placement: DropPlacement) {
-    if (!canReorder || !onReorder || draggedId == null) {
       clearDrag();
-      return;
-    }
 
-    const nextOrder = droppedOrder(
-      records,
-      draggedId,
-      targetRecordId,
-      placement,
-    );
+      // A drop on the row's own edge, or one that lands the order where it
+      // Started, must not persist a no-op.
+      if (!nextOrder) {
+        return;
+      }
 
-    clearDrag();
+      onError("");
 
-    // A drop on the row's own edge, or one that lands the order where it
-    // Started, must not persist a no-op.
-    if (!nextOrder) {
-      return;
-    }
-
-    onError("");
-
-    try {
-      await onReorder(nextOrder);
-    } catch (reorderError: unknown) {
-      onError(errorMessage(reorderError));
-    }
-  }
-
-  // A row's own drop already handled this, so only a drop on the placeholder
-  // Reaches the tbody handler.
-  function handleBodyDrop(event: ReactDragEvent<HTMLTableSectionElement>) {
-    if (
-      event.defaultPrevented ||
-      !canReorder ||
-      draggedId === null ||
-      !dropTarget
+      try {
+        await onReorder(nextOrder);
+      } catch (reorderError: unknown) {
+        onError(errorMessage(reorderError));
+      }
+    },
+    // A row's own drop already handled this, so only a drop on the placeholder
+    // Reaches the tbody handler.
+    handleBodyDrop = function handleBodyDrop(
+      event: ReactDragEvent<HTMLTableSectionElement>,
     ) {
-      return;
-    }
+      if (
+        event.defaultPrevented ||
+        !canReorder ||
+        draggedId === null ||
+        !dropTarget
+      ) {
+        return;
+      }
 
-    event.preventDefault();
-    void reorderAt(dropTarget.recordId, dropTarget.placement);
-  }
+      event.preventDefault();
+      void reorderAt(dropTarget.recordId, dropTarget.placement);
+    },
+    handleBodyDragOver = function handleBodyDragOver(
+      event: ReactDragEvent<HTMLTableSectionElement>,
+    ) {
+      if (!canReorder || draggedId === null) {
+        return;
+      }
 
-  function handleBodyDragOver(event: ReactDragEvent<HTMLTableSectionElement>) {
-    if (!canReorder || draggedId === null) {
-      return;
-    }
+      event.preventDefault();
+    },
+    handleRowDragOver = function handleRowDragOver(
+      recordId: number,
+      event: ReactDragEvent<HTMLTableRowElement>,
+    ) {
+      if (!canReorder || draggedId === null) {
+        return;
+      }
 
-    event.preventDefault();
-  }
+      event.preventDefault();
+      updateDropTarget(recordId, event);
+    },
+    handleRowDrop = function handleRowDrop(
+      recordId: number,
+      event: ReactDragEvent<HTMLTableRowElement>,
+    ) {
+      event.preventDefault();
 
-  function handleRowDragOver(
-    recordId: number,
-    event: ReactDragEvent<HTMLTableRowElement>,
-  ) {
-    if (!canReorder || draggedId === null) {
-      return;
-    }
-
-    event.preventDefault();
-    updateDropTarget(recordId, event);
-  }
-
-  function handleRowDrop(
-    recordId: number,
-    event: ReactDragEvent<HTMLTableRowElement>,
-  ) {
-    event.preventDefault();
-
-    void reorderAt(
-      recordId,
-      dropTarget?.recordId === recordId
-        ? dropTarget.placement
-        : dropPlacementAt(event, event.currentTarget),
-    );
-  }
+      void reorderAt(
+        recordId,
+        dropTarget?.recordId === recordId
+          ? dropTarget.placement
+          : dropPlacementAt(event, event.currentTarget),
+      );
+    };
 
   return {
     beginDrag,
@@ -212,4 +212,4 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     handleRowDrop,
     leaveRow,
   };
-}
+};

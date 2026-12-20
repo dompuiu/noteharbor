@@ -11,13 +11,6 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-function requireElement<E>(element: E | null | undefined): E {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -91,155 +84,154 @@ const CATEGORY_NODE_ID = 10,
   SPRING_HOLD_DELAY_MS = 520,
   NOTE_A = makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
   NOTE_B = makeNote({ id: 200, denomination: "5", issue_date: "1990" }),
-  NOTE_C = makeNote({ id: 300, denomination: "10", issue_date: "1910" });
-
-function noteNode(
-  id: number,
-  note: Note,
-  parent = CATEGORY_NODE_ID,
-): ShowcaseNode {
-  return makeShowcaseNode({
+  NOTE_C = makeNote({ id: 300, denomination: "10", issue_date: "1910" }),
+  requireElement = function requireElement<E>(
+    element: E | null | undefined,
+  ): E {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  noteNode = function noteNode(
+    id: number,
+    note: Note,
+    parent = CATEGORY_NODE_ID,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: parent,
+      note_id: note.id,
+      note,
+    });
+  },
+  groupingNode = function groupingNode({
     id,
-    node_type: "note",
-    parent_node_id: parent,
-    note_id: note.id,
-    note,
-  });
-}
-
-function groupingNode({
-  id,
-  name,
-  children = [],
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
     name,
-    parent_node_id: 10,
-    children,
-  });
-}
-
-function summerTree(): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children: [
-      groupingNode({ id: 20, name: "Empty" }),
-      groupingNode({
-        id: 21,
-        name: "Gold",
-        children: [
-          noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
-          groupingNode({ id: 31, name: "Deep", children: [] }),
-        ],
-      }),
-      noteNode(NOTE_A_NODE_ID, NOTE_A),
-      noteNode(NOTE_B_NODE_ID, NOTE_B),
-    ],
-  });
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
-}
-
-function dragEvent(type: string, props: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer(): DataTransfer {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
-  } as unknown as DataTransfer;
-}
-
-function cellFor(label: string): HTMLElement {
-  return requireElement(
-    screen
-      .getByRole("button", { name: label })
-      .closest<HTMLElement>(".showcase-reorder-cell"),
-  );
-}
-
-function mockRect(
-  element: Element,
-  width = DEFAULT_RECT_WIDTH,
-  height = DEFAULT_RECT_HEIGHT,
-) {
-  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
-    bottom: height,
-    height,
-    left: 0,
-    right: width,
-    toJSON: () => ({}),
-    top: 0,
-    width,
-    x: 0,
-    y: 0,
-  });
-}
-
-async function drag(
-  source: Element,
-  target: Element,
-  {
-    clientX = DEFAULT_CLIENT_X,
-    clientY = DEFAULT_CLIENT_Y,
-  }: { clientX?: number; clientY?: number } = {},
-): Promise<DataTransfer> {
-  const dataTransfer = makeDataTransfer();
-
-  await act(async () => {
-    source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
-  });
-  await act(async () => {
-    target.dispatchEvent(
-      dragEvent("dragover", { clientX, clientY, dataTransfer }),
+    children = [],
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name,
+      parent_node_id: 10,
+      children,
+    });
+  },
+  summerTree = function summerTree(): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 10,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children: [
+        groupingNode({ id: 20, name: "Empty" }),
+        groupingNode({
+          id: 21,
+          name: "Gold",
+          children: [
+            noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
+            groupingNode({ id: 31, name: "Deep", children: [] }),
+          ],
+        }),
+        noteNode(NOTE_A_NODE_ID, NOTE_A),
+        noteNode(NOTE_B_NODE_ID, NOTE_B),
+      ],
+    });
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
     );
-  });
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  dragEvent = function dragEvent(type: string, props: Record<string, unknown>) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer(): DataTransfer {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    } as unknown as DataTransfer;
+  },
+  cellFor = function cellFor(label: string): HTMLElement {
+    return requireElement(
+      screen
+        .getByRole("button", { name: label })
+        .closest<HTMLElement>(".showcase-reorder-cell"),
+    );
+  },
+  mockRect = function mockRect(
+    element: Element,
+    width = DEFAULT_RECT_WIDTH,
+    height = DEFAULT_RECT_HEIGHT,
+  ) {
+    vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+      bottom: height,
+      height,
+      left: 0,
+      right: width,
+      toJSON: () => ({}),
+      top: 0,
+      width,
+      x: 0,
+      y: 0,
+    });
+  },
+  drag = async function drag(
+    source: Element,
+    target: Element,
+    {
+      clientX = DEFAULT_CLIENT_X,
+      clientY = DEFAULT_CLIENT_Y,
+    }: { clientX?: number; clientY?: number } = {},
+  ): Promise<DataTransfer> {
+    const dataTransfer = makeDataTransfer();
 
-  return dataTransfer;
-}
+    await act(async () => {
+      source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+    });
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("dragover", { clientX, clientY, dataTransfer }),
+      );
+    });
 
-async function drop(
-  target: Element,
-  dataTransfer: DataTransfer,
-  {
-    clientX = DEFAULT_CLIENT_X,
-    clientY = DEFAULT_CLIENT_Y,
-  }: { clientX?: number; clientY?: number } = {},
-) {
-  await act(async () => {
-    target.dispatchEvent(dragEvent("drop", { clientX, clientY, dataTransfer }));
-  });
-}
+    return dataTransfer;
+  },
+  drop = async function drop(
+    target: Element,
+    dataTransfer: DataTransfer,
+    {
+      clientX = DEFAULT_CLIENT_X,
+      clientY = DEFAULT_CLIENT_Y,
+    }: { clientX?: number; clientY?: number } = {},
+  ) {
+    await act(async () => {
+      target.dispatchEvent(
+        dragEvent("drop", { clientX, clientY, dataTransfer }),
+      );
+    });
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -1,7 +1,9 @@
 import { textValue } from "./text";
 // Parses the PMG note description (e.g. "Romania, Banca Nationala,
 // 500,000 Lei 2000-04 - Wmk: A. Vlaicu") into denomination and issue date.
-function extractPmgDescriptionFields(value: unknown): {
+const extractPmgDescriptionFields = function extractPmgDescriptionFields(
+  value: unknown,
+): {
   denomination?: string | null;
   issueDate?: string | null;
 } {
@@ -70,6 +72,6 @@ function extractPmgDescriptionFields(value: unknown): {
       };
     }
   }
-}
+};
 
 export { extractPmgDescriptionFields };

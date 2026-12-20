@@ -146,63 +146,27 @@ interface AddNoteButtonProps {
 
 // The shared table view, the select and the add button are still untyped JS
 // Modules; give this file the prop contract it feeds them.
-const TypedNotesTableView =
+let TypedNotesTableView =
     NotesTableView as unknown as ComponentType<NotesTableViewProps>,
   TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>,
   TypedAddNoteButton =
-    AddNoteButton as unknown as ComponentType<AddNoteButtonProps>;
+    AddNoteButton as unknown as ComponentType<AddNoteButtonProps>,
+  noteCountLabel = function noteCountLabel(count: number): string {
+    return `${count} ${count === 1 ? "note" : "notes"}`;
+  },
+  collectionCountLabel = function collectionCountLabel(count: number): string {
+    return `${count} ${count === 1 ? "collection" : "collections"}`;
+  },
+  isInteractiveTarget = function isInteractiveTarget(
+    target: EventTarget | null,
+  ): boolean {
+    return Boolean(
+      target instanceof Element &&
+      target.closest("a, button, select, input, label, textarea"),
+    );
+  };
 
-function noteCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "note" : "notes"}`;
-}
-
-function collectionCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "collection" : "collections"}`;
-}
-
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return Boolean(
-    target instanceof Element &&
-    target.closest("a, button, select, input, label, textarea"),
-  );
-}
-
-interface AllNotesTableProps {
-  allNotes: Note[];
-  canResetView: boolean;
-  collectionCount: number;
-  collectionOptions: CollectionOption[];
-  columns: TableColumn[];
-  conditions: FilterCondition[];
-  emptyContent: ReactNode;
-  hasActiveFilters: boolean;
-  hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
-  notes: Note[];
-  onAddNote: () => void;
-  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  onClearFilters: () => void;
-  onCollectionChange: (value: string) => void;
-  onConditionsChange: (updater: ConditionsUpdater) => void;
-  onOpenNote: (note: Note) => void;
-  onResetView: () => void;
-  onSearchAll: () => void;
-  onSort: (key: string) => void;
-  onToggleColumn: (key: string) => void;
-  paintedConditions?: FilterCondition[];
-  rowsPending?: boolean;
-  searchColumns: TableColumn[];
-  selectedCollectionId: number | null;
-  showToolbar?: boolean;
-  slideshowActive: boolean;
-  sortDirection: SortDirection;
-  sortKey: string | null;
-  tagNames: string[];
-  totalCount: number;
-  visibleColumnKeys: string[];
-}
-
-export function AllNotesTable({
+export const AllNotesTable = function AllNotesTable({
   allNotes,
   canResetView,
   collectionCount,
@@ -268,10 +232,10 @@ export function AllNotesTable({
         ? "Collection"
         : (getTableColumn(effectiveSortKey)?.label ?? "#");
 
-  function openNote(note: Note): void {
+  let openNote = function openNote(note: Note): void {
     cursor.markActiveNote(note.id);
     onOpenNote(note);
-  }
+  };
 
   // Callback refs attach during layout, before any parent layout effect runs,
   // So mirror the handlers during mutation to be ready for the first rows.
@@ -416,123 +380,124 @@ export function AllNotesTable({
     }
 
     useEffect(() => {
-      function overlayOwnsKeys(target: EventTarget | null): boolean {
-        return (
-          (target instanceof Element &&
-            Boolean(
-              target.closest(
-                "[role='dialog'], [role='menu'], [role='listbox'], .shortcuts-panel",
-              ),
-            )) ||
-          Boolean(document.querySelector("[role='menu'], [role='listbox']"))
-        );
-      }
-
-      function handleKeyDown(event: KeyboardEvent) {
-        if (slideshowActive || showShortcutsHelp) {
-          return;
-        }
-
-        if (overlayOwnsKeys(event.target)) {
-          return;
-        }
-
-        if (find.handleShortcut(event)) {
-          return;
-        }
-
-        if (
-          event.target instanceof Element &&
-          event.target.closest("#app-sidebar")
-        ) {
-          return;
-        }
-
-        const editable = isEditableElement(event.target);
-
-        if (event.metaKey || event.ctrlKey || event.altKey) {
-          return;
-        }
-
-        if (event.key === "?" && !editable) {
-          event.preventDefault();
-          setShowShortcutsHelp(true);
-          return;
-        }
-
-        if (event.key === "/" && !editable) {
-          event.preventDefault();
-          filterBarRef.current?.focus();
-          return;
-        }
-
-        if (editable) {
-          return;
-        }
-
-        if (event.key === "Escape") {
-          if (cursor.activeNoteId != null) {
-            event.preventDefault();
-            cursor.clearRowCursor();
-            tableFocusAnchorRef.current?.focus({ preventScroll: true });
+      const overlayOwnsKeys = function overlayOwnsKeys(
+          target: EventTarget | null,
+        ): boolean {
+          return (
+            (target instanceof Element &&
+              Boolean(
+                target.closest(
+                  "[role='dialog'], [role='menu'], [role='listbox'], .shortcuts-panel",
+                ),
+              )) ||
+            Boolean(document.querySelector("[role='menu'], [role='listbox']"))
+          );
+        },
+        handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+          if (slideshowActive || showShortcutsHelp) {
             return;
           }
 
-          if (hasActiveFilters) {
-            event.preventDefault();
-            onClearFilters();
+          if (overlayOwnsKeys(event.target)) {
+            return;
           }
-          return;
-        }
 
-        {
-          const move = resolveListboxMove(event, {
-            page: true,
-            shiftSteps: false,
-          });
+          if (find.handleShortcut(event)) {
+            return;
+          }
 
-          if (move) {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("#app-sidebar")
+          ) {
+            return;
+          }
+
+          const editable = isEditableElement(event.target);
+
+          if (event.metaKey || event.ctrlKey || event.altKey) {
+            return;
+          }
+
+          if (event.key === "?" && !editable) {
             event.preventDefault();
+            setShowShortcutsHelp(true);
+            return;
+          }
 
-            if (move.type === "step") {
-              cursor.moveRowFocus(move.delta, {
-                onBeforeFirst: () => filterBarRef.current?.focus(),
-              });
-            } else if (move.type === "page") {
-              cursor.pageRows(move.delta);
-            } else if (move.edge === "start") {
-              cursor.focusFirstRow();
-            } else {
-              cursor.focusLastRow();
+          if (event.key === "/" && !editable) {
+            event.preventDefault();
+            filterBarRef.current?.focus();
+            return;
+          }
+
+          if (editable) {
+            return;
+          }
+
+          if (event.key === "Escape") {
+            if (cursor.activeNoteId != null) {
+              event.preventDefault();
+              cursor.clearRowCursor();
+              tableFocusAnchorRef.current?.focus({ preventScroll: true });
+              return;
             }
 
+            if (hasActiveFilters) {
+              event.preventDefault();
+              onClearFilters();
+            }
             return;
           }
-        }
 
-        if (
-          event.getModifierState("Shift") ||
-          event.getModifierState("Meta") ||
-          event.getModifierState("Control") ||
-          event.getModifierState("Alt")
-        ) {
-          return;
-        }
+          {
+            const move = resolveListboxMove(event, {
+              page: true,
+              shiftSteps: false,
+            });
 
-        if (event.key === "ArrowRight" || event.key === "l") {
-          if (table.columnPan.panColumnsBy(COLUMN_SCROLL_STEP)) {
+            if (move) {
+              event.preventDefault();
+
+              if (move.type === "step") {
+                cursor.moveRowFocus(move.delta, {
+                  onBeforeFirst: () => filterBarRef.current?.focus(),
+                });
+              } else if (move.type === "page") {
+                cursor.pageRows(move.delta);
+              } else if (move.edge === "start") {
+                cursor.focusFirstRow();
+              } else {
+                cursor.focusLastRow();
+              }
+
+              return;
+            }
+          }
+
+          if (
+            event.getModifierState("Shift") ||
+            event.getModifierState("Meta") ||
+            event.getModifierState("Control") ||
+            event.getModifierState("Alt")
+          ) {
+            return;
+          }
+
+          if (event.key === "ArrowRight" || event.key === "l") {
+            if (table.columnPan.panColumnsBy(COLUMN_SCROLL_STEP)) {
+              event.preventDefault();
+            }
+            return;
+          }
+
+          if (
+            (event.key === "ArrowLeft" || event.key === "h") &&
+            table.columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
+          ) {
             event.preventDefault();
           }
-          return;
-        }
-
-        if (
-          (event.key === "ArrowLeft" || event.key === "h") &&
-          table.columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
-        ) {
-          event.preventDefault();
-        }
-      }
+        };
 
       window.addEventListener("keydown", handleKeyDown);
       return () => window.removeEventListener("keydown", handleKeyDown);
@@ -620,4 +585,39 @@ export function AllNotesTable({
       );
     }
   }
+};
+
+interface AllNotesTableProps {
+  allNotes: Note[];
+  canResetView: boolean;
+  collectionCount: number;
+  collectionOptions: CollectionOption[];
+  columns: TableColumn[];
+  conditions: FilterCondition[];
+  emptyContent: ReactNode;
+  hasActiveFilters: boolean;
+  hideableColumns: TableColumn[];
+  lastVisibleDataColumnKey: string | null;
+  notes: Note[];
+  onAddNote: () => void;
+  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
+  onClearFilters: () => void;
+  onCollectionChange: (value: string) => void;
+  onConditionsChange: (updater: ConditionsUpdater) => void;
+  onOpenNote: (note: Note) => void;
+  onResetView: () => void;
+  onSearchAll: () => void;
+  onSort: (key: string) => void;
+  onToggleColumn: (key: string) => void;
+  paintedConditions?: FilterCondition[];
+  rowsPending?: boolean;
+  searchColumns: TableColumn[];
+  selectedCollectionId: number | null;
+  showToolbar?: boolean;
+  slideshowActive: boolean;
+  sortDirection: SortDirection;
+  sortKey: string | null;
+  tagNames: string[];
+  totalCount: number;
+  visibleColumnKeys: string[];
 }

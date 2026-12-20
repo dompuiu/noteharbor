@@ -33,7 +33,7 @@ interface UseTableRowHandlersOptions {
 // The rows' event handlers and the one stable handlers object the memoized
 // Rows receive. Its members call through a ref so they always read the
 // Current render's state without changing identity.
-export function useTableRowHandlers({
+export const useTableRowHandlers = function useTableRowHandlers({
   applyTagFilter,
   focusedRowIdRef,
   handleCopyNoteDetails,
@@ -55,99 +55,102 @@ export function useTableRowHandlers({
   const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>()),
     rowHandlerImplRef = useRef<RowHandlers | null>(null);
 
-  function handleRowFocus(note: Note) {
-    focusedRowIdRef.current = note.id;
-    lastRowFocusNoteIdRef.current = note.id;
+  let handleRowFocus = function handleRowFocus(note: Note) {
+      focusedRowIdRef.current = note.id;
+      lastRowFocusNoteIdRef.current = note.id;
 
-    if (mouseFocusSuppressRef.current) {
-      mouseFocusSuppressRef.current = false;
-    } else {
-      setActiveNoteId(note.id);
-    }
-  }
-
-  function handleRowBlur(note: Note, event: ReactFocusEvent<HTMLElement>) {
-    // The selection bar belongs to the row's tab cycle, so moving focus into
-    // It keeps the cursor (and the bar's exit target) alive.
-    const toBulkBar =
-        event.relatedTarget instanceof Element &&
-        event.relatedTarget.closest(".table-bulk-bar"),
-      // Opening the sidebar with "b" keeps the row cursor lit, so the page still
-      // Shows where the keyboard was while the rail is open.
-      toSidebar =
-        event.relatedTarget instanceof Element &&
-        Boolean(event.relatedTarget.closest("#app-sidebar"));
-
-    if (
-      !toBulkBar &&
-      !toSidebar &&
-      !event.currentTarget.contains(event.relatedTarget)
+      if (mouseFocusSuppressRef.current) {
+        mouseFocusSuppressRef.current = false;
+      } else {
+        setActiveNoteId(note.id);
+      }
+    },
+    handleRowBlur = function handleRowBlur(
+      note: Note,
+      event: ReactFocusEvent<HTMLElement>,
     ) {
-      focusedRowIdRef.current =
-        focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
-      setActiveNoteId((current) => (current === note.id ? null : current));
-    }
-  }
+      // The selection bar belongs to the row's tab cycle, so moving focus into
+      // It keeps the cursor (and the bar's exit target) alive.
+      const toBulkBar =
+          event.relatedTarget instanceof Element &&
+          event.relatedTarget.closest(".table-bulk-bar"),
+        // Opening the sidebar with "b" keeps the row cursor lit, so the page still
+        // Shows where the keyboard was while the rail is open.
+        toSidebar =
+          event.relatedTarget instanceof Element &&
+          Boolean(event.relatedTarget.closest("#app-sidebar"));
 
-  function handleRowClick(note: Note, event: ReactMouseEvent<HTMLElement>) {
-    // Controls inside the row (the checkbox, drag handle, links and the
-    // Actions button) handle their own activation. A click that reaches the
-    // Row itself, or one of its plain cells, opens the note.
-    if (
-      event.target instanceof Element &&
-      event.target.closest("a, button, input, select, textarea")
-    ) {
-      return;
-    }
-
-    openSlideshow(note.id);
-  }
-
-  function handleRowKeyDown(
-    note: Note,
-    event: ReactKeyboardEvent<HTMLElement>,
-  ) {
-    // Space toggles the row's selection, like the checkbox it shares a row
-    // With. On the denomination link it would otherwise scroll the table, and
-    // On the actions button it would open the menu. The checkbox already
-    // Toggles itself, and other controls such as tag chips keep their own
-    // Space activation.
-    if (event.key === " ") {
       if (
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "checkbox"
+        !toBulkBar &&
+        !toSidebar &&
+        !event.currentTarget.contains(event.relatedTarget)
+      ) {
+        focusedRowIdRef.current =
+          focusedRowIdRef.current === note.id ? null : focusedRowIdRef.current;
+        setActiveNoteId((current) => (current === note.id ? null : current));
+      }
+    },
+    handleRowClick = function handleRowClick(
+      note: Note,
+      event: ReactMouseEvent<HTMLElement>,
+    ) {
+      // Controls inside the row (the checkbox, drag handle, links and the
+      // Actions button) handle their own activation. A click that reaches the
+      // Row itself, or one of its plain cells, opens the note.
+      if (
+        event.target instanceof Element &&
+        event.target.closest("a, button, input, select, textarea")
       ) {
         return;
       }
 
-      const isRow = event.target === event.currentTarget,
-        isSourceLink = event.target instanceof HTMLAnchorElement,
-        isActionsButton =
-          event.target instanceof Element &&
-          event.target.closest('[aria-haspopup="menu"]');
+      openSlideshow(note.id);
+    },
+    handleRowKeyDown = function handleRowKeyDown(
+      note: Note,
+      event: ReactKeyboardEvent<HTMLElement>,
+    ) {
+      // Space toggles the row's selection, like the checkbox it shares a row
+      // With. On the denomination link it would otherwise scroll the table, and
+      // On the actions button it would open the menu. The checkbox already
+      // Toggles itself, and other controls such as tag chips keep their own
+      // Space activation.
+      if (event.key === " ") {
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.type === "checkbox"
+        ) {
+          return;
+        }
 
-      if (!isRow && !isSourceLink && !isActionsButton) {
+        const isRow = event.target === event.currentTarget,
+          isSourceLink = event.target instanceof HTMLAnchorElement,
+          isActionsButton =
+            event.target instanceof Element &&
+            event.target.closest('[aria-haspopup="menu"]');
+
+        if (!isRow && !isSourceLink && !isActionsButton) {
+          return;
+        }
+
+        event.preventDefault();
+        toggleNote(note.id);
         return;
       }
 
-      event.preventDefault();
-      toggleNote(note.id);
-      return;
-    }
+      // Enter on a control inside the row (the denomination link, the actions
+      // Button) activates that control. Only the row itself opens the
+      // Slideshow here; a row checkbox is handled by the table's window
+      // Handler.
+      if (event.target !== event.currentTarget) {
+        return;
+      }
 
-    // Enter on a control inside the row (the denomination link, the actions
-    // Button) activates that control. Only the row itself opens the
-    // Slideshow here; a row checkbox is handled by the table's window
-    // Handler.
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-
-    if (event.key === "Enter") {
-      event.preventDefault();
-      openSlideshow(note.id);
-    }
-  }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        openSlideshow(note.id);
+      }
+    };
 
   {
     const rowHandlers = useMemo<RowHandlers>(
@@ -237,4 +240,4 @@ export function useTableRowHandlers({
 
     return { rowActionsMenuMapRef, rowHandlers };
   }
-}
+};

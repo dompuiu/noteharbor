@@ -39,7 +39,7 @@ interface UseTableCommandsOptions {
 // Keeps its existing contract: Reset view leaves the column choice alone, a
 // Delete asks the next list to land the cursor, and a bar exit falls back to
 // The selection when no row cursor is painted.
-export function useTableCommands({
+export const useTableCommands = function useTableCommands({
   activeNoteId,
   cursor,
   deferredAnchorFocusRef,
@@ -51,68 +51,69 @@ export function useTableCommands({
   pageCursor,
   selectedIdsRef,
 }: UseTableCommandsOptions) {
-  function landFocusAfterDelete({ rowNoteId, emptiesView }: DeleteFocus) {
-    if (rowNoteId != null) {
-      deferredRowFocusNoteIdRef.current = rowNoteId;
-    } else if (emptiesView) {
-      deferredAnchorFocusRef.current = true;
-    }
-  }
+  const landFocusAfterDelete = function landFocusAfterDelete({
+      rowNoteId,
+      emptiesView,
+    }: DeleteFocus) {
+      if (rowNoteId != null) {
+        deferredRowFocusNoteIdRef.current = rowNoteId;
+      } else if (emptiesView) {
+        deferredAnchorFocusRef.current = true;
+      }
+    },
+    // The row a bar exit returns to: the live keyboard cursor when it still
+    // Exists, otherwise the row selected most recently (the end of the
+    // Selection array, which is also the checkbox the user touched last).
+    bulkBarExitNoteId = function bulkBarExitNoteId() {
+      if (
+        activeNoteId != null &&
+        orderedNotes.some((note) => note.id === activeNoteId)
+      ) {
+        return activeNoteId;
+      }
 
-  // The row a bar exit returns to: the live keyboard cursor when it still
-  // Exists, otherwise the row selected most recently (the end of the
-  // Selection array, which is also the checkbox the user touched last).
-  function bulkBarExitNoteId() {
-    if (
-      activeNoteId != null &&
-      orderedNotes.some((note) => note.id === activeNoteId)
+      const ids = selectedIdsRef.current;
+      return ids.at(-1) ?? null;
+    },
+    focusRowControlByNoteId = function focusRowControlByNoteId(
+      noteId: number | null,
+      selector: string,
+      after?: () => void,
     ) {
-      return activeNoteId;
-    }
+      if (noteId == null || !orderedNotes.some((note) => note.id === noteId)) {
+        focusTableAnchor();
+        return;
+      }
 
-    const ids = selectedIdsRef.current;
-    return ids.at(-1) ?? null;
-  }
-
-  function focusRowControlByNoteId(
-    noteId: number | null,
-    selector: string,
-    after?: () => void,
-  ) {
-    if (noteId == null || !orderedNotes.some((note) => note.id === noteId)) {
-      focusTableAnchor();
-      return;
-    }
-
-    // A mounted row focuses its control at once; a virtualized one scrolls in
-    // And lets the row ref callback finish the focus when it mounts.
-    cursor.requestFocus(noteId, { after, selector });
-  }
-
-  function focusRowCheckboxByNoteId(noteId: number | null) {
-    focusRowControlByNoteId(noteId, 'input[type="checkbox"]');
-  }
-
-  function focusRowActionsButtonByNoteId(noteId: number | null) {
-    focusRowControlByNoteId(noteId, 'button[aria-haspopup="menu"]');
-  }
-
-  function moveRowFocus(
-    offset: number,
-    onAfterFocus?: (noteId: number) => void,
-  ) {
-    return moveCursorFocus(offset, {
-      onAfterFocus,
-      onBeforeFirst: () => filterBarRef.current?.focus(),
-    });
-  }
-
-  function pageTable(
-    direction: number,
-    onAfterFocus?: (noteId: number) => void,
-  ) {
-    return pageCursor(direction, { onAfterFocus });
-  }
+      // A mounted row focuses its control at once; a virtualized one scrolls in
+      // And lets the row ref callback finish the focus when it mounts.
+      cursor.requestFocus(noteId, { after, selector });
+    },
+    focusRowCheckboxByNoteId = function focusRowCheckboxByNoteId(
+      noteId: number | null,
+    ) {
+      focusRowControlByNoteId(noteId, 'input[type="checkbox"]');
+    },
+    focusRowActionsButtonByNoteId = function focusRowActionsButtonByNoteId(
+      noteId: number | null,
+    ) {
+      focusRowControlByNoteId(noteId, 'button[aria-haspopup="menu"]');
+    },
+    moveRowFocus = function moveRowFocus(
+      offset: number,
+      onAfterFocus?: (noteId: number) => void,
+    ) {
+      return moveCursorFocus(offset, {
+        onAfterFocus,
+        onBeforeFirst: () => filterBarRef.current?.focus(),
+      });
+    },
+    pageTable = function pageTable(
+      direction: number,
+      onAfterFocus?: (noteId: number) => void,
+    ) {
+      return pageCursor(direction, { onAfterFocus });
+    };
 
   return {
     bulkBarExitNoteId,
@@ -122,4 +123,4 @@ export function useTableCommands({
     moveRowFocus,
     pageTable,
   };
-}
+};

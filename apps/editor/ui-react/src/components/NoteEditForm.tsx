@@ -54,7 +54,7 @@ interface NoteEditFormProps {
   totalNotesInView?: number;
 }
 
-function NoteEditForm({
+const NoteEditForm = function NoteEditForm({
   cancelLabel = "Cancel",
   currentNotePosition = null,
   initialPositionMode = "end",
@@ -387,6 +387,6 @@ function NoteEditForm({
       ) : null}
     </section>
   );
-}
+};
 
 export { NoteEditForm };

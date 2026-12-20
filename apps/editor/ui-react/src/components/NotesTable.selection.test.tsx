@@ -13,7 +13,44 @@ vi.mock("../lib/api", () => ({
 }));
 
 const ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3;
+  THIRD_NOTE_ID = 3,
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  rowsInOrder = function rowsInOrder(
+    container: HTMLElement,
+  ): HTMLTableRowElement[] {
+    return [
+      ...container.querySelectorAll<HTMLTableRowElement>(
+        "tbody tr.table-row-link",
+      ),
+    ];
+  },
+  rowFor = function rowFor(
+    container: HTMLElement,
+    denomination: string,
+  ): HTMLTableRowElement {
+    const row = rowsInOrder(container).find((candidate) =>
+      candidate.textContent.includes(denomination),
+    );
+    if (!row) {
+      throw new Error(`Missing row for ${denomination}`);
+    }
+    return row;
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -38,45 +75,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, denomination: string): Note {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
-  return [
-    ...container.querySelectorAll<HTMLTableRowElement>(
-      "tbody tr.table-row-link",
-    ),
-  ];
-}
-
-function rowFor(
-  container: HTMLElement,
-  denomination: string,
-): HTMLTableRowElement {
-  const row = rowsInOrder(container).find((candidate) =>
-    candidate.textContent.includes(denomination),
-  );
-  if (!row) {
-    throw new Error(`Missing row for ${denomination}`);
-  }
-  return row;
 }
 
 beforeEach(() => {

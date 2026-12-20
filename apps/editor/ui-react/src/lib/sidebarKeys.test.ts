@@ -5,7 +5,7 @@ import {
   sidebarKeyCommand,
 } from "./sidebarKeys";
 
-function key(
+const key = function key(
   keyName: string,
   modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
 ): KeyboardEvent {
@@ -17,7 +17,7 @@ function key(
     altKey: false,
     ...modifiers,
   } as KeyboardEvent;
-}
+};
 
 describe("shouldIgnoreSidebarKey", () => {
   test("ignores shortcuts the browser or the page owns", () => {

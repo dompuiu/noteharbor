@@ -24,7 +24,60 @@ const ROW_HEIGHT = 43,
   SCROLL_CONTENT_WIDTH = 1600,
   PAN_STEP = 200,
   DRAG_PAN_SCROLL_LEFT = 100,
-  RESUME_PAN_SCROLL_LEFT = 150;
+  RESUME_PAN_SCROLL_LEFT = 150,
+  pointerEvent = function pointerEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  notePayload = function notePayload(id: number, denomination: string): Note {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  armHorizontalOverflow = function armHorizontalOverflow(
+    container: HTMLElement,
+  ): HTMLElement {
+    const scroller = requireElement(
+      container.querySelector<HTMLElement>(".table-scroll-x"),
+      "table scroller",
+    );
+
+    Object.defineProperty(scroller, "scrollWidth", {
+      configurable: true,
+      value: 1600,
+    });
+    Object.defineProperty(scroller, "clientWidth", {
+      configurable: true,
+      value: 1000,
+    });
+    scroller.scrollLeft = 0;
+    return scroller;
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -51,35 +104,7 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-function pointerEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
 let rectMock: MockInstance<() => DOMRect>;
-
-function requireElement<T extends Element>(element: T | null, what: string): T {
-  if (!element) {
-    throw new Error(`missing ${what}`);
-  }
-
-  return element;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -100,28 +125,6 @@ beforeEach(() => {
     notes: [makeNote({ id: 1, display_order: 1, denomination: "ZZTEST" })],
   });
 });
-
-function notePayload(id: number, denomination: string): Note {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function armHorizontalOverflow(container: HTMLElement): HTMLElement {
-  const scroller = requireElement(
-    container.querySelector<HTMLElement>(".table-scroll-x"),
-    "table scroller",
-  );
-
-  Object.defineProperty(scroller, "scrollWidth", {
-    configurable: true,
-    value: 1600,
-  });
-  Object.defineProperty(scroller, "clientWidth", {
-    configurable: true,
-    value: 1000,
-  });
-  scroller.scrollLeft = 0;
-  return scroller;
-}
 
 describe("NotesTable column keyboard panning", () => {
   test("Shift/Ctrl/Cmd + Left/Right jump to the first and last column", async () => {

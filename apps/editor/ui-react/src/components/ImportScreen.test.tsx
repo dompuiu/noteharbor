@@ -33,42 +33,39 @@ const EXPORTED_SHOWCASE_ID = 10,
       name: "Show Two",
       required_collection_ids: [1, 2],
     }),
-  ];
+  ],
+  requireElement = function requireElement(value: Element | null): HTMLElement {
+    if (!value) {
+      throw new Error("Expected element to exist");
+    }
+    return value as unknown as HTMLElement;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <span data-testid="location">{location.pathname}</span>;
+  },
+  renderImportScreen = function renderImportScreen(
+    overrides: Partial<ComponentProps<typeof ImportScreen>> = {},
+  ) {
+    const props: ComponentProps<typeof ImportScreen> = {
+      collections,
+      collectionsError: "",
+      loadingCollections: false,
+      showcases,
+      showcasesError: "",
+      loadingShowcases: false,
+      ...overrides,
+    };
 
-function requireElement(value: Element | null): HTMLElement {
-  if (!value) {
-    throw new Error("Expected element to exist");
-  }
-  return value as unknown as HTMLElement;
-}
+    render(
+      <MemoryRouter initialEntries={["/catalog/import-export"]}>
+        <ImportScreen {...props} />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
 
-function LocationProbe() {
-  const location = useLocation();
-  return <span data-testid="location">{location.pathname}</span>;
-}
-
-function renderImportScreen(
-  overrides: Partial<ComponentProps<typeof ImportScreen>> = {},
-) {
-  const props: ComponentProps<typeof ImportScreen> = {
-    collections,
-    collectionsError: "",
-    loadingCollections: false,
-    showcases,
-    showcasesError: "",
-    loadingShowcases: false,
-    ...overrides,
+    return props;
   };
-
-  render(
-    <MemoryRouter initialEntries={["/catalog/import-export"]}>
-      <ImportScreen {...props} />
-      <LocationProbe />
-    </MemoryRouter>,
-  );
-
-  return props;
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -249,18 +246,17 @@ describe("ImportScreen showcase export", () => {
 describe("ImportScreen import mode", () => {
   // The navigation seam is a module mock, so no window mutation (and no
   // Restore) is needed. The top-level beforeEach clears calls between tests.
-  function stubNavigation() {
-    return assignLocation;
-  }
-
-  async function chooseArchiveFile(user: UserEvent) {
-    const file = new File(["archive"], "noteharbor-archive.zip", {
-        type: "application/zip",
-      }),
-      input = requireElement(document.querySelector('input[type="file"]'));
-    await user.upload(input, file);
-    return file;
-  }
+  const stubNavigation = function stubNavigation() {
+      return assignLocation;
+    },
+    chooseArchiveFile = async function chooseArchiveFile(user: UserEvent) {
+      const file = new File(["archive"], "noteharbor-archive.zip", {
+          type: "application/zip",
+        }),
+        input = requireElement(document.querySelector('input[type="file"]'));
+      await user.upload(input, file);
+      return file;
+    };
 
   test("defaults to replacing all current data", async () => {
     expect.hasAssertions();

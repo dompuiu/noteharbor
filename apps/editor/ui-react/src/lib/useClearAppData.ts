@@ -16,7 +16,7 @@ interface UseClearAppDataOptions {
 // The danger zone: delete every collection, showcase and picture. It asks
 // First, then reloads the collections list; a failure reports on the same
 // Error line as the import and export panels.
-export function useClearAppData({
+export const useClearAppData = function useClearAppData({
   busyMessage,
   isBusy,
   onClearResult,
@@ -25,7 +25,7 @@ export function useClearAppData({
 }: UseClearAppDataOptions) {
   const [clearingData, setClearingData] = useState(false);
 
-  async function clearData() {
+  let clearData = async function clearData() {
     if (isBusy) {
       setError(busyMessage);
       return;
@@ -52,7 +52,7 @@ export function useClearAppData({
       setError(errorMessage(clearError));
     }
     setClearingData(false);
-  }
+  };
 
   return { clearData, clearingData };
-}
+};

@@ -5,129 +5,130 @@ import type { Note } from "../types/domain";
 // The ID renumbering that mirrors the backend.
 
 // Never `note.denomination`.
-export function noteDisplayName(note: Note | null | undefined): string {
-  const catalog = String(note?.catalog_number ?? "").trim(),
-    denomination = String(note?.denomination ?? "").trim(),
-    name = [catalog, denomination].filter(Boolean).join(" · ");
+export const noteDisplayName = function noteDisplayName(
+    note: Note | null | undefined,
+  ): string {
+    const catalog = String(note?.catalog_number ?? "").trim(),
+      denomination = String(note?.denomination ?? "").trim(),
+      name = [catalog, denomination].filter(Boolean).join(" · ");
 
-  return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
-}
+    return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
+  },
+  noteIdentityDetails = function noteIdentityDetails(
+    note: Note | null | undefined,
+  ): string {
+    return [
+      note?.grading_company,
+      note?.grade,
+      note?.serial ? `serial ${note.serial}` : null,
+      note?.issue_date,
+    ]
+      .map((part) => String(part ?? "").trim())
+      .filter(Boolean)
+      .join(" · ");
+  },
+  // Where a delete leaves the cursor, resolved against the list the delete is
+  // Applied to. `rowNoteId` is the note that slides into the highest removed
+  // Slot, or the new last row when the removals ran past the end; it is null
+  // When no removed note was on screen. `emptiesView` is true when the
+  // Deletions take the last visible row, which needs the table anchor instead
+  // Of a row. The slot is picked before the delete because a position cannot be
+  // Resolved against a list that no longer contains the removed rows.
+  deleteFocusAfterRemoval = function deleteFocusAfterRemoval(
+    noteList: Note[],
+    removedIds: number[],
+  ): { rowNoteId: number | null; emptiesView: boolean } {
+    const removed = new Set(removedIds),
+      remaining = noteList.filter((note) => !removed.has(note.id)),
+      firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
 
-export function noteIdentityDetails(note: Note | null | undefined): string {
-  return [
-    note?.grading_company,
-    note?.grade,
-    note?.serial ? `serial ${note.serial}` : null,
-    note?.issue_date,
-  ]
-    .map((part) => String(part ?? "").trim())
-    .filter(Boolean)
-    .join(" · ");
-}
+    return {
+      rowNoteId:
+        firstRemovedIndex === -1 || remaining.length === 0
+          ? null
+          : remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id,
+      emptiesView: noteList.length > 0 && remaining.length === 0,
+    };
+  },
+  // Where the slideshow lands after the note with `removedId` leaves its list:
+  // The note that slips into the removed slot, else the one before it, else the
+  // First. Null means the list emptied and there is no slide to land on. Resolved
+  // Against the list the delete is applied to, before the removal lands, so the
+  // Landing is known before the route-sync effect reacts to the shorter list.
+  slideshowLandingNoteId = function slideshowLandingNoteId(
+    noteList: Note[],
+    removedId: number,
+  ): number | null {
+    const removedIndex = noteList.findIndex((note) => note.id === removedId);
 
-// Where a delete leaves the cursor, resolved against the list the delete is
-// Applied to. `rowNoteId` is the note that slides into the highest removed
-// Slot, or the new last row when the removals ran past the end; it is null
-// When no removed note was on screen. `emptiesView` is true when the
-// Deletions take the last visible row, which needs the table anchor instead
-// Of a row. The slot is picked before the delete because a position cannot be
-// Resolved against a list that no longer contains the removed rows.
-export function deleteFocusAfterRemoval(
-  noteList: Note[],
-  removedIds: number[],
-): { rowNoteId: number | null; emptiesView: boolean } {
-  const removed = new Set(removedIds),
-    remaining = noteList.filter((note) => !removed.has(note.id)),
-    firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
-
-  return {
-    rowNoteId:
-      firstRemovedIndex === -1 || remaining.length === 0
-        ? null
-        : remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id,
-    emptiesView: noteList.length > 0 && remaining.length === 0,
-  };
-}
-
-// Where the slideshow lands after the note with `removedId` leaves its list:
-// The note that slips into the removed slot, else the one before it, else the
-// First. Null means the list emptied and there is no slide to land on. Resolved
-// Against the list the delete is applied to, before the removal lands, so the
-// Landing is known before the route-sync effect reacts to the shorter list.
-export function slideshowLandingNoteId(
-  noteList: Note[],
-  removedId: number,
-): number | null {
-  const removedIndex = noteList.findIndex((note) => note.id === removedId);
-
-  if (removedIndex === -1) {
-    return null;
-  }
-
-  {
-    const remaining = noteList.filter((note) => note.id !== removedId);
-
-    if (remaining.length === 0) {
+    if (removedIndex === -1) {
       return null;
     }
 
     {
-      const landing =
-        (remaining[removedIndex] as Note | undefined) ??
-        (remaining[removedIndex - 1] as Note | undefined) ??
-        remaining[0];
+      const remaining = noteList.filter((note) => note.id !== removedId);
 
-      return landing.id;
-    }
-  }
-}
-
-// Drops `removedId` and closes the ID-column gap the same way the backend
-// Does (`display_order - 1 WHERE display_order > removed_order`), so the
-// Optimistic list never shows stale IDs while the refetch is skipped. A note
-// Without a `display_order` only filters, matching the backend's no-op.
-export function dropNotesAndRenumber(
-  noteList: Note[],
-  removedIds: number[],
-): Note[] {
-  const removed = new Set(removedIds);
-
-  if (removed.size === 0) {
-    return noteList;
-  }
-
-  {
-    const removedOrders = noteList
-        .filter((note) => removed.has(note.id))
-        .map((note) => note.display_order)
-        .filter((order): order is number => order != null),
-      remaining = noteList.filter((note) => !removed.has(note.id));
-
-    if (removedOrders.length === 0) {
-      return remaining;
-    }
-
-    return remaining.map((note) => {
-      const displayOrder = note.display_order;
-
-      if (displayOrder == null) {
-        return note;
+      if (remaining.length === 0) {
+        return null;
       }
 
       {
-        const shift = removedOrders.filter(
-          (removedOrder) => removedOrder < displayOrder,
-        ).length;
+        const landing =
+          (remaining[removedIndex] as Note | undefined) ??
+          (remaining[removedIndex - 1] as Note | undefined) ??
+          remaining[0];
 
-        return shift ? { ...note, display_order: displayOrder - shift } : note;
+        return landing.id;
       }
-    });
-  }
-}
+    }
+  },
+  // Drops `removedId` and closes the ID-column gap the same way the backend
+  // Does (`display_order - 1 WHERE display_order > removed_order`), so the
+  // Optimistic list never shows stale IDs while the refetch is skipped. A note
+  // Without a `display_order` only filters, matching the backend's no-op.
+  dropNotesAndRenumber = function dropNotesAndRenumber(
+    noteList: Note[],
+    removedIds: number[],
+  ): Note[] {
+    const removed = new Set(removedIds);
 
-export function dropNoteAndRenumber(
-  noteList: Note[],
-  removedId: number,
-): Note[] {
-  return dropNotesAndRenumber(noteList, [removedId]);
-}
+    if (removed.size === 0) {
+      return noteList;
+    }
+
+    {
+      const removedOrders = noteList
+          .filter((note) => removed.has(note.id))
+          .map((note) => note.display_order)
+          .filter((order): order is number => order != null),
+        remaining = noteList.filter((note) => !removed.has(note.id));
+
+      if (removedOrders.length === 0) {
+        return remaining;
+      }
+
+      return remaining.map((note) => {
+        const displayOrder = note.display_order;
+
+        if (displayOrder == null) {
+          return note;
+        }
+
+        {
+          const shift = removedOrders.filter(
+            (removedOrder) => removedOrder < displayOrder,
+          ).length;
+
+          return shift
+            ? { ...note, display_order: displayOrder - shift }
+            : note;
+        }
+      });
+    }
+  },
+  dropNoteAndRenumber = function dropNoteAndRenumber(
+    noteList: Note[],
+    removedId: number,
+  ): Note[] {
+    return dropNotesAndRenumber(noteList, [removedId]);
+  };

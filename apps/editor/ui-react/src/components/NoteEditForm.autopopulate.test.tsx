@@ -49,44 +49,45 @@ import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 {
-  function requireElement(value: Element | null, message: string): HTMLElement {
-    if (!value) {
-      throw new Error(`Missing ${message}`);
-    }
-    return value as unknown as HTMLElement;
-  }
+  let requireElement = function requireElement(
+      value: Element | null,
+      message: string,
+    ): HTMLElement {
+      if (!value) {
+        throw new Error(`Missing ${message}`);
+      }
+      return value as unknown as HTMLElement;
+    },
+    notePayload = function notePayload(): Note {
+      return makeNote({
+        id: 2,
+        denomination: "TWOTEST",
+        grading_company: "PMG",
+        url: NOTE_URL,
+      });
+    },
+    renderForm = async function renderForm() {
+      render(
+        <MemoryRouter>
+          <NoteEditForm noteId={2} selectedCollectionId={1} />
+        </MemoryRouter>,
+      );
 
-  function notePayload(): Note {
-    return makeNote({
-      id: 2,
-      denomination: "TWOTEST",
-      grading_company: "PMG",
-      url: NOTE_URL,
-    });
-  }
+      return screen.findByRole("button", { name: "Scrape grading page" });
+    },
+    scrapeReport = function scrapeReport(): HTMLElement | null {
+      return document.querySelector(".scrape-result-message");
+    },
+    findScrapeStatus = async function findScrapeStatus(
+      text: string,
+    ): Promise<HTMLElement> {
+      const status = requireElement(scrapeReport(), "scrape report");
 
-  async function renderForm() {
-    render(
-      <MemoryRouter>
-        <NoteEditForm noteId={2} selectedCollectionId={1} />
-      </MemoryRouter>,
-    );
+      expect(status).toHaveAttribute("aria-live", "polite");
 
-    return screen.findByRole("button", { name: "Scrape grading page" });
-  }
-
-  function scrapeReport(): HTMLElement | null {
-    return document.querySelector(".scrape-result-message");
-  }
-
-  async function findScrapeStatus(text: string): Promise<HTMLElement> {
-    const status = requireElement(scrapeReport(), "scrape report");
-
-    expect(status).toHaveAttribute("aria-live", "polite");
-
-    await waitFor(() => expect(status).toHaveTextContent(text));
-    return status;
-  }
+      await waitFor(() => expect(status).toHaveTextContent(text));
+      return status;
+    };
 
   const availableStatus = {
       supported: true,

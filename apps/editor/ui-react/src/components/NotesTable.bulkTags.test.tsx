@@ -21,7 +21,68 @@ const ROW_HEIGHT = 43,
   collections = [
     makeCollection({ id: 1, name: "Test" }),
     makeCollection({ id: 2, name: "Other" }),
-  ];
+  ],
+  note = function note(
+    id: number,
+    denomination: string,
+    tags: string[] = [],
+  ): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination,
+      tags: tags.map((name, index) =>
+        makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+      ),
+    });
+  },
+  tagNames = function tagNames(note: Note): string[] {
+    return note.tags.map((tag) => tag.name);
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  selectRows = async function selectRows(
+    user: UserEvent,
+    denominations: string[],
+  ): Promise<void> {
+    await screen.findByText(denominations[0]);
+
+    for (const denomination of denominations) {
+      await user.click(
+        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+      );
+    }
+  },
+  openTagsPanel = async function openTagsPanel(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(screen.getByRole("button", { name: "Tags…" }));
+    return screen.findByRole("dialog", { name: "Tags" });
+  },
+  tagRow = function tagRow(panel: HTMLElement, name: string): HTMLElement {
+    const row = within(panel)
+      .getByRole("button", {
+        name: `Remove ${name} from the selected notes`,
+      })
+      .closest<HTMLElement>("li");
+
+    if (!row) {
+      throw new Error(`missing tag row: ${name}`);
+    }
+
+    return row;
+  };
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -52,71 +113,10 @@ import { getNotes, getTags, updateNotesTags } from "../lib/api";
 
 let notesDb: Note[] = [];
 
-function note(id: number, denomination: string, tags: string[] = []): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination,
-    tags: tags.map((name, index) =>
-      makeTag({ id: id * TAG_ID_STRIDE + index, name }),
-    ),
-  });
-}
-
-function tagNames(note: Note): string[] {
-  return note.tags.map((tag) => tag.name);
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={collections[0]}
-        collectionId={1}
-        collections={collections}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function selectRows(
-  user: UserEvent,
-  denominations: string[],
-): Promise<void> {
-  await screen.findByText(denominations[0]);
-
-  for (const denomination of denominations) {
-    await user.click(
-      screen.getByRole("checkbox", { name: `Select ${denomination}` }),
-    );
-  }
-}
-
-async function openTagsPanel(user: UserEvent): Promise<HTMLElement> {
-  await user.click(screen.getByRole("button", { name: "Tags…" }));
-  return screen.findByRole("dialog", { name: "Tags" });
-}
-
-function tagRow(panel: HTMLElement, name: string): HTMLElement {
-  const row = within(panel)
-    .getByRole("button", {
-      name: `Remove ${name} from the selected notes`,
-    })
-    .closest<HTMLElement>("li");
-
-  if (!row) {
-    throw new Error(`missing tag row: ${name}`);
-  }
-
-  return row;
 }
 
 beforeEach(() => {

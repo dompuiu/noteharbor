@@ -15,7 +15,7 @@ interface TableEmptyContentProps {
 // The one body row the screen still owns: the empty view. It says which kind
 // Of empty this is, because a failed filter and a fresh collection need
 // Different recoveries.
-export function TableEmptyContent({
+export const TableEmptyContent = function TableEmptyContent({
   hasActiveFilters,
   isCollectionEditing,
   isNewCollection,
@@ -76,4 +76,4 @@ export function TableEmptyContent({
       </p>
     </div>
   );
-}
+};

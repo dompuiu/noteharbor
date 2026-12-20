@@ -100,106 +100,135 @@ const TOP_NOTE_NODE_ID = 11,
         localPath: "/api/images/notes/200/front-thumbnail.jpg",
       }),
     ],
-  });
-
-function requireElement<E extends Element>(element: E | null): E {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function noteNode(id: number, note: Note): ShowcaseNode {
-  return makeShowcaseNode({
+  }),
+  requireElement = function requireElement<E extends Element>(
+    element: E | null,
+  ): E {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  noteNode = function noteNode(id: number, note: Note): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note_id: note.id,
+      note,
+    });
+  },
+  groupingNode = function groupingNode({
     id,
-    node_type: "note",
-    note_id: note.id,
-    note,
-  });
-}
-
-function groupingNode({
-  id,
-  name,
-  children = [],
-  coverNote = null,
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-  coverNote?: Note | null;
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
     name,
-    parent_node_id: 10,
-    cover_note_id: coverNote ? coverNote.id : null,
-    cover_note: coverNote,
-    children,
-  });
-}
+    children = [],
+    coverNote = null,
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+    coverNote?: Note | null;
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name,
+      parent_node_id: 10,
+      cover_note_id: coverNote ? coverNote.id : null,
+      cover_note: coverNote,
+      children,
+    });
+  },
+  // A category placement "Summer" holding a "Sub" grouping. The grouping has a
+  // Note member (which fixes its derived cover) and a deeper "Deep" grouping
+  // That also holds a note so drill navigation can reach it in view mode (empty
+  // Groupings stay hidden there).
+  summerTree = function summerTree({
+    coverNote = null,
+  }: { coverNote?: Note | null } = {}): ShowcaseNode {
+    const sub = groupingNode({
+      id: 20,
+      name: "Sub",
+      coverNote,
+      children: [
+        noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
+        groupingNode({
+          id: 30,
+          name: "Deep",
+          children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
+        }),
+      ],
+    });
 
-// A category placement "Summer" holding a "Sub" grouping. The grouping has a
-// Note member (which fixes its derived cover) and a deeper "Deep" grouping
-// That also holds a note so drill navigation can reach it in view mode (empty
-// Groupings stay hidden there).
-function summerTree({
-  coverNote = null,
-}: { coverNote?: Note | null } = {}): ShowcaseNode {
-  const sub = groupingNode({
-    id: 20,
-    name: "Sub",
-    coverNote,
-    children: [
-      noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
-      groupingNode({
-        id: 30,
-        name: "Deep",
-        children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
-      }),
-    ],
-  });
-
-  return makeShowcaseNode({
-    id: 10,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children: [sub],
-  });
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return (
-    <>
-      <output data-testid="pathname">{location.pathname}</output>
-      <output data-testid="search">{location.search}</output>
-    </>
-  );
-}
-
-function currentSearch() {
-  return screen.getByTestId("search").textContent;
-}
-
-function groupingCard(name: string) {
-  return screen.getByRole("button", { name: `Open grouping ${name}` });
-}
+    return makeShowcaseNode({
+      id: 10,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children: [sub],
+    });
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return (
+      <>
+        <output data-testid="pathname">{location.pathname}</output>
+        <output data-testid="search">{location.search}</output>
+      </>
+    );
+  },
+  currentSearch = function currentSearch() {
+    return screen.getByTestId("search").textContent;
+  },
+  groupingCard = function groupingCard(name: string) {
+    return screen.getByRole("button", { name: `Open grouping ${name}` });
+  },
+  // A category placement "Winter" holding a "Proofs" grouping with a nested
+  // Grouping, so the destination picker has three path-labelled choices.
+  winterTree = function winterTree(): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 40,
+      node_type: "category",
+      name: "Winter",
+      category_id: 2,
+      children: [
+        groupingNode({
+          id: 41,
+          name: "Proofs",
+          children: [groupingNode({ id: 42, name: "Nested" })],
+        }),
+      ],
+    });
+  },
+  twoShowcases = function twoShowcases() {
+    return {
+      showcases: [
+        makeShowcase({
+          id: 1,
+          name: "My showcase",
+          entry_count: 3,
+          category_ids: [1],
+        }),
+        makeShowcase({
+          id: 2,
+          name: "Target",
+          entry_count: 1,
+          category_ids: [2],
+        }),
+      ],
+    };
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -711,43 +740,6 @@ describe("setting a grouping cover from the canvas", () => {
     });
   });
 });
-
-// A category placement "Winter" holding a "Proofs" grouping with a nested
-// Grouping, so the destination picker has three path-labelled choices.
-function winterTree(): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 40,
-    node_type: "category",
-    name: "Winter",
-    category_id: 2,
-    children: [
-      groupingNode({
-        id: 41,
-        name: "Proofs",
-        children: [groupingNode({ id: 42, name: "Nested" })],
-      }),
-    ],
-  });
-}
-
-function twoShowcases() {
-  return {
-    showcases: [
-      makeShowcase({
-        id: 1,
-        name: "My showcase",
-        entry_count: 3,
-        category_ids: [1],
-      }),
-      makeShowcase({
-        id: 2,
-        name: "Target",
-        entry_count: 1,
-        category_ids: [2],
-      }),
-    ],
-  };
-}
 
 describe("duplicating a grouping into another showcase", () => {
   test("the duplicate item is disabled when there is no other showcase", async () => {

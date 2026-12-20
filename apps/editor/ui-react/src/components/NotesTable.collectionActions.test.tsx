@@ -12,7 +12,32 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
+const ROW_HEIGHT = 43,
+  note = function note(
+    id: number,
+    denomination: string,
+  ): ReturnType<typeof makeNote> {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  PathnameProbe = function PathnameProbe() {
+    const { pathname } = useLocation();
+    return <output data-testid="pathname">{pathname}</output>;
+  },
+  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <PathnameProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+          {...overrides}
+        />
+      </MemoryRouter>,
+    );
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -37,31 +62,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, denomination: string): ReturnType<typeof makeNote> {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function PathnameProbe() {
-  const { pathname } = useLocation();
-  return <output data-testid="pathname">{pathname}</output>;
-}
-
-function renderTable(overrides: Partial<NotesTableProps> = {}) {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <PathnameProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-        {...overrides}
-      />
-    </MemoryRouter>,
-  );
 }
 
 beforeEach(() => {

@@ -78,7 +78,7 @@ interface TableSurfaceProps {
 // Body, and the custom vertical scrollbar. Every screen that paints the notes
 // Table uses this one composition, so a column, a header cell or a scroll
 // Affordance can never drift between screens.
-export function TableSurface({
+export const TableSurface = function TableSurface({
   activeNoteId,
   allVisibleSelected,
   ariaBusy,
@@ -128,13 +128,15 @@ export function TableSurface({
 
   // The selection header cell is the select-all hit target; a click on the box
   // Itself lands on the input's own change.
-  function handleSelectAllClick(event: ReactMouseEvent<HTMLTableCellElement>) {
+  let handleSelectAllClick = function handleSelectAllClick(
+    event: ReactMouseEvent<HTMLTableCellElement>,
+  ) {
     event.stopPropagation();
 
     if (event.target === event.currentTarget) {
       toggleAllVisible();
     }
-  }
+  };
 
   return (
     <div className="table-viewport">
@@ -307,4 +309,4 @@ export function TableSurface({
       />
     </div>
   );
-}
+};

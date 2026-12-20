@@ -38,7 +38,7 @@ export type {
   RowHandlers,
 } from "../types/tableView";
 
-const rowHeightEstimate = 45,
+let rowHeightEstimate = 45,
   tableGutterWidth = 14,
   // The rail's controls stop trying to keep their words below this card width
   // And slide into the one overflow menu. It mirrors the stylesheet's
@@ -46,79 +46,11 @@ const rowHeightEstimate = 45,
   // The menu mounts exactly when the standalone view controls hide.
   compactRailWidth = 959;
 
-export type NotesTableController = ReturnType<typeof useNotesTable>;
-
-interface TableSurfaceView {
-  allVisibleSelected: boolean;
-  ariaBusy: boolean;
-  canMove: boolean;
-  canReorder: boolean;
-  dragStateRef: RefObject<unknown>;
-  loading: boolean;
-  onReorder: (
-    draggedNoteId: number | null,
-    targetNoteId: number,
-    placement: DropPlacement,
-  ) => void | Promise<void>;
-  reorderRail: boolean;
-  selectAllRef?: Ref<HTMLInputElement>;
-  selectedIdSet: { has: (noteId: number) => boolean };
-  sortDirection: SortDirection;
-  sortKey: string | null;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
-}
-
-interface FilterBarController {
-  conditions: FilterCondition[];
-  defaultField?: FilterField;
-  hasRows?: boolean;
-  onConditionsChange: (updater: ConditionsUpdater) => void;
-  onFirstRow?: () => void;
-  searchColumns: TableColumn[];
-  tagNames: string[];
-}
-
-export interface NotesTableViewProps {
-  ariaLabel?: string;
-  body?: ReactNode;
-  bulkBar?: ReactNode;
-  canResetView?: boolean;
-  cardClassName?: string;
-  columns: TableColumn[];
-  emptyContent: ReactNode;
-  emptyView?: boolean;
-  filterBar: FilterBarController;
-  filterBarRef?: Ref<ComponentRef<typeof TableFilterBar>>;
-  focusAnchorRef?: Ref<HTMLElement>;
-  footerAnnouncer?: ReactNode;
-  footerHint?: ReactNode;
-  footerStatus?: ReactNode;
-  footerSummary?: ReactNode;
-  handlers: RowHandlers;
-  hideableColumns: TableColumn[];
-  lastVisibleDataColumnKey: string | null;
-  onCloseShortcuts: () => void;
-  onDragOver?: DragEventHandler<HTMLDivElement>;
-  onResetView?: () => void;
-  onToggleColumn: (key: string) => void;
-  railStart?: ReactNode;
-  resetTitle?: string;
-  rows: Note[];
-  shellRef?: Ref<HTMLDivElement>;
-  showShortcutsHelp?: boolean;
-  showToolbar?: boolean;
-  showToolbarShortcuts?: boolean;
-  surface: TableSurfaceView;
-  table: NotesTableController;
-  visibleColumnKeys: string[];
-}
-
 // The one notes table view: the card, its rail, the find bar, the virtualized
 // Surface and the footer. Both the Table screen and the All notes screen
 // Render this; they differ only in the controller data, the chrome above the
 // Card, and the status they report.
-export function NotesTableView({
+export const NotesTableView = function NotesTableView({
   ariaLabel,
   body = null,
   cardClassName = "",
@@ -412,4 +344,72 @@ export function NotesTableView({
       </>
     );
   }
+};
+
+export type NotesTableController = ReturnType<typeof useNotesTable>;
+
+interface TableSurfaceView {
+  allVisibleSelected: boolean;
+  ariaBusy: boolean;
+  canMove: boolean;
+  canReorder: boolean;
+  dragStateRef: RefObject<unknown>;
+  loading: boolean;
+  onReorder: (
+    draggedNoteId: number | null,
+    targetNoteId: number,
+    placement: DropPlacement,
+  ) => void | Promise<void>;
+  reorderRail: boolean;
+  selectAllRef?: Ref<HTMLInputElement>;
+  selectedIdSet: { has: (noteId: number) => boolean };
+  sortDirection: SortDirection;
+  sortKey: string | null;
+  toggleAllVisible: () => void;
+  toggleSort: (key: string) => void;
+}
+
+interface FilterBarController {
+  conditions: FilterCondition[];
+  defaultField?: FilterField;
+  hasRows?: boolean;
+  onConditionsChange: (updater: ConditionsUpdater) => void;
+  onFirstRow?: () => void;
+  searchColumns: TableColumn[];
+  tagNames: string[];
+}
+
+export interface NotesTableViewProps {
+  ariaLabel?: string;
+  body?: ReactNode;
+  bulkBar?: ReactNode;
+  canResetView?: boolean;
+  cardClassName?: string;
+  columns: TableColumn[];
+  emptyContent: ReactNode;
+  emptyView?: boolean;
+  filterBar: FilterBarController;
+  filterBarRef?: Ref<ComponentRef<typeof TableFilterBar>>;
+  focusAnchorRef?: Ref<HTMLElement>;
+  footerAnnouncer?: ReactNode;
+  footerHint?: ReactNode;
+  footerStatus?: ReactNode;
+  footerSummary?: ReactNode;
+  handlers: RowHandlers;
+  hideableColumns: TableColumn[];
+  lastVisibleDataColumnKey: string | null;
+  onCloseShortcuts: () => void;
+  onDragOver?: DragEventHandler<HTMLDivElement>;
+  onResetView?: () => void;
+  onToggleColumn: (key: string) => void;
+  railStart?: ReactNode;
+  resetTitle?: string;
+  rows: Note[];
+  shellRef?: Ref<HTMLDivElement>;
+  showShortcutsHelp?: boolean;
+  showToolbar?: boolean;
+  showToolbarShortcuts?: boolean;
+  surface: TableSurfaceView;
+  table: NotesTableController;
+  visibleColumnKeys: string[];
 }

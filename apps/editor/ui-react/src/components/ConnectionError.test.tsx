@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { ConnectionError } from "./ConnectionError";
 
-function renderError(props = {}) {
+const renderError = function renderError(props = {}) {
   const onRetry = vi.fn();
   render(<ConnectionError onRetry={onRetry} reason="server" {...props} />);
   return { onRetry };
-}
+};
 
 describe("ConnectionError", () => {
   test("each reason names the part that failed", () => {

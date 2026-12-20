@@ -13,55 +13,53 @@ interface ShowcaseNoteLabelSource {
   issue_date?: string | null;
 }
 
-function formatShowcaseCatalogNumber(
-  value: unknown,
-  { compact = false }: { compact?: boolean } = {},
-): string {
-  const trimmed = textValue(value ?? "").trim();
+const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
+    value: unknown,
+    { compact = false }: { compact?: boolean } = {},
+  ): string {
+    const trimmed = textValue(value ?? "").trim();
 
-  if (!trimmed) {
-    return "";
-  }
-
-  {
-    const bare = trimmed
-      .replace(/^pick\s*/i, "")
-      .replace(/^p\s*/i, "")
-      .trim();
-
-    if (compact) {
-      return bare ? `P${bare}` : "";
+    if (!trimmed) {
+      return "";
     }
 
-    return `Pick ${bare}`.trim();
-  }
-}
+    {
+      const bare = trimmed
+        .replace(/^pick\s*/i, "")
+        .replace(/^p\s*/i, "")
+        .trim();
 
-function showcaseNoteDisplayParts(
-  note: ShowcaseNoteLabelSource | null | undefined,
-): string[] {
-  const denomination = String(note?.denomination ?? "").trim(),
-    catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number),
-    issueDate = String(note?.issue_date ?? "").trim();
+      if (compact) {
+        return bare ? `P${bare}` : "";
+      }
 
-  return [denomination, catalogNumber, issueDate].filter(Boolean);
-}
+      return `Pick ${bare}`.trim();
+    }
+  },
+  showcaseNoteDisplayParts = function showcaseNoteDisplayParts(
+    note: ShowcaseNoteLabelSource | null | undefined,
+  ): string[] {
+    const denomination = String(note?.denomination ?? "").trim(),
+      catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number),
+      issueDate = String(note?.issue_date ?? "").trim();
 
-// A showcase card's title, in the order the bar reads: the catalog number is
-// The position's identifier and leads, the issue date follows, and the
-// Denomination closes the line.
-function showcaseNoteTitleParts(
-  note: ShowcaseNoteLabelSource | null | undefined,
-  { compact = false }: { compact?: boolean } = {},
-): string[] {
-  const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number, {
-      compact,
-    }),
-    issueDate = String(note?.issue_date ?? "").trim(),
-    denomination = String(note?.denomination ?? "").trim();
+    return [denomination, catalogNumber, issueDate].filter(Boolean);
+  },
+  // A showcase card's title, in the order the bar reads: the catalog number is
+  // The position's identifier and leads, the issue date follows, and the
+  // Denomination closes the line.
+  showcaseNoteTitleParts = function showcaseNoteTitleParts(
+    note: ShowcaseNoteLabelSource | null | undefined,
+    { compact = false }: { compact?: boolean } = {},
+  ): string[] {
+    const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number, {
+        compact,
+      }),
+      issueDate = String(note?.issue_date ?? "").trim(),
+      denomination = String(note?.denomination ?? "").trim();
 
-  return [catalogNumber, issueDate, denomination].filter(Boolean);
-}
+    return [catalogNumber, issueDate, denomination].filter(Boolean);
+  };
 
 export {
   formatShowcaseCatalogNumber,

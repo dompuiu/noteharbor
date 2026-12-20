@@ -5,15 +5,14 @@ import { textValue } from "./text";
 const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   COLLECTION_ID = 7,
-  BULK_NOTE_ID = 3;
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
-    status,
-    json: async () => body,
+  BULK_NOTE_ID = 3,
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
+      status,
+      json: async () => body,
+    };
   };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

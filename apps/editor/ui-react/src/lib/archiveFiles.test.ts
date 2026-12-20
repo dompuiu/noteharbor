@@ -14,17 +14,17 @@ const KILOBYTE_BYTES = 1024,
   LARGE_KILOBYTE_COUNT = 900,
   LARGE_KILOBYTE_SAMPLE_BYTES = LARGE_KILOBYTE_COUNT * KILOBYTE_BYTES,
   MEGABYTE_SAMPLE_COUNT = 1.5,
-  ONE_AND_HALF_MEGABYTE_SAMPLE_BYTES = MEGABYTE_BYTES * MEGABYTE_SAMPLE_COUNT;
-
-function file(name: string, type = ""): File {
-  return new File(["data"], name, { type });
-}
-
-function dropEvent(files: File[]): Parameters<typeof getDroppedArchiveFile>[0] {
-  return {
-    dataTransfer: { files },
-  } as unknown as Parameters<typeof getDroppedArchiveFile>[0];
-}
+  ONE_AND_HALF_MEGABYTE_SAMPLE_BYTES = MEGABYTE_BYTES * MEGABYTE_SAMPLE_COUNT,
+  file = function file(name: string, type = ""): File {
+    return new File(["data"], name, { type });
+  },
+  dropEvent = function dropEvent(
+    files: File[],
+  ): Parameters<typeof getDroppedArchiveFile>[0] {
+    return {
+      dataTransfer: { files },
+    } as unknown as Parameters<typeof getDroppedArchiveFile>[0];
+  };
 
 describe("isArchiveFile", () => {
   test("accepts a zip by MIME type or by extension, in any case", () => {

@@ -59,81 +59,73 @@ import { getNotes, reorderNotes } from "../lib/api";
     disconnect() {}
   }
 
-  function LocationProbe() {
-    const location = useLocation();
-    return <output data-testid="route-hash">{location.hash}</output>;
-  }
+  let LocationProbe = function LocationProbe() {
+      const location = useLocation();
+      return <output data-testid="route-hash">{location.hash}</output>;
+    },
+    tableTree = function tableTree() {
+      return (
+        <MemoryRouter>
+          <LocationProbe />
+          <NotesTable
+            collection={makeCollection({ id: 1, name: "Test" })}
+            collectionId={1}
+            collections={[makeCollection({ id: 1, name: "Test" })]}
+            collectionsError=""
+            loadingCollections={false}
+          />
+        </MemoryRouter>
+      );
+    },
+    renderTable = function renderTable() {
+      return render(tableTree());
+    },
+    currentHash = function currentHash() {
+      return screen.getByTestId("route-hash").textContent;
+    },
+    requireElement = function requireElement<T extends Element>(
+      element: T | null,
+      label: string,
+    ): T {
+      if (element === null) {
+        throw new Error(`missing ${label}`);
+      }
 
-  function tableTree() {
-    return (
-      <MemoryRouter>
-        <LocationProbe />
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>
-    );
-  }
+      return element;
+    },
+    closestRow = function closestRow(element: Element): HTMLTableRowElement {
+      const row = element.closest("tr");
+      if (!(row instanceof HTMLTableRowElement)) {
+        throw new TypeError("missing table row");
+      }
 
-  function renderTable() {
-    return render(tableTree());
-  }
+      return row;
+    },
+    findRow = async function findRow(): Promise<HTMLTableRowElement> {
+      const denomination = await screen.findByText("ZZTEST");
+      return closestRow(denomination);
+    },
+    notePayload = function notePayload(
+      id: number,
+      denomination: string,
+      images: Note["images"] = [],
+    ): Note {
+      return makeNote({
+        id,
+        display_order: id,
+        denomination,
+        url: `https://example.test/note/${id}`,
+        images,
+      });
+    },
+    noteIn = function noteIn(notes: Note[], id: number): Note {
+      const found = notes.find((item) => item.id === id);
+      if (!found) {
+        throw new Error(`missing note ${id}`);
+      }
 
-  function currentHash() {
-    return screen.getByTestId("route-hash").textContent;
-  }
-
-  function requireElement<T extends Element>(
-    element: T | null,
-    label: string,
-  ): T {
-    if (element === null) {
-      throw new Error(`missing ${label}`);
-    }
-
-    return element;
-  }
-
-  function closestRow(element: Element): HTMLTableRowElement {
-    const row = element.closest("tr");
-    if (!(row instanceof HTMLTableRowElement)) {
-      throw new TypeError("missing table row");
-    }
-
-    return row;
-  }
-
-  async function findRow(): Promise<HTMLTableRowElement> {
-    const denomination = await screen.findByText("ZZTEST");
-    return closestRow(denomination);
-  }
-
-  function notePayload(
-    id: number,
-    denomination: string,
-    images: Note["images"] = [],
-  ): Note {
-    return makeNote({
-      id,
-      display_order: id,
-      denomination,
-      url: `https://example.test/note/${id}`,
-      images,
-    });
-  }
-
-  function noteIn(notes: Note[], id: number): Note {
-    const found = notes.find((item) => item.id === id);
-    if (!found) {
-      throw new Error(`missing note ${id}`);
-    }
-
-    return found;
-  }
+      return found;
+    };
 
   const threeNotes = [
     notePayload(1, "AAAA"),
@@ -521,7 +513,7 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("Table shortcuts while a row checkbox has focus", () => {
-    async function focusRowCheckbox() {
+    const focusRowCheckbox = async function focusRowCheckbox() {
       const checkbox = await screen.findByRole("checkbox", {
         name: /select BBBB/i,
       });
@@ -530,7 +522,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       expect(checkbox).toHaveFocus();
 
       return checkbox;
-    }
+    };
 
     beforeEach(() => {
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
@@ -594,7 +586,9 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("Active row highlight", () => {
-    async function openSlideshowOnFirstRow(user: UserEvent) {
+    const openSlideshowOnFirstRow = async function openSlideshowOnFirstRow(
+      user: UserEvent,
+    ) {
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
       });
@@ -612,7 +606,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           return { firstRow, rerender };
         }
       }
-    }
+    };
 
     test("Close button highlights the returned row", async () => {
       expect.hasAssertions();
@@ -952,27 +946,28 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("Home and End in the slideshow and image preview", () => {
-    async function openSlideshowOnFirstNote(user: UserEvent) {
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-      renderTable();
+    const openSlideshowOnFirstNote = async function openSlideshowOnFirstNote(
+        user: UserEvent,
+      ) {
+        vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
+        renderTable();
 
-      const first = await screen.findByText("AAAA");
-      await user.click(closestRow(first));
+        const first = await screen.findByText("AAAA");
+        await user.click(closestRow(first));
 
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
-    }
-
-    // The table keeps its own h1 behind the full-screen slideshow, so scope the
-    // Heading query to the overlay rather than matching either document title.
-    function slideshowHeading() {
-      const slideshow = requireElement(
-        document.querySelector<HTMLElement>(".slideshow-screen"),
-        "slideshow screen",
-      );
-      return within(slideshow).getByRole("heading", { level: 1 });
-    }
+        await waitFor(() => {
+          expect(currentHash()).toContain("slideshow/1");
+        });
+      },
+      // The table keeps its own h1 behind the full-screen slideshow, so scope the
+      // Heading query to the overlay rather than matching either document title.
+      slideshowHeading = function slideshowHeading() {
+        const slideshow = requireElement(
+          document.querySelector<HTMLElement>(".slideshow-screen"),
+          "slideshow screen",
+        );
+        return within(slideshow).getByRole("heading", { level: 1 });
+      };
 
     test("End moves the slideshow to the last note and Home back to the first", async () => {
       expect.hasAssertions();
@@ -1498,7 +1493,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           name: "Keyboard shortcuts",
         });
 
-        function keysOf(description: string) {
+        let keysOf = function keysOf(description: string) {
           const row = requireElement(
             within(dialog).getByText(description).closest("li"),
             `shortcut row ${description}`,
@@ -1507,7 +1502,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             row.querySelectorAll("kbd"),
             (key) => key.textContent,
           );
-        }
+        };
 
         // The column-pan row gains the h/l aliases.
         expect(
@@ -1596,17 +1591,16 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("Selection actions tab cycle", () => {
-    function actionsButton(denomination: string) {
-      return screen.getByRole("button", {
-        name: `Actions for ${denomination}`,
-      });
-    }
-
-    function checkbox(denomination: string) {
-      return screen.getByRole("checkbox", {
-        name: `Select ${denomination}`,
-      });
-    }
+    const actionsButton = function actionsButton(denomination: string) {
+        return screen.getByRole("button", {
+          name: `Actions for ${denomination}`,
+        });
+      },
+      checkbox = function checkbox(denomination: string) {
+        return screen.getByRole("checkbox", {
+          name: `Select ${denomination}`,
+        });
+      };
 
     test("Tab after a checkbox selection lands on the bar's first action", async () => {
       expect.hasAssertions();
@@ -1917,13 +1911,12 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("Escape clears the selection before the row cursor", () => {
-    function checkbox(denomination: string) {
-      return screen.getByRole("checkbox", { name: `Select ${denomination}` });
-    }
-
-    function selectionBar() {
-      return screen.queryByRole("region", { name: "Selection actions" });
-    }
+    const checkbox = function checkbox(denomination: string) {
+        return screen.getByRole("checkbox", { name: `Select ${denomination}` });
+      },
+      selectionBar = function selectionBar() {
+        return screen.queryByRole("region", { name: "Selection actions" });
+      };
 
     beforeEach(() => {
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
@@ -2347,7 +2340,10 @@ import { getNotes, reorderNotes } from "../lib/api";
   });
 
   describe("The slideshow as a modal room", () => {
-    async function openSlideshow(user: UserEvent, notes: Note[] = threeNotes) {
+    const openSlideshow = async function openSlideshow(
+      user: UserEvent,
+      notes: Note[] = threeNotes,
+    ) {
       vi.mocked(getNotes).mockResolvedValue({ notes });
       renderTable();
 
@@ -2359,7 +2355,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       });
 
       return screen.getByRole("dialog", { name: "AAAA" });
-    }
+    };
 
     test("is a named modal dialog, takes focus, and makes the table inert", async () => {
       expect.hasAssertions();

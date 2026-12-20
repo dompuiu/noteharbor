@@ -20,7 +20,7 @@ interface SlideshowTopbarProps {
   walkingCopy: string;
 }
 
-export function SlideshowTopbar({
+export const SlideshowTopbar = function SlideshowTopbar({
   collectionName,
   currentIndex,
   filterConditions,
@@ -132,4 +132,4 @@ export function SlideshowTopbar({
       </div>
     </header>
   );
-}
+};

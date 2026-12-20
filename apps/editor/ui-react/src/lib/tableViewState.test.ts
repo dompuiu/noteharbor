@@ -9,33 +9,32 @@ import {
   writeStoredTableState,
 } from "./tableViewState";
 
-function column(
-  overrides: Partial<TableColumn> & { key: string },
-): TableColumn {
-  return {
-    label: overrides.key,
-    kind: "data",
-    width: null,
-    align: "left",
-    sortable: true,
-    sticky: false,
-    hideable: true,
-    filterable: false,
-    matchMode: null,
-    multiple: false,
-    normalize: null,
-    isTags: false,
-    slideshowFilter: false,
-    ...overrides,
-  };
-}
-
-const columns: TableColumn[] = [
-  column({ key: "thumbnail", hideable: false }),
-  column({ key: "catalog" }),
-  column({ key: "denomination" }),
-  column({ key: "grade" }),
-];
+const column = function column(
+    overrides: Partial<TableColumn> & { key: string },
+  ): TableColumn {
+    return {
+      label: overrides.key,
+      kind: "data",
+      width: null,
+      align: "left",
+      sortable: true,
+      sticky: false,
+      hideable: true,
+      filterable: false,
+      matchMode: null,
+      multiple: false,
+      normalize: null,
+      isTags: false,
+      slideshowFilter: false,
+      ...overrides,
+    };
+  },
+  columns: TableColumn[] = [
+    column({ key: "thumbnail", hideable: false }),
+    column({ key: "catalog" }),
+    column({ key: "denomination" }),
+    column({ key: "grade" }),
+  ];
 
 describe("tableViewState", () => {
   beforeEach(() => {

@@ -8,27 +8,24 @@ const HOVER_OPEN_DELAY_MS = 300,
     { id: 1, name: "silver" },
     { id: 2, name: "proof" },
     { id: 3, name: "rare" },
-  ];
-
-function renderTagsCell() {
-  return render(
-    <TagsCell
-      onApplyFilter={vi.fn()}
-      tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
-      tags={tags}
-    />,
-  );
-}
-
-function popover() {
-  return document.querySelector(".tag-popover");
-}
-
-function advance(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
+  ],
+  renderTagsCell = function renderTagsCell() {
+    return render(
+      <TagsCell
+        onApplyFilter={vi.fn()}
+        tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
+        tags={tags}
+      />,
+    );
+  },
+  popover = function popover() {
+    return document.querySelector(".tag-popover");
+  },
+  advance = function advance(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -6,7 +6,31 @@ import { makeNote } from "../test/fixtures";
 
 const ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
-  MISSING_NOTE_ID = 999;
+  MISSING_NOTE_ID = 999,
+  note = function note(id: number): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      images: [],
+      tags: [],
+    });
+  },
+  notes = function notes(count: number): Note[] {
+    return Array.from({ length: count }, (_, index) => note(index + 1));
+  },
+  renderTable = function renderTable(rows: Note[]) {
+    return renderHook(() =>
+      useNotesTable({
+        allRows: rows,
+        columns: tableColumns,
+        conditions: [],
+        hasActiveFilters: false,
+        rows,
+        searchColumns: dataColumns,
+      }),
+    );
+  };
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -33,33 +57,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    images: [],
-    tags: [],
-  });
-}
-
-function notes(count: number): Note[] {
-  return Array.from({ length: count }, (_, index) => note(index + 1));
-}
-
-function renderTable(rows: Note[]) {
-  return renderHook(() =>
-    useNotesTable({
-      allRows: rows,
-      columns: tableColumns,
-      conditions: [],
-      hasActiveFilters: false,
-      rows,
-      searchColumns: dataColumns,
-    }),
-  );
 }
 
 beforeEach(() => {

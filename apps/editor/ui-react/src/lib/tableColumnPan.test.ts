@@ -22,15 +22,14 @@ const TABLE_MAX_SCROLL = 1000,
   DRAG_LEFT_X = 400,
   DRAG_RIGHT_X = 900,
   SHADOW_SCROLL_OFFSET = 40,
-  hosts: HTMLElement[] = [];
-
-function mount(html: string): HTMLDivElement {
-  const host = document.createElement("div");
-  host.innerHTML = html;
-  document.body.append(host);
-  hosts.push(host);
-  return host;
-}
+  hosts: HTMLElement[] = [],
+  mount = function mount(html: string): HTMLDivElement {
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.append(host);
+    hosts.push(host);
+    return host;
+  };
 
 afterEach(() => {
   while (hosts.length > 0) {

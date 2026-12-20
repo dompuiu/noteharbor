@@ -22,20 +22,19 @@ import { getNote, getNotes, getTags } from "../lib/api";
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-function notePayload(): Note {
-  return makeNote({ id: 1, denomination: "5 Lei" });
-}
+const notePayload = function notePayload(): Note {
+    return makeNote({ id: 1, denomination: "5 Lei" });
+  },
+  renderLoadedForm = async function renderLoadedForm(props = {}) {
+    const result = render(
+      <MemoryRouter>
+        <NoteEditForm noteId={1} selectedCollectionId={1} {...props} />
+      </MemoryRouter>,
+    );
 
-async function renderLoadedForm(props = {}) {
-  const result = render(
-    <MemoryRouter>
-      <NoteEditForm noteId={1} selectedCollectionId={1} {...props} />
-    </MemoryRouter>,
-  );
-
-  await screen.findByLabelText("Denomination");
-  return result;
-}
+    await screen.findByLabelText("Denomination");
+    return result;
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -13,7 +13,7 @@ interface TagUnionRow {
 
 type TagsFieldHandle = ComponentRef<typeof TagsField>;
 
-function tagUnion(notes: Note[]): TagUnionRow[] {
+let tagUnion = function tagUnion(notes: Note[]): TagUnionRow[] {
   const byKey = new Map<string, TagUnionRow>();
 
   for (const note of notes) {
@@ -41,22 +41,9 @@ function tagUnion(notes: Note[]): TagUnionRow[] {
       right.count - left.count ||
       left.name.localeCompare(right.name, undefined, { sensitivity: "base" }),
   );
-}
+};
 
-interface BulkTagPanelProps {
-  anchorRef: RefObject<Element | null>;
-  error?: string;
-  notes?: Note[];
-  onApply: (change: { add: string[]; remove: string[] }) => void;
-  onClearAll: (names: string[]) => void;
-  onClose: () => void;
-  saving?: boolean;
-  vocabulary?: string[];
-  vocabularyError?: string;
-  vocabularyLoading?: boolean;
-}
-
-export function BulkTagPanel({
+export const BulkTagPanel = function BulkTagPanel({
   anchorRef,
   error = "",
   notes = [],
@@ -105,37 +92,35 @@ export function BulkTagPanel({
         [union],
       );
 
-    function handleAddChange(next: string[]) {
-      setStagedAdd(next);
+    let handleAddChange = function handleAddChange(next: string[]) {
+        setStagedAdd(next);
 
-      const keys = new Set(next.map(tagKey));
-      setStagedRemove((current) =>
-        current.some((key) => keys.has(key))
-          ? current.filter((key) => !keys.has(key))
-          : current,
-      );
-    }
-
-    function stageRemoval(key: string) {
-      setStagedRemove((current) =>
-        current.includes(key) ? current : [...current, key],
-      );
-      setStagedAdd((current) =>
-        current.some((name) => tagKey(name) === key)
-          ? current.filter((name) => tagKey(name) !== key)
-          : current,
-      );
-    }
-
-    function unstageRemoval(key: string) {
-      setStagedRemove((current) => current.filter((entry) => entry !== key));
-    }
+        const keys = new Set(next.map(tagKey));
+        setStagedRemove((current) =>
+          current.some((key) => keys.has(key))
+            ? current.filter((key) => !keys.has(key))
+            : current,
+        );
+      },
+      stageRemoval = function stageRemoval(key: string) {
+        setStagedRemove((current) =>
+          current.includes(key) ? current : [...current, key],
+        );
+        setStagedAdd((current) =>
+          current.some((name) => tagKey(name) === key)
+            ? current.filter((name) => tagKey(name) !== key)
+            : current,
+        );
+      },
+      unstageRemoval = function unstageRemoval(key: string) {
+        setStagedRemove((current) => current.filter((entry) => entry !== key));
+      };
 
     {
       const stagedCount = stagedAdd.length + stagedRemove.length,
         canApply = !saving && stagedCount > 0;
 
-      function handleApply() {
+      let handleApply = function handleApply() {
         if (!canApply) {
           return;
         }
@@ -146,7 +131,7 @@ export function BulkTagPanel({
             .filter((row) => stagedRemove.includes(row.key))
             .map((row) => row.name),
         });
-      }
+      };
 
       return (
         <BulkPanel
@@ -272,4 +257,17 @@ export function BulkTagPanel({
       );
     }
   }
+};
+
+interface BulkTagPanelProps {
+  anchorRef: RefObject<Element | null>;
+  error?: string;
+  notes?: Note[];
+  onApply: (change: { add: string[]; remove: string[] }) => void;
+  onClearAll: (names: string[]) => void;
+  onClose: () => void;
+  saving?: boolean;
+  vocabulary?: string[];
+  vocabularyError?: string;
+  vocabularyLoading?: boolean;
 }

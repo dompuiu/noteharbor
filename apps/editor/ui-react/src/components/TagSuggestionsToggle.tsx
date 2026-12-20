@@ -11,7 +11,7 @@ interface TagSuggestionsToggleProps {
   strokeWidth?: number;
 }
 
-export function TagSuggestionsToggle({
+export const TagSuggestionsToggle = function TagSuggestionsToggle({
   className = "",
   controlsId,
   expanded,
@@ -47,4 +47,4 @@ export function TagSuggestionsToggle({
       </svg>
     </button>
   );
-}
+};

@@ -4,11 +4,13 @@ import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { HighlightMatch, TagsField } from "./TagsField";
 
-function renderField(props: Partial<ComponentProps<typeof TagsField>> = {}) {
+const renderField = function renderField(
+  props: Partial<ComponentProps<typeof TagsField>> = {},
+) {
   return render(
     <TagsField onChange={() => {}} value={["alpha", "beta"]} {...props} />,
   );
-}
+};
 
 describe("HighlightMatch", () => {
   // Suggestion rows are flex containers with a gap, so returning the match as

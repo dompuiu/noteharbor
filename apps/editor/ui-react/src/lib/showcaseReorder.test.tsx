@@ -5,7 +5,70 @@ import { makeShowcaseNode } from "../test/fixtures";
 import { useShowcaseReorder } from "./showcaseReorder";
 import type { ShowcaseNode } from "../types/domain";
 
-const THIRD_NODE_ID = 3,
+const rect = function rect({
+    left = 0,
+    top = 0,
+    width = DEFAULT_RECT_WIDTH,
+    height = DEFAULT_RECT_HEIGHT,
+  }: {
+    left?: number;
+    top?: number;
+    width?: number;
+    height?: number;
+  } = {}) {
+    return {
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
+  },
+  dragEvent = function dragEvent({
+    clientX = 0,
+    clientY = 0,
+    currentTarget = document.createElement("div"),
+    relatedTarget = null,
+  }: {
+    clientX?: number;
+    clientY?: number;
+    currentTarget?: HTMLElement;
+    relatedTarget?: EventTarget | null;
+  } = {}) {
+    const element = currentTarget;
+    element.getBoundingClientRect = () => rect();
+    return {
+      clientX,
+      clientY,
+      currentTarget: element,
+      relatedTarget,
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+      dataTransfer: {
+        effectAllowed: "",
+        dropEffect: "",
+        setData: vi.fn(),
+      },
+    } as unknown as DragEvent<HTMLElement>;
+  },
+  node = function node(id: number, overrides: Partial<ShowcaseNode> = {}) {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note_id: id,
+      ...overrides,
+    });
+  },
+  advance = function advance(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  },
+  THIRD_NODE_ID = 3,
   FOURTH_NODE_ID = 4,
   FIFTH_NODE_ID = 5,
   UNKNOWN_NODE_ID = 99,
@@ -21,68 +84,6 @@ const THIRD_NODE_ID = 3,
     "scrollHeight",
   ),
   originalInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
-
-function rect({
-  left = 0,
-  top = 0,
-  width = DEFAULT_RECT_WIDTH,
-  height = DEFAULT_RECT_HEIGHT,
-}: {
-  left?: number;
-  top?: number;
-  width?: number;
-  height?: number;
-} = {}) {
-  return {
-    left,
-    top,
-    width,
-    height,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect;
-}
-
-function dragEvent({
-  clientX = 0,
-  clientY = 0,
-  currentTarget = document.createElement("div"),
-  relatedTarget = null,
-}: {
-  clientX?: number;
-  clientY?: number;
-  currentTarget?: HTMLElement;
-  relatedTarget?: EventTarget | null;
-} = {}) {
-  const element = currentTarget;
-  element.getBoundingClientRect = () => rect();
-  return {
-    clientX,
-    clientY,
-    currentTarget: element,
-    relatedTarget,
-    preventDefault: vi.fn(),
-    stopPropagation: vi.fn(),
-    dataTransfer: {
-      effectAllowed: "",
-      dropEffect: "",
-      setData: vi.fn(),
-    },
-  } as unknown as DragEvent<HTMLElement>;
-}
-
-function node(id: number, overrides: Partial<ShowcaseNode> = {}) {
-  return makeShowcaseNode({ id, node_type: "note", note_id: id, ...overrides });
-}
-
-function advance(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
 
 afterEach(() => {
   document.body.innerHTML = "";

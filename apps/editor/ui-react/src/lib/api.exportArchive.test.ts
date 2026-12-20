@@ -3,28 +3,27 @@ import type { MockInstance } from "vitest";
 import { exportArchive } from "./api";
 
 const FIRST_SHOWCASE_ID = 10,
-  SECOND_SHOWCASE_ID = 11;
-
-function archiveResponse({
-  omittedHeader = null,
-}: { omittedHeader?: string | null } = {}) {
-  return {
-    ok: true,
-    status: 200,
-    blob: async () => new Blob(["zip"]),
-    headers: {
-      get(name: string) {
-        if (name === "content-disposition") {
-          return 'attachment; filename="noteharbor-archive-2026-01-01.zip"';
-        }
-        if (name === "x-noteharbor-omitted-showcases") {
-          return omittedHeader;
-        }
-        return null;
+  SECOND_SHOWCASE_ID = 11,
+  archiveResponse = function archiveResponse({
+    omittedHeader = null,
+  }: { omittedHeader?: string | null } = {}) {
+    return {
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["zip"]),
+      headers: {
+        get(name: string) {
+          if (name === "content-disposition") {
+            return 'attachment; filename="noteharbor-archive-2026-01-01.zip"';
+          }
+          if (name === "x-noteharbor-omitted-showcases") {
+            return omittedHeader;
+          }
+          return null;
+        },
       },
-    },
+    };
   };
-}
 
 let download: MockInstance<() => void>;
 

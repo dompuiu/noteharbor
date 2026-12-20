@@ -5,7 +5,7 @@ import { styles } from "./test/stylesSource";
 // Dock's contract is pinned over the stylesheet source: it floats, it never
 // Joins the flow, and only its chips take the pointer.
 
-function rule(selector: string): string {
+const rule = function rule(selector: string): string {
   const start = styles.indexOf(`${selector} {`);
 
   if (start === -1) {
@@ -31,7 +31,7 @@ function rule(selector: string): string {
   }
 
   return "";
-}
+};
 
 describe("showcase drag dock", () => {
   test("floats over the canvas instead of reserving a band in the flow", () => {

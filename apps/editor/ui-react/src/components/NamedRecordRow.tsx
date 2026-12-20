@@ -37,7 +37,7 @@ interface NamedRecordRowProps<T extends NamedRecord> {
 /* One saved record: its drag grip when the caller allows reordering, the name
    (or the field that edits it), the caller's extra columns, the default star,
    and the rename/delete pair. The table owns the state and passes it down. */
-export function NamedRecordRow<T extends NamedRecord>({
+export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>({
   canReorder,
   draftName,
   extraColumns,
@@ -226,4 +226,4 @@ export function NamedRecordRow<T extends NamedRecord>({
       </td>
     </tr>
   );
-}
+};

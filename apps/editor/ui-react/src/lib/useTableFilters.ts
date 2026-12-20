@@ -16,7 +16,7 @@ interface UseTableFiltersOptions {
 
 // The Table screen's filter chips: the state, the two resets they answer to,
 // And the updaters the chip rail and the rows call.
-export function useTableFilters({
+export const useTableFilters = function useTableFilters({
   collectionId,
   currentRoute,
   filterBarRef,
@@ -69,27 +69,28 @@ export function useTableFilters({
     hadConditionsRef.current = conditions.length > 0;
   }, [conditions, resetColumnScrollRef]);
 
-  function handleConditionsChange(next: ConditionsUpdater) {
-    setConditions(next);
-  }
+  let handleConditionsChange = function handleConditionsChange(
+      next: ConditionsUpdater,
+    ) {
+      setConditions(next);
+    },
+    clearFiltersAndResetDraft = function clearFiltersAndResetDraft() {
+      setConditions([]);
+      filterBarRef.current?.reset();
+    },
+    clearAllFilters = function clearAllFilters() {
+      setConditions([]);
+    },
+    applyTagFilter = function applyTagFilter(
+      tagName: string,
+      { replace = false }: { replace?: boolean } = {},
+    ) {
+      setConditions((current) =>
+        addTagCondition(current, tagName, { replace }),
+      );
 
-  function clearFiltersAndResetDraft() {
-    setConditions([]);
-    filterBarRef.current?.reset();
-  }
-
-  function clearAllFilters() {
-    setConditions([]);
-  }
-
-  function applyTagFilter(
-    tagName: string,
-    { replace = false }: { replace?: boolean } = {},
-  ) {
-    setConditions((current) => addTagCondition(current, tagName, { replace }));
-
-    resetColumnScrollRef.current?.();
-  }
+      resetColumnScrollRef.current?.();
+    };
 
   return {
     applyTagFilter,
@@ -100,4 +101,4 @@ export function useTableFilters({
     hasActiveFilters,
     setConditions,
   };
-}
+};

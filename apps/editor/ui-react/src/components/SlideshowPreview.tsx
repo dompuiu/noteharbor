@@ -26,7 +26,7 @@ interface SlideshowPreviewProps {
 
 // The nested image popover and the paging it drives. It renders nothing when
 // No preview is open, so the room can always mount it.
-export function SlideshowPreview({
+export const SlideshowPreview = function SlideshowPreview({
   cancelPreviewMove,
   canGoNext,
   canGoPrevious,
@@ -102,4 +102,4 @@ export function SlideshowPreview({
       thumb={previewItem.thumb}
     />
   );
-}
+};

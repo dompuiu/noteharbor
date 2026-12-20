@@ -16,7 +16,7 @@ interface UseFocusTrapOptions {
 // Control; Escape runs the caller's dismiss rule; Tab stays inside the panel
 // Through the shared trap. A dialog that handles other keys as well lists
 // This handler beside its own in the same registry call.
-export function useFocusTrap(
+export const useFocusTrap = function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
   {
     enabled = true,
@@ -43,4 +43,4 @@ export function useFocusTrap(
 
     trapTabKey(event, containerRef.current, { visibleOnly });
   };
-}
+};

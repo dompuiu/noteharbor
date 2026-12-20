@@ -18,7 +18,7 @@ interface NoteTagsSectionProps {
   tagsFieldRef: RefObject<TagsFieldHandle | null>;
 }
 
-export function NoteTagsSection({
+export const NoteTagsSection = function NoteTagsSection({
   inputProps,
   onChange,
   onSearch,
@@ -47,4 +47,4 @@ export function NoteTagsSection({
       />
     </div>
   );
-}
+};

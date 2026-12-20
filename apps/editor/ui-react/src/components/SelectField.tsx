@@ -42,24 +42,23 @@ interface SelectFieldProps {
   wrapperClassName?: string;
 }
 
-function labelFor(options: SelectOption[], value: SelectValue) {
-  const match = options.find(
-    (option) => String(option.value) === String(value ?? ""),
-  );
-  return match?.label ?? "";
-}
+let labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
+    const match = options.find(
+      (option) => String(option.value) === String(value ?? ""),
+    );
+    return match?.label ?? "";
+  },
+  matches = function matches(options: SelectOption[], query: string) {
+    const needle = query.trim().toLowerCase();
+    if (!needle) {
+      return options;
+    }
+    return options.filter((option) =>
+      option.label.toLowerCase().includes(needle),
+    );
+  };
 
-function matches(options: SelectOption[], query: string) {
-  const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return options;
-  }
-  return options.filter((option) =>
-    option.label.toLowerCase().includes(needle),
-  );
-}
-
-export function SelectField({
+export const SelectField = function SelectField({
   ariaLabel = "Select",
   autoFocus = false,
   freeText = false,
@@ -111,55 +110,54 @@ export function SelectField({
 
   useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
 
-  function closeList() {
-    setIsOpen(false);
-  }
-
-  function openList() {
-    // A free-text field has nothing to browse when the pool is empty.
-    if (freeText && options.length === 0) {
-      return;
-    }
-    setIsOpen(true);
-    setFilter("");
-    setHighlighted(
-      options.findIndex(
-        (option) => String(option.value) === String(value ?? ""),
-      ),
-    );
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      if (!freeText) {
-        inputRef.current?.select();
+  let closeList = function closeList() {
+      setIsOpen(false);
+    },
+    openList = function openList() {
+      // A free-text field has nothing to browse when the pool is empty.
+      if (freeText && options.length === 0) {
+        return;
       }
-    });
-  }
+      setIsOpen(true);
+      setFilter("");
+      setHighlighted(
+        options.findIndex(
+          (option) => String(option.value) === String(value ?? ""),
+        ),
+      );
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        if (!freeText) {
+          inputRef.current?.select();
+        }
+      });
+    },
+    choose = function choose(option: SelectOption) {
+      onChange?.(option.value);
+      if (!freeText) {
+        setInput(option.label);
+      }
+      setIsOpen(false);
+    },
+    handleInputChange = function handleInputChange(
+      event: ChangeEvent<HTMLInputElement>,
+    ) {
+      const next = event.target.value,
+        nextMatches = matches(options, next);
 
-  function choose(option: SelectOption) {
-    onChange?.(option.value);
-    if (!freeText) {
-      setInput(option.label);
-    }
-    setIsOpen(false);
-  }
+      if (freeText) {
+        onChange?.(next);
+        setFilter(next);
+        setHighlighted(-1);
+        setIsOpen(nextMatches.length > 0);
+        return;
+      }
 
-  function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
-    const next = event.target.value,
-      nextMatches = matches(options, next);
-
-    if (freeText) {
-      onChange?.(next);
+      setInput(next);
       setFilter(next);
-      setHighlighted(-1);
-      setIsOpen(nextMatches.length > 0);
-      return;
-    }
-
-    setInput(next);
-    setFilter(next);
-    setIsOpen(true);
-    setHighlighted(nextMatches.length > 0 ? 0 : -1);
-  }
+      setIsOpen(true);
+      setHighlighted(nextMatches.length > 0 ? 0 : -1);
+    };
 
   {
     const navigation = useListboxNavigation({
@@ -179,7 +177,9 @@ export function SelectField({
       onTab: closeList,
     });
 
-    function handleKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    let handleKeyDown = function handleKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
       if (!freeText && !isOpen && event.key === "Enter") {
         event.preventDefault();
         openList();
@@ -214,7 +214,7 @@ export function SelectField({
         // A free-text field falls through so Enter submits the surrounding form
         // When no suggestion is highlighted.
       }
-    }
+    };
 
     return (
       <div
@@ -333,4 +333,4 @@ export function SelectField({
       </div>
     );
   }
-}
+};

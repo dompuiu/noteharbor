@@ -43,66 +43,64 @@ vi.mock("../lib/useVirtualizer", () => ({
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  THIRD_NOTE_ID = 3;
+  THIRD_NOTE_ID = 3,
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination,
+    });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  openRowMenu = async function openRowMenu(
+    user: UserEvent,
+    denomination: string,
+  ) {
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${denomination}` }),
+    );
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  idCells = function idCells() {
+    const checks = screen.getAllByRole("checkbox").filter((element) => {
+      const label = element.getAttribute("aria-label") || "";
+      return label.startsWith("Select ") && label !== "Select all visible rows";
+    });
+
+    return checks.map((check) => {
+      const row = requireElement(check.closest("tr"), "checkbox row"),
+        cells = row.querySelectorAll("td");
+      return cells[2].textContent;
+    });
+  };
 
 import { deleteNote, getNotes, getTags } from "../lib/api";
-
-function note(id: number, denomination: string): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination,
-  });
-}
 
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function openRowMenu(user: UserEvent, denomination: string) {
-  await user.click(
-    screen.getByRole("button", { name: `Actions for ${denomination}` }),
-  );
-}
-
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
-
-function idCells() {
-  const checks = screen.getAllByRole("checkbox").filter((element) => {
-    const label = element.getAttribute("aria-label") || "";
-    return label.startsWith("Select ") && label !== "Select all visible rows";
-  });
-
-  return checks.map((check) => {
-    const row = requireElement(check.closest("tr"), "checkbox row"),
-      cells = row.querySelectorAll("td");
-    return cells[2].textContent;
-  });
 }
 
 beforeEach(() => {

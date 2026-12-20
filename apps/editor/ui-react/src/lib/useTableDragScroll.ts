@@ -10,7 +10,7 @@ interface UseTableDragScrollOptions {
 // Dragging a row near the table's edges scrolls the rows under it. The rail at
 // The card's top is chrome, not rows, so the top edge is read from the
 // Scrollport; the bottom stays on the shell because the bulk bar floats there.
-export function useTableDragScroll({
+export const useTableDragScroll = function useTableDragScroll({
   dragStateRef,
   tableScrollRef,
   tableShellRef,
@@ -38,4 +38,4 @@ export function useTableDragScroll({
       }
     }
   };
-}
+};

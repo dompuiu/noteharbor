@@ -19,7 +19,7 @@ interface UseShowcaseDialogsOptions {
   onDeleteSuggestion: (category: Category) => Promise<void>;
 }
 
-const ADD_CATEGORY_DIALOG: NameDialogBase = {
+let ADD_CATEGORY_DIALOG: NameDialogBase = {
   title: "New category",
   subtitle:
     "Reuse a category from the pool or type a new name; Add category places it in the showcase.",
@@ -32,7 +32,7 @@ const ADD_CATEGORY_DIALOG: NameDialogBase = {
 // Every overlay the canvas can open, and the return refs that restore focus
 // When it closes. The writes stay with the tree actions; this hook only owns
 // What is open and what the dialog needs to render.
-export function useShowcaseDialogs({
+export const useShowcaseDialogs = function useShowcaseDialogs({
   categories,
   nodes,
   showcases,
@@ -60,25 +60,24 @@ export function useShowcaseDialogs({
     // Card whose menu opened the duplicate dialog; it takes focus back on close.
     duplicateReturnNodeIdRef = useRef<number | null>(null);
 
-  function openAdd(
-    parent: ShowcaseNode | null,
-    afterId: number | null = null,
-    mode: AddMode = "notes",
-  ) {
-    if (!parent) {
-      return;
-    }
+  let openAdd = function openAdd(
+      parent: ShowcaseNode | null,
+      afterId: number | null = null,
+      mode: AddMode = "notes",
+    ) {
+      if (!parent) {
+        return;
+      }
 
-    setAddTarget({ parent, afterId, mode });
-  }
-
-  function openAddCategory() {
-    setNameDialog({
-      ...ADD_CATEGORY_DIALOG,
-      kind: "add-category",
-      onDeleteSuggestion,
-    });
-  }
+      setAddTarget({ parent, afterId, mode });
+    },
+    openAddCategory = function openAddCategory() {
+      setNameDialog({
+        ...ADD_CATEGORY_DIALOG,
+        kind: "add-category",
+        onDeleteSuggestion,
+      });
+    };
 
   // The item menu's three "add … after" actions share this: one dialog, each
   // On its own tab, anchored after the item the menu was opened from.
@@ -88,55 +87,53 @@ export function useShowcaseDialogs({
       (parent: ShowcaseNode | null, node?: ShowcaseNode | null) =>
         openAdd(parent, node?.id ?? null, mode);
 
-    function openRename(node: ShowcaseNode) {
-      const isCategory = node.node_type === "category";
-      setNameDialog({
-        kind: "rename",
-        node,
-        title: `Rename ${isCategory ? "category" : "grouping"}`,
-        subtitle: isCategory
-          ? "Pick a category from the pool or type a new name. Only this showcase changes."
-          : "The new name is saved immediately.",
-        label: "Name",
-        initialValue: node.name ?? "",
-        submitLabel: "Save name",
-        suggestionsLabel: isCategory ? "Category suggestions" : undefined,
-      });
-    }
-
-    function openDuplicate(node: ShowcaseNode) {
-      duplicateReturnNodeIdRef.current = node.id;
-      setDuplicateSourceId(node.id);
-    }
-
-    function closeDuplicate() {
-      setDuplicateSourceId(null);
-    }
-
-    function openReplaceFinder(node: ShowcaseNode) {
-      setReplaceNodeId(node.id);
-    }
+    let openRename = function openRename(node: ShowcaseNode) {
+        const isCategory = node.node_type === "category";
+        setNameDialog({
+          kind: "rename",
+          node,
+          title: `Rename ${isCategory ? "category" : "grouping"}`,
+          subtitle: isCategory
+            ? "Pick a category from the pool or type a new name. Only this showcase changes."
+            : "The new name is saved immediately.",
+          label: "Name",
+          initialValue: node.name ?? "",
+          submitLabel: "Save name",
+          suggestionsLabel: isCategory ? "Category suggestions" : undefined,
+        });
+      },
+      openDuplicate = function openDuplicate(node: ShowcaseNode) {
+        duplicateReturnNodeIdRef.current = node.id;
+        setDuplicateSourceId(node.id);
+      },
+      closeDuplicate = function closeDuplicate() {
+        setDuplicateSourceId(null);
+      },
+      openReplaceFinder = function openReplaceFinder(node: ShowcaseNode) {
+        setReplaceNodeId(node.id);
+      };
 
     {
       const closeSiblingTray = useCallback(() => {
         setSiblingTrayNodeId(null);
       }, []);
 
-      function openSiblingTray(node: ShowcaseNode | null) {
-        if (!node || !isNoteNode(node) || !node.note) {
-          return;
-        }
+      let openSiblingTray = function openSiblingTray(
+          node: ShowcaseNode | null,
+        ) {
+          if (!node || !isNoteNode(node) || !node.note) {
+            return;
+          }
 
-        siblingTrayReturnNodeIdRef.current = node.id;
-        setSiblingTrayNodeId(node.id);
-      }
-
-      function browseAllSiblings(node: ShowcaseNode) {
-        // The picker takes focus, so the tray must not pull it back to the chip.
-        siblingTrayReturnNodeIdRef.current = null;
-        setSiblingTrayNodeId(null);
-        setReplaceNodeId(node.id);
-      }
+          siblingTrayReturnNodeIdRef.current = node.id;
+          setSiblingTrayNodeId(node.id);
+        },
+        browseAllSiblings = function browseAllSiblings(node: ShowcaseNode) {
+          // The picker takes focus, so the tray must not pull it back to the chip.
+          siblingTrayReturnNodeIdRef.current = null;
+          setSiblingTrayNodeId(null);
+          setReplaceNodeId(node.id);
+        };
 
       // Closing the duplicate dialog returns focus to the menu trigger that opened
       // It, so keyboard flow is not lost with the overlay.
@@ -272,6 +269,6 @@ export function useShowcaseDialogs({
       }
     }
   }
-}
+};
 
 export type ShowcaseDialogs = ReturnType<typeof useShowcaseDialogs>;

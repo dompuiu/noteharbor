@@ -9,27 +9,26 @@ import {
   saveAllNotesTableState,
 } from "./allNotesColumns";
 
-function installBridge(overrides = {}) {
-  window.noteHarborDesktop = {
-    getTableStates: vi.fn().mockResolvedValue({}),
-    setTableState: vi.fn().mockResolvedValue(null),
-    removeTableState: vi.fn().mockResolvedValue(undefined),
-    clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
-    ...overrides,
+const installBridge = function installBridge(overrides = {}) {
+    window.noteHarborDesktop = {
+      getTableStates: vi.fn().mockResolvedValue({}),
+      setTableState: vi.fn().mockResolvedValue(null),
+      removeTableState: vi.fn().mockResolvedValue(undefined),
+      clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+
+    return window.noteHarborDesktop;
+  },
+  storedJson = function storedJson(key: string): unknown {
+    const rawValue = window.localStorage.getItem(key);
+
+    if (rawValue === null) {
+      throw new Error(`Missing stored value for ${key}`);
+    }
+
+    return JSON.parse(rawValue);
   };
-
-  return window.noteHarborDesktop;
-}
-
-function storedJson(key: string): unknown {
-  const rawValue = window.localStorage.getItem(key);
-
-  if (rawValue === null) {
-    throw new Error(`Missing stored value for ${key}`);
-  }
-
-  return JSON.parse(rawValue);
-}
 
 beforeEach(() => {
   window.localStorage.clear();

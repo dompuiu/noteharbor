@@ -5,9 +5,9 @@ interface ScrollableElement {
   scrollIntoView?: (options: ScrollIntoViewOptions) => void;
 }
 
-export function scrollIntoViewIfSupported(
+export const scrollIntoViewIfSupported = function scrollIntoViewIfSupported(
   element: Element | null | undefined,
   options: ScrollIntoViewOptions,
 ): void {
   (element as ScrollableElement | null | undefined)?.scrollIntoView?.(options);
-}
+};

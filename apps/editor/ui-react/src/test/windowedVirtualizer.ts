@@ -20,7 +20,137 @@ const virtualizerStats: {
    */
   DEFAULT_VIEWPORT_HEIGHT = 600,
   DEFAULT_ROW_HEIGHT = 45,
-  DEFAULT_OVERSCAN = 5;
+  DEFAULT_OVERSCAN = 5,
+  windowBounds = function windowBounds(
+    scroller: Element | null,
+    count: number,
+    rowHeight: number,
+    overscan: number,
+    viewportHeight: number,
+  ): { start: number; end: number } {
+    const scrollTop = scroller?.scrollTop ?? 0,
+      height = scroller?.clientHeight || viewportHeight,
+      first = Math.floor(scrollTop / rowHeight),
+      last = Math.ceil((scrollTop + height) / rowHeight) - 1;
+
+    return {
+      start: Math.max(0, first - overscan),
+      end: Math.min(count - 1, last + overscan),
+    };
+  },
+  makeWindowedVirtualizer = function makeWindowedVirtualizer({
+    viewportHeight = DEFAULT_VIEWPORT_HEIGHT,
+    rowHeight: fixedRowHeight = DEFAULT_ROW_HEIGHT,
+    overscan: fixedOverscan = DEFAULT_OVERSCAN,
+  }: MakeWindowedVirtualizerOptions = {}) {
+    return function useWindowedVirtualizer({
+      count,
+      estimateSize,
+      getScrollElement,
+      overscan,
+    }: WindowedVirtualizerOptions): VirtualizerApi {
+      const [, forceRender] = useReducer((value: number) => value + 1, 0),
+        stateRef = useRef<VirtualizerState | null>(null),
+        apiRef = useRef<VirtualizerApi | null>(null),
+        scroller = getScrollElement?.() ?? null,
+        rowHeight = estimateSize?.() ?? fixedRowHeight,
+        overscanRows = overscan ?? fixedOverscan;
+
+      virtualizerStats.renders += 1;
+
+      {
+        const readScrollElement = useEffectEvent(
+          () => getScrollElement?.() ?? null,
+        );
+        useEffect(() => {
+          // The ref is attached after the first render, so read the element here
+          // Rather than trusting the render-time snapshot.
+          const element = readScrollElement();
+
+          if (!element) {
+            return;
+          }
+
+          {
+            const onScroll = (): void => forceRender();
+            element.addEventListener("scroll", onScroll);
+            return () => element.removeEventListener("scroll", onScroll);
+          }
+          // The scroller mounts only once the notes load, so re-attach when the
+          // List size changes; the ref is read inside the effect.
+        }, [count]);
+
+        {
+          const { start, end } = windowBounds(
+              scroller,
+              count,
+              rowHeight,
+              overscanRows,
+              viewportHeight,
+            ),
+            virtualItems: WindowedVirtualItem[] = [];
+
+          for (let index = start; index <= end; index += 1) {
+            virtualItems.push({
+              index,
+              key: index,
+              size: rowHeight,
+              start: index * rowHeight,
+              end: (index + 1) * rowHeight,
+            });
+          }
+
+          {
+            const state = {
+              count,
+              rowHeight,
+              scroller,
+              virtualItems,
+            };
+            stateRef.current = state;
+
+            // The React Compiler memoizes method calls on a stable object identity, so
+            // Return a fresh handle when the window changes; otherwise getVirtualItems
+            // Stays frozen at its first result.
+            if (!apiRef.current) {
+              apiRef.current = {
+                getVirtualItems: () => stateRef.current?.virtualItems ?? [],
+                getTotalSize: () =>
+                  stateRef.current
+                    ? stateRef.current.count * stateRef.current.rowHeight
+                    : 0,
+                measureElement: () => {
+                  virtualizerStats.measureElementCalls += 1;
+                },
+                scrollToIndex: (index: number) => {
+                  const current = stateRef.current;
+
+                  if (current?.scroller) {
+                    current.scroller.scrollTop = index * current.rowHeight;
+                  }
+                },
+                scrollToOffset: (offset: number) => {
+                  const element = stateRef.current?.scroller;
+
+                  if (element) {
+                    element.scrollTop = offset;
+                  }
+                },
+              };
+            }
+
+            return {
+              getVirtualItems: () => state.virtualItems,
+              getTotalSize: () => state.count * state.rowHeight,
+              measureElement: apiRef.current.measureElement,
+              scrollToIndex: apiRef.current.scrollToIndex,
+              scrollToOffset: apiRef.current.scrollToOffset,
+            };
+          }
+        }
+      }
+    };
+  };
 export { virtualizerStats };
 
 interface WindowedVirtualItem {
@@ -59,134 +189,4 @@ interface MakeWindowedVirtualizerOptions {
   viewportHeight?: number;
 }
 
-function windowBounds(
-  scroller: Element | null,
-  count: number,
-  rowHeight: number,
-  overscan: number,
-  viewportHeight: number,
-): { start: number; end: number } {
-  const scrollTop = scroller?.scrollTop ?? 0,
-    height = scroller?.clientHeight || viewportHeight,
-    first = Math.floor(scrollTop / rowHeight),
-    last = Math.ceil((scrollTop + height) / rowHeight) - 1;
-
-  return {
-    start: Math.max(0, first - overscan),
-    end: Math.min(count - 1, last + overscan),
-  };
-}
-
-export function makeWindowedVirtualizer({
-  viewportHeight = DEFAULT_VIEWPORT_HEIGHT,
-  rowHeight: fixedRowHeight = DEFAULT_ROW_HEIGHT,
-  overscan: fixedOverscan = DEFAULT_OVERSCAN,
-}: MakeWindowedVirtualizerOptions = {}) {
-  return function useWindowedVirtualizer({
-    count,
-    estimateSize,
-    getScrollElement,
-    overscan,
-  }: WindowedVirtualizerOptions): VirtualizerApi {
-    const [, forceRender] = useReducer((value: number) => value + 1, 0),
-      stateRef = useRef<VirtualizerState | null>(null),
-      apiRef = useRef<VirtualizerApi | null>(null),
-      scroller = getScrollElement?.() ?? null,
-      rowHeight = estimateSize?.() ?? fixedRowHeight,
-      overscanRows = overscan ?? fixedOverscan;
-
-    virtualizerStats.renders += 1;
-
-    {
-      const readScrollElement = useEffectEvent(
-        () => getScrollElement?.() ?? null,
-      );
-      useEffect(() => {
-        // The ref is attached after the first render, so read the element here
-        // Rather than trusting the render-time snapshot.
-        const element = readScrollElement();
-
-        if (!element) {
-          return;
-        }
-
-        {
-          const onScroll = (): void => forceRender();
-          element.addEventListener("scroll", onScroll);
-          return () => element.removeEventListener("scroll", onScroll);
-        }
-        // The scroller mounts only once the notes load, so re-attach when the
-        // List size changes; the ref is read inside the effect.
-      }, [count]);
-
-      {
-        const { start, end } = windowBounds(
-            scroller,
-            count,
-            rowHeight,
-            overscanRows,
-            viewportHeight,
-          ),
-          virtualItems: WindowedVirtualItem[] = [];
-
-        for (let index = start; index <= end; index += 1) {
-          virtualItems.push({
-            index,
-            key: index,
-            size: rowHeight,
-            start: index * rowHeight,
-            end: (index + 1) * rowHeight,
-          });
-        }
-
-        {
-          const state = {
-            count,
-            rowHeight,
-            scroller,
-            virtualItems,
-          };
-          stateRef.current = state;
-
-          // The React Compiler memoizes method calls on a stable object identity, so
-          // Return a fresh handle when the window changes; otherwise getVirtualItems
-          // Stays frozen at its first result.
-          if (!apiRef.current) {
-            apiRef.current = {
-              getVirtualItems: () => stateRef.current?.virtualItems ?? [],
-              getTotalSize: () =>
-                stateRef.current
-                  ? stateRef.current.count * stateRef.current.rowHeight
-                  : 0,
-              measureElement: () => {
-                virtualizerStats.measureElementCalls += 1;
-              },
-              scrollToIndex: (index: number) => {
-                const current = stateRef.current;
-
-                if (current?.scroller) {
-                  current.scroller.scrollTop = index * current.rowHeight;
-                }
-              },
-              scrollToOffset: (offset: number) => {
-                const element = stateRef.current?.scroller;
-
-                if (element) {
-                  element.scrollTop = offset;
-                }
-              },
-            };
-          }
-
-          return {
-            getVirtualItems: () => state.virtualItems,
-            getTotalSize: () => state.count * state.rowHeight,
-            measureElement: apiRef.current.measureElement,
-            scrollToIndex: apiRef.current.scrollToIndex,
-            scrollToOffset: apiRef.current.scrollToOffset,
-          };
-        }
-      }
-    }
-  };
-}
+export { makeWindowedVirtualizer };

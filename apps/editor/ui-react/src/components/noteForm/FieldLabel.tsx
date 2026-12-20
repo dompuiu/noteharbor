@@ -8,7 +8,7 @@ export interface FieldLabelProps {
   sourceId?: string;
 }
 
-export function FieldLabel({
+export const FieldLabel = function FieldLabel({
   children,
   htmlFor,
   label,
@@ -33,4 +33,4 @@ export function FieldLabel({
       {children}
     </div>
   );
-}
+};

@@ -21,24 +21,23 @@ const SHOWCASE_ID = 10,
       name: "Show One",
       required_collection_ids: [1],
     }),
-  ];
-
-function options(
-  overrides: Partial<Parameters<typeof useArchiveExport>[0]> = {},
-): Parameters<typeof useArchiveExport>[0] {
-  return {
-    collections,
-    showcases,
-    exportingArchive: false,
-    isBusy: false,
-    busyMessage: "",
-    onClearResult: vi.fn(),
-    onExported: vi.fn(),
-    setError: vi.fn(),
-    setExportingArchive: vi.fn(),
-    ...overrides,
+  ],
+  options = function options(
+    overrides: Partial<Parameters<typeof useArchiveExport>[0]> = {},
+  ): Parameters<typeof useArchiveExport>[0] {
+    return {
+      collections,
+      showcases,
+      exportingArchive: false,
+      isBusy: false,
+      busyMessage: "",
+      onClearResult: vi.fn(),
+      onExported: vi.fn(),
+      setError: vi.fn(),
+      setExportingArchive: vi.fn(),
+      ...overrides,
+    };
   };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

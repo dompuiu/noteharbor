@@ -13,7 +13,7 @@ interface ImportArchivePanelProps {
 // `busy` is the server's own operation state, which freezes every control;
 // The panel's own `submittingArchive` freezes the same controls during the
 // Upload.
-export function ImportArchivePanel({
+export const ImportArchivePanel = function ImportArchivePanel({
   busy,
   transfer,
 }: ImportArchivePanelProps) {
@@ -166,4 +166,4 @@ export function ImportArchivePanel({
       </div>
     </form>
   );
-}
+};

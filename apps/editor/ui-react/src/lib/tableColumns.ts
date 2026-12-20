@@ -14,32 +14,6 @@
 
 import type { Note, TableColumn } from "../types/domain";
 
-function addThousandsSeparators(value: string): string {
-  return value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-// Denominations are stored with thousands separators (`$1,000`), so a filter
-// Typed as `1000` has to be normalised before it can match.
-export function normalizeDenominationFilterValue(
-  value: string | null | undefined,
-): string {
-  const trimmed = String(value ?? "").trim(),
-    match = /^(\d[\d,]*)(\.\d+)?(.*)$/.exec(trimmed);
-  if (!match) {
-    return trimmed;
-  }
-
-  {
-    const [, rawIntegerPart, decimalPart = "", suffix = ""] = match,
-      integerDigits = rawIntegerPart.replaceAll(",", "");
-    if (!/^\d+$/.test(integerDigits)) {
-      return trimmed;
-    }
-
-    return `${addThousandsSeparators(integerDigits)}${decimalPart}${suffix}`;
-  }
-}
-
 // ── Sort values ──────────────────────────────────────────────────────────
 // Filters and search read the printed text, but ordering must not: `1917`
 // And `01/01/1917` are the same year yet compare as unrelated strings, and
@@ -48,7 +22,382 @@ export function normalizeDenominationFilterValue(
 // Rendered string. Null means "cannot be read" and always sorts last, so a
 // Missing field never floats to the top of a view labelled "sorted by date".
 
-const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
+const addThousandsSeparators = function addThousandsSeparators(
+    value: string,
+  ): string {
+    return value.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ",");
+  },
+  // Denominations are stored with thousands separators (`$1,000`), so a filter
+  // Typed as `1000` has to be normalised before it can match.
+  normalizeDenominationFilterValue = function normalizeDenominationFilterValue(
+    value: string | null | undefined,
+  ): string {
+    const trimmed = String(value ?? "").trim(),
+      match = /^(\d[\d,]*)(\.\d+)?(.*)$/.exec(trimmed);
+    if (!match) {
+      return trimmed;
+    }
+
+    {
+      const [, rawIntegerPart, decimalPart = "", suffix = ""] = match,
+        integerDigits = rawIntegerPart.replaceAll(",", "");
+      if (!/^\d+$/.test(integerDigits)) {
+        return trimmed;
+      }
+
+      return `${addThousandsSeparators(integerDigits)}${decimalPart}${suffix}`;
+    }
+  },
+  // Returns a YYYYMMDD-shaped number. The stored dates are month-first
+  // (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
+  // Value is a year, not a missing date: it sorts as the first day of that
+  // Year instead of being pushed to the end of the list.
+  parseNoteDate = function parseNoteDate(
+    value: string | null | undefined,
+  ): number | null {
+    const raw = String(value ?? "").trim();
+
+    if (!raw) {
+      return null;
+    }
+
+    if (YEAR_ONLY.test(raw)) {
+      return Number(raw) * DATE_YEAR_WEIGHT + YEAR_ONLY_DATE_SUFFIX;
+    }
+
+    let match = MONTH_FIRST_DATE.exec(raw),
+      year,
+      month,
+      day;
+
+    if (match) {
+      [, month, day, year] = match;
+    } else {
+      match = ISO_DATE.exec(raw);
+
+      if (!match) {
+        return null;
+      }
+
+      [, year, month, day] = match;
+    }
+
+    {
+      const yearNumber = Number(year),
+        monthNumber = Number(month),
+        dayNumber = Number(day);
+
+      if (
+        monthNumber < 1 ||
+        monthNumber > DATE_MAX_MONTH ||
+        dayNumber < 1 ||
+        dayNumber > DATE_MAX_DAY
+      ) {
+        return null;
+      }
+
+      return (
+        yearNumber * DATE_YEAR_WEIGHT +
+        monthNumber * DATE_MONTH_WEIGHT +
+        dayNumber
+      );
+    }
+  },
+  // Returns the denomination in the smallest unit the catalogue uses, so
+  // `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
+  // Above `100 Lei` (10000). The unit is part of the value, not a label.
+  parseDenominationValue = function parseDenominationValue(
+    value: string | null | undefined,
+  ): number | null {
+    const raw = String(value ?? "").trim(),
+      match = DENOMINATION_PATTERN.exec(raw);
+
+    if (!match) {
+      return null;
+    }
+
+    {
+      const amount = Number.parseFloat(match[1].replaceAll(",", ""));
+
+      if (!Number.isFinite(amount)) {
+        return null;
+      }
+
+      {
+        const unit = match[2].trim().toLowerCase(),
+          perLeu = unit.startsWith("ban")
+            ? 1
+            : unit.startsWith("leu") || unit.startsWith("lei")
+              ? BANI_PER_LEU
+              : 1;
+
+        return amount * perLeu;
+      }
+    }
+  },
+  // Returns the grade's numeric part. The suffix (EPQ, PL, a star) is a
+  // Qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
+  // By the display string rather than by the alphabet.
+  parseGradeValue = function parseGradeValue(
+    value: string | null | undefined,
+  ): number | null {
+    const match = GRADE_NUMBER.exec(String(value ?? ""));
+
+    if (!match) {
+      return null;
+    }
+
+    {
+      const numeric = Number.parseFloat(match[1]);
+
+      return Number.isFinite(numeric) ? numeric : null;
+    }
+  },
+  // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
+  // And circulated below that. A readable grade with no match reads as `none`.
+  gradeTier = function gradeTier(
+    value: string | null | undefined,
+  ): "none" | "unc" | "choice" | "circulated" {
+    const numeric = parseGradeValue(value);
+
+    if (numeric == null) {
+      return "none";
+    }
+
+    if (numeric >= UNCIRCULATED_GRADE_MIN) {
+      return "unc";
+    }
+
+    return numeric >= CHOICE_GRADE_MIN ? "choice" : "circulated";
+  },
+  getTableColumn = function getTableColumn(key: string): TableColumn | null {
+    return byKey.get(key) ?? null;
+  },
+  // Permanent columns always render; a hideable column renders only while the
+  // Collector's per-collection choice includes it.
+  columnsVisibleIn = function columnsVisibleIn(
+    columns: readonly TableColumn[],
+    visibleColumnKeys: string[],
+  ): TableColumn[] {
+    return columns.filter(
+      (column) => !column.hideable || visibleColumnKeys.includes(column.key),
+    );
+  },
+  // The All-fields search sees only the columns the collector has not hidden,
+  // So a hidden column can never keep hiding rows.
+  searchColumnsFor = function searchColumnsFor(
+    visibleColumnKeys: string[],
+  ): TableColumn[] {
+    return columnsVisibleIn(dataColumns, visibleColumnKeys);
+  },
+  /**
+   * Column keys are dynamic (they come from the table model), so read the wire
+   * shape through one string-keyed view instead of repeating the cast.
+   */
+  noteField = function noteField(note: Note, key: string): unknown {
+    return (note as unknown as Record<string, unknown>)[key];
+  },
+  columnSearchValue = function columnSearchValue(
+    note: Note,
+    column: TableColumn,
+  ): string {
+    if (column.isTags) {
+      return note.tags.map((tag) => String(tag.name).trim()).join(" ");
+    }
+
+    return String(noteField(note, column.key));
+  },
+  columnSearchMatches = function columnSearchMatches(
+    note: Note,
+    column: TableColumn,
+    term: string | null | undefined,
+  ): boolean {
+    const needle = String(term ?? "")
+      .trim()
+      .toLowerCase();
+
+    if (!needle) {
+      return false;
+    }
+
+    {
+      const value = columnSearchValue(note, column);
+
+      // Denominations are stored with thousands separators, so the query goes
+      // Through the same normaliser as the column filter: `1000` finds `$1,000`.
+      if (column.normalize) {
+        return String(column.normalize(value))
+          .toLowerCase()
+          .includes(String(column.normalize(needle)).toLowerCase());
+      }
+
+      return value.toLowerCase().includes(needle);
+    }
+  },
+  matchesSearchQuery = function matchesSearchQuery(
+    note: Note,
+    query: string | null | undefined,
+    columns: readonly TableColumn[] = dataColumns,
+  ): boolean {
+    const terms = String(query ?? "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (terms.length === 0) {
+      return true;
+    }
+
+    return terms.every((term) =>
+      columns.some((column) => columnSearchMatches(note, column, term)),
+    );
+  },
+  // Computes the rendered width of every visible column for a table of
+  // `tableWidth` px. Control columns keep their declared width exactly; the data
+  // Columns share the leftover in proportion to their declared width, so they
+  // Flex with the viewport while the identity columns stay put. `reservedWidth`
+  // Covers cells outside the model, such as the scrollbar gutter.
+  tableColumnWidths = function tableColumnWidths(
+    visibleColumns: readonly Pick<TableColumn, "key" | "kind" | "width">[],
+    tableWidth: number,
+    reservedWidth = 0,
+  ): Record<string, number> {
+    const widths: Record<string, number> = {},
+      fixedColumns = visibleColumns.filter((column) => column.kind !== "data"),
+      flexibleColumns = visibleColumns.filter(
+        (column) => column.kind === "data",
+      ),
+      fixedTotal = fixedColumns.reduce(
+        (sum, column) => sum + (column.width ?? 0),
+        0,
+      ),
+      available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
+      weightTotal = flexibleColumns.reduce(
+        (sum, column) => sum + (column.width ?? 0),
+        0,
+      );
+
+    for (const column of fixedColumns) {
+      widths[column.key] = column.width ?? 0;
+    }
+
+    // Give the last flexible column whatever rounding is left, so the columns
+    // Always add up to the table width and the browser has no leftover to
+    // Spread across — and thereby stretch — the fixed columns.
+    let remaining = available;
+
+    flexibleColumns.forEach((column, index) => {
+      const isLast = index === flexibleColumns.length - 1,
+        width = isLast
+          ? remaining
+          : weightTotal > 0
+            ? (available * (column.width ?? 0)) / weightTotal
+            : available / flexibleColumns.length;
+
+      widths[column.key] = Math.max(0, width);
+      remaining -= width;
+    });
+
+    return widths;
+  },
+  // Pinned columns stay put while the table pans, so each needs the sum of the
+  // Declared widths of the pinned columns that come before it. Only *visible*
+  // Pinned columns count: a hidden column must leave no gap in the pinned block.
+  // A pinned data column flexes, so the caller may pass the rendered widths
+  // Instead of the model's preferred widths.
+  findColumn = function findColumn(
+    predicate: (column: TableColumn) => boolean,
+    missing: string,
+  ): TableColumn {
+    const column = tableColumns.find(predicate);
+
+    if (!column) {
+      throw new Error(missing);
+    }
+
+    return column;
+  },
+  stickyOffsets = function stickyOffsets(
+    visibleColumns: readonly Pick<
+      TableColumn,
+      "key" | "sticky" | "width"
+    >[] = tableColumns,
+    widths: Record<string, number> | null = null,
+  ): Record<string, number> {
+    const offsets: Record<string, number> = {};
+    let left = 0;
+
+    for (const column of visibleColumns) {
+      if (!column.sticky) {
+        continue;
+      }
+
+      offsets[column.key] = left;
+      left += widths?.[column.key] ?? column.width ?? 0;
+    }
+
+    return offsets;
+  },
+  // The right-most pinned column carries the pan shadow. It is derived from the
+  // Visible set rather than document order so a hidden column moves the marker
+  // With the block.
+  lastStickyKey = function lastStickyKey(
+    visibleColumns: readonly Pick<
+      TableColumn,
+      "key" | "sticky"
+    >[] = tableColumns,
+  ): string | null {
+    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
+      if (visibleColumns[index].sticky) {
+        return visibleColumns[index].key;
+      }
+    }
+
+    return null;
+  },
+  // Pinned-end columns stay put against the card's right edge while the data
+  // Columns pan underneath them. Each needs the sum of the declared widths of
+  // The end-pinned columns *after* it, so the block stacks from the right.
+  stickyRightOffsets = function stickyRightOffsets(
+    visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
+      pin?: TableColumn["pin"];
+    })[] = tableColumns,
+    widths: Record<string, number> | null = null,
+  ): Record<string, number> {
+    const offsets: Record<string, number> = {};
+    let right = 0;
+
+    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
+      const column = visibleColumns[index];
+
+      if (column.pin !== "end") {
+        continue;
+      }
+
+      offsets[column.key] = right;
+      right += widths?.[column.key] ?? column.width ?? 0;
+    }
+
+    return offsets;
+  },
+  // The left-most end-pinned column carries the mirrored pan shadow: it is the
+  // Edge the panned data slides under. With one pinned-end column this is that
+  // Column; the helper keeps the rule honest if the model ever pins two.
+  firstPinnedEndKey = function firstPinnedEndKey(
+    visibleColumns: readonly (Pick<TableColumn, "key"> & {
+      pin?: TableColumn["pin"];
+    })[] = tableColumns,
+  ): string | null {
+    for (const column of visibleColumns) {
+      if (column.pin === "end") {
+        return column.key;
+      }
+    }
+
+    return null;
+  },
+  MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
   ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/,
   YEAR_ONLY = /^\d{4}$/,
   DATE_YEAR_WEIGHT = 10_000,
@@ -287,356 +636,21 @@ export {
   validSortKeys,
 };
 
-// Returns a YYYYMMDD-shaped number. The stored dates are month-first
-// (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
-// Value is a year, not a missing date: it sorts as the first day of that
-// Year instead of being pushed to the end of the list.
-export function parseNoteDate(value: string | null | undefined): number | null {
-  const raw = String(value ?? "").trim();
-
-  if (!raw) {
-    return null;
-  }
-
-  if (YEAR_ONLY.test(raw)) {
-    return Number(raw) * DATE_YEAR_WEIGHT + YEAR_ONLY_DATE_SUFFIX;
-  }
-
-  let match = MONTH_FIRST_DATE.exec(raw),
-    year,
-    month,
-    day;
-
-  if (match) {
-    [, month, day, year] = match;
-  } else {
-    match = ISO_DATE.exec(raw);
-
-    if (!match) {
-      return null;
-    }
-
-    [, year, month, day] = match;
-  }
-
-  {
-    const yearNumber = Number(year),
-      monthNumber = Number(month),
-      dayNumber = Number(day);
-
-    if (
-      monthNumber < 1 ||
-      monthNumber > DATE_MAX_MONTH ||
-      dayNumber < 1 ||
-      dayNumber > DATE_MAX_DAY
-    ) {
-      return null;
-    }
-
-    return (
-      yearNumber * DATE_YEAR_WEIGHT +
-      monthNumber * DATE_MONTH_WEIGHT +
-      dayNumber
-    );
-  }
-}
-
-// Returns the denomination in the smallest unit the catalogue uses, so
-// `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
-// Above `100 Lei` (10000). The unit is part of the value, not a label.
-export function parseDenominationValue(
-  value: string | null | undefined,
-): number | null {
-  const raw = String(value ?? "").trim(),
-    match = DENOMINATION_PATTERN.exec(raw);
-
-  if (!match) {
-    return null;
-  }
-
-  {
-    const amount = Number.parseFloat(match[1].replaceAll(",", ""));
-
-    if (!Number.isFinite(amount)) {
-      return null;
-    }
-
-    {
-      const unit = match[2].trim().toLowerCase(),
-        perLeu = unit.startsWith("ban")
-          ? 1
-          : unit.startsWith("leu") || unit.startsWith("lei")
-            ? BANI_PER_LEU
-            : 1;
-
-      return amount * perLeu;
-    }
-  }
-}
-
-// Returns the grade's numeric part. The suffix (EPQ, PL, a star) is a
-// Qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
-// By the display string rather than by the alphabet.
-export function parseGradeValue(
-  value: string | null | undefined,
-): number | null {
-  const match = GRADE_NUMBER.exec(String(value ?? ""));
-
-  if (!match) {
-    return null;
-  }
-
-  {
-    const numeric = Number.parseFloat(match[1]);
-
-    return Number.isFinite(numeric) ? numeric : null;
-  }
-}
-
-// The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
-// And circulated below that. A readable grade with no match reads as `none`.
-export function gradeTier(
-  value: string | null | undefined,
-): "none" | "unc" | "choice" | "circulated" {
-  const numeric = parseGradeValue(value);
-
-  if (numeric == null) {
-    return "none";
-  }
-
-  if (numeric >= UNCIRCULATED_GRADE_MIN) {
-    return "unc";
-  }
-
-  return numeric >= CHOICE_GRADE_MIN ? "choice" : "circulated";
-}
-
-export function getTableColumn(key: string): TableColumn | null {
-  return byKey.get(key) ?? null;
-}
-
-// Permanent columns always render; a hideable column renders only while the
-// Collector's per-collection choice includes it.
-export function columnsVisibleIn(
-  columns: readonly TableColumn[],
-  visibleColumnKeys: string[],
-): TableColumn[] {
-  return columns.filter(
-    (column) => !column.hideable || visibleColumnKeys.includes(column.key),
-  );
-}
-
-// The All-fields search sees only the columns the collector has not hidden,
-// So a hidden column can never keep hiding rows.
-export function searchColumnsFor(visibleColumnKeys: string[]): TableColumn[] {
-  return columnsVisibleIn(dataColumns, visibleColumnKeys);
-}
-
-/**
- * Column keys are dynamic (they come from the table model), so read the wire
- * shape through one string-keyed view instead of repeating the cast.
- */
-export function noteField(note: Note, key: string): unknown {
-  return (note as unknown as Record<string, unknown>)[key];
-}
-
-function columnSearchValue(note: Note, column: TableColumn): string {
-  if (column.isTags) {
-    return note.tags.map((tag) => String(tag.name).trim()).join(" ");
-  }
-
-  return String(noteField(note, column.key));
-}
-
-export function columnSearchMatches(
-  note: Note,
-  column: TableColumn,
-  term: string | null | undefined,
-): boolean {
-  const needle = String(term ?? "")
-    .trim()
-    .toLowerCase();
-
-  if (!needle) {
-    return false;
-  }
-
-  {
-    const value = columnSearchValue(note, column);
-
-    // Denominations are stored with thousands separators, so the query goes
-    // Through the same normaliser as the column filter: `1000` finds `$1,000`.
-    if (column.normalize) {
-      return String(column.normalize(value))
-        .toLowerCase()
-        .includes(String(column.normalize(needle)).toLowerCase());
-    }
-
-    return value.toLowerCase().includes(needle);
-  }
-}
-
-export function matchesSearchQuery(
-  note: Note,
-  query: string | null | undefined,
-  columns: readonly TableColumn[] = dataColumns,
-): boolean {
-  const terms = String(query ?? "")
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (terms.length === 0) {
-    return true;
-  }
-
-  return terms.every((term) =>
-    columns.some((column) => columnSearchMatches(note, column, term)),
-  );
-}
-
-// Computes the rendered width of every visible column for a table of
-// `tableWidth` px. Control columns keep their declared width exactly; the data
-// Columns share the leftover in proportion to their declared width, so they
-// Flex with the viewport while the identity columns stay put. `reservedWidth`
-// Covers cells outside the model, such as the scrollbar gutter.
-export function tableColumnWidths(
-  visibleColumns: readonly Pick<TableColumn, "key" | "kind" | "width">[],
-  tableWidth: number,
-  reservedWidth = 0,
-): Record<string, number> {
-  const widths: Record<string, number> = {},
-    fixedColumns = visibleColumns.filter((column) => column.kind !== "data"),
-    flexibleColumns = visibleColumns.filter((column) => column.kind === "data"),
-    fixedTotal = fixedColumns.reduce(
-      (sum, column) => sum + (column.width ?? 0),
-      0,
-    ),
-    available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
-    weightTotal = flexibleColumns.reduce(
-      (sum, column) => sum + (column.width ?? 0),
-      0,
-    );
-
-  for (const column of fixedColumns) {
-    widths[column.key] = column.width ?? 0;
-  }
-
-  // Give the last flexible column whatever rounding is left, so the columns
-  // Always add up to the table width and the browser has no leftover to
-  // Spread across — and thereby stretch — the fixed columns.
-  let remaining = available;
-
-  flexibleColumns.forEach((column, index) => {
-    const isLast = index === flexibleColumns.length - 1,
-      width = isLast
-        ? remaining
-        : weightTotal > 0
-          ? (available * (column.width ?? 0)) / weightTotal
-          : available / flexibleColumns.length;
-
-    widths[column.key] = Math.max(0, width);
-    remaining -= width;
-  });
-
-  return widths;
-}
-
-// Pinned columns stay put while the table pans, so each needs the sum of the
-// Declared widths of the pinned columns that come before it. Only *visible*
-// Pinned columns count: a hidden column must leave no gap in the pinned block.
-// A pinned data column flexes, so the caller may pass the rendered widths
-// Instead of the model's preferred widths.
-function findColumn(
-  predicate: (column: TableColumn) => boolean,
-  missing: string,
-): TableColumn {
-  const column = tableColumns.find(predicate);
-
-  if (!column) {
-    throw new Error(missing);
-  }
-
-  return column;
-}
-
-export function stickyOffsets(
-  visibleColumns: readonly Pick<
-    TableColumn,
-    "key" | "sticky" | "width"
-  >[] = tableColumns,
-  widths: Record<string, number> | null = null,
-): Record<string, number> {
-  const offsets: Record<string, number> = {};
-  let left = 0;
-
-  for (const column of visibleColumns) {
-    if (!column.sticky) {
-      continue;
-    }
-
-    offsets[column.key] = left;
-    left += widths?.[column.key] ?? column.width ?? 0;
-  }
-
-  return offsets;
-}
-
-// The right-most pinned column carries the pan shadow. It is derived from the
-// Visible set rather than document order so a hidden column moves the marker
-// With the block.
-export function lastStickyKey(
-  visibleColumns: readonly Pick<TableColumn, "key" | "sticky">[] = tableColumns,
-): string | null {
-  for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
-    if (visibleColumns[index].sticky) {
-      return visibleColumns[index].key;
-    }
-  }
-
-  return null;
-}
-
-// Pinned-end columns stay put against the card's right edge while the data
-// Columns pan underneath them. Each needs the sum of the declared widths of
-// The end-pinned columns *after* it, so the block stacks from the right.
-export function stickyRightOffsets(
-  visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
-    pin?: TableColumn["pin"];
-  })[] = tableColumns,
-  widths: Record<string, number> | null = null,
-): Record<string, number> {
-  const offsets: Record<string, number> = {};
-  let right = 0;
-
-  for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
-    const column = visibleColumns[index];
-
-    if (column.pin !== "end") {
-      continue;
-    }
-
-    offsets[column.key] = right;
-    right += widths?.[column.key] ?? column.width ?? 0;
-  }
-
-  return offsets;
-}
-
-// The left-most end-pinned column carries the mirrored pan shadow: it is the
-// Edge the panned data slides under. With one pinned-end column this is that
-// Column; the helper keeps the rule honest if the model ever pins two.
-export function firstPinnedEndKey(
-  visibleColumns: readonly (Pick<TableColumn, "key"> & {
-    pin?: TableColumn["pin"];
-  })[] = tableColumns,
-): string | null {
-  for (const column of visibleColumns) {
-    if (column.pin === "end") {
-      return column.key;
-    }
-  }
-
-  return null;
-}
+export {
+  columnSearchMatches,
+  columnsVisibleIn,
+  firstPinnedEndKey,
+  getTableColumn,
+  gradeTier,
+  lastStickyKey,
+  matchesSearchQuery,
+  normalizeDenominationFilterValue,
+  noteField,
+  parseDenominationValue,
+  parseGradeValue,
+  parseNoteDate,
+  searchColumnsFor,
+  stickyOffsets,
+  stickyRightOffsets,
+  tableColumnWidths,
+};

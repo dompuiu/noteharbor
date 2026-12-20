@@ -35,16 +35,17 @@ import {
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-function requireElement<T extends Element>(value: T | null): T {
-  if (!value) {
-    throw new Error("Expected element to exist");
-  }
-  return value;
-}
-
-function firstNotePayload(): Note {
-  return makeNote({ id: 1, denomination: "FIRSTNOTE" });
-}
+const requireElement = function requireElement<T extends Element>(
+    value: T | null,
+  ): T {
+    if (!value) {
+      throw new Error("Expected element to exist");
+    }
+    return value;
+  },
+  firstNotePayload = function firstNotePayload(): Note {
+    return makeNote({ id: 1, denomination: "FIRSTNOTE" });
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

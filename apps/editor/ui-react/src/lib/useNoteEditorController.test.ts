@@ -6,55 +6,53 @@ import { emptyTableRoute } from "./tableRoute";
 import type { TableRoute } from "./tableRoute";
 import type { Note } from "../types/domain";
 
-function route(overrides: Partial<TableRoute> = {}): TableRoute {
-  return { ...emptyTableRoute(), ...overrides };
-}
-
-const OUT_OF_RANGE_EDITOR_POSITION = 99;
+const OUT_OF_RANGE_EDITOR_POSITION = 99,
+  route = function route(overrides: Partial<TableRoute> = {}): TableRoute {
+    return { ...emptyTableRoute(), ...overrides };
+  },
+  setup = function setup(
+    currentRoute: TableRoute,
+    overrides: Record<string, unknown> = {},
+  ) {
+    const note = makeNote({ id: 1, collection_id: 1 }),
+      notes = [note],
+      options = {
+        confirmOpenRef: { current: false },
+        currentRoute,
+        deferredRowFocusNoteIdRef: { current: null },
+        editorCloseFocusRef: { current: null },
+        editorOverlayRef: { current: document.createElement("section") },
+        handleDeleteNote: vi.fn(async () => true),
+        isNewCollection: false,
+        lastRowFocusNoteIdRef: { current: null },
+        navigateToTableRoute: vi.fn(),
+        notes,
+        orderedNotes: notes,
+        requestConfirmation: vi.fn(async () => true),
+        setActionError: vi.fn(),
+        setNotes: vi.fn(),
+        setSelectedIds: vi.fn(),
+        showToast: vi.fn(),
+        slideshowNotes: [],
+        slideshowRoute: vi.fn(
+          (noteId: number | null, overrides?: Partial<TableRoute>) => ({
+            kind: "slideshow",
+            noteId,
+            ...overrides,
+          }),
+        ),
+        slideshowRouteActive: false,
+        ...overrides,
+      },
+      { result, unmount } = renderHook(() =>
+        useNoteEditorController(options as never),
+      );
+    return { result, options, unmount, note };
+  };
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
-
-function setup(
-  currentRoute: TableRoute,
-  overrides: Record<string, unknown> = {},
-) {
-  const note = makeNote({ id: 1, collection_id: 1 }),
-    notes = [note],
-    options = {
-      confirmOpenRef: { current: false },
-      currentRoute,
-      deferredRowFocusNoteIdRef: { current: null },
-      editorCloseFocusRef: { current: null },
-      editorOverlayRef: { current: document.createElement("section") },
-      handleDeleteNote: vi.fn(async () => true),
-      isNewCollection: false,
-      lastRowFocusNoteIdRef: { current: null },
-      navigateToTableRoute: vi.fn(),
-      notes,
-      orderedNotes: notes,
-      requestConfirmation: vi.fn(async () => true),
-      setActionError: vi.fn(),
-      setNotes: vi.fn(),
-      setSelectedIds: vi.fn(),
-      showToast: vi.fn(),
-      slideshowNotes: [],
-      slideshowRoute: vi.fn(
-        (noteId: number | null, overrides?: Partial<TableRoute>) => ({
-          kind: "slideshow",
-          noteId,
-          ...overrides,
-        }),
-      ),
-      slideshowRouteActive: false,
-      ...overrides,
-    },
-    { result, unmount } = renderHook(() =>
-      useNoteEditorController(options as never),
-    );
-  return { result, options, unmount, note };
-}
 
 describe("useNoteEditorController navigation", () => {
   test("blocks create actions in a new collection", () => {

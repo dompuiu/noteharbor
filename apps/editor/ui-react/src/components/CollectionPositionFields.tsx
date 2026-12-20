@@ -44,7 +44,7 @@ interface CollectionPositionFieldsProps {
   showKeepPosition?: boolean;
 }
 
-function CollectionPositionFields({
+const CollectionPositionFields = function CollectionPositionFields({
   collections,
   currentCollectionId,
   emptyPositionMessage = null,
@@ -159,6 +159,6 @@ function CollectionPositionFields({
       </label>
     </>
   );
-}
+};
 
 export { CollectionPositionFields, needsPositionReference };

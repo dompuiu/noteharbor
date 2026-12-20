@@ -158,46 +158,48 @@ interface NotesTableBodyProps {
 
 // The card's own body: one card in every state, so the rail and the
 // Collection's name stay mounted while the rows load or fail.
-function TableCardBody({
-  container,
-  loadingNotes,
-}: {
-  container: ContainerModel;
-  loadingNotes: boolean;
-}) {
-  if (loadingNotes) {
+let TableCardBody = function TableCardBody({
+    container,
+    loadingNotes,
+  }: {
+    container: ContainerModel;
+    loadingNotes: boolean;
+  }) {
+    if (loadingNotes) {
+      return (
+        <TableLoadingBody detail="Reading the notes stored on this device." />
+      );
+    }
+
+    if (!container.loadError) {
+      return null;
+    }
+
     return (
-      <TableLoadingBody detail="Reading the notes stored on this device." />
+      <TableLoadErrorBody
+        error={container.loadError}
+        errorTitle="Couldn’t load this collection’s notes."
+        onRetry={container.onRetryLoad}
+      />
     );
-  }
+  },
+  // A loading or failed card puts its own body in place of the rows; a loaded
+  // One leaves the slot empty so the rail and the table render normally.
+  tableCardBodyFor = function tableCardBodyFor(
+    container: ContainerModel,
+    loadingNotes: boolean,
+  ) {
+    if (!loadingNotes && !container.loadError) {
+      return null;
+    }
 
-  if (!container.loadError) {
-    return null;
-  }
-
-  return (
-    <TableLoadErrorBody
-      error={container.loadError}
-      errorTitle="Couldn’t load this collection’s notes."
-      onRetry={container.onRetryLoad}
-    />
-  );
-}
-
-// A loading or failed card puts its own body in place of the rows; a loaded
-// One leaves the slot empty so the rail and the table render normally.
-function tableCardBodyFor(container: ContainerModel, loadingNotes: boolean) {
-  if (!loadingNotes && !container.loadError) {
-    return null;
-  }
-
-  return <TableCardBody container={container} loadingNotes={loadingNotes} />;
-}
+    return <TableCardBody container={container} loadingNotes={loadingNotes} />;
+  };
 
 // The screen's body under the overlays: the card's errors, the Move dialog,
 // The bulk panels, the collection heading and the one table view. The screen
 // Owns the state; this file owns the arrangement.
-export function NotesTableBody({
+export const NotesTableBody = function NotesTableBody({
   actionError,
   bulk,
   collectionsError,
@@ -391,4 +393,4 @@ export function NotesTableBody({
       />
     </div>
   );
-}
+};

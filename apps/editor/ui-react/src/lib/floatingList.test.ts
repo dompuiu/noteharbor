@@ -18,13 +18,25 @@ const LIST_GAP = 4,
   SHORT_CONTENT_HEIGHT = 100,
   TALL_CONTENT_HEIGHT = 200,
   originalHeight = window.innerHeight,
-  originalWidth = window.innerWidth;
+  originalWidth = window.innerWidth,
+  anchor = function anchor(box: AnchorBox): Element {
+    return { getBoundingClientRect: () => box } as unknown as Element;
+  },
+  viewport = function viewport(
+    height: number,
+    width = DEFAULT_VIEWPORT_WIDTH,
+  ): void {
+    Object.defineProperty(window, "innerHeight", {
+      configurable: true,
+      value: height,
+    });
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: width,
+    });
+  };
 
 type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
-
-function anchor(box: AnchorBox): Element {
-  return { getBoundingClientRect: () => box } as unknown as Element;
-}
 
 afterEach(() => {
   Object.defineProperty(window, "innerHeight", {
@@ -36,17 +48,6 @@ afterEach(() => {
     value: originalWidth,
   });
 });
-
-function viewport(height: number, width = DEFAULT_VIEWPORT_WIDTH): void {
-  Object.defineProperty(window, "innerHeight", {
-    configurable: true,
-    value: height,
-  });
-  Object.defineProperty(window, "innerWidth", {
-    configurable: true,
-    value: width,
-  });
-}
 
 describe("floatingListLayout", () => {
   test("opens below the field when the list fits", () => {

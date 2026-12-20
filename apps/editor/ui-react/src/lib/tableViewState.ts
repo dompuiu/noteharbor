@@ -5,102 +5,167 @@ import type { NoteHarborDesktop, TableStateRecord } from "../types/desktop";
 // Hidden, what a saved list normalizes to, and which one field column must
 // Stay visible. The storage shape stays with each screen; this module only
 // Owns the rules.
-export function defaultVisibleColumnKeysFor(
-  columns: readonly TableColumn[],
-): string[] {
-  return columns
-    .filter((column) => column.hideable)
-    .map((column) => column.key);
-}
-
-export function keepsADataColumnIn(
-  columns: readonly TableColumn[],
-  columnKeys: readonly string[],
-): boolean {
-  return columnKeys.some(
-    (key) => columns.find((column) => column.key === key)?.kind === "data",
-  );
-}
-
-export function normalizeVisibleColumnKeysFor(
-  columns: readonly TableColumn[],
-  value: unknown,
-): string[] {
-  const defaults = defaultVisibleColumnKeysFor(columns);
-
-  if (!Array.isArray(value)) {
-    return defaults;
-  }
-
-  {
-    const savedValue: unknown[] = value,
-      savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
-        savedValue.includes(key),
-      );
-
-    return keepsADataColumnIn(columns, savedKeys) ? savedKeys : defaults;
-  }
-}
-
-// The one field column that must stay visible: once it is alone, its checkbox
-// Is disabled so the table cannot be reduced to identity columns only.
-export function lastVisibleDataColumnKeyIn(
-  columns: readonly TableColumn[],
-  visibleColumnKeys: readonly string[],
-): string | null {
-  const visibleDataKeys = columns
-    .filter(
-      (column) =>
-        column.hideable &&
-        column.kind === "data" &&
-        visibleColumnKeys.includes(column.key),
-    )
-    .map((column) => column.key);
-
-  return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
-}
-
-// Reads a stored table record without interpreting it. The caller owns the
-// Record's shape (sort + columns, or columns alone).
-export function readStoredTableState(
-  storageKey: string,
-): StoredTableState | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const rawValue = window.localStorage.getItem(storageKey);
-
-    if (!rawValue) {
+let getDesktopTableStateBridge =
+  function getDesktopTableStateBridge(): DesktopTableStateBridge | null {
+    if (typeof window === "undefined") {
       return null;
     }
 
-    {
-      const parsedValue: unknown = JSON.parse(rawValue);
+    const bridge = window.noteHarborDesktop;
 
-      if (!parsedValue || typeof parsedValue !== "object") {
-        throw new Error("Saved table state is not an object");
+    if (
+      !bridge ||
+      typeof bridge.getTableStates !== "function" ||
+      typeof bridge.setTableState !== "function" ||
+      typeof bridge.removeTableState !== "function" ||
+      typeof bridge.clearCollectionTableStates !== "function"
+    ) {
+      return null;
+    }
+
+    return {
+      getTableStates: () => bridge.getTableStates!(),
+      setTableState: (key, state) => bridge.setTableState!(key, state),
+      removeTableState: (key) => bridge.removeTableState!(key),
+      clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
+    };
+  };
+
+export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
+    columns: readonly TableColumn[],
+  ): string[] {
+    return columns
+      .filter((column) => column.hideable)
+      .map((column) => column.key);
+  },
+  keepsADataColumnIn = function keepsADataColumnIn(
+    columns: readonly TableColumn[],
+    columnKeys: readonly string[],
+  ): boolean {
+    return columnKeys.some(
+      (key) => columns.find((column) => column.key === key)?.kind === "data",
+    );
+  },
+  normalizeVisibleColumnKeysFor = function normalizeVisibleColumnKeysFor(
+    columns: readonly TableColumn[],
+    value: unknown,
+  ): string[] {
+    const defaults = defaultVisibleColumnKeysFor(columns);
+
+    if (!Array.isArray(value)) {
+      return defaults;
+    }
+
+    {
+      const savedValue: unknown[] = value,
+        savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
+          savedValue.includes(key),
+        );
+
+      return keepsADataColumnIn(columns, savedKeys) ? savedKeys : defaults;
+    }
+  },
+  // The one field column that must stay visible: once it is alone, its checkbox
+  // Is disabled so the table cannot be reduced to identity columns only.
+  lastVisibleDataColumnKeyIn = function lastVisibleDataColumnKeyIn(
+    columns: readonly TableColumn[],
+    visibleColumnKeys: readonly string[],
+  ): string | null {
+    const visibleDataKeys = columns
+      .filter(
+        (column) =>
+          column.hideable &&
+          column.kind === "data" &&
+          visibleColumnKeys.includes(column.key),
+      )
+      .map((column) => column.key);
+
+    return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
+  },
+  // Reads a stored table record without interpreting it. The caller owns the
+  // Record's shape (sort + columns, or columns alone).
+  readStoredTableState = function readStoredTableState(
+    storageKey: string,
+  ): StoredTableState | null {
+    if (typeof window === "undefined") {
+      return null;
+    }
+
+    try {
+      const rawValue = window.localStorage.getItem(storageKey);
+
+      if (!rawValue) {
+        return null;
       }
 
-      return parsedValue as StoredTableState;
+      {
+        const parsedValue: unknown = JSON.parse(rawValue);
+
+        if (!parsedValue || typeof parsedValue !== "object") {
+          throw new Error("Saved table state is not an object");
+        }
+
+        return parsedValue as StoredTableState;
+      }
+    } catch {
+      window.localStorage.removeItem(storageKey);
+      return null;
     }
-  } catch {
-    window.localStorage.removeItem(storageKey);
-    return null;
-  }
-}
+  },
+  writeStoredTableState = function writeStoredTableState(
+    storageKey: string,
+    value: unknown,
+  ): void {
+    if (typeof window === "undefined") {
+      return;
+    }
 
-export function writeStoredTableState(
-  storageKey: string,
-  value: unknown,
-): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+    window.localStorage.setItem(storageKey, JSON.stringify(value));
+  },
+  readDesktopTableStates =
+    async function readDesktopTableStates(): Promise<Record<
+      string,
+      TableStateRecord
+    > | null> {
+      const bridge = getDesktopTableStateBridge();
 
-  window.localStorage.setItem(storageKey, JSON.stringify(value));
-}
+      if (!bridge) {
+        return null;
+      }
+
+      try {
+        const states: unknown = await bridge.getTableStates();
+
+        if (!states || typeof states !== "object" || Array.isArray(states)) {
+          return null;
+        }
+
+        return states as Record<string, TableStateRecord>;
+      } catch {
+        return null;
+      }
+    },
+  writeDesktopTableState = function writeDesktopTableState(
+    key: string,
+    value: TableStateRecord,
+  ): void {
+    getDesktopTableStateBridge()
+      ?.setTableState(key, value)
+      .catch(() => {});
+  },
+  removeDesktopTableState = function removeDesktopTableState(
+    key: string,
+  ): void {
+    getDesktopTableStateBridge()
+      ?.removeTableState(key)
+      .catch(() => {});
+  },
+  clearDesktopCollectionTableStates =
+    function clearDesktopCollectionTableStates(): void {
+      getDesktopTableStateBridge()
+        ?.clearCollectionTableStates()
+        .catch(() => {});
+    };
 
 // The desktop shell serves the UI from an embedded server on a random port,
 // So every launch is a fresh `localStorage` origin. These bridge calls mirror
@@ -114,73 +179,4 @@ interface DesktopTableStateBridge {
   clearCollectionTableStates: NonNullable<
     NoteHarborDesktop["clearCollectionTableStates"]
   >;
-}
-
-function getDesktopTableStateBridge(): DesktopTableStateBridge | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const bridge = window.noteHarborDesktop;
-
-  if (
-    !bridge ||
-    typeof bridge.getTableStates !== "function" ||
-    typeof bridge.setTableState !== "function" ||
-    typeof bridge.removeTableState !== "function" ||
-    typeof bridge.clearCollectionTableStates !== "function"
-  ) {
-    return null;
-  }
-
-  return {
-    getTableStates: () => bridge.getTableStates!(),
-    setTableState: (key, state) => bridge.setTableState!(key, state),
-    removeTableState: (key) => bridge.removeTableState!(key),
-    clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
-  };
-}
-
-export async function readDesktopTableStates(): Promise<Record<
-  string,
-  TableStateRecord
-> | null> {
-  const bridge = getDesktopTableStateBridge();
-
-  if (!bridge) {
-    return null;
-  }
-
-  try {
-    const states: unknown = await bridge.getTableStates();
-
-    if (!states || typeof states !== "object" || Array.isArray(states)) {
-      return null;
-    }
-
-    return states as Record<string, TableStateRecord>;
-  } catch {
-    return null;
-  }
-}
-
-export function writeDesktopTableState(
-  key: string,
-  value: TableStateRecord,
-): void {
-  getDesktopTableStateBridge()
-    ?.setTableState(key, value)
-    .catch(() => {});
-}
-
-export function removeDesktopTableState(key: string): void {
-  getDesktopTableStateBridge()
-    ?.removeTableState(key)
-    .catch(() => {});
-}
-
-export function clearDesktopCollectionTableStates(): void {
-  getDesktopTableStateBridge()
-    ?.clearCollectionTableStates()
-    .catch(() => {});
 }

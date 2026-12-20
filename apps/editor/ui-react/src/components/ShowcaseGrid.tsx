@@ -20,7 +20,7 @@ interface ShowcaseGridProps {
   size?: string;
 }
 
-function ShowcaseGrid({
+const ShowcaseGrid = function ShowcaseGrid({
   catalogLayout = null,
   children,
   className = "",
@@ -41,6 +41,6 @@ function ShowcaseGrid({
       {children}
     </div>
   );
-}
+};
 
 export { ShowcaseGrid };

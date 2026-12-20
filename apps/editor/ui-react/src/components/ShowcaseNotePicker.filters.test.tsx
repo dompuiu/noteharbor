@@ -19,7 +19,64 @@ import {
 } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const KINGDOM_1917_ID = 101,
+const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      denomination: "1 leu",
+      issue_date: "1917",
+      catalog_number: "22",
+      collection_name: "Kingdom",
+      collection_order: 1,
+      images: [],
+      tags: [],
+      ...overrides,
+    });
+  },
+  renderPicker = function renderPicker() {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+          onAdd={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+  },
+  filterInput = function filterInput(label: string): HTMLElement {
+    return screen.getByRole("searchbox", { name: `Filter ${label}` });
+  },
+  commitChip = async function commitChip(
+    user: UserEvent,
+    label: string,
+    value: string,
+  ): Promise<void> {
+    await chooseFilterField(user, label);
+    await user.type(filterInput(label), `${value}{Enter}`);
+  },
+  rowLabels = function rowLabels(dialog: HTMLElement): (string | null)[] {
+    return within(dialog)
+      .getAllByRole("checkbox")
+      .filter((box) => box.closest(".showcase-note-row"))
+      .map((box) => box.getAttribute("aria-label"));
+  },
+  // The mode control's name gains a `Flip:` prefix while the field has a draft,
+  // So both states are found by the part that names the target mode.
+  filterModeButton = function filterModeButton(target: string): HTMLElement {
+    return screen.getByRole("button", {
+      name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
+    });
+  },
+  chooseSortHeader = async function chooseSortHeader(
+    user: UserEvent,
+    label: string,
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(`^Sort by ${label}`) }),
+    );
+  },
+  KINGDOM_1917_ID = 101,
   KINGDOM_1950_ID = 102,
   INFLATION_1920_ID = 103,
   INFLATION_1943_ID = 104,
@@ -55,67 +112,6 @@ const KINGDOM_1917_ID = 101,
     makeCollection({ id: 1, name: "Kingdom" }),
     makeCollection({ id: 2, name: "Inflation" }),
   ];
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    denomination: "1 leu",
-    issue_date: "1917",
-    catalog_number: "22",
-    collection_name: "Kingdom",
-    collection_order: 1,
-    images: [],
-    tags: [],
-    ...overrides,
-  });
-}
-
-function renderPicker() {
-  return render(
-    <MemoryRouter>
-      <ShowcaseNotePicker
-        collections={collections}
-        node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
-        onAdd={vi.fn()}
-        onClose={vi.fn()}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function filterInput(label: string): HTMLElement {
-  return screen.getByRole("searchbox", { name: `Filter ${label}` });
-}
-
-async function commitChip(
-  user: UserEvent,
-  label: string,
-  value: string,
-): Promise<void> {
-  await chooseFilterField(user, label);
-  await user.type(filterInput(label), `${value}{Enter}`);
-}
-
-function rowLabels(dialog: HTMLElement): (string | null)[] {
-  return within(dialog)
-    .getAllByRole("checkbox")
-    .filter((box) => box.closest(".showcase-note-row"))
-    .map((box) => box.getAttribute("aria-label"));
-}
-
-// The mode control's name gains a `Flip:` prefix while the field has a draft,
-// So both states are found by the part that names the target mode.
-function filterModeButton(target: string): HTMLElement {
-  return screen.getByRole("button", {
-    name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
-  });
-}
-
-async function chooseSortHeader(user: UserEvent, label: string): Promise<void> {
-  await user.click(
-    screen.getByRole("button", { name: new RegExp(`^Sort by ${label}`) }),
-  );
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -25,117 +25,115 @@ interface ShowcaseNameFieldProps {
   value: string;
 }
 
-function showcaseUsage(suggestion: Category) {
-  return `${suggestion.showcase_count} ${
-    suggestion.showcase_count === 1 ? "showcase" : "showcases"
-  }`;
-}
+const showcaseUsage = function showcaseUsage(suggestion: Category) {
+    return `${suggestion.showcase_count} ${
+      suggestion.showcase_count === 1 ? "showcase" : "showcases"
+    }`;
+  },
+  suggestionLabel = function suggestionLabel(suggestion: Category) {
+    return suggestion.showcase_count > 0
+      ? `${suggestion.name}, placed in ${showcaseUsage(suggestion)}`
+      : suggestion.name;
+  },
+  ShowcaseNameField = function ShowcaseNameField({
+    deletingSuggestionId = null,
+    label,
+    onChange,
+    onDelete,
+    suggestions = [],
+    suggestionsLabel = "Name suggestions",
+    value,
+  }: ShowcaseNameFieldProps) {
+    const options: ShowcaseNameOption[] = suggestions.map((suggestion) => ({
+      ariaLabel: suggestionLabel(suggestion),
+      label: suggestion.name,
+      suggestion,
+      value: suggestion.name,
+    }));
 
-function suggestionLabel(suggestion: Category) {
-  return suggestion.showcase_count > 0
-    ? `${suggestion.name}, placed in ${showcaseUsage(suggestion)}`
-    : suggestion.name;
-}
+    let canDelete = function canDelete(suggestion: Category) {
+        // Older payloads may omit the count; treat an unknown count as unused so
+        // The action stays reachable, and let the server reject a used label.
+        return Boolean(onDelete) && suggestion.showcase_count === 0;
+      },
+      suggestionFor = function suggestionFor(
+        option: SelectOption,
+      ): Category | undefined {
+        // SelectField hands back the option object it was given, so the category
+        // It was built from is still attached.
+        return (option as ShowcaseNameOption).suggestion;
+      },
+      deleteSuggestion = function deleteSuggestion(option: SelectOption) {
+        const suggestion = suggestionFor(option);
 
-function ShowcaseNameField({
-  deletingSuggestionId = null,
-  label,
-  onChange,
-  onDelete,
-  suggestions = [],
-  suggestionsLabel = "Name suggestions",
-  value,
-}: ShowcaseNameFieldProps) {
-  const options: ShowcaseNameOption[] = suggestions.map((suggestion) => ({
-    ariaLabel: suggestionLabel(suggestion),
-    label: suggestion.name,
-    suggestion,
-    value: suggestion.name,
-  }));
+        if (
+          !suggestion ||
+          !canDelete(suggestion) ||
+          (deletingSuggestionId != null &&
+            deletingSuggestionId === suggestion.id)
+        ) {
+          return;
+        }
 
-  function canDelete(suggestion: Category) {
-    // Older payloads may omit the count; treat an unknown count as unused so
-    // The action stays reachable, and let the server reject a used label.
-    return Boolean(onDelete) && suggestion.showcase_count === 0;
-  }
+        onDelete?.(suggestion);
+      },
+      renderOptionAction = function renderOptionAction(option: SelectOption) {
+        const suggestion = suggestionFor(option);
 
-  function suggestionFor(option: SelectOption): Category | undefined {
-    // SelectField hands back the option object it was given, so the category
-    // It was built from is still attached.
-    return (option as ShowcaseNameOption).suggestion;
-  }
+        if (!suggestion) {
+          return null;
+        }
 
-  function deleteSuggestion(option: SelectOption) {
-    const suggestion = suggestionFor(option);
+        if (canDelete(suggestion)) {
+          return (
+            <button
+              aria-keyshortcuts="Delete"
+              aria-label={`Delete ${suggestion.name} from the category pool`}
+              className="showcase-name-suggestion-delete"
+              disabled={deletingSuggestionId != null}
+              onClick={(event) => {
+                event.stopPropagation();
+                deleteSuggestion(option);
+              }}
+              onMouseDown={(event) => event.preventDefault()}
+              title="Delete from the category pool"
+              type="button"
+            >
+              <MenuIcon
+                className="showcase-name-suggestion-delete-icon"
+                name="delete"
+              />
+            </button>
+          );
+        }
 
-    if (
-      !suggestion ||
-      !canDelete(suggestion) ||
-      (deletingSuggestionId != null && deletingSuggestionId === suggestion.id)
-    ) {
-      return;
-    }
+        if (suggestion.showcase_count > 0) {
+          return (
+            <span className="tags-filter-option-count">
+              {showcaseUsage(suggestion)}
+            </span>
+          );
+        }
 
-    onDelete?.(suggestion);
-  }
+        return null;
+      };
 
-  function renderOptionAction(option: SelectOption) {
-    const suggestion = suggestionFor(option);
-
-    if (!suggestion) {
-      return null;
-    }
-
-    if (canDelete(suggestion)) {
-      return (
-        <button
-          aria-keyshortcuts="Delete"
-          aria-label={`Delete ${suggestion.name} from the category pool`}
-          className="showcase-name-suggestion-delete"
-          disabled={deletingSuggestionId != null}
-          onClick={(event) => {
-            event.stopPropagation();
-            deleteSuggestion(option);
-          }}
-          onMouseDown={(event) => event.preventDefault()}
-          title="Delete from the category pool"
-          type="button"
-        >
-          <MenuIcon
-            className="showcase-name-suggestion-delete-icon"
-            name="delete"
-          />
-        </button>
-      );
-    }
-
-    if (suggestion.showcase_count > 0) {
-      return (
-        <span className="tags-filter-option-count">
-          {showcaseUsage(suggestion)}
-        </span>
-      );
-    }
-
-    return null;
-  }
-
-  return (
-    <div className="field-block">
-      <span>{label}</span>
-      <SelectField
-        ariaLabel={label}
-        autoFocus
-        freeText
-        listboxLabel={suggestionsLabel}
-        onChange={(value) => onChange(String(value))}
-        onDeleteOption={onDelete ? deleteSuggestion : undefined}
-        options={options}
-        renderOptionAction={onDelete ? renderOptionAction : undefined}
-        value={value}
-      />
-    </div>
-  );
-}
+    return (
+      <div className="field-block">
+        <span>{label}</span>
+        <SelectField
+          ariaLabel={label}
+          autoFocus
+          freeText
+          listboxLabel={suggestionsLabel}
+          onChange={(value) => onChange(String(value))}
+          onDeleteOption={onDelete ? deleteSuggestion : undefined}
+          options={options}
+          renderOptionAction={onDelete ? renderOptionAction : undefined}
+          value={value}
+        />
+      </div>
+    );
+  };
 
 export { ShowcaseNameField };

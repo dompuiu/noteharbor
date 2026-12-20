@@ -10,7 +10,25 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
+const ROW_HEIGHT = 43,
+  HashProbe = function HashProbe() {
+    const location = useLocation();
+    return <output data-testid="hash">{location.hash}</output>;
+  },
+  renderEmptyLibrary = function renderEmptyLibrary() {
+    return render(
+      <MemoryRouter>
+        <HashProbe />
+        <NotesTable
+          collection={null}
+          collectionId={null}
+          collections={[]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -33,26 +51,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function HashProbe() {
-  const location = useLocation();
-  return <output data-testid="hash">{location.hash}</output>;
-}
-
-function renderEmptyLibrary() {
-  return render(
-    <MemoryRouter>
-      <HashProbe />
-      <NotesTable
-        collection={null}
-        collectionId={null}
-        collections={[]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
 }
 
 beforeEach(() => {

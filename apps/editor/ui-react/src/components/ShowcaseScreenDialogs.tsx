@@ -57,7 +57,7 @@ interface ShowcaseScreenDialogsProps {
 
 // The six forms a card or the rail can open. Each one closes itself on a
 // Successful write; the screen keeps only which one is open.
-export function ShowcaseScreenDialogs({
+export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
   addTarget,
   collections,
   duplicateSourceNode,
@@ -170,4 +170,4 @@ export function ShowcaseScreenDialogs({
       ) : null}
     </>
   );
-}
+};

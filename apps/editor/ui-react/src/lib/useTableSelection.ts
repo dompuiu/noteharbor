@@ -11,7 +11,7 @@ interface UseTableSelectionOptions {
   orderedNotes: Note[];
 }
 
-export function useTableSelection({
+export const useTableSelection = function useTableSelection({
   notes,
   orderedNotes,
 }: UseTableSelectionOptions) {
@@ -79,34 +79,32 @@ export function useTableSelection({
           [orderedNotes, selectedIdSet],
         );
 
-      function toggleNote(noteId: number) {
-        userSelectionChangeRef.current = true;
-        setSelectedIds((current) =>
-          current.includes(noteId)
-            ? current.filter((id) => id !== noteId)
-            : [...current, noteId],
-        );
-      }
-
-      function toggleAllVisible() {
-        userSelectionChangeRef.current = true;
-
-        if (allVisibleSelected) {
-          const visibleIds = new Set(orderedNotes.map((note) => note.id));
+      let toggleNote = function toggleNote(noteId: number) {
+          userSelectionChangeRef.current = true;
           setSelectedIds((current) =>
-            current.filter((id) => !visibleIds.has(id)),
+            current.includes(noteId)
+              ? current.filter((id) => id !== noteId)
+              : [...current, noteId],
           );
-          return;
-        }
+        },
+        toggleAllVisible = function toggleAllVisible() {
+          userSelectionChangeRef.current = true;
 
-        setSelectedIds((current) => [
-          ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
-        ]);
-      }
+          if (allVisibleSelected) {
+            const visibleIds = new Set(orderedNotes.map((note) => note.id));
+            setSelectedIds((current) =>
+              current.filter((id) => !visibleIds.has(id)),
+            );
+            return;
+          }
 
-      function clearSelection() {
-        setSelectedIds([]);
-      }
+          setSelectedIds((current) => [
+            ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
+          ]);
+        },
+        clearSelection = function clearSelection() {
+          setSelectedIds([]);
+        };
 
       return {
         allVisibleSelected,
@@ -123,4 +121,4 @@ export function useTableSelection({
       };
     }
   }
-}
+};

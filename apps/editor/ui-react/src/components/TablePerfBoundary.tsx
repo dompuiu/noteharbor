@@ -5,22 +5,21 @@ import { useLocation } from "react-router-dom";
 // `import.meta.env.DEV` is folded to `false` by the production build, which
 // Lets the bundler drop this branch and the lazily imported chunk with it.
 // The readout therefore cannot ship in a production bundle even by accident.
-const TablePerfOverlay = import.meta.env.DEV
-  ? lazy(() => import("./TablePerfOverlay"))
-  : null;
-
-function perfReadoutRequested(search: string): boolean {
-  return new URLSearchParams(search).has("perf");
-}
-
-interface TablePerfBoundaryProps {
-  children: ReactNode;
-}
+let TablePerfOverlay = import.meta.env.DEV
+    ? lazy(() => import("./TablePerfOverlay"))
+    : null,
+  perfReadoutRequested = function perfReadoutRequested(
+    search: string,
+  ): boolean {
+    return new URLSearchParams(search).has("perf");
+  };
 
 // The Table screen is wrapped only when the developer asks for the readout
 // With `?perf`; otherwise this component hands the table straight through, so
 // There is no Profiler subtree and the overlay module is never imported.
-export function TablePerfBoundary({ children }: TablePerfBoundaryProps) {
+export const TablePerfBoundary = function TablePerfBoundary({
+  children,
+}: TablePerfBoundaryProps) {
   const { search } = useLocation();
 
   if (!TablePerfOverlay || !perfReadoutRequested(search)) {
@@ -32,4 +31,8 @@ export function TablePerfBoundary({ children }: TablePerfBoundaryProps) {
       <TablePerfOverlay>{children}</TablePerfOverlay>
     </Suspense>
   );
+};
+
+interface TablePerfBoundaryProps {
+  children: ReactNode;
 }

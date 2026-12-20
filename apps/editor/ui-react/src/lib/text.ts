@@ -2,7 +2,7 @@
 //
 // Strings pass through unchanged; other primitives use String. Arrays and
 // Objects use JSON so a value never renders as "[object Object]".
-export function textValue(value: unknown): string {
+export const textValue = function textValue(value: unknown): string {
   if (value == null) {
     return "";
   }
@@ -16,4 +16,4 @@ export function textValue(value: unknown): string {
   }
 
   return JSON.stringify(value);
-}
+};

@@ -23,7 +23,54 @@ const ROW_HEIGHT = 43,
   collections = [
     makeCollection({ id: 1, name: "Test" }),
     makeCollection({ id: 2, name: "Other" }),
-  ];
+  ],
+  note = function note(id: number, denomination: string, owned = false): Note {
+    return makeNote({ id, display_order: id, denomination, owned });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  selectRows = async function selectRows(
+    user: UserEvent,
+    denominations: string[],
+  ): Promise<void> {
+    await screen.findByText(denominations[0]);
+
+    for (const denomination of denominations) {
+      await user.click(
+        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+      );
+    }
+  },
+  openOwnershipPanel = async function openOwnershipPanel(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(screen.getByRole("button", { name: "Ownership…" }));
+    return screen.findByRole("dialog", { name: "Ownership" });
+  },
+  chooseOwnership = async function chooseOwnership(
+    user: UserEvent,
+    panel: HTMLElement,
+    label: string,
+    count: number,
+  ): Promise<void> {
+    await user.click(within(panel).getByRole("radio", { name: label }));
+    await user.click(
+      within(panel).getByRole("button", {
+        name: `Apply to ${count} note${count === 1 ? "" : "s"}`,
+      }),
+    );
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -46,41 +93,10 @@ import { getNotes, updateNotesOwned } from "../lib/api";
 
 let notesDb: Note[] = [];
 
-function note(id: number, denomination: string, owned = false): Note {
-  return makeNote({ id, display_order: id, denomination, owned });
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={collections[0]}
-        collectionId={1}
-        collections={collections}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function selectRows(
-  user: UserEvent,
-  denominations: string[],
-): Promise<void> {
-  await screen.findByText(denominations[0]);
-
-  for (const denomination of denominations) {
-    await user.click(
-      screen.getByRole("checkbox", { name: `Select ${denomination}` }),
-    );
-  }
 }
 
 beforeEach(() => {
@@ -118,25 +134,6 @@ beforeEach(() => {
     },
   );
 });
-
-async function openOwnershipPanel(user: UserEvent): Promise<HTMLElement> {
-  await user.click(screen.getByRole("button", { name: "Ownership…" }));
-  return screen.findByRole("dialog", { name: "Ownership" });
-}
-
-async function chooseOwnership(
-  user: UserEvent,
-  panel: HTMLElement,
-  label: string,
-  count: number,
-): Promise<void> {
-  await user.click(within(panel).getByRole("radio", { name: label }));
-  await user.click(
-    within(panel).getByRole("button", {
-      name: `Apply to ${count} note${count === 1 ? "" : "s"}`,
-    }),
-  );
-}
 
 describe("bulk ownership from the selection bar", () => {
   test("one Ownership… action opens a panel and writes only after Apply", async () => {

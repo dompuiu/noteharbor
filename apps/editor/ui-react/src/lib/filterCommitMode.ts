@@ -3,54 +3,56 @@
 // Same-field OR and keeps the other fields. The mode is one app-wide
 // Preference, so it lives under its own key: the table's structural payload is
 // Deliberately filter-free and must stay that way.
-export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
-  defaultFilterCommitMode: FilterCommitMode = "replace";
-
-export type FilterCommitMode = "replace" | "add";
-
-export function commitModeLabel(mode: FilterCommitMode): string {
-  return mode === "add" ? "Add" : "Replace";
-}
-
-export function otherCommitMode(mode: FilterCommitMode): FilterCommitMode {
-  return mode === "add" ? "replace" : "add";
-}
-
 // Anything that is not the Add value is Replace, so a missing or corrupt
 // Preference can never leave the field without a working mode.
-function normalizeFilterCommitMode(value: unknown): FilterCommitMode {
+let normalizeFilterCommitMode = function normalizeFilterCommitMode(
+  value: unknown,
+): FilterCommitMode {
   return value === "add" ? "add" : defaultFilterCommitMode;
-}
+};
 
-// A missing, invalid or unreadable value resolves to the default: a broken
-// Preference must never keep the field from committing.
-export function loadFilterCommitMode(): FilterCommitMode {
-  if (typeof window === "undefined") {
-    return defaultFilterCommitMode;
-  }
+export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
+  defaultFilterCommitMode: FilterCommitMode = "replace",
+  commitModeLabel = function commitModeLabel(mode: FilterCommitMode): string {
+    return mode === "add" ? "Add" : "Replace";
+  },
+  otherCommitMode = function otherCommitMode(
+    mode: FilterCommitMode,
+  ): FilterCommitMode {
+    return mode === "add" ? "replace" : "add";
+  },
+  // A missing, invalid or unreadable value resolves to the default: a broken
+  // Preference must never keep the field from committing.
+  loadFilterCommitMode = function loadFilterCommitMode(): FilterCommitMode {
+    if (typeof window === "undefined") {
+      return defaultFilterCommitMode;
+    }
 
-  try {
-    return normalizeFilterCommitMode(
-      window.localStorage.getItem(filterCommitModeStorageKey),
-    );
-  } catch {
-    return defaultFilterCommitMode;
-  }
-}
+    try {
+      return normalizeFilterCommitMode(
+        window.localStorage.getItem(filterCommitModeStorageKey),
+      );
+    } catch {
+      return defaultFilterCommitMode;
+    }
+  },
+  // A storage failure leaves the in-memory mode in charge; it never blocks the
+  // Toggle or the commit that follows it.
+  saveFilterCommitMode = function saveFilterCommitMode(
+    mode: FilterCommitMode,
+  ): void {
+    if (typeof window === "undefined") {
+      return;
+    }
 
-// A storage failure leaves the in-memory mode in charge; it never blocks the
-// Toggle or the commit that follows it.
-export function saveFilterCommitMode(mode: FilterCommitMode): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+    try {
+      window.localStorage.setItem(
+        filterCommitModeStorageKey,
+        normalizeFilterCommitMode(mode),
+      );
+    } catch {
+      // The mode is already set in memory; there is nothing else to do.
+    }
+  };
 
-  try {
-    window.localStorage.setItem(
-      filterCommitModeStorageKey,
-      normalizeFilterCommitMode(mode),
-    );
-  } catch {
-    // The mode is already set in memory; there is nothing else to do.
-  }
-}
+export type FilterCommitMode = "replace" | "add";

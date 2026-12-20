@@ -10,7 +10,7 @@ interface ShowcaseCardNotesProps {
   text: string | null | undefined;
 }
 
-function ShowcaseCardNotes({
+const ShowcaseCardNotes = function ShowcaseCardNotes({
   id,
   layout = "labels",
   text,
@@ -29,6 +29,6 @@ function ShowcaseCardNotes({
       <span className="showcase-card-notes-text">{text}</span>
     </span>
   );
-}
+};
 
 export { ShowcaseCardNotes };

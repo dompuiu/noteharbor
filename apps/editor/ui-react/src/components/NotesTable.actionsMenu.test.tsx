@@ -45,6 +45,70 @@ const ROW_HEIGHT = 43,
     end: "End of collection",
     keep: "Keep current position",
     start: "Start of collection",
+  },
+  note = function note(
+    id: number,
+    denomination: string,
+    overrides: Partial<Note> = {},
+  ): Note {
+    return makeNote({ id, display_order: id, denomination, ...overrides });
+  },
+  requireElement = function requireElement<T>(
+    element: T | null | undefined,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="route-hash">{location.hash}</output>;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <LocationProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  currentHash = function currentHash() {
+    return screen.getByTestId("route-hash").textContent;
+  },
+  actionsButton = function actionsButton(denomination: string): HTMLElement {
+    return screen.getByRole("button", {
+      name: `Actions for ${denomination}`,
+    });
+  },
+  openMenu = async function openMenu(
+    user: UserEvent,
+    denomination: string,
+  ): Promise<HTMLElement> {
+    await screen.findByText(denomination);
+    await user.click(actionsButton(denomination));
+    return screen.findByRole("menu", {
+      name: `Actions for ${denomination}`,
+    });
+  },
+  expectCreateAfter = function expectCreateAfter(
+    mode: string,
+    denomination: string,
+  ): void {
+    expect(
+      screen.getByRole("combobox", { name: "Position in collection" }),
+    ).toHaveValue(POSITION_LABELS[mode]);
+    expect(
+      document.querySelector(".position-picker-item.is-selected"),
+    ).toHaveTextContent(denomination);
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
@@ -68,76 +132,10 @@ import { deleteNote, getNote, getNotes, getTags } from "../lib/api";
 
 let notesDb: Note[] = [];
 
-function note(
-  id: number,
-  denomination: string,
-  overrides: Partial<Note> = {},
-): Note {
-  return makeNote({ id, display_order: id, denomination, ...overrides });
-}
-
-function requireElement<T>(element: T | null | undefined, what: string): T {
-  if (!element) {
-    throw new Error(`missing ${what}`);
-  }
-
-  return element;
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="route-hash">{location.hash}</output>;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <LocationProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function currentHash() {
-  return screen.getByTestId("route-hash").textContent;
-}
-
-function actionsButton(denomination: string): HTMLElement {
-  return screen.getByRole("button", {
-    name: `Actions for ${denomination}`,
-  });
-}
-
-async function openMenu(
-  user: UserEvent,
-  denomination: string,
-): Promise<HTMLElement> {
-  await screen.findByText(denomination);
-  await user.click(actionsButton(denomination));
-  return screen.findByRole("menu", {
-    name: `Actions for ${denomination}`,
-  });
-}
-
-function expectCreateAfter(mode: string, denomination: string): void {
-  expect(
-    screen.getByRole("combobox", { name: "Position in collection" }),
-  ).toHaveValue(POSITION_LABELS[mode]);
-  expect(
-    document.querySelector(".position-picker-item.is-selected"),
-  ).toHaveTextContent(denomination);
 }
 
 beforeEach(() => {

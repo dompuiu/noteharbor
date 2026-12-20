@@ -15,7 +15,7 @@ interface ShowcaseNotePickerHeaderProps {
 
 // The picker's visual table header. The accessible name carries the sort
 // State, because the header is not a real table with aria-sort.
-export function ShowcaseNotePickerHeader({
+export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
   allVisibleSelected,
   catalogFinder,
   scrollbarWidth,
@@ -27,7 +27,11 @@ export function ShowcaseNotePickerHeader({
   onToggleSelectAll,
   onToggleSort,
 }: ShowcaseNotePickerHeaderProps) {
-  function sortHeader(key: string, label: string, className = "") {
+  const sortHeader = function sortHeader(
+    key: string,
+    label: string,
+    className = "",
+  ) {
     const isSorted = sortKey === key,
       state = !isSorted
         ? ""
@@ -70,7 +74,7 @@ export function ShowcaseNotePickerHeader({
         </button>
       </div>
     );
-  }
+  };
 
   return (
     <div
@@ -109,4 +113,4 @@ export function ShowcaseNotePickerHeader({
       ) : null}
     </div>
   );
-}
+};

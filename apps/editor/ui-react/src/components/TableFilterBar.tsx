@@ -43,7 +43,12 @@ import {
   parseFilterInput,
 } from "../lib/tableFilters";
 
-const TAG_SUGGESTION_GAP = 6,
+// Column keys are arbitrary strings; the filter helpers index a field-label
+// Map, so a key is read as a filter field exactly as it was before strictness.
+const asFilterField = function asFilterField(value: string): FilterField {
+    return value as FilterField;
+  },
+  TAG_SUGGESTION_GAP = 6,
   TAG_SUGGESTION_MIN_WIDTH = 220,
   // The filter bar owns its draft. Typing, the field picker, tag suggestions and
   // Inline chip editing are local state, so a keystroke never re-renders the
@@ -98,65 +103,63 @@ const TAG_SUGGESTION_GAP = 6,
       // Only the new values; Add widens the same-field OR and keeps the other
       // Fields. A range wider than the cap refuses the commit and keeps the draft,
       // So the reader can shorten it instead of losing it.
-      function commitFilterDraft(raw: string = filterDraft) {
-        const { conditions: parsed, tooWide } = parseFilterInput(
-          filterField,
-          raw,
-        );
+      let commitFilterDraft = function commitFilterDraft(
+          raw: string = filterDraft,
+        ) {
+          const { conditions: parsed, tooWide } = parseFilterInput(
+            filterField,
+            raw,
+          );
 
-        if (tooWide) {
-          setRangeRefused(true);
-          return;
-        }
-
-        setRangeRefused(false);
-
-        if (parsed.length === 0) {
-          return;
-        }
-
-        onConditionsChange((current) =>
-          commitConditions(current, parsed, commitMode),
-        );
-        setFilterDraft("");
-        closeTagSuggestions();
-      }
-
-      // Flipping is sticky and does not commit: the draft and the tag list stay,
-      // And focus returns to the input so typing can continue without a click.
-      function toggleCommitMode() {
-        const nextMode = otherCommitMode(commitMode);
-        setCommitMode(nextMode);
-        saveFilterCommitMode(nextMode);
-        setModeAnnouncement(`Commit mode: ${commitModeLabel(nextMode)}`);
-        searchInputRef.current?.focus();
-      }
-
-      function openTagSuggestions(index = -1) {
-        setTagSuggestionOpen(true);
-        setTagSuggestionIndex(index);
-      }
-
-      function closeTagSuggestions() {
-        setTagSuggestionOpen(false);
-        setTagSuggestionIndex(-1);
-      }
-
-      // A suggestion fills the Tags chip directly. Unknown tags are not offered
-      // Here: creating one is the note editor's job.
-      function pickTagSuggestion(tag: string) {
-        commitFilterDraft(tag);
-        // The option that was clicked unmounts with the list, so focus falls to
-        // The body; hand it back to the field. If the click already moved focus
-        // To another control (the field menu, say), leave it there.
-        requestAnimationFrame(() => {
-          const active = document.activeElement;
-
-          if (!active || active === document.body) {
-            searchInputRef.current?.focus();
+          if (tooWide) {
+            setRangeRefused(true);
+            return;
           }
-        });
-      }
+
+          setRangeRefused(false);
+
+          if (parsed.length === 0) {
+            return;
+          }
+
+          onConditionsChange((current) =>
+            commitConditions(current, parsed, commitMode),
+          );
+          setFilterDraft("");
+          closeTagSuggestions();
+        },
+        // Flipping is sticky and does not commit: the draft and the tag list stay,
+        // And focus returns to the input so typing can continue without a click.
+        toggleCommitMode = function toggleCommitMode() {
+          const nextMode = otherCommitMode(commitMode);
+          setCommitMode(nextMode);
+          saveFilterCommitMode(nextMode);
+          setModeAnnouncement(`Commit mode: ${commitModeLabel(nextMode)}`);
+          searchInputRef.current?.focus();
+        },
+        openTagSuggestions = function openTagSuggestions(index = -1) {
+          setTagSuggestionOpen(true);
+          setTagSuggestionIndex(index);
+        },
+        closeTagSuggestions = function closeTagSuggestions() {
+          setTagSuggestionOpen(false);
+          setTagSuggestionIndex(-1);
+        },
+        // A suggestion fills the Tags chip directly. Unknown tags are not offered
+        // Here: creating one is the note editor's job.
+        pickTagSuggestion = function pickTagSuggestion(tag: string) {
+          commitFilterDraft(tag);
+          // The option that was clicked unmounts with the list, so focus falls to
+          // The body; hand it back to the field. If the click already moved focus
+          // To another control (the field menu, say), leave it there.
+          requestAnimationFrame(() => {
+            const active = document.activeElement;
+
+            if (!active || active === document.body) {
+              searchInputRef.current?.focus();
+            }
+          });
+        };
 
       {
         const tagNavigation = useListboxNavigation({
@@ -301,144 +304,145 @@ const TAG_SUGGESTION_GAP = 6,
             }
           }
 
-          function removeCondition(id: string) {
-            onConditionsChange((current) =>
-              current.filter((condition) => condition.id !== id),
-            );
-          }
-
-          function clearAllFilters() {
-            onConditionsChange([]);
-          }
-
-          function startConditionEdit(condition: FilterCondition) {
-            setEditingConditionId(condition.id);
-            setConditionDraft(
-              `${condition.negated ? "!" : ""}${condition.value}`,
-            );
-          }
-
-          function cancelConditionEdit() {
-            setEditingConditionId(null);
-            setConditionDraft("");
-          }
-
-          function commitConditionEdit() {
-            if (editingConditionId == null) {
-              return;
-            }
-
-            const id = editingConditionId,
-              raw = conditionDraft.trim();
-            setEditingConditionId(null);
-            setConditionDraft("");
-
-            onConditionsChange((current) => {
-              const negated = raw.startsWith("!"),
-                value = (negated ? raw.slice(1) : raw).trim();
-
-              if (!value) {
-                return current.filter((condition) => condition.id !== id);
-              }
-
-              return current.map((condition) =>
-                condition.id === id
-                  ? { ...condition, value, negated }
-                  : condition,
+          let removeCondition = function removeCondition(id: string) {
+              onConditionsChange((current) =>
+                current.filter((condition) => condition.id !== id),
               );
-            });
-          }
-
-          function handOffToRows(event: ReactKeyboardEvent<HTMLInputElement>) {
-            event.preventDefault();
-
-            if (hasRows) {
-              onFirstRow?.();
-            } else {
-              event.currentTarget.blur();
-            }
-          }
-
-          function handleSearchKeyDown(
-            event: ReactKeyboardEvent<HTMLInputElement>,
-          ) {
-            const tagsField = filterField === tagsColumnKey;
-
-            // The tags list opens on demand: typing opens it, and so does a plain
-            // Down. The other fields keep handing a plain Down to the first row.
-            if (
-              tagsField &&
-              !event.shiftKey &&
-              (event.key === "ArrowDown" || event.key === "ArrowUp")
+            },
+            clearAllFilters = function clearAllFilters() {
+              onConditionsChange([]);
+            },
+            startConditionEdit = function startConditionEdit(
+              condition: FilterCondition,
             ) {
-              if (!tagNavigation.handleKeyDown(event)) {
-                // A closed list only opens downward; the upward press still stays in
-                // The field.
-                event.preventDefault();
+              setEditingConditionId(condition.id);
+              setConditionDraft(
+                `${condition.negated ? "!" : ""}${condition.value}`,
+              );
+            },
+            cancelConditionEdit = function cancelConditionEdit() {
+              setEditingConditionId(null);
+              setConditionDraft("");
+            },
+            commitConditionEdit = function commitConditionEdit() {
+              if (editingConditionId == null) {
+                return;
               }
-              return;
-            }
 
-            // Shift+Enter latches the other mode on every field, including while the
-            // Tag list is open: it must never be mistaken for a suggestion pick. The
-            // Latch keeps the draft and does not commit. Auto-repeat would flip the
-            // Mode many times while the key is held, so it is swallowed.
-            if (event.key === "Enter" && event.shiftKey) {
+              const id = editingConditionId,
+                raw = conditionDraft.trim();
+              setEditingConditionId(null);
+              setConditionDraft("");
+
+              onConditionsChange((current) => {
+                const negated = raw.startsWith("!"),
+                  value = (negated ? raw.slice(1) : raw).trim();
+
+                if (!value) {
+                  return current.filter((condition) => condition.id !== id);
+                }
+
+                return current.map((condition) =>
+                  condition.id === id
+                    ? { ...condition, value, negated }
+                    : condition,
+                );
+              });
+            },
+            handOffToRows = function handOffToRows(
+              event: ReactKeyboardEvent<HTMLInputElement>,
+            ) {
               event.preventDefault();
 
-              if (!event.repeat) {
-                toggleCommitMode();
+              if (hasRows) {
+                onFirstRow?.();
+              } else {
+                event.currentTarget.blur();
               }
+            },
+            handleSearchKeyDown = function handleSearchKeyDown(
+              event: ReactKeyboardEvent<HTMLInputElement>,
+            ) {
+              const tagsField = filterField === tagsColumnKey;
 
-              return;
-            }
-
-            {
-              const tagListOpen =
-                tagsField && tagSuggestionOpen && tagMatches.length > 0;
-
-              if (event.key === "Enter" && tagNavigation.handleKeyDown(event)) {
-                return;
-              }
-
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitFilterDraft();
-                return;
-              }
-
+              // The tags list opens on demand: typing opens it, and so does a plain
+              // Down. The other fields keep handing a plain Down to the first row.
               if (
-                tagListOpen &&
-                event.key === "Escape" &&
-                tagNavigation.handleKeyDown(event)
+                tagsField &&
+                !event.shiftKey &&
+                (event.key === "ArrowDown" || event.key === "ArrowUp")
               ) {
+                if (!tagNavigation.handleKeyDown(event)) {
+                  // A closed list only opens downward; the upward press still stays in
+                  // The field.
+                  event.preventDefault();
+                }
                 return;
               }
-            }
 
-            if (event.key === "ArrowDown" && !event.shiftKey) {
-              // Plain Down hands off to the first row; Shift+Down stays in the field.
-              handOffToRows(event);
-              return;
-            }
-
-            if (event.key === "Escape") {
-              // A dialog-owned bar dismisses the dialog from its own field; the Table
-              // Hands the cursor to the first row instead.
-              if (onEscape) {
+              // Shift+Enter latches the other mode on every field, including while the
+              // Tag list is open: it must never be mistaken for a suggestion pick. The
+              // Latch keeps the draft and does not commit. Auto-repeat would flip the
+              // Mode many times while the key is held, so it is swallowed.
+              if (event.key === "Enter" && event.shiftKey) {
                 event.preventDefault();
-                event.stopPropagation();
-                onEscape();
+
+                if (!event.repeat) {
+                  toggleCommitMode();
+                }
+
                 return;
               }
 
-              // Escape leaves the field without clearing the draft or reaching the
-              // Table's row/anchor Escape handling. Like ArrowDown, it lands on the
-              // First row so the table has a visible cursor to continue from.
-              event.stopPropagation();
-              handOffToRows(event);
-            }
-          }
+              {
+                const tagListOpen =
+                  tagsField && tagSuggestionOpen && tagMatches.length > 0;
+
+                if (
+                  event.key === "Enter" &&
+                  tagNavigation.handleKeyDown(event)
+                ) {
+                  return;
+                }
+
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  commitFilterDraft();
+                  return;
+                }
+
+                if (
+                  tagListOpen &&
+                  event.key === "Escape" &&
+                  tagNavigation.handleKeyDown(event)
+                ) {
+                  return;
+                }
+              }
+
+              if (event.key === "ArrowDown" && !event.shiftKey) {
+                // Plain Down hands off to the first row; Shift+Down stays in the field.
+                handOffToRows(event);
+                return;
+              }
+
+              if (event.key === "Escape") {
+                // A dialog-owned bar dismisses the dialog from its own field; the Table
+                // Hands the cursor to the first row instead.
+                if (onEscape) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onEscape();
+                  return;
+                }
+
+                // Escape leaves the field without clearing the draft or reaching the
+                // Table's row/anchor Escape handling. Like ArrowDown, it lands on the
+                // First row so the table has a visible cursor to continue from.
+                event.stopPropagation();
+                handOffToRows(event);
+              }
+            };
 
           {
             const filterPlaceholder = filterPlaceholderFor(filterField),
@@ -462,7 +466,7 @@ const TAG_SUGGESTION_GAP = 6,
             // First chip, "or" after it, and "and" ahead of a new field. The prefix
             // Travels with the chip, so the popover's list still reads as groups and a
             // Chip is never separated from the word that introduces it.
-            function renderChipUnit({
+            let renderChipUnit = function renderChipUnit({
               condition,
               field,
               groupIndex,
@@ -531,7 +535,7 @@ const TAG_SUGGESTION_GAP = 6,
                   </span>
                 </span>
               );
-            }
+            };
 
             return (
               <>
@@ -785,12 +789,6 @@ interface FilterChipUnit {
   groupIndex: number;
   index: number;
   label: string;
-}
-
-// Column keys are arbitrary strings; the filter helpers index a field-label
-// Map, so a key is read as a filter field exactly as it was before strictness.
-function asFilterField(value: string): FilterField {
-  return value as FilterField;
 }
 
 type ConditionsUpdater =

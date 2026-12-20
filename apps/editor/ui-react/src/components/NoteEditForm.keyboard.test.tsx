@@ -25,30 +25,28 @@ import type { Note } from "../types/domain";
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,
-  SAVE_MODE_ARG_INDEX = 3;
+  SAVE_MODE_ARG_INDEX = 3,
+  notePayload = function notePayload(): Note {
+    return makeNote({ id: 2, denomination: "TWOTEST" });
+  },
+  renderLoadedForm = async function renderLoadedForm(props = {}) {
+    render(
+      <MemoryRouter>
+        <NoteEditForm
+          noteId={2}
+          nextNoteId={3}
+          previousNoteId={1}
+          selectedCollectionId={1}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
 
-function notePayload(): Note {
-  return makeNote({ id: 2, denomination: "TWOTEST" });
-}
-
-async function renderLoadedForm(props = {}) {
-  render(
-    <MemoryRouter>
-      <NoteEditForm
-        noteId={2}
-        nextNoteId={3}
-        previousNoteId={1}
-        selectedCollectionId={1}
-        {...props}
-      />
-    </MemoryRouter>,
-  );
-
-  const denomination =
-    await screen.findByLabelText<HTMLInputElement>("Denomination");
-  await waitFor(() => expect(denomination).toHaveFocus());
-  return denomination;
-}
+    const denomination =
+      await screen.findByLabelText<HTMLInputElement>("Denomination");
+    await waitFor(() => expect(denomination).toHaveFocus());
+    return denomination;
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

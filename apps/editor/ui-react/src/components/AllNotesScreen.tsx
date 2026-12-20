@@ -49,7 +49,7 @@ interface ViewInputs {
   sortKey: string | null;
 }
 
-export function AllNotesScreen() {
+export const AllNotesScreen = function AllNotesScreen() {
   const {
       collections,
       collectionsError,
@@ -172,76 +172,72 @@ export function AllNotesScreen() {
           visibleNotes,
         });
 
-      function handleToggleColumn(key: string) {
-        const column = allNotesColumns.find((entry) => entry.key === key);
+      let handleToggleColumn = function handleToggleColumn(key: string) {
+          const column = allNotesColumns.find((entry) => entry.key === key);
 
-        if (!column?.hideable) {
-          return;
-        }
-
-        if (!visibleColumnKeys.includes(key)) {
-          const restoredColumns = hideableAllNotesColumnKeys.filter(
-            (currentKey) =>
-              currentKey === key || visibleColumnKeys.includes(currentKey),
-          );
-
-          setVisibleColumnKeys(restoredColumns);
-          return;
-        }
-
-        {
-          const remaining = visibleColumnKeys.filter(
-            (currentKey) => currentKey !== key,
-          );
-
-          if (remaining.length === 0) {
+          if (!column?.hideable) {
             return;
           }
 
-          // A hidden column must not keep hiding rows: drop its chips with it.
-          if (conditions.some((condition) => condition.field === key)) {
-            route.handleConditionsChange((current) =>
-              current.filter((condition) => condition.field !== key),
+          if (!visibleColumnKeys.includes(key)) {
+            const restoredColumns = hideableAllNotesColumnKeys.filter(
+              (currentKey) =>
+                currentKey === key || visibleColumnKeys.includes(currentKey),
             );
+
+            setVisibleColumnKeys(restoredColumns);
+            return;
           }
 
-          // The sorted column is about to disappear: fall back to the screen's
-          // Default collection order so the active sort always names a header.
-          if (sortKey === key) {
-            setSavedSort({ sortKey: null, sortDirection: "asc" });
-            route.clearSortParam();
+          {
+            const remaining = visibleColumnKeys.filter(
+              (currentKey) => currentKey !== key,
+            );
+
+            if (remaining.length === 0) {
+              return;
+            }
+
+            // A hidden column must not keep hiding rows: drop its chips with it.
+            if (conditions.some((condition) => condition.field === key)) {
+              route.handleConditionsChange((current) =>
+                current.filter((condition) => condition.field !== key),
+              );
+            }
+
+            // The sorted column is about to disappear: fall back to the screen's
+            // Default collection order so the active sort always names a header.
+            if (sortKey === key) {
+              setSavedSort({ sortKey: null, sortDirection: "asc" });
+              route.clearSortParam();
+            }
+
+            setVisibleColumnKeys(remaining);
+          }
+        },
+        handleOpenNote = function handleOpenNote(note: Note) {
+          route.openSlideshow(note.id);
+        },
+        handleAddNote = function handleAddNote() {
+          imagePreviewOpenRef.current = false;
+          setCreatingNote(true);
+        },
+        handleCloseCreateNote = function handleCloseCreateNote() {
+          imagePreviewOpenRef.current = false;
+          setCreatingNote(false);
+        },
+        handleEditNote = function handleEditNote(noteId: number) {
+          const note =
+            slideshowNotes.find((entry) => entry.id === noteId) ??
+            visibleNotes.find((entry) => entry.id === noteId);
+
+          if (!note) {
+            return;
           }
 
-          setVisibleColumnKeys(remaining);
-        }
-      }
-
-      function handleOpenNote(note: Note) {
-        route.openSlideshow(note.id);
-      }
-
-      function handleAddNote() {
-        imagePreviewOpenRef.current = false;
-        setCreatingNote(true);
-      }
-
-      function handleCloseCreateNote() {
-        imagePreviewOpenRef.current = false;
-        setCreatingNote(false);
-      }
-
-      function handleEditNote(noteId: number) {
-        const note =
-          slideshowNotes.find((entry) => entry.id === noteId) ??
-          visibleNotes.find((entry) => entry.id === noteId);
-
-        if (!note) {
-          return;
-        }
-
-        imagePreviewOpenRef.current = false;
-        setEditingNote({ id: noteId, collectionId: note.collection_id });
-      }
+          imagePreviewOpenRef.current = false;
+          setEditingNote({ id: noteId, collectionId: note.collection_id });
+        };
 
       {
         const handleCloseEditNote = useCallback(() => {
@@ -279,7 +275,7 @@ export function AllNotesScreen() {
               return;
             }
 
-            function handleKeyDown(event: KeyboardEvent) {
+            const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
               if (event.key !== "Escape") {
                 return;
               }
@@ -316,7 +312,7 @@ export function AllNotesScreen() {
               }
 
               setCreatingNote(false);
-            }
+            };
 
             window.addEventListener("keydown", handleKeyDown);
 
@@ -329,34 +325,32 @@ export function AllNotesScreen() {
             handleCloseEditNote,
           ]);
 
-          function handleEditNoteSaved(
-            _savedNote: Note,
-            _reorderedNotes: Note[] | null,
-            _movedToCollection: Collection | null | undefined,
-            intent: "return" | "stay" = "return",
-          ) {
-            if (intent !== "stay") {
-              handleCloseEditNote();
-              toastHostRef?.current?.show("Note saved", "success");
-            }
+          let handleEditNoteSaved = function handleEditNoteSaved(
+              _savedNote: Note,
+              _reorderedNotes: Note[] | null,
+              _movedToCollection: Collection | null | undefined,
+              intent: "return" | "stay" = "return",
+            ) {
+              if (intent !== "stay") {
+                handleCloseEditNote();
+                toastHostRef?.current?.show("Note saved", "success");
+              }
 
-            reload();
-          }
+              reload();
+            },
+            handleCreateNoteSaved = function handleCreateNoteSaved() {
+              imagePreviewOpenRef.current = false;
+              setCreatingNote(false);
+              reload();
+            },
+            handleRetry = async function handleRetry() {
+              if (collectionsError) {
+                await refreshCollections();
+                return;
+              }
 
-          function handleCreateNoteSaved() {
-            imagePreviewOpenRef.current = false;
-            setCreatingNote(false);
-            reload();
-          }
-
-          async function handleRetry() {
-            if (collectionsError) {
-              await refreshCollections();
-              return;
-            }
-
-            reload();
-          }
+              reload();
+            };
 
           return (
             <section className="screen-stack all-notes-screen">
@@ -502,4 +496,4 @@ export function AllNotesScreen() {
       }
     }
   }
-}
+};

@@ -2,11 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { useWindowShortcuts } from "./useWindowShortcuts";
 
-function press() {
+const press = function press() {
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
   });
-}
+};
 
 describe("useWindowShortcuts", () => {
   test("runs the handlers in order for one key", () => {

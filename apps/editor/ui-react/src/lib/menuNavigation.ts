@@ -9,7 +9,7 @@
 
 type MenuItem = HTMLElement & { disabled?: boolean };
 
-export function handleMenuNavigation(
+export const handleMenuNavigation = function handleMenuNavigation(
   event: KeyboardEvent,
   panel: Element | null | undefined,
   itemSelector: string,
@@ -57,4 +57,4 @@ export function handleMenuNavigation(
     event.stopPropagation();
     items[(target + items.length) % items.length].focus();
   }
-}
+};

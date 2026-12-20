@@ -31,7 +31,7 @@ interface UseShowcaseViewOptions {
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
-export function useShowcaseView({
+export const useShowcaseView = function useShowcaseView({
   nodes,
   loading,
   cardFilter,
@@ -82,23 +82,22 @@ export function useShowcaseView({
     restoreFocusNodeIdRef = useRef<number | null>(null),
     drillKey = urlDrillIds.join("/");
 
-  function openNode(node: ShowcaseNode | null) {
-    if (!node || node.node_type === "category") {
-      return;
-    }
+  let openNode = function openNode(node: ShowcaseNode | null) {
+      if (!node || node.node_type === "category") {
+        return;
+      }
 
-    restoreFocusNodeIdRef.current = node.id;
-    void navigate({ search: showcaseNodeSearch(node.id) });
-  }
-
-  function navigateTo(targetIndex: number) {
-    restoreFocusNodeIdRef.current = displayNode?.id ?? null;
-    const rawTargetId =
-        targetIndex < 0 ? null : (urlDrillIds[targetIndex] ?? null),
-      target = rawTargetId == null ? null : findNodeById(nodes, rawTargetId),
-      targetId = target?.node_type === "category" ? null : rawTargetId;
-    void navigate({ search: showcaseNodeSearch(targetId) });
-  }
+      restoreFocusNodeIdRef.current = node.id;
+      void navigate({ search: showcaseNodeSearch(node.id) });
+    },
+    navigateTo = function navigateTo(targetIndex: number) {
+      restoreFocusNodeIdRef.current = displayNode?.id ?? null;
+      const rawTargetId =
+          targetIndex < 0 ? null : (urlDrillIds[targetIndex] ?? null),
+        target = rawTargetId == null ? null : findNodeById(nodes, rawTargetId),
+        targetId = target?.node_type === "category" ? null : rawTargetId;
+      void navigate({ search: showcaseNodeSearch(targetId) });
+    };
 
   // The hub-owned `new` draft route is retired: a showcase row exists before
   // Its view opens, so a non-numeric id can only be a stale bookmark.
@@ -205,4 +204,4 @@ export function useShowcaseView({
     openNode,
     navigateTo,
   };
-}
+};

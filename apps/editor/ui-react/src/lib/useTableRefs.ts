@@ -23,7 +23,7 @@ interface TableRefs {
 // Refs the screen shares between its controllers: focus memory, the drag
 // Gesture, the filter bar's draft and the two scroll resets. They live in one
 // Place so the wiring below reads as a list of what the table remembers.
-export function useTableRefs(): TableRefs {
+export const useTableRefs = function useTableRefs(): TableRefs {
   // Drag feedback lives in the rows, which are its only writer; this ref
   // Mirrors it synchronously so the shell's edge auto-scroll can ask
   // Whether a note is in the air without a table render.
@@ -95,4 +95,4 @@ export function useTableRefs(): TableRefs {
     filterBarRef,
     resetColumnScrollRef,
   };
-}
+};

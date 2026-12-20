@@ -27,30 +27,29 @@ type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   createShowcase: (name?: string) => Promise<Showcase>;
 };
 
+const Probe = function Probe() {
+    const value = useShowcases() as TestShowcasesContext;
+    useEffect(() => {
+      context = value;
+    });
+    return (
+      <>
+        <output data-testid="names">
+          {value.showcases.map((showcase) => showcase.name).join(",")}
+        </output>
+      </>
+    );
+  },
+  renderProvider = function renderProvider() {
+    return render(
+      <ShowcasesProvider>
+        <Probe />
+      </ShowcasesProvider>,
+    );
+  };
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
 let context: TestShowcasesContext;
-function Probe() {
-  const value = useShowcases() as TestShowcasesContext;
-  useEffect(() => {
-    context = value;
-  });
-  return (
-    <>
-      <output data-testid="names">
-        {value.showcases.map((showcase) => showcase.name).join(",")}
-      </output>
-    </>
-  );
-}
-
-function renderProvider() {
-  return render(
-    <ShowcasesProvider>
-      <Probe />
-    </ShowcasesProvider>,
-  );
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

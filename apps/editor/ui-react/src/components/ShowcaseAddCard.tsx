@@ -8,7 +8,9 @@ interface ShowcaseAddCardProps {
   onAdd: () => void;
 }
 
-function ShowcaseAddCard({ onAdd }: ShowcaseAddCardProps) {
+const ShowcaseAddCard = function ShowcaseAddCard({
+  onAdd,
+}: ShowcaseAddCardProps) {
   return (
     <ShowcaseGhostAdd
       ariaLabel="Add a note or placeholder"
@@ -17,6 +19,6 @@ function ShowcaseAddCard({ onAdd }: ShowcaseAddCardProps) {
       onClick={onAdd}
     />
   );
-}
+};
 
 export { ShowcaseAddCard };

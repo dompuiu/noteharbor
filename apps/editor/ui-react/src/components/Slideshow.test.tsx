@@ -23,45 +23,42 @@ const NATURAL_WIDTH = 2000,
   DETAIL_VALUE_COUNT = 4,
   PRESS_COUNT = 5,
   PACED_MOVE_INTERVAL_MS = 200,
-  DISCRETE_SETTLE_MS = 120;
+  DISCRETE_SETTLE_MS = 120,
+  required = function required<T>(value: T | null): T {
+    if (value === null) {
+      throw new Error("Expected element to be present");
+    }
+    return value;
+  },
+  note = function note(overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      denomination: "1 Leu",
+      issue_date: "1920",
+      catalog_number: "P-1",
+      grading_company: "PMG",
+      grade: "65",
+      serial: "A1",
+      notes: "Crisp paper.",
+      updated_at: "2026-01-01T00:00:00Z",
+      ...overrides,
+    });
+  },
+  slideshow = function slideshow(
+    noteOverrides: Partial<Note> = {},
+    props: Partial<ComponentProps<typeof Slideshow>> = {},
+  ) {
+    const entry = note(noteOverrides);
 
-function required<T>(value: T | null): T {
-  if (value === null) {
-    throw new Error("Expected element to be present");
-  }
-  return value;
-}
-
-function note(overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    denomination: "1 Leu",
-    issue_date: "1920",
-    catalog_number: "P-1",
-    grading_company: "PMG",
-    grade: "65",
-    serial: "A1",
-    notes: "Crisp paper.",
-    updated_at: "2026-01-01T00:00:00Z",
-    ...overrides,
-  });
-}
-
-function slideshow(
-  noteOverrides: Partial<Note> = {},
-  props: Partial<ComponentProps<typeof Slideshow>> = {},
-) {
-  const entry = note(noteOverrides);
-
-  return render(
-    <Slideshow
-      currentIndex={0}
-      notes={[entry]}
-      onChangeIndex={() => {}}
-      onClose={() => {}}
-      {...props}
-    />,
-  );
-}
+    return render(
+      <Slideshow
+        currentIndex={0}
+        notes={[entry]}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        {...props}
+      />,
+    );
+  };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -382,30 +379,33 @@ describe("Slideshow slide card", () => {
 });
 
 describe("Image popover over the slideshow", () => {
-  function plate(width: number, height: number): DOMRect {
-    return {
-      width,
-      height,
-      left: 0,
-      top: 0,
-      right: width,
-      bottom: height,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    } as unknown as DOMRect;
-  }
-
-  function naturalSize(image: HTMLImageElement, width: number, height: number) {
-    Object.defineProperty(image, "naturalWidth", {
-      configurable: true,
-      value: width,
-    });
-    Object.defineProperty(image, "naturalHeight", {
-      configurable: true,
-      value: height,
-    });
-  }
+  const plate = function plate(width: number, height: number): DOMRect {
+      return {
+        width,
+        height,
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: height,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as unknown as DOMRect;
+    },
+    naturalSize = function naturalSize(
+      image: HTMLImageElement,
+      width: number,
+      height: number,
+    ) {
+      Object.defineProperty(image, "naturalWidth", {
+        configurable: true,
+        value: width,
+      });
+      Object.defineProperty(image, "naturalHeight", {
+        configurable: true,
+        value: height,
+      });
+    };
 
   test("keeps the zoom across a note's faces and resets on the next note", async () => {
     expect.hasAssertions();
@@ -442,7 +442,10 @@ describe("Image popover over the slideshow", () => {
         }),
       ];
 
-      function previewAt(currentIndex: number, previewKind: string) {
+      let previewAt = function previewAt(
+        currentIndex: number,
+        previewKind: string,
+      ) {
         return (
           <Slideshow
             currentIndex={currentIndex}
@@ -452,7 +455,7 @@ describe("Image popover over the slideshow", () => {
             previewKind={previewKind}
           />
         );
-      }
+      };
 
       try {
         const { rerender } = render(previewAt(0, "front")),

@@ -58,32 +58,34 @@ import {
     denomination: "AAAA",
   });
 
-  function LocationProbe() {
-    const location = useLocation();
-    return (
-      <div data-testid="route">
-        {location.pathname} {JSON.stringify(location.state)}
-      </div>
-    );
-  }
-
-  function route() {
-    return screen.getByTestId("route").textContent;
-  }
-
-  function renderEditor(props = {}) {
-    return render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <LocationProbe />
-        <NoteEditForm noteId={1} overlay selectedCollectionId={1} {...props} />
-      </MemoryRouter>,
-    );
-  }
-
-  async function chooseOther(user: UserEvent) {
-    await screen.findByLabelText("Denomination");
-    await chooseSelectOption(user, "Collection", "Other");
-  }
+  let LocationProbe = function LocationProbe() {
+      const location = useLocation();
+      return (
+        <div data-testid="route">
+          {location.pathname} {JSON.stringify(location.state)}
+        </div>
+      );
+    },
+    route = function route() {
+      return screen.getByTestId("route").textContent;
+    },
+    renderEditor = function renderEditor(props = {}) {
+      return render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <LocationProbe />
+          <NoteEditForm
+            noteId={1}
+            overlay
+            selectedCollectionId={1}
+            {...props}
+          />
+        </MemoryRouter>,
+      );
+    },
+    chooseOther = async function chooseOther(user: UserEvent) {
+      await screen.findByLabelText("Denomination");
+      await chooseSelectOption(user, "Collection", "Other");
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -52,7 +52,7 @@ interface UseNoteFormOptions {
   selectedCollectionId: number | null;
 }
 
-export function useNoteForm({
+export const useNoteForm = function useNoteForm({
   initialPositionMode,
   initialPositionReferenceId,
   noteId,
@@ -97,26 +97,25 @@ export function useNoteForm({
       setSuggestions,
     });
 
-  function currentDraftImages(): NoteDraftImages {
-    return {
-      currentImages: images.currentImages,
-      deletedSlots: images.deletedSlots,
-      generatedThumbnails: images.generatedThumbnails,
-      pendingImages: images.pendingImages,
-      pendingScrapedImages: images.pendingScrapedImages,
+  let currentDraftImages = function currentDraftImages(): NoteDraftImages {
+      return {
+        currentImages: images.currentImages,
+        deletedSlots: images.deletedSlots,
+        generatedThumbnails: images.generatedThumbnails,
+        pendingImages: images.pendingImages,
+        pendingScrapedImages: images.pendingScrapedImages,
+      };
+    },
+    editorSnapshot = function editorSnapshot(): string {
+      return serializeEditorState({
+        ...currentDraftImages(),
+        destinationCollectionId: placement.destinationCollectionId,
+        form,
+        positionMode: placement.positionMode,
+        positionReferenceId: placement.positionReferenceId,
+        scrapeDetails: scrape.scrapeDetails,
+      });
     };
-  }
-
-  function editorSnapshot(): string {
-    return serializeEditorState({
-      ...currentDraftImages(),
-      destinationCollectionId: placement.destinationCollectionId,
-      form,
-      positionMode: placement.positionMode,
-      positionReferenceId: placement.positionReferenceId,
-      scrapeDetails: scrape.scrapeDetails,
-    });
-  }
 
   {
     const currentSignature = editorSnapshot(),
@@ -256,294 +255,300 @@ export function useNoteForm({
         firstFieldRef.current?.focus();
       }, [loading, noteId]);
 
-      function handleFieldChange(
-        event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-      ): void {
-        const { name, value } = event.target;
+      let handleFieldChange = function handleFieldChange(
+          event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+        ): void {
+          const { name, value } = event.target;
 
-        if (!isTextFieldName(name)) {
-          return;
-        }
-
-        setForm((current) => ({ ...current, [name]: value }));
-
-        // Editing a harvested field makes the value the user's, not the page's:
-        // Dropping it from the undo also drops its provenance mark.
-        scrape.handleFieldEdited(name);
-      }
-
-      function handleOwnedChange(owned: boolean): void {
-        setForm((current) => ({ ...current, owned }));
-      }
-
-      function handleTagsChange(tags: string[]): void {
-        setForm((current) => ({ ...current, tags }));
-      }
-
-      async function handleCopyNoteDetails(): Promise<void> {
-        const formData = formElementRef.current
-            ? new FormData(formElementRef.current)
-            : null,
-          fieldValue = (name: string, fallback = ""): string => {
-            if (!formData) {
-              return fallback;
-            }
-
-            const value = formData.get(name);
-            return typeof value === "string" ? value : fallback;
-          },
-          // `noteClipboard` is typed against a full Note, but this row is the draft
-          // Form's field subset (the helper reads only those fields).
-          clipboardValue = formatNoteAsTsvRow({
-            denomination: fieldValue("denomination", form.denomination),
-            issue_date: fieldValue("issue_date", form.issue_date),
-            catalog_number: fieldValue("catalog_number", form.catalog_number),
-            grading_company: fieldValue(
-              "grading_company",
-              form.grading_company,
-            ),
-            grade: fieldValue("grade", form.grade),
-            watermark: fieldValue("watermark", form.watermark),
-            serial: fieldValue("serial", form.serial),
-            url: fieldValue("url", form.url),
-            tags: form.tags,
-            notes: fieldValue("notes", form.notes),
-          } as unknown as Note);
-
-        try {
-          await copyTextToClipboard(clipboardValue);
-          setError("");
-        } catch {
-          setError("Could not copy note details to clipboard.");
-        }
-      }
-
-      async function handlePasteNoteDetails(): Promise<void> {
-        try {
-          const clipboardValue = await readTextFromClipboard(),
-            pastedDetails = parseNoteDetailsFromClipboardText(clipboardValue),
-            textValue = (name: TextFieldName): string => {
-              const value = pastedDetails[name];
-              return Array.isArray(value) ? value.join(", ") : String(value);
-            },
-            pastedTags = pastedDetails.tags,
-            tags = Array.isArray(pastedTags) ? pastedTags : [],
-            pastedFields = Object.fromEntries(
-              NOTE_TEXT_FIELD_NAMES.map((name) => [name, textValue(name)]),
-            );
-
-          setForm((current) => ({
-            ...current,
-            ...pastedFields,
-            tags,
-          }));
-          setError("");
-        } catch (pasteError) {
-          if (
-            pasteError instanceof Error &&
-            pasteError.message ===
-              "Clipboard does not contain note details in the expected format."
-          ) {
-            setError(pasteError.message);
+          if (!isTextFieldName(name)) {
             return;
           }
 
-          setError("Could not read note details from clipboard.");
-        }
-      }
+          setForm((current) => ({ ...current, [name]: value }));
 
-      function setSaveIntent(intent: SaveIntent): void {
-        saveIntentRef.current = intent;
-      }
+          // Editing a harvested field makes the value the user's, not the page's:
+          // Dropping it from the undo also drops its provenance mark.
+          scrape.handleFieldEdited(name);
+        },
+        handleOwnedChange = function handleOwnedChange(owned: boolean): void {
+          setForm((current) => ({ ...current, owned }));
+        },
+        handleTagsChange = function handleTagsChange(tags: string[]): void {
+          setForm((current) => ({ ...current, tags }));
+        },
+        handleCopyNoteDetails =
+          async function handleCopyNoteDetails(): Promise<void> {
+            const formData = formElementRef.current
+                ? new FormData(formElementRef.current)
+                : null,
+              fieldValue = (name: string, fallback = ""): string => {
+                if (!formData) {
+                  return fallback;
+                }
 
-      // Landing in another collection: the default is to show it there, while the
-      // Checkbox's opt-out reports the change here. The edit-move and
-      // Create-into-another paths both end here, so the two cannot drift.
-      function landInCollection({
-        collection,
-        collectionId,
-        message,
-        note,
-        removing = false,
-      }: {
-        collection: Collection | null;
-        collectionId: number;
-        message: string;
-        note: Note;
-        removing?: boolean;
-      }): void {
-        reportLandedCounts(collectionId, { removing });
-
-        if (placement.showCollectionAfterSave) {
-          void navigate(CATALOG_ROUTES.collection(collectionId), {
-            state: { highlightNoteIds: [note.id], toast: message },
-          });
-          return;
-        }
-
-        if (onSaveSuccess) {
-          onSaveSuccess(note, null, collection, saveIntentRef.current, message);
-          return;
-        }
-
-        void navigate(CATALOG_ROUTES.collection(collectionId));
-      }
-
-      // A cross-collection save leaves the rail behind: with "show after" on, this
-      // Screen navigates away before the source table can report the note leaving,
-      // And the showcase editor's table knows nothing about either collection.
-      // One note is worth one either way, so the rows move by one from the counts
-      // The rail already carries. The destination's own table confirms the exact
-      // Number when it loads.
-      function reportLandedCounts(
-        collectionId: number,
-        { removing }: { removing: boolean },
-      ): void {
-        if (typeof setCollectionNoteCount !== "function") {
-          return;
-        }
-
-        const sourceCollectionId = selectedCollectionId;
-
-        if (removing && sourceCollectionId != null) {
-          const source =
-            collections.find((entry) => entry.id === sourceCollectionId) ??
-            null;
-
-          if (source) {
-            setCollectionNoteCount(
-              sourceCollectionId,
-              Math.max(0, Number(source.note_count) - 1),
-            );
-          }
-        }
-
-        {
-          const destination =
-            collections.find((entry) => entry.id === collectionId) ?? null;
-
-          if (destination) {
-            setCollectionNoteCount(
-              collectionId,
-              Number(destination.note_count) + 1,
-            );
-          }
-        }
-      }
-
-      async function handleSubmit(
-        event: FormEvent<HTMLFormElement>,
-      ): Promise<void> {
-        event.preventDefault();
-
-        const validationError = validateNoteDraft({
-          targetCollectionId: placement.targetCollectionId,
-        });
-
-        if (validationError) {
-          setError(validationError);
-          return;
-        }
-
-        if (placement.targetCollectionId === null) {
-          return;
-        }
-
-        setSaving(true);
-        setError("");
-        setSaveAnnouncement("");
-
-        try {
-          const destinationName =
-              placement.targetCollection?.name ?? "the collection",
-            result = await saveNoteDraft({
-              destinationCollectionId: placement.destinationCollectionId,
-              draft: {
-                deletedSlots: images.deletedSlots,
-                form,
-                generatedThumbnails: images.generatedThumbnails,
-                pendingImages: images.pendingImages,
-                pendingScrapedImages: images.pendingScrapedImages,
-                scrapeDetails: scrape.scrapeDetails,
+                const value = formData.get(name);
+                return typeof value === "string" ? value : fallback;
               },
-              isCreateMode,
-              movingToDifferentCollection:
-                placement.movingToDifferentCollection,
-              noteId,
-              positionMode: placement.positionMode,
-              positionReferenceId: placement.positionReferenceId,
-              selectedCollectionId,
-              targetCollectionId: placement.targetCollectionId,
-            }),
-            intent = saveIntentRef.current;
+              // `noteClipboard` is typed against a full Note, but this row is the draft
+              // Form's field subset (the helper reads only those fields).
+              clipboardValue = formatNoteAsTsvRow({
+                denomination: fieldValue("denomination", form.denomination),
+                issue_date: fieldValue("issue_date", form.issue_date),
+                catalog_number: fieldValue(
+                  "catalog_number",
+                  form.catalog_number,
+                ),
+                grading_company: fieldValue(
+                  "grading_company",
+                  form.grading_company,
+                ),
+                grade: fieldValue("grade", form.grade),
+                watermark: fieldValue("watermark", form.watermark),
+                serial: fieldValue("serial", form.serial),
+                url: fieldValue("url", form.url),
+                tags: form.tags,
+                notes: fieldValue("notes", form.notes),
+              } as unknown as Note);
 
-          if (result.moved) {
-            if (placement.destinationCollectionId === null) {
-              setError("Select a collection before saving the note.");
-              setSaving(false);
-              return;
+            try {
+              await copyTextToClipboard(clipboardValue);
+              setError("");
+            } catch {
+              setError("Could not copy note details to clipboard.");
             }
+          },
+        handlePasteNoteDetails =
+          async function handlePasteNoteDetails(): Promise<void> {
+            try {
+              const clipboardValue = await readTextFromClipboard(),
+                pastedDetails =
+                  parseNoteDetailsFromClipboardText(clipboardValue),
+                textValue = (name: TextFieldName): string => {
+                  const value = pastedDetails[name];
+                  return Array.isArray(value)
+                    ? value.join(", ")
+                    : String(value);
+                },
+                pastedTags = pastedDetails.tags,
+                tags = Array.isArray(pastedTags) ? pastedTags : [],
+                pastedFields = Object.fromEntries(
+                  NOTE_TEXT_FIELD_NAMES.map((name) => [name, textValue(name)]),
+                );
 
-            landInCollection({
-              collection: placement.targetCollection,
-              collectionId: placement.destinationCollectionId,
-              message: `Moved to ${destinationName}.`,
-              note: result.note,
-              removing: true,
+              setForm((current) => ({
+                ...current,
+                ...pastedFields,
+                tags,
+              }));
+              setError("");
+            } catch (pasteError) {
+              if (
+                pasteError instanceof Error &&
+                pasteError.message ===
+                  "Clipboard does not contain note details in the expected format."
+              ) {
+                setError(pasteError.message);
+                return;
+              }
+
+              setError("Could not read note details from clipboard.");
+            }
+          },
+        setSaveIntent = function setSaveIntent(intent: SaveIntent): void {
+          saveIntentRef.current = intent;
+        },
+        // Landing in another collection: the default is to show it there, while the
+        // Checkbox's opt-out reports the change here. The edit-move and
+        // Create-into-another paths both end here, so the two cannot drift.
+        landInCollection = function landInCollection({
+          collection,
+          collectionId,
+          message,
+          note,
+          removing = false,
+        }: {
+          collection: Collection | null;
+          collectionId: number;
+          message: string;
+          note: Note;
+          removing?: boolean;
+        }): void {
+          reportLandedCounts(collectionId, { removing });
+
+          if (placement.showCollectionAfterSave) {
+            void navigate(CATALOG_ROUTES.collection(collectionId), {
+              state: { highlightNoteIds: [note.id], toast: message },
             });
-            setSaving(false);
-            return;
-          }
-
-          // Saving an edit keeps the same note loaded, so the snapshot has to be
-          // Re-taken here; a create reloads the new note (and re-snapshots on
-          // Load) because the overlay switches into edit mode.
-          if (!isCreateMode) {
-            setBaselineSignature(editorSnapshot());
-          }
-
-          // A create can pick another collection: the note was written straight
-          // Into it, so the destination is either shown (default) or reported
-          // With a toast while the table stays put.
-          if (isCreateMode && placement.destinationDiffers) {
-            landInCollection({
-              collection: placement.targetCollection,
-              collectionId: placement.targetCollectionId,
-              message: `Note added to ${destinationName}.`,
-              note: result.note,
-            });
-            setSaving(false);
             return;
           }
 
           if (onSaveSuccess) {
             onSaveSuccess(
-              result.note,
-              result.reorderedNotes,
-              undefined,
-              intent,
+              note,
+              null,
+              collection,
+              saveIntentRef.current,
+              message,
             );
-            // Staying on an edited Note leaves no other signal that the save
-            // Finished — the button only says it started and the route stays put.
-            // A create switches into edit mode (a new route and title), so it
-            // Already reports itself; this keeps the live region honest.
-            if (intent === "stay" && !isCreateMode) {
-              setSaveAnnouncement("Note saved.");
-            }
-            setSaving(false);
             return;
           }
 
-          void navigate(
-            isCollectionId(selectedCollectionId)
-              ? CATALOG_ROUTES.collection(selectedCollectionId)
-              : CATALOG_ROUTES.collections,
-          );
-        } catch (saveError) {
-          setError(errorMessage(saveError));
-        }
-        setSaving(false);
-      }
+          void navigate(CATALOG_ROUTES.collection(collectionId));
+        },
+        // A cross-collection save leaves the rail behind: with "show after" on, this
+        // Screen navigates away before the source table can report the note leaving,
+        // And the showcase editor's table knows nothing about either collection.
+        // One note is worth one either way, so the rows move by one from the counts
+        // The rail already carries. The destination's own table confirms the exact
+        // Number when it loads.
+        reportLandedCounts = function reportLandedCounts(
+          collectionId: number,
+          { removing }: { removing: boolean },
+        ): void {
+          if (typeof setCollectionNoteCount !== "function") {
+            return;
+          }
+
+          const sourceCollectionId = selectedCollectionId;
+
+          if (removing && sourceCollectionId != null) {
+            const source =
+              collections.find((entry) => entry.id === sourceCollectionId) ??
+              null;
+
+            if (source) {
+              setCollectionNoteCount(
+                sourceCollectionId,
+                Math.max(0, Number(source.note_count) - 1),
+              );
+            }
+          }
+
+          {
+            const destination =
+              collections.find((entry) => entry.id === collectionId) ?? null;
+
+            if (destination) {
+              setCollectionNoteCount(
+                collectionId,
+                Number(destination.note_count) + 1,
+              );
+            }
+          }
+        },
+        handleSubmit = async function handleSubmit(
+          event: FormEvent<HTMLFormElement>,
+        ): Promise<void> {
+          event.preventDefault();
+
+          const validationError = validateNoteDraft({
+            targetCollectionId: placement.targetCollectionId,
+          });
+
+          if (validationError) {
+            setError(validationError);
+            return;
+          }
+
+          if (placement.targetCollectionId === null) {
+            return;
+          }
+
+          setSaving(true);
+          setError("");
+          setSaveAnnouncement("");
+
+          try {
+            const destinationName =
+                placement.targetCollection?.name ?? "the collection",
+              result = await saveNoteDraft({
+                destinationCollectionId: placement.destinationCollectionId,
+                draft: {
+                  deletedSlots: images.deletedSlots,
+                  form,
+                  generatedThumbnails: images.generatedThumbnails,
+                  pendingImages: images.pendingImages,
+                  pendingScrapedImages: images.pendingScrapedImages,
+                  scrapeDetails: scrape.scrapeDetails,
+                },
+                isCreateMode,
+                movingToDifferentCollection:
+                  placement.movingToDifferentCollection,
+                noteId,
+                positionMode: placement.positionMode,
+                positionReferenceId: placement.positionReferenceId,
+                selectedCollectionId,
+                targetCollectionId: placement.targetCollectionId,
+              }),
+              intent = saveIntentRef.current;
+
+            if (result.moved) {
+              if (placement.destinationCollectionId === null) {
+                setError("Select a collection before saving the note.");
+                setSaving(false);
+                return;
+              }
+
+              landInCollection({
+                collection: placement.targetCollection,
+                collectionId: placement.destinationCollectionId,
+                message: `Moved to ${destinationName}.`,
+                note: result.note,
+                removing: true,
+              });
+              setSaving(false);
+              return;
+            }
+
+            // Saving an edit keeps the same note loaded, so the snapshot has to be
+            // Re-taken here; a create reloads the new note (and re-snapshots on
+            // Load) because the overlay switches into edit mode.
+            if (!isCreateMode) {
+              setBaselineSignature(editorSnapshot());
+            }
+
+            // A create can pick another collection: the note was written straight
+            // Into it, so the destination is either shown (default) or reported
+            // With a toast while the table stays put.
+            if (isCreateMode && placement.destinationDiffers) {
+              landInCollection({
+                collection: placement.targetCollection,
+                collectionId: placement.targetCollectionId,
+                message: `Note added to ${destinationName}.`,
+                note: result.note,
+              });
+              setSaving(false);
+              return;
+            }
+
+            if (onSaveSuccess) {
+              onSaveSuccess(
+                result.note,
+                result.reorderedNotes,
+                undefined,
+                intent,
+              );
+              // Staying on an edited Note leaves no other signal that the save
+              // Finished — the button only says it started and the route stays put.
+              // A create switches into edit mode (a new route and title), so it
+              // Already reports itself; this keeps the live region honest.
+              if (intent === "stay" && !isCreateMode) {
+                setSaveAnnouncement("Note saved.");
+              }
+              setSaving(false);
+              return;
+            }
+
+            void navigate(
+              isCollectionId(selectedCollectionId)
+                ? CATALOG_ROUTES.collection(selectedCollectionId)
+                : CATALOG_ROUTES.collections,
+            );
+          } catch (saveError) {
+            setError(errorMessage(saveError));
+          }
+          setSaving(false);
+        };
 
       return {
         cancelHref,
@@ -573,4 +578,4 @@ export function useNoteForm({
       };
     }
   }
-}
+};

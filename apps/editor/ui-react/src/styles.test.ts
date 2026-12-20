@@ -10,43 +10,45 @@ import { STYLE_FILES, styles } from "./test/stylesSource";
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
-function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
-  const match = source.match(pattern);
+const requireMatch = function requireMatch(
+    source: string,
+    pattern: RegExp,
+  ): RegExpMatchArray {
+    const match = source.match(pattern);
 
-  if (!match) {
-    throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
-  }
+    if (!match) {
+      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+    }
 
-  return match;
-}
+    return match;
+  },
+  atRule = function atRule(source: string, header: string): string | null {
+    const start = source.indexOf(header);
 
-function atRule(source: string, header: string): string | null {
-  const start = source.indexOf(header);
+    if (start === -1) {
+      return null;
+    }
 
-  if (start === -1) {
-    return null;
-  }
+    let depth = 0;
 
-  let depth = 0;
+    for (
+      let index = source.indexOf("{", start);
+      index < source.length;
+      index += 1
+    ) {
+      if (source[index] === "{") {
+        depth += 1;
+      } else if (source[index] === "}") {
+        depth -= 1;
 
-  for (
-    let index = source.indexOf("{", start);
-    index < source.length;
-    index += 1
-  ) {
-    if (source[index] === "{") {
-      depth += 1;
-    } else if (source[index] === "}") {
-      depth -= 1;
-
-      if (depth === 0) {
-        return source.slice(start, index + 1);
+        if (depth === 0) {
+          return source.slice(start, index + 1);
+        }
       }
     }
-  }
 
-  return null;
-}
+    return null;
+  };
 
 // Vite dev serves each CSS module on its own, so a file that ends inside a
 // Selector loses that rule in the browser while the production build still
@@ -2327,10 +2329,10 @@ describe("table styles", () => {
 // Resolve `:has()` or `:focus-visible`, so the contract is pinned over the
 // Source.
 describe("table control focus and motion", () => {
-  function expectRing(block: string, label?: string) {
+  const expectRing = function expectRing(block: string, label?: string) {
     expect(block, label).toMatch(/outline:\s*2px solid var\(--accent\)/);
     expect(block, label).toMatch(/outline-offset:\s*2px/);
-  }
+  };
 
   test("the find bar rings itself while its field has focus", () => {
     expect.hasAssertions();
@@ -2990,12 +2992,12 @@ describe("app viewport width", () => {
 });
 
 describe("slideshow overlay styles", () => {
-  function roomPalette() {
+  const roomPalette = function roomPalette() {
     return requireMatch(
       styles,
       /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{([^}]*)\}/,
     );
-  }
+  };
 
   // The slideshow floats over the app like the image preview: a full-viewport
   // Scrim with the slideshow panel on top, so the sidebar stays visible and
@@ -4249,7 +4251,7 @@ describe("showcase canvas", () => {
 // Underneath it, they read as "the menu never opened" and a click on one
 // Dismisses the dialog instead.
 describe("showcase picker filter popovers", () => {
-  function zIndex(selector: string): number {
+  const zIndex = function zIndex(selector: string): number {
     // Comments can sit between rules, so read the declarations from a copy
     // Without them; a grouped selector list still counts as one rule.
     const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, ""),
@@ -4265,7 +4267,7 @@ describe("showcase picker filter popovers", () => {
     }
 
     return Number(/z-index:\s*(\d+)/.exec(rule[2])?.[1]);
-  }
+  };
 
   test("the field menu, tag list and more-filters menu clear the scrim", () => {
     expect.hasAssertions();
@@ -4303,7 +4305,7 @@ describe("showcase picker scroll bodies", () => {
 
       // Read every side of a box shorthand, so a padding-only token cannot
       // Hide a broken inline edge.
-      function sides(block: string, property: string): number[] {
+      let sides = function sides(block: string, property: string): number[] {
         const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1];
 
         if (value == null) {
@@ -4318,7 +4320,7 @@ describe("showcase picker scroll bodies", () => {
 
           return [top, right, bottom, left];
         }
-      }
+      };
 
       for (const selector of [".showcase-picker-body", ".showcase-add-body"]) {
         const body = requireMatch(
@@ -4567,49 +4569,50 @@ describe("image popover styles", () => {
   // The popover's width queries share their breakpoints with earlier blocks,
   // So take the block that names the popover's stage rather than the first
   // (or last) block with that header.
-  function popoverWidthRule(header: string): string | null {
-    for (let from = 0; ; from += header.length) {
-      from = styles.indexOf(header, from);
+  const popoverWidthRule = function popoverWidthRule(
+      header: string,
+    ): string | null {
+      for (let from = 0; ; from += header.length) {
+        from = styles.indexOf(header, from);
 
-      if (from < 0) {
-        return null;
+        if (from < 0) {
+          return null;
+        }
+
+        const block = atRule(styles.slice(from), header);
+
+        if (block?.includes(".image-popover-stage")) {
+          return block;
+        }
+      }
+    },
+    // Both narrow queries carry a `.image-popover-arrow` block of their own and
+    // Both must leave the zoomed room's height rules alone. Read them together so
+    // The two width tests do not restate the same extraction and guard.
+    narrowPopoverRules = function narrowPopoverRules(header: string): {
+      arrow: string;
+      narrow: string;
+    } {
+      const narrow = popoverWidthRule(header);
+
+      if (narrow == null) {
+        throw new Error(`Expected a popover width rule for ${header}`);
       }
 
-      const block = atRule(styles.slice(from), header);
+      // The zoomed room keeps its own height rule: the width query must not
+      // Reach in and reshape the stage rows.
+      expect(narrow).not.toMatch(/image-popover-(content|image-wrap)--zoomed/);
 
-      if (block?.includes(".image-popover-stage")) {
-        return block;
+      {
+        const arrow = /\.image-popover-arrow\s*\{([^}]*)\}/.exec(narrow);
+
+        if (!arrow) {
+          throw new Error("Expected an image-popover-arrow rule");
+        }
+
+        return { arrow: arrow[1], narrow };
       }
-    }
-  }
-
-  // Both narrow queries carry a `.image-popover-arrow` block of their own and
-  // Both must leave the zoomed room's height rules alone. Read them together so
-  // The two width tests do not restate the same extraction and guard.
-  function narrowPopoverRules(header: string): {
-    arrow: string;
-    narrow: string;
-  } {
-    const narrow = popoverWidthRule(header);
-
-    if (narrow == null) {
-      throw new Error(`Expected a popover width rule for ${header}`);
-    }
-
-    // The zoomed room keeps its own height rule: the width query must not
-    // Reach in and reshape the stage rows.
-    expect(narrow).not.toMatch(/image-popover-(content|image-wrap)--zoomed/);
-
-    {
-      const arrow = /\.image-popover-arrow\s*\{([^}]*)\}/.exec(narrow);
-
-      if (!arrow) {
-        throw new Error("Expected an image-popover-arrow rule");
-      }
-
-      return { arrow: arrow[1], narrow };
-    }
-  }
+    };
 
   // A narrow window should not keep paying 56px per arrow: below 900px the
   // Targets step down to 40px and the stage's gutter tightens, while the

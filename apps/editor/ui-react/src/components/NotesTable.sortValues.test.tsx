@@ -8,7 +8,38 @@ import type { Note } from "../types/domain";
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
-  FOURTH_NOTE_ID = 4;
+  FOURTH_NOTE_ID = 4,
+  note = function note(id: number, fields: Partial<Note>): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `Note ${id}`,
+      ...fields,
+    });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  columnValues = function columnValues(
+    container: HTMLElement,
+    columnKey: string,
+  ): string[] {
+    return [
+      ...container.querySelectorAll<HTMLTableCellElement>(
+        `tbody td.table-col-${columnKey}`,
+      ),
+    ].map((cell) => cell.textContent.trim());
+  };
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -46,37 +77,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, fields: Partial<Note>): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `Note ${id}`,
-    ...fields,
-  });
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function columnValues(container: HTMLElement, columnKey: string): string[] {
-  return [
-    ...container.querySelectorAll<HTMLTableCellElement>(
-      `tbody td.table-col-${columnKey}`,
-    ),
-  ].map((cell) => cell.textContent.trim());
 }
 
 beforeEach(() => {

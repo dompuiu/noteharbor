@@ -46,7 +46,7 @@ interface UseTableFocusGlueOptions {
 // The table's focus and scroll glue: every effect that decides where the cursor
 // Lands after a load, a delete, a create, a slide closes, or a click leaves the
 // Rows. Kept in one hook because they share the same refs and run in one order.
-export function useTableFocusGlue({
+export const useTableFocusGlue = function useTableFocusGlue({
   allVisibleSelected,
   clearRowCursor,
   collectionId,
@@ -279,7 +279,7 @@ export function useTableFocusGlue({
     // Focus memory so the highlight cannot go stale. Focus on <body> (the
     // Unmount case) is deliberately ignored here — the row ref callback
     // Reclaims focus when the active row remounts.
-    function handleFocusIn(event: FocusEvent) {
+    const handleFocusIn = function handleFocusIn(event: FocusEvent) {
       if (!(event.target instanceof HTMLElement)) {
         return;
       }
@@ -318,7 +318,7 @@ export function useTableFocusGlue({
       }
 
       clearRowCursor();
-    }
+    };
 
     document.addEventListener("focusin", handleFocusIn);
     return () => document.removeEventListener("focusin", handleFocusIn);
@@ -328,4 +328,4 @@ export function useTableFocusGlue({
     selectionTabArmedRef,
     tableFocusAnchorRef,
   ]);
-}
+};

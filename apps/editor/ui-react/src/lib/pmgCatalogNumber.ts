@@ -4,7 +4,7 @@ import { textValue } from "./text";
 // M8, "ROM112a1" is Romanian 112a1), so the region has to come off before
 // The catalog number is returned; a catalog prefix or a digit after the
 // Suffix letter would otherwise be dropped.
-function extractCatalogNumberFromPmNote(
+const extractCatalogNumberFromPmNote = function extractCatalogNumberFromPmNote(
   noteValue: unknown,
   regionValue?: unknown,
 ): string | null {
@@ -29,6 +29,6 @@ function extractCatalogNumberFromPmNote(
       match = /(\d+[A-Za-z]*)/.exec(compact);
     return match ? match[1] : null;
   }
-}
+};
 
 export { extractCatalogNumberFromPmNote };

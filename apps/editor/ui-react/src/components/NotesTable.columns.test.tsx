@@ -41,14 +41,64 @@ import { getNotes } from "../lib/api";
     disconnect() {}
   }
 
-  function note(id: number, overrides: Partial<Note> = {}): Note {
-    return makeNote({
-      id,
-      display_order: id,
-      denomination: `NOTE-${id}`,
-      ...overrides,
-    });
-  }
+  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+      return makeNote({
+        id,
+        display_order: id,
+        denomination: `NOTE-${id}`,
+        ...overrides,
+      });
+    },
+    tableScreen = function tableScreen(collectionId = 1) {
+      return (
+        <MemoryRouter
+          initialEntries={[`/catalog/collections/${collectionId}/view`]}
+        >
+          <NotesTable
+            collection={makeCollection({ id: collectionId, name: "Test" })}
+            collectionId={collectionId}
+            collections={[
+              makeCollection({ id: 1, name: "Test" }),
+              makeCollection({ id: 2, name: "Second" }),
+            ]}
+            collectionsError=""
+            loadingCollections={false}
+          />
+        </MemoryRouter>
+      );
+    },
+    readSavedTableState = function readSavedTableState(
+      collectionId: number,
+    ): SavedTableState {
+      const raw = window.localStorage.getItem(
+        `noteharbor.notesTableState.${collectionId}`,
+      );
+
+      if (raw == null) {
+        throw new Error("missing saved table state");
+      }
+
+      return JSON.parse(raw) as SavedTableState;
+    },
+    renderTable = function renderTable(collectionId = 1) {
+      return render(tableScreen(collectionId));
+    },
+    columnsButton = function columnsButton() {
+      return screen.findByRole("button", { name: "Columns" });
+    },
+    openPicker = async function openPicker() {
+      const user = userEvent.setup();
+      await user.click(await columnsButton());
+      {
+        const dialog = await screen.findByRole("dialog", {
+          name: "Visible columns",
+        });
+        return { user, dialog };
+      }
+    },
+    columnCheckbox = function columnCheckbox(name: string) {
+      return screen.getByRole("checkbox", { name });
+    };
 
   const collectionNotes = [
     note(1, {
@@ -69,64 +119,10 @@ import { getNotes } from "../lib/api";
     }),
   ];
 
-  function tableScreen(collectionId = 1) {
-    return (
-      <MemoryRouter
-        initialEntries={[`/catalog/collections/${collectionId}/view`]}
-      >
-        <NotesTable
-          collection={makeCollection({ id: collectionId, name: "Test" })}
-          collectionId={collectionId}
-          collections={[
-            makeCollection({ id: 1, name: "Test" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>
-    );
-  }
-
   interface SavedTableState {
     sortKey: string;
     sortDirection: string;
     visibleColumnKeys: string[];
-  }
-
-  function readSavedTableState(collectionId: number): SavedTableState {
-    const raw = window.localStorage.getItem(
-      `noteharbor.notesTableState.${collectionId}`,
-    );
-
-    if (raw == null) {
-      throw new Error("missing saved table state");
-    }
-
-    return JSON.parse(raw) as SavedTableState;
-  }
-
-  function renderTable(collectionId = 1) {
-    return render(tableScreen(collectionId));
-  }
-
-  function columnsButton() {
-    return screen.findByRole("button", { name: "Columns" });
-  }
-
-  async function openPicker() {
-    const user = userEvent.setup();
-    await user.click(await columnsButton());
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Visible columns",
-      });
-      return { user, dialog };
-    }
-  }
-
-  function columnCheckbox(name: string) {
-    return screen.getByRole("checkbox", { name });
   }
 
   beforeEach(() => {

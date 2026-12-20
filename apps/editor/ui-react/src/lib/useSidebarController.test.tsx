@@ -6,27 +6,78 @@ import { makeCollection, makeShowcase } from "../test/fixtures";
 import { useSidebarController } from "./useSidebarController";
 import type { SidebarItem } from "./sidebarModel";
 
-const OUT_OF_RANGE_CURSOR_INDEX = 99;
-
-function dragEvent(currentTarget = document.createElement("div")) {
-  return {
-    clientY: 0,
-    currentTarget,
-    preventDefault: vi.fn(),
-    stopPropagation: vi.fn(),
-    dataTransfer: {
-      effectAllowed: "",
-      setData: vi.fn(),
-    },
-  } as unknown as DragEvent<HTMLElement>;
-}
-
-function sidebarItem(item: SidebarItem | undefined): SidebarItem {
-  if (!item) {
-    throw new Error("missing sidebar item");
-  }
-  return item;
-}
+const OUT_OF_RANGE_CURSOR_INDEX = 99,
+  dragEvent = function dragEvent(
+    currentTarget = document.createElement("div"),
+  ) {
+    return {
+      clientY: 0,
+      currentTarget,
+      preventDefault: vi.fn(),
+      stopPropagation: vi.fn(),
+      dataTransfer: {
+        effectAllowed: "",
+        setData: vi.fn(),
+      },
+    } as unknown as DragEvent<HTMLElement>;
+  },
+  sidebarItem = function sidebarItem(
+    item: SidebarItem | undefined,
+  ): SidebarItem {
+    if (!item) {
+      throw new Error("missing sidebar item");
+    }
+    return item;
+  },
+  setup = function setup(overrides: Record<string, unknown> = {}) {
+    const collections = [
+        makeCollection({ id: 1, name: "One" }),
+        makeCollection({ id: 2, name: "Two" }),
+      ],
+      showcases = [
+        makeShowcase({ id: 1, name: "Show One" }),
+        makeShowcase({ id: 2, name: "Show Two" }),
+      ],
+      toastShow = vi.fn(),
+      options = {
+        beginPendingCollection: vi.fn(),
+        collections,
+        createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
+        discardPendingCollection: vi.fn(() => true),
+        pageFocusRef: { current: null },
+        pendingCollection: null,
+        reorderCollections: vi.fn(async () => {}),
+        reorderShowcases: vi.fn(async () => {}),
+        showcases,
+        toastHost: { current: { show: toastShow } },
+        ...overrides,
+      },
+      wrapper = ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
+      ),
+      { result, unmount, rerender } = renderHook(
+        () => useSidebarController(options as never),
+        { wrapper },
+      ),
+      nav = document.createElement("nav");
+    document.body.append(nav);
+    result.current.navRef.current = nav;
+    return { result, options, toastShow, nav, unmount, rerender };
+  },
+  key = function key(
+    key: string,
+    target: EventTarget = window,
+    init: KeyboardEventInit = {},
+  ) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  };
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -36,57 +87,6 @@ afterEach(() => {
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });
-
-function setup(overrides: Record<string, unknown> = {}) {
-  const collections = [
-      makeCollection({ id: 1, name: "One" }),
-      makeCollection({ id: 2, name: "Two" }),
-    ],
-    showcases = [
-      makeShowcase({ id: 1, name: "Show One" }),
-      makeShowcase({ id: 2, name: "Show Two" }),
-    ],
-    toastShow = vi.fn(),
-    options = {
-      beginPendingCollection: vi.fn(),
-      collections,
-      createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
-      discardPendingCollection: vi.fn(() => true),
-      pageFocusRef: { current: null },
-      pendingCollection: null,
-      reorderCollections: vi.fn(async () => {}),
-      reorderShowcases: vi.fn(async () => {}),
-      showcases,
-      toastHost: { current: { show: toastShow } },
-      ...overrides,
-    },
-    wrapper = ({ children }: { children: ReactNode }) => (
-      <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
-    ),
-    { result, unmount, rerender } = renderHook(
-      () => useSidebarController(options as never),
-      { wrapper },
-    ),
-    nav = document.createElement("nav");
-  document.body.append(nav);
-  result.current.navRef.current = nav;
-  return { result, options, toastShow, nav, unmount, rerender };
-}
-
-function key(
-  key: string,
-  target: EventTarget = window,
-  init: KeyboardEventInit = {},
-) {
-  const event = new KeyboardEvent("keydown", {
-    key,
-    bubbles: true,
-    cancelable: true,
-    ...init,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
 
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", () => {

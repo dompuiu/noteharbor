@@ -29,132 +29,128 @@ type Rule = (
 
 // Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
 // Rule runs before the modifier guard below. Alt is left for the platform.
-function panRule(
-  event: KeyboardEvent,
-  direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  const modified = event.shiftKey || event.ctrlKey || event.metaKey;
+let panRule = function panRule(
+    event: KeyboardEvent,
+    direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    const modified = event.shiftKey || event.ctrlKey || event.metaKey;
 
-  if (!direction || !modified || event.altKey) {
-    return false;
-  }
+    if (!direction || !modified || event.altKey) {
+      return false;
+    }
 
-  if (options.pannable) {
-    options.onPan(direction);
+    if (options.pannable) {
+      options.onPan(direction);
+      event.preventDefault();
+      return true;
+    }
+
+    // Not pannable: horizontal presses fall back to paging, vertical ones are
+    // Inert.
+    if (direction === "left") {
+      options.pageWithKey(event, options.onPrevious);
+    } else if (direction === "right") {
+      options.pageWithKey(event, options.onNext);
+    }
+
+    return true;
+  },
+  // The first Escape steps back to Fit and only the next one closes, the same
+  // Two-stage unwind the scrim uses.
+  escapeRule = function escapeRule(
+    event: KeyboardEvent,
+    _direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    if (event.key !== "Escape") {
+      return false;
+    }
+
+    if (options.zoomed) {
+      options.onResetZoom();
+      return true;
+    }
+
+    options.onClose();
+    return true;
+  },
+  zoomInRule = function zoomInRule(
+    event: KeyboardEvent,
+    _direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    if (event.key !== "+") {
+      return false;
+    }
+
     event.preventDefault();
+    options.onZoomIn();
     return true;
-  }
+  },
+  zoomOutRule = function zoomOutRule(
+    event: KeyboardEvent,
+    _direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    if (event.key !== "-" && event.key !== "_") {
+      return false;
+    }
 
-  // Not pannable: horizontal presses fall back to paging, vertical ones are
-  // Inert.
-  if (direction === "left") {
-    options.pageWithKey(event, options.onPrevious);
-  } else if (direction === "right") {
-    options.pageWithKey(event, options.onNext);
-  }
-
-  return true;
-}
-
-// The first Escape steps back to Fit and only the next one closes, the same
-// Two-stage unwind the scrim uses.
-function escapeRule(
-  event: KeyboardEvent,
-  _direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  if (event.key !== "Escape") {
-    return false;
-  }
-
-  if (options.zoomed) {
-    options.onResetZoom();
-    return true;
-  }
-
-  options.onClose();
-  return true;
-}
-
-function zoomInRule(
-  event: KeyboardEvent,
-  _direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  if (event.key !== "+") {
-    return false;
-  }
-
-  event.preventDefault();
-  options.onZoomIn();
-  return true;
-}
-
-function zoomOutRule(
-  event: KeyboardEvent,
-  _direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  if (event.key !== "-" && event.key !== "_") {
-    return false;
-  }
-
-  event.preventDefault();
-  options.onZoomOut();
-  return true;
-}
-
-function pageRule(
-  event: KeyboardEvent,
-  direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  if (direction === "right") {
-    options.pageWithKey(event, options.onNext);
-    return true;
-  }
-
-  if (direction === "left") {
-    options.pageWithKey(event, options.onPrevious);
-    return true;
-  }
-
-  return false;
-}
-
-function jumpRule(
-  event: KeyboardEvent,
-  _direction: Direction | undefined,
-  options: ImagePopoverKeyOptions,
-): boolean {
-  if (event.key !== "Home" && event.key !== "End") {
-    return false;
-  }
-
-  // A jump across notes resets through the noteKey effect; a jump to the same
-  // Note's other face keeps the zoom like paging does.
-  const moved =
-    event.key === "Home"
-      ? options.onPreviewStart?.()
-      : options.onPreviewEnd?.();
-
-  if (moved) {
     event.preventDefault();
-  }
+    options.onZoomOut();
+    return true;
+  },
+  pageRule = function pageRule(
+    event: KeyboardEvent,
+    direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    if (direction === "right") {
+      options.pageWithKey(event, options.onNext);
+      return true;
+    }
 
-  return true;
-}
+    if (direction === "left") {
+      options.pageWithKey(event, options.onPrevious);
+      return true;
+    }
 
-const imagePopoverRules: Rule[] = [
-  escapeRule,
-  zoomInRule,
-  zoomOutRule,
-  pageRule,
-  jumpRule,
-];
+    return false;
+  },
+  jumpRule = function jumpRule(
+    event: KeyboardEvent,
+    _direction: Direction | undefined,
+    options: ImagePopoverKeyOptions,
+  ): boolean {
+    if (event.key !== "Home" && event.key !== "End") {
+      return false;
+    }
 
-export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
+    // A jump across notes resets through the noteKey effect; a jump to the same
+    // Note's other face keeps the zoom like paging does.
+    const moved =
+      event.key === "Home"
+        ? options.onPreviewStart?.()
+        : options.onPreviewEnd?.();
+
+    if (moved) {
+      event.preventDefault();
+    }
+
+    return true;
+  },
+  imagePopoverRules: Rule[] = [
+    escapeRule,
+    zoomInRule,
+    zoomOutRule,
+    pageRule,
+    jumpRule,
+  ];
+
+export const useImagePopoverKeys = function useImagePopoverKeys(
+  options: ImagePopoverKeyOptions,
+): void {
   // The listener subscribes once and reads the latest options through a ref,
   // So a pointer-move re-render does not tear down the window handler.
   const optionsRef = useRef(options);
@@ -164,7 +160,7 @@ export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
   });
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent): void {
+    const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
       const { current } = optionsRef;
 
       if (event.defaultPrevented) {
@@ -198,10 +194,10 @@ export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
           }
         }
       }
-    }
+    };
 
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-}
+};

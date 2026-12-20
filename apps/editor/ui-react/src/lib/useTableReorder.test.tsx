@@ -20,13 +20,64 @@ vi.mock("./api", () => ({
 import { useTableReorder } from "./useTableReorder";
 
 {
-  function notes() {
-    return [
-      makeNote({ id: 1, display_order: 1 }),
-      makeNote({ id: 2, display_order: 2 }),
-      makeNote({ id: 3, display_order: 3 }),
-    ];
-  }
+  const notes = function notes() {
+      return [
+        makeNote({ id: 1, display_order: 1 }),
+        makeNote({ id: 2, display_order: 2 }),
+        makeNote({ id: 3, display_order: 3 }),
+      ];
+    },
+    setup = function setup(overrides: Record<string, unknown> = {}) {
+      const initial = notes();
+      {
+        const notesRef = { current: initial };
+        {
+          const notesCollectionIdRef = { current: 1 as number | null };
+          {
+            const focusedRowIdRef = { current: 1 as number | null };
+            {
+              const selectedIdsRef = { current: [] as number[] };
+              {
+                const options = {
+                  collectionId: 1 as number | null,
+                  focusRowByNoteId: vi.fn(),
+                  focusedRowIdRef,
+                  notes: initial,
+                  notesCollectionIdRef,
+                  notesRef,
+                  reorderRail: true,
+                  selectedIdsRef,
+                  setActionError: vi.fn(),
+                  setNotes: vi.fn(
+                    (next: Note[] | ((current: Note[]) => Note[])) => {
+                      notesRef.current =
+                        typeof next === "function"
+                          ? next(notesRef.current)
+                          : next;
+                    },
+                  ),
+                  ...overrides,
+                };
+                {
+                  const { result, unmount } = renderHook(() =>
+                    useTableReorder(options as never),
+                  );
+                  return {
+                    result,
+                    unmount,
+                    options,
+                    notesRef,
+                    notesCollectionIdRef,
+                    focusedRowIdRef,
+                    selectedIdsRef,
+                  };
+                }
+              }
+            }
+          }
+        }
+      }
+    };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,58 +89,6 @@ import { useTableReorder } from "./useTableReorder";
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  function setup(overrides: Record<string, unknown> = {}) {
-    const initial = notes();
-    {
-      const notesRef = { current: initial };
-      {
-        const notesCollectionIdRef = { current: 1 as number | null };
-        {
-          const focusedRowIdRef = { current: 1 as number | null };
-          {
-            const selectedIdsRef = { current: [] as number[] };
-            {
-              const options = {
-                collectionId: 1 as number | null,
-                focusRowByNoteId: vi.fn(),
-                focusedRowIdRef,
-                notes: initial,
-                notesCollectionIdRef,
-                notesRef,
-                reorderRail: true,
-                selectedIdsRef,
-                setActionError: vi.fn(),
-                setNotes: vi.fn(
-                  (next: Note[] | ((current: Note[]) => Note[])) => {
-                    notesRef.current =
-                      typeof next === "function"
-                        ? next(notesRef.current)
-                        : next;
-                  },
-                ),
-                ...overrides,
-              };
-              {
-                const { result, unmount } = renderHook(() =>
-                  useTableReorder(options as never),
-                );
-                return {
-                  result,
-                  unmount,
-                  options,
-                  notesRef,
-                  notesCollectionIdRef,
-                  focusedRowIdRef,
-                  selectedIdsRef,
-                };
-              }
-            }
-          }
-        }
-      }
-    }
-  }
 
   describe("useTableReorder guards", () => {
     test("ignores invalid row reorders, selections, keyboard moves, and notches", async () => {

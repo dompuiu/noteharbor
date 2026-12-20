@@ -5,7 +5,10 @@ import { styles } from "./test/stylesSource";
 // Motion is pinned here over the stylesheet source: the two faces cross-fade,
 // And the reduced-motion block drops that transition (presentation spec §8).
 
-function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
+const requireMatch = function requireMatch(
+  source: string,
+  pattern: RegExp,
+): RegExpMatchArray {
   const match = source.match(pattern);
 
   if (!match) {
@@ -13,7 +16,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   }
 
   return match;
-}
+};
 
 describe("showcase empty-state styles", () => {
   test("the empty box is a dashed container with centered copy", () => {

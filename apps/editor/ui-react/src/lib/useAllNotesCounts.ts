@@ -12,17 +12,16 @@ interface UseAllNotesCountsOptions {
   shownCount: number;
 }
 
-function noteCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "note" : "notes"}`;
-}
-
-function collectionCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "collection" : "collections"}`;
-}
+let noteCountLabel = function noteCountLabel(count: number): string {
+    return `${count} ${count === 1 ? "note" : "notes"}`;
+  },
+  collectionCountLabel = function collectionCountLabel(count: number): string {
+    return `${count} ${count === 1 ? "collection" : "collections"}`;
+  };
 
 // The counts above the card and the collection picker's options, both derived
 // From the fetched library.
-export function useAllNotesCounts({
+export const useAllNotesCounts = function useAllNotesCounts({
   collections,
   notes,
   shownCount,
@@ -70,4 +69,4 @@ export function useAllNotesCounts({
       totalCount,
     };
   }
-}
+};

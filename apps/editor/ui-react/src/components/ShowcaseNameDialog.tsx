@@ -20,7 +20,7 @@ interface ShowcaseNameDialogProps {
 // The one name form used to create a category or grouping and to rename either
 // In place. Both actions write immediately, so there is no draft Save; the
 // `suggestions` pool turns the field into a pool picker for a new category.
-function ShowcaseNameDialog({
+const ShowcaseNameDialog = function ShowcaseNameDialog({
   initialValue = "",
   label = "Name",
   onDeleteSuggestion,
@@ -38,46 +38,45 @@ function ShowcaseNameDialog({
     [error, setError] = useState(""),
     trimmed = value.trim();
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  let submit = async function submit(event: FormEvent<HTMLFormElement>) {
+      event.preventDefault();
 
-    if (!trimmed || busy) {
-      return;
-    }
+      if (!trimmed || busy) {
+        return;
+      }
 
-    setBusy(true);
-    setError("");
+      setBusy(true);
+      setError("");
 
-    try {
-      await onSubmit(trimmed);
-      onClose?.();
-    } catch (submitError) {
-      setError(
-        (submitError instanceof Error ? submitError.message : "") ||
-          "Could not save the name.",
-      );
-      setBusy(false);
-    }
-  }
+      try {
+        await onSubmit(trimmed);
+        onClose?.();
+      } catch (submitError) {
+        setError(
+          (submitError instanceof Error ? submitError.message : "") ||
+            "Could not save the name.",
+        );
+        setBusy(false);
+      }
+    },
+    removeSuggestion = async function removeSuggestion(suggestion: Category) {
+      if (!onDeleteSuggestion || deletingId != null) {
+        return;
+      }
 
-  async function removeSuggestion(suggestion: Category) {
-    if (!onDeleteSuggestion || deletingId != null) {
-      return;
-    }
+      setDeletingId(suggestion.id);
+      setError("");
 
-    setDeletingId(suggestion.id);
-    setError("");
-
-    try {
-      await onDeleteSuggestion(suggestion);
-    } catch (deleteError) {
-      setError(
-        (deleteError instanceof Error ? deleteError.message : "") ||
-          "Could not delete the category.",
-      );
-    }
-    setDeletingId(null);
-  }
+      try {
+        await onDeleteSuggestion(suggestion);
+      } catch (deleteError) {
+        setError(
+          (deleteError instanceof Error ? deleteError.message : "") ||
+            "Could not delete the category.",
+        );
+      }
+      setDeletingId(null);
+    };
 
   return (
     <ShowcaseDialog onClose={onClose} subtitle={subtitle} title={title}>
@@ -113,6 +112,6 @@ function ShowcaseNameDialog({
       </form>
     </ShowcaseDialog>
   );
-}
+};
 
 export { ShowcaseNameDialog };

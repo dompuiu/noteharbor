@@ -18,7 +18,32 @@ vi.mock("../lib/api", () => ({
   reorderShowcases: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
+const ROW_HEIGHT = 43,
+  renderApp = async function renderApp() {
+    const pageFocusRef = createRef<HTMLSpanElement>(),
+      view = render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <CollectionsProvider>
+            <ShowcasesProvider>
+              <Sidebar pageFocusRef={pageFocusRef} />
+              <main>
+                <span ref={pageFocusRef} tabIndex={-1} />
+                <NotesTable
+                  collection={makeCollection({ id: 1, name: "Default" })}
+                  collectionId={1}
+                  collections={[makeCollection({ id: 1, name: "Default" })]}
+                  collectionsError=""
+                  loadingCollections={false}
+                />
+              </main>
+            </ShowcasesProvider>
+          </CollectionsProvider>
+        </MemoryRouter>,
+      );
+
+    await screen.findByRole("link", { name: "Default" });
+    return { ...view, pageFocusRef };
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -87,32 +112,6 @@ beforeEach(() => {
     ),
   });
 });
-
-async function renderApp() {
-  const pageFocusRef = createRef<HTMLSpanElement>(),
-    view = render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <Sidebar pageFocusRef={pageFocusRef} />
-            <main>
-              <span ref={pageFocusRef} tabIndex={-1} />
-              <NotesTable
-                collection={makeCollection({ id: 1, name: "Default" })}
-                collectionId={1}
-                collections={[makeCollection({ id: 1, name: "Default" })]}
-                collectionsError=""
-                loadingCollections={false}
-              />
-            </main>
-          </ShowcasesProvider>
-        </CollectionsProvider>
-      </MemoryRouter>,
-    );
-
-  await screen.findByRole("link", { name: "Default" });
-  return { ...view, pageFocusRef };
-}
 
 test("b opens the rail without dropping the selection or the row focus", async () => {
   expect.hasAssertions();

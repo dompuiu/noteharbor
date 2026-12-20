@@ -18,70 +18,71 @@ const DEFAULT_NOTE_ID = 100,
     type: "front",
     variant: "thumbnail",
     localPath: "/api/images/notes/100/front-thumbnail.jpg",
-  });
+  }),
+  note = function note(id = DEFAULT_NOTE_ID): Note {
+    return makeNote({
+      id,
+      denomination: "1",
+      issue_date: "1915",
+      updated_at: `rev-${id}`,
+      images: [FRONT],
+    });
+  },
+  noteNode = function noteNode(
+    id = FIRST_NOTE_NODE_ID,
+    theNote = note(),
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note_id: theNote.id,
+      note: theNote,
+    });
+  },
+  groupingNode = function groupingNode(
+    children: ShowcaseNode[] = [],
+    overrides: Partial<ShowcaseNode> = {},
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id: 20,
+      node_type: "grouping",
+      name: "1 leu - Tip 1 (1915-1938)",
+      children,
+      ...overrides,
+    });
+  },
+  requireElement = function requireElement(element: Element | null): Element {
+    if (!element) {
+      throw new Error("expected element");
+    }
 
-function note(id = DEFAULT_NOTE_ID): Note {
-  return makeNote({
-    id,
-    denomination: "1",
-    issue_date: "1915",
-    updated_at: `rev-${id}`,
-    images: [FRONT],
-  });
-}
+    return element;
+  },
+  renderCard = function renderCard(
+    node: ShowcaseNode,
+    options: RenderCardOptions = {},
+  ) {
+    const grip = <span data-testid="grouping-grip" />,
+      menu = (
+        <button data-testid="grouping-menu" type="button">
+          Actions
+        </button>
+      );
 
-function noteNode(id = FIRST_NOTE_NODE_ID, theNote = note()): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    note_id: theNote.id,
-    note: theNote,
-  });
-}
-
-function groupingNode(
-  children: ShowcaseNode[] = [],
-  overrides: Partial<ShowcaseNode> = {},
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id: 20,
-    node_type: "grouping",
-    name: "1 leu - Tip 1 (1915-1938)",
-    children,
-    ...overrides,
-  });
-}
-
-function requireElement(element: Element | null): Element {
-  if (!element) {
-    throw new Error("expected element");
-  }
-
-  return element;
-}
+    return render(
+      <ShowcaseGroupingCard
+        grip={grip}
+        layout={options.layout}
+        menu={menu}
+        node={node}
+        onOpen={options.onOpen ?? (() => {})}
+      />,
+    );
+  };
 
 interface RenderCardOptions {
   layout?: string;
   onOpen?: () => void;
-}
-
-function renderCard(node: ShowcaseNode, options: RenderCardOptions = {}) {
-  const grip = <span data-testid="grouping-grip" />,
-    menu = (
-      <button data-testid="grouping-menu" type="button">
-        Actions
-      </button>
-    );
-
-  return render(
-    <ShowcaseGroupingCard
-      grip={grip}
-      layout={options.layout}
-      menu={menu}
-      node={node}
-      onOpen={options.onOpen ?? (() => {})}
-    />,
-  );
 }
 
 describe("ShowcaseGroupingCard folio", () => {

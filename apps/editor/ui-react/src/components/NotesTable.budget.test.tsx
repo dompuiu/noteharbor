@@ -64,117 +64,113 @@ const ROW_HEIGHT = 45,
   MIN_VISIBLE_ROWS = 14,
   MAX_WINDOW_ROWS = 22,
   DROP_TARGET_ROW_ID = 5,
-  ZEBRA_ROW_INDEX = 17;
+  ZEBRA_ROW_INDEX = 17,
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      ...overrides,
+    });
+  },
+  manyNotes = function manyNotes(count: number): Note[] {
+    return Array.from({ length: count }, (_, index) => note(index + 1));
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
 
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    ...overrides,
-  });
-}
-
-function manyNotes(count: number): Note[] {
-  return Array.from({ length: count }, (_, index) => note(index + 1));
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
-
-function scrollerFor(container: HTMLElement): Element {
-  return requireElement(
-    container.querySelector(".table-scroll-x"),
-    "table scroller",
-  );
-}
-
-function setScrollMetrics(
-  scroller: Element,
-  { height = VIEWPORT_HEIGHT }: { height?: number } = {},
-) {
-  Object.defineProperty(scroller, "clientHeight", {
-    configurable: true,
-    value: height,
-  });
-  Object.defineProperty(scroller, "scrollHeight", {
-    configurable: true,
-    value: height,
-  });
-  window.dispatchEvent(new Event("resize"));
-}
-
-async function flushFrame() {
-  await act(async () => {
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  });
-}
-
-async function scrollBy(scroller: Element, offset: number) {
-  await act(async () => {
-    scroller.scrollTop = offset;
-    scroller.dispatchEvent(new Event("scroll"));
-  });
-  await flushFrame();
-}
-
-function pointerEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function dragEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer() {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
+    return element;
+  },
+  scrollerFor = function scrollerFor(container: HTMLElement): Element {
+    return requireElement(
+      container.querySelector(".table-scroll-x"),
+      "table scroller",
+    );
+  },
+  setScrollMetrics = function setScrollMetrics(
+    scroller: Element,
+    { height = VIEWPORT_HEIGHT }: { height?: number } = {},
+  ) {
+    Object.defineProperty(scroller, "clientHeight", {
+      configurable: true,
+      value: height,
+    });
+    Object.defineProperty(scroller, "scrollHeight", {
+      configurable: true,
+      value: height,
+    });
+    window.dispatchEvent(new Event("resize"));
+  },
+  flushFrame = async function flushFrame() {
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  },
+  scrollBy = async function scrollBy(scroller: Element, offset: number) {
+    await act(async () => {
+      scroller.scrollTop = offset;
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    await flushFrame();
+  },
+  pointerEvent = function pointerEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer() {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    };
+  },
+  // `jsdom` has no real horizontal overflow, so the pan helpers are told the
+  // Scroller is 1600 wide inside a 1000 viewport.
+  armHorizontalOverflow = function armHorizontalOverflow(
+    scroller: Element,
+  ): Element {
+    Object.defineProperty(scroller, "scrollWidth", {
+      configurable: true,
+      value: 1600,
+    });
+    Object.defineProperty(scroller, "clientWidth", {
+      configurable: true,
+      value: 1000,
+    });
+    scroller.scrollLeft = 0;
+    return scroller;
   };
-}
-
-// `jsdom` has no real horizontal overflow, so the pan helpers are told the
-// Scroller is 1600 wide inside a 1000 viewport.
-function armHorizontalOverflow(scroller: Element): Element {
-  Object.defineProperty(scroller, "scrollWidth", {
-    configurable: true,
-    value: 1600,
-  });
-  Object.defineProperty(scroller, "clientWidth", {
-    configurable: true,
-    value: 1000,
-  });
-  scroller.scrollLeft = 0;
-  return scroller;
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -779,14 +775,14 @@ describe("NotesTable render budget", () => {
       setScrollMetrics(scroller);
       await flushFrame();
 
-      function rowAt(index: number): HTMLTableRowElement {
+      let rowAt = function rowAt(index: number): HTMLTableRowElement {
         return requireElement(
           container.querySelector<HTMLTableRowElement>(
             `tbody tr[data-index="${index}"]`,
           ),
           `row ${index}`,
         );
-      }
+      };
 
       {
         const before = rowAt(ZEBRA_ROW_INDEX).classList.contains(

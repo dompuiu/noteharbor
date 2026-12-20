@@ -10,7 +10,9 @@ export type WindowKeyHandler = (event: KeyboardEvent) => void;
 //
 // The listener is attached once and reads the latest handlers through a ref,
 // So a re-render with new closures does not detach and re-attach it.
-export function useWindowShortcuts(handlers: WindowKeyHandler[]): void {
+export const useWindowShortcuts = function useWindowShortcuts(
+  handlers: WindowKeyHandler[],
+): void {
   const handlersRef = useRef(handlers);
 
   useEffect(() => {
@@ -18,13 +20,13 @@ export function useWindowShortcuts(handlers: WindowKeyHandler[]): void {
   });
 
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
+    const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
       for (const handler of handlersRef.current) {
         handler(event);
       }
-    }
+    };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-}
+};

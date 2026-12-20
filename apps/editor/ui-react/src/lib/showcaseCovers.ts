@@ -9,30 +9,31 @@
 
 import type { Note, ShowcaseNode } from "../types/domain";
 
-function firstNoteBeneath(node: ShowcaseNode | null | undefined): Note | null {
-  for (const child of node?.children ?? []) {
-    if (child.node_type === "note" && child.note) {
-      return child.note;
+const firstNoteBeneath = function firstNoteBeneath(
+    node: ShowcaseNode | null | undefined,
+  ): Note | null {
+    for (const child of node?.children ?? []) {
+      if (child.node_type === "note" && child.note) {
+        return child.note;
+      }
+
+      const nested = firstNoteBeneath(child);
+
+      if (nested) {
+        return nested;
+      }
     }
 
-    const nested = firstNoteBeneath(child);
-
-    if (nested) {
-      return nested;
+    return null;
+  },
+  resolveGroupingCover = function resolveGroupingCover(
+    node: ShowcaseNode | null | undefined,
+  ): Note | null {
+    if (node?.cover_note) {
+      return node.cover_note;
     }
-  }
 
-  return null;
-}
-
-function resolveGroupingCover(
-  node: ShowcaseNode | null | undefined,
-): Note | null {
-  if (node?.cover_note) {
-    return node.cover_note;
-  }
-
-  return firstNoteBeneath(node);
-}
+    return firstNoteBeneath(node);
+  };
 
 export { resolveGroupingCover };

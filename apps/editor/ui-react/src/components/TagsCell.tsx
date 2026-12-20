@@ -6,39 +6,34 @@ import type { Tag } from "../types/domain";
 // The popover's size and its hover delays. They size the box the position
 // Maths works against and pace opening so a pointer passing over the chip
 // Does not flash a tag list.
-const tagsPopoverWidth = 280,
+let tagsPopoverWidth = 280,
   tagsPopoverMaxHeight = 320,
   tagsPopoverOpenDelay = 300,
   tagsPopoverCloseDelay = 150,
   tagsPopoverGap = 6,
-  tagsPopoverEdge = 8;
+  tagsPopoverEdge = 8,
+  // Anchors the popover under `bounds` (the trigger's rect), flipping above it
+  // When there isn't room below, given the popover's (real or estimated) height.
+  computePopoverTop = function computePopoverTop(
+    bounds: DOMRect,
+    height: number,
+  ) {
+    const spaceBelow = window.innerHeight - bounds.bottom - tagsPopoverGap,
+      spaceAbove = bounds.top - tagsPopoverGap;
 
-// Anchors the popover under `bounds` (the trigger's rect), flipping above it
-// When there isn't room below, given the popover's (real or estimated) height.
-function computePopoverTop(bounds: DOMRect, height: number) {
-  const spaceBelow = window.innerHeight - bounds.bottom - tagsPopoverGap,
-    spaceAbove = bounds.top - tagsPopoverGap;
+    return spaceBelow >= height || spaceBelow >= spaceAbove
+      ? Math.min(
+          bounds.bottom + tagsPopoverGap,
+          window.innerHeight - height - tagsPopoverEdge,
+        )
+      : Math.max(tagsPopoverEdge, bounds.top - height - tagsPopoverGap);
+  };
 
-  return spaceBelow >= height || spaceBelow >= spaceAbove
-    ? Math.min(
-        bounds.bottom + tagsPopoverGap,
-        window.innerHeight - height - tagsPopoverEdge,
-      )
-    : Math.max(tagsPopoverEdge, bounds.top - height - tagsPopoverGap);
-}
-
-interface TagPlan {
-  visibleTags: Tag[];
-  hiddenTags: Tag[];
-}
-
-interface TagsCellProps {
-  onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
-  tagPlan: TagPlan | null;
-  tags: Tag[];
-}
-
-export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
+export const TagsCell = function TagsCell({
+  onApplyFilter,
+  tagPlan,
+  tags,
+}: TagsCellProps) {
   const containerRef = useRef<HTMLDivElement | null>(null),
     triggerRef = useRef<HTMLButtonElement | null>(null),
     popoverRef = useRef<HTMLDivElement | null>(null),
@@ -57,7 +52,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
       return;
     }
 
-    function updatePosition() {
+    const updatePosition = function updatePosition() {
       const trigger = triggerRef.current;
 
       if (!trigger) {
@@ -83,7 +78,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
 
         setPopoverPosition({ top, left });
       }
-    }
+    };
 
     updatePosition();
     window.addEventListener("scroll", updatePosition, true);
@@ -142,100 +137,98 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
     [],
   );
 
-  function cancelScheduledOpen() {
-    if (openTimeoutRef.current) {
-      clearTimeout(openTimeoutRef.current);
-      openTimeoutRef.current = null;
-    }
-  }
-
-  function cancelScheduledClose() {
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-  }
-
-  function handleTriggerMouseEnter() {
-    cancelScheduledClose();
-    cancelScheduledOpen();
-    openTimeoutRef.current = setTimeout(() => {
-      setIsOpen(true);
-    }, tagsPopoverOpenDelay);
-  }
-
-  function handleMouseLeave() {
-    cancelScheduledOpen();
-    cancelScheduledClose();
-    closeTimeoutRef.current = setTimeout(() => {
-      setIsOpen(false);
-    }, tagsPopoverCloseDelay);
-  }
-
-  function handleMouseEnterAgain() {
-    cancelScheduledClose();
-  }
-
-  function handleTriggerFocus() {
-    cancelScheduledOpen();
-    cancelScheduledClose();
-    setIsOpen(true);
-  }
-
-  function handleTriggerMouseDown(event: React.MouseEvent<HTMLButtonElement>) {
-    // Clicking an unfocused button fires a native focus event before click.
-    // Without this, handleTriggerFocus's setIsOpen(true) and this same
-    // Click's toggle in handleTriggerClick cancel each other out.
-    event.preventDefault();
-  }
-
-  function handleTriggerClick(event: React.MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    cancelScheduledOpen();
-    cancelScheduledClose();
-    setIsOpen((current) => !current);
-  }
-
-  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === "Tab" && !event.shiftKey && isOpen) {
-      const firstButton =
-        popoverRef.current?.querySelector<HTMLButtonElement>("button");
-
-      if (firstButton) {
-        event.preventDefault();
-        firstButton.focus();
+  let cancelScheduledOpen = function cancelScheduledOpen() {
+      if (openTimeoutRef.current) {
+        clearTimeout(openTimeoutRef.current);
+        openTimeoutRef.current = null;
       }
-    }
-  }
-
-  function handlePopoverFocus() {
-    cancelScheduledClose();
-  }
-
-  function handlePopoverKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
+    },
+    cancelScheduledClose = function cancelScheduledClose() {
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+        closeTimeoutRef.current = null;
+      }
+    },
+    handleTriggerMouseEnter = function handleTriggerMouseEnter() {
+      cancelScheduledClose();
+      cancelScheduledOpen();
+      openTimeoutRef.current = setTimeout(() => {
+        setIsOpen(true);
+      }, tagsPopoverOpenDelay);
+    },
+    handleMouseLeave = function handleMouseLeave() {
+      cancelScheduledOpen();
+      cancelScheduledClose();
+      closeTimeoutRef.current = setTimeout(() => {
+        setIsOpen(false);
+      }, tagsPopoverCloseDelay);
+    },
+    handleMouseEnterAgain = function handleMouseEnterAgain() {
+      cancelScheduledClose();
+    },
+    handleTriggerFocus = function handleTriggerFocus() {
+      cancelScheduledOpen();
+      cancelScheduledClose();
+      setIsOpen(true);
+    },
+    handleTriggerMouseDown = function handleTriggerMouseDown(
+      event: React.MouseEvent<HTMLButtonElement>,
+    ) {
+      // Clicking an unfocused button fires a native focus event before click.
+      // Without this, handleTriggerFocus's setIsOpen(true) and this same
+      // Click's toggle in handleTriggerClick cancel each other out.
+      event.preventDefault();
+    },
+    handleTriggerClick = function handleTriggerClick(
+      event: React.MouseEvent<HTMLButtonElement>,
+    ) {
       event.stopPropagation();
-      setIsOpen(false);
-      triggerRef.current?.focus();
-      return;
-    }
+      cancelScheduledOpen();
+      cancelScheduledClose();
+      setIsOpen((current) => !current);
+    },
+    handleTriggerKeyDown = function handleTriggerKeyDown(
+      event: React.KeyboardEvent<HTMLButtonElement>,
+    ) {
+      if (event.key === "Tab" && !event.shiftKey && isOpen) {
+        const firstButton =
+          popoverRef.current?.querySelector<HTMLButtonElement>("button");
 
-    if (event.key === "Tab") {
-      const buttons = [
-          ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>(
-            "button",
-          ) ?? []),
-        ],
-        atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
-        atFirst = event.shiftKey && document.activeElement === buttons[0];
-
-      if (atLast || atFirst) {
-        event.preventDefault();
+        if (firstButton) {
+          event.preventDefault();
+          firstButton.focus();
+        }
+      }
+    },
+    handlePopoverFocus = function handlePopoverFocus() {
+      cancelScheduledClose();
+    },
+    handlePopoverKeyDown = function handlePopoverKeyDown(
+      event: React.KeyboardEvent<HTMLDivElement>,
+    ) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
         setIsOpen(false);
         triggerRef.current?.focus();
+        return;
       }
-    }
-  }
+
+      if (event.key === "Tab") {
+        const buttons = [
+            ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>(
+              "button",
+            ) ?? []),
+          ],
+          atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
+          atFirst = event.shiftKey && document.activeElement === buttons[0];
+
+        if (atLast || atFirst) {
+          event.preventDefault();
+          setIsOpen(false);
+          triggerRef.current?.focus();
+        }
+      }
+    };
 
   {
     const { visibleTags, hiddenTags }: TagPlan = tagPlan ?? {
@@ -298,7 +291,9 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
                         key={tag.id || tag.name}
                         onClick={(event) => {
                           event.stopPropagation();
-                          onApplyFilter(tag.name, { replace: event.shiftKey });
+                          onApplyFilter(tag.name, {
+                            replace: event.shiftKey,
+                          });
                           setIsOpen(false);
                         }}
                         title={tag.name}
@@ -316,4 +311,15 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
       </div>
     );
   }
+};
+
+interface TagPlan {
+  visibleTags: Tag[];
+  hiddenTags: Tag[];
+}
+
+interface TagsCellProps {
+  onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
+  tagPlan: TagPlan | null;
+  tags: Tag[];
 }

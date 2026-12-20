@@ -12,7 +12,59 @@ import { getAllNotes } from "../lib/api";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const THIRD_GRADED_NOTE_ID = 3,
+const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      denomination: `Note ${id}`,
+      issue_date: "1917",
+      catalog_number: "22",
+      collection_name: "Kingdom",
+      owned: true,
+      images: [],
+      tags: [],
+      ...overrides,
+    });
+  },
+  renderEmbedded = function renderEmbedded() {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          embedded
+          node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
+          onAdd={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+  },
+  requireHtmlElement = function requireHtmlElement(
+    element: Element | null,
+  ): HTMLElement {
+    if (!(element instanceof HTMLElement)) {
+      throw new TypeError("expected HTMLElement");
+    }
+
+    return element;
+  },
+  rows = function rows(dialog: HTMLElement): HTMLElement[] {
+    return within(dialog)
+      .getAllByRole("checkbox")
+      .filter((box) => box.closest(".showcase-note-row"))
+      .map((box) => requireHtmlElement(box.closest(".showcase-note-row")));
+  },
+  gradingSortButton = function gradingSortButton(
+    dialog: HTMLElement,
+  ): HTMLElement {
+    return within(dialog).getByRole("button", {
+      name: /^Sort by Grading/,
+    });
+  },
+  openPicker = async function openPicker(): Promise<HTMLElement> {
+    renderEmbedded();
+    return screen.findByRole("region", { name: "Add notes" });
+  },
+  THIRD_GRADED_NOTE_ID = 3,
   PARTIAL_COMPANY_NOTE_ID = 4,
   PARTIAL_GRADE_NOTE_ID = 5,
   gradedNotes = [
@@ -21,60 +73,6 @@ const THIRD_GRADED_NOTE_ID = 3,
     note(THIRD_GRADED_NOTE_ID, { grade: "58", grading_company: "PCGS" }),
   ],
   collections = [makeCollection({ id: 1, name: "Kingdom" })];
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    denomination: `Note ${id}`,
-    issue_date: "1917",
-    catalog_number: "22",
-    collection_name: "Kingdom",
-    owned: true,
-    images: [],
-    tags: [],
-    ...overrides,
-  });
-}
-
-function renderEmbedded() {
-  return render(
-    <MemoryRouter>
-      <ShowcaseNotePicker
-        collections={collections}
-        embedded
-        node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
-        onAdd={vi.fn()}
-        onClose={vi.fn()}
-      />
-    </MemoryRouter>,
-  );
-}
-
-function requireHtmlElement(element: Element | null): HTMLElement {
-  if (!(element instanceof HTMLElement)) {
-    throw new TypeError("expected HTMLElement");
-  }
-
-  return element;
-}
-
-function rows(dialog: HTMLElement): HTMLElement[] {
-  return within(dialog)
-    .getAllByRole("checkbox")
-    .filter((box) => box.closest(".showcase-note-row"))
-    .map((box) => requireHtmlElement(box.closest(".showcase-note-row")));
-}
-
-function gradingSortButton(dialog: HTMLElement): HTMLElement {
-  return within(dialog).getByRole("button", {
-    name: /^Sort by Grading/,
-  });
-}
-
-async function openPicker(): Promise<HTMLElement> {
-  renderEmbedded();
-  return screen.findByRole("region", { name: "Add notes" });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

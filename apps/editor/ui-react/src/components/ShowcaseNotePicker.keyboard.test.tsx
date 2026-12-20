@@ -13,55 +13,52 @@ import { getAllNotes } from "../lib/api";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    denomination: `Note ${id}`,
-    issue_date: "1917",
-    catalog_number: `M${id}`,
-    collection_name: "Kingdom",
-    owned: true,
-    images: [],
-    ...overrides,
-  });
-}
+const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      denomination: `Note ${id}`,
+      issue_date: "1917",
+      catalog_number: `M${id}`,
+      collection_name: "Kingdom",
+      owned: true,
+      images: [],
+      ...overrides,
+    });
+  },
+  renderPicker = function renderPicker(
+    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+  ) {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+          onAdd={vi.fn()}
+          onClose={vi.fn()}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
+  },
+  openPicker = async function openPicker(
+    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    name = "Add notes",
+  ) {
+    const user = userEvent.setup();
+    renderPicker(props);
+    {
+      const dialog = await screen.findByRole("dialog", { name }),
+        boxes = within(dialog)
+          .getAllByRole("checkbox")
+          .filter((box) => box.closest(".showcase-note-row"));
 
-const FALLBACK_PAGE_SIZE = 5,
+      return { boxes, dialog, user };
+    }
+  },
+  FALLBACK_PAGE_SIZE = 5,
   THIRD_NOTE_ID = 3,
   notes = Array.from({ length: 12 }, (_, index) => note(index + 1)),
   collections = [makeCollection({ id: 1, name: "Kingdom" })];
-
-function renderPicker(
-  props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-) {
-  return render(
-    <MemoryRouter>
-      <ShowcaseNotePicker
-        collections={collections}
-        node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
-        onAdd={vi.fn()}
-        onClose={vi.fn()}
-        {...props}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function openPicker(
-  props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-  name = "Add notes",
-) {
-  const user = userEvent.setup();
-  renderPicker(props);
-  {
-    const dialog = await screen.findByRole("dialog", { name }),
-      boxes = within(dialog)
-        .getAllByRole("checkbox")
-        .filter((box) => box.closest(".showcase-note-row"));
-
-    return { boxes, dialog, user };
-  }
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -25,7 +25,67 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   CATALOG_ONLY_NOTE_ID = 7,
   UNNAMED_NOTE_ID = 12,
   LONG_CHIP_VALUE_LENGTH = 300,
-  SLOW_TEST_TIMEOUT_MS = 10_000;
+  SLOW_TEST_TIMEOUT_MS = 10_000,
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      ...overrides,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+    label: string,
+  ): T {
+    if (element === null) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  connectionError = function connectionError(
+    message: string,
+    reason: ConnectionReason,
+  ): Error & { reason: ConnectionReason } {
+    return Object.assign(new Error(message), { reason });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  // The shell's live connection state, surfaced the way App reads it.
+  ConnectionProbe = function ConnectionProbe() {
+    const { connectionLostReason } = useCollections();
+    return connectionLostReason ? (
+      <p>{`shell:${connectionLostReason}`}</p>
+    ) : null;
+  },
+  renderTableInsideShell = function renderTableInsideShell() {
+    return render(
+      <CollectionsProvider>
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <NotesTable
+            collection={makeCollection({ id: 1, name: "Test" })}
+            collectionId={1}
+            collections={[makeCollection({ id: 1, name: "Test" })]}
+            collectionsError=""
+            loadingCollections={false}
+          />
+          <ConnectionProbe />
+        </MemoryRouter>
+      </CollectionsProvider>,
+    );
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -52,70 +112,6 @@ class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    ...overrides,
-  });
-}
-
-function requireElement<T extends Element>(
-  element: T | null,
-  label: string,
-): T {
-  if (element === null) {
-    throw new Error(`missing ${label}`);
-  }
-
-  return element;
-}
-
-function connectionError(
-  message: string,
-  reason: ConnectionReason,
-): Error & { reason: ConnectionReason } {
-  return Object.assign(new Error(message), { reason });
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-// The shell's live connection state, surfaced the way App reads it.
-function ConnectionProbe() {
-  const { connectionLostReason } = useCollections();
-  return connectionLostReason ? <p>{`shell:${connectionLostReason}`}</p> : null;
-}
-
-function renderTableInsideShell() {
-  return render(
-    <CollectionsProvider>
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-        <ConnectionProbe />
-      </MemoryRouter>
-    </CollectionsProvider>,
-  );
 }
 
 beforeEach(() => {

@@ -25,45 +25,46 @@ import { makeCollection } from "../test/fixtures";
 let context: ReturnType<typeof useCollections> & {
   setDefaultCollection?: unknown;
 };
-function Probe() {
-  const value = useCollections();
-  useEffect(() => {
-    context = value;
-  });
-  return (
-    <>
-      <output data-testid="names">
-        {value.collections.map((collection) => collection.name).join(",")}
-      </output>
-      <output data-testid="counts">
-        {value.collections
-          .map(
-            (collection) =>
-              `${collection.id}:${(collection.note_count as number | undefined) ?? ""}`,
-          )
-          .join(",")}
-      </output>
-      <output data-testid="pending">
-        {value.pendingCollection?.name ?? ""}
-      </output>
-      <output data-testid="reason">{value.collectionsErrorReason ?? ""}</output>
-      <output data-testid="connection">
-        {value.connectionLostReason ?? ""}
-      </output>
-    </>
-  );
-}
 
 const LANDED_NOTE_COUNT = 5,
-  UNKNOWN_COLLECTION_ID = 99;
-
-function renderProvider() {
-  return render(
-    <CollectionsProvider>
-      <Probe />
-    </CollectionsProvider>,
-  );
-}
+  UNKNOWN_COLLECTION_ID = 99,
+  Probe = function Probe() {
+    const value = useCollections();
+    useEffect(() => {
+      context = value;
+    });
+    return (
+      <>
+        <output data-testid="names">
+          {value.collections.map((collection) => collection.name).join(",")}
+        </output>
+        <output data-testid="counts">
+          {value.collections
+            .map(
+              (collection) =>
+                `${collection.id}:${(collection.note_count as number | undefined) ?? ""}`,
+            )
+            .join(",")}
+        </output>
+        <output data-testid="pending">
+          {value.pendingCollection?.name ?? ""}
+        </output>
+        <output data-testid="reason">
+          {value.collectionsErrorReason ?? ""}
+        </output>
+        <output data-testid="connection">
+          {value.connectionLostReason ?? ""}
+        </output>
+      </>
+    );
+  },
+  renderProvider = function renderProvider() {
+    return render(
+      <CollectionsProvider>
+        <Probe />
+      </CollectionsProvider>,
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -10,24 +10,23 @@ const THIRD_NOTE_ID = 3,
   FIFTH_NOTE_ID = 5,
   SIXTH_NOTE_ID = 6,
   SEVENTH_NOTE_ID = 7,
-  NOTE_COUNT = 100;
-
-function note(id: number, overrides: Partial<Note> = {}): Note {
-  return makeNote({
-    id,
-    collection_id: 1,
-    collection_order: 1,
-    display_order: id,
-    denomination: `NOTE-${id}`,
-    catalog_number: "",
-    issue_date: "",
-    grading_company: "",
-    grade: "",
-    serial: "",
-    tags: [],
-    ...overrides,
-  });
-}
+  NOTE_COUNT = 100,
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    return makeNote({
+      id,
+      collection_id: 1,
+      collection_order: 1,
+      display_order: id,
+      denomination: `NOTE-${id}`,
+      catalog_number: "",
+      issue_date: "",
+      grading_company: "",
+      grade: "",
+      serial: "",
+      tags: [],
+      ...overrides,
+    });
+  };
 
 describe("applyNoteView", () => {
   test("scopes to one collection before filtering", () => {

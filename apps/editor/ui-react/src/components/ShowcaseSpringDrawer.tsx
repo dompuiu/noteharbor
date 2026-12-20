@@ -55,7 +55,7 @@ interface ShowcaseSpringDrawerProps {
 // Second card grid: each direct child is one row whose top and bottom halves
 // Are insertion targets, so a drop lands exactly where the collector points
 // Without reading a line between cards.
-function ShowcaseSpringDrawer({
+const ShowcaseSpringDrawer = function ShowcaseSpringDrawer({
   drawerTarget,
   draggedId,
   items,
@@ -152,6 +152,6 @@ function ShowcaseSpringDrawer({
       )}
     </div>
   );
-}
+};
 
 export { ShowcaseSpringDrawer };

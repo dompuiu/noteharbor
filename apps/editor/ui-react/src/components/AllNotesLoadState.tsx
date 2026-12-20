@@ -9,7 +9,7 @@ interface AllNotesLoadStateProps {
 
 // The All notes card while the library loads or when it fails. A failure
 // Names the device's data as unaffected and offers the one retry.
-export function AllNotesLoadState({
+export const AllNotesLoadState = function AllNotesLoadState({
   error,
   loading,
   onRetry,
@@ -35,4 +35,4 @@ export function AllNotesLoadState({
       <TableLoadingBody detail="Reading every collection on this device." />
     </TableCard>
   );
-}
+};

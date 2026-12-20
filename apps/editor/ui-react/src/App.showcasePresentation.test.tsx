@@ -97,52 +97,161 @@ import {
 } from "./test/fixtures";
 import type { ImageRecord, Note, ShowcaseNode } from "./types/domain";
 
-function required<T>(value: T | null): T {
-  if (value === null) {
-    throw new Error("Expected element to be present");
-  }
-  return value;
-}
-
-function shell() {
-  return (
-    <CollectionsProvider>
-      <ShowcasesProvider>
-        <ShellContent />
-      </ShowcasesProvider>
-    </CollectionsProvider>
-  );
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return (
-    <>
-      <span data-testid="pathname">{location.pathname}</span>
-      <span data-testid="search">{location.search}</span>
-      <span data-testid="hash">{location.hash}</span>
-    </>
-  );
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      {shell()}
-    </MemoryRouter>,
-  );
-}
-
-function currentSearch() {
-  return screen.getByTestId("search").textContent;
-}
-
-function currentHash() {
-  return screen.getByTestId("hash").textContent;
-}
-
-const NOTE_WITH_BACK_ID = 100,
+const required = function required<T>(value: T | null): T {
+    if (value === null) {
+      throw new Error("Expected element to be present");
+    }
+    return value;
+  },
+  shell = function shell() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return (
+      <>
+        <span data-testid="pathname">{location.pathname}</span>
+        <span data-testid="search">{location.search}</span>
+        <span data-testid="hash">{location.hash}</span>
+      </>
+    );
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        {shell()}
+      </MemoryRouter>,
+    );
+  },
+  currentSearch = function currentSearch() {
+    return screen.getByTestId("search").textContent;
+  },
+  currentHash = function currentHash() {
+    return screen.getByTestId("hash").textContent;
+  },
+  note = function note(
+    id: number,
+    {
+      denomination,
+      issue_date,
+      images,
+    }: { denomination: string; issue_date: string; images?: ImageRecord[] },
+  ): Note {
+    return makeNote({
+      collection_id: 1,
+      id,
+      denomination,
+      issue_date,
+      updated_at: `rev-${id}`,
+      images: images ?? [FRONT(id)],
+    });
+  },
+  noteNode = function noteNode(
+    id: number,
+    theNote: Note,
+    position = 1,
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      name: null,
+      category_id: null,
+      parent_node_id: null,
+      note_id: theNote.id,
+      cover_note_id: null,
+      position,
+      note: theNote,
+      cover_note: null,
+      children: [],
+    });
+  },
+  groupingNode = function groupingNode({
+    id,
+    name,
+    children = [],
+    position = 1,
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+    position?: number;
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name,
+      category_id: null,
+      parent_node_id: 10,
+      note_id: null,
+      cover_note_id: null,
+      position,
+      note: null,
+      cover_note: null,
+      children,
+    });
+  },
+  categoryNode = function categoryNode({
+    id,
+    name,
+    children = [],
+    position = 1,
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+    position?: number;
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "category",
+      name,
+      category_id: id,
+      parent_node_id: null,
+      note_id: null,
+      cover_note_id: null,
+      position,
+      note: null,
+      cover_note: null,
+      children,
+    });
+  },
+  presentationTree = function presentationTree(): ShowcaseNode[] {
+    return [
+      categoryNode({
+        id: 10,
+        name: "Summer",
+        position: 1,
+        children: [
+          noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK, 1),
+          groupingNode({
+            id: 20,
+            name: "Sub",
+            position: 2,
+            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
+          }),
+        ],
+      }),
+      categoryNode({
+        id: 11,
+        name: "Vienna",
+        position: 2,
+        children: [],
+      }),
+    ];
+  },
+  openSub = async function openSub() {
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open grouping Sub" }),
+    );
+  },
+  NOTE_WITH_BACK_ID = 100,
   NOTE_FRONT_ONLY_ID = 200,
   SUB_NOTE_ID = 300,
   NOTE_WITH_BACK_NODE_ID = 400,
@@ -174,117 +283,6 @@ const NOTE_WITH_BACK_ID = 100,
     issue_date: "1930",
   });
 
-function note(
-  id: number,
-  {
-    denomination,
-    issue_date,
-    images,
-  }: { denomination: string; issue_date: string; images?: ImageRecord[] },
-): Note {
-  return makeNote({
-    collection_id: 1,
-    id,
-    denomination,
-    issue_date,
-    updated_at: `rev-${id}`,
-    images: images ?? [FRONT(id)],
-  });
-}
-
-function noteNode(id: number, theNote: Note, position = 1): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    name: null,
-    category_id: null,
-    parent_node_id: null,
-    note_id: theNote.id,
-    cover_note_id: null,
-    position,
-    note: theNote,
-    cover_note: null,
-    children: [],
-  });
-}
-
-function groupingNode({
-  id,
-  name,
-  children = [],
-  position = 1,
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-  position?: number;
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
-    name,
-    category_id: null,
-    parent_node_id: 10,
-    note_id: null,
-    cover_note_id: null,
-    position,
-    note: null,
-    cover_note: null,
-    children,
-  });
-}
-
-function categoryNode({
-  id,
-  name,
-  children = [],
-  position = 1,
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-  position?: number;
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "category",
-    name,
-    category_id: id,
-    parent_node_id: null,
-    note_id: null,
-    cover_note_id: null,
-    position,
-    note: null,
-    cover_note: null,
-    children,
-  });
-}
-
-function presentationTree(): ShowcaseNode[] {
-  return [
-    categoryNode({
-      id: 10,
-      name: "Summer",
-      position: 1,
-      children: [
-        noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK, 1),
-        groupingNode({
-          id: 20,
-          name: "Sub",
-          position: 2,
-          children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
-        }),
-      ],
-    }),
-    categoryNode({
-      id: 11,
-      name: "Vienna",
-      position: 2,
-      children: [],
-    }),
-  ];
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -301,12 +299,6 @@ beforeEach(() => {
     nodes: presentationTree(),
   });
 });
-
-async function openSub() {
-  await userEvent.click(
-    await screen.findByRole("button", { name: "Open grouping Sub" }),
-  );
-}
 
 describe("browsing a showcase read-only", () => {
   test("lands on expanded Categories with their contents inline", async () => {
@@ -484,9 +476,9 @@ describe("view-mode URL sync", () => {
 });
 
 describe("view/edit mode switching", () => {
-  function currentPath() {
+  const currentPath = function currentPath() {
     return screen.getByTestId("pathname").textContent;
-  }
+  };
 
   test("a bare showcase URL redirects to the view mode with the drill kept", async () => {
     expect.hasAssertions();
@@ -576,11 +568,11 @@ describe("entering a node", () => {
 });
 
 describe("the note card in view mode", () => {
-  async function openWithNote() {
+  const openWithNote = async function openWithNote() {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     return screen.findByRole("button", { name: "1917 · 1 leu" });
-  }
+  };
 
   test("hovering reveals the flip control but keeps the front", async () => {
     expect.hasAssertions();

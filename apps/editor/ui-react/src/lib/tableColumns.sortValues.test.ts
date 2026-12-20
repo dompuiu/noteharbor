@@ -13,19 +13,18 @@ const DATE_JAN_1_1917 = 19_170_101,
   GRADE_66 = 66,
   GRADE_65 = 65,
   GRADE_63 = 63,
-  GRADE_58 = 58;
+  GRADE_58 = 58,
+  // The printed text is what the collector reads; these values are what the
+  // Table orders on. A column that reads as a date or a number must never be
+  // Sorted as a string: `1917` and `01/01/1917` are the same year, and
+  // `1,000 Lei` is ten times `100 Lei`, not a word beginning with "1,0".
+  numberOrFail = function numberOrFail(value: number | null): number {
+    if (value == null) {
+      throw new Error("Expected a sort value");
+    }
 
-// The printed text is what the collector reads; these values are what the
-// Table orders on. A column that reads as a date or a number must never be
-// Sorted as a string: `1917` and `01/01/1917` are the same year, and
-// `1,000 Lei` is ten times `100 Lei`, not a word beginning with "1,0".
-function numberOrFail(value: number | null): number {
-  if (value == null) {
-    throw new Error("Expected a sort value");
-  }
-
-  return value;
-}
+    return value;
+  };
 
 describe("parseNoteDate", () => {
   test("reads the stored month-first dates", () => {

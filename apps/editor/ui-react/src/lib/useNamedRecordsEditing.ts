@@ -18,7 +18,9 @@ interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
 // Field, the default star and delete, plus the error line they share. Each
 // Change goes to the caller's callback; the hook only parks the cursor where
 // The change left it.
-export function useNamedRecordsEditing<T extends NamedRecord>({
+export const useNamedRecordsEditing = function useNamedRecordsEditing<
+  T extends NamedRecord,
+>({
   confirm,
   onCreate,
   onDelete,
@@ -35,183 +37,176 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     [error, setError] = useState("");
   // The trimmed draft, or null after reporting a missing name. Both commit
   // Paths (a row edit and the add row) open with the same guard.
-  function readDraftName(): string | null {
-    const name = draftName.trim();
+  let readDraftName = function readDraftName(): string | null {
+      const name = draftName.trim();
 
-    if (!name) {
-      setError("A name is required.");
-      return null;
-    }
+      if (!name) {
+        setError("A name is required.");
+        return null;
+      }
 
-    setError("");
-    return name;
-  }
-
-  function beginEdit(record: T) {
-    setEditingId(record.id);
-    setDraftName(record.name);
-    setError("");
-  }
-
-  // Cancel an edit. `refocus` is true for the deliberate paths (Escape, the
-  // Cancel button, an unchanged name) where the row should get the cursor
-  // Back; it stays false when the edit is abandoned because focus left the
-  // Row, so a click elsewhere is not undone by a jump back to the row.
-  function cancelEdit({ refocus = false }: { refocus?: boolean } = {}) {
-    setEditingId(null);
-    setDraftName("");
-
-    if (refocus) {
-      requestFocus({ id: editingId });
-    }
-  }
-
-  async function commitEdit(record: T) {
-    const name = readDraftName();
-
-    if (!name) {
-      return;
-    }
-
-    if (name === record.name) {
-      cancelEdit({ refocus: true });
-      return;
-    }
-
-    setBusyId(record.id);
-
-    try {
-      await onUpdate(record.id, name);
+      setError("");
+      return name;
+    },
+    beginEdit = function beginEdit(record: T) {
+      setEditingId(record.id);
+      setDraftName(record.name);
+      setError("");
+    },
+    // Cancel an edit. `refocus` is true for the deliberate paths (Escape, the
+    // Cancel button, an unchanged name) where the row should get the cursor
+    // Back; it stays false when the edit is abandoned because focus left the
+    // Row, so a click elsewhere is not undone by a jump back to the row.
+    cancelEdit = function cancelEdit({
+      refocus = false,
+    }: { refocus?: boolean } = {}) {
       setEditingId(null);
       setDraftName("");
-      requestFocus({ id: record.id });
-    } catch (updateError: unknown) {
-      setError(errorMessage(updateError));
-    }
-    setBusyId(null);
-  }
 
-  function beginAdd() {
-    setIsAdding(true);
-    setDraftName("");
-    setError("");
-  }
+      if (refocus) {
+        requestFocus({ id: editingId });
+      }
+    },
+    commitEdit = async function commitEdit(record: T) {
+      const name = readDraftName();
 
-  function cancelAdd() {
-    setIsAdding(false);
-    setDraftName("");
-    requestFocus({ add: true });
-  }
+      if (!name) {
+        return;
+      }
 
-  async function commitAdd() {
-    const name = readDraftName();
+      if (name === record.name) {
+        cancelEdit({ refocus: true });
+        return;
+      }
 
-    if (!name) {
-      return;
-    }
+      setBusyId(record.id);
 
-    setSaving(true);
-
-    try {
-      const created = await onCreate(name);
+      try {
+        await onUpdate(record.id, name);
+        setEditingId(null);
+        setDraftName("");
+        requestFocus({ id: record.id });
+      } catch (updateError: unknown) {
+        setError(errorMessage(updateError));
+      }
+      setBusyId(null);
+    },
+    beginAdd = function beginAdd() {
+      setIsAdding(true);
+      setDraftName("");
+      setError("");
+    },
+    cancelAdd = function cancelAdd() {
       setIsAdding(false);
       setDraftName("");
-      requestFocus(created?.id != null ? { id: created.id } : { add: true });
-    } catch (createError: unknown) {
-      setError(errorMessage(createError));
-    }
-    setSaving(false);
-  }
+      requestFocus({ add: true });
+    },
+    commitAdd = async function commitAdd() {
+      const name = readDraftName();
 
-  async function requestDelete(record: T) {
-    const confirmed = await confirm({
-      title: `Delete "${record.name}"?`,
-      body: "This cannot be undone.",
-      confirmLabel: "Delete",
-    });
+      if (!name) {
+        return;
+      }
 
-    if (!confirmed) {
-      return;
-    }
+      setSaving(true);
 
-    {
-      const index = records.findIndex((entry) => entry.id === record.id),
-        neighbour = records.at(index + 1) ?? null;
+      try {
+        const created = await onCreate(name);
+        setIsAdding(false);
+        setDraftName("");
+        requestFocus(created?.id != null ? { id: created.id } : { add: true });
+      } catch (createError: unknown) {
+        setError(errorMessage(createError));
+      }
+      setSaving(false);
+    },
+    requestDelete = async function requestDelete(record: T) {
+      const confirmed = await confirm({
+        title: `Delete "${record.name}"?`,
+        body: "This cannot be undone.",
+        confirmLabel: "Delete",
+      });
+
+      if (!confirmed) {
+        return;
+      }
+
+      {
+        const index = records.findIndex((entry) => entry.id === record.id),
+          neighbour = records.at(index + 1) ?? null;
+
+        setBusyId(record.id);
+        setError("");
+
+        try {
+          await onDelete(record.id);
+          requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
+        } catch (deleteError: unknown) {
+          setError(errorMessage(deleteError));
+        }
+      }
+      setBusyId(null);
+    },
+    setDefault = async function setDefault(record: T) {
+      if (record.isDefault) {
+        return;
+      }
 
       setBusyId(record.id);
       setError("");
 
       try {
-        await onDelete(record.id);
-        requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
-      } catch (deleteError: unknown) {
-        setError(errorMessage(deleteError));
+        await onSetDefault(record.id);
+      } catch (defaultError: unknown) {
+        setError(errorMessage(defaultError));
       }
-    }
-    setBusyId(null);
-  }
+      setBusyId(null);
+    },
+    handleRowKeyDown = function handleRowKeyDown(
+      event: ReactKeyboardEvent<HTMLTableRowElement>,
+      record: T,
+    ) {
+      // Only the row itself edits. Tab can move focus onto a control inside the
+      // Row (star, rename, delete), and those must activate themselves instead
+      // Of the row swallowing Enter/Space as it bubbles up.
+      if (event.target !== event.currentTarget) {
+        return;
+      }
 
-  async function setDefault(record: T) {
-    if (record.isDefault) {
-      return;
-    }
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        beginEdit(record);
+      }
+    },
+    handleEditKeyDown = function handleEditKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+      record: T,
+    ) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        void commitEdit(record);
+        return;
+      }
 
-    setBusyId(record.id);
-    setError("");
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelEdit({ refocus: true });
+      }
+    },
+    handleAddKeyDown = function handleAddKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        void commitAdd();
+        return;
+      }
 
-    try {
-      await onSetDefault(record.id);
-    } catch (defaultError: unknown) {
-      setError(errorMessage(defaultError));
-    }
-    setBusyId(null);
-  }
-
-  function handleRowKeyDown(
-    event: ReactKeyboardEvent<HTMLTableRowElement>,
-    record: T,
-  ) {
-    // Only the row itself edits. Tab can move focus onto a control inside the
-    // Row (star, rename, delete), and those must activate themselves instead
-    // Of the row swallowing Enter/Space as it bubbles up.
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      beginEdit(record);
-    }
-  }
-
-  function handleEditKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-    record: T,
-  ) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      void commitEdit(record);
-      return;
-    }
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      cancelEdit({ refocus: true });
-    }
-  }
-
-  function handleAddKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      void commitAdd();
-      return;
-    }
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      cancelAdd();
-    }
-  }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelAdd();
+      }
+    };
 
   return {
     beginAdd,
@@ -234,4 +229,4 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     setDraftName,
     setError,
   };
-}
+};

@@ -38,7 +38,7 @@ interface ListboxNavigation {
 // Escape dismisses the list, and Tab closes it behind the focus move. The
 // Caller keeps the keys around the map — the tag field's Backspace and comma,
 // The filter's Shift+Enter and its row hand-off — and its own Enter fallback.
-export function useListboxNavigation({
+export const useListboxNavigation = function useListboxNavigation({
   optionCount,
   highlighted,
   setHighlighted,
@@ -50,83 +50,83 @@ export function useListboxNavigation({
   onEscape,
   onTab,
 }: UseListboxNavigationOptions): ListboxNavigation {
-  function opensOn(key: ListboxArrowKey): boolean {
-    return closedArrow !== "downOnly" || key === "ArrowDown";
-  }
-
-  function move(step: -1 | 1): void {
-    if (!optionCount) {
-      return;
-    }
-
-    setHighlighted((current) => {
-      if (current < 0) {
-        return step > 0 ? 0 : optionCount - 1;
+  const opensOn = function opensOn(key: ListboxArrowKey): boolean {
+      return closedArrow !== "downOnly" || key === "ArrowDown";
+    },
+    move = function move(step: -1 | 1): void {
+      if (!optionCount) {
+        return;
       }
 
-      return (current + step + optionCount) % optionCount;
-    });
-  }
+      setHighlighted((current) => {
+        if (current < 0) {
+          return step > 0 ? 0 : optionCount - 1;
+        }
 
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>): boolean {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (!isOpen) {
-        if (!opensOn(event.key)) {
+        return (current + step + optionCount) % optionCount;
+      });
+    },
+    handleKeyDown = function handleKeyDown(
+      event: ReactKeyboardEvent<HTMLElement>,
+    ): boolean {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (!isOpen) {
+          if (!opensOn(event.key)) {
+            return false;
+          }
+
+          event.preventDefault();
+          onOpen?.(event.key);
+
+          if (closedArrow === "openAndMove") {
+            move(event.key === "ArrowDown" ? 1 : -1);
+          }
+
+          return true;
+        }
+
+        event.preventDefault();
+        move(event.key === "ArrowDown" ? 1 : -1);
+        return true;
+      }
+
+      if ((event.key === "Home" || event.key === "End") && isOpen) {
+        if (!homeEnd) {
           return false;
         }
 
         event.preventDefault();
-        onOpen?.(event.key);
 
-        if (closedArrow === "openAndMove") {
-          move(event.key === "ArrowDown" ? 1 : -1);
+        if (optionCount) {
+          setHighlighted(event.key === "Home" ? 0 : optionCount - 1);
         }
 
         return true;
       }
 
-      event.preventDefault();
-      move(event.key === "ArrowDown" ? 1 : -1);
-      return true;
-    }
+      if (event.key === "Enter" && isOpen) {
+        if (highlighted < 0 || highlighted >= optionCount) {
+          return false;
+        }
 
-    if ((event.key === "Home" || event.key === "End") && isOpen) {
-      if (!homeEnd) {
-        return false;
+        event.preventDefault();
+        onPick?.(highlighted);
+        return true;
       }
 
-      event.preventDefault();
-
-      if (optionCount) {
-        setHighlighted(event.key === "Home" ? 0 : optionCount - 1);
+      if (event.key === "Escape" && isOpen) {
+        event.preventDefault();
+        onEscape?.(event);
+        return true;
       }
 
-      return true;
-    }
-
-    if (event.key === "Enter" && isOpen) {
-      if (highlighted < 0 || highlighted >= optionCount) {
-        return false;
+      if (event.key === "Tab" && isOpen && onTab) {
+        onTab();
+        return true;
       }
 
-      event.preventDefault();
-      onPick?.(highlighted);
-      return true;
-    }
-
-    if (event.key === "Escape" && isOpen) {
-      event.preventDefault();
-      onEscape?.(event);
-      return true;
-    }
-
-    if (event.key === "Tab" && isOpen && onTab) {
-      onTab();
-      return true;
-    }
-
-    return false;
-  }
+      return false;
+    };
 
   return {
     handleKeyDown,
@@ -134,4 +134,4 @@ export function useListboxNavigation({
       scrollIntoViewIfSupported(element, { block: "nearest" });
     },
   };
-}
+};

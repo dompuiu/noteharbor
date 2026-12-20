@@ -34,101 +34,98 @@ const INITIAL_CREATED_RECORD_ID = 100,
     { id: 1, isDefault: true, name: "Alpha" },
     { id: 2, isDefault: false, name: "Beta" },
     { id: 3, isDefault: false, name: "Gamma" },
-  ];
+  ],
+  // A controlled parent: the table is stateless, so CRUD tests need a host that
+  // Applies each callback to the record list and feeds it back in.
+  Harness = function Harness({
+    initialRecords = baseRecords,
+    onCreate = vi.fn(),
+    onDelete = vi.fn(),
+    onReorder,
+    onSetDefault = vi.fn(),
+    onUpdate = vi.fn(),
+  }: HarnessProps) {
+    const [records, setRecords] = useState(initialRecords),
+      nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
-// A controlled parent: the table is stateless, so CRUD tests need a host that
-// Applies each callback to the record list and feeds it back in.
-function Harness({
-  initialRecords = baseRecords,
-  onCreate = vi.fn(),
-  onDelete = vi.fn(),
-  onReorder,
-  onSetDefault = vi.fn(),
-  onUpdate = vi.fn(),
-}: HarnessProps) {
-  const [records, setRecords] = useState(initialRecords),
-    nextId = useRef(INITIAL_CREATED_RECORD_ID);
-
-  return (
-    <NamedRecordsTable
-      ariaLabel="Collections"
-      emptyText="No collections yet."
-      itemLabel="collection"
-      records={records}
-      onCreate={async (name) => {
-        const created = { id: (nextId.current += 1), isDefault: false, name };
-        await onCreate(name);
-        setRecords((current) => [...current, created]);
-        return created;
-      }}
-      onDelete={async (id) => {
-        await onDelete(id);
-        setRecords((current) => current.filter((record) => record.id !== id));
-      }}
-      onReorder={
-        onReorder
-          ? async (ids) => {
-              await onReorder(ids);
-              setRecords((current) =>
-                ids
-                  .map((id) => current.find((record) => record.id === id))
-                  .filter(
-                    (record): record is NamedRecord => record !== undefined,
-                  ),
-              );
-            }
-          : undefined
-      }
-      onSetDefault={async (id) => {
-        await onSetDefault(id);
-        setRecords((current) =>
-          current.map((record) => ({
-            ...record,
-            isDefault: record.id === id,
-          })),
-        );
-      }}
-      onUpdate={async (id, name) => {
-        await onUpdate(id, name);
-        setRecords((current) =>
-          current.map((record) =>
-            record.id === id ? { ...record, name } : record,
-          ),
-        );
-      }}
-    />
-  );
-}
-
-function requireElement(value: Element | null): HTMLElement {
-  if (!value) {
-    throw new Error("Expected element to exist");
-  }
-  return value as unknown as HTMLElement;
-}
-
-function rowFor(name: string): HTMLElement {
-  return requireElement(screen.getByText(name).closest("tr"));
-}
-
-function renderTable() {
-  return render(<Harness />);
-}
-
-function dragEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer() {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
+    return (
+      <NamedRecordsTable
+        ariaLabel="Collections"
+        emptyText="No collections yet."
+        itemLabel="collection"
+        records={records}
+        onCreate={async (name) => {
+          const created = { id: (nextId.current += 1), isDefault: false, name };
+          await onCreate(name);
+          setRecords((current) => [...current, created]);
+          return created;
+        }}
+        onDelete={async (id) => {
+          await onDelete(id);
+          setRecords((current) => current.filter((record) => record.id !== id));
+        }}
+        onReorder={
+          onReorder
+            ? async (ids) => {
+                await onReorder(ids);
+                setRecords((current) =>
+                  ids
+                    .map((id) => current.find((record) => record.id === id))
+                    .filter(
+                      (record): record is NamedRecord => record !== undefined,
+                    ),
+                );
+              }
+            : undefined
+        }
+        onSetDefault={async (id) => {
+          await onSetDefault(id);
+          setRecords((current) =>
+            current.map((record) => ({
+              ...record,
+              isDefault: record.id === id,
+            })),
+          );
+        }}
+        onUpdate={async (id, name) => {
+          await onUpdate(id, name);
+          setRecords((current) =>
+            current.map((record) =>
+              record.id === id ? { ...record, name } : record,
+            ),
+          );
+        }}
+      />
+    );
+  },
+  requireElement = function requireElement(value: Element | null): HTMLElement {
+    if (!value) {
+      throw new Error("Expected element to exist");
+    }
+    return value as unknown as HTMLElement;
+  },
+  rowFor = function rowFor(name: string): HTMLElement {
+    return requireElement(screen.getByText(name).closest("tr"));
+  },
+  renderTable = function renderTable() {
+    return render(<Harness />);
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer() {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    };
   };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -7,7 +7,14 @@ import {
 } from "./noteRuns";
 import type { Note } from "../types/domain";
 
-const THIRD_NOTE_ID = 3,
+const note = function note(id: number, displayOrder: number | null = id): Note {
+    return {
+      id,
+      collection_id: 1,
+      display_order: displayOrder,
+    } as Note;
+  },
+  THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
   LAST_ROW_INDEX = 3,
   UNSET_DISPLAY_ORDER_NOTE_ID = 7,
@@ -15,14 +22,6 @@ const THIRD_NOTE_ID = 3,
   EXISTING_DISPLAY_ORDER = 5,
   notes = [note(1), note(2), note(THIRD_NOTE_ID), note(FOURTH_NOTE_ID)],
   ids = (list: Note[]) => list.map((entry) => entry.id);
-
-function note(id: number, displayOrder: number | null = id): Note {
-  return {
-    id,
-    collection_id: 1,
-    display_order: displayOrder,
-  } as Note;
-}
 
 describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {

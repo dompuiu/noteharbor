@@ -9,7 +9,16 @@ import type {
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const NON_STRING_SOURCE = 42,
-  PRELOAD_DELAY_MS = 200;
+  PRELOAD_DELAY_MS = 200,
+  requireImage = function requireImage(
+    image: HTMLImageElement | null,
+  ): FakeImage {
+    if (!image) {
+      throw new Error("expected a preloaded image");
+    }
+
+    return image as unknown as FakeImage;
+  };
 
 interface ImagePreloadModule {
   getPreloadedImage: typeof getPreloadedImage;
@@ -40,14 +49,6 @@ class FakeImage {
     this.decodeCalls += 1;
     return Promise.resolve();
   }
-}
-
-function requireImage(image: HTMLImageElement | null): FakeImage {
-  if (!image) {
-    throw new Error("expected a preloaded image");
-  }
-
-  return image as unknown as FakeImage;
 }
 
 beforeEach(async () => {
@@ -192,7 +193,7 @@ describe("neighbouringImageSources", () => {
 });
 
 describe("useImagePreload", () => {
-  function PreloadHarness({
+  const PreloadHarness = function PreloadHarness({
     srcs,
     options,
   }: {
@@ -201,7 +202,7 @@ describe("useImagePreload", () => {
   }) {
     module.useImagePreload(srcs, options);
     return null;
-  }
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();

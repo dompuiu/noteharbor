@@ -6,7 +6,16 @@ import { TablePerfBoundary } from "./TablePerfBoundary";
 
 // Counts how many times the lazy overlay module is actually imported. The
 // Boundary must not pull in the Profiler when the flag is off.
-const overlayModule = vi.hoisted(() => ({ loads: 0 }));
+const overlayModule = vi.hoisted(() => ({ loads: 0 })),
+  renderAt = function renderAt(entry: string) {
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <TablePerfBoundary>
+          <div data-testid="table-body">the table</div>
+        </TablePerfBoundary>
+      </MemoryRouter>,
+    );
+  };
 
 vi.mock("./TablePerfOverlay", () => {
   overlayModule.loads += 1;
@@ -22,16 +31,6 @@ vi.mock("./TablePerfOverlay", () => {
     },
   };
 });
-
-function renderAt(entry: string) {
-  return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <TablePerfBoundary>
-        <div data-testid="table-body">the table</div>
-      </TablePerfBoundary>
-    </MemoryRouter>,
-  );
-}
 
 test("renders the table untouched and imports no profiler without the flag", () => {
   expect.hasAssertions();

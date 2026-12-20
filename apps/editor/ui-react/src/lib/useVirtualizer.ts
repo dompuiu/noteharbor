@@ -8,48 +8,39 @@ import {
 } from "@tanstack/react-virtual";
 import type { ReactVirtualizerOptions } from "@tanstack/react-virtual";
 
-const useIsomorphicLayoutEffect =
-  typeof document !== "undefined" ? useLayoutEffect : useEffect;
-
-type CompatibleVirtualizerOptions<
-  TScrollElement extends Element,
-  TItemElement extends Element,
-> = Omit<
-  ReactVirtualizerOptions<TScrollElement, TItemElement>,
-  "observeElementRect" | "observeElementOffset" | "scrollToFn"
->;
-
-// TanStack Virtual's hooks and class both default to their own observers and
-// Scroll functions. The wrapper supplies the same built-ins for the initial
-// Options and every update so both paths stay identical.
-function virtualizerOptions<
-  TScrollElement extends Element,
-  TItemElement extends Element,
->(
-  options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
-  rerender: () => void,
-): ReactVirtualizerOptions<TScrollElement, TItemElement> {
-  return {
-    ...options,
-    observeElementRect,
-    observeElementOffset,
-    scrollToFn: elementScroll,
-    onChange: (current, sync) => {
-      if (options.useFlushSync !== false && sync) {
-        flushSync(() => rerender());
-      } else {
-        rerender();
-      }
-      options.onChange?.(current, sync);
-    },
+let useIsomorphicLayoutEffect =
+    typeof document !== "undefined" ? useLayoutEffect : useEffect,
+  // TanStack Virtual's hooks and class both default to their own observers and
+  // Scroll functions. The wrapper supplies the same built-ins for the initial
+  // Options and every update so both paths stay identical.
+  virtualizerOptions = function virtualizerOptions<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(
+    options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
+    rerender: () => void,
+  ): ReactVirtualizerOptions<TScrollElement, TItemElement> {
+    return {
+      ...options,
+      observeElementRect,
+      observeElementOffset,
+      scrollToFn: elementScroll,
+      onChange: (current, sync) => {
+        if (options.useFlushSync !== false && sync) {
+          flushSync(() => rerender());
+        } else {
+          rerender();
+        }
+        options.onChange?.(current, sync);
+      },
+    };
   };
-}
 
 // The React Compiler skips components and hooks that call TanStack Virtual's
 // `useVirtualizer()`, because the returned instance has mutable methods. This
 // Hook drives the Virtualizer class directly, keeping the same options and
 // Lifecycle without exposing the incompatible hook API to the compiler.
-export function useVirtualizer<
+export const useVirtualizer = function useVirtualizer<
   TScrollElement extends Element,
   TItemElement extends Element,
 >(options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>) {
@@ -84,4 +75,12 @@ export function useVirtualizer<
     scrollToIndex: instance.scrollToIndex,
     scrollToOffset: instance.scrollToOffset,
   };
-}
+};
+
+type CompatibleVirtualizerOptions<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+> = Omit<
+  ReactVirtualizerOptions<TScrollElement, TItemElement>,
+  "observeElementRect" | "observeElementOffset" | "scrollToFn"
+>;

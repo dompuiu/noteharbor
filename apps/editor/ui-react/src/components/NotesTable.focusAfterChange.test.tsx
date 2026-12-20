@@ -31,7 +31,76 @@ vi.mock("../lib/collections", () => ({
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   THIRD_NOTE_ID = 3,
-  CREATED_NOTE_ID = 99;
+  CREATED_NOTE_ID = 99,
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({
+      id,
+      display_order: id,
+      denomination,
+    });
+  },
+  noteById = function noteById(id: number): Note {
+    const found = notesDb.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`missing note ${id}`);
+    }
+
+    return found;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="route-hash">{location.hash}</output>;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <LocationProbe />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[
+            makeCollection({ id: 1, name: "Test" }),
+            makeCollection({ id: 2, name: "Archive" }),
+          ]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  rowFor = async function rowFor(
+    denomination: string,
+  ): Promise<HTMLTableRowElement> {
+    const cell = await screen.findByText(denomination),
+      row = cell.closest("tr");
+    if (!(row instanceof HTMLTableRowElement)) {
+      throw new TypeError(`missing row for ${denomination}`);
+    }
+
+    return row;
+  },
+  railAddButton = function railAddButton() {
+    return screen.getByRole("button", { name: "Add note" });
+  },
+  editorSubmitButton = function editorSubmitButton() {
+    return screen.getByRole("button", { name: "Add" });
+  },
+  confirmDelete = async function confirmDelete(user: UserEvent) {
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+  },
+  // The four row actions live behind one button now; open its menu and pick the
+  // Item by its accessible name.
+  chooseRowAction = async function chooseRowAction(
+    user: UserEvent,
+    noteLabel: string,
+    action: string,
+  ) {
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${noteLabel}` }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: action }));
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -66,86 +135,10 @@ import {
 // Same collection the table is about to show.
 let notesDb: Note[];
 
-function note(id: number, denomination: string): Note {
-  return makeNote({
-    id,
-    display_order: id,
-    denomination,
-  });
-}
-
-function noteById(id: number): Note {
-  const found = notesDb.find((entry) => entry.id === id);
-  if (!found) {
-    throw new Error(`missing note ${id}`);
-  }
-
-  return found;
-}
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="route-hash">{location.hash}</output>;
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <LocationProbe />
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[
-          makeCollection({ id: 1, name: "Test" }),
-          makeCollection({ id: 2, name: "Archive" }),
-        ]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
-async function rowFor(denomination: string): Promise<HTMLTableRowElement> {
-  const cell = await screen.findByText(denomination),
-    row = cell.closest("tr");
-  if (!(row instanceof HTMLTableRowElement)) {
-    throw new TypeError(`missing row for ${denomination}`);
-  }
-
-  return row;
-}
-
-function railAddButton() {
-  return screen.getByRole("button", { name: "Add note" });
-}
-
-function editorSubmitButton() {
-  return screen.getByRole("button", { name: "Add" });
-}
-
-async function confirmDelete(user: UserEvent) {
-  const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-}
-
-// The four row actions live behind one button now; open its menu and pick the
-// Item by its accessible name.
-async function chooseRowAction(
-  user: UserEvent,
-  noteLabel: string,
-  action: string,
-) {
-  await user.click(
-    screen.getByRole("button", { name: `Actions for ${noteLabel}` }),
-  );
-  await user.click(screen.getByRole("menuitem", { name: action }));
 }
 
 beforeEach(() => {
@@ -538,7 +531,10 @@ describe("The note editor hands the cursor back", () => {
 });
 
 describe("Note editor Escape", () => {
-  async function openEditorOn(user: UserEvent, denomination = "AAAA") {
+  const openEditorOn = async function openEditorOn(
+    user: UserEvent,
+    denomination = "AAAA",
+  ) {
     renderTable();
     await screen.findByText(denomination);
     await chooseRowAction(user, denomination, "Edit");
@@ -548,7 +544,7 @@ describe("Note editor Escape", () => {
       expect(field).toHaveFocus();
     });
     return field;
-  }
+  };
 
   test("Escape blurs a focused field before it closes the editor", async () => {
     expect.hasAssertions();

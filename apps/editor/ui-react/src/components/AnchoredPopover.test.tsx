@@ -13,16 +13,6 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { AnchoredPopover } from "./AnchoredPopover";
 
-function RouteChanger() {
-  const navigate = useNavigate();
-
-  return (
-    <button onClick={() => navigate("/elsewhere")} type="button">
-      Change route
-    </button>
-  );
-}
-
 type PopoverProps = ComponentProps<typeof AnchoredPopover>;
 
 interface HarnessProps {
@@ -38,51 +28,6 @@ interface HarnessProps {
   routeChanger?: boolean;
 }
 
-function Harness({
-  align,
-  children,
-  closeOnRouteChange,
-  initialFocus,
-  onKeyDown,
-  onOuterKeyDown,
-  popoverRef,
-  revealOnOpen,
-  role = "dialog",
-  routeChanger = false,
-}: HarnessProps) {
-  return (
-    <MemoryRouter>
-      <div onKeyDown={onOuterKeyDown}>
-        <button type="button">Outside</button>
-        {routeChanger ? <RouteChanger /> : null}
-        <AnchoredPopover
-          align={align}
-          className="test-panel"
-          closeOnRouteChange={closeOnRouteChange}
-          initialFocus={initialFocus}
-          onKeyDown={onKeyDown}
-          panelLabel="Test panel"
-          ref={popoverRef}
-          renderTrigger={({ open, triggerProps }) => (
-            <button {...triggerProps} className="test-trigger" type="button">
-              {open ? "Opened" : "Open"}
-            </button>
-          )}
-          revealOnOpen={revealOnOpen}
-          role={role}
-        >
-          {children ?? (
-            <>
-              <input aria-label="Panel choice" type="checkbox" />
-              <p>Panel body</p>
-            </>
-          )}
-        </AnchoredPopover>
-      </div>
-    </MemoryRouter>
-  );
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -96,21 +41,104 @@ interface RectInput {
   width: number;
 }
 
-function rect({ bottom, height, left, right, top, width }: RectInput): DOMRect {
-  return {
+const RouteChanger = function RouteChanger() {
+    const navigate = useNavigate();
+
+    return (
+      <button onClick={() => navigate("/elsewhere")} type="button">
+        Change route
+      </button>
+    );
+  },
+  Harness = function Harness({
+    align,
+    children,
+    closeOnRouteChange,
+    initialFocus,
+    onKeyDown,
+    onOuterKeyDown,
+    popoverRef,
+    revealOnOpen,
+    role = "dialog",
+    routeChanger = false,
+  }: HarnessProps) {
+    return (
+      <MemoryRouter>
+        <div onKeyDown={onOuterKeyDown}>
+          <button type="button">Outside</button>
+          {routeChanger ? <RouteChanger /> : null}
+          <AnchoredPopover
+            align={align}
+            className="test-panel"
+            closeOnRouteChange={closeOnRouteChange}
+            initialFocus={initialFocus}
+            onKeyDown={onKeyDown}
+            panelLabel="Test panel"
+            ref={popoverRef}
+            renderTrigger={({ open, triggerProps }) => (
+              <button {...triggerProps} className="test-trigger" type="button">
+                {open ? "Opened" : "Open"}
+              </button>
+            )}
+            revealOnOpen={revealOnOpen}
+            role={role}
+          >
+            {children ?? (
+              <>
+                <input aria-label="Panel choice" type="checkbox" />
+                <p>Panel body</p>
+              </>
+            )}
+          </AnchoredPopover>
+        </div>
+      </MemoryRouter>
+    );
+  },
+  rect = function rect({
     bottom,
     height,
     left,
     right,
     top,
     width,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  };
-}
+  }: RectInput): DOMRect {
+    return {
+      bottom,
+      height,
+      left,
+      right,
+      top,
+      width,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    };
+  },
+  // `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
+  // Their own viewport boxes.
+  mockRects = function mockRects(anchor: DOMRect, panel: DOMRect) {
+    return vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function mockedRect(this: HTMLElement) {
+        return this.classList.contains("test-panel") ? panel : anchor;
+      });
+  },
+  trigger = function trigger() {
+    return screen.getByRole("button", { name: /Open/ });
+  },
+  panel = function panel() {
+    return screen.queryByRole("dialog", { name: "Test panel" });
+  },
+  requirePanel = function requirePanel(): HTMLElement {
+    const found = panel();
 
-const anchorBox = rect({
+    if (!found) {
+      throw new Error("Expected the test panel to be open");
+    }
+
+    return found;
+  },
+  anchorBox = rect({
     bottom: 60,
     height: 40,
     left: 220,
@@ -126,34 +154,6 @@ const anchorBox = rect({
     top: 0,
     width: 160,
   });
-
-// `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
-// Their own viewport boxes.
-function mockRects(anchor: DOMRect, panel: DOMRect) {
-  return vi
-    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockImplementation(function mockedRect(this: HTMLElement) {
-      return this.classList.contains("test-panel") ? panel : anchor;
-    });
-}
-
-function trigger() {
-  return screen.getByRole("button", { name: /Open/ });
-}
-
-function panel() {
-  return screen.queryByRole("dialog", { name: "Test panel" });
-}
-
-function requirePanel(): HTMLElement {
-  const found = panel();
-
-  if (!found) {
-    throw new Error("Expected the test panel to be open");
-  }
-
-  return found;
-}
 
 describe("AnchoredPopover", () => {
   test("wires the trigger's aria to the panel while it is open", async () => {

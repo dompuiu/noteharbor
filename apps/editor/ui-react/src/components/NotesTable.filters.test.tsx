@@ -65,48 +65,92 @@ const {
     disconnect() {}
   }
 
-  function note(id: number, overrides: Partial<Note> = {}): Note {
-    return makeNote({
-      id,
-      display_order: id,
-      denomination: `NOTE-${id}`,
-      ...overrides,
-    });
-  }
+  let rectMock: MockInstance<() => DOMRect>,
+    note = function note(id: number, overrides: Partial<Note> = {}): Note {
+      return makeNote({
+        id,
+        display_order: id,
+        denomination: `NOTE-${id}`,
+        ...overrides,
+      });
+    },
+    requireElement = function requireElement<T>(
+      element: T | null | undefined,
+      what: string,
+    ): T {
+      if (!element) {
+        throw new Error(`missing ${what}`);
+      }
 
-  let rectMock: MockInstance<() => DOMRect>;
+      return element;
+    },
+    filterChips = function filterChips(): HTMLElement {
+      return requireElement(
+        document.querySelector<HTMLElement>(".table-filter-chips"),
+        "filter chips",
+      );
+    },
+    readSavedTableState = function readSavedTableState(
+      collectionId: number,
+    ): SavedTableState {
+      const raw = window.localStorage.getItem(
+        `noteharbor.notesTableState.${collectionId}`,
+      );
 
-  function requireElement<T>(element: T | null | undefined, what: string): T {
-    if (!element) {
-      throw new Error(`missing ${what}`);
-    }
+      if (raw == null) {
+        throw new Error("missing saved table state");
+      }
 
-    return element;
-  }
-
-  function filterChips(): HTMLElement {
-    return requireElement(
-      document.querySelector<HTMLElement>(".table-filter-chips"),
-      "filter chips",
-    );
-  }
+      return JSON.parse(raw) as SavedTableState;
+    },
+    renderTable = function renderTable(hash = "") {
+      return render(
+        <MemoryRouter initialEntries={[`/catalog/collections/1/view${hash}`]}>
+          <NotesTable
+            collection={makeCollection({ id: 1, name: "Test" })}
+            collectionId={1}
+            collections={[makeCollection({ id: 1, name: "Test" })]}
+            collectionsError=""
+            loadingCollections={false}
+          />
+        </MemoryRouter>,
+      );
+    },
+    chooseField = async function chooseField(
+      user: UserEvent,
+      label: string,
+    ): Promise<void> {
+      await chooseFilterField(user, label);
+    },
+    filterInput = function filterInput(label: string): HTMLElement {
+      return screen.getByLabelText(`Filter ${label}`);
+    },
+    // Choose the field, type the value and commit it with Enter.
+    commitChip = async function commitChip(
+      user: UserEvent,
+      label: string,
+      value: string,
+    ): Promise<void> {
+      await chooseField(user, label);
+      await user.type(filterInput(label), `${value}{Enter}`);
+    },
+    // Replace clears the rail, so any commit that must keep the earlier chips
+    // Latches Add first.
+    latchAdd = async function latchAdd(user: UserEvent): Promise<void> {
+      await user.keyboard("{Shift>}{Enter}{/Shift}");
+    },
+    // The mode control's name gains a `Flip:` prefix while the field has a draft,
+    // So both states are found by the part that names the target mode.
+    filterModeButton = function filterModeButton(target: string): HTMLElement {
+      return screen.getByRole("button", {
+        name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
+      });
+    };
 
   interface SavedTableState {
     sortKey: string;
     sortDirection: string;
     visibleColumnKeys: string[];
-  }
-
-  function readSavedTableState(collectionId: number): SavedTableState {
-    const raw = window.localStorage.getItem(
-      `noteharbor.notesTableState.${collectionId}`,
-    );
-
-    if (raw == null) {
-      throw new Error("missing saved table state");
-    }
-
-    return JSON.parse(raw) as SavedTableState;
   }
 
   const tagNotes = [
@@ -134,52 +178,6 @@ const {
         serial: "SER-3",
       }),
     ];
-
-  function renderTable(hash = "") {
-    return render(
-      <MemoryRouter initialEntries={[`/catalog/collections/1/view${hash}`]}>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
-  }
-
-  async function chooseField(user: UserEvent, label: string): Promise<void> {
-    await chooseFilterField(user, label);
-  }
-
-  function filterInput(label: string): HTMLElement {
-    return screen.getByLabelText(`Filter ${label}`);
-  }
-
-  // Choose the field, type the value and commit it with Enter.
-  async function commitChip(
-    user: UserEvent,
-    label: string,
-    value: string,
-  ): Promise<void> {
-    await chooseField(user, label);
-    await user.type(filterInput(label), `${value}{Enter}`);
-  }
-
-  // Replace clears the rail, so any commit that must keep the earlier chips
-  // Latches Add first.
-  async function latchAdd(user: UserEvent): Promise<void> {
-    await user.keyboard("{Shift>}{Enter}{/Shift}");
-  }
-
-  // The mode control's name gains a `Flip:` prefix while the field has a draft,
-  // So both states are found by the part that names the target mode.
-  function filterModeButton(target: string): HTMLElement {
-    return screen.getByRole("button", {
-      name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
-    });
-  }
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1646,9 +1644,9 @@ const {
       const addHint =
         "Pick a field, type, press ⏎. Same field ORs, different fields AND.";
 
-      function filterHint(): HTMLElement | null {
+      let filterHint = function filterHint(): HTMLElement | null {
         return document.querySelector<HTMLElement>(".table-filter-hint");
-      }
+      };
 
       test("the idle rail states the Replace default beside the field", async () => {
         expect.hasAssertions();
@@ -1717,19 +1715,43 @@ const {
   // Toolbar band above it: inside `.table-shell` and ahead of the scrollport, so
   // They never pan with the columns and never scroll away with the rows.
   describe("NotesTable filter rail", () => {
-    function shell(): HTMLElement {
-      return requireElement(
-        document.querySelector<HTMLElement>(".table-shell"),
-        "table shell",
-      );
-    }
+    const shell = function shell(): HTMLElement {
+        return requireElement(
+          document.querySelector<HTMLElement>(".table-shell"),
+          "table shell",
+        );
+      },
+      rail = function rail(): HTMLElement {
+        return requireElement(
+          shell().querySelector<HTMLElement>(".table-rail"),
+          "table rail",
+        );
+      },
+      // The chips start on the filter field's own line and take a line of their
+      // Own only when that line cannot hold them. The rail's trailing cluster
+      // Decides how much room is left, so both tests state its measured width.
+      mockRailWidths = function mockRailWidths(
+        railWidth: number,
+        actionsWidth: number,
+      ): void {
+        rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
+          const width = this.classList.contains("table-rail-actions")
+            ? actionsWidth
+            : railWidth;
 
-    function rail(): HTMLElement {
-      return requireElement(
-        shell().querySelector<HTMLElement>(".table-rail"),
-        "table rail",
-      );
-    }
+          return {
+            width,
+            height: 600,
+            top: 0,
+            left: 0,
+            right: width,
+            bottom: 600,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          };
+        });
+      };
 
     test("the filter bar is the card's rail, above the rows", async () => {
       expect.hasAssertions();
@@ -1834,29 +1856,6 @@ const {
         ).toBeInTheDocument();
       }
     });
-
-    // The chips start on the filter field's own line and take a line of their
-    // Own only when that line cannot hold them. The rail's trailing cluster
-    // Decides how much room is left, so both tests state its measured width.
-    function mockRailWidths(railWidth: number, actionsWidth: number): void {
-      rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
-        const width = this.classList.contains("table-rail-actions")
-          ? actionsWidth
-          : railWidth;
-
-        return {
-          width,
-          height: 600,
-          top: 0,
-          left: 0,
-          right: width,
-          bottom: 600,
-          x: 0,
-          y: 0,
-          toJSON: () => ({}),
-        };
-      });
-    }
 
     test("the chips share the field's line while they fit beside it", async () => {
       expect.hasAssertions();
@@ -2005,13 +2004,12 @@ const {
   // It reaches the rail's trailing cluster, and Shift+Tab walks back the same
   // Way. Only the DOM order decides this, so the assertions are plain tabs.
   describe("NotesTable filter bar tab order", () => {
-    function addNoteButton() {
-      return screen.getByRole("button", { name: "Add note" });
-    }
-
-    function columnsButton() {
-      return screen.getByRole("button", { name: "Columns" });
-    }
+    const addNoteButton = function addNoteButton() {
+        return screen.getByRole("button", { name: "Add note" });
+      },
+      columnsButton = function columnsButton() {
+        return screen.getByRole("button", { name: "Columns" });
+      };
 
     test("Tab leaves the field for the mode control, then Add note", async () => {
       expect.hasAssertions();

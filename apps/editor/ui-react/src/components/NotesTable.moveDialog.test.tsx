@@ -63,96 +63,91 @@ import { defaultTableState } from "../lib/notesTableState";
     makeCollection({ id: 2, name: "Other" }),
   ];
 
-  let notesDb: Note[], targetNotes: Note[];
+  let notesDb: Note[],
+    targetNotes: Note[],
+    note = function note(id: number, denomination: string): Note {
+      return makeNote({
+        id,
+        display_order: id,
+        denomination,
+      });
+    },
+    noteById = function noteById(notes: Note[], id: number): Note {
+      const found = notes.find((entry) => entry.id === id);
+      if (!found) {
+        throw new Error(`missing note ${id}`);
+      }
 
-  function note(id: number, denomination: string): Note {
-    return makeNote({
-      id,
-      display_order: id,
-      denomination,
-    });
-  }
+      return found;
+    },
+    requireElement = function requireElement<T extends Element>(
+      element: T | null,
+      label: string,
+    ): T {
+      if (element === null) {
+        throw new Error(`missing ${label}`);
+      }
 
-  function noteById(notes: Note[], id: number): Note {
-    const found = notes.find((entry) => entry.id === id);
-    if (!found) {
-      throw new Error(`missing note ${id}`);
-    }
+      return element;
+    },
+    storedState = function storedState(key: string): string {
+      const value = window.localStorage.getItem(key);
+      if (value === null) {
+        throw new Error(`missing stored state ${key}`);
+      }
 
-    return found;
-  }
-
-  function requireElement<T extends Element>(
-    element: T | null,
-    label: string,
-  ): T {
-    if (element === null) {
-      throw new Error(`missing ${label}`);
-    }
-
-    return element;
-  }
-
-  function storedState(key: string): string {
-    const value = window.localStorage.getItem(key);
-    if (value === null) {
-      throw new Error(`missing stored state ${key}`);
-    }
-
-    return value;
-  }
+      return value;
+    },
+    LocationProbe = function LocationProbe() {
+      const location = useLocation();
+      return (
+        <div data-testid="route">
+          {location.pathname}
+          {location.search}
+          {location.hash}
+        </div>
+      );
+    },
+    renderTable = function renderTable({
+      collectionList = collections,
+    }: { collectionList?: typeof collections } = {}) {
+      return render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <LocationProbe />
+          <NotesTable
+            collection={collectionList[0]}
+            collectionId={collectionList[0].id}
+            collections={collectionList}
+            collectionsError=""
+            loadingCollections={false}
+          />
+        </MemoryRouter>,
+      );
+    },
+    currentRoute = function currentRoute() {
+      return screen.getByTestId("route").textContent;
+    },
+    openRowMenu = async function openRowMenu(
+      user: UserEvent,
+      denomination: string,
+    ) {
+      await screen.findByText(denomination);
+      await user.click(
+        screen.getByRole("button", { name: `Actions for ${denomination}` }),
+      );
+      return screen.findByRole("menu", { name: `Actions for ${denomination}` });
+    },
+    openBulkMove = async function openBulkMove(user: UserEvent) {
+      await screen.findByText("AAAA");
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await user.click(screen.getByRole("button", { name: "Move to…" }));
+      return screen.findByRole("dialog", { name: "Move note" });
+    };
 
   class FakeResizeObserver {
     observe() {}
     unobserve() {}
     disconnect() {}
-  }
-
-  function LocationProbe() {
-    const location = useLocation();
-    return (
-      <div data-testid="route">
-        {location.pathname}
-        {location.search}
-        {location.hash}
-      </div>
-    );
-  }
-
-  function renderTable({
-    collectionList = collections,
-  }: { collectionList?: typeof collections } = {}) {
-    return render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <LocationProbe />
-        <NotesTable
-          collection={collectionList[0]}
-          collectionId={collectionList[0].id}
-          collections={collectionList}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
-  }
-
-  function currentRoute() {
-    return screen.getByTestId("route").textContent;
-  }
-
-  async function openRowMenu(user: UserEvent, denomination: string) {
-    await screen.findByText(denomination);
-    await user.click(
-      screen.getByRole("button", { name: `Actions for ${denomination}` }),
-    );
-    return screen.findByRole("menu", { name: `Actions for ${denomination}` });
-  }
-
-  async function openBulkMove(user: UserEvent) {
-    await screen.findByText("AAAA");
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await user.click(screen.getByRole("button", { name: "Move to…" }));
-    return screen.findByRole("dialog", { name: "Move note" });
   }
 
   beforeEach(() => {

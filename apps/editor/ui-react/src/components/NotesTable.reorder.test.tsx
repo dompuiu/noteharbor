@@ -32,7 +32,158 @@ const ROW_HEIGHT = 43,
   SCROLLER_TOP = 148,
   TABLE_BOTTOM = 700,
   INITIAL_SCROLL_TOP = 100,
-  DRAG_IMAGE_OFFSET = 24;
+  DRAG_IMAGE_OFFSET = 24,
+  note = function note(id: number, denomination: string): Note {
+    return makeNote({ id, display_order: id, denomination });
+  },
+  sampleNotes = function sampleNotes(): Note[] {
+    return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+  },
+  sampleFiveNotes = function sampleFiveNotes(): Note[] {
+    return [
+      ...sampleNotes(),
+      note(FOURTH_NOTE_ID, "DDDD"),
+      note(FIFTH_NOTE_ID, "EEEE"),
+    ];
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer() {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    };
+  },
+  bounds = function bounds(top: number, bottom: number): DOMRect {
+    return {
+      width: 1000,
+      height: bottom - top,
+      top,
+      bottom,
+      left: 0,
+      right: 1000,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    };
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null,
+  ): T {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  requireNote = function requireNote(
+    byId: Map<number, Note>,
+    id: number,
+  ): Note {
+    const found = byId.get(id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
+  nextResolver = function nextResolver(resolvers: (() => void)[]): () => void {
+    const resolver = resolvers.shift();
+    if (!resolver) {
+      throw new Error("No queued resolver");
+    }
+    return resolver;
+  },
+  reorderedPayload = function reorderedPayload(
+    byId: Map<number, Note>,
+    ids: number[],
+  ): NotesPayload {
+    return {
+      notes: ids.map((id, index) => ({
+        ...requireNote(byId, id),
+        display_order: index + 1,
+      })),
+    };
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  rowsInOrder = function rowsInOrder(
+    container: HTMLElement,
+  ): HTMLTableRowElement[] {
+    return [
+      ...container.querySelectorAll<HTMLTableRowElement>(
+        "tbody tr.table-row-link",
+      ),
+    ];
+  },
+  rowFor = function rowFor(
+    container: HTMLElement,
+    denomination: string,
+  ): HTMLTableRowElement {
+    const row = rowsInOrder(container).find((candidate) =>
+      candidate.textContent.includes(denomination),
+    );
+    if (!row) {
+      throw new Error(`Missing row for ${denomination}`);
+    }
+    return row;
+  },
+  rowDenominations = function rowDenominations(
+    container: HTMLElement,
+  ): string[] {
+    return rowsInOrder(container).map(
+      (row) => /[A-E]{4}/.exec(row.textContent)?.[0] ?? "",
+    );
+  },
+  focusRow = async function focusRow(
+    container: HTMLElement,
+    denomination: string,
+  ): Promise<HTMLTableRowElement> {
+    const row = rowFor(container, denomination);
+
+    expect(row).not.toBeNull();
+
+    await act(async () => {
+      row.focus();
+    });
+    return row;
+  },
+  // The server echoes the reordered notes back in these tests, so the rows stay
+  // Mounted and focus can follow the moved row.
+  echoReorderedNotes = function echoReorderedNotes(
+    notes: Note[],
+    { failOnCall = 0 }: { failOnCall?: number } = {},
+  ) {
+    const byId = new Map(notes.map((item) => [item.id, item]));
+    let call = 0;
+
+    vi.mocked(reorderNotes).mockImplementation((ids) => {
+      call += 1;
+
+      if (call === failOnCall) {
+        return Promise.reject(new Error("Order could not be saved"));
+      }
+
+      return Promise.resolve(reorderedPayload(byId, ids));
+    });
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -59,100 +210,6 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-function note(id: number, denomination: string): Note {
-  return makeNote({ id, display_order: id, denomination });
-}
-
-function sampleNotes(): Note[] {
-  return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-}
-
-function sampleFiveNotes(): Note[] {
-  return [
-    ...sampleNotes(),
-    note(FOURTH_NOTE_ID, "DDDD"),
-    note(FIFTH_NOTE_ID, "EEEE"),
-  ];
-}
-
-function dragEvent(type: string, props: Record<string, unknown>): Event {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer() {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
-  };
-}
-
-function bounds(top: number, bottom: number): DOMRect {
-  return {
-    width: 1000,
-    height: bottom - top,
-    top,
-    bottom,
-    left: 0,
-    right: 1000,
-    x: 0,
-    y: top,
-    toJSON: () => ({}),
-  };
-}
-
-function requireElement<T extends Element>(element: T | null): T {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function requireNote(byId: Map<number, Note>, id: number): Note {
-  const found = byId.get(id);
-  if (!found) {
-    throw new Error(`Missing note ${id}`);
-  }
-  return found;
-}
-
-function nextResolver(resolvers: (() => void)[]): () => void {
-  const resolver = resolvers.shift();
-  if (!resolver) {
-    throw new Error("No queued resolver");
-  }
-  return resolver;
-}
-
-function reorderedPayload(
-  byId: Map<number, Note>,
-  ids: number[],
-): NotesPayload {
-  return {
-    notes: ids.map((id, index) => ({
-      ...requireNote(byId, id),
-      display_order: index + 1,
-    })),
-  };
-}
-
-function renderTable() {
-  return render(
-    <MemoryRouter>
-      <NotesTable
-        collection={makeCollection({ id: 1, name: "Test" })}
-        collectionId={1}
-        collections={[makeCollection({ id: 1, name: "Test" })]}
-        collectionsError=""
-        loadingCollections={false}
-      />
-    </MemoryRouter>,
-  );
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
@@ -175,67 +232,6 @@ beforeEach(() => {
   });
   vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
 });
-
-function rowsInOrder(container: HTMLElement): HTMLTableRowElement[] {
-  return [
-    ...container.querySelectorAll<HTMLTableRowElement>(
-      "tbody tr.table-row-link",
-    ),
-  ];
-}
-
-function rowFor(
-  container: HTMLElement,
-  denomination: string,
-): HTMLTableRowElement {
-  const row = rowsInOrder(container).find((candidate) =>
-    candidate.textContent.includes(denomination),
-  );
-  if (!row) {
-    throw new Error(`Missing row for ${denomination}`);
-  }
-  return row;
-}
-
-function rowDenominations(container: HTMLElement): string[] {
-  return rowsInOrder(container).map(
-    (row) => /[A-E]{4}/.exec(row.textContent)?.[0] ?? "",
-  );
-}
-
-async function focusRow(
-  container: HTMLElement,
-  denomination: string,
-): Promise<HTMLTableRowElement> {
-  const row = rowFor(container, denomination);
-
-  expect(row).not.toBeNull();
-
-  await act(async () => {
-    row.focus();
-  });
-  return row;
-}
-
-// The server echoes the reordered notes back in these tests, so the rows stay
-// Mounted and focus can follow the moved row.
-function echoReorderedNotes(
-  notes: Note[],
-  { failOnCall = 0 }: { failOnCall?: number } = {},
-) {
-  const byId = new Map(notes.map((item) => [item.id, item]));
-  let call = 0;
-
-  vi.mocked(reorderNotes).mockImplementation((ids) => {
-    call += 1;
-
-    if (call === failOnCall) {
-      return Promise.reject(new Error("Order could not be saved"));
-    }
-
-    return Promise.resolve(reorderedPayload(byId, ids));
-  });
-}
 
 describe("NotesTable row reordering", () => {
   test("tabbing from a row skips the pointer-only drag handle", async () => {

@@ -16,7 +16,7 @@ interface BulkOwnershipPanelProps {
   saving?: boolean;
 }
 
-export function BulkOwnershipPanel({
+export const BulkOwnershipPanel = function BulkOwnershipPanel({
   anchorRef,
   error = "",
   notes = [],
@@ -104,4 +104,4 @@ export function BulkOwnershipPanel({
       </div>
     </BulkPanel>
   );
-}
+};

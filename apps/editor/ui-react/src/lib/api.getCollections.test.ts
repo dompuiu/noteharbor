@@ -4,19 +4,17 @@ import { getCollections } from "./api";
 const HTTP_OK = 200,
   HTTP_REDIRECT = 300,
   HTTP_INTERNAL_SERVER_ERROR = 500,
-  HTTP_SERVICE_UNAVAILABLE = 503;
-
-function stubFetch(implementation: () => Promise<unknown>) {
-  vi.stubGlobal("fetch", vi.fn(implementation));
-}
-
-function jsonResponse(status: number, body: unknown) {
-  return {
-    ok: status >= HTTP_OK && status < HTTP_REDIRECT,
-    status,
-    json: async () => body,
+  HTTP_SERVICE_UNAVAILABLE = 503,
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+    vi.stubGlobal("fetch", vi.fn(implementation));
+  },
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      ok: status >= HTTP_OK && status < HTTP_REDIRECT,
+      status,
+      json: async () => body,
+    };
   };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();

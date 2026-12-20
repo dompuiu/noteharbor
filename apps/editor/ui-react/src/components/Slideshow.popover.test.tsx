@@ -12,32 +12,136 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   FRONT_2 = "/api/images/notes/2/front-full.jpg?v=1",
   FRONT_3 = "/api/images/notes/3/front-full.jpg?v=1",
   THUMB_3 = "/api/images/notes/3/front-thumbnail.jpg?v=1",
-  CACHED_IMAGE_WIDTH = 800;
-
-function popover(overrides: Partial<ComponentProps<typeof ImagePopover>> = {}) {
-  return (
-    <ImagePopover
-      alt="1 leu - 100, Front"
-      availableSides={["front", "back"]}
-      canGoNext
-      canGoPrevious
-      counterPosition={1}
-      counterTotal={3}
-      noteKey={1}
-      noteLabel="1 leu - 100"
-      onClose={() => {}}
-      onJump={() => {}}
-      onNext={() => {}}
-      onPrevious={() => {}}
-      onSelectSide={() => {}}
-      placeholderText="No image yet."
-      side="front"
-      src={FRONT_1}
-      thumb={THUMB_1}
-      {...overrides}
-    />
-  );
-}
+  CACHED_IMAGE_WIDTH = 800,
+  popover = function popover(
+    overrides: Partial<ComponentProps<typeof ImagePopover>> = {},
+  ) {
+    return (
+      <ImagePopover
+        alt="1 leu - 100, Front"
+        availableSides={["front", "back"]}
+        canGoNext
+        canGoPrevious
+        counterPosition={1}
+        counterTotal={3}
+        noteKey={1}
+        noteLabel="1 leu - 100"
+        onClose={() => {}}
+        onJump={() => {}}
+        onNext={() => {}}
+        onPrevious={() => {}}
+        onSelectSide={() => {}}
+        placeholderText="No image yet."
+        side="front"
+        src={FRONT_1}
+        thumb={THUMB_1}
+        {...overrides}
+      />
+    );
+  },
+  finishDecode = async function finishDecode(src: string) {
+    await act(async () => {
+      pendingDecodes.get(src)?.();
+    });
+  },
+  fullImage = function fullImage(): HTMLImageElement {
+    return document.querySelector(
+      ".image-popover-full",
+    ) as unknown as HTMLImageElement;
+  },
+  thumbImage = function thumbImage(): HTMLElement {
+    return document.querySelector(
+      ".image-popover-thumb",
+    ) as unknown as HTMLElement;
+  },
+  imageWrap = function imageWrap(): HTMLElement {
+    return document.querySelector(
+      ".image-popover-image-wrap",
+    ) as unknown as HTMLElement;
+  },
+  zoomLevel = function zoomLevel(): HTMLElement {
+    return document.querySelector(
+      ".image-popover-zoom-level",
+    ) as unknown as HTMLElement;
+  },
+  zoomButton = function zoomButton(label: string): HTMLElement {
+    return document.querySelector(
+      `[aria-label="${label}"]`,
+    ) as unknown as HTMLElement;
+  },
+  overlay = function overlay(): HTMLElement {
+    return document.querySelector(
+      ".image-popover-overlay",
+    ) as unknown as HTMLElement;
+  },
+  required = function required<T>(value: T | null): T {
+    if (value === null) {
+      throw new Error("Expected element to be present");
+    }
+    return value;
+  },
+  box = function box({
+    width,
+    height,
+    left = 0,
+    top = 0,
+  }: {
+    width: number;
+    height: number;
+    left?: number;
+    top?: number;
+  }): DOMRect {
+    return {
+      width,
+      height,
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    } as unknown as DOMRect;
+  },
+  measureImageBox = function measureImageBox(
+    image: HTMLImageElement,
+    {
+      naturalWidth,
+      naturalHeight,
+      fitWidth,
+      fitHeight,
+    }: {
+      naturalWidth: number;
+      naturalHeight: number;
+      fitWidth: number;
+      fitHeight: number;
+    },
+  ) {
+    Object.defineProperty(image, "naturalWidth", {
+      configurable: true,
+      value: naturalWidth,
+    });
+    Object.defineProperty(image, "naturalHeight", {
+      configurable: true,
+      value: naturalHeight,
+    });
+    image.getBoundingClientRect = () =>
+      box({ width: fitWidth, height: fitHeight });
+    fireEvent.load(image);
+  },
+  measurePopoverWrap = function measurePopoverWrap({
+    width,
+    height,
+    left = 0,
+    top = 0,
+  }: {
+    width: number;
+    height: number;
+    left?: number;
+    top?: number;
+  }) {
+    imageWrap().getBoundingClientRect = () => box({ width, height, left, top });
+  };
 
 // Off-screen decodes stay pending until the test settles them by source.
 let pendingDecodes: Map<string | null, () => void>;
@@ -53,120 +157,6 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
 });
-
-async function finishDecode(src: string) {
-  await act(async () => {
-    pendingDecodes.get(src)?.();
-  });
-}
-
-function fullImage(): HTMLImageElement {
-  return document.querySelector(
-    ".image-popover-full",
-  ) as unknown as HTMLImageElement;
-}
-
-function thumbImage(): HTMLElement {
-  return document.querySelector(
-    ".image-popover-thumb",
-  ) as unknown as HTMLElement;
-}
-
-function imageWrap(): HTMLElement {
-  return document.querySelector(
-    ".image-popover-image-wrap",
-  ) as unknown as HTMLElement;
-}
-
-function zoomLevel(): HTMLElement {
-  return document.querySelector(
-    ".image-popover-zoom-level",
-  ) as unknown as HTMLElement;
-}
-
-function zoomButton(label: string): HTMLElement {
-  return document.querySelector(
-    `[aria-label="${label}"]`,
-  ) as unknown as HTMLElement;
-}
-
-function overlay(): HTMLElement {
-  return document.querySelector(
-    ".image-popover-overlay",
-  ) as unknown as HTMLElement;
-}
-
-function required<T>(value: T | null): T {
-  if (value === null) {
-    throw new Error("Expected element to be present");
-  }
-  return value;
-}
-
-function box({
-  width,
-  height,
-  left = 0,
-  top = 0,
-}: {
-  width: number;
-  height: number;
-  left?: number;
-  top?: number;
-}): DOMRect {
-  return {
-    width,
-    height,
-    left,
-    top,
-    right: left + width,
-    bottom: top + height,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  } as unknown as DOMRect;
-}
-
-function measureImageBox(
-  image: HTMLImageElement,
-  {
-    naturalWidth,
-    naturalHeight,
-    fitWidth,
-    fitHeight,
-  }: {
-    naturalWidth: number;
-    naturalHeight: number;
-    fitWidth: number;
-    fitHeight: number;
-  },
-) {
-  Object.defineProperty(image, "naturalWidth", {
-    configurable: true,
-    value: naturalWidth,
-  });
-  Object.defineProperty(image, "naturalHeight", {
-    configurable: true,
-    value: naturalHeight,
-  });
-  image.getBoundingClientRect = () =>
-    box({ width: fitWidth, height: fitHeight });
-  fireEvent.load(image);
-}
-
-function measurePopoverWrap({
-  width,
-  height,
-  left = 0,
-  top = 0,
-}: {
-  width: number;
-  height: number;
-  left?: number;
-  top?: number;
-}) {
-  imageWrap().getBoundingClientRect = () => box({ width, height, left, top });
-}
 
 describe("ImagePopover image loading", () => {
   test("shows the thumbnail on first open until the full image is decoded", async () => {

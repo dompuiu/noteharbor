@@ -11,7 +11,7 @@ interface NamedRecordsToolbarProps {
 }
 
 /* The Add button and the keyboard hint above the table. */
-export function NamedRecordsToolbar({
+export const NamedRecordsToolbar = function NamedRecordsToolbar({
   addButtonRef,
   busy,
   confirmOpen,
@@ -38,4 +38,4 @@ export function NamedRecordsToolbar({
       </p>
     </div>
   );
-}
+};

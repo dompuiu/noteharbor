@@ -159,328 +159,322 @@ export const NoteRow = memo(function NoteRow({
 
   // The row model already carries every cell's class, pinned offset and
   // Derived content; the row only spreads it onto the <td>.
-  function cellAttributes(column: TableColumn) {
-    return model.cells.get(column.key) ?? {};
-  }
-
-  function renderReorderCell(column: TableColumn) {
-    return (
-      <td
-        {...cellAttributes(column)}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {reorderRail ? (
-          <button
-            aria-label={`Reorder ${noteLabel}`}
-            className="drag-handle"
-            draggable={canReorder}
-            tabIndex={-1}
-            title="Drag to reorder · Alt+Up/Down to move"
-            onClick={(event) => event.stopPropagation()}
-            onDragEnd={() => handlers.onDragEnd()}
-            onDragStart={(event) => handlers.onDragStart(note, event)}
-            type="button"
-          >
-            <span className="drag-handle-dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
-        ) : null}
-      </td>
-    );
-  }
-
-  function renderSelectionCell(column: TableColumn) {
-    // The 44px cell toggles its row's selection; a pointer on the box itself
-    // Lands on the input's own change. See the stylesheet for the geometry.
-    function handleClick(event: ReactMouseEvent<HTMLTableCellElement>) {
-      event.stopPropagation();
-
-      if (event.target === event.currentTarget) {
-        handlers.onToggleSelection(note.id);
-      }
-    }
-
-    return (
-      <td onClick={handleClick} {...cellAttributes(column)}>
-        <input
-          aria-label={`Select ${noteLabel}`}
-          checked={isSelected}
-          onChange={() => handlers.onToggleSelection(note.id)}
-          type="checkbox"
-        />
-      </td>
-    );
-  }
-
-  function renderOrderCell(column: TableColumn) {
-    const orderTitle =
-      note.display_order == null ? undefined : String(note.display_order);
-
-    return (
-      <td {...cellAttributes(column)} title={orderTitle}>
-        {note.display_order ?? <span className="muted">-</span>}
-      </td>
-    );
-  }
-
-  function renderThumbnailCell(column: TableColumn) {
-    return (
-      <td {...cellAttributes(column)}>
-        {model.frontThumb && !thumbFailed ? (
-          <span
-            className="table-thumb-wrap"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) {
-                handlers.onThumbLeave(note.id);
-              }
-            }}
-            onFocus={() => handlers.onThumbEnter(note.id)}
-            onMouseEnter={() => handlers.onThumbEnter(note.id)}
-            onMouseLeave={() => handlers.onThumbLeave(note.id)}
-            ref={thumbWrapRef}
-          >
-            <img
-              alt={`${noteLabel} front`}
-              className="table-thumb"
-              decoding="async"
-              loading="lazy"
-              onError={() => setFailedThumbSrc(model.frontThumb)}
-              src={model.frontThumb}
-            />
-          </span>
-        ) : (
-          <span className="muted">-</span>
-        )}
-      </td>
-    );
-  }
-
-  function renderDataCell(column: TableColumn) {
-    // The cell clips to one line (see the stylesheet), so a long value cannot
-    // Grow the row past the virtualizer's fixed height. The title carries the
-    // Whole value to a pointer; an empty field gets no tooltip.
-    const value = noteField(note, column.key),
-      title = textValue(value ?? "").trim() || undefined,
-      // An empty field reads as the same muted dash the tags, grade and
-      // Thumbnail cells use, so one absence never looks like two different
-      // Things across a row.
-      empty = !textValue(value ?? "").trim();
-
-    if (column.isTags) {
+  let cellAttributes = function cellAttributes(column: TableColumn) {
+      return model.cells.get(column.key) ?? {};
+    },
+    renderReorderCell = function renderReorderCell(column: TableColumn) {
       return (
-        <td {...cellAttributes(column)}>
-          <TagsCell
-            onApplyFilter={handlers.onApplyTagFilter}
-            tagPlan={model.tagPlan}
-            tags={note.tags}
+        <td
+          {...cellAttributes(column)}
+          onClick={(event) => event.stopPropagation()}
+        >
+          {reorderRail ? (
+            <button
+              aria-label={`Reorder ${noteLabel}`}
+              className="drag-handle"
+              draggable={canReorder}
+              tabIndex={-1}
+              title="Drag to reorder · Alt+Up/Down to move"
+              onClick={(event) => event.stopPropagation()}
+              onDragEnd={() => handlers.onDragEnd()}
+              onDragStart={(event) => handlers.onDragStart(note, event)}
+              type="button"
+            >
+              <span className="drag-handle-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </span>
+            </button>
+          ) : null}
+        </td>
+      );
+    },
+    renderSelectionCell = function renderSelectionCell(column: TableColumn) {
+      // The 44px cell toggles its row's selection; a pointer on the box itself
+      // Lands on the input's own change. See the stylesheet for the geometry.
+      const handleClick = function handleClick(
+        event: ReactMouseEvent<HTMLTableCellElement>,
+      ) {
+        event.stopPropagation();
+
+        if (event.target === event.currentTarget) {
+          handlers.onToggleSelection(note.id);
+        }
+      };
+
+      return (
+        <td onClick={handleClick} {...cellAttributes(column)}>
+          <input
+            aria-label={`Select ${noteLabel}`}
+            checked={isSelected}
+            onChange={() => handlers.onToggleSelection(note.id)}
+            type="checkbox"
           />
         </td>
       );
-    }
+    },
+    renderOrderCell = function renderOrderCell(column: TableColumn) {
+      const orderTitle =
+        note.display_order == null ? undefined : String(note.display_order);
 
-    if (column.key === "grade") {
-      // Grade is the first attribute a collector compares across a row, and
-      // The one the catalogue is bought and sold on. It reads as a value, not
-      // As more body text: tabular figures so columns of grades line up, and
-      // A tint that separates the uncirculated band from the rest.
-      const gradeValue = String(note.grade ?? "").trim();
+      return (
+        <td {...cellAttributes(column)} title={orderTitle}>
+          {note.display_order ?? <span className="muted">-</span>}
+        </td>
+      );
+    },
+    renderThumbnailCell = function renderThumbnailCell(column: TableColumn) {
+      return (
+        <td {...cellAttributes(column)}>
+          {model.frontThumb && !thumbFailed ? (
+            <span
+              className="table-thumb-wrap"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  handlers.onThumbLeave(note.id);
+                }
+              }}
+              onFocus={() => handlers.onThumbEnter(note.id)}
+              onMouseEnter={() => handlers.onThumbEnter(note.id)}
+              onMouseLeave={() => handlers.onThumbLeave(note.id)}
+              ref={thumbWrapRef}
+            >
+              <img
+                alt={`${noteLabel} front`}
+                className="table-thumb"
+                decoding="async"
+                loading="lazy"
+                onError={() => setFailedThumbSrc(model.frontThumb)}
+                src={model.frontThumb}
+              />
+            </span>
+          ) : (
+            <span className="muted">-</span>
+          )}
+        </td>
+      );
+    },
+    renderDataCell = function renderDataCell(column: TableColumn) {
+      // The cell clips to one line (see the stylesheet), so a long value cannot
+      // Grow the row past the virtualizer's fixed height. The title carries the
+      // Whole value to a pointer; an empty field gets no tooltip.
+      const value = noteField(note, column.key),
+        title = textValue(value ?? "").trim() || undefined,
+        // An empty field reads as the same muted dash the tags, grade and
+        // Thumbnail cells use, so one absence never looks like two different
+        // Things across a row.
+        empty = !textValue(value ?? "").trim();
 
-      if (!gradeValue) {
+      if (column.isTags) {
         return (
           <td {...cellAttributes(column)}>
-            <span className="muted">-</span>
+            <TagsCell
+              onApplyFilter={handlers.onApplyTagFilter}
+              tagPlan={model.tagPlan}
+              tags={note.tags}
+            />
           </td>
         );
       }
 
-      {
-        const tier = gradeTier(gradeValue);
+      if (column.key === "grade") {
+        // Grade is the first attribute a collector compares across a row, and
+        // The one the catalogue is bought and sold on. It reads as a value, not
+        // As more body text: tabular figures so columns of grades line up, and
+        // A tint that separates the uncirculated band from the rest.
+        const gradeValue = String(note.grade ?? "").trim();
 
+        if (!gradeValue) {
+          return (
+            <td {...cellAttributes(column)}>
+              <span className="muted">-</span>
+            </td>
+          );
+        }
+
+        {
+          const tier = gradeTier(gradeValue);
+
+          return (
+            <td {...cellAttributes(column)} title={gradeValue}>
+              <span className={`table-grade table-grade--${tier}`}>
+                {highlightTerms(gradeValue, rowMarks.grade)}
+              </span>
+            </td>
+          );
+        }
+      }
+
+      if (column.key === "denomination") {
+        // The denomination is the note's source link: collectors expect it to
+        // Open the page the note came from, not the slideshow. The row itself
+        // And the row menu's Open item still reach the Note slideshow. A note
+        // Without a source URL renders as plain text.
         return (
-          <td {...cellAttributes(column)} title={gradeValue}>
-            <span className={`table-grade table-grade--${tier}`}>
-              {highlightTerms(gradeValue, rowMarks.grade)}
-            </span>
+          <td {...cellAttributes(column)} title={title}>
+            {empty ? (
+              <span className="muted">-</span>
+            ) : note.url ? (
+              <a
+                draggable={false}
+                href={note.url}
+                onClick={(event) => event.stopPropagation()}
+                rel="noreferrer"
+                target="_blank"
+              >
+                {highlightTerms(note.denomination, rowMarks.denomination)}
+              </a>
+            ) : (
+              highlightTerms(note.denomination, rowMarks.denomination)
+            )}
           </td>
         );
       }
-    }
 
-    if (column.key === "denomination") {
-      // The denomination is the note's source link: collectors expect it to
-      // Open the page the note came from, not the slideshow. The row itself
-      // And the row menu's Open item still reach the Note slideshow. A note
-      // Without a source URL renders as plain text.
       return (
         <td {...cellAttributes(column)} title={title}>
           {empty ? (
             <span className="muted">-</span>
-          ) : note.url ? (
-            <a
-              draggable={false}
-              href={note.url}
-              onClick={(event) => event.stopPropagation()}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {highlightTerms(note.denomination, rowMarks.denomination)}
-            </a>
           ) : (
-            highlightTerms(note.denomination, rowMarks.denomination)
+            highlightTerms(value, rowMarks[column.key])
           )}
         </td>
       );
-    }
-
-    return (
-      <td {...cellAttributes(column)} title={title}>
-        {empty ? (
-          <span className="muted">-</span>
-        ) : (
-          highlightTerms(value, rowMarks[column.key])
-        )}
-      </td>
-    );
-  }
-
-  function renderActionsCell(column: TableColumn) {
-    const items: ActionsMenuItem[] = [
-      {
-        key: "open",
-        icon: "open",
-        label: "Open",
-        onSelect: () => handlers.onOpenNote(note.id),
-      },
-      {
-        key: "edit",
-        icon: "edit",
-        label: "Edit",
-        onSelect: () => handlers.onEditNote(note.id),
-        shortcut: "e",
-      },
-      {
-        key: "copy",
-        icon: "copy",
-        label: "Copy details",
-        onSelect: () => handlers.onCopyNote(note),
-        shortcut: "c",
-      },
-      {
-        key: "insert",
-        icon: "insert",
-        label: "Insert note below",
-        onSelect: () => handlers.onInsertNoteAfter(note.id),
-        shortcut: "a",
-      },
-    ];
-
-    if (note.url) {
-      items.push({
-        key: "source",
-        icon: "source",
-        label: "Open source",
-        href: note.url,
-      });
-    }
-
-    if (canMove) {
-      items.push({
-        key: "move",
-        icon: "move",
-        label: "Move to…",
-        onSelect: () => handlers.onMoveNote(note.id),
-      });
-    }
-
-    if (canReorder) {
-      // This menu is row-scoped: it moves this row alone, even when other
-      // Rows are selected. Moving a selection is the bulk bar's job.
-      items.push(
+    },
+    renderActionsCell = function renderActionsCell(column: TableColumn) {
+      const items: ActionsMenuItem[] = [
         {
-          key: "move-up",
-          icon: "arrow-up",
-          label: "Move up",
-          disabled: !canMoveUp,
-          onSelect: () => handlers.onReorderNote(note.id, -1),
+          key: "open",
+          icon: "open",
+          label: "Open",
+          onSelect: () => handlers.onOpenNote(note.id),
         },
         {
-          key: "move-down",
-          icon: "arrow-down",
-          label: "Move down",
-          disabled: !canMoveDown,
-          onSelect: () => handlers.onReorderNote(note.id, 1),
+          key: "edit",
+          icon: "edit",
+          label: "Edit",
+          onSelect: () => handlers.onEditNote(note.id),
+          shortcut: "e",
         },
+        {
+          key: "copy",
+          icon: "copy",
+          label: "Copy details",
+          onSelect: () => handlers.onCopyNote(note),
+          shortcut: "c",
+        },
+        {
+          key: "insert",
+          icon: "insert",
+          label: "Insert note below",
+          onSelect: () => handlers.onInsertNoteAfter(note.id),
+          shortcut: "a",
+        },
+      ];
+
+      if (note.url) {
+        items.push({
+          key: "source",
+          icon: "source",
+          label: "Open source",
+          href: note.url,
+        });
+      }
+
+      if (canMove) {
+        items.push({
+          key: "move",
+          icon: "move",
+          label: "Move to…",
+          onSelect: () => handlers.onMoveNote(note.id),
+        });
+      }
+
+      if (canReorder) {
+        // This menu is row-scoped: it moves this row alone, even when other
+        // Rows are selected. Moving a selection is the bulk bar's job.
+        items.push(
+          {
+            key: "move-up",
+            icon: "arrow-up",
+            label: "Move up",
+            disabled: !canMoveUp,
+            onSelect: () => handlers.onReorderNote(note.id, -1),
+          },
+          {
+            key: "move-down",
+            icon: "arrow-down",
+            label: "Move down",
+            disabled: !canMoveDown,
+            onSelect: () => handlers.onReorderNote(note.id, 1),
+          },
+        );
+      }
+
+      items.push({
+        key: "delete",
+        icon: "delete",
+        label: "Delete",
+        onSelect: () => handlers.onDeleteNote(note.id),
+        danger: true,
+        // Delete is destructive and always closes the menu: the rule sets it
+        // Apart, whether Move to… precedes it or not.
+        separated: true,
+        shortcut: "d",
+      });
+
+      return (
+        <td {...cellAttributes(column)}>
+          <ActionsMenu
+            items={items}
+            label={`Actions for ${noteLabel}`}
+            ref={actionsRef}
+            shortcut="o"
+          />
+        </td>
       );
-    }
-
-    items.push({
-      key: "delete",
-      icon: "delete",
-      label: "Delete",
-      onSelect: () => handlers.onDeleteNote(note.id),
-      danger: true,
-      // Delete is destructive and always closes the menu: the rule sets it
-      // Apart, whether Move to… precedes it or not.
-      separated: true,
-      shortcut: "d",
-    });
-
-    return (
-      <td {...cellAttributes(column)}>
-        <ActionsMenu
-          items={items}
-          label={`Actions for ${noteLabel}`}
-          ref={actionsRef}
-          shortcut="o"
-        />
-      </td>
-    );
-  }
-
-  function renderCell(column: TableColumn) {
-    switch (column.kind) {
-      case "reorder": {
-        return renderReorderCell(column);
+    },
+    renderCell = function renderCell(column: TableColumn) {
+      switch (column.kind) {
+        case "reorder": {
+          return renderReorderCell(column);
+        }
+        case "selection": {
+          return renderSelectionCell(column);
+        }
+        case "order": {
+          return renderOrderCell(column);
+        }
+        case "thumbnail": {
+          return renderThumbnailCell(column);
+        }
+        case "data": {
+          return renderDataCell(column);
+        }
+        case "actions": {
+          return renderActionsCell(column);
+        }
+        default: {
+          return null;
+        }
       }
-      case "selection": {
-        return renderSelectionCell(column);
-      }
-      case "order": {
-        return renderOrderCell(column);
-      }
-      case "thumbnail": {
-        return renderThumbnailCell(column);
-      }
-      case "data": {
-        return renderDataCell(column);
-      }
-      case "actions": {
-        return renderActionsCell(column);
-      }
-      default: {
-        return null;
-      }
-    }
-  }
-
-  function rowClassName() {
-    return [
-      "table-row-link",
-      zebra ? "table-row-link--zebra" : null,
-      isDragging ? "table-row-link--dragging" : null,
-      isSelected ? "table-row-link--selected" : null,
-      isActive ? "table-row-link--active" : null,
-      isFindCurrent ? "table-row-link--find-current" : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }
+    },
+    rowClassName = function rowClassName() {
+      return [
+        "table-row-link",
+        zebra ? "table-row-link--zebra" : null,
+        isDragging ? "table-row-link--dragging" : null,
+        isSelected ? "table-row-link--selected" : null,
+        isActive ? "table-row-link--active" : null,
+        isFindCurrent ? "table-row-link--find-current" : null,
+      ]
+        .filter(Boolean)
+        .join(" ");
+    };
 
   return (
     <>

@@ -33,7 +33,7 @@ interface ShortcutImpl {
 // A deferred query, the matching notes and the current match. Both the Table
 // Screen and the All notes screen use this one implementation; only the rows
 // It walks and the wider scope for "Search all" differ.
-export function useTableFind({
+export const useTableFind = function useTableFind({
   allRows,
   hasActiveFilters = false,
   onCloseFocus,
@@ -111,59 +111,54 @@ export function useTableFind({
           searchColumns,
         ]);
 
-      function reset(): void {
-        setQuery("");
-        setCurrentId(null);
-      }
+      let reset = function reset(): void {
+          setQuery("");
+          setCurrentId(null);
+        },
+        focusInput = function focusInput(): void {
+          inputRef.current?.focus();
+          inputRef.current?.select();
+        },
+        open = function open(): void {
+          if (isOpen) {
+            // A second Ctrl/Cmd+F is "find again": keep the query and let the
+            // Collector replace or step it from the input.
+            focusInput();
+            return;
+          }
 
-      function focusInput(): void {
-        inputRef.current?.focus();
-        inputRef.current?.select();
-      }
+          setIsOpen(true);
+          reset();
+        },
+        close = function close(): void {
+          const noteId = currentMatchId;
 
-      function open(): void {
-        if (isOpen) {
-          // A second Ctrl/Cmd+F is "find again": keep the query and let the
-          // Collector replace or step it from the input.
+          setIsOpen(false);
+          reset();
+
+          // Hand focus to the row find was last on, or to the table anchor when
+          // There is no row to land on. The screen owns that focus target because
+          // It owns the table's anchor and cursor.
+          onCloseFocus?.(noteId);
+        },
+        step = function step(direction: number): void {
+          if (matches.length < 2) {
+            return;
+          }
+
+          const from = Math.max(currentIndex, 0),
+            next = (from + direction + matches.length) % matches.length;
+
+          setCurrentId(matches[next].id);
+        },
+        searchAll = function searchAll(): void {
+          // The fallback deliberately changes the view: the screen clears whatever
+          // Hid the match, keeps the query, and lets the reconcile effect land on
+          // The first match. Focus returns to the bar at once.
+          onSearchAll?.();
+          setCurrentId(null);
           focusInput();
-          return;
-        }
-
-        setIsOpen(true);
-        reset();
-      }
-
-      function close(): void {
-        const noteId = currentMatchId;
-
-        setIsOpen(false);
-        reset();
-
-        // Hand focus to the row find was last on, or to the table anchor when
-        // There is no row to land on. The screen owns that focus target because
-        // It owns the table's anchor and cursor.
-        onCloseFocus?.(noteId);
-      }
-
-      function step(direction: number): void {
-        if (matches.length < 2) {
-          return;
-        }
-
-        const from = Math.max(currentIndex, 0),
-          next = (from + direction + matches.length) % matches.length;
-
-        setCurrentId(matches[next].id);
-      }
-
-      function searchAll(): void {
-        // The fallback deliberately changes the view: the screen clears whatever
-        // Hid the match, keeps the query, and lets the reconcile effect land on
-        // The first match. Focus returns to the bar at once.
-        onSearchAll?.();
-        setCurrentId(null);
-        focusInput();
-      }
+        };
 
       // The window key handler re-subscribes on many unrelated state changes, so
       // Keep this stable and read the latest render through the ref.
@@ -315,4 +310,4 @@ export function useTableFind({
       }
     }
   }
-}
+};

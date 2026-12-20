@@ -100,112 +100,103 @@ const CATEGORY_NODE_ID = 10,
         localPath: "/api/images/notes/200/front-thumbnail.jpg",
       }),
     ],
-  });
-
-function requireElement<E extends Element>(element: E | null): E {
-  if (!element) {
-    throw new Error("Expected element to exist");
-  }
-  return element;
-}
-
-function noteNode(id: number, note: Note): ShowcaseNode {
-  return makeShowcaseNode({
+  }),
+  requireElement = function requireElement<E extends Element>(
+    element: E | null,
+  ): E {
+    if (!element) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
+  },
+  noteNode = function noteNode(id: number, note: Note): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      parent_node_id: CATEGORY_NODE_ID,
+      note_id: note.id,
+      note,
+    });
+  },
+  groupingNode = function groupingNode({
     id,
-    node_type: "note",
-    parent_node_id: CATEGORY_NODE_ID,
-    note_id: note.id,
-    note,
-  });
-}
-
-function groupingNode({
-  id,
-  name,
-  children = [],
-}: {
-  id: number;
-  name: string;
-  children?: ShowcaseNode[];
-}): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
     name,
-    parent_node_id: CATEGORY_NODE_ID,
-    children,
-  });
-}
-
-function summerTree(): ShowcaseNode {
-  return makeShowcaseNode({
-    id: CATEGORY_NODE_ID,
-    node_type: "category",
-    name: "Summer",
-    category_id: 1,
-    children: [
-      groupingNode({ id: GROUPING_NODE_ID, name: "Sub" }),
-      noteNode(FIRST_NOTE_NODE_ID, NOTE_A),
-      noteNode(SECOND_NOTE_NODE_ID, NOTE_B),
-    ],
-  });
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
-}
-
-function dragEvent(type: string, props: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, props);
-  return event;
-}
-
-function makeDataTransfer(): DataTransfer {
-  return {
-    effectAllowed: "",
-    setData: vi.fn(),
-    setDragImage: vi.fn(),
-    getData: vi.fn(() => ""),
-  } as unknown as DataTransfer;
-}
-
-function cellFor(label: string): Element {
-  return requireElement(
-    screen
-      .getByRole("button", { name: label })
-      .closest(".showcase-reorder-cell"),
-  );
-}
-
-function canvasOrder() {
-  return within(requireElement(document.querySelector(".showcase-screen")))
-    .getAllByRole("button")
-    .map((card) => card.getAttribute("aria-label"))
-    .filter(
-      (label): label is string =>
-        label != null &&
-        ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
+    children = [],
+  }: {
+    id: number;
+    name: string;
+    children?: ShowcaseNode[];
+  }): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name,
+      parent_node_id: CATEGORY_NODE_ID,
+      children,
+    });
+  },
+  summerTree = function summerTree(): ShowcaseNode {
+    return makeShowcaseNode({
+      id: CATEGORY_NODE_ID,
+      node_type: "category",
+      name: "Summer",
+      category_id: 1,
+      children: [
+        groupingNode({ id: GROUPING_NODE_ID, name: "Sub" }),
+        noteNode(FIRST_NOTE_NODE_ID, NOTE_A),
+        noteNode(SECOND_NOTE_NODE_ID, NOTE_B),
+      ],
+    });
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
     );
-}
-
-async function openSummer() {
-  await screen.findByRole("button", { name: "Open grouping Sub" });
-}
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  dragEvent = function dragEvent(type: string, props: Record<string, unknown>) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer(): DataTransfer {
+    return {
+      effectAllowed: "",
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+      getData: vi.fn(() => ""),
+    } as unknown as DataTransfer;
+  },
+  cellFor = function cellFor(label: string): Element {
+    return requireElement(
+      screen
+        .getByRole("button", { name: label })
+        .closest(".showcase-reorder-cell"),
+    );
+  },
+  canvasOrder = function canvasOrder() {
+    return within(requireElement(document.querySelector(".showcase-screen")))
+      .getAllByRole("button")
+      .map((card) => card.getAttribute("aria-label"))
+      .filter(
+        (label): label is string =>
+          label != null &&
+          ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label),
+      );
+  },
+  openSummer = async function openSummer() {
+    await screen.findByRole("button", { name: "Open grouping Sub" });
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

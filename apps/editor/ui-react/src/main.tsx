@@ -30,24 +30,24 @@ import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
-const container = document.querySelector("#root"),
+const requireRootElement = function requireRootElement(
+    element: Element | null,
+  ): Element {
+    if (!element) {
+      throw new Error("Root element not found");
+    }
+
+    return element;
+  },
+  renderApp = function renderApp() {
+    root.render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>,
+    );
+  },
+  container = document.querySelector("#root"),
   root = ReactDOM.createRoot(requireRootElement(container));
-
-function requireRootElement(element: Element | null): Element {
-  if (!element) {
-    throw new Error("Root element not found");
-  }
-
-  return element;
-}
-
-function renderApp() {
-  root.render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
-}
 
 // The desktop shell's `localStorage` origin changes with the embedded server's
 // Port, so the saved table structures are restored from the file-backed

@@ -27,20 +27,19 @@ vi.mock("./api", () => ({
 }));
 
 const REFERENCE_NOTE_ID = 3,
-  SAVED_NOTE_ID = 4;
-
-function draftImages(
-  overrides: Partial<NoteDraftImages> = {},
-): NoteDraftImages {
-  return {
-    currentImages: [],
-    deletedSlots: {},
-    generatedThumbnails: { front: false, back: false },
-    pendingImages: {},
-    pendingScrapedImages: {},
-    ...overrides,
+  SAVED_NOTE_ID = 4,
+  draftImages = function draftImages(
+    overrides: Partial<NoteDraftImages> = {},
+  ): NoteDraftImages {
+    return {
+      currentImages: [],
+      deletedSlots: {},
+      generatedThumbnails: { front: false, back: false },
+      pendingImages: {},
+      pendingScrapedImages: {},
+      ...overrides,
+    };
   };
-}
 
 describe("note form state", () => {
   test("turns a note into the editable form and defaults null fields", () => {

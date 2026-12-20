@@ -9,7 +9,7 @@ interface ChipRemoveButtonProps {
   title?: string;
 }
 
-export function ChipRemoveButton({
+export const ChipRemoveButton = function ChipRemoveButton({
   label,
   onClick,
   title,
@@ -34,4 +34,4 @@ export function ChipRemoveButton({
       </svg>
     </button>
   );
-}
+};

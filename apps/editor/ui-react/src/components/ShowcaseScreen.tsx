@@ -34,7 +34,7 @@ import type { ShowcaseNode } from "../types/domain";
 // Draft, Save, Cancel, or separate edit route. A Catalog shell is a planned
 // Card: it carries its catalog metadata and notes only and becomes a real note
 // In place when the collector picks one.
-function ShowcaseScreen() {
+const ShowcaseScreen = function ShowcaseScreen() {
   const { id } = useParams(),
     navigate = useNavigate(),
     { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
@@ -134,62 +134,63 @@ function ShowcaseScreen() {
       onMoveNode: actions.handleMoveNode,
     });
 
-  async function handleDelete() {
-    if (!showcase || deleting) {
-      return;
-    }
-
-    const confirmed = await confirm({
-      body: "This removes the showcase and everything in it. The notes stay in their collections.",
-      confirmLabel: "Delete",
-      title: `Delete "${showcase.name}"?`,
-    });
-
-    if (!confirmed) {
-      return;
-    }
-
-    setDeleting(true);
-
-    try {
-      const { nextShowcaseId } = await deleteShowcase(showcase.id);
-
-      if (nextShowcaseId != null) {
-        void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
-      } else {
-        void navigate(DEFAULT_DESTINATION);
+  let handleDelete = async function handleDelete() {
+      if (!showcase || deleting) {
+        return;
       }
-    } catch (error) {
-      name.setNameError(errorText(error, "Could not delete the showcase."));
-      setDeleting(false);
-    }
-  }
 
-  function handleNameKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      focusCardAt(0);
-      return;
-    }
+      const confirmed = await confirm({
+        body: "This removes the showcase and everything in it. The notes stay in their collections.",
+        confirmLabel: "Delete",
+        title: `Delete "${showcase.name}"?`,
+      });
 
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      name.cancelRename();
-    }
-  }
+      if (!confirmed) {
+        return;
+      }
 
-  function handlePhotoSizeChange(value: string) {
-    if (isPhotoSize(value)) {
-      setPhotoSize(value);
-    }
-  }
+      setDeleting(true);
 
-  function handleCatalogLayoutChange(value: string) {
-    if (isCatalogLayout(value)) {
-      setCatalogLayout(value);
-    }
-  }
+      try {
+        const { nextShowcaseId } = await deleteShowcase(showcase.id);
+
+        if (nextShowcaseId != null) {
+          void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
+        } else {
+          void navigate(DEFAULT_DESTINATION);
+        }
+      } catch (error) {
+        name.setNameError(errorText(error, "Could not delete the showcase."));
+        setDeleting(false);
+      }
+    },
+    handleNameKeyDown = function handleNameKeyDown(
+      event: ReactKeyboardEvent<HTMLInputElement>,
+    ) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusCardAt(0);
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        name.cancelRename();
+      }
+    },
+    handlePhotoSizeChange = function handlePhotoSizeChange(value: string) {
+      if (isPhotoSize(value)) {
+        setPhotoSize(value);
+      }
+    },
+    handleCatalogLayoutChange = function handleCatalogLayoutChange(
+      value: string,
+    ) {
+      if (isCatalogLayout(value)) {
+        setCatalogLayout(value);
+      }
+    };
 
   {
     const collectionNames = useMemo<Record<number, string>>(
@@ -406,6 +407,6 @@ function ShowcaseScreen() {
       </section>
     );
   }
-}
+};
 
 export { ShowcaseScreen };

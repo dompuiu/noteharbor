@@ -7,27 +7,24 @@ const CLOSE_TIMER_WAIT_MS = 200,
     { id: 1, name: "silver" },
     { id: 2, name: "proof" },
     { id: 3, name: "rare" },
-  ];
-
-function renderTagsCell() {
-  return render(
-    <TagsCell
-      onApplyFilter={vi.fn()}
-      tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
-      tags={tags}
-    />,
-  );
-}
-
-function advance(ms: number) {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-}
-
-function popover() {
-  return document.querySelector<HTMLElement>(".tag-popover");
-}
+  ],
+  renderTagsCell = function renderTagsCell() {
+    return render(
+      <TagsCell
+        onApplyFilter={vi.fn()}
+        tagPlan={{ visibleTags: tags.slice(0, 1), hiddenTags: tags.slice(1) }}
+        tags={tags}
+      />,
+    );
+  },
+  advance = function advance(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  },
+  popover = function popover() {
+    return document.querySelector<HTMLElement>(".tag-popover");
+  };
 
 beforeEach(() => {
   vi.useFakeTimers();

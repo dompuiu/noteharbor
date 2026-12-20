@@ -78,19 +78,18 @@ const SUMMER_NODE = makeShowcaseNode({
     name: "Summer",
     category_id: 1,
   }),
-  WINTER_NODE_ID = 11;
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
+  WINTER_NODE_ID = 11,
+  renderAt = function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <ShellContent />
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

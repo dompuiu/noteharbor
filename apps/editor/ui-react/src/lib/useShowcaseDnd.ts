@@ -17,7 +17,7 @@ interface UseShowcaseDndOptions {
 // Drag state for the canvas. The grids own the move itself; this hook keeps
 // The one snapshot the outcome line and the ancestor rail read, and resolves
 // The rail's drop into an append at the chosen level.
-export function useShowcaseDnd({
+export const useShowcaseDnd = function useShowcaseDnd({
   nodesRef,
   onMoveNode,
 }: UseShowcaseDndOptions) {
@@ -29,7 +29,7 @@ export function useShowcaseDnd({
 
     // The ancestor rail's drop: append to the chosen level, which is the only
     // Outdent gesture when the target level's cards are not on screen.
-    function handleDropAtLevel(levelId: number | null) {
+    let handleDropAtLevel = function handleDropAtLevel(levelId: number | null) {
       if (dragState?.sourceId == null) {
         return;
       }
@@ -42,8 +42,8 @@ export function useShowcaseDnd({
 
       setDragState(null);
       void onMoveNode(sourceId, levelId, position);
-    }
+    };
 
     return { dragState, handleDragState, handleDropAtLevel };
   }
-}
+};

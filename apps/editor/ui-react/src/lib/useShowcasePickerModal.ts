@@ -13,7 +13,7 @@ interface UseShowcasePickerModalOptions {
 // The picker's window-level keys: `/` reaches the one filter input from
 // Anywhere in the popup; standalone, Escape dismisses the modal and Tab stays
 // Inside it. Embedded, the Add dialog owns both.
-export function useShowcasePickerModal({
+export const useShowcasePickerModal = function useShowcasePickerModal({
   embedded,
   filterBarRef,
   onClose,
@@ -46,4 +46,4 @@ export function useShowcasePickerModal({
     },
     focusTrap,
   ]);
-}
+};

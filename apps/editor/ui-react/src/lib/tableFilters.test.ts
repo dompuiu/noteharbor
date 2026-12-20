@@ -9,24 +9,22 @@ import {
 } from "./tableFilters";
 
 const RANGE_END = 8,
-  VALUE_CAP = 100;
-
-function values(
-  field: FilterField,
-  raw: unknown,
-  options?: Parameters<typeof parseFilterInput>[2],
-): string[] {
-  return parseFilterInput(field, raw, options).conditions.map(
-    (condition) => `${condition.negated ? "!" : ""}${condition.value}`,
-  );
-}
-
-function seq(prefix: string, from: number, to: number): string[] {
-  return Array.from(
-    { length: to - from + 1 },
-    (_, index) => `${prefix}${from + index}`,
-  );
-}
+  VALUE_CAP = 100,
+  values = function values(
+    field: FilterField,
+    raw: unknown,
+    options?: Parameters<typeof parseFilterInput>[2],
+  ): string[] {
+    return parseFilterInput(field, raw, options).conditions.map(
+      (condition) => `${condition.negated ? "!" : ""}${condition.value}`,
+    );
+  },
+  seq = function seq(prefix: string, from: number, to: number): string[] {
+    return Array.from(
+      { length: to - from + 1 },
+      (_, index) => `${prefix}${from + index}`,
+    );
+  };
 
 describe("range expansion", () => {
   test("a numeric range becomes one chip per value", () => {
@@ -116,17 +114,18 @@ describe("dedupe", () => {
 });
 
 describe("commit modes", () => {
-  function chip(
-    field: FilterField,
-    value: string,
-    negated = false,
-  ): FilterCondition {
-    return makeCondition(field, value, negated);
-  }
-
-  function identities(conditions: readonly FilterCondition[]): string[] {
-    return conditions.map(conditionIdentity);
-  }
+  const chip = function chip(
+      field: FilterField,
+      value: string,
+      negated = false,
+    ): FilterCondition {
+      return makeCondition(field, value, negated);
+    },
+    identities = function identities(
+      conditions: readonly FilterCondition[],
+    ): string[] {
+      return conditions.map(conditionIdentity);
+    };
 
   test("Replace clears every field's chips", () => {
     expect.hasAssertions();

@@ -72,49 +72,49 @@ import {
 import type { Note } from "../types/domain";
 
 {
-  function note(id: number, overrides: Partial<Note> = {}): Note {
-    return makeNote({
-      id,
-      denomination: `Note ${id}`,
-      issue_date: "1917",
-      catalog_number: "22",
-      updated_at: `rev${id}`,
-      images: [
-        makeImage({
-          type: "front",
-          variant: "thumbnail",
-          localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
-        }),
-      ],
-      ...overrides,
-    });
-  }
+  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+      return makeNote({
+        id,
+        denomination: `Note ${id}`,
+        issue_date: "1917",
+        catalog_number: "22",
+        updated_at: `rev${id}`,
+        images: [
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: `/api/images/notes/${id}/front-thumbnail.jpg`,
+          }),
+        ],
+        ...overrides,
+      });
+    },
+    renderPicker = function renderPicker(
+      props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    ) {
+      return render(
+        <MemoryRouter>
+          <ShowcaseNotePicker
+            collections={collections}
+            node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
+            onAdd={vi.fn()}
+            onClose={vi.fn()}
+            {...props}
+          />
+        </MemoryRouter>,
+      );
+    },
+    requireHtmlElement = function requireHtmlElement(
+      element: Element | null,
+    ): HTMLElement {
+      if (!(element instanceof HTMLElement)) {
+        throw new TypeError("expected HTMLElement");
+      }
+
+      return element;
+    };
 
   const collections = [makeCollection({ id: 1, name: "Kingdom" })];
-
-  function renderPicker(
-    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-  ) {
-    return render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          node={makeShowcaseNode({ id: 10, name: "Group", children: [] })}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-          {...props}
-        />
-      </MemoryRouter>,
-    );
-  }
-
-  function requireHtmlElement(element: Element | null): HTMLElement {
-    if (!(element instanceof HTMLElement)) {
-      throw new TypeError("expected HTMLElement");
-    }
-
-    return element;
-  }
 
   beforeEach(() => {
     vi.clearAllMocks();

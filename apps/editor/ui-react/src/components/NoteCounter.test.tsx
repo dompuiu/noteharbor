@@ -6,17 +6,15 @@ import { NoteCounter } from "./NoteCounter";
 
 const ENTERED_POSITION = 7,
   DIGITS_ONLY_POSITION = 123,
-  SHORT_TOTAL = 5;
-
-function renderCounter(
-  props: Partial<ComponentProps<typeof NoteCounter>> = {},
-) {
-  return render(<NoteCounter position={3} total={9} {...props} />);
-}
-
-function renderedValue(container: HTMLElement) {
-  return container.querySelector(".note-counter-value");
-}
+  SHORT_TOTAL = 5,
+  renderCounter = function renderCounter(
+    props: Partial<ComponentProps<typeof NoteCounter>> = {},
+  ) {
+    return render(<NoteCounter position={3} total={9} {...props} />);
+  },
+  renderedValue = function renderedValue(container: HTMLElement) {
+    return container.querySelector(".note-counter-value");
+  };
 
 describe("NoteCounter", () => {
   test("renders the position and total as visible text", () => {
@@ -116,7 +114,7 @@ describe("NoteCounter", () => {
 });
 
 describe("NoteCounter's editable number", () => {
-  async function openEditable(props = {}) {
+  const openEditable = async function openEditable(props = {}) {
     const onJump = vi.fn(),
       user = userEvent.setup();
     renderCounter({ onJump, total: 20, ...props });
@@ -126,7 +124,7 @@ describe("NoteCounter's editable number", () => {
       await user.click(field);
     }
     return { onJump, user };
-  }
+  };
 
   test("Enter jumps to the typed position", async () => {
     expect.hasAssertions();

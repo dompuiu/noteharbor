@@ -69,32 +69,13 @@ import { CATALOG_ROUTES } from "./lib/routes";
 import { makeCollection } from "./test/fixtures";
 import type { CollectionsPayload } from "./types/api";
 
-const EDITED_NOTE_ID = 7;
-
-function LocationProbe() {
-  const location = useLocation();
-  return <output data-testid="pathname">{location.pathname}</output>;
-}
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
-}
-
-// Mirrors main.jsx, which mounts the app inside StrictMode. StrictMode runs the
-// Mount effect, its cleanup, then the effect again, which is exactly what used
-// To strand the shell in the "Connecting..." state.
-function renderAtInStrictMode(path: string) {
-  return render(
-    <StrictMode>
+const EDITED_NOTE_ID = 7,
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  renderAt = function renderAt(path: string) {
+    return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
         <CollectionsProvider>
@@ -102,14 +83,29 @@ function renderAtInStrictMode(path: string) {
             <ShellContent />
           </ShowcasesProvider>
         </CollectionsProvider>
-      </MemoryRouter>
-    </StrictMode>,
-  );
-}
-
-function currentPath() {
-  return screen.getByTestId("pathname").textContent;
-}
+      </MemoryRouter>,
+    );
+  },
+  // Mirrors main.jsx, which mounts the app inside StrictMode. StrictMode runs the
+  // Mount effect, its cleanup, then the effect again, which is exactly what used
+  // To strand the shell in the "Connecting..." state.
+  renderAtInStrictMode = function renderAtInStrictMode(path: string) {
+    return render(
+      <StrictMode>
+        <MemoryRouter initialEntries={[path]}>
+          <LocationProbe />
+          <CollectionsProvider>
+            <ShowcasesProvider>
+              <ShellContent />
+            </ShowcasesProvider>
+          </CollectionsProvider>
+        </MemoryRouter>
+      </StrictMode>,
+    );
+  },
+  currentPath = function currentPath() {
+    return screen.getByTestId("pathname").textContent;
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -309,10 +305,12 @@ describe("Empty library", () => {
 });
 
 describe("Connection state", () => {
-  function connectionError(reason: string): Error & { reason: string } {
+  const connectionError = function connectionError(
+    reason: string,
+  ): Error & { reason: string } {
     const error = new Error("Request failed.");
     return Object.assign(error, { reason });
-  }
+  };
 
   test("a missing editor server reports the server problem", async () => {
     expect.hasAssertions();

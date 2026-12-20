@@ -115,371 +115,413 @@ interface ShowcaseCatalogCardProps {
 // Same place: two lines under the metadata in the Library label, four lines in
 // The identity rail. A note's text is its record's notes; a placeholder's is
 // The reminder the collector wrote while planning the card.
-function noteLabel(
-  note: { catalog_number?: string | null } | null | undefined,
-) {
-  return formatShowcaseCatalogNumber(note?.catalog_number, { compact: true });
-}
+const noteLabel = function noteLabel(
+    note: { catalog_number?: string | null } | null | undefined,
+  ) {
+    return formatShowcaseCatalogNumber(note?.catalog_number, { compact: true });
+  },
+  // A card's visible identity: the entry's own catalog metadata, never the
+  // Primary Note, because the position and the record are independent.
+  cardLabel = function cardLabel(node: ShowcaseNode) {
+    return isCatalogEntry(node)
+      ? catalogEntryCaption(node.entry)
+      : showcaseNoteTitleParts(node.note).join(" · ") || "Untitled note";
+  },
+  text = function text(value: unknown) {
+    return textValue(value).trim();
+  },
+  // The grade belongs to the note. An entry holds no note, so it has none.
+  gradeOf = function gradeOf(note: Note | null): CatalogGradeValue | null {
+    const grade = text(note?.grade);
 
-// A card's visible identity: the entry's own catalog metadata, never the
-// Primary Note, because the position and the record are independent.
-function cardLabel(node: ShowcaseNode) {
-  return isCatalogEntry(node)
-    ? catalogEntryCaption(node.entry)
-    : showcaseNoteTitleParts(node.note).join(" · ") || "Untitled note";
-}
+    if (!grade) {
+      return null;
+    }
 
-function text(value: unknown) {
-  return textValue(value).trim();
-}
+    return { company: text(note?.grading_company), value: grade };
+  },
+  CheckIcon = function CheckIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="showcase-card-state-icon"
+        focusable="false"
+        height="11"
+        viewBox="0 0 24 24"
+        width="11"
+      >
+        <path
+          d="m5 12.5 4.5 4.5L19 7"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="3.2"
+        />
+      </svg>
+    );
+  },
+  // A quiet stack mark for the sibling chip: three offset notes, not an action
+  // Glyph. It reads as "more of this" without competing with the card's photo.
+  StackIcon = function StackIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="showcase-card-siblings-icon"
+        focusable="false"
+        height="11"
+        viewBox="0 0 24 24"
+        width="11"
+      >
+        <path
+          d="M7 4h10a2 2 0 0 1 2 2v9M4 8h10a2 2 0 0 1 2 2v10H6a2 2 0 0 1-2-2V8Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinejoin="round"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  },
+  // The sibling chip lives in the footer row, ahead of the ownership toggle, so
+  // It adds no card height. It renders only for a Note with siblings; a zero
+  // Count leaves the footer exactly as it was.
+  SiblingChip = function SiblingChip({
+    count,
+    node,
+    onOpen,
+  }: SiblingChipProps) {
+    const value = Number(count) || 0;
 
-// The grade belongs to the note. An entry holds no note, so it has none.
-function gradeOf(note: Note | null): CatalogGradeValue | null {
-  const grade = text(note?.grade);
+    if (value <= 0) {
+      return null;
+    }
 
-  if (!grade) {
-    return null;
-  }
+    return (
+      <button
+        aria-label={`Show ${value} sibling ${value === 1 ? "note" : "notes"} with the same catalog number, denomination, and date`}
+        className="showcase-card-siblings"
+        data-showcase-focus="siblings"
+        onClick={() => onOpen?.(node)}
+        title={`${value} ${value === 1 ? "sibling" : "siblings"}`}
+        type="button"
+      >
+        <StackIcon />
+        <span>
+          {value} {value === 1 ? "sibling" : "siblings"}
+        </span>
+      </button>
+    );
+  },
+  // The Seen and Owned labels are the toggle: clicking the picture never changes
+  // Ownership, clicking the label always does. `data-showcase-focus` keeps the
+  // Screen's post-write focus restore landing on the same control. The footer
+  // Form spans the card under the photo; the state colour, not a fill, carries
+  // The ownership at rest.
+  StateLabel = function StateLabel({
+    label,
+    node,
+    note,
+    onToggleOwned,
+    state,
+  }: StateLabelProps) {
+    const owned = state === "owned";
 
-  return { company: text(note?.grading_company), value: grade };
-}
+    return (
+      <button
+        aria-label={`${label} is ${state}. Mark as ${owned ? "not owned" : "owned"}`}
+        className={`showcase-card-state showcase-card-state--${state} showcase-card-state--footer`}
+        data-showcase-focus={owned ? "check" : "ownership"}
+        onClick={() => onToggleOwned?.(note, !owned, node.id)}
+        title={owned ? "Owned — mark as not owned" : "Seen — mark as owned"}
+        type="button"
+      >
+        {owned ? <CheckIcon /> : null}
+        {owned ? "Owned" : "Seen"}
+      </button>
+    );
+  },
+  CatalogGrade = function CatalogGrade({ grade, layout }: CatalogGradeProps) {
+    if (!grade) {
+      return null;
+    }
 
-function CheckIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="showcase-card-state-icon"
-      focusable="false"
-      height="11"
-      viewBox="0 0 24 24"
-      width="11"
-    >
-      <path
-        d="m5 12.5 4.5 4.5L19 7"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="3.2"
-      />
-    </svg>
-  );
-}
-
-// A quiet stack mark for the sibling chip: three offset notes, not an action
-// Glyph. It reads as "more of this" without competing with the card's photo.
-function StackIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="showcase-card-siblings-icon"
-      focusable="false"
-      height="11"
-      viewBox="0 0 24 24"
-      width="11"
-    >
-      <path
-        d="M7 4h10a2 2 0 0 1 2 2v9M4 8h10a2 2 0 0 1 2 2v10H6a2 2 0 0 1-2-2V8Z"
-        fill="none"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-
-// The sibling chip lives in the footer row, ahead of the ownership toggle, so
-// It adds no card height. It renders only for a Note with siblings; a zero
-// Count leaves the footer exactly as it was.
-function SiblingChip({ count, node, onOpen }: SiblingChipProps) {
-  const value = Number(count) || 0;
-
-  if (value <= 0) {
-    return null;
-  }
-
-  return (
-    <button
-      aria-label={`Show ${value} sibling ${value === 1 ? "note" : "notes"} with the same catalog number, denomination, and date`}
-      className="showcase-card-siblings"
-      data-showcase-focus="siblings"
-      onClick={() => onOpen?.(node)}
-      title={`${value} ${value === 1 ? "sibling" : "siblings"}`}
-      type="button"
-    >
-      <StackIcon />
-      <span>
-        {value} {value === 1 ? "sibling" : "siblings"}
+    return (
+      <span
+        className={`showcase-catalog-grade showcase-catalog-grade--${layout}`}
+      >
+        <b>{grade.value}</b>
+        {grade.company ? <span>{grade.company}</span> : null}
       </span>
-    </button>
-  );
-}
+    );
+  },
+  CardPhoto = function CardPhoto({
+    backPath,
+    image,
+    label,
+    onFlipToggle,
+    showFlip,
+    swapped,
+  }: CardPhotoProps) {
+    const frontPath = image?.type === "front" ? image.path : null,
+      soleBack = image?.type === "back",
+      frontVisible = Boolean(frontPath) && !swapped,
+      backVisible = Boolean(backPath) && (swapped || soleBack),
+      backLabel = `${label} (back)`;
 
-// The Seen and Owned labels are the toggle: clicking the picture never changes
-// Ownership, clicking the label always does. `data-showcase-focus` keeps the
-// Screen's post-write focus restore landing on the same control. The footer
-// Form spans the card under the photo; the state colour, not a fill, carries
-// The ownership at rest.
-function StateLabel({
-  label,
-  node,
-  note,
-  onToggleOwned,
-  state,
-}: StateLabelProps) {
-  const owned = state === "owned";
+    return (
+      <span className="showcase-card-image showcase-catalog-photo">
+        {frontPath ? (
+          <img
+            alt={frontVisible ? label : ""}
+            aria-hidden={frontVisible ? undefined : "true"}
+            className={`showcase-card-face${frontVisible ? " showcase-card-face--visible" : ""}`}
+            src={frontPath}
+          />
+        ) : null}
+        {backPath ? (
+          <img
+            alt={backVisible ? (swapped ? backLabel : label) : ""}
+            aria-hidden={backVisible ? undefined : "true"}
+            className={`showcase-card-face${backVisible ? " showcase-card-face--visible" : ""}`}
+            src={backPath}
+          />
+        ) : null}
+        {!image ? (
+          <span className="showcase-card-no-image">No image</span>
+        ) : null}
+        {showFlip ? (
+          <ShowcaseFlipControl onToggle={onFlipToggle} swapped={swapped} />
+        ) : null}
+      </span>
+    );
+  },
+  CatalogCardFrame = function CatalogCardFrame({
+    buttonRef = null,
+    children,
+    describedBy,
+    label,
+    onClick,
+    onKeyDown,
+    node,
+    pressed = false,
+    state,
+    toggleable = false,
+    variant,
+  }: CatalogCardFrameProps) {
+    return (
+      <button
+        aria-describedby={describedBy}
+        aria-label={label}
+        ref={buttonRef}
+        // Only a card with a distinct back is a face toggle; a card that can
+        // Only open the viewer must not announce a pressed state it cannot
+        // Change.
+        aria-pressed={state === "unseen" || !toggleable ? undefined : pressed}
+        className={`showcase-card showcase-card--catalog showcase-card--${variant} showcase-card--${state}${pressed ? " showcase-card--back" : ""}`}
+        data-showcase-node-id={node.id}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        type="button"
+      >
+        {children}
+      </button>
+    );
+  },
+  ShowcaseCatalogCard = function ShowcaseCatalogCard({
+    node,
+    grip = null,
+    layout = "labels",
+    menu = null,
+    onOpenFinder,
+    onOpenNote,
+    onOpenSiblings,
+    onPresent,
+    onToggleOwned,
+  }: ShowcaseCatalogCardProps) {
+    const [hovered, setHovered] = useState(false),
+      [focused, setFocused] = useState(false),
+      [flipped, setFlipped] = useState(false),
+      // The card button a pointer click on the flip control parked focus on. On
+      // Pointer leave we blur only that button, so a mouse click never leaves the
+      // Chip behind, while a keyboard-focused card keeps it.
+      pointerFocusRef = useRef<HTMLButtonElement | null>(null),
+      cardButtonRef = useRef<HTMLButtonElement | null>(null),
+      notesId = useId(),
+      entry = isCatalogEntry(node),
+      // Cards render catalog entries and notes only; a container never reaches
+      // This component, so the null state never reaches the DOM.
+      state: OwnershipState = nodeCatalogState(node) ?? "unseen",
+      { note } = node,
+      image = firstAvailableNoteImage(note),
+      backPath = pickBackImage(note),
+      // A distinct back is a front primary with a back beside it. A back-only note
+      // Shows its sole image and never flips.
+      hasDistinctBack = image?.type === "front" && Boolean(backPath),
+      swapped = hasDistinctBack && flipped,
+      flipVisible = hasDistinctBack && (hovered || focused || flipped),
+      label = cardLabel(node),
+      source = entry ? node.entry : note,
+      code = noteLabel(source),
+      date = text(source?.issue_date),
+      denomination = text(source?.denomination),
+      metaLine = [denomination, date].filter(Boolean).join(" · "),
+      grade = gradeOf(note),
+      notes = text(note?.notes),
+      // A placeholder's own reminder is not the specimen's notes: it lives on the
+      // Entry and reads only while the slot is unseen. It shares the block above.
+      placeholderNotes = text(node.entry?.notes),
+      notesDescriptionId = notes || placeholderNotes ? notesId : undefined;
 
-  return (
-    <button
-      aria-label={`${label} is ${state}. Mark as ${owned ? "not owned" : "owned"}`}
-      className={`showcase-card-state showcase-card-state--${state} showcase-card-state--footer`}
-      data-showcase-focus={owned ? "check" : "ownership"}
-      onClick={() => onToggleOwned?.(note, !owned, node.id)}
-      title={owned ? "Owned — mark as not owned" : "Seen — mark as owned"}
-      type="button"
-    >
-      {owned ? <CheckIcon /> : null}
-      {owned ? "Owned" : "Seen"}
-    </button>
-  );
-}
+    let handleMouseEnter = function handleMouseEnter() {
+        setHovered(true);
+      },
+      handleMouseLeave = function handleMouseLeave() {
+        setHovered(false);
+        // Leaving the card returns to the front, however the back was reached.
+        setFlipped(false);
 
-function CatalogGrade({ grade, layout }: CatalogGradeProps) {
-  if (!grade) {
-    return null;
-  }
+        const pointerFocused = pointerFocusRef.current;
+        if (pointerFocused && pointerFocused === document.activeElement) {
+          pointerFocused.blur();
+        }
+        pointerFocusRef.current = null;
+      },
+      handleFocus = function handleFocus() {
+        setFocused(true);
+      },
+      handleBlur = function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
+        // Focus moving between the card, the dots and the ownership footer is
+        // Still "inside the card"; only leaving the cell returns to the front.
+        if (
+          event.relatedTarget instanceof Node &&
+          event.currentTarget.contains(event.relatedTarget)
+        ) {
+          return;
+        }
 
-  return (
-    <span
-      className={`showcase-catalog-grade showcase-catalog-grade--${layout}`}
-    >
-      <b>{grade.value}</b>
-      {grade.company ? <span>{grade.company}</span> : null}
-    </span>
-  );
-}
+        pointerFocusRef.current = null;
+        setFocused(false);
+        setFlipped(false);
+      },
+      // The shared flip control reports a toggle: a pointer click parks focus on
+      // The card so the back stays until the pointer or focus leaves; a keyboard
+      // Activation keeps focus on the control so the face can be turned again.
+      handleFlipToggle = function handleFlipToggle(viaPointer: boolean) {
+        if (!hasDistinctBack) {
+          return;
+        }
 
-function CardPhoto({
-  backPath,
-  image,
-  label,
-  onFlipToggle,
-  showFlip,
-  swapped,
-}: CardPhotoProps) {
-  const frontPath = image?.type === "front" ? image.path : null,
-    soleBack = image?.type === "back",
-    frontVisible = Boolean(frontPath) && !swapped,
-    backVisible = Boolean(backPath) && (swapped || soleBack),
-    backLabel = `${label} (back)`;
+        setFlipped((current) => !current);
 
-  return (
-    <span className="showcase-card-image showcase-catalog-photo">
-      {frontPath ? (
-        <img
-          alt={frontVisible ? label : ""}
-          aria-hidden={frontVisible ? undefined : "true"}
-          className={`showcase-card-face${frontVisible ? " showcase-card-face--visible" : ""}`}
-          src={frontPath}
-        />
-      ) : null}
-      {backPath ? (
-        <img
-          alt={backVisible ? (swapped ? backLabel : label) : ""}
-          aria-hidden={backVisible ? undefined : "true"}
-          className={`showcase-card-face${backVisible ? " showcase-card-face--visible" : ""}`}
-          src={backPath}
-        />
-      ) : null}
-      {!image ? <span className="showcase-card-no-image">No image</span> : null}
-      {showFlip ? (
-        <ShowcaseFlipControl onToggle={onFlipToggle} swapped={swapped} />
-      ) : null}
-    </span>
-  );
-}
+        if (!viaPointer) {
+          return;
+        }
 
-function CatalogCardFrame({
-  buttonRef = null,
-  children,
-  describedBy,
-  label,
-  onClick,
-  onKeyDown,
-  node,
-  pressed = false,
-  state,
-  toggleable = false,
-  variant,
-}: CatalogCardFrameProps) {
-  return (
-    <button
-      aria-describedby={describedBy}
-      aria-label={label}
-      ref={buttonRef}
-      // Only a card with a distinct back is a face toggle; a card that can
-      // Only open the viewer must not announce a pressed state it cannot
-      // Change.
-      aria-pressed={state === "unseen" || !toggleable ? undefined : pressed}
-      className={`showcase-card showcase-card--catalog showcase-card--${variant} showcase-card--${state}${pressed ? " showcase-card--back" : ""}`}
-      data-showcase-node-id={node.id}
-      onClick={onClick}
-      onKeyDown={onKeyDown}
-      type="button"
-    >
-      {children}
-    </button>
-  );
-}
+        const cardButton = cardButtonRef.current;
+        cardButton?.focus();
+        pointerFocusRef.current = cardButton;
+      },
+      // Shift/Ctrl + ←/→ flips the focused card; the chord stops here so the
+      // Screen-level handler does not also move card focus. Plain arrows keep
+      // Moving focus as before.
+      handleKeyDown = function handleKeyDown(
+        event: ReactKeyboardEvent<HTMLButtonElement>,
+      ) {
+        if (event.defaultPrevented) {
+          return;
+        }
 
-function ShowcaseCatalogCard({
-  node,
-  grip = null,
-  layout = "labels",
-  menu = null,
-  onOpenFinder,
-  onOpenNote,
-  onOpenSiblings,
-  onPresent,
-  onToggleOwned,
-}: ShowcaseCatalogCardProps) {
-  const [hovered, setHovered] = useState(false),
-    [focused, setFocused] = useState(false),
-    [flipped, setFlipped] = useState(false),
-    // The card button a pointer click on the flip control parked focus on. On
-    // Pointer leave we blur only that button, so a mouse click never leaves the
-    // Chip behind, while a keyboard-focused card keeps it.
-    pointerFocusRef = useRef<HTMLButtonElement | null>(null),
-    cardButtonRef = useRef<HTMLButtonElement | null>(null),
-    notesId = useId(),
-    entry = isCatalogEntry(node),
-    // Cards render catalog entries and notes only; a container never reaches
-    // This component, so the null state never reaches the DOM.
-    state: OwnershipState = nodeCatalogState(node) ?? "unseen",
-    { note } = node,
-    image = firstAvailableNoteImage(note),
-    backPath = pickBackImage(note),
-    // A distinct back is a front primary with a back beside it. A back-only note
-    // Shows its sole image and never flips.
-    hasDistinctBack = image?.type === "front" && Boolean(backPath),
-    swapped = hasDistinctBack && flipped,
-    flipVisible = hasDistinctBack && (hovered || focused || flipped),
-    label = cardLabel(node),
-    source = entry ? node.entry : note,
-    code = noteLabel(source),
-    date = text(source?.issue_date),
-    denomination = text(source?.denomination),
-    metaLine = [denomination, date].filter(Boolean).join(" · "),
-    grade = gradeOf(note),
-    notes = text(note?.notes),
-    // A placeholder's own reminder is not the specimen's notes: it lives on the
-    // Entry and reads only while the slot is unseen. It shares the block above.
-    placeholderNotes = text(node.entry?.notes),
-    notesDescriptionId = notes || placeholderNotes ? notesId : undefined;
+        // A focused card hands Tab to its actions menu first; the menu then hands
+        // It to Show back, so the photo control never precedes Item actions.
+        if (
+          event.key === "Tab" &&
+          !event.shiftKey &&
+          !event.ctrlKey &&
+          !event.altKey &&
+          !event.metaKey
+        ) {
+          const menu =
+            event.currentTarget.parentElement?.querySelector<HTMLElement>(
+              ".showcase-item-menu-trigger",
+            );
 
-  function handleMouseEnter() {
-    setHovered(true);
-  }
+          if (menu) {
+            event.preventDefault();
+            menu.focus();
+            return;
+          }
+        }
 
-  function handleMouseLeave() {
-    setHovered(false);
-    // Leaving the card returns to the front, however the back was reached.
-    setFlipped(false);
+        const chord =
+          (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+          (event.shiftKey || event.ctrlKey) &&
+          !event.metaKey &&
+          !event.altKey;
 
-    const pointerFocused = pointerFocusRef.current;
-    if (pointerFocused && pointerFocused === document.activeElement) {
-      pointerFocused.blur();
-    }
-    pointerFocusRef.current = null;
-  }
+        if (!chord || !hasDistinctBack) {
+          return;
+        }
 
-  function handleFocus() {
-    setFocused(true);
-  }
-
-  function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
-    // Focus moving between the card, the dots and the ownership footer is
-    // Still "inside the card"; only leaving the cell returns to the front.
-    if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
-    ) {
-      return;
-    }
-
-    pointerFocusRef.current = null;
-    setFocused(false);
-    setFlipped(false);
-  }
-
-  // The shared flip control reports a toggle: a pointer click parks focus on
-  // The card so the back stays until the pointer or focus leaves; a keyboard
-  // Activation keeps focus on the control so the face can be turned again.
-  function handleFlipToggle(viaPointer: boolean) {
-    if (!hasDistinctBack) {
-      return;
-    }
-
-    setFlipped((current) => !current);
-
-    if (!viaPointer) {
-      return;
-    }
-
-    const cardButton = cardButtonRef.current;
-    cardButton?.focus();
-    pointerFocusRef.current = cardButton;
-  }
-
-  // Shift/Ctrl + ←/→ flips the focused card; the chord stops here so the
-  // Screen-level handler does not also move card focus. Plain arrows keep
-  // Moving focus as before.
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
-    if (event.defaultPrevented) {
-      return;
-    }
-
-    // A focused card hands Tab to its actions menu first; the menu then hands
-    // It to Show back, so the photo control never precedes Item actions.
-    if (
-      event.key === "Tab" &&
-      !event.shiftKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey
-    ) {
-      const menu =
-        event.currentTarget.parentElement?.querySelector<HTMLElement>(
-          ".showcase-item-menu-trigger",
-        );
-
-      if (menu) {
         event.preventDefault();
-        menu.focus();
-        return;
+        event.stopPropagation();
+        setFlipped((current) => !current);
+      };
+
+    if (state === "unseen") {
+      const openFinder = () => onOpenFinder?.(node);
+
+      if (layout === "rail") {
+        return (
+          <div
+            className="showcase-cell showcase-catalog-cell"
+            data-showcase-node-id={node.id}
+          >
+            <CatalogCardFrame
+              describedBy={notesDescriptionId}
+              label={`${label} is unseen. Replace with note`}
+              node={node}
+              onClick={openFinder}
+              state={state}
+              variant="rail"
+            >
+              <span className="showcase-catalog-body">
+                <span className="showcase-catalog-wellshot">
+                  <ShowcaseCatalogWell />
+                </span>
+                <span className="showcase-catalog-rail">
+                  <span className="showcase-catalog-railtop">{grip}</span>
+                  <span className="showcase-catalog-kicker">Catalog</span>
+                  {code ? (
+                    <span className="showcase-catalog-code">{code}</span>
+                  ) : null}
+                  {denomination ? (
+                    <span className="showcase-catalog-denom">
+                      {denomination}
+                    </span>
+                  ) : null}
+                  {date ? (
+                    <span className="showcase-catalog-date">{date}</span>
+                  ) : null}
+                  <ShowcaseCardNotes
+                    id={notesDescriptionId}
+                    layout="rail"
+                    text={placeholderNotes}
+                  />
+                  {placeholderNotes ? null : (
+                    <span className="showcase-catalog-empty">
+                      No specimen recorded yet.
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="showcase-catalog-add">Replace with note →</span>
+            </CatalogCardFrame>
+            {menu}
+          </div>
+        );
       }
-    }
 
-    const chord =
-      (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
-      (event.shiftKey || event.ctrlKey) &&
-      !event.metaKey &&
-      !event.altKey;
-
-    if (!chord || !hasDistinctBack) {
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    setFlipped((current) => !current);
-  }
-
-  if (state === "unseen") {
-    const openFinder = () => onOpenFinder?.(node);
-
-    if (layout === "rail") {
       return (
         <div
           className="showcase-cell showcase-catalog-cell"
@@ -491,36 +533,24 @@ function ShowcaseCatalogCard({
             node={node}
             onClick={openFinder}
             state={state}
-            variant="rail"
+            variant="labels"
           >
-            <span className="showcase-catalog-body">
-              <span className="showcase-catalog-wellshot">
-                <ShowcaseCatalogWell />
-              </span>
-              <span className="showcase-catalog-rail">
-                <span className="showcase-catalog-railtop">{grip}</span>
-                <span className="showcase-catalog-kicker">Catalog</span>
-                {code ? (
-                  <span className="showcase-catalog-code">{code}</span>
-                ) : null}
-                {denomination ? (
-                  <span className="showcase-catalog-denom">{denomination}</span>
-                ) : null}
-                {date ? (
-                  <span className="showcase-catalog-date">{date}</span>
-                ) : null}
-                <ShowcaseCardNotes
-                  id={notesDescriptionId}
-                  layout="rail"
-                  text={placeholderNotes}
-                />
-                {placeholderNotes ? null : (
-                  <span className="showcase-catalog-empty">
-                    No specimen recorded yet.
-                  </span>
-                )}
-              </span>
+            <span className="showcase-catalog-topline">
+              {grip}
+              {code ? (
+                <span className="showcase-catalog-code">{code}</span>
+              ) : null}
             </span>
+            <span className="showcase-catalog-wellshot">
+              <ShowcaseCatalogWell />
+            </span>
+            <span className="showcase-catalog-meta">
+              <span className="showcase-catalog-line">{metaLine}</span>
+            </span>
+            <ShowcaseCardNotes
+              id={notesDescriptionId}
+              text={placeholderNotes}
+            />
             <span className="showcase-catalog-add">Replace with note →</span>
           </CatalogCardFrame>
           {menu}
@@ -528,51 +558,90 @@ function ShowcaseCatalogCard({
       );
     }
 
-    return (
-      <div
-        className="showcase-cell showcase-catalog-cell"
-        data-showcase-node-id={node.id}
-      >
-        <CatalogCardFrame
-          describedBy={notesDescriptionId}
-          label={`${label} is unseen. Replace with note`}
-          node={node}
-          onClick={openFinder}
-          state={state}
-          variant="labels"
-        >
-          <span className="showcase-catalog-topline">
-            {grip}
-            {code ? (
-              <span className="showcase-catalog-code">{code}</span>
-            ) : null}
-          </span>
-          <span className="showcase-catalog-wellshot">
-            <ShowcaseCatalogWell />
-          </span>
-          <span className="showcase-catalog-meta">
-            <span className="showcase-catalog-line">{metaLine}</span>
-          </span>
-          <ShowcaseCardNotes id={notesDescriptionId} text={placeholderNotes} />
-          <span className="showcase-catalog-add">Replace with note →</span>
-        </CatalogCardFrame>
-        {menu}
-      </div>
-    );
-  }
+    {
+      const openBody = () => {
+          if (entry) {
+            onPresent?.(node);
+            return;
+          }
 
-  {
-    const openBody = () => {
-        if (entry) {
-          onPresent?.(node);
-          return;
-        }
+          onOpenNote?.(node, swapped ? "back" : "front");
+        },
+        activationLabel = entry ? `Slideshow from ${label}` : label;
 
-        onOpenNote?.(node, swapped ? "back" : "front");
-      },
-      activationLabel = entry ? `Slideshow from ${label}` : label;
+      if (layout === "rail") {
+        return (
+          <div
+            className="showcase-cell showcase-catalog-cell"
+            data-showcase-node-id={node.id}
+            onBlur={handleBlur}
+            onFocus={handleFocus}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+          >
+            <CatalogCardFrame
+              buttonRef={cardButtonRef}
+              describedBy={notesDescriptionId}
+              label={activationLabel}
+              node={node}
+              onClick={openBody}
+              onKeyDown={handleKeyDown}
+              pressed={swapped}
+              state={state}
+              toggleable={hasDistinctBack}
+              variant="rail"
+            >
+              <span className="showcase-catalog-body">
+                <CardPhoto
+                  backPath={backPath}
+                  image={image}
+                  label={label}
+                  onFlipToggle={handleFlipToggle}
+                  showFlip={flipVisible}
+                  swapped={swapped}
+                />
+                <span className="showcase-catalog-rail">
+                  <span className="showcase-catalog-railtop">{grip}</span>
+                  <span className="showcase-catalog-kicker">Catalog</span>
+                  {code ? (
+                    <span className="showcase-catalog-code">{code}</span>
+                  ) : null}
+                  {denomination ? (
+                    <span className="showcase-catalog-denom">
+                      {denomination}
+                    </span>
+                  ) : null}
+                  {date ? (
+                    <span className="showcase-catalog-date">{date}</span>
+                  ) : null}
+                  <ShowcaseCardNotes
+                    id={notesDescriptionId}
+                    layout="rail"
+                    text={notes}
+                  />
+                  <CatalogGrade grade={grade} layout="rail" />
+                </span>
+              </span>
+            </CatalogCardFrame>
+            {menu}
+            <div className="showcase-card-footer">
+              <SiblingChip
+                count={node.sibling_count}
+                node={node}
+                onOpen={onOpenSiblings}
+              />
+              <StateLabel
+                label={label}
+                node={node}
+                note={note}
+                onToggleOwned={onToggleOwned}
+                state={state}
+              />
+            </div>
+          </div>
+        );
+      }
 
-    if (layout === "rail") {
       return (
         <div
           className="showcase-cell showcase-catalog-cell"
@@ -592,37 +661,27 @@ function ShowcaseCatalogCard({
             pressed={swapped}
             state={state}
             toggleable={hasDistinctBack}
-            variant="rail"
+            variant="labels"
           >
-            <span className="showcase-catalog-body">
-              <CardPhoto
-                backPath={backPath}
-                image={image}
-                label={label}
-                onFlipToggle={handleFlipToggle}
-                showFlip={flipVisible}
-                swapped={swapped}
-              />
-              <span className="showcase-catalog-rail">
-                <span className="showcase-catalog-railtop">{grip}</span>
-                <span className="showcase-catalog-kicker">Catalog</span>
-                {code ? (
-                  <span className="showcase-catalog-code">{code}</span>
-                ) : null}
-                {denomination ? (
-                  <span className="showcase-catalog-denom">{denomination}</span>
-                ) : null}
-                {date ? (
-                  <span className="showcase-catalog-date">{date}</span>
-                ) : null}
-                <ShowcaseCardNotes
-                  id={notesDescriptionId}
-                  layout="rail"
-                  text={notes}
-                />
-                <CatalogGrade grade={grade} layout="rail" />
-              </span>
+            <span className="showcase-catalog-topline">
+              {grip}
+              {code ? (
+                <span className="showcase-catalog-code">{code}</span>
+              ) : null}
             </span>
+            <CardPhoto
+              backPath={backPath}
+              image={image}
+              label={label}
+              onFlipToggle={handleFlipToggle}
+              showFlip={flipVisible}
+              swapped={swapped}
+            />
+            <span className="showcase-catalog-meta">
+              <span className="showcase-catalog-line">{metaLine}</span>
+              <CatalogGrade grade={grade} layout="labels" />
+            </span>
+            <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
           </CatalogCardFrame>
           {menu}
           <div className="showcase-card-footer">
@@ -642,66 +701,6 @@ function ShowcaseCatalogCard({
         </div>
       );
     }
-
-    return (
-      <div
-        className="showcase-cell showcase-catalog-cell"
-        data-showcase-node-id={node.id}
-        onBlur={handleBlur}
-        onFocus={handleFocus}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-      >
-        <CatalogCardFrame
-          buttonRef={cardButtonRef}
-          describedBy={notesDescriptionId}
-          label={activationLabel}
-          node={node}
-          onClick={openBody}
-          onKeyDown={handleKeyDown}
-          pressed={swapped}
-          state={state}
-          toggleable={hasDistinctBack}
-          variant="labels"
-        >
-          <span className="showcase-catalog-topline">
-            {grip}
-            {code ? (
-              <span className="showcase-catalog-code">{code}</span>
-            ) : null}
-          </span>
-          <CardPhoto
-            backPath={backPath}
-            image={image}
-            label={label}
-            onFlipToggle={handleFlipToggle}
-            showFlip={flipVisible}
-            swapped={swapped}
-          />
-          <span className="showcase-catalog-meta">
-            <span className="showcase-catalog-line">{metaLine}</span>
-            <CatalogGrade grade={grade} layout="labels" />
-          </span>
-          <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
-        </CatalogCardFrame>
-        {menu}
-        <div className="showcase-card-footer">
-          <SiblingChip
-            count={node.sibling_count}
-            node={node}
-            onOpen={onOpenSiblings}
-          />
-          <StateLabel
-            label={label}
-            node={node}
-            note={note}
-            onToggleOwned={onToggleOwned}
-            state={state}
-          />
-        </div>
-      </div>
-    );
-  }
-}
+  };
 
 export { ShowcaseCatalogCard };

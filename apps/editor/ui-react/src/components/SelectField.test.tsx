@@ -5,32 +5,30 @@ import { describe, expect, test, vi } from "vitest";
 import { SelectField } from "./SelectField";
 
 const options = [
-  { label: "Start of collection", value: "start" },
-  { label: "End of collection", value: "end" },
-];
+    { label: "Start of collection", value: "start" },
+    { label: "End of collection", value: "end" },
+  ],
+  Harness = function Harness({ onChange = () => {} }: HarnessProps) {
+    const [value, setValue] = useState<string | number>("start");
+
+    return (
+      <SelectField
+        ariaLabel="Position in collection"
+        onChange={(next) => {
+          setValue(next);
+          onChange(next);
+        }}
+        options={options}
+        value={value}
+      />
+    );
+  },
+  field = function field() {
+    return screen.getByRole("combobox", { name: "Position in collection" });
+  };
 
 interface HarnessProps {
   onChange?: (value: string | number) => void;
-}
-
-function Harness({ onChange = () => {} }: HarnessProps) {
-  const [value, setValue] = useState<string | number>("start");
-
-  return (
-    <SelectField
-      ariaLabel="Position in collection"
-      onChange={(next) => {
-        setValue(next);
-        onChange(next);
-      }}
-      options={options}
-      value={value}
-    />
-  );
-}
-
-function field() {
-  return screen.getByRole("combobox", { name: "Position in collection" });
 }
 
 describe("SelectField", () => {

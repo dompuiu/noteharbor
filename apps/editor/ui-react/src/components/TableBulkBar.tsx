@@ -30,7 +30,7 @@ interface TableBulkBarProps {
   tagsSaving?: boolean;
 }
 
-export function TableBulkBar({
+export const TableBulkBar = function TableBulkBar({
   barRef,
   canMove = false,
   canMoveSelectionDown = false,
@@ -63,7 +63,7 @@ export function TableBulkBar({
     moveDownReasonId = `${moveReasonId}-down`,
     selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`;
 
-  function moveReason(
+  let moveReason = function moveReason(
     direction: "up" | "down",
     canMove: boolean,
   ): string | null {
@@ -78,7 +78,7 @@ export function TableBulkBar({
     return canMove
       ? null
       : `The selection is already at the ${direction === "up" ? "top" : "bottom"}`;
-  }
+  };
 
   {
     const moveUpReason = moveReason("up", canMoveSelectionUp),
@@ -86,66 +86,67 @@ export function TableBulkBar({
       moveUpDisabled = busy || moveUpReason != null,
       moveDownDisabled = busy || moveDownReason != null;
 
-    async function handleDelete() {
-      // The disabled button already blocks a second click, but the flag makes the
-      // Guard true for the rest of the current task too.
-      if (workingRef.current) {
-        return;
-      }
-
-      // A bulk delete asks before it acts, so progress can only start once the
-      // Collector answers: flipping the pill to "Working..." while the dialog is
-      // Still open reads as though the deletion already began.
-      function reportWorkStarted() {
-        workingRef.current = true;
-        setWorking(true);
-      }
-
-      const runDelete = async () => onDelete(reportWorkStarted);
-      // The delete clears the selection when it finishes, which unmounts this
-      // Bar; the reset then lands on an unmounted component and is a no-op.
-      await runDelete().finally(() => {
-        workingRef.current = false;
-        setWorking(false);
-      });
-    }
-
-    function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-      if (event.key !== "Tab") {
-        return;
-      }
-
-      const items = [
-        ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
-          "button:not([disabled]):not([tabindex='-1'])",
-        ) ?? []),
-      ];
-
-      if (items.length === 0) {
-        return;
-      }
-
-      {
-        const atFirst = document.activeElement === items[0],
-          atLast = document.activeElement === items.at(-1);
-
-        // The bar sits between a row and its controls in the tab cycle: forward
-        // From the last control lands on the row's checkbox, backward from the
-        // First one lands on the row's actions menu button.
-        if (event.shiftKey && atFirst) {
-          event.preventDefault();
-          event.stopPropagation();
-          onLeaveBackward();
+    let handleDelete = async function handleDelete() {
+        // The disabled button already blocks a second click, but the flag makes the
+        // Guard true for the rest of the current task too.
+        if (workingRef.current) {
           return;
         }
 
-        if (!event.shiftKey && atLast) {
-          event.preventDefault();
-          event.stopPropagation();
-          onLeaveForward();
+        // A bulk delete asks before it acts, so progress can only start once the
+        // Collector answers: flipping the pill to "Working..." while the dialog is
+        // Still open reads as though the deletion already began.
+        let reportWorkStarted = function reportWorkStarted() {
+          workingRef.current = true;
+          setWorking(true);
+        };
+
+        const runDelete = async () => onDelete(reportWorkStarted);
+        // The delete clears the selection when it finishes, which unmounts this
+        // Bar; the reset then lands on an unmounted component and is a no-op.
+        await runDelete().finally(() => {
+          workingRef.current = false;
+          setWorking(false);
+        });
+      },
+      handleKeyDown = function handleKeyDown(
+        event: React.KeyboardEvent<HTMLDivElement>,
+      ) {
+        if (event.key !== "Tab") {
+          return;
         }
-      }
-    }
+
+        const items = [
+          ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
+            "button:not([disabled]):not([tabindex='-1'])",
+          ) ?? []),
+        ];
+
+        if (items.length === 0) {
+          return;
+        }
+
+        {
+          const atFirst = document.activeElement === items[0],
+            atLast = document.activeElement === items.at(-1);
+
+          // The bar sits between a row and its controls in the tab cycle: forward
+          // From the last control lands on the row's checkbox, backward from the
+          // First one lands on the row's actions menu button.
+          if (event.shiftKey && atFirst) {
+            event.preventDefault();
+            event.stopPropagation();
+            onLeaveBackward();
+            return;
+          }
+
+          if (!event.shiftKey && atLast) {
+            event.preventDefault();
+            event.stopPropagation();
+            onLeaveForward();
+          }
+        }
+      };
 
     return (
       <div
@@ -290,4 +291,4 @@ export function TableBulkBar({
       </div>
     );
   }
-}
+};

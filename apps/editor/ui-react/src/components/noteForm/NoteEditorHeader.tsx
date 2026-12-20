@@ -27,7 +27,7 @@ interface NoteEditorHeaderProps {
   totalNotesInView: number;
 }
 
-export function NoteEditorHeader({
+export const NoteEditorHeader = function NoteEditorHeader({
   canNavigateNext,
   canNavigatePrevious,
   cancelHref,
@@ -222,4 +222,4 @@ export function NoteEditorHeader({
       </div>
     </div>
   );
-}
+};

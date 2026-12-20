@@ -6,7 +6,7 @@ import { deferred } from "../test/deferred";
 import { makeCollection } from "../test/fixtures";
 import { useCollectionEditing } from "./useCollectionEditing";
 
-function setup(overrides: Record<string, unknown> = {}) {
+const setup = function setup(overrides: Record<string, unknown> = {}) {
   const collection = makeCollection({ id: 1, name: "Vault" }),
     toastShow = vi.fn(),
     options = {
@@ -41,7 +41,7 @@ function setup(overrides: Record<string, unknown> = {}) {
       { wrapper },
     );
   return { result, options, toastShow, unmount };
-}
+};
 
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {

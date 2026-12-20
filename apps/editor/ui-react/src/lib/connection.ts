@@ -8,29 +8,30 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
   // One connection state hears it without each parent passing the failure up.
   // Mutations do not report: a failed save keeps its form and its inline error
   // Instead of being replaced by the shell card mid-edit.
-  listeners = new Set<(reason: ConnectionReason) => void>();
+  listeners = new Set<(reason: ConnectionReason) => void>(),
+  isConnectionReason = function isConnectionReason(
+    reason: unknown,
+  ): reason is ConnectionReason {
+    return typeof reason === "string" && CONNECTION_REASONS.has(reason);
+  },
+  // Returns whether the failure was a connection one, so a caller can promote it
+  // And skip its own local error in one step.
+  reportConnectionFailure = function reportConnectionFailure(
+    reason: unknown,
+  ): boolean {
+    if (!isConnectionReason(reason)) {
+      return false;
+    }
 
-function isConnectionReason(reason: unknown): reason is ConnectionReason {
-  return typeof reason === "string" && CONNECTION_REASONS.has(reason);
-}
-
-// Returns whether the failure was a connection one, so a caller can promote it
-// And skip its own local error in one step.
-function reportConnectionFailure(reason: unknown): boolean {
-  if (!isConnectionReason(reason)) {
-    return false;
-  }
-
-  listeners.forEach((listener) => listener(reason));
-  return true;
-}
-
-function subscribeConnectionFailure(
-  listener: (reason: ConnectionReason) => void,
-): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+    listeners.forEach((listener) => listener(reason));
+    return true;
+  },
+  subscribeConnectionFailure = function subscribeConnectionFailure(
+    listener: (reason: ConnectionReason) => void,
+  ): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
 
 export {
   isConnectionReason,

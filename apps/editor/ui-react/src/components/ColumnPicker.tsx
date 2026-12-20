@@ -11,7 +11,7 @@ interface ColumnChoicesProps {
 // One checkbox per hideable column, with the last visible data column disabled
 // So the table can never lose every value. Shared by the rail's Columns
 // Popover and the compact rail's one menu.
-function ColumnChoices({
+let ColumnChoices = function ColumnChoices({
   columns,
   disabledColumnKey,
   onToggle,
@@ -28,80 +28,79 @@ function ColumnChoices({
       <span>{column.label}</span>
     </label>
   ));
-}
+};
 
 // The heading plus the choices: the content both column menus render, so the
 // Two cannot drift apart.
-export function ColumnMenuBody({
-  columns,
-  disabledColumnKey,
-  onToggle,
-  visibleColumnKeys,
-}: ColumnChoicesProps) {
-  return (
-    <>
-      <p className="table-columns-menu-heading">Visible columns</p>
-      <ColumnChoices
-        columns={columns}
-        disabledColumnKey={disabledColumnKey}
-        onToggle={onToggle}
-        visibleColumnKeys={visibleColumnKeys}
-      />
-    </>
-  );
-}
-
-// The Columns toolbar control and its checkbox menu. The shared popover shell
-// Portals the menu into <body> so the table's scroll containers cannot clip
-// It; the caller owns which columns are visible and what toggling one means.
-export function ColumnPicker({
-  columns,
-  disabledColumnKey,
-  onToggle,
-  visibleColumnKeys,
-}: ColumnChoicesProps) {
-  return (
-    <AnchoredPopover
-      className="table-columns-menu"
-      // Land keyboard focus on the first choice, so Escape and Space work
-      // Without a Tab. The shell falls back to the panel itself when every
-      // Column is somehow disabled.
-      initialFocus={(panel) =>
-        panel.querySelector('input[type="checkbox"]:not(:disabled)')
-      }
-      panelLabel="Visible columns"
-      renderTrigger={({ open, triggerProps }) => (
-        <button
-          {...triggerProps}
-          aria-label="Columns"
-          className={`button table-columns-toggle${open ? " table-columns-toggle--open" : ""}`}
-          title="Visible columns"
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="15"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.8"
-            viewBox="0 0 24 24"
-            width="15"
+export const ColumnMenuBody = function ColumnMenuBody({
+    columns,
+    disabledColumnKey,
+    onToggle,
+    visibleColumnKeys,
+  }: ColumnChoicesProps) {
+    return (
+      <>
+        <p className="table-columns-menu-heading">Visible columns</p>
+        <ColumnChoices
+          columns={columns}
+          disabledColumnKey={disabledColumnKey}
+          onToggle={onToggle}
+          visibleColumnKeys={visibleColumnKeys}
+        />
+      </>
+    );
+  },
+  // The Columns toolbar control and its checkbox menu. The shared popover shell
+  // Portals the menu into <body> so the table's scroll containers cannot clip
+  // It; the caller owns which columns are visible and what toggling one means.
+  ColumnPicker = function ColumnPicker({
+    columns,
+    disabledColumnKey,
+    onToggle,
+    visibleColumnKeys,
+  }: ColumnChoicesProps) {
+    return (
+      <AnchoredPopover
+        className="table-columns-menu"
+        // Land keyboard focus on the first choice, so Escape and Space work
+        // Without a Tab. The shell falls back to the panel itself when every
+        // Column is somehow disabled.
+        initialFocus={(panel) =>
+          panel.querySelector('input[type="checkbox"]:not(:disabled)')
+        }
+        panelLabel="Visible columns"
+        renderTrigger={({ open, triggerProps }) => (
+          <button
+            {...triggerProps}
+            aria-label="Columns"
+            className={`button table-columns-toggle${open ? " table-columns-toggle--open" : ""}`}
+            title="Visible columns"
+            type="button"
           >
-            <rect height="16" rx="2" width="18" x="3" y="4" />
-            <path d="M9 4v16M15 4v16" />
-          </svg>
-          <span className="table-rail-button-label">Columns</span>
-        </button>
-      )}
-    >
-      <ColumnMenuBody
-        columns={columns}
-        disabledColumnKey={disabledColumnKey}
-        onToggle={onToggle}
-        visibleColumnKeys={visibleColumnKeys}
-      />
-    </AnchoredPopover>
-  );
-}
+            <svg
+              aria-hidden="true"
+              fill="none"
+              focusable="false"
+              height="15"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+              width="15"
+            >
+              <rect height="16" rx="2" width="18" x="3" y="4" />
+              <path d="M9 4v16M15 4v16" />
+            </svg>
+            <span className="table-rail-button-label">Columns</span>
+          </button>
+        )}
+      >
+        <ColumnMenuBody
+          columns={columns}
+          disabledColumnKey={disabledColumnKey}
+          onToggle={onToggle}
+          visibleColumnKeys={visibleColumnKeys}
+        />
+      </AnchoredPopover>
+    );
+  };

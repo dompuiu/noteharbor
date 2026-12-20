@@ -9,35 +9,32 @@ const THIRD_NODE_ID = 3,
   FIRST_NOTE_ID = 100,
   SECOND_NOTE_ID = 200,
   THIRD_NOTE_ID = 300,
-  MANUAL_COVER_NOTE_ID = 999;
-
-function note(id: number): Note {
-  return makeNote({ id, denomination: String(id), issue_date: "2020" });
-}
-
-function noteNode(id: number, noteId: number): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "note",
-    note: note(noteId),
-    children: [],
-  });
-}
-
-function grouping(
-  id: number,
-  children: ShowcaseNode[] = [],
-  extra: Partial<ShowcaseNode> = {},
-): ShowcaseNode {
-  return makeShowcaseNode({
-    id,
-    node_type: "grouping",
-    name: `Group ${id}`,
-    cover_note: null,
-    children,
-    ...extra,
-  });
-}
+  MANUAL_COVER_NOTE_ID = 999,
+  note = function note(id: number): Note {
+    return makeNote({ id, denomination: String(id), issue_date: "2020" });
+  },
+  noteNode = function noteNode(id: number, noteId: number): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note: note(noteId),
+      children: [],
+    });
+  },
+  grouping = function grouping(
+    id: number,
+    children: ShowcaseNode[] = [],
+    extra: Partial<ShowcaseNode> = {},
+  ): ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "grouping",
+      name: `Group ${id}`,
+      cover_note: null,
+      children,
+      ...extra,
+    });
+  };
 
 describe("resolveGroupingCover", () => {
   test("returns null when the grouping has no notes beneath it", () => {
