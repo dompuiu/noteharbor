@@ -364,7 +364,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
         "URL",
         "Notes",
       ]) {
-        expect(await screen.findByLabelText(label)).toHaveAttribute(
+        await expect(screen.findByLabelText(label)).resolves.toHaveAttribute(
           "autocomplete",
           "off",
         );

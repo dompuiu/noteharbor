@@ -680,8 +680,8 @@ describe("collection screen new draft", () => {
     expect(createCollection).not.toHaveBeenCalled();
     expect(discardPendingCollection).toHaveBeenCalled();
     // Cancel is a discard, and the shell says so.
-    expect(
-      await screen.findByText("Collection draft discarded."),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Collection draft discarded."),
+    ).resolves.toBeInTheDocument();
   });
 });

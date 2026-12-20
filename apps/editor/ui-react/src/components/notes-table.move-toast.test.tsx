@@ -212,7 +212,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     await user.click(screen.getByRole("button", { name: "Save & close" }));
   },
   expectMovedToast = async function expectMovedToast(): Promise<void> {
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    await expect(screen.findByRole("status")).resolves.toHaveTextContent(
       "Moved to Other.",
     );
   },

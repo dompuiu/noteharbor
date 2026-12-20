@@ -98,7 +98,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   },
   waitForEmptyHash = async function waitForEmptyHash() {
     await waitFor(async () => {
-      expect(await currentHash()).toBe("");
+      await expect(currentHash()).resolves.toBe("");
     });
   },
   renderFilteredFirstCollection = async function renderFilteredFirstCollection(
@@ -161,7 +161,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
 
       await waitForHashIncludes(["slideshow/1"]);
 
-      expect(await currentHash()).toContain("fc=all%3A2300");
+      await expect(currentHash()).resolves.toContain("fc=all%3A2300");
 
       // BBBB (id 2) is filtered out, so Next lands on the next match.
       await user.click(screen.getByRole("button", { name: /^Next note/ }));
@@ -413,9 +413,9 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
 
       await searchAllFields(user, "2300");
 
-      expect(
-        await screen.findByText("Showing 2 of 3 notes · sorted by # ascending"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Showing 2 of 3 notes · sorted by # ascending"),
+      ).resolves.toBeInTheDocument();
     });
 
     test("two fields AND together", async () => {
@@ -471,9 +471,9 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
 
       await searchAllFields(user, "no-such-note");
 
-      expect(
-        await screen.findByText("No notes match the active filters."),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("No notes match the active filters."),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.queryByText("No notes in this collection yet."),
       ).not.toBeInTheDocument();
@@ -496,7 +496,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
         );
       }
 
-      expect(await screen.findByText("AAAA")).toBeInTheDocument();
+      await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
     });
 
     test("an empty collection still says the collection is empty", async () => {
@@ -559,11 +559,11 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
 
       await openFilteredSlideshowAndNavigate(user);
 
-      expect(
-        await screen.findByRole("button", {
+      await expect(
+        screen.findByRole("button", {
           name: "Edit All fields filter 2300",
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
     });
   };
 

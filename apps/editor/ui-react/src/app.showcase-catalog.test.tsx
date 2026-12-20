@@ -389,11 +389,11 @@ let layoutGroup = function layoutGroup() {
       within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
     );
 
-    expect(
-      await screen.findByRole("heading", {
+    await expect(
+      screen.findByRole("heading", {
         name: "Replace “Pick 22a · 1917 · 1 leu” with a note",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   },
   expectOwnNoteNotReplacementCandidate =
     function expectOwnNoteNotReplacementCandidate(): void {
@@ -419,9 +419,9 @@ let layoutGroup = function layoutGroup() {
         }),
       );
 
-      expect(
-        await screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
+      ).resolves.toBeInTheDocument();
       expect(screen.getByText("Note replaced.")).toBeInTheDocument();
     },
   expectEmptyShowcaseChrome = function expectEmptyShowcaseChrome(
@@ -569,9 +569,9 @@ let layoutGroup = function layoutGroup() {
     async function expectSubgroupChipCounts(): Promise<void> {
       // Drilled into Sub the same chips count the two owned cards and the one
       // Unseen position under it, so the numbers agree with the grid.
-      expect(
-        await screen.findByRole("button", { name: "All (3)" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "All (3)" }),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Owned (2)" }),
       ).toBeInTheDocument();
@@ -706,11 +706,11 @@ let layoutGroup = function layoutGroup() {
         1,
       );
       // The note leaf's own flag is now seen.
-      expect(
-        await screen.findByRole("button", {
+      await expect(
+        screen.findByRole("button", {
           name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
     },
   clickUndoAndExpectRestored = async function clickUndoAndExpectRestored(
     user: UserEvent,
@@ -797,11 +797,11 @@ let layoutGroup = function layoutGroup() {
         ),
       );
 
-      expect(
-        await screen.findByRole("button", {
+      await expect(
+        screen.findByRole("button", {
           name: "Pick 22a · 1917 · 1 leu is seen. Mark as owned",
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
     },
   openOwnedSlideshowAndCheckNotes =
     async function openOwnedSlideshowAndCheckNotes(
@@ -928,11 +928,11 @@ let layoutGroup = function layoutGroup() {
         },
         parentId: 10,
       });
-      expect(
-        await screen.findByRole("button", {
+      await expect(
+        screen.findByRole("button", {
           name: /Pick 22a · 1917 · 20 lei is unseen/,
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByRole("button", {
           name: /Pick 22b · 1917 · 20 lei is unseen/,
@@ -1260,16 +1260,16 @@ let layoutGroup = function layoutGroup() {
 
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(
-        await screen.findByText("Could not load this showcase."),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Could not load this showcase."),
+      ).resolves.toBeInTheDocument();
       expect(screen.getByText("The store is offline.")).toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Try again" }));
 
-      expect(
-        await screen.findByRole("heading", { name: "Summer" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "Summer" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("paints the three card states and the header counts", async () => {
@@ -1457,9 +1457,9 @@ let layoutGroup = function layoutGroup() {
         );
 
         expect(updateNote).not.toHaveBeenCalled();
-        expect(
-          await screen.findByRole("dialog", { name: /5 lei.*Pick 24c/ }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("dialog", { name: /5 lei.*Pick 24c/ }),
+        ).resolves.toBeInTheDocument();
       });
 
       test("an unseen shell opens the finder and a picked note replaces it", async () => {
@@ -1487,11 +1487,11 @@ let layoutGroup = function layoutGroup() {
           ),
         );
 
-        expect(
-          await screen.findByRole("button", {
+        await expect(
+          screen.findByRole("button", {
             name: "Pick 25d · 1921 · 10 lei",
           }),
-        ).toBeInTheDocument();
+        ).resolves.toBeInTheDocument();
       });
 
       test("a reply that leaves the shell is reported instead of toasted as replaced", async () => {
@@ -1551,9 +1551,9 @@ let layoutGroup = function layoutGroup() {
           );
         }
 
-        expect(
-          await screen.findByText("Note editor screen"),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByText("Note editor screen"),
+        ).resolves.toBeInTheDocument();
 
         expectNoteEditorOpen(OWNED_NOTE_ID, 1);
 
@@ -1565,9 +1565,9 @@ let layoutGroup = function layoutGroup() {
 
         await openShowcase(catalogTree(), "#edit/101");
 
-        expect(
-          await screen.findByText("Note editor screen"),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByText("Note editor screen"),
+        ).resolves.toBeInTheDocument();
 
         expectNoteEditorOpen(OWNED_NOTE_ID, 1);
       });

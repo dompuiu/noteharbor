@@ -148,9 +148,9 @@ describe("showcases sidebar section", () => {
 
     renderAt(CATALOG_ROUTES.collection(1));
 
-    expect(
-      await screen.findByRole("link", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("link", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Vienna" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "New showcase" }),
@@ -190,9 +190,9 @@ describe("creating a showcase", () => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID));
     });
 
-    expect(
-      await screen.findByRole("link", { name: "Showcase" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("link", { name: "Showcase" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Rename showcase: Showcase" }),
     ).toBeInTheDocument();
@@ -205,9 +205,9 @@ describe("showcase view", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByText("This showcase is empty."),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("This showcase is empty."),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "New category" }),
     ).toBeInTheDocument();
@@ -225,9 +225,9 @@ describe("showcase view", () => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(1));
     });
 
-    expect(
-      await screen.findByRole("button", { name: "Rename showcase: Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "Rename showcase: Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
@@ -290,9 +290,9 @@ describe("showcase view", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByRole("button", { name: "All (2)" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "All (2)" }),
+    ).resolves.toBeInTheDocument();
   });
 });
 
@@ -313,9 +313,9 @@ describe("renaming a showcase", () => {
       expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
     });
 
-    expect(
-      await screen.findByRole("link", { name: "Winter" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("link", { name: "Winter" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Summer" }),
     ).not.toBeInTheDocument();
@@ -437,7 +437,9 @@ describe("retired routes", () => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
 
-    expect(await screen.findByText("Collection screen")).toBeInTheDocument();
+    await expect(
+      screen.findByText("Collection screen"),
+    ).resolves.toBeInTheDocument();
   });
 
   test("/portfolio/groupings falls through to the first collection", async () => {
@@ -449,6 +451,8 @@ describe("retired routes", () => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
 
-    expect(await screen.findByText("Collection screen")).toBeInTheDocument();
+    await expect(
+      screen.findByText("Collection screen"),
+    ).resolves.toBeInTheDocument();
   });
 });

@@ -475,9 +475,9 @@ let openWithNote = async function openWithNote() {
 
       renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
 
-      expect(
-        await screen.findByRole("heading", { name: "1 leu, 1917" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "1 leu, 1917" }),
+      ).resolves.toBeInTheDocument();
       expect(currentSearch()).toBe("?preview=400%3Afront");
     });
 
@@ -630,7 +630,9 @@ let openWithNote = async function openWithNote() {
         within(menu).getByRole("menuitem", { name: "Edit note…" }),
       );
 
-      expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toBeInTheDocument();
       expect(screen.getByText("Note editor screen")).toHaveAttribute(
         "data-note-id",
         "100",
@@ -647,10 +649,9 @@ let openWithNote = async function openWithNote() {
 
       renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
 
-      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-        "data-note-id",
-        "100",
-      );
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toHaveAttribute("data-note-id", "100");
       expect(currentHash()).toBe("#edit/100");
 
       await userEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -704,10 +705,9 @@ let openWithNote = async function openWithNote() {
 
       renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=999#edit/100`);
 
-      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-        "data-note-id",
-        "100",
-      );
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toHaveAttribute("data-note-id", "100");
 
       await waitFor(() => expect(currentSearch()).toBe(""));
 
@@ -719,10 +719,9 @@ let openWithNote = async function openWithNote() {
 
       renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20#edit/300`);
 
-      expect(await screen.findByText("Note editor screen")).toHaveAttribute(
-        "data-note-id",
-        "300",
-      );
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toHaveAttribute("data-note-id", "300");
       expect(currentSearch()).toBe("?node=20");
       expect(currentHash()).toBe("#edit/300");
 
@@ -766,9 +765,9 @@ describe("browsing a showcase read-only", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     // One view keeps empty categories visible so they can be filled.
     expect(screen.getByRole("heading", { name: "Vienna" })).toBeInTheDocument();
     // A category always shows its contents: the child grouping and note are
@@ -804,9 +803,9 @@ describe("browsing a showcase read-only", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
 
-    expect(
-      await screen.findByRole("button", { name: "1930 · 10 lei" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "1930 · 10 lei" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("an empty showcase shows its message", async () => {
@@ -815,9 +814,9 @@ describe("browsing a showcase read-only", () => {
     vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByText("This showcase is empty."),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("This showcase is empty."),
+    ).resolves.toBeInTheDocument();
   });
 
   test("an empty category stays visible so it can be filled", async () => {
@@ -825,9 +824,9 @@ describe("browsing a showcase read-only", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByRole("heading", { name: "Vienna" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Vienna" }),
+    ).resolves.toBeInTheDocument();
 
     const section = screen.getByRole("region", { name: "Category Vienna" });
 
@@ -878,9 +877,9 @@ describe("view-mode URL sync", () => {
 
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
-    expect(
-      await screen.findByRole("button", { name: "1930 · 10 lei" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "1930 · 10 lei" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("a category deep link shows the expanded root", async () => {
@@ -888,9 +887,9 @@ describe("view-mode URL sync", () => {
 
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=10`);
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Open grouping Sub" }),
     ).toBeInTheDocument();
@@ -918,9 +917,9 @@ describe("view-mode URL sync", () => {
       expect(location.search).toBe("");
     });
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("edit mode keeps the drill state out of the URL", async () => {
@@ -928,9 +927,9 @@ describe("view-mode URL sync", () => {
 
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-    expect(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "Open grouping Sub" }),
+    ).resolves.toBeInTheDocument();
     expect(currentSearch()).toBe("");
   });
 });
@@ -950,9 +949,9 @@ describe("view/edit mode switching", () => {
     });
 
     expect(currentSearch()).toBe("?node=20");
-    expect(
-      await screen.findByRole("button", { name: "1930 · 10 lei" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "1930 · 10 lei" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("a drilled edit URL redirects to the view at the same level", async () => {
@@ -971,9 +970,9 @@ describe("view/edit mode switching", () => {
     });
 
     expect(within(breadcrumb).getByText("Sub")).toBeInTheDocument();
-    expect(
-      await screen.findByRole("button", { name: "1930 · 10 lei" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "1930 · 10 lei" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("the one view has no Save or Cancel", async () => {
@@ -996,9 +995,9 @@ describe("view/edit mode switching", () => {
 
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=999`);
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
 
     await waitFor(() => {
       expect(currentSearch()).toBe("");

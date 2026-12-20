@@ -76,11 +76,11 @@ describe("select field", () => {
 
     await user.keyboard("{Enter}");
 
-    expect(
-      await screen.findByRole("listbox", {
+    await expect(
+      screen.findByRole("listbox", {
         name: "Position in collection options",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 
   test("choosing a listed option commits its value", async () => {

@@ -111,7 +111,9 @@ describe("showcase note picker append mode", () => {
 
     const region = await screen.findByRole("region", { name: "Add notes" });
 
-    expect(await within(region).findByText("2 notes")).toBeInTheDocument();
+    await expect(
+      within(region).findByText("2 notes"),
+    ).resolves.toBeInTheDocument();
 
     {
       const boxes = within(region)
@@ -176,9 +178,9 @@ describe("showcase note picker append mode", () => {
 
     const region = await screen.findByRole("region", { name: "Add notes" });
 
-    expect(
-      await within(region).findByText("Every note is already on this entry."),
-    ).toBeInTheDocument();
+    await expect(
+      within(region).findByText("Every note is already on this entry."),
+    ).resolves.toBeInTheDocument();
   });
 
   test("the standalone finder closes from the scrim but not from its panel", async () => {

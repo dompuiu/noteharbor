@@ -670,9 +670,9 @@ const ROW_HEIGHT = 45,
         screen.getByRole("button", { name: "Actions for NOTE-1" }),
       );
 
-      expect(
-        await screen.findByRole("menu", { name: /NOTE-1/ }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("menu", { name: /NOTE-1/ }),
+      ).resolves.toBeInTheDocument();
       expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
     });
   },

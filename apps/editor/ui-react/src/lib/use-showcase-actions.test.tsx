@@ -213,13 +213,9 @@ interface ShowcaseSetupOverrides {
       await expect(
         result.current.actions.handleMoveNode(UNKNOWN_NODE_ID, undefined, 0),
       ).resolves.toBe(false);
-      expect(
-        await result.current.actions.handleMoveNode(
-          category.id,
-          grouping.id,
-          0,
-        ),
-      ).toBe(false);
+      await expect(
+        result.current.actions.handleMoveNode(category.id, grouping.id, 0),
+      ).resolves.toBe(false);
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "A category placement stays at the top level.",
       );
@@ -559,19 +555,15 @@ interface ShowcaseSetupOverrides {
         nodes = buildNodes(),
         note = nodes[2];
 
-      expect(
-        await result.current.actions.handleMoveNode(note.id, undefined, 0),
-      ).toBe(false);
+      await expect(
+        result.current.actions.handleMoveNode(note.id, undefined, 0),
+      ).resolves.toBe(false);
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "That card needs a category or grouping.",
       );
-      expect(
-        await result.current.actions.handleMoveNode(
-          note.id,
-          CHILD_NOTE_NODE_ID,
-          0,
-        ),
-      ).toBe(false);
+      await expect(
+        result.current.actions.handleMoveNode(note.id, CHILD_NOTE_NODE_ID, 0),
+      ).resolves.toBe(false);
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "That level can't hold items.",
       );
@@ -584,13 +576,9 @@ interface ShowcaseSetupOverrides {
         nodes = buildNodes(),
         grouping = nodes[1];
 
-      expect(
-        await result.current.actions.handleMoveNode(
-          grouping.id,
-          grouping.id,
-          0,
-        ),
-      ).toBe(false);
+      await expect(
+        result.current.actions.handleMoveNode(grouping.id, grouping.id, 0),
+      ).resolves.toBe(false);
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "A grouping can't move inside itself.",
       );

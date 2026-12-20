@@ -401,7 +401,9 @@ const ROW_HEIGHT = 43,
         await user.click(within(menu).getByRole("menuitem", { name: "Edit" }));
       }
 
-      expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
+      await expect(
+        screen.findByLabelText("Denomination"),
+      ).resolves.toBeInTheDocument();
       expect(currentHash()).toContain("edit/2");
     });
 
@@ -581,9 +583,9 @@ const ROW_HEIGHT = 43,
 
         await user.keyboard("{Enter}");
 
-        expect(
-          await screen.findByLabelText("Denomination"),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByLabelText("Denomination"),
+        ).resolves.toBeInTheDocument();
       }
     });
 
@@ -714,9 +716,9 @@ const ROW_HEIGHT = 43,
 
       await user.keyboard("o");
 
-      expect(
-        await screen.findByRole("menu", { name: "Actions for AAAA" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("menu", { name: "Actions for AAAA" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("enter on the actions button opens the menu instead of the slideshow", async () => {
@@ -729,9 +731,9 @@ const ROW_HEIGHT = 43,
       actionsButton("AAAA").focus();
       await user.keyboard("{Enter}");
 
-      expect(
-        await screen.findByRole("menu", { name: "Actions for AAAA" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("menu", { name: "Actions for AAAA" }),
+      ).resolves.toBeInTheDocument();
       expect(currentHash()).not.toContain("slideshow");
     });
 

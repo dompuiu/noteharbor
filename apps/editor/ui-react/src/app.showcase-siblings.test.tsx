@@ -325,9 +325,9 @@ const requireElement = function requireElement<E extends Element>(
       name: "Pick 22a · 1917 · 1 leu",
     });
 
-    expect(
-      await within(tray).findByText("Siblings are offline."),
-    ).toBeInTheDocument();
+    await expect(
+      within(tray).findByText("Siblings are offline."),
+    ).resolves.toBeInTheDocument();
 
     await user.click(within(tray).getByRole("button", { name: "Try again" }));
 
@@ -417,9 +417,9 @@ const requireElement = function requireElement<E extends Element>(
         }),
       );
 
-      expect(
-        await screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByText(
           "Replaced Pick 22a · 1917 · 1 leu with Pick 23b · 1919 · 2 lei.",
@@ -447,11 +447,11 @@ const requireElement = function requireElement<E extends Element>(
       expect(
         screen.queryByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
       ).not.toBeInTheDocument();
-      expect(
-        await screen.findByRole("heading", {
+      await expect(
+        screen.findByRole("heading", {
           name: "Replace “Pick 22a · 1917 · 1 leu” with a note",
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
     });
 
     test("the item menu keeps Replace with a note… and adds Siblings (3)…", async () => {
@@ -477,9 +477,9 @@ const requireElement = function requireElement<E extends Element>(
         );
       }
 
-      expect(
-        await screen.findByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("shows an inline error and retries the sibling fetch", async () => {
@@ -530,9 +530,9 @@ const requireElement = function requireElement<E extends Element>(
 
       await user.keyboard("{Enter}");
 
-      expect(
-        await screen.findByRole("group", { name: "Image side" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("group", { name: "Image side" }),
+      ).resolves.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Close preview" }));
 
@@ -549,9 +549,9 @@ const requireElement = function requireElement<E extends Element>(
 
       await user.click(photo);
 
-      expect(
-        await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" }),
+      ).resolves.toBeInTheDocument();
       // The tray spans collections, so the popover names the sibling's own.
       expect(
         screen

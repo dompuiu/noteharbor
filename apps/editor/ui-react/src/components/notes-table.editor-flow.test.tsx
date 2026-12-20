@@ -665,9 +665,9 @@ describe("the counter in create mode", () => {
     });
     await user.click(railAddButton());
 
-    expect(await screen.findByTitle(ADD_MODE_COUNTER_TITLE)).toHaveTextContent(
-      "? / 0",
-    );
+    await expect(
+      screen.findByTitle(ADD_MODE_COUNTER_TITLE),
+    ).resolves.toHaveTextContent("? / 0");
     expect(
       screen.queryByRole("button", { name: "Edit previous note" }),
     ).not.toBeInTheDocument();
@@ -782,7 +782,9 @@ describe("adding from the Note slideshow", () => {
       expect(currentHash()).toContain("overlay=edit");
     });
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("NEW");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "NEW",
+    );
   });
 });
 
@@ -797,7 +799,9 @@ describe("leaving a changed Note editor", () => {
       await attemptNextNoteNavigation(user, "Discard changes?", "Keep editing");
 
       expect(currentHash()).toContain("edit/1");
-      expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
+      await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+        "AAAA!",
+      );
 
       // Discard completes the navigation.
       await attemptNextNoteNavigation(user, undefined, "Discard");
@@ -1218,7 +1222,9 @@ describe("two save actions", () => {
       expect(currentHash()).toContain("edit/99");
     });
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("NEW");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "NEW",
+    );
   });
 
   test("add & close returns to the table on the new Note", async () => {
@@ -1251,7 +1257,9 @@ describe("two save actions", () => {
     });
 
     expect(currentHash()).toContain("edit/1");
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "AAAA!",
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -1281,7 +1289,9 @@ describe("two save actions", () => {
       expect(currentHash()).toContain("overlay=edit");
     });
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "AAAA!",
+    );
     expect(
       screen.queryByRole("dialog", { name: "Discard changes?" }),
     ).not.toBeInTheDocument();
@@ -1318,7 +1328,9 @@ describe("two save actions", () => {
     });
 
     expect(currentHash()).toContain("edit/1");
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "AAAA!",
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -1478,7 +1490,9 @@ describe("the editor's collection actions", () => {
     await openChangedEditor(user, "BBBB", "!");
     await expectSaveShortcutIgnoredInDeleteDialog(user);
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("BBBB!");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "BBBB!",
+    );
   });
 });
 
@@ -1571,7 +1585,9 @@ describe("the A shortcut in the Table", () => {
       expect(currentHash()).toContain("#new");
     });
 
-    expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
+    await expect(
+      screen.findByLabelText("Denomination"),
+    ).resolves.toBeInTheDocument();
   });
 
   test("with a row focused it inserts after that row", async () => {
@@ -1643,7 +1659,9 @@ describe("table shortcuts from a row checkbox", () => {
       expect(currentHash()).toContain("edit/2");
     });
 
-    expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
+    await expect(
+      screen.findByLabelText("Denomination"),
+    ).resolves.toBeInTheDocument();
   });
 });
 

@@ -418,7 +418,7 @@ import notesTableStateModule from "../lib/notes-table-state";
         expect(currentRoute()).toBe("/catalog/collections/2/view");
       });
 
-      expect(await screen.findByRole("status")).toHaveTextContent(
+      await expect(screen.findByRole("status")).resolves.toHaveTextContent(
         "Moved 2 notes to Other.",
       );
     });
@@ -559,7 +559,7 @@ import notesTableStateModule from "../lib/notes-table-state";
         await moveWithoutRedirect(user, dialog);
       }
 
-      expect(await screen.findByRole("status")).toHaveTextContent(
+      await expect(screen.findByRole("status")).resolves.toHaveTextContent(
         "Moved to Other.",
       );
       expect(currentRoute()).toBe("/catalog/collections/1/view");

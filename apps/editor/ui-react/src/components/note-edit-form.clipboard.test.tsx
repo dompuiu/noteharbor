@@ -125,7 +125,7 @@ describe("note editor clipboard actions", () => {
 
     await user.click(screen.getByRole("button", { name: "Copy note details" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Could not copy note details to clipboard.",
     );
   });
@@ -168,7 +168,7 @@ describe("note editor clipboard actions", () => {
       screen.getByRole("button", { name: "Paste note details" }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Clipboard does not contain note details in the expected format.",
     );
   });
@@ -186,7 +186,7 @@ describe("note editor clipboard actions", () => {
       screen.getByRole("button", { name: "Paste note details" }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "Could not read note details from clipboard.",
     );
   });

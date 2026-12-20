@@ -1,6 +1,9 @@
-import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+// eslint-disable-next-line import/no-namespace -- The matchers module exports named matchers only.
+import * as matchers from "@testing-library/jest-dom/matchers";
+import { afterEach, expect } from "vitest";
 import { cleanup } from "@testing-library/react";
+
+expect.extend(matchers);
 
 // `jsdom` has no canvas. The table measures chip text through a 2D context, so
 // Give every test the same deterministic metric instead of letting `jsdom` log a

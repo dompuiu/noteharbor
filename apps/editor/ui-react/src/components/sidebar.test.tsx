@@ -572,9 +572,9 @@ const EDITED_NOTE_ID = 7,
 
         await user.click(newShowcaseButton());
 
-        expect(
-          await screen.findByText("The server is unreachable."),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByText("The server is unreachable."),
+        ).resolves.toBeInTheDocument();
         expect(screen.getByTestId("pathname")).toHaveTextContent(
           CATALOG_ROUTES.collection(1),
         );
@@ -1142,7 +1142,7 @@ const EDITED_NOTE_ID = 7,
           expect(reorderCollections).toHaveBeenCalled();
         });
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(
+        await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
           "Couldn't save the new order — it was restored.",
         );
         expect(collectionLabels(container)).toStrictEqual([
@@ -1672,9 +1672,9 @@ describe("sidebar collection rows", () => {
     });
 
     // The row does not disappear wordlessly.
-    expect(
-      await screen.findByText("Collection draft discarded."),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Collection draft discarded."),
+    ).resolves.toBeInTheDocument();
     expect(createCollection).not.toHaveBeenCalled();
   });
 });
@@ -2023,7 +2023,9 @@ describe("sidebar reorder failures", () => {
 
       // One failed request, one message (findByRole refuses a second match),
       // And focus lands on the moved row's link rather than a dead button.
-      expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        FAILURE,
+      );
 
       await waitFor(() => {
         expect(screen.getByRole("link", { name: "Default" })).toHaveFocus();
@@ -2051,7 +2053,9 @@ describe("sidebar reorder failures", () => {
     await user.keyboard("{b}"); // Archive
     await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      FAILURE,
+    );
 
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Archive" })).toHaveFocus();
@@ -2087,7 +2091,9 @@ describe("sidebar reorder failures", () => {
       );
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      FAILURE,
+    );
 
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Summer" })).toHaveFocus();
@@ -2122,7 +2128,9 @@ describe("sidebar reorder failures", () => {
       rejectMove(new Error("The server is unreachable."));
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      FAILURE,
+    );
     expect(screen.getByTestId("page-anchor")).toHaveFocus();
     expect(collectionLabels(container)).toStrictEqual([
       "All notes",
@@ -2151,7 +2159,9 @@ describe("sidebar reorder failures", () => {
       rejectMove(new Error("The server is unreachable."));
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      FAILURE,
+    );
     expect(reorderCollections).toHaveBeenCalledTimes(1);
   });
 

@@ -175,11 +175,13 @@ describe("note editor create mode over the table", () => {
 
     await screen.findByLabelText("Denomination");
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Add note" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { level: 1, name: "Add note" }),
+    ).resolves.toBeInTheDocument();
     expect(getNote).not.toHaveBeenCalled();
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "",
+    );
     // The destination Collection is part of creating a note too, not just
     // Editing one.
     expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
@@ -201,7 +203,7 @@ describe("note editor create mode over the table", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue(
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
       "FIRSTNOTE",
     );
     expect(
@@ -265,7 +267,9 @@ describe("note editor create mode over the table", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue("");
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
+      "",
+    );
     expect(
       screen.getByRole("heading", { level: 1, name: "Untitled note" }),
     ).toBeInTheDocument();
@@ -280,7 +284,7 @@ describe("note editor create mode over the table", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByLabelText("Denomination")).toHaveValue(
+    await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
       "FIRSTNOTE",
     );
     expect(getNote).toHaveBeenCalledWith(1, 1);
@@ -328,9 +332,9 @@ describe("note editor create mode over the table", () => {
       requireElement(container.querySelector("#edit-note-form")),
     );
 
-    expect(
-      await screen.findByText("Select a collection before saving the note."),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Select a collection before saving the note."),
+    ).resolves.toBeInTheDocument();
     expect(createNote).not.toHaveBeenCalled();
   });
 

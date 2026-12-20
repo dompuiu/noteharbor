@@ -51,7 +51,9 @@ test("wraps the table in the readout when the URL carries ?perf", async () => {
 
   renderAt("/catalog/collections/1/view?perf");
 
-  expect(await screen.findByTestId("table-perf-overlay")).toBeInTheDocument();
+  await expect(
+    screen.findByTestId("table-perf-overlay"),
+  ).resolves.toBeInTheDocument();
   expect(screen.getByTestId("table-body")).toBeInTheDocument();
   expect(overlayModule.loads).toBe(1);
 });

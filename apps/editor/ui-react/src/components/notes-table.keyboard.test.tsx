@@ -677,9 +677,9 @@ import apiModule from "../lib/api";
       actionsButton.focus();
       await user.keyboard("{Enter}");
 
-      expect(
-        await screen.findByRole("menu", { name: menuName }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("menu", { name: menuName }),
+      ).resolves.toBeInTheDocument();
     },
     escapeActionsMenuKeepsSelection =
       async function escapeActionsMenuKeepsSelection(
@@ -1075,9 +1075,9 @@ import apiModule from "../lib/api";
 
       await user.keyboard("o");
 
-      expect(
-        await screen.findByRole("menu", { name: "Actions for BBBB" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("menu", { name: "Actions for BBBB" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("? opens the keyboard shortcut help", async () => {
@@ -1089,9 +1089,9 @@ import apiModule from "../lib/api";
 
       await user.keyboard("?");
 
-      expect(
-        await screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("enter opens the focused note", async () => {

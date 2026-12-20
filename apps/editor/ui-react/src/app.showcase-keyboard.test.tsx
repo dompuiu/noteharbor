@@ -468,9 +468,9 @@ describe("opening the focused card", () => {
     const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
     await openPreviewWithKey(card, "{Enter}");
 
-    expect(
-      await screen.findByRole("button", { name: "Close preview" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "Close preview" }),
+    ).resolves.toBeInTheDocument();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Close preview" }),
@@ -498,9 +498,9 @@ describe("escape and focus restoration", () => {
 
     await waitFor(() => expect(search()).toBe(""));
 
-    expect(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    ).toHaveFocus();
+    await expect(
+      screen.findByRole("button", { name: "Open grouping Sub" }),
+    ).resolves.toHaveFocus();
   });
 
   test("the breadcrumb restores focus to the card you left", async () => {
@@ -637,11 +637,11 @@ describe("header focus", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(
-      await screen.findByRole("button", {
+    await expect(
+      screen.findByRole("button", {
         name: "Rename showcase: My showcase",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByLabelText("Showcase name")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "My showcase" }),

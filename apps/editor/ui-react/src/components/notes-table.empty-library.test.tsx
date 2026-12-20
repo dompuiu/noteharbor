@@ -80,7 +80,9 @@ describe("notes table with no collections", () => {
 
     renderEmptyLibrary();
 
-    expect(await screen.findByText(/No collections yet/)).toBeInTheDocument();
+    await expect(
+      screen.findByText(/No collections yet/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Import / Export" }),
     ).toHaveAttribute("href", CATALOG_ROUTES.importExport);

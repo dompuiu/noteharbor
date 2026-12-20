@@ -311,9 +311,9 @@ describe("notes table header collection editing", () => {
       savingCollectionEdit: true,
     });
 
-    expect(
-      await screen.findByRole("button", { name: "Saving…" }),
-    ).toBeDisabled();
+    await expect(
+      screen.findByRole("button", { name: "Saving…" }),
+    ).resolves.toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 });
@@ -382,11 +382,11 @@ describe("notes table header emphasis", () => {
       "AA{Enter}",
     );
 
-    expect(
-      await screen.findByRole("button", {
+    await expect(
+      screen.findByRole("button", {
         name: "Edit Denomination filter AA",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Remove Denomination AA" }),

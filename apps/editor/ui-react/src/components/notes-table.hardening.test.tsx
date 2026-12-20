@@ -170,11 +170,11 @@ describe("notes table hardening: a failed load", () => {
 
     renderTable();
 
-    expect(
-      await screen.findByRole("heading", {
+    await expect(
+      screen.findByRole("heading", {
         name: "Couldn’t load this collection’s notes.",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     // The raw message stays visible: it is the only diagnostic a local user
     // Has when the server is the thing that is down.
     expect(screen.getByText("Failed to fetch")).toBeInTheDocument();
@@ -219,7 +219,7 @@ describe("notes table hardening: a failed load", () => {
     await screen.findByRole("button", { name: "Try again" });
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("AAAA")).toBeInTheDocument();
+    await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
     expect(getNotes).toHaveBeenCalledTimes(2);
     expect(
       screen.queryByRole("heading", {
@@ -240,7 +240,9 @@ describe("notes table hardening: a failed load", () => {
 
     await user.click(await screen.findByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByText("Still offline")).toBeInTheDocument();
+    await expect(
+      screen.findByText("Still offline"),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
@@ -275,11 +277,11 @@ describe("notes table hardening: a failed load", () => {
 
     renderTable();
 
-    expect(
-      await screen.findByRole("heading", {
+    await expect(
+      screen.findByRole("heading", {
         name: "Couldn’t load this collection’s notes.",
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText("The query failed.")).toBeInTheDocument();
   });
 
@@ -291,7 +293,9 @@ describe("notes table hardening: a failed load", () => {
 
     renderTableInsideShell();
 
-    expect(await screen.findByText("shell:server")).toBeInTheDocument();
+    await expect(
+      screen.findByText("shell:server"),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", {
         name: "Couldn’t load this collection’s notes.",
@@ -316,9 +320,9 @@ describe("notes table hardening: degenerate rows", () => {
 
     renderTable();
 
-    expect(
-      await screen.findByRole("checkbox", { name: "Select Fr. 2300" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("checkbox", { name: "Select Fr. 2300" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Actions for Fr. 2300" }),
     ).toBeInTheDocument();
@@ -333,9 +337,9 @@ describe("notes table hardening: degenerate rows", () => {
 
     renderTable();
 
-    expect(
-      await screen.findByRole("checkbox", { name: "Select note 12" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("checkbox", { name: "Select note 12" }),
+    ).resolves.toBeInTheDocument();
   });
 
   // An archive moved between machines can reference an image file that is no
@@ -457,8 +461,8 @@ describe("notes table hardening: the result count", () => {
 
     renderTable();
 
-    expect(
-      await screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
+    ).resolves.toBeInTheDocument();
   });
 });

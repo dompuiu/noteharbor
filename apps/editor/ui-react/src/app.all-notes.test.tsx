@@ -712,7 +712,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       renderAllNotes();
 
-      expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
       expect(screen.getByText("P-22a")).toBeInTheDocument();
 
       assertAllNotesRows();
@@ -728,7 +728,9 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await user.click(screen.getByRole("button", { name: "Add note" }));
 
-      expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByText("Note editor screen").closest(".edit-note-overlay"),
       ).not.toBeNull();
@@ -960,7 +962,7 @@ const required = function required<T>(value: T | null | undefined): T {
         "/catalog/all-notes?collection=999&sort=unknown&dir=sideways&fc=%3A%3A%3A",
       );
 
-      expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
       expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
         "All collections (3)",
       );
@@ -995,7 +997,9 @@ const required = function required<T>(value: T | null | undefined): T {
       );
       renderAllNotes();
 
-      expect(await screen.findByText("Loading notes…")).toBeInTheDocument();
+      await expect(
+        screen.findByText("Loading notes…"),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByText("Reading every collection on this device."),
       ).toBeInTheDocument();
@@ -1004,7 +1008,7 @@ const required = function required<T>(value: T | null | undefined): T {
         resolveNotes({ notes: NOTES });
       });
 
-      expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
     });
 
     test("a failed load explains itself and offers a retry", async () => {
@@ -1014,9 +1018,9 @@ const required = function required<T>(value: T | null | undefined): T {
       const user = userEvent.setup();
       renderAllNotes();
 
-      expect(
-        await screen.findByText("Couldn’t load notes."),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Couldn’t load notes."),
+      ).resolves.toBeInTheDocument();
       expect(screen.getByText("network down")).toBeInTheDocument();
       expect(
         screen.getByText("Your notes stay on this device and aren’t affected."),
@@ -1024,7 +1028,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await user.click(screen.getByRole("button", { name: "Try again" }));
 
-      expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
     });
 
     test("an empty library shows the two ways to add notes", async () => {
@@ -1033,7 +1037,9 @@ const required = function required<T>(value: T | null | undefined): T {
       vi.mocked(getCollections).mockResolvedValue({ collections: [] });
       renderAllNotes();
 
-      expect(await screen.findByText("No notes yet")).toBeInTheDocument();
+      await expect(
+        screen.findByText("No notes yet"),
+      ).resolves.toBeInTheDocument();
 
       const emptyState = required(
         screen
@@ -1062,7 +1068,9 @@ const required = function required<T>(value: T | null | undefined): T {
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
       renderAllNotes();
 
-      expect(await screen.findByText("No notes yet")).toBeInTheDocument();
+      await expect(
+        screen.findByText("No notes yet"),
+      ).resolves.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Add note" })).toBeEnabled();
       expect(
         screen.getByRole("button", { name: "Add note" }),
@@ -1116,9 +1124,9 @@ const required = function required<T>(value: T | null | undefined): T {
       });
       renderAllNotes();
 
-      expect(
-        await screen.findByText("2 notes in 1 collection"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("2 notes in 1 collection"),
+      ).resolves.toBeInTheDocument();
 
       {
         const listbox = await openSelect(user, "Collection");
@@ -1216,9 +1224,9 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await user.keyboard("?");
 
-      expect(
-        await screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).resolves.toBeInTheDocument();
 
       await user.click(
         screen.getByRole("button", { name: "Close keyboard shortcuts" }),
@@ -1273,7 +1281,7 @@ const required = function required<T>(value: T | null | undefined): T {
       await user.keyboard("{Escape}");
 
       expect(screen.getByTestId("search")).toHaveTextContent("");
-      expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
+      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
     });
 
     test("right and left arrows pan the table columns", async () => {
@@ -1476,9 +1484,9 @@ describe("all notes slideshow editor", () => {
     );
     await user.keyboard("{Escape}");
 
-    expect(
-      await screen.findByRole("heading", { name: "Discard changes?" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Discard changes?" }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText("Note editor screen")).toBeInTheDocument();
   });
 
@@ -1528,7 +1536,7 @@ describe("all notes slideshow editor", () => {
       expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
     });
 
-    expect(await screen.findByText("Note saved")).toBeInTheDocument();
+    await expect(screen.findByText("Note saved")).resolves.toBeInTheDocument();
     expect(getAllNotes).toHaveBeenCalledTimes(2);
   });
 

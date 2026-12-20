@@ -195,9 +195,9 @@ import apiModule from "../lib/api";
     assertSerialColumnShown =
       async function assertSerialColumnShown(): Promise<void> {
         expect(columnCheckbox("Serial")).toBeChecked();
-        expect(
-          await screen.findByRole("columnheader", { name: "Serial" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("columnheader", { name: "Serial" }),
+        ).resolves.toBeInTheDocument();
         expect(screen.getByText("SER-1")).toBeInTheDocument();
       },
     hideColumns = async function hideColumns(
@@ -224,9 +224,9 @@ import apiModule from "../lib/api";
       await user.click(columnCheckbox("Tags"));
 
       expect(columnCheckbox("Tags")).toBeChecked();
-      expect(
-        await screen.findByRole("columnheader", { name: "Tags" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("columnheader", { name: "Tags" }),
+      ).resolves.toBeInTheDocument();
 
       await user.click(columnCheckbox("Denomination"));
 
@@ -353,7 +353,10 @@ import apiModule from "../lib/api";
       name: string | RegExp,
       value: string,
     ): Promise<void> {
-      expect(await findColumnHeader(name)).toHaveAttribute("aria-sort", value);
+      await expect(findColumnHeader(name)).resolves.toHaveAttribute(
+        "aria-sort",
+        value,
+      );
     },
     waitForSavedSort = async function waitForSavedSort(
       collectionId: number,
@@ -633,9 +636,9 @@ import apiModule from "../lib/api";
 
           rerender(tableScreen(2));
 
-          expect(
-            await screen.findByRole("columnheader", { name: "Serial" }),
-          ).toBeInTheDocument();
+          await expect(
+            screen.findByRole("columnheader", { name: "Serial" }),
+          ).resolves.toBeInTheDocument();
 
           await hideColumnsFromPicker(user, ["Date"]);
           await waitForCollectionColumnState(2, {

@@ -139,9 +139,9 @@ const ROW_HEIGHT = 43,
     },
   expectOwnedWriteResults =
     async function expectOwnedWriteResults(): Promise<void> {
-      expect(
-        await screen.findByText("Marked 3 notes as owned"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Marked 3 notes as owned"),
+      ).resolves.toBeInTheDocument();
       expect(getNotes).toHaveBeenCalledTimes(2);
       expect(notesDb.every((entry) => entry.owned)).toBe(true);
       expect(
@@ -174,9 +174,9 @@ const ROW_HEIGHT = 43,
 
       await chooseOwnership({ count: 1, label: "Owned", panel, user });
 
-      expect(
-        await within(panel).findByText("Ownership could not be saved."),
-      ).toBeInTheDocument();
+      await expect(
+        within(panel).findByText("Ownership could not be saved."),
+      ).resolves.toBeInTheDocument();
     };
 
 vi.mock("../lib/use-virtualizer", () => ({

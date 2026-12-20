@@ -236,7 +236,9 @@ import noteFieldsModule from "../lib/note-fields";
 
       const dialog = await renderAndOpenPicker();
 
-      expect(await within(dialog).findByText("50 notes")).toBeInTheDocument();
+      await expect(
+        within(dialog).findByText("50 notes"),
+      ).resolves.toBeInTheDocument();
       expect(
         within(dialog)
           .getAllByRole("checkbox")

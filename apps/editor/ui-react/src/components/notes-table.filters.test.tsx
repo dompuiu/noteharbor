@@ -672,11 +672,11 @@ const {
 
           await user.keyboard("{Enter}");
 
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Company filter PCGS",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
 
           await waitFor(() => {
             expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
@@ -801,11 +801,11 @@ const {
           const user = await setupFiltersTable();
           await selectTagSuggestion(user, "2 digits");
 
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Tags filter 2 digits",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
           expect(filterInput("Tags")).toHaveValue("");
           expect(
             screen.queryByRole("listbox", { name: "Tag suggestions" }),
@@ -841,11 +841,11 @@ const {
           expect(
             screen.queryByRole("button", { name: "Edit Company filter PMG" }),
           ).toBeNull();
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Tags filter Rare",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
           expect(screen.getByText("BBBB")).toBeInTheDocument();
         });
 
@@ -874,11 +874,11 @@ const {
 
           await user.keyboard("{Enter}");
 
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Tags filter never seen",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
         });
 
         test("commas split one input into ORed chips", async () => {
@@ -958,11 +958,11 @@ const {
 
           // The table behind the slideshow states the same filter the link asked
           // For, one chip per value.
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Catalog filter M1",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
           expect(
             screen.getByRole("button", { name: "Edit Catalog filter M8" }),
           ).toBeInTheDocument();
@@ -1079,7 +1079,7 @@ const {
             screen.getByRole("button", { name: "Remove Company PMG" }),
           );
 
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
           expect(
             screen.queryByRole("button", { name: "Remove Company PMG" }),
           ).toBeNull();
@@ -1099,7 +1099,7 @@ const {
           expect(
             screen.queryByRole("button", { name: "Clear all" }),
           ).toBeNull();
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
         });
 
         test("a chip value can be edited in place", async () => {
@@ -1121,11 +1121,11 @@ const {
           await user.clear(editor);
           await user.type(editor, "PCGS{Enter}");
 
-          expect(
-            await screen.findByRole("button", {
+          await expect(
+            screen.findByRole("button", {
               name: "Edit Company filter PCGS",
             }),
-          ).toBeInTheDocument();
+          ).resolves.toBeInTheDocument();
 
           await waitFor(() => {
             expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
@@ -1157,7 +1157,7 @@ const {
             ).toBeNull();
           });
 
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
         });
 
         test("an uncommitted draft survives a chip removal", async () => {
@@ -1200,7 +1200,7 @@ const {
           expect(
             screen.queryByRole("button", { name: /^Edit Company/ }),
           ).toBeNull();
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
         });
 
         test("escape above the table clears the chips", async () => {
@@ -1219,7 +1219,7 @@ const {
           expect(
             screen.queryByRole("button", { name: /^Edit Company/ }),
           ).toBeNull();
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
         });
 
         test("escape on a header sort control keeps the chips", async () => {
@@ -1252,7 +1252,7 @@ const {
           expect(
             screen.queryByRole("button", { name: /^Edit Company/ }),
           ).toBeNull();
-          expect(await screen.findByText("BBBB")).toBeInTheDocument();
+          await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
         });
 
         test("the / key focuses the filter field", async () => {

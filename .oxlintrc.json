@@ -172,9 +172,10 @@
     "vitest/prefer-to-be-truthy": "off",
     // Tests import from vitest explicitly because globals are off.
     "vitest/no-importing-vitest-globals": "off",
-    // Test idioms vary: async assertions, mock setup, and spy assertions are
-    // chosen for the behavior under test, and direct assignment replaces globals.
-    "vitest/prefer-expect-resolves": "off",
+    // Promise assertions use expect(...).resolves.
+    "vitest/prefer-expect-resolves": "error",
+    // Test idioms vary: mock setup and spy assertions are chosen for the
+    // behavior under test, and direct assignment replaces globals.
     "vitest/prefer-import-in-mock": "off",
     "vitest/prefer-called-once": "off",
     "vitest/prefer-called-with": "off",

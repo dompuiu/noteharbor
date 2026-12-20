@@ -163,9 +163,9 @@ describe("notes table new collection draft", () => {
     renderNewCollection();
 
     // Same chrome as the view: headers, filter row, empty copy, footer summary.
-    expect(
-      await screen.findByText("Showing 0 of 0 notes · sorted by # ascending"),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Showing 0 of 0 notes · sorted by # ascending"),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
     expect(screen.getByText("Front")).toBeInTheDocument();
     expect(
@@ -200,7 +200,7 @@ describe("notes table new collection draft", () => {
       newCollectionError: "A collection name is required.",
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "A collection name is required.",
     );
   });

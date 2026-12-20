@@ -190,9 +190,9 @@ describe("notes table collection switch scroll reset", () => {
     await screen.findByText("C1-N101");
     await switchCollectionsWithFindOpen({ container, rerender });
 
-    expect(
-      await screen.findByRole("searchbox", { name: "Find notes in this view" }),
-    ).toHaveValue("");
+    await expect(
+      screen.findByRole("searchbox", { name: "Find notes in this view" }),
+    ).resolves.toHaveValue("");
   });
 
   test("a deleted collection drops its saved table structure", async () => {

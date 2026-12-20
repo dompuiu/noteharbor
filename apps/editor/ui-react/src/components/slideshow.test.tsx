@@ -1005,7 +1005,9 @@ let plate = function plate(width: number, height: number): DOMRect {
 
       await user.click(screen.getByRole("button", { name: "Copy fields" }));
 
-      expect(await screen.findByText("Note fields copied")).toBeInTheDocument();
+      await expect(
+        screen.findByText("Note fields copied"),
+      ).resolves.toBeInTheDocument();
       // Success confirms with the toast; it must not clear an earlier failure
       // Banner behind the room.
       expect(onCopy).not.toHaveBeenCalled();

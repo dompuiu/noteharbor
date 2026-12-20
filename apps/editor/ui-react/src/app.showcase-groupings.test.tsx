@@ -255,9 +255,9 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
         await screen.findByRole("button", { name: "Open grouping Sub" }),
       );
 
-      expect(
-        await screen.findByRole("button", { name: "Open grouping Deep" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Open grouping Deep" }),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Open grouping Sub" }),
       ).not.toBeInTheDocument();
@@ -356,9 +356,9 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("radio", { name: /Target/ })).toBeChecked();
     // The first container in the loaded tree is preselected.
-    expect(
-      await within(dialog).findByRole("radio", { name: "Winter" }),
-    ).toBeChecked();
+    await expect(
+      within(dialog).findByRole("radio", { name: "Winter" }),
+    ).resolves.toBeChecked();
     expect(
       within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
     ).toBeInTheDocument();
@@ -385,9 +385,9 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
         );
       });
 
-      expect(
-        await screen.findByText("Duplicated Sub to Target"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Duplicated Sub to Target"),
+      ).resolves.toBeInTheDocument();
 
       await waitFor(() => expect(getShowcases).toHaveBeenCalledTimes(2));
 
@@ -415,11 +415,11 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
     async function expectDuplicateHasNowhereToLand(
       dialog: HTMLElement,
     ): Promise<void> {
-      expect(
-        await within(dialog).findByText(
+      await expect(
+        within(dialog).findByText(
           "This showcase has no category or grouping to hold the copy.",
         ),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
       expect(
         within(dialog).getByRole("button", { name: "Duplicate" }),
       ).toBeDisabled();
@@ -445,15 +445,15 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
     user: UserEvent,
     dialog: HTMLElement,
   ): Promise<void> {
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    await expect(within(dialog).findByRole("alert")).resolves.toHaveTextContent(
       "Tree unavailable.",
     );
 
     await user.click(within(dialog).getByRole("button", { name: "Try again" }));
 
-    expect(
-      await within(dialog).findByRole("radio", { name: "Winter" }),
-    ).toBeChecked();
+    await expect(
+      within(dialog).findByRole("radio", { name: "Winter" }),
+    ).resolves.toBeChecked();
   },
   expectRefusedDuplicateKeepsDialogOpen =
     async function expectRefusedDuplicateKeepsDialogOpen(
@@ -465,7 +465,9 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
         within(dialog).getByRole("button", { name: "Duplicate" }),
       );
 
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      await expect(
+        within(dialog).findByRole("alert"),
+      ).resolves.toHaveTextContent(
         "The destination parent is not in the target showcase.",
       );
     };
@@ -497,9 +499,9 @@ describe("grouping drill navigation", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(groupingCard("Sub")).toBeInTheDocument();
     // Sub's own children stay hidden until Sub is opened.
     expect(
@@ -512,9 +514,9 @@ describe("grouping drill navigation", () => {
 
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(groupingCard("Sub")).toBeInTheDocument();
   });
 
@@ -571,9 +573,9 @@ describe("grouping drill navigation", () => {
 
     await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
     expect(groupingCard("Sub")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Open grouping Deep" }),
@@ -616,9 +618,9 @@ describe("grouping drill navigation", () => {
     });
     await userEvent.click(within(breadcrumb).getByText("Sub"));
 
-    expect(
-      await screen.findByRole("button", { name: "Open grouping Deep" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "Open grouping Deep" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("the showcase breadcrumb returns to the top level", async () => {
@@ -634,9 +636,9 @@ describe("grouping drill navigation", () => {
     });
     await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
-    expect(
-      await screen.findByRole("heading", { name: "Summer" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("heading", { name: "Summer" }),
+    ).resolves.toBeInTheDocument();
   });
 
   test("a retired edit URL redirects to the view and keeps the drill", async () => {
@@ -764,9 +766,9 @@ describe("grouping cover", () => {
     });
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
-    expect(
-      await screen.findByRole("button", { name: "2020 · 1" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "2020 · 1" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Open grouping Deep" }),
     ).toBeInTheDocument();
@@ -889,9 +891,9 @@ describe("editing groupings on the canvas", () => {
 
     await userEvent.click(groupingCard("Sub"));
 
-    expect(
-      await screen.findByRole("button", { name: "2020 · 1" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "2020 · 1" }),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Open grouping Deep" }),
     ).toBeInTheDocument();

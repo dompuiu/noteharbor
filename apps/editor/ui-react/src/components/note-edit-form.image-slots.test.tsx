@@ -196,7 +196,9 @@ const SLOT_LABELS = [
         },
       });
 
-      expect(await screen.findByText("New image ready")).toBeInTheDocument();
+      await expect(
+        screen.findByText("New image ready"),
+      ).resolves.toBeInTheDocument();
 
       await user.click(dropzone);
 
@@ -359,11 +361,11 @@ const SLOT_LABELS = [
         screen.getByRole("button", { name: "Front full image actions" }),
       );
 
-      expect(
-        await screen.findByRole("menuitem", {
+      await expect(
+        screen.findByRole("menuitem", {
           name: "Clear new file for Front full image",
         }),
-      ).toBeDisabled();
+      ).resolves.toBeDisabled();
       expect(
         screen.getByRole("menuitem", { name: "Delete Front full image" }),
       ).toBeEnabled();
@@ -495,7 +497,9 @@ describe("note editor image slots", () => {
       },
     );
 
-    expect(await screen.findByText("New image ready")).toBeInTheDocument();
+    await expect(
+      screen.findByText("New image ready"),
+    ).resolves.toBeInTheDocument();
   });
 
   test("a pasted screenshot becomes the slot's pending image", async () => {
@@ -518,7 +522,9 @@ describe("note editor image slots", () => {
       },
     );
 
-    expect(await screen.findByText("New image ready")).toBeInTheDocument();
+    await expect(
+      screen.findByText("New image ready"),
+    ).resolves.toBeInTheDocument();
   });
 
   test("the Generate thumbnail checkbox stays inline and toggles", async () => {

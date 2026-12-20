@@ -117,9 +117,9 @@ const EXPORTED_SHOWCASE_ID = 10,
   ) {
     await user.click(screen.getByRole("checkbox", { name: "Extras" }));
 
-    expect(
-      await screen.findByText(/Showcase "Show Two" needs "Extras"/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Showcase "Show Two" needs "Extras"/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download archive" }),
     ).toBeDisabled();
@@ -189,9 +189,9 @@ describe("import screen export reporting", () => {
     await screen.findByText("Archive Import and Export");
     await user.click(screen.getByRole("button", { name: "Download archive" }));
 
-    expect(await screen.findByText(/Omitted showcases/)).toHaveTextContent(
-      "Outside Show",
-    );
+    await expect(
+      screen.findByText(/Omitted showcases/),
+    ).resolves.toHaveTextContent("Outside Show");
   });
 });
 
@@ -230,9 +230,9 @@ describe("import screen showcase export", () => {
     await user.click(screen.getByRole("button", { name: "Download archive" }));
 
     expect(exportArchive).toHaveBeenCalledWith([1, 2], [EXPORTED_SHOWCASE_ID]);
-    expect(
-      await screen.findByText(/Showcases included: 1/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Showcases included: 1/),
+    ).resolves.toBeInTheDocument();
   });
 
   test("a cancelled save dialog leaves no result card", async () => {
@@ -264,11 +264,11 @@ describe("import screen showcase export", () => {
     await screen.findByText("Archive Import and Export");
     await user.click(screen.getByRole("button", { name: "Download archive" }));
 
-    expect(
-      await screen.findByText(
+    await expect(
+      screen.findByText(
         "Saved to /home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
       ),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 
   test("deselecting a needed collection blocks the export", async () => {
@@ -284,9 +284,9 @@ describe("import screen showcase export", () => {
     await screen.findByText("Archive Import and Export");
     await user.click(screen.getByRole("checkbox", { name: "Default" }));
 
-    expect(
-      await screen.findByText(/Showcase "Show One" needs "Default"/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Showcase "Show One" needs "Default"/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Download archive" }),
     ).toBeDisabled();
@@ -426,7 +426,9 @@ describe("import screen import mode", () => {
     await chooseArchiveFile(user);
     await confirmImport(user);
 
-    expect(await screen.findByText("Archive is corrupt.")).toBeInTheDocument();
+    await expect(
+      screen.findByText("Archive is corrupt."),
+    ).resolves.toBeInTheDocument();
     expect(localStorage.getItem("noteharbor.notesTableState.1")).not.toBeNull();
   });
 });

@@ -463,9 +463,9 @@ describe("notes table chrome", () => {
       "AAAA{Enter}",
     );
 
-    expect(
-      await screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
-    ).toBeVisible();
+    await expect(
+      screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
+    ).resolves.toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Company" }));
     await screen.findByText(
@@ -490,9 +490,9 @@ describe("notes table chrome", () => {
       "AAAA{Enter}",
     );
 
-    expect(
-      await screen.findByText(/Clear filters to reorder/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Clear filters to reorder/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
     ).not.toBeInTheDocument();
@@ -559,9 +559,9 @@ describe("notes table chrome", () => {
 
     await user.click(screen.getByRole("button", { name: "Company" }));
 
-    expect(
-      await screen.findByText(/Sort by # ascending to reorder/),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText(/Sort by # ascending to reorder/),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
     ).not.toBeInTheDocument();
@@ -650,9 +650,9 @@ describe("notes table chrome", () => {
 
       await change(user);
 
-      expect(
-        await screen.findByRole("button", { name: "Reset view" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Reset view" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
@@ -685,9 +685,9 @@ describe("notes table chrome", () => {
 
       await dragRowToRow(handle, targetRow);
 
-      expect(
-        await screen.findByText("Saving manual order..."),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Saving manual order..."),
+      ).resolves.toBeInTheDocument();
 
       // The rail stays painted for the length of the save: the grips are still
       // On screen, they have only stopped accepting a drop. Unmounting them here
@@ -736,7 +736,7 @@ describe("notes table chrome", () => {
         resolveNotes({ notes: collectionNotes });
       });
 
-      expect(await screen.findByText("AAAA")).toBeInTheDocument();
+      await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
       expect(document.querySelector(".table-loading")).toBeNull();
       expect(document.querySelector(".table-shell")).not.toBeNull();
     });

@@ -165,9 +165,9 @@ const ROW_HEIGHT = 43,
       });
 
       expect(silverOption).toHaveTextContent("1/3");
-      expect(
-        await screen.findByRole("option", { name: /Gold/ }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("option", { name: /Gold/ }),
+      ).resolves.toBeInTheDocument();
       expect(
         within(panel).getByRole("button", { name: "Show tag suggestions" }),
       ).toHaveAttribute("aria-expanded", "true");
@@ -231,9 +231,9 @@ const ROW_HEIGHT = 43,
   expectBulkTagsApplied = async function expectBulkTagsApplied(
     container: HTMLElement,
   ): Promise<void> {
-    expect(
-      await screen.findByText("Tags updated on 2 notes"),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByText("Tags updated on 2 notes"),
+    ).resolves.toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Tags" }),
     ).not.toBeInTheDocument();
@@ -327,9 +327,9 @@ const ROW_HEIGHT = 43,
       expect(noteIds).toStrictEqual([1, 2]);
       expect(add).toStrictEqual([]);
       expect(remove).toStrictEqual(["Hoard", "Silver"]);
-      expect(
-        await screen.findByText("Tags updated on 2 notes"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Tags updated on 2 notes"),
+      ).resolves.toBeInTheDocument();
     },
   expectSuggestionListDismissedFirst =
     async function expectSuggestionListDismissedFirst(
@@ -340,9 +340,9 @@ const ROW_HEIGHT = 43,
         within(panel).getByRole("button", { name: "Show tag suggestions" }),
       );
 
-      expect(
-        await screen.findByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("listbox", { name: "Tag suggestions" }),
+      ).resolves.toBeInTheDocument();
 
       await user.keyboard("{Escape}");
       // The first Escape belongs to the open list: the panel and its focus stay.
@@ -438,9 +438,9 @@ const ROW_HEIGHT = 43,
     async function expectFallbackTagsWithoutVocabulary(
       panel: HTMLElement,
     ): Promise<void> {
-      expect(
-        await within(panel).findByText(/Suggestions unavailable/),
-      ).toBeInTheDocument();
+      await expect(
+        within(panel).findByText(/Suggestions unavailable/),
+      ).resolves.toBeInTheDocument();
       expect(tagRow(panel, "Hoard")).toHaveTextContent("1/1");
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
     },

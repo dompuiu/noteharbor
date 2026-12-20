@@ -293,9 +293,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         ),
       );
 
-      expect(
-        await within(dialog).findByText("Already in this showcase"),
-      ).toBeInTheDocument();
+      await expect(
+        within(dialog).findByText("Already in this showcase"),
+      ).resolves.toBeInTheDocument();
       expect(
         within(dialog).getByRole("radio", { name: /Third/ }),
       ).toBeDisabled();
@@ -326,9 +326,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         );
       });
 
-      expect(
-        await screen.findByText("Duplicated Summer to Second"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Duplicated Summer to Second"),
+      ).resolves.toBeInTheDocument();
 
       await waitFor(() => {
         expect(getShowcases).toHaveBeenCalledTimes(2);
@@ -352,9 +352,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       await waitFor(() => expect(duplicateButton).toBeEnabled());
       await user.click(duplicateButton);
 
-      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-        "This category is already in the showcase.",
-      );
+      await expect(
+        within(dialog).findByRole("alert"),
+      ).resolves.toHaveTextContent("This category is already in the showcase.");
     },
   registerCategoryCanvasTests = function registerCategoryCanvasTests() {
     test("shows an expanded section per top-level category", async () => {
@@ -362,9 +362,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(
-        await screen.findByRole("heading", { name: "Summer" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "Summer" }),
+      ).resolves.toBeInTheDocument();
       expect(screen.queryByText("0 entries")).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "New category" }),
@@ -396,9 +396,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       });
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(
-        await screen.findByRole("heading", { name: "Summer" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "Summer" }),
+      ).resolves.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "New category" }),
       ).toBeInTheDocument();
@@ -442,9 +442,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       });
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(
-        await screen.findByText("1 entry · 1 grouping"),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByText("1 entry · 1 grouping"),
+      ).resolves.toBeInTheDocument();
     });
 
     test("drops a count that is zero from the section meta", async () => {
@@ -472,7 +472,7 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       });
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(await screen.findByText("1 entry")).toBeInTheDocument();
+      await expect(screen.findByText("1 entry")).resolves.toBeInTheDocument();
       expect(screen.queryByText(/groupings?$/)).not.toBeInTheDocument();
     });
 
@@ -481,9 +481,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      expect(
-        await screen.findByRole("heading", { name: "Summer" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "Summer" }),
+      ).resolves.toBeInTheDocument();
     });
 
     test("adding a typed name creates the placement immediately", async () => {
@@ -516,9 +516,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         });
       });
 
-      expect(
-        await screen.findByRole("heading", { name: "Winter" }),
-      ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", { name: "Winter" }),
+      ).resolves.toBeInTheDocument();
       expect(createCategory).not.toHaveBeenCalled();
     });
 
@@ -592,7 +592,7 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
           }),
         );
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(
+        await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
           "This category is placed in 2 showcases.",
         );
         expect(
@@ -615,9 +615,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
         await user.keyboard("{ArrowDown}");
 
-        expect(
-          await screen.findByRole("option", { name: "Vienna" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("option", { name: "Vienna" }),
+        ).resolves.toBeInTheDocument();
       });
 
       test("suggestions float above the page instead of pushing content", async () => {
@@ -654,9 +654,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         // The whole tile instead.
         await user.keyboard("{ArrowDown}");
 
-        expect(
-          await screen.findByRole("option", { name: "Vienna" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("option", { name: "Vienna" }),
+        ).resolves.toBeInTheDocument();
 
         await user.keyboard("{Escape}");
 
@@ -682,9 +682,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
           });
         });
 
-        expect(
-          await screen.findByRole("heading", { name: "Monsoon" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", { name: "Monsoon" }),
+        ).resolves.toBeInTheDocument();
       });
 
       test("the rename dialog offers the category pool and adopts a picked label", async () => {
@@ -700,9 +700,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
         // The pool is the same list the New category dialog offers; the label this
         // Showcase already places is not a choice.
-        expect(
-          await screen.findByRole("option", { name: "Vienna" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("option", { name: "Vienna" }),
+        ).resolves.toBeInTheDocument();
         expect(
           screen.queryByRole("option", { name: /^Summer/ }),
         ).not.toBeInTheDocument();
@@ -715,9 +715,9 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
           });
         });
 
-        expect(
-          await screen.findByRole("heading", { name: "Vienna" }),
-        ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", { name: "Vienna" }),
+        ).resolves.toBeInTheDocument();
       });
     },
   registerCategoryCanvasDuplicateTests =

@@ -139,7 +139,7 @@ const ROW_HEIGHT = 43,
     await user.type(field, "Taken");
     await user.keyboard("{Enter}");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
       "A collection with that name already exists.",
     );
     expect(field).toBeInTheDocument();
@@ -459,7 +459,7 @@ describe("collection actions in the table header", () => {
       screen.getByRole("menuitem", { name: "Delete collection…" }),
     );
 
-    expect(await screen.findByRole("dialog")).toHaveTextContent(
+    await expect(screen.findByRole("dialog")).resolves.toHaveTextContent(
       'Delete "Test"?',
     );
 

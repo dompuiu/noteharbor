@@ -219,7 +219,9 @@ describe("the merged add dialog", () => {
 
     await openAddDialog();
 
-    expect(await screen.findByText("1 leu · 1917")).toBeInTheDocument();
+    await expect(
+      screen.findByText("1 leu · 1917"),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByText("100 lei · 1943")).toBeInTheDocument();
   });
 
@@ -287,9 +289,9 @@ describe("the merged add dialog", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    expect(
-      await screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
-    ).toBeInTheDocument();
+    await expect(
+      screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
+    ).resolves.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All (3)" })).toBeInTheDocument();
   });
 
@@ -374,11 +376,11 @@ describe("the merged add dialog", () => {
       });
     });
 
-    expect(
-      await screen.findByRole("button", {
+    await expect(
+      screen.findByRole("button", {
         name: /is unseen\. Replace with note/,
       }),
-    ).toBeInTheDocument();
+    ).resolves.toBeInTheDocument();
   });
 });
 

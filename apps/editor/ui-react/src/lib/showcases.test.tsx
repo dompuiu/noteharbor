@@ -74,7 +74,9 @@ describe("showcases provider", () => {
 
     renderProvider();
 
-    expect(await screen.findByText("Summer,Vienna")).toBeInTheDocument();
+    await expect(
+      screen.findByText("Summer,Vienna"),
+    ).resolves.toBeInTheDocument();
     expect(getShowcases).toHaveBeenCalledTimes(1);
   });
 

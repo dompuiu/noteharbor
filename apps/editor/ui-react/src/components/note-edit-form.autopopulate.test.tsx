@@ -189,11 +189,11 @@ import fixturesModule from "../test/fixtures";
     resolveAllScrapeConflicts = async function resolveAllScrapeConflicts(
       user: ReturnType<typeof userEvent.setup>,
     ) {
-      expect(
-        await screen.findByRole("heading", {
+      await expect(
+        screen.findByRole("heading", {
           name: "Review scraped conflicts",
         }),
-      ).toBeInTheDocument();
+      ).resolves.toBeInTheDocument();
       expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
       expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
       expect(scrapeReport()).toBeEmptyDOMElement();
@@ -598,7 +598,7 @@ import fixturesModule from "../test/fixtures";
         });
         await startScrape();
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(
+        await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
           "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
         );
         // The URL alone is not a fill: the company stays empty.
@@ -632,7 +632,7 @@ import fixturesModule from "../test/fixtures";
           await user.click(button);
         }
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(
+        await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
           "No fields were found on the page.",
         );
         expect(screen.getAllByText("New image ready").length).toBeGreaterThan(
