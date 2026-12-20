@@ -63,12 +63,17 @@ const ROW_HEIGHT = 43,
     await user.click(screen.getByRole("button", { name: "Ownership…" }));
     return screen.findByRole("dialog", { name: "Ownership" });
   },
-  chooseOwnership = async function chooseOwnership(
-    user: UserEvent,
-    panel: HTMLElement,
-    label: string,
-    count: number,
-  ): Promise<void> {
+  chooseOwnership = async function chooseOwnership({
+    count,
+    label,
+    panel,
+    user,
+  }: {
+    count: number;
+    label: string;
+    panel: HTMLElement;
+    user: UserEvent;
+  }): Promise<void> {
     await user.click(within(panel).getByRole("radio", { name: label }));
     let nameText;
     if (count === 1) {
@@ -124,7 +129,12 @@ const ROW_HEIGHT = 43,
         expect(ownershipButton).toHaveAttribute("aria-expanded", "true");
         expect(updateNotesOwned).not.toHaveBeenCalled();
 
-        await chooseOwnership(user, panel, "Owned", SELECTED_NOTE_COUNT);
+        await chooseOwnership({
+          count: SELECTED_NOTE_COUNT,
+          label: "Owned",
+          panel,
+          user,
+        });
       }
     },
   expectOwnedWriteResults =
@@ -147,7 +157,7 @@ const ROW_HEIGHT = 43,
       within(panel).getByText("2 of 2 currently owned"),
     ).toBeInTheDocument();
 
-    await chooseOwnership(user, panel, "Unowned", 2);
+    await chooseOwnership({ count: 2, label: "Unowned", panel, user });
   },
   expectOwnedRadioFocused = async function expectOwnedRadioFocused(
     user: UserEvent,
@@ -162,7 +172,7 @@ const ROW_HEIGHT = 43,
     ): Promise<void> {
       const panel = await openOwnershipPanel(user);
 
-      await chooseOwnership(user, panel, "Owned", 1);
+      await chooseOwnership({ count: 1, label: "Owned", panel, user });
 
       expect(
         await within(panel).findByText("Ownership could not be saved."),

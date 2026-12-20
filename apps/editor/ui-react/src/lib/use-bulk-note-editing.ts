@@ -317,7 +317,7 @@ let { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       onRepaintError: context.setActionError,
       onWriteError: context.setTagsError,
       repaint: context.loadNotes,
-      write: () => updateNotesTags(collectionId, noteIds, add, remove),
+      write: () => updateNotesTags({ add, collectionId, noteIds, remove }),
     });
 
     if (!updated) {

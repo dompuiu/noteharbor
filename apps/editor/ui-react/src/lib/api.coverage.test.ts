@@ -196,11 +196,21 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
     const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
     await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
     await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
-    await moveNote(MOVED_NOTE_ID, COLLECTION_ID, TARGET_COLLECTION_ID, {
-      mode: "before",
-      referenceId: 6,
+    await moveNote({
+      collectionId: COLLECTION_ID,
+      id: MOVED_NOTE_ID,
+      position: {
+        mode: "before",
+        referenceId: 6,
+      },
+      targetCollectionId: TARGET_COLLECTION_ID,
     });
-    await updateNotesTags(COLLECTION_ID, [1, 2], ["a"], ["b"]);
+    await updateNotesTags({
+      add: ["a"],
+      collectionId: COLLECTION_ID,
+      noteIds: [1, 2],
+      remove: ["b"],
+    });
     await updateNotesOwned(COLLECTION_ID, [1, 2], true);
     await clearAppData();
     return fetchMock;

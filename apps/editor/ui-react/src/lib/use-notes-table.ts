@@ -30,7 +30,7 @@ let { cellClass, stickyCellAttributes } = tableCellsModule,
     searchColumns: readonly TableColumn[],
   ) {
     if (conditions.length > 0) {
-      return marksForNote(note, conditions, searchColumns);
+      return marksForNote(note, conditions, { searchColumns });
     }
     return undefined;
   },

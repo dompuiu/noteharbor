@@ -772,7 +772,12 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       // Showcase picker's — so the id has to be per instance.
       filterInputId = useId(),
       tagMatches = useMemo(
-        () => rankTagSuggestions(tagNames, new Set(), filterDraft),
+        () =>
+          rankTagSuggestions({
+            query: filterDraft,
+            selectedKeys: new Set(),
+            vocabulary: tagNames,
+          }),
         [filterDraft, tagNames],
       );
 

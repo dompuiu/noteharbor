@@ -321,9 +321,10 @@ const ROW_HEIGHT = 43,
   },
   expectClearAllPayloadAndToast =
     async function expectClearAllPayloadAndToast(): Promise<void> {
-      const [, ids, add, remove] = vi.mocked(updateNotesTags).mock.calls[0];
+      const [{ add, noteIds, remove }] =
+        vi.mocked(updateNotesTags).mock.calls[0];
 
-      expect(ids).toStrictEqual([1, 2]);
+      expect(noteIds).toStrictEqual([1, 2]);
       expect(add).toStrictEqual([]);
       expect(remove).toStrictEqual(["Hoard", "Silver"]);
       expect(
@@ -558,12 +559,12 @@ const ROW_HEIGHT = 43,
         expect(updateNotesTags).toHaveBeenCalledTimes(1);
       });
 
-      expect(updateNotesTags).toHaveBeenCalledWith(
-        1,
-        [1, THIRD_NOTE_ID],
-        ["Gold"],
-        ["Silver"],
-      );
+      expect(updateNotesTags).toHaveBeenCalledWith({
+        add: ["Gold"],
+        collectionId: 1,
+        noteIds: [1, THIRD_NOTE_ID],
+        remove: ["Silver"],
+      });
 
       await expectBulkTagsApplied(container);
     });
@@ -754,12 +755,7 @@ beforeEach(() => {
     ],
   });
   vi.mocked(updateNotesTags).mockImplementation(
-    async (
-      collectionId: number,
-      ids: number[],
-      add: string[],
-      remove: string[],
-    ) => {
+    async ({ add, noteIds: ids, remove }) => {
       const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
       notesDb = notesDb.map((entry) => {

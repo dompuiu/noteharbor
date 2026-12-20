@@ -195,9 +195,14 @@ describe("saving a note draft", () => {
         targetCollectionId: 2,
       });
 
-      expect(moveNote).toHaveBeenCalledWith(1, 1, 2, {
-        mode: "before",
-        referenceId: 9,
+      expect(moveNote).toHaveBeenCalledWith({
+        collectionId: 1,
+        id: 1,
+        position: {
+          mode: "before",
+          referenceId: 9,
+        },
+        targetCollectionId: 2,
       });
       expect(reorderNotes).not.toHaveBeenCalled();
       expect(result).toStrictEqual({

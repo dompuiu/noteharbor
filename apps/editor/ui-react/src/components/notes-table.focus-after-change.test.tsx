@@ -169,7 +169,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       notesDb = order.map((id) => noteById(id));
       return { notes: notesDb.map((entry) => ({ ...entry })) };
     });
-    vi.mocked(moveNote).mockImplementation(async (id) => ({
+    vi.mocked(moveNote).mockImplementation(async ({ id }) => ({
       note: { ...noteById(id) },
     }));
   },

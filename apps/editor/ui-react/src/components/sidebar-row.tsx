@@ -31,8 +31,10 @@ let { ItemIcon, RailMark } = sidebarIconModule,
   linkClass = function linkClass(
     item: SidebarItem,
     active: boolean,
-    cursorIndex: number | undefined,
-    stopIndex: number,
+    {
+      cursorIndex,
+      stopIndex,
+    }: { cursorIndex: number | undefined; stopIndex: number },
   ): string {
     let text = "sidebar-link";
     if (active) {
@@ -253,7 +255,10 @@ const SidebarRow = function SidebarRow({
   stopIndex,
 }: SidebarRowProps) {
   const active = item.type !== "action" && isItemActive(item, pathname),
-    className = linkClass(item, active, controller.cursorIndex, stopIndex);
+    className = linkClass(item, active, {
+      cursorIndex: controller.cursorIndex,
+      stopIndex,
+    });
 
   if (item.type === "action") {
     return (

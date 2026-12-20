@@ -1,6 +1,6 @@
-import type { Collection, Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import type { RefObject } from "react";
+import type { SaveSuccessHandler } from "../lib/note-form";
 
 interface NoteEditorOverlayProps {
   collectionId: number | undefined;
@@ -19,13 +19,7 @@ interface NoteEditorOverlayProps {
   onNavigateNext: () => void;
   onNavigatePrevious: () => void;
   onReady: () => void;
-  onSaveSuccess: (
-    updatedNote: Note,
-    reorderedNotes: Note[] | undefined,
-    movedToCollection: Collection | undefined,
-    intent?: "return" | "stay",
-    toastMessage?: string,
-  ) => void;
+  onSaveSuccess: SaveSuccessHandler;
   previousNoteId: number | undefined;
   shortcutsDisabled: boolean;
   totalNotesInView: number;

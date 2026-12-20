@@ -1,6 +1,7 @@
 import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { ReactNode, RefObject } from "react";
 import NoteEditorOverlay from "./note-editor-overlay";
+import type { SaveSuccessHandler } from "../lib/note-form";
 import Slideshow from "./slideshow";
 import { createPortal } from "react-dom";
 
@@ -150,13 +151,7 @@ interface NotesTableLayersProps {
   handleDeleteEditingNote: () => void | Promise<void>;
   handleEditorDirtyChange: (dirty: boolean) => void;
   handleEditorImagePreviewChange: (open: boolean) => void;
-  handleSaveEditedNote: (
-    note: Note,
-    reorderedNotes: Note[] | undefined,
-    movedToCollection: Collection | undefined,
-    intent?: "return" | "stay",
-    toastMessage?: string,
-  ) => void;
+  handleSaveEditedNote: SaveSuccessHandler;
   jumpPreview: (edge: "start" | "end") => boolean;
   jumpToPreview: (position: number) => void;
   movePreview: (offset: number) => void;

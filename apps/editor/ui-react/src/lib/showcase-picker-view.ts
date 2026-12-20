@@ -116,16 +116,16 @@ const PICKER_COLUMN_BASE: TableColumn = {
       sortKey?: string;
     } = {},
   ): Note[] {
-    const filtered = filterNotesByConditions(
-      noteList,
-      conditions,
-      pickerColumns,
-      { columns: pickerColumns },
-    );
+    const filtered = filterNotesByConditions(noteList, conditions, {
+      columns: pickerColumns,
+      searchColumns: pickerColumns,
+    });
 
     if (sortKey !== defaultPickerSortKey) {
-      return sortNotesBySort(filtered, sortKey, sortDirection, {
+      return sortNotesBySort(filtered, {
         columns: pickerColumns,
+        direction: sortDirection,
+        key: sortKey,
       });
     }
 

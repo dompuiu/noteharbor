@@ -23,13 +23,19 @@ const virtualizerStats: {
   DEFAULT_VIEWPORT_HEIGHT = 600,
   DEFAULT_ROW_HEIGHT = 45,
   DEFAULT_OVERSCAN = 5,
-  windowBounds = function windowBounds(
-    scroller: Element | undefined,
-    count: number,
-    rowHeight: number,
-    overscan: number,
-    viewportHeight: number,
-  ): { start: number; end: number } {
+  windowBounds = function windowBounds({
+    count,
+    overscan,
+    rowHeight,
+    scroller,
+    viewportHeight,
+  }: {
+    count: number;
+    overscan: number;
+    rowHeight: number;
+    scroller: Element | undefined;
+    viewportHeight: number;
+  }): { start: number; end: number } {
     const scrollTop = scroller?.scrollTop ?? 0,
       height = scroller?.clientHeight || viewportHeight,
       first = Math.floor(scrollTop / rowHeight),
@@ -137,13 +143,13 @@ const virtualizerStats: {
         rowHeight = estimateSize?.() ?? fixedRowHeight,
         overscanRows = overscan ?? fixedOverscan,
         virtualItems = buildWindowedVirtualItems(
-          windowBounds(
-            scroller,
+          windowBounds({
             count,
+            overscan: overscanRows,
             rowHeight,
-            overscanRows,
+            scroller,
             viewportHeight,
-          ),
+          }),
           rowHeight,
         ),
         state = {

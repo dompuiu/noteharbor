@@ -30,9 +30,14 @@ describe("moveNotes", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      moveNotes([2, 1], SOURCE_COLLECTION_ID, TARGET_COLLECTION_ID, {
-        mode: "before",
-        referenceId: 42,
+      moveNotes({
+        ids: [2, 1],
+        position: {
+          mode: "before",
+          referenceId: 42,
+        },
+        sourceCollectionId: SOURCE_COLLECTION_ID,
+        targetCollectionId: TARGET_COLLECTION_ID,
       }),
     ).resolves.toStrictEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
@@ -58,8 +63,13 @@ describe("moveNotes", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await moveNotes([1], SOURCE_COLLECTION_ID, TARGET_COLLECTION_ID, {
-      mode: "end",
+    await moveNotes({
+      ids: [1],
+      position: {
+        mode: "end",
+      },
+      sourceCollectionId: SOURCE_COLLECTION_ID,
+      targetCollectionId: TARGET_COLLECTION_ID,
     });
 
     {

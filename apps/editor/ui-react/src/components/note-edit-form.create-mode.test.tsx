@@ -33,6 +33,7 @@ vi.mock("../lib/collections", () => ({
   },
 }));
 
+import type { SaveSuccessHandler, SaveSuccessResult } from "../lib/note-form";
 import type { Note } from "../types/domain";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
@@ -56,7 +57,7 @@ const requireElement = function requireElement<T extends Element>(
     selectedCollectionId,
   }: {
     noteId: number | string | undefined;
-    onSaveSuccess?: (note: Note) => void;
+    onSaveSuccess?: SaveSuccessHandler;
     overlay?: boolean;
     path: string;
     selectedCollectionId: number | undefined;
@@ -78,7 +79,7 @@ const requireElement = function requireElement<T extends Element>(
     );
   },
   renderNewNoteEditor = function renderNewNoteEditor(
-    onSaveSuccess?: (note: Note) => void,
+    onSaveSuccess?: SaveSuccessHandler,
   ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
@@ -135,6 +136,16 @@ const requireElement = function requireElement<T extends Element>(
     });
     vi.mocked(createNote).mockResolvedValue({ note: savedNote });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [savedNote] });
+  },
+  expectCollectionlessSaveReported = function expectCollectionlessSaveReported(
+    saveResult: SaveSuccessResult,
+    savedNote: Note,
+  ): void {
+    expect(saveResult.note).toBe(savedNote);
+    expect(saveResult.reorderedNotes).toBeUndefined();
+    expect(saveResult.collection).toMatchObject({ id: 2, name: "Second" });
+    expect(saveResult.intent).toBe("return");
+    expect(saveResult.message).toBe("Note added to Second.");
   };
 
 beforeEach(() => {
@@ -327,7 +338,7 @@ describe("Note editor create mode over the table", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      onSaveSuccess = vi.fn(),
+      onSaveSuccess = vi.fn<SaveSuccessHandler>(),
       savedNote = {
         ...firstNotePayload(),
         collection_id: 2,
@@ -348,12 +359,9 @@ describe("Note editor create mode over the table", () => {
     expect(createNote).toHaveBeenCalledWith(expect.anything(), 2);
 
     await waitFor(() => {
-      expect(onSaveSuccess).toHaveBeenCalledWith(
+      expectCollectionlessSaveReported(
+        onSaveSuccess.mock.calls[0][0],
         savedNote,
-        undefined,
-        expect.objectContaining({ id: 2, name: "Second" }),
-        expect.any(String),
-        "Note added to Second.",
       );
     });
   });

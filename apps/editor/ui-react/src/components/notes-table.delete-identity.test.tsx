@@ -37,13 +37,19 @@ const ROW_HEIGHT = 43,
   SELECTED_NOTE_COUNT = 3,
   // Three notes that all answer to "1 Leu" — the shape a real collection has,
   // And the reason a denomination is not an identity.
-  note = function note(
-    id: number,
-    catalog: string,
-    grade: string,
-    serial: string,
-    images: ImageRecord[] = [],
-  ): Note {
+  note = function note({
+    catalog,
+    grade,
+    id,
+    images = [],
+    serial,
+  }: {
+    catalog: string;
+    grade: string;
+    id: number;
+    images?: ImageRecord[];
+    serial: string;
+  }): Note {
     return makeNote({
       catalog_number: catalog,
       denomination: "1 Leu",
@@ -178,19 +184,32 @@ beforeEach(() => {
   });
   vi.mocked(getNotes).mockResolvedValue({
     notes: [
-      note(1, "M1", "66 EPQ", "F23003895", [
-        makeImage({
-          localPath: "/api/images/notes/1/front-thumbnail.webp",
-          type: "front",
-          variant: "thumbnail",
-        }),
-      ]),
-      note(2, "M2", "65 EPQ", "A.1773 0862"),
-      note(THIRD_NOTE_ID, "M3", "55", "N.983 0026"),
+      note({
+        catalog: "M1",
+        grade: "66 EPQ",
+        id: 1,
+        images: [
+          makeImage({
+            localPath: "/api/images/notes/1/front-thumbnail.webp",
+            type: "front",
+            variant: "thumbnail",
+          }),
+        ],
+        serial: "F23003895",
+      }),
+      note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
+      note({
+        catalog: "M3",
+        grade: "55",
+        id: THIRD_NOTE_ID,
+        serial: "N.983 0026",
+      }),
     ],
   });
   vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(deleteNote).mockResolvedValue({ note: note(1, "M1", "", "") });
+  vi.mocked(deleteNote).mockResolvedValue({
+    note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),
+  });
 });
 
 describe("a delete confirmation names the note", () => {

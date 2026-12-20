@@ -248,25 +248,27 @@ import apiModule from "../lib/api";
 
     // A move keeps the ids and appends the group to the destination, so the
     // Redirected table really has to travel to the bottom to show it.
-    vi.mocked(moveNotes).mockImplementation(async (ids, from, to) => {
-      const moving = notesByCollection[from].filter((note) =>
-        ids.includes(note.id),
-      );
+    vi.mocked(moveNotes).mockImplementation(
+      async ({ ids, sourceCollectionId: from, targetCollectionId: to }) => {
+        const moving = notesByCollection[from].filter((note) =>
+          ids.includes(note.id),
+        );
 
-      notesByCollection[from] = notesByCollection[from].filter(
-        (note) => !ids.includes(note.id),
-      );
-      notesByCollection[to] = [
-        ...notesByCollection[to],
-        ...moving.map((note, index) => ({
-          ...note,
-          collection_id: to,
-          display_order: notesByCollection[to].length + index + 1,
-        })),
-      ];
+        notesByCollection[from] = notesByCollection[from].filter(
+          (note) => !ids.includes(note.id),
+        );
+        notesByCollection[to] = [
+          ...notesByCollection[to],
+          ...moving.map((note, index) => ({
+            ...note,
+            collection_id: to,
+            display_order: notesByCollection[to].length + index + 1,
+          })),
+        ];
 
-      return { notes: moving };
-    });
+        return { notes: moving };
+      },
+    );
   });
 
   describe("arriving in the destination collection after a move", () => {

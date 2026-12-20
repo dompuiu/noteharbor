@@ -657,12 +657,11 @@ const useSidebarController = function useSidebarController({
       }
 
       const movedId = draggedRow.id,
-        order = droppedOrder(
-          listFor(scope),
-          Number(movedId),
-          Number(id),
+        order = droppedOrder(listFor(scope), {
+          draggedId: Number(movedId),
           placement,
-        );
+          targetId: Number(id),
+        });
 
       clearDrag();
 
@@ -686,7 +685,7 @@ const useSidebarController = function useSidebarController({
 
       const { scope, id: rawId } = rowTarget(item),
         id = Number(rawId),
-        order = steppedOrder(listFor(scope), id, direction, { jump });
+        order = steppedOrder(listFor(scope), id, { direction, jump });
 
       if (!order) {
         return;

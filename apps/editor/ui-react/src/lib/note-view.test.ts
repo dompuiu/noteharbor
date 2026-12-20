@@ -205,7 +205,7 @@ describe("sortNotesBySort", () => {
       return entry;
     });
 
-    sortNotesBySort(notes, "denomination", "asc");
+    sortNotesBySort(notes, { direction: "asc", key: "denomination" });
 
     // The text and the column's parsed value are read once per note. A
     // Comparator that reads them instead would run O(n log n) times.

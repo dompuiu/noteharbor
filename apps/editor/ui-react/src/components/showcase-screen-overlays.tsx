@@ -8,6 +8,7 @@ import type { ReactNode, RefObject } from "react";
 import ImagePopover from "./image-popover";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import NoteEditForm from "./note-edit-form";
+import type { SaveSuccessHandler } from "../lib/note-form";
 import ShowcaseSiblingTray from "./showcase-sibling-tray";
 import Slideshow from "./slideshow";
 
@@ -36,12 +37,7 @@ interface ShowcaseScreenOverlaysProps {
   onJumpPreview: (position: number) => boolean;
   onMovePreview: (offset: number) => void;
   onNoteDirtyChange: (dirty: boolean) => void;
-  onNoteSaved: (
-    note: Note,
-    reorderedNotes: Note[] | undefined,
-    collection: Collection | undefined,
-    intent?: string,
-  ) => Promise<void>;
+  onNoteSaved: SaveSuccessHandler;
   onOpenCurrentImage: (node: ShowcaseNode) => void;
   onPreviewEnd: () => boolean;
   onPreviewStart: () => boolean;

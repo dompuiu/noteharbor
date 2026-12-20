@@ -57,6 +57,13 @@ interface MoveCompletionOptions extends MoveAttempt {
   silent: boolean;
 }
 
+interface MoveNodeOptions {
+  parentId: number | undefined;
+  position: number;
+  silent?: boolean;
+  sourceId: number;
+}
+
 interface ReplaceTarget {
   noteId: number;
   target: ShowcaseNode;
@@ -373,7 +380,7 @@ const useShowcaseActions = function useShowcaseActions(
       position: number,
     ): void {
       setNodes((current) =>
-        moveNodeTree(current, sourceId, parentId, position),
+        moveNodeTree(current, { index: position, nodeId: sourceId, parentId }),
       );
     },
     startMove = function startMove(
@@ -788,32 +795,37 @@ const useShowcaseActions = function useShowcaseActions(
   // Restores the previous tree so the canvas never claims an order the server
   // Did not accept. `position` is the final zero-based sibling index.
   {
-    const handleMoveNode = async (
-      sourceId: number,
-      parentId: number | undefined,
-      position: number,
-      { silent = false }: { silent?: boolean } = {},
-    ) => {
-      const attempt = startMove(sourceId, parentId, position);
+    const performNodeMove = async ({
+        parentId,
+        position,
+        silent = false,
+        sourceId,
+      }: MoveNodeOptions) => {
+        const attempt = startMove(sourceId, parentId, position);
 
-      if (!attempt) {
-        return false;
-      }
+        if (!attempt) {
+          return false;
+        }
 
-      try {
-        await moveNode(sourceId, parentId, position);
-        return completeMove({ ...attempt, silent }, () => {
-          void handleMoveNode(
-            attempt.sourceId,
-            attempt.origin.previousParentId,
-            attempt.origin.previousIndex,
-            { silent: true },
-          );
-        });
-      } catch (error) {
-        return reportMoveFailure(attempt.previous, error);
-      }
-    };
+        try {
+          await moveNode(sourceId, parentId, position);
+          return completeMove({ ...attempt, silent }, () => {
+            void performNodeMove({
+              parentId: attempt.origin.previousParentId,
+              position: attempt.origin.previousIndex,
+              silent: true,
+              sourceId: attempt.sourceId,
+            });
+          });
+        } catch (error) {
+          return reportMoveFailure(attempt.previous, error);
+        }
+      },
+      handleMoveNode = async (
+        sourceId: number,
+        parentId: number | undefined,
+        position: number,
+      ) => performNodeMove({ parentId, position, sourceId });
 
     // The menu's one-level step out. A card inside a grouping lands at the end
     // Of its grandparent (the grouping's category, or the grouping above it);

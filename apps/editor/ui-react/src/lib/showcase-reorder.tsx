@@ -5,6 +5,20 @@ import showcaseTreeModule from "./showcase-tree";
 
 let { appendPositionFor } = showcaseTreeModule;
 
+interface DropTargetOptions {
+  placement: string;
+  sourceId: number | undefined;
+  targetId: number;
+}
+
+interface ReorderMoveOptions extends DropTargetOptions {
+  nodes: ShowcaseNode[];
+}
+
+interface DrawerDropOptions extends DropTargetOptions {
+  children: ShowcaseNode[];
+}
+
 // A grid cell has no single before/after edge, so compare the pointer to the
 // Cell centre horizontally: the edges reorder, and the middle of a container
 // Opens it for nesting. The order indicator stays a vertical line in the
@@ -43,12 +57,12 @@ const EDGE_RATIO = 0.24,
   // `after` on any other card duplicates the next card's `before` (same
   // Insertion index), so dragging the 1st note between the 2nd and 3rd would
   // Otherwise offer two drop lines for one destination.
-  isNoopMove = function isNoopMove(
-    nodes: ShowcaseNode[],
-    sourceId: number | undefined,
-    targetId: number,
-    placement: string,
-  ): boolean {
+  isNoopMove = function isNoopMove({
+    nodes,
+    sourceId,
+    targetId,
+    placement,
+  }: ReorderMoveOptions): boolean {
     const from = nodes.findIndex((node) => node.id === sourceId),
       to = nodes.findIndex((node) => node.id === targetId);
 
@@ -72,12 +86,12 @@ const EDGE_RATIO = 0.24,
   // Index the source would take in a sibling list after it is removed and the
   // Target edge is resolved. Keeps both the order and the drawer drops on the
   // Server's final-index contract.
-  indexForDrop = function indexForDrop(
-    children: ShowcaseNode[],
-    sourceId: number | undefined,
-    targetId: number,
-    placement: string,
-  ): number | undefined {
+  indexForDrop = function indexForDrop({
+    children,
+    sourceId,
+    targetId,
+    placement,
+  }: DrawerDropOptions): number | undefined {
     const withoutSource = children.filter((child) => child.id !== sourceId),
       at = withoutSource.findIndex((child) => child.id === targetId);
 
@@ -233,7 +247,14 @@ const EDGE_RATIO = 0.24,
           return undefined;
         }
 
-        if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
+        if (
+          isNoopMove({
+            nodes: latestNodes.current,
+            placement,
+            sourceId: draggedId,
+            targetId: nodeId,
+          })
+        ) {
           return undefined;
         }
         return placement;
@@ -278,7 +299,12 @@ const EDGE_RATIO = 0.24,
         const rect = event.currentTarget.getBoundingClientRect(),
           placement = drawerRowPlacement(event, rect);
         return {
-          index: indexForDrop(children, draggedId, childId, placement),
+          index: indexForDrop({
+            children,
+            placement,
+            sourceId: draggedId,
+            targetId: childId,
+          }),
           placement,
         };
       },
@@ -326,7 +352,14 @@ const EDGE_RATIO = 0.24,
           return;
         }
 
-        if (isNoopMove(latestNodes.current, sourceId, targetId, placement)) {
+        if (
+          isNoopMove({
+            nodes: latestNodes.current,
+            placement,
+            sourceId,
+            targetId,
+          })
+        ) {
           return;
         }
 
@@ -357,12 +390,17 @@ const EDGE_RATIO = 0.24,
       },
       // A drag near a scroller's edge nudges it so a destination above or below the
       // Viewport is reachable without letting go.
-      nudgeScroller = function nudgeScroller(
-        scroller: HTMLElement | Window,
-        clientY: number,
-        top: number,
-        bottom: number,
-      ) {
+      nudgeScroller = function nudgeScroller({
+        bottom,
+        clientY,
+        scroller,
+        top,
+      }: {
+        bottom: number;
+        clientY: number;
+        scroller: HTMLElement | Window;
+        top: number;
+      }) {
         const margin = 80;
 
         if (clientY < top + margin) {
@@ -376,7 +414,12 @@ const EDGE_RATIO = 0.24,
 
         if (scroller) {
           const bounds = scroller.getBoundingClientRect();
-          nudgeScroller(scroller, event.clientY, bounds.top, bounds.bottom);
+          nudgeScroller({
+            bottom: bounds.bottom,
+            clientY: event.clientY,
+            scroller,
+            top: bounds.top,
+          });
           return;
         }
 
@@ -387,7 +430,12 @@ const EDGE_RATIO = 0.24,
           return;
         }
 
-        nudgeScroller(window, event.clientY, 0, window.innerHeight);
+        nudgeScroller({
+          bottom: window.innerHeight,
+          clientY: event.clientY,
+          scroller: window,
+          top: 0,
+        });
       },
       handleDragStart = function handleDragStart(
         event: DragEvent<HTMLElement>,
@@ -580,7 +628,12 @@ const EDGE_RATIO = 0.24,
             childId,
             drawerTarget,
           ),
-          index = indexForDrop(children, draggedId, childId, placement);
+          index = indexForDrop({
+            children,
+            placement,
+            sourceId: draggedId,
+            targetId: childId,
+          });
 
         clear();
 

@@ -382,7 +382,12 @@ const SelectField = function SelectField({
     setInput,
   });
 
-  useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
+  useDismissOnOutsideClick({
+    containerRef,
+    dropdownRef,
+    isOpen,
+    setOpen: setIsOpen,
+  });
 
   let closeList = function closeList() {
       setIsOpen(false);

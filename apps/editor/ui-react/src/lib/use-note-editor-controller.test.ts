@@ -67,7 +67,12 @@ let saveEditedNote = function saveEditedNote({
     result: EditorTestSetup["result"];
   }) {
     act(() => {
-      result.current.handleSaveEditedNote(note, reordered, collection);
+      result.current.handleSaveEditedNote({
+        collection,
+        intent: "return",
+        note,
+        reorderedNotes: reordered,
+      });
     });
   },
   expectFilterSelectionApplied = function expectFilterSelectionApplied(

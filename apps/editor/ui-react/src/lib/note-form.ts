@@ -1,4 +1,4 @@
-import type { ImageRecord, JsonValue, Note } from "../types/domain";
+import type { Collection, ImageRecord, JsonValue, Note } from "../types/domain";
 import type { NoteInput } from "../types/api";
 import apiModule from "./api";
 
@@ -8,6 +8,16 @@ type PositionMode = "keep" | "start" | "end" | "before" | "after";
 type ThumbSide = "front" | "back";
 type ImageVariant = "full" | "thumbnail";
 type SaveIntent = "stay" | "return";
+
+interface SaveSuccessResult {
+  collection?: Collection;
+  intent: SaveIntent;
+  message?: string;
+  note: Note;
+  reorderedNotes?: Note[];
+}
+
+type SaveSuccessHandler = (result: SaveSuccessResult) => void;
 
 const NOTE_FIELD_LABELS = {
     catalog_number: "Catalog #",
@@ -378,12 +388,12 @@ const NOTE_FIELD_LABELS = {
         throw new Error("Select a collection before saving the note.");
       }
 
-      const moved = await moveNote(
-        saved.note.id,
-        selectedCollectionId,
-        destinationCollectionId,
-        { mode: positionMode, referenceId: positionReferenceId },
-      );
+      const moved = await moveNote({
+        collectionId: selectedCollectionId,
+        id: saved.note.id,
+        position: { mode: positionMode, referenceId: positionReferenceId },
+        targetCollectionId: destinationCollectionId,
+      });
 
       return { moved: true, note: moved.note, reorderedNotes: undefined };
     }
@@ -497,6 +507,8 @@ export type {
   NoteFormState,
   PositionMode,
   SaveIntent,
+  SaveSuccessHandler,
+  SaveSuccessResult,
   TextFieldName,
   ThumbSide,
 };

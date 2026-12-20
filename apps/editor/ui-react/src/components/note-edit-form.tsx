@@ -1,6 +1,5 @@
-import type { Collection, Note } from "../types/domain";
 import type { InputHTMLAttributes, RefObject } from "react";
-import type { PositionMode, SaveIntent } from "../lib/note-form";
+import type { PositionMode, SaveSuccessHandler } from "../lib/note-form";
 import type { ScrapeProgress, ScrapeSummary } from "../lib/note-scrape";
 import { useId, useRef } from "react";
 import ImagePopover from "./image-popover";
@@ -35,13 +34,7 @@ interface NoteEditFormProps {
   onNavigateNext?: () => void;
   onNavigatePrevious?: () => void;
   onReady?: () => void;
-  onSaveSuccess?: (
-    note: Note,
-    reorderedNotes: Note[] | undefined,
-    collection?: Collection,
-    intent?: SaveIntent,
-    message?: string,
-  ) => void;
+  onSaveSuccess?: SaveSuccessHandler;
   overlay?: boolean;
   previousNoteId?: number;
   selectedCollectionId?: number;

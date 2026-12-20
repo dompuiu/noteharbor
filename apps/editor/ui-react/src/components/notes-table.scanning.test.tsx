@@ -12,12 +12,17 @@ let { makeCollection, makeNote } = fixturesModule,
 const ROW_HEIGHT = 48,
   THIRD_NOTE_ID = 3,
   THIRD_DISPLAY_ORDER = 3,
-  note = function note(
-    id: number,
-    denomination: string,
-    displayOrder: number,
-    overrides: Partial<Note> = {},
-  ): Note {
+  note = function note({
+    denomination,
+    displayOrder,
+    id,
+    overrides = {},
+  }: {
+    denomination: string;
+    displayOrder: number;
+    id: number;
+    overrides?: Partial<Note>;
+  }): Note {
     return makeNote({
       denomination,
       display_order: displayOrder,
@@ -146,14 +151,29 @@ beforeEach(() => {
   // Pass if the table sorts by display order rather than by id.
   vi.mocked(getNotes).mockResolvedValue({
     notes: [
-      note(1, "CCCC", THIRD_DISPLAY_ORDER, {
-        catalog_number: "Fr. 3",
-        serial: "SER-3",
+      note({
+        denomination: "CCCC",
+        displayOrder: THIRD_DISPLAY_ORDER,
+        id: 1,
+        overrides: {
+          catalog_number: "Fr. 3",
+          serial: "SER-3",
+        },
       }),
-      note(2, "AAAA", 1, { catalog_number: "Fr. 1", serial: "SER-1" }),
-      note(THIRD_NOTE_ID, "BBBB", 2, {
-        catalog_number: "Fr. 2",
-        serial: "SER-2",
+      note({
+        denomination: "AAAA",
+        displayOrder: 1,
+        id: 2,
+        overrides: { catalog_number: "Fr. 1", serial: "SER-1" },
+      }),
+      note({
+        denomination: "BBBB",
+        displayOrder: 2,
+        id: THIRD_NOTE_ID,
+        overrides: {
+          catalog_number: "Fr. 2",
+          serial: "SER-2",
+        },
       }),
     ],
   });

@@ -85,7 +85,7 @@ vi.mock("./components/note-edit-form", () => ({
       </button>
       <button
         type="button"
-        onClick={() => onSaveSuccess?.({}, [], undefined, "return")}
+        onClick={() => onSaveSuccess?.({ intent: "return", note: {} })}
       >
         Save and return
       </button>

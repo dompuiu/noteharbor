@@ -1,14 +1,21 @@
 import type { RefObject } from "react";
 import { useEffect } from "react";
 
+interface UseDismissOnOutsideClickOptions {
+  containerRef: RefObject<HTMLElement | null>;
+  dropdownRef: RefObject<HTMLElement | null>;
+  isOpen: boolean;
+  setOpen: (open: boolean) => void;
+}
+
 // Closes a floating option list when a mousedown lands outside both the field
 // And its portalled dropdown, while the list is open.
-const useDismissOnOutsideClick = function useDismissOnOutsideClick(
-  isOpen: boolean,
-  containerRef: RefObject<HTMLElement | null>,
-  dropdownRef: RefObject<HTMLElement | null>,
-  setOpen: (open: boolean) => void,
-) {
+const useDismissOnOutsideClick = function useDismissOnOutsideClick({
+  containerRef,
+  dropdownRef,
+  isOpen,
+  setOpen,
+}: UseDismissOnOutsideClickOptions) {
   useEffect(() => {
     if (!isOpen) {
       return;

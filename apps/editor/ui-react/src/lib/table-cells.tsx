@@ -70,8 +70,13 @@ let highlightPatternCacheLimit = 200,
   stickyCellClass = function stickyCellClass(
     column: TableColumn,
     baseClassName: string,
-    lastStickyColumnKey: string | undefined,
-    firstPinnedEndColumnKey: string | undefined,
+    {
+      firstPinnedEndColumnKey,
+      lastStickyColumnKey,
+    }: {
+      firstPinnedEndColumnKey: string | undefined;
+      lastStickyColumnKey: string | undefined;
+    },
   ): string {
     if (column.pin === "end") {
       const endClassName = optionalClass(
@@ -206,12 +211,10 @@ const cellClass = function cellClass(column: TableColumn): string {
     }
 
     return {
-      className: stickyCellClass(
-        column,
-        baseClassName,
-        lastStickyColumnKey,
+      className: stickyCellClass(column, baseClassName, {
         firstPinnedEndColumnKey,
-      ),
+        lastStickyColumnKey,
+      }),
       style: stickyCellStyle(column, stickyLeftByColumn, stickyRightByColumn),
     };
   },

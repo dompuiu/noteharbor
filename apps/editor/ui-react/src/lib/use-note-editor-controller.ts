@@ -2,6 +2,7 @@ import type { Collection, Note } from "../types/domain";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import type { TableRoute, TableRouteInput } from "./table-route";
 import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import type { SaveSuccessResult } from "./note-form";
 import chooseLazy from "./choose-lazy";
 import editableElementModule from "./editable-element";
 import noteRowsModule from "./note-rows";
@@ -495,32 +496,23 @@ const useNoteEditorController = function useNoteEditorController({
           editorOverlayRef.current.scrollTop = 0;
         }
       },
-      handleSaveEditedNote = function handleSaveEditedNote(
-        ...args: [
-          updatedNote: Note,
-          reorderedNotes: Note[] | undefined,
-          movedToCollection: Collection | undefined,
-          intent?: "return" | "stay",
-          toastMessage?: string,
-        ]
-      ) {
-        const [
-            updatedNote,
-            reorderedNotes,
-            movedToCollection,
-            intent = "return",
-            toastMessage,
-          ] = args,
-          saveContext: SaveNoteContext = {
-            currentRoute,
-            deferredRowFocusNoteIdRef,
-            navigateToTableRoute,
-            setNotes,
-            setSelectedIds,
-            showToast,
-            slideshowRoute,
-            slideshowRouteActive,
-          };
+      handleSaveEditedNote = function handleSaveEditedNote({
+        collection: movedToCollection,
+        intent,
+        message: toastMessage,
+        note: updatedNote,
+        reorderedNotes,
+      }: SaveSuccessResult) {
+        const saveContext: SaveNoteContext = {
+          currentRoute,
+          deferredRowFocusNoteIdRef,
+          navigateToTableRoute,
+          setNotes,
+          setSelectedIds,
+          showToast,
+          slideshowRoute,
+          slideshowRouteActive,
+        };
         editorDirtyRef.current = false;
         applySavedNoteLists(
           { movedToCollection, reorderedNotes, toastMessage, updatedNote },

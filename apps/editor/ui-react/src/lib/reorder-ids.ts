@@ -10,9 +10,15 @@ interface DropIndices {
   targetIndex: number;
 }
 
+interface DroppedOrderOptions<T extends Identified> {
+  draggedId: T["id"] | undefined;
+  placement: DropPlacement;
+  targetId: T["id"];
+}
+
 interface SteppedTargetOptions {
   direction: number;
-  jump: boolean;
+  jump?: boolean;
 }
 
 let resolveSteppedTarget = function resolveSteppedTarget(
@@ -129,9 +135,7 @@ let resolveSteppedTarget = function resolveSteppedTarget(
 // The provider and lets the server's order paint.
 const droppedOrder = function droppedOrder<T extends Identified>(
     records: T[],
-    draggedId: T["id"] | undefined,
-    targetId: T["id"],
-    placement: DropPlacement,
+    { draggedId, placement, targetId }: DroppedOrderOptions<T>,
   ): T["id"][] | undefined {
     if (draggedId == undefined) {
       return undefined;
@@ -151,10 +155,9 @@ const droppedOrder = function droppedOrder<T extends Identified>(
   steppedOrder = function steppedOrder<T extends Identified>(
     records: T[],
     id: T["id"] | undefined,
-    direction: number,
-    { jump = false }: { jump?: boolean } = {},
+    step: SteppedTargetOptions,
   ): T["id"][] | undefined {
-    return buildSteppedArray(records, id, { direction, jump });
+    return buildSteppedArray(records, id, step);
   },
   // Which edge of a row the pointer sits on. The caller passes the dragging
   // Event and the element it hovers.

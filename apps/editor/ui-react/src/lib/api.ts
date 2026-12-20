@@ -27,6 +27,27 @@ import type { Category, Collection, Note } from "../types/domain";
 import PERCENT_SCALE from "./percent";
 import textValue from "./text";
 
+interface MoveNoteOptions {
+  collectionId: number;
+  id: number;
+  position?: PositionInput;
+  targetCollectionId: number;
+}
+
+interface MoveNotesOptions {
+  ids: number[];
+  position?: PositionInput;
+  sourceCollectionId: number;
+  targetCollectionId: number;
+}
+
+interface UpdateNotesTagsOptions {
+  add: string[];
+  collectionId: number;
+  noteIds: number[];
+  remove: string[];
+}
+
 const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   HTTP_SERVICE_UNAVAILABLE = 503,
@@ -567,12 +588,12 @@ const HTTP_OK = 200,
 
     return handleResponse<NotePayload>(response);
   },
-  moveNote = async function moveNote(
-    id: number,
-    collectionId: number,
-    targetCollectionId: number,
-    position?: PositionInput,
-  ): Promise<NotePayload> {
+  moveNote = async function moveNote({
+    collectionId,
+    id,
+    position,
+    targetCollectionId,
+  }: MoveNoteOptions): Promise<NotePayload> {
     const response = await request(
       `${notesBasePath(collectionId)}/${id}/move`,
       {
@@ -588,12 +609,12 @@ const HTTP_OK = 200,
 
     return handleResponse<NotePayload>(response);
   },
-  moveNotes = async function moveNotes(
-    ids: number[],
-    sourceCollectionId: number,
-    targetCollectionId: number,
-    position?: PositionInput,
-  ): Promise<NotesPayload> {
+  moveNotes = async function moveNotes({
+    ids,
+    position,
+    sourceCollectionId,
+    targetCollectionId,
+  }: MoveNotesOptions): Promise<NotesPayload> {
     const response = await request(
       `${notesBasePath(sourceCollectionId)}/move`,
       {
@@ -610,12 +631,12 @@ const HTTP_OK = 200,
 
     return handleResponse<NotesPayload>(response);
   },
-  updateNotesTags = async function updateNotesTags(
-    collectionId: number,
-    noteIds: number[],
-    add: string[],
-    remove: string[],
-  ): Promise<NotesPayload> {
+  updateNotesTags = async function updateNotesTags({
+    add,
+    collectionId,
+    noteIds,
+    remove,
+  }: UpdateNotesTagsOptions): Promise<NotesPayload> {
     const response = await request(
       `/api/collections/${collectionId}/notes/tags`,
       {

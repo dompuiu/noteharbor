@@ -173,6 +173,13 @@ interface TagsFilterCreateOptionProps {
   trimmed: string;
 }
 
+interface RankTagSuggestionsOptions {
+  limit?: number;
+  query: string;
+  selectedKeys: ReadonlySet<string>;
+  vocabulary: string[];
+}
+
 interface TagsFilterOptionProps {
   count: number;
   highlighted: number;
@@ -401,7 +408,12 @@ const tagNavList = function tagNavList(
     {
       const filtered = useMemo(
           () =>
-            rankTagSuggestions(vocabulary, selectedKeys, input, maxSuggestions),
+            rankTagSuggestions({
+              limit: maxSuggestions,
+              query: input,
+              selectedKeys,
+              vocabulary,
+            }),
           [vocabulary, selectedKeys, input, maxSuggestions],
         ),
         trimmed = normalizeTag(input),
@@ -420,7 +432,12 @@ const tagNavList = function tagNavList(
           estimatedListHeight(navList.length),
         );
 
-      useDismissOnOutsideClick(isOpen, containerRef, dropdownRef, setIsOpen);
+      useDismissOnOutsideClick({
+        containerRef,
+        dropdownRef,
+        isOpen,
+        setOpen: setIsOpen,
+      });
 
       return {
         filtered,
@@ -859,12 +876,12 @@ const tagNavList = function tagNavList(
       document.body,
     );
   },
-  rankTagSuggestions = function rankTagSuggestions(
-    vocabulary: string[],
-    selectedKeys: ReadonlySet<string>,
-    query: string,
+  rankTagSuggestions = function rankTagSuggestions({
     limit = DEFAULT_SUGGESTION_LIMIT,
-  ): string[] {
+    query,
+    selectedKeys,
+    vocabulary,
+  }: RankTagSuggestionsOptions): string[] {
     const normalizedQuery = normalizeTag(query).toLowerCase(),
       pool = vocabulary
         .map(normalizeTag)

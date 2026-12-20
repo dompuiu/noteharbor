@@ -51,12 +51,10 @@ vi.mock("./components/note-edit-form", () => ({
     onCancel?: () => void;
     onDirtyChange?: (dirty: boolean) => void;
     onImagePreviewChange?: (open: boolean) => void;
-    onSaveSuccess?: (
-      note: { id: number },
-      reorderedNotes: undefined,
-      movedToCollection: undefined,
-      intent: "return" | "stay",
-    ) => void;
+    onSaveSuccess?: (result: {
+      intent?: "return" | "stay";
+      note: { id: number };
+    }) => void;
     selectedCollectionId?: number;
     shortcutsDisabled?: boolean;
   }) => (
@@ -80,12 +78,10 @@ vi.mock("./components/note-edit-form", () => ({
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.(
-            { id: props.noteId ?? 1 },
-            undefined,
-            undefined,
-            "return",
-          )
+          props.onSaveSuccess?.({
+            intent: "return",
+            note: { id: props.noteId ?? 1 },
+          })
         }
         type="button"
       >
@@ -93,12 +89,10 @@ vi.mock("./components/note-edit-form", () => ({
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.(
-            { id: props.noteId ?? 1 },
-            undefined,
-            undefined,
-            "stay",
-          )
+          props.onSaveSuccess?.({
+            intent: "stay",
+            note: { id: props.noteId ?? 1 },
+          })
         }
         type="button"
       >

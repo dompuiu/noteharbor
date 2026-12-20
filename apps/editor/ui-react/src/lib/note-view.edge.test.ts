@@ -27,7 +27,10 @@ describe("noteView edge cases", () => {
     ];
 
     expect(
-      sortNotesBySort(notes, tagsColumnKey, "asc").map((note) => note.id),
+      sortNotesBySort(notes, {
+        direction: "asc",
+        key: tagsColumnKey,
+      }).map((note) => note.id),
     ).toStrictEqual([2, 1]);
   });
 
@@ -56,18 +59,14 @@ describe("noteView edge cases", () => {
     ];
 
     expect(
-      filterNotesByConditions(
-        notes,
-        [makeCondition("denomination", "   ")],
-        dataColumns,
-      ),
+      filterNotesByConditions(notes, [makeCondition("denomination", "   ")], {
+        searchColumns: dataColumns,
+      }),
     ).toHaveLength(2);
     expect(
-      filterNotesByConditions(
-        notes,
-        [makeCondition(tagsField, " , ")],
-        dataColumns,
-      ),
+      filterNotesByConditions(notes, [makeCondition(tagsField, " , ")], {
+        searchColumns: dataColumns,
+      }),
     ).toHaveLength(2);
     expect(
       filterNotesByConditions(
@@ -80,7 +79,7 @@ describe("noteView edge cases", () => {
             value: "x",
           },
         ],
-        dataColumns,
+        { searchColumns: dataColumns },
       ),
     ).toHaveLength(2);
   });
@@ -95,9 +94,9 @@ describe("noteView edge cases", () => {
       conditions: FilterCondition[] = [makeCondition("denomination", "!20")];
 
     expect(
-      filterNotesByConditions(notes, conditions, dataColumns).map(
-        (note) => note.id,
-      ),
+      filterNotesByConditions(notes, conditions, {
+        searchColumns: dataColumns,
+      }).map((note) => note.id),
     ).toStrictEqual([2]);
   });
 

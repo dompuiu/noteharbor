@@ -147,8 +147,10 @@ const useTableReorder = function useTableReorder({
     recordCommittedReorder = function recordCommittedReorder(
       committedNotes: Note[],
       previousNotes: Note[],
-      positionNoteId: number | undefined,
-      offerUndo: boolean,
+      {
+        offerUndo,
+        positionNoteId,
+      }: { offerUndo: boolean; positionNoteId: number | undefined },
     ) {
       const position =
         committedNotes.findIndex((note) => note.id === positionNoteId) + 1;
@@ -179,11 +181,15 @@ const useTableReorder = function useTableReorder({
     persistReorder = async function persistReorder(
       reorderedNotes: Note[],
       previousNotes: Note[],
-      ownerCollectionId: number,
       {
-        positionNoteId,
         offerUndo = true,
-      }: { positionNoteId?: number; offerUndo?: boolean } = {},
+        ownerCollectionId,
+        positionNoteId,
+      }: {
+        offerUndo?: boolean;
+        ownerCollectionId: number;
+        positionNoteId?: number;
+      },
     ): Promise<{ notes: Note[]; ok: boolean }> {
       setReorderLoading(true);
       let outcome: { notes: Note[]; ok: boolean };
@@ -266,8 +272,9 @@ const useTableReorder = function useTableReorder({
       {
         const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
 
-        await persistReorder(reorderedNotes, previousNotes, collectionId, {
+        await persistReorder(reorderedNotes, previousNotes, {
           offerUndo,
+          ownerCollectionId: collectionId,
           positionNoteId,
         });
       }
@@ -407,7 +414,10 @@ const useTableReorder = function useTableReorder({
       ) {
         notesRef.current = notes;
         setNotes(notes);
-        recordCommittedReorder(notes, previousNotes, positionNoteId, offerUndo);
+        recordCommittedReorder(notes, previousNotes, {
+          offerUndo,
+          positionNoteId,
+        });
       }
     },
     rollbackPersistedNotes = function rollbackPersistedNotes(
@@ -425,12 +435,10 @@ const useTableReorder = function useTableReorder({
       pending: PendingReorder,
     ): Promise<void> {
       const rollbackNotes = reorderRollbackRef.current?.notes ?? pending.notes,
-        result = await persistReorder(
-          pending.notes,
-          rollbackNotes,
-          pending.collectionId,
-          { positionNoteId: pending.positionNoteId },
-        );
+        result = await persistReorder(pending.notes, rollbackNotes, {
+          ownerCollectionId: pending.collectionId,
+          positionNoteId: pending.positionNoteId,
+        });
 
       reorderSaveInFlightRef.current = false;
       reconcilePendingAfterSave(result, pending);

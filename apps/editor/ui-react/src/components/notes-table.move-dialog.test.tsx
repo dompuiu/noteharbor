@@ -348,7 +348,7 @@ import notesTableStateModule from "../lib/notes-table-state";
         notes: notesValue,
       };
     });
-    vi.mocked(moveNotes).mockImplementation(async (ids) => ({
+    vi.mocked(moveNotes).mockImplementation(async ({ ids }) => ({
       notes: ids.map((id) => ({
         ...noteById(notesDb, id),
         collection_id: 2,
@@ -406,9 +406,14 @@ import notesTableStateModule from "../lib/notes-table-state";
       }
 
       await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID], 1, 2, {
-          mode: "end",
-          referenceId: undefined,
+        expect(moveNotes).toHaveBeenCalledWith({
+          ids: [1, THIRD_NOTE_ID],
+          position: {
+            mode: "end",
+            referenceId: undefined,
+          },
+          sourceCollectionId: 1,
+          targetCollectionId: 2,
         });
         expect(currentRoute()).toBe("/catalog/collections/2/view");
       });
@@ -468,9 +473,14 @@ import notesTableStateModule from "../lib/notes-table-state";
       }
 
       await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith([2], 1, 2, {
-          mode: "end",
-          referenceId: undefined,
+        expect(moveNotes).toHaveBeenCalledWith({
+          ids: [2],
+          position: {
+            mode: "end",
+            referenceId: undefined,
+          },
+          sourceCollectionId: 1,
+          targetCollectionId: 2,
         });
       });
     });
@@ -489,9 +499,14 @@ import notesTableStateModule from "../lib/notes-table-state";
       }
 
       await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith([1], 1, 2, {
-          mode: "before",
-          referenceId: 10,
+        expect(moveNotes).toHaveBeenCalledWith({
+          ids: [1],
+          position: {
+            mode: "before",
+            referenceId: 10,
+          },
+          sourceCollectionId: 1,
+          targetCollectionId: 2,
         });
       });
     });

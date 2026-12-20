@@ -157,12 +157,11 @@ const useNamedRecordsDrag = function useNamedRecordsDrag<
         return;
       }
 
-      const nextOrder = droppedOrder(
-        records,
+      const nextOrder = droppedOrder(records, {
         draggedId,
-        targetRecordId,
         placement,
-      );
+        targetId: targetRecordId,
+      });
 
       clearDrag();
 

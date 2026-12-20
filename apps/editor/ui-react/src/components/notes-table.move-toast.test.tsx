@@ -179,9 +179,11 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
         tags: payload.tags.map((name) => makeTag({ name })),
       },
     }));
-    vi.mocked(moveNote).mockImplementation(async (id, _from, to) => ({
-      note: { ...noteById(id), collection_id: to },
-    }));
+    vi.mocked(moveNote).mockImplementation(
+      async ({ id, targetCollectionId }) => ({
+        note: { ...noteById(id), collection_id: targetCollectionId },
+      }),
+    );
   },
   openNoteMoveEditor = async function openNoteMoveEditor(
     user: ReturnType<typeof userEvent.setup>,

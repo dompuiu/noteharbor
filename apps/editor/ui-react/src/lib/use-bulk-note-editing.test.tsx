@@ -256,12 +256,12 @@ import useBulkNoteEditing from "./use-bulk-note-editing";
         await result.current.handleClearAllTags(["silver"]);
       });
 
-      expect(api.updateNotesTags).toHaveBeenCalledWith(
-        1,
-        [1, 2],
-        [],
-        ["silver"],
-      );
+      expect(api.updateNotesTags).toHaveBeenCalledWith({
+        add: [],
+        collectionId: 1,
+        noteIds: [1, 2],
+        remove: ["silver"],
+      });
     });
   });
 }

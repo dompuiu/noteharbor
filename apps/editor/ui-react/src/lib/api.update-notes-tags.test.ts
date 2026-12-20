@@ -30,12 +30,12 @@ describe("updateNotesTags", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      updateNotesTags(
-        COLLECTION_ID,
-        [BULK_NOTE_ID, 1],
-        ["Hoard"],
-        ["For sale"],
-      ),
+      updateNotesTags({
+        add: ["Hoard"],
+        collectionId: COLLECTION_ID,
+        noteIds: [BULK_NOTE_ID, 1],
+        remove: ["For sale"],
+      }),
     ).resolves.toStrictEqual({ notes: [{ id: BULK_NOTE_ID }, { id: 1 }] });
 
     {

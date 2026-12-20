@@ -5,6 +5,7 @@ import type {
   NoteFormState,
   PositionMode,
   SaveIntent,
+  SaveSuccessHandler,
   TextFieldName,
 } from "./note-form";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -18,14 +19,6 @@ import { useNavigate } from "react-router-dom";
 import useNoteImages from "./use-note-images";
 import useNotePlacement from "./use-note-placement";
 import useNoteScrape from "./use-note-scrape";
-
-type SaveSuccessHandler = (
-  note: Note,
-  reorderedNotes: Note[] | undefined,
-  collection?: Collection,
-  intent?: SaveIntent,
-  message?: string,
-) => void;
 
 interface UseNoteFormOptions {
   initialPositionMode: PositionMode;
@@ -574,13 +567,12 @@ const useNoteForm = function useNoteForm({
       }
 
       if (onSaveSuccess) {
-        onSaveSuccess(
-          note,
-          undefined,
+        onSaveSuccess({
           collection,
-          saveIntentRef.current,
+          intent: saveIntentRef.current,
           message,
-        );
+          note,
+        });
         return;
       }
 
@@ -687,7 +679,11 @@ const useNoteForm = function useNoteForm({
         return;
       }
 
-      onSaveSuccess(result.note, result.reorderedNotes, undefined, intent);
+      onSaveSuccess({
+        intent,
+        note: result.note,
+        reorderedNotes: result.reorderedNotes,
+      });
       // Staying on an edited Note leaves no other signal that the save
       // Finished — the button only says it started and the route stays put.
       // A create switches into edit mode (a new route and title), so it

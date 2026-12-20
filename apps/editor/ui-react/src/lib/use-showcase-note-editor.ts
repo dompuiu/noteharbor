@@ -1,8 +1,9 @@
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
+import type { Note, ShowcaseNode } from "../types/domain";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EditingNote } from "./showcase-screen";
 import type { RefObject } from "react";
+import type { SaveSuccessResult } from "./note-form";
 import type { ToastHandle } from "../types/ui";
 import apiModule from "./api";
 import editableElementModule from "./editable-element";
@@ -161,12 +162,9 @@ const useShowcaseNoteEditor = function useShowcaseNoteEditor({
         }
       });
     },
-    handleNoteSaved = async function handleNoteSaved(
-      _savedNote: Note,
-      _reorderedNotes: Note[] | undefined,
-      _collection: Collection | undefined,
-      intent = "return",
-    ) {
+    handleNoteSaved = async function handleNoteSaved({
+      intent,
+    }: SaveSuccessResult) {
       // Save and stay keeps the editor open on the saved Note, matching the
       // Table screen; the form's own live region reports that save. Only a
       // Return closes the overlay and adds the toast.

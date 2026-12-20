@@ -113,8 +113,10 @@ const requireElement = function requireElement<E extends Element>(
   noteNode = function noteNode(
     id: number,
     theNote: Note,
-    position = 1,
-    siblingCount?: number,
+    {
+      position = 1,
+      siblingCount,
+    }: { position?: number; siblingCount?: number } = {},
   ): ShowcaseNode {
     let value;
     if (siblingCount == undefined) {
@@ -146,8 +148,11 @@ const requireElement = function requireElement<E extends Element>(
   siblingTree = function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
     return [
       categoryNode([
-        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, count),
-        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, 2, 0),
+        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: count }),
+        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, {
+          position: 2,
+          siblingCount: 0,
+        }),
       ]),
     ];
   },
@@ -659,8 +664,7 @@ beforeEach(() => {
       [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
         (entry) => entry.id === payload.note_id,
       ) ?? CURRENT,
-      1,
-      SIBLING_COUNT,
+      { siblingCount: SIBLING_COUNT },
     ),
   }));
 });
@@ -690,8 +694,10 @@ describe("the sibling chip", () => {
 
     await openShowcase([
       categoryNode([
-        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, 0),
-        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, note(OTHER_NOTE_ID), 2),
+        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: 0 }),
+        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, note(OTHER_NOTE_ID), {
+          position: 2,
+        }),
       ]),
     ]);
 

@@ -23,6 +23,33 @@ interface FilterOptions {
   normalizeFilterValue?: (value: string) => string;
 }
 
+interface FilterValueOptions extends FilterOptions {
+  matchMode?: MatchMode;
+}
+
+interface ConditionMatchesOptions {
+  condition: FilterCondition;
+  getColumn: ColumnLookup;
+  note: Note;
+  searchColumns: readonly TableColumn[];
+}
+
+interface FilterNotesOptions {
+  columns?: readonly TableColumn[];
+  searchColumns: readonly TableColumn[];
+}
+
+interface MarksForNoteOptions {
+  normalized?: boolean;
+  searchColumns: readonly TableColumn[];
+}
+
+interface SortNotesOptions {
+  columns?: readonly TableColumn[];
+  direction: SortDirection;
+  key: string;
+}
+
 interface ParsedFilterValue {
   negated: boolean;
   value: string;
@@ -226,10 +253,10 @@ let {
   matchesFilterValue = function matchesFilterValue(
     noteValue: string,
     rawFilterValue: unknown,
-    matchMode: MatchMode = "includes",
-    options: FilterOptions = {},
+    options: FilterValueOptions = {},
   ): boolean {
     const normalizedNoteValue = String(noteValue).toLowerCase(),
+      matchMode = options.matchMode ?? "includes",
       filters = parseFilterValues(rawFilterValue, options);
 
     if (filters.length === 0) {
@@ -294,12 +321,12 @@ let {
 
     return groups;
   },
-  conditionMatches = function conditionMatches(
-    note: Note,
-    condition: FilterCondition,
-    searchColumns: readonly TableColumn[],
-    getColumn: ColumnLookup,
-  ): boolean {
+  conditionMatches = function conditionMatches({
+    note,
+    condition,
+    searchColumns,
+    getColumn,
+  }: ConditionMatchesOptions): boolean {
     if (condition.field === "all") {
       return matchesSearchQuery(note, condition.value, searchColumns);
     }
@@ -317,8 +344,11 @@ let {
     return matchesFilterValue(
       valueToString(note, column.key, getColumn),
       condition.value,
-      column.matchMode,
-      { multiple: false, normalizeFilterValue: column.normalize },
+      {
+        matchMode: column.matchMode,
+        multiple: false,
+        normalizeFilterValue: column.normalize,
+      },
     );
   },
   collectionSortOrder = function collectionSortOrder(note: Note): number {
@@ -465,7 +495,14 @@ let {
       return;
     }
 
-    if (!conditionMatches(note, condition, searchColumns, getTableColumn)) {
+    if (
+      !conditionMatches({
+        condition,
+        getColumn: getTableColumn,
+        note,
+        searchColumns,
+      })
+    ) {
       return;
     }
 
@@ -643,8 +680,7 @@ const serializeConditions = function serializeConditions(
   filterNotesByConditions = function filterNotesByConditions(
     noteList: Note[],
     conditions: readonly FilterCondition[] | undefined,
-    searchColumns: readonly TableColumn[],
-    { columns }: { columns?: readonly TableColumn[] } = {},
+    { columns, searchColumns }: FilterNotesOptions,
   ): Note[] {
     if (!conditions?.length) {
       return noteList;
@@ -654,23 +690,18 @@ const serializeConditions = function serializeConditions(
       getColumn = makeColumnLookup(columns);
 
     return noteList.filter((note) => {
+      const matches = (condition: FilterCondition) =>
+        conditionMatches({ condition, getColumn, note, searchColumns });
+
       for (const list of groups.values()) {
         const positives = list.filter((condition) => !condition.negated);
 
-        if (
-          positives.length > 0 &&
-          !positives.some((condition) =>
-            conditionMatches(note, condition, searchColumns, getColumn),
-          )
-        ) {
+        if (positives.length > 0 && !positives.some(matches)) {
           return false;
         }
 
         for (const condition of list) {
-          if (
-            condition.negated &&
-            conditionMatches(note, condition, searchColumns, getColumn)
-          ) {
+          if (condition.negated && matches(condition)) {
             return false;
           }
         }
@@ -684,8 +715,7 @@ const serializeConditions = function serializeConditions(
   marksForNote = function marksForNote(
     note: Note,
     conditions: readonly FilterCondition[] | undefined,
-    searchColumns: readonly TableColumn[],
-    { normalized = false }: { normalized?: boolean } = {},
+    { normalized = false, searchColumns }: MarksForNoteOptions,
   ): Record<string, string[]> {
     const marks: Record<string, string[]> = {};
 
@@ -697,9 +727,7 @@ const serializeConditions = function serializeConditions(
   },
   sortNotesBySort = function sortNotesBySort(
     noteList: Note[],
-    key: string,
-    direction: SortDirection,
-    { columns }: { columns?: readonly TableColumn[] } = {},
+    { columns, direction, key }: SortNotesOptions,
   ): Note[] {
     const getColumn = makeColumnLookup(columns),
       sortKey = resolveSortKey(key, columns, getColumn),
@@ -758,7 +786,7 @@ const serializeConditions = function serializeConditions(
       scoped = noteList.filter((note) => note.collection_id === collectionId);
     }
 
-    filtered = filterNotesByConditions(scoped, conditions, searchColumns);
+    filtered = filterNotesByConditions(scoped, conditions, { searchColumns });
 
     if (
       collectionSortKey != undefined &&
@@ -767,7 +795,10 @@ const serializeConditions = function serializeConditions(
       return sortNotesByCollection(filtered, sortDirection);
     }
 
-    return sortNotesBySort(filtered, sortKey ?? defaultSortKey, sortDirection);
+    return sortNotesBySort(filtered, {
+      direction: sortDirection,
+      key: sortKey ?? defaultSortKey,
+    });
   },
   // Clicking a tag in either table applies it as a Tags chip. A plain click adds
   // To the current Tags chips; Shift replaces them.

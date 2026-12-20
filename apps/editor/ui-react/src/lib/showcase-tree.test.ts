@@ -304,7 +304,7 @@ describe("moveNodeTree", () => {
     expect.hasAssertions();
 
     const before = tree(),
-      after = moveNodeTree(before, NOTE_ID, 2, 1);
+      after = moveNodeTree(before, { index: 1, nodeId: NOTE_ID, parentId: 2 });
 
     expect(requireNode(after, 1).children.map((node) => node.id)).toStrictEqual(
       [2],
@@ -321,7 +321,11 @@ describe("moveNodeTree", () => {
   test("moves a grouping to the top level", () => {
     expect.hasAssertions();
 
-    const after = moveNodeTree(tree(), 2, undefined, 0);
+    const after = moveNodeTree(tree(), {
+      index: 0,
+      nodeId: 2,
+      parentId: undefined,
+    });
 
     expect(after.map((node) => node.id)).toStrictEqual([2, 1, TOP_CATEGORY_ID]);
     expect(requireNode(after, 1).children.map((node) => node.id)).toStrictEqual(
@@ -332,7 +336,11 @@ describe("moveNodeTree", () => {
   test("clamps the index to the target list", () => {
     expect.hasAssertions();
 
-    const after = moveNodeTree(tree(), NOTE_ID, 2, OUT_OF_RANGE_INDEX);
+    const after = moveNodeTree(tree(), {
+      index: OUT_OF_RANGE_INDEX,
+      nodeId: NOTE_ID,
+      parentId: 2,
+    });
 
     expect(requireNode(after, 2).children.map((node) => node.id)).toStrictEqual(
       [SEEN_NOTE_ID, NOTE_ID],
@@ -344,7 +352,9 @@ describe("moveNodeTree", () => {
 
     const before = tree();
 
-    expect(moveNodeTree(before, 1, 2, 0)).toBe(before);
+    expect(moveNodeTree(before, { index: 0, nodeId: 1, parentId: 2 })).toBe(
+      before,
+    );
   });
 
   test("returns the tree unchanged for a missing node", () => {
@@ -352,7 +362,9 @@ describe("moveNodeTree", () => {
 
     const before = tree();
 
-    expect(moveNodeTree(before, MISSING_ID, 2, 0)).toBe(before);
+    expect(
+      moveNodeTree(before, { index: 0, nodeId: MISSING_ID, parentId: 2 }),
+    ).toBe(before);
   });
 });
 

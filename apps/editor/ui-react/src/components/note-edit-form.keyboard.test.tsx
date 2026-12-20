@@ -28,12 +28,12 @@ vi.mock("../lib/collections", () => ({
 }));
 
 import type { Note } from "../types/domain";
+import type { SaveSuccessHandler } from "../lib/note-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,
-  SAVE_MODE_ARG_INDEX = 3,
   notePayload = function notePayload(): Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
@@ -305,7 +305,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
     test("Ctrl+S saves and keeps editing", async () => {
       expect.hasAssertions();
 
-      const onSaveSuccess = vi.fn(),
+      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
         input = await renderLoadedForm({ onSaveSuccess }),
         user = userEvent.setup();
 
@@ -315,13 +315,13 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
       await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
 
       expect(updateNote).toHaveBeenCalled();
-      expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("stay");
+      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
     });
 
     test("Ctrl+Shift+S saves and closes", async () => {
       expect.hasAssertions();
 
-      const onSaveSuccess = vi.fn(),
+      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
         input = await renderLoadedForm({ onSaveSuccess }),
         user = userEvent.setup();
 
@@ -330,13 +330,13 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
 
       await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
 
-      expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("return");
+      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("return");
     });
 
     test("Cmd+S saves and keeps editing", async () => {
       expect.hasAssertions();
 
-      const onSaveSuccess = vi.fn(),
+      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
         input = await renderLoadedForm({ onSaveSuccess }),
         user = userEvent.setup();
 
@@ -345,7 +345,7 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
 
       await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
 
-      expect(onSaveSuccess.mock.calls[0][SAVE_MODE_ARG_INDEX]).toBe("stay");
+      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
     });
 
     test("note fields disable browser autocomplete", async () => {

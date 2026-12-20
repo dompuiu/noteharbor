@@ -298,9 +298,15 @@ const findNodePath = function findNodePath(
   // Zero-based position). The top level is `parentId == undefined`.
   insertNodeTree = function insertNodeTree(
     nodes: ShowcaseNode[],
-    parentId: number | undefined,
-    index: number,
-    node: ShowcaseNode,
+    {
+      index,
+      node,
+      parentId,
+    }: {
+      index: number;
+      node: ShowcaseNode;
+      parentId: number | undefined;
+    },
   ): ShowcaseNode[] {
     if (parentId == undefined) {
       const next = [...nodes];
@@ -320,9 +326,15 @@ const findNodePath = function findNodePath(
   // Rather than silently duplicating the node.
   moveNodeTree = function moveNodeTree(
     nodes: ShowcaseNode[],
-    nodeId: number,
-    parentId: number | undefined,
-    index: number,
+    {
+      index,
+      nodeId,
+      parentId,
+    }: {
+      index: number;
+      nodeId: number;
+      parentId: number | undefined;
+    },
   ): ShowcaseNode[] {
     const node = findNodeById(nodes, nodeId);
 
@@ -338,7 +350,11 @@ const findNodePath = function findNodePath(
       }
     }
 
-    return insertNodeTree(removeNodeTree(nodes, nodeId), parentId, index, node);
+    return insertNodeTree(removeNodeTree(nodes, nodeId), {
+      index,
+      node,
+      parentId,
+    });
   },
   // The final index for appending a node to a sibling list that may still hold
   // It. The server's `position` counts the list after the source is removed, so

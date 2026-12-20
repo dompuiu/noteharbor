@@ -196,8 +196,9 @@ let { marksForNote } = noteViewModule,
         for (const note of matches) {
           map.set(
             note.id,
-            marksForNote(note, [condition], searchColumns, {
+            marksForNote(note, [condition], {
               normalized: true,
+              searchColumns,
             }),
           );
         }

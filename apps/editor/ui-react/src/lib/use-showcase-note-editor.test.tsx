@@ -111,15 +111,13 @@ import useShowcaseNoteEditor from "./use-showcase-note-editor";
     callHandleNoteSaved = async function callHandleNoteSaved(
       result: ReturnType<typeof setup>["result"],
       saved: Note,
-      destination: string,
+      intent: "return" | "stay",
     ): Promise<void> {
       await act(async () => {
-        await result.current.editor.handleNoteSaved(
-          saved,
-          undefined,
-          undefined,
-          destination,
-        );
+        await result.current.editor.handleNoteSaved({
+          intent,
+          note: saved,
+        });
       });
     },
     expectCardFocusedAfterEditorClose =

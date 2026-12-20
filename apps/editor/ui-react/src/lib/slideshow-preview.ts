@@ -62,9 +62,11 @@ let { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   },
   pickImage = function pickImage(
     note: Note,
-    type: string,
-    variant = "full",
-    width?: number,
+    {
+      type,
+      variant = "full",
+      width,
+    }: { type: string; variant?: string; width?: number },
   ): string | undefined {
     const imagePath =
       note.images.find(
@@ -111,14 +113,24 @@ const fileNameFromPath = function fileNameFromPath(
     { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
   ): PreviewItem[] {
     const items: PreviewItem[] = [],
-      frontFull = pickImage(note, "front", "full"),
-      backFull = pickImage(note, "back", "full"),
-      frontThumb = pickImage(note, "front", "thumbnail") || frontFull,
-      backThumb = pickImage(note, "back", "thumbnail") || backFull,
+      frontFull = pickImage(note, { type: "front", variant: "full" }),
+      backFull = pickImage(note, { type: "back", variant: "full" }),
+      frontThumb =
+        pickImage(note, { type: "front", variant: "thumbnail" }) || frontFull,
+      backThumb =
+        pickImage(note, { type: "back", variant: "thumbnail" }) || backFull,
       frontSlide =
-        pickImage(note, "front", "full", SLIDE_PREVIEW_WIDTH) || frontThumb,
+        pickImage(note, {
+          type: "front",
+          variant: "full",
+          width: SLIDE_PREVIEW_WIDTH,
+        }) || frontThumb,
       backSlide =
-        pickImage(note, "back", "full", SLIDE_PREVIEW_WIDTH) || backThumb,
+        pickImage(note, {
+          type: "back",
+          variant: "full",
+          width: SLIDE_PREVIEW_WIDTH,
+        }) || backThumb,
       noteLabel = getNoteDisplayLabel(note),
       frontItem: PreviewItem = {
         alt: `${noteLabel}, Front`,

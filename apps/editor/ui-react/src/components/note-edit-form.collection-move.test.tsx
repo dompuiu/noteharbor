@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
+import type { SaveSuccessHandler } from "../lib/note-form";
 import type { UserEvent } from "@testing-library/user-event";
 import fixturesModule from "../test/fixtures";
 import selectFieldModule from "../test/select-field";
@@ -20,17 +21,12 @@ let { chooseSelectOption } = selectFieldModule,
     updateNote,
   } = apiModule;
 
-const {
-  setCollectionNoteCount,
-  SAVE_SUCCESS_INTENT_INDEX,
-  SAVE_SUCCESS_ARGUMENT_COUNT,
-  INCREMENTED_DESTINATION_COUNT,
-} = vi.hoisted(() => ({
-  INCREMENTED_DESTINATION_COUNT: 3,
-  SAVE_SUCCESS_ARGUMENT_COUNT: 4,
-  SAVE_SUCCESS_INTENT_INDEX: 4,
-  setCollectionNoteCount: vi.fn(),
-}));
+const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
+  () => ({
+    INCREMENTED_DESTINATION_COUNT: 3,
+    setCollectionNoteCount: vi.fn(),
+  }),
+);
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -149,8 +145,8 @@ import apiModule from "../lib/api";
         note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
       }),
     );
-    vi.mocked(moveNote).mockImplementation(async (_id, _from, to) => ({
-      note: { ...noteOne, collection_id: to },
+    vi.mocked(moveNote).mockImplementation(async ({ targetCollectionId }) => ({
+      note: { ...noteOne, collection_id: targetCollectionId },
     }));
     vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => ({
       notes: ids.map((id) => ({
@@ -185,7 +181,7 @@ import apiModule from "../lib/api";
       expect.hasAssertions();
 
       const user = userEvent.setup(),
-        onSaveSuccess = vi.fn();
+        onSaveSuccess = vi.fn<SaveSuccessHandler>();
       renderEditor({ onSaveSuccess });
       await chooseOther(user);
       await saveToOtherWithoutRedirect(user);
@@ -194,13 +190,11 @@ import apiModule from "../lib/api";
         expect(onSaveSuccess).toHaveBeenCalledTimes(1);
       });
 
-      expect(onSaveSuccess.mock.calls[0][2]).toMatchObject({
+      expect(onSaveSuccess.mock.calls[0][0].collection).toMatchObject({
         id: 2,
         name: "Other",
       });
-      expect(onSaveSuccess.mock.calls[0][SAVE_SUCCESS_INTENT_INDEX]).toBe(
-        "Moved to Other.",
-      );
+      expect(onSaveSuccess.mock.calls[0][0].message).toBe("Moved to Other.");
       expect(route()).toContain("/catalog/collections/1/view");
     });
 
@@ -268,9 +262,7 @@ import apiModule from "../lib/api";
       });
 
       expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-      expect(onSaveSuccess.mock.calls[0]).toHaveLength(
-        SAVE_SUCCESS_ARGUMENT_COUNT,
-      );
+      expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
       expect(route()).toContain("/catalog/collections/1/view");
     });
   });

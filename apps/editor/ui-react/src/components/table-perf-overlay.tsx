@@ -128,14 +128,17 @@ const updateCommitBurst = function updateCommitBurst({
           rowsRef.current.textContent = latestRef.current.rows;
         }
       },
-      handleRender = function handleRender(
-        id: string,
-        phase: "mount" | "update" | "nested-update",
-        actualDuration: number,
-        baseDuration: number,
-        startTime: number,
+      handleProfilerRender = function handleProfilerRender(
+        ...args: [
+          id: string,
+          phase: "mount" | "update" | "nested-update",
+          actualDuration: number,
+          baseDuration: number,
+          startTime: number,
+        ]
       ) {
-        const renderedRowIds = [...rows],
+        const [id, phase, actualDuration, baseDuration, startTime] = args,
+          renderedRowIds = [...rows],
           renderedRows = renderedRowIds.length;
         rows.clear();
 
@@ -178,7 +181,7 @@ const updateCommitBurst = function updateCommitBurst({
 
     return (
       <>
-        <Profiler id="notes-table" onRender={handleRender}>
+        <Profiler id="notes-table" onRender={handleProfilerRender}>
           {children}
         </Profiler>
         <aside

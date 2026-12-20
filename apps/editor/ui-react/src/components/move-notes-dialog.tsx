@@ -335,9 +335,14 @@ const errorMessage = function errorMessage(error: unknown): string {
       },
       executeMove = async function executeMove(collectionId: number) {
         try {
-          await moveNotes(noteIds, currentCollectionId, collectionId, {
-            mode: positionMode,
-            referenceId: positionReferenceId,
+          await moveNotes({
+            ids: noteIds,
+            position: {
+              mode: positionMode,
+              referenceId: positionReferenceId,
+            },
+            sourceCollectionId: currentCollectionId,
+            targetCollectionId: collectionId,
           });
 
           finishMove(collectionId);

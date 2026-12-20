@@ -96,7 +96,7 @@ const ROW_HEIGHT = 43,
       notesDb = notesDb.filter((entry) => entry.id !== id);
       return { note: removed };
     });
-    vi.mocked(moveNotes).mockImplementation(async (ids) => {
+    vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
       const moved = notesDb.filter((entry) => ids.includes(entry.id));
       notesDb = notesDb.filter((entry) => !ids.includes(entry.id));
       return { notes: moved };

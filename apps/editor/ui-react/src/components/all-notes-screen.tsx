@@ -1,5 +1,4 @@
 import type {
-  Collection,
   FilterCondition,
   Note,
   SortDirection,
@@ -18,6 +17,7 @@ import AllNotesLoadState from "./all-notes-load-state";
 import AllNotesTable from "./all-notes-table";
 import NoteEditForm from "./note-edit-form";
 import type { ReactNode } from "react";
+import type { SaveSuccessResult } from "../lib/note-form";
 import Slideshow from "./slideshow";
 import allNotesColumnsModule from "../lib/all-notes-columns";
 import collectTagNames from "../lib/tag-names";
@@ -338,12 +338,9 @@ const AllNotesScreen = function AllNotesScreen() {
         imagePreviewOpenRef.current = false;
         setEditingNote({ collectionId: note.collection_id, id: noteId });
       },
-      handleEditNoteSaved = function handleEditNoteSaved(
-        _savedNote: Note,
-        _reorderedNotes: Note[] | undefined,
-        _movedToCollection: Collection | undefined,
-        intent: "return" | "stay" = "return",
-      ) {
+      handleEditNoteSaved = function handleEditNoteSaved({
+        intent,
+      }: SaveSuccessResult) {
         if (intent !== "stay") {
           handleCloseEditNote();
           toastHostRef?.current?.show("Note saved", "success");
